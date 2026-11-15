@@ -38,4 +38,25 @@ final class MoneyAmountTest extends TestCase
         }
         $this->assertNull(MoneyAmount::minorUnits('25.5', 'JPY'));
     }
+
+    public function test_an_amount_on_the_public_pages_is_its_sign_and_the_amount_with_no_cents_where_there_are_none(): void
+    {
+        $this->assertSame('$40', MoneyAmount::spoken(4000, 'USD'));
+        $this->assertSame('$12.50', MoneyAmount::spoken(1250, 'USD'));
+        $this->assertSame('$0.05', MoneyAmount::spoken(5, 'usd'));
+        $this->assertSame('$1,000', MoneyAmount::spoken(100000, 'USD'));
+        $this->assertSame('$1,234,567.89', MoneyAmount::spoken(123456789, 'USD'));
+        $this->assertSame('€35', MoneyAmount::spoken(3500, 'EUR'));
+        $this->assertSame('£7.25', MoneyAmount::spoken(725, 'GBP'));
+        $this->assertSame('-$5', MoneyAmount::spoken(-500, 'USD'));
+    }
+
+    public function test_an_amount_of_a_currency_whose_sign_is_not_known_has_its_code_after_it(): void
+    {
+        $this->assertSame('40 CHF', MoneyAmount::spoken(4000, 'CHF'));
+        $this->assertSame('12.50 CAD', MoneyAmount::spoken(1250, 'CAD'));
+        $this->assertSame('2,500 JPY', MoneyAmount::spoken(2500, 'JPY'));
+        $this->assertSame('2.500 KWD', MoneyAmount::spoken(2500, 'KWD'));
+        $this->assertSame('3 KWD', MoneyAmount::spoken(3000, 'KWD'));
+    }
 }

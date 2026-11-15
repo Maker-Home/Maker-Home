@@ -1,0 +1,264 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Courses;
+
+use App\ApiClient\AgeLine;
+use App\ApiClient\ChangeCourseRequest;
+use App\ApiClient\ChangeCourseRequestAgeLines;
+use App\ApiClient\ChangeCourseRequestMaterialsFee;
+use App\ApiClient\ChangeCourseRequestMemberPrice;
+use App\ApiClient\ChangeCourseRequestNonmemberPrice;
+use App\ApiClient\CreateCourseRequest;
+use App\ApiClient\CreateCourseRequestMaterialsFee;
+use App\ApiClient\CreateCourseRequestMemberPrice;
+use App\ApiClient\CreateCourseRequestNonmemberPrice;
+use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\MoneyAmount;
+use Illuminate\Http\Request;
+
+/**
+ * A course form's fields as the course operations take them (createCourse, changeCourse), and the age
+ * lines form's (changeCourse with its lines alone). A price is typed in whole units of the organization's
+ * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
+ * as the minor units the API counts ({@see MoneyAmount}). A field left empty is no default: on a new
+ * course it is left out, and on a change it is sent as null, which takes the default away. It is never
+ * sent as zero, which is free. The length is typed in minutes and sent in seconds.
+ *
+ * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
+ * amount or a number that cannot be read, a price when the organization's currency could not be read, a
+ * description emptied on a change, which the contract does not take. Everything else, the bounds among
+ * it, is the API's to judge, in its words.
+ *
+ * The change form carries, beside each field, the text the page was drawn with, under {@see DRAWN}: only
+ * a field typed otherwise is sent, so a save from a page drawn before someone else's change does not put
+ * that change back.
+ */
+final readonly class CourseInput
+{
+    /** The field under which the change form carries the text its page was drawn with. */
+    public const string DRAWN = 'drawn';
+
+    /** The field that holds the organization's currency, as the page drew it. */
+    public const string CURRENCY = 'currency';
+
+    /** The three price fields, as the operations name them. */
+    public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
+
+    /** The field the length is typed in, in minutes. */
+    public const string LENGTH = 'lengthMinutes';
+
+    /** The operation's field the length is sent as, in seconds, which a refusal names. */
+    public const string LENGTH_SENT = 'lengthSeconds';
+
+    /** The field the age lines are sent in, each at its place: `ageLines[0][fromAge]`, `ageLines[0][line]`. */
+    public const string AGE_LINES = 'ageLines';
+
+    /** Seconds in a minute: the length is typed in minutes. */
+    public const int MINUTE = 60;
+
+    /** What a person is told of a field that cannot be sent. */
+    private const string NOT_SENT = 'Some of what was entered needs another look.';
+
+    /** The fields typed as text, and sent as they were typed. */
+    private const array TEXTS = ['name', 'description'];
+
+    /**
+     * @param  Request  $request  The form's request.
+     */
+    public function __construct(private Request $request) {}
+
+    /**
+     * The course to make: what is left empty is left out, so the course gives no default for it.
+     *
+     * @return CreateCourseRequest|Refusal Malformed, on the field, for what cannot be sent.
+     */
+    public function toCreate(): CreateCourseRequest|Refusal
+    {
+        $read = $this->read(static fn (string $field): bool => true);
+        if ($read instanceof Refusal) {
+            return $read;
+        }
+        $currency = $this->currency();
+
+        return new CreateCourseRequest(
+            $read['name'],
+            $read['description'] === '' ? Omitted::Field : $read['description'],
+            $read['memberPrice'] === null ? Omitted::Field : new CreateCourseRequestMemberPrice($read['memberPrice'], $currency),
+            $read['nonmemberPrice'] === null ? Omitted::Field : new CreateCourseRequestNonmemberPrice($read['nonmemberPrice'], $currency),
+            $read['materialsFee'] === null ? Omitted::Field : new CreateCourseRequestMaterialsFee($read['materialsFee'], $currency),
+            $read['lengthSeconds'] ?? Omitted::Field,
+            $read['seats'] ?? Omitted::Field,
+        );
+    }
+
+    /**
+     * The course's fields to change: each one typed otherwise than the page was drawn with, an emptied
+     * default sent as null.
+     *
+     * @return ChangeCourseRequest|Refusal|null Malformed, on the field, for what cannot be sent; null when
+     *                                          no field was changed.
+     */
+    public function toChange(): ChangeCourseRequest|Refusal|null
+    {
+        $changed = static fn (string $field): bool => true;
+        if (is_array($this->request->request->all()[self::DRAWN] ?? null)) {
+            $drawn = FormInput::group($this->request, self::DRAWN);
+            $changed = function (string $typed) use ($drawn): bool {
+                $was = $drawn[$typed] ?? null;
+
+                return ! is_string($was) || self::oneEnding($was) !== self::oneEnding(FormInput::text($this->request, $typed));
+            };
+        }
+        $read = $this->read($changed);
+        if ($read instanceof Refusal) {
+            return $read;
+        }
+        $currency = $this->currency();
+        $change = new ChangeCourseRequest(
+            $changed('name') ? $read['name'] : Omitted::Field,
+            $changed('description') ? $read['description'] : Omitted::Field,
+            $changed('memberPrice') ? ($read['memberPrice'] === null ? null : new ChangeCourseRequestMemberPrice($read['memberPrice'], $currency)) : Omitted::Field,
+            $changed('nonmemberPrice') ? ($read['nonmemberPrice'] === null ? null : new ChangeCourseRequestNonmemberPrice($read['nonmemberPrice'], $currency)) : Omitted::Field,
+            $changed('materialsFee') ? ($read['materialsFee'] === null ? null : new ChangeCourseRequestMaterialsFee($read['materialsFee'], $currency)) : Omitted::Field,
+            $changed(self::LENGTH) ? $read['lengthSeconds'] : Omitted::Field,
+            $changed('seats') ? $read['seats'] : Omitted::Field,
+        );
+
+        return $change->toArray() === [] ? null : $change;
+    }
+
+    /**
+     * The course's lines for the age bands, whole, each at the place the form drew its band: the lines
+     * the API checks against the bands as they are set now.
+     *
+     * @return ChangeCourseRequest|Refusal Malformed, on the line, for a band or a choice that cannot be sent.
+     */
+    public function toAgeLines(): ChangeCourseRequest|Refusal
+    {
+        $lines = [];
+        $faults = [];
+        foreach (array_values(FormInput::group($this->request, self::AGE_LINES)) as $place => $given) {
+            $given = is_array($given) ? $given : [];
+            $fromAge = FormInput::wholeNumberOf(is_string($given['fromAge'] ?? null) ? $given['fromAge'] : '');
+            $line = AgeLine::tryFrom(is_string($given['line'] ?? null) ? $given['line'] : '');
+            if ($fromAge === null || $line === null) {
+                $faults[self::AGE_LINES.'.'.$place.'.line'] = 'Choose one of the three.';
+
+                continue;
+            }
+            $lines[] = new ChangeCourseRequestAgeLines($fromAge, $line);
+        }
+        if ($faults !== []) {
+            return self::malformed($faults);
+        }
+
+        return new ChangeCourseRequest(ageLines: $lines);
+    }
+
+    /**
+     * Every field of the course form, read as the operations take them: a price in minor units, the
+     * length in seconds, and null for each default left empty.
+     *
+     * @param  \Closure(string): bool  $sent  Whether a field, by its name as typed, is to be sent: a field that
+     *                                        is not is not judged, so a price drawn and left as it was is
+     *                                        never refused for want of the currency.
+     * @return array{name: string, description: string, memberPrice: ?int, nonmemberPrice: ?int, materialsFee: ?int, lengthSeconds: ?int, seats: ?int}|Refusal
+     */
+    private function read(\Closure $sent): array|Refusal
+    {
+        $faults = [];
+        $read = [];
+        foreach (self::TEXTS as $field) {
+            $read[$field] = FormInput::text($this->request, $field);
+        }
+        $currency = $this->currency();
+        foreach (self::PRICES as $field) {
+            $typed = trim(FormInput::text($this->request, $field));
+            $read[$field] = null;
+            if ($typed === '' || ! $sent($field)) {
+                continue;
+            }
+            if ($currency === '') {
+                $faults[$field] = 'The organization\'s currency could not be read, so a price cannot be sent now. Try again in a moment.';
+
+                continue;
+            }
+            $read[$field] = MoneyAmount::minorUnits($typed, $currency);
+            if ($read[$field] === null) {
+                $decimals = MoneyAmount::decimals($currency);
+                $faults[$field] = $decimals === 0 ? 'Enter a whole amount, or leave it empty.' : 'Enter an amount, with at most '.$decimals.' digits after the point, or leave it empty.';
+            }
+        }
+        $minutes = $this->whole(self::LENGTH, self::LENGTH_SENT, 'Enter a whole number of minutes, or leave it empty.', $faults);
+        $read[self::LENGTH_SENT] = $minutes === null ? null : $minutes * self::MINUTE;
+        $read['seats'] = $this->whole('seats', 'seats', 'Enter a whole number, or leave it empty.', $faults);
+        if ($faults !== []) {
+            return self::malformed($faults);
+        }
+
+        /** @var array{name: string, description: string, memberPrice: ?int, nonmemberPrice: ?int, materialsFee: ?int, lengthSeconds: ?int, seats: ?int} $read Every field was read above. */
+        return $read;
+    }
+
+    /**
+     * A field typed as a whole number, of at most nine digits so that the minutes of a length still count
+     * in seconds; the API judges its bounds.
+     *
+     * @param  string  $field  The field as typed.
+     * @param  string  $sent  The operation's field it is sent as, which a fault names.
+     * @param  string  $sentence  What a person is told when it is not one.
+     * @param  array<string, string>  $faults  The fields at fault, which this one joins when it is not one.
+     * @return ?int Null for a field left empty, or not a whole number.
+     */
+    private function whole(string $field, string $sent, string $sentence, array &$faults): ?int
+    {
+        $typed = trim(FormInput::text($this->request, $field));
+        if ($typed === '') {
+            return null;
+        }
+        if (preg_match('/^-?[0-9]{1,9}$/', $typed) !== 1) {
+            $faults[$sent] = $sentence;
+
+            return null;
+        }
+
+        return (int) $typed;
+    }
+
+    /**
+     * The organization's currency, as the page that drew the form read it.
+     *
+     * @return string Empty when the page could not read it.
+     */
+    private function currency(): string
+    {
+        return strtoupper(trim(FormInput::text($this->request, self::CURRENCY)));
+    }
+
+    /**
+     * Text with every line ended alike, since a browser sends a box's lines ended otherwise than a page
+     * drew them.
+     *
+     * @param  string  $text  The text.
+     */
+    private static function oneEnding(string $text): string
+    {
+        return str_replace(["\r\n", "\r"], "\n", $text);
+    }
+
+    /**
+     * What cannot be sent, as the API answers a malformed field.
+     *
+     * @param  array<string, string>  $faults  Each field at fault.
+     */
+    private static function malformed(array $faults): Refusal
+    {
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, a price with no currency, an emptied description or a line with no choice.', $faults, null, null));
+    }
+}

@@ -323,7 +323,7 @@
 <section class="mh-kit-part" aria-labelledby="calendarsTitle" data-testid="calendars">
     <h2 class="mh-kit-part__title" id="calendarsTitle">The calendar</h2>
     <p class="mh-kit-part__line">With sample events, and as every page draws it until events can be read: empty, and with a filter on that nothing matches.</p>
-    <x-calendar :events="$events" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views member>
+    <x-calendar :events="$events" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
         <x-card title="Members pay less" id="sampleMembersCard" level="3">
             <p class="text-secondary">Members take most classes at a lower price.</p>
             <a class="btn btn-outline-secondary" href="{{ $here }}">Sign in</a>
@@ -336,3 +336,5 @@
 @include('kit.modalParts')
 
 @include('kit.registerParts')
+
+@include('kit.sketchParts')

@@ -11,9 +11,11 @@
     rather than to the sign-in page. `refusal` is the server's refusal, in its own words, drawn above the
     fields (App\Support\Api\ShownRefusal), its first line a heading of `level`, one under the heading the
     form stands under, and each sentence once: a field's words that repeat the refusal's own are not drawn
-    again. `testid` names the form for the tests.
+    again. `testid` names the form for the tests. `soft` draws Sign in as the soft button
+    (`btn mh-btn--soft`), where another button beside the form is the main one, as on the registration
+    panel; the sign-in page keeps the main one.
 --}}
-@props(['id', 'address' => '', 'returnTo' => null, 'refusal' => null, 'testid' => null, 'level' => 3])
+@props(['id', 'address' => '', 'returnTo' => null, 'refusal' => null, 'testid' => null, 'level' => 3, 'soft' => false])
 @php
     $heading = 'h'.max(2, min(6, (int) $level));
     $fieldWords = $refusal === null ? [] : array_values(array_unique(array_filter($refusal->fields, static fn (string $words): bool => $words !== $refusal->message)));
@@ -43,5 +45,5 @@
         <label class="form-label" for="{{ $id }}Password">Password</label>
         <input type="password" class="form-control" id="{{ $id }}Password" name="password" value="" required autocomplete="current-password">
     </div>
-    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+    <button type="submit" class="btn {{ $soft ? 'mh-btn--soft' : 'btn-primary' }} w-100">Sign in</button>
 </form>

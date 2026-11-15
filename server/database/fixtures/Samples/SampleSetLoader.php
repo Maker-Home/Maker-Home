@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Loads the sample set of a development site, styled after the organization itself (docs/codingStandards.md,
+ * Containers): its rooms, courses and a calendar of events, its plans, its people with a year of money
+ * behind them, and the rest an admin keeps, through the services as every fixture writes, as whoever the
+ * caller sets as acting.
+ *
+ * The past is built by moving the clock. It is set back to where the walk begins, and each chapter makes
+ * what it makes there, in a transaction of its own. Then the clock is walked forward a week at a step to the
+ * real now, each week in one transaction, doing at each act's own moment what happened that week. Then, at
+ * the real now, each chapter makes what follows the clock: what a later load adds. The clock is released
+ * whatever happens, and a failure stops the load where it is.
+ *
+ * A load makes what is not there and changes nothing that is, so a second load on the same day adds
+ * nothing. The size says how much: the whole set, or the small one the tests load.
+ */
+final readonly class SampleSetLoader
+{
+    /** @var list<SampleChapter> The chapters, in the order they are made. */
+    private array $chapters;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction of each chapter and each week.
+     * @param  ClockInterface  $clock  The real now, as the load begins.
+     * @param  SampleClock  $sampleClock  Moves the clock through the walk.
+     * @param  OrganizationSamples  $organization  The organization's settings.
+     * @param  RoomSamples  $rooms  The rooms and categories.
+     * @param  CourseSamples  $courses  The courses.
+     * @param  EventSamples  $events  The events.
+     * @param  PlanSamples  $plans  The plans.
+     * @param  PeopleSamples  $people  The people.
+     * @param  MoneySamples  $money  The year of money.
+     * @param  RestSamples  $rest  The rest.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private ClockInterface $clock,
+        private SampleClock $sampleClock,
+        OrganizationSamples $organization,
+        RoomSamples $rooms,
+        CourseSamples $courses,
+        EventSamples $events,
+        PlanSamples $plans,
+        PeopleSamples $people,
+        MoneySamples $money,
+        RestSamples $rest,
+    ) {
+        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest];
+    }
+
+    /**
+     * Load the sample set.
+     *
+     * @param  SampleSize  $size  How much of it.
+     * @return list<ChapterCount> What each chapter made and how long it took, in the chapters' order.
+     */
+    public function load(SampleSize $size): array
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $context = new SampleContext($size, $now, $now->modify('-'.($size->weeksWalked * 7).' days'));
+        $made = [];
+        $seconds = [];
+        foreach ($this->chapters as $chapter) {
+            $made[$chapter->key()] = 0;
+            $seconds[$chapter->key()] = 0.0;
+        }
+        try {
+            $this->sampleClock->moveTo($context->walkStart);
+            foreach ($this->chapters as $chapter) {
+                $began = hrtime(true);
+                $made[$chapter->key()] += $this->database->transaction(static fn (): int => $chapter->start($context));
+                $seconds[$chapter->key()] += (hrtime(true) - $began) / 1e9;
+            }
+            $actions = [];
+            foreach ($this->chapters as $chapter) {
+                array_push($actions, ...$chapter->actions($context));
+            }
+            $order = array_keys($actions);
+            usort($order, static fn (int $one, int $other): int => [$actions[$one]->moment, $one] <=> [$actions[$other]->moment, $other]);
+            $weeks = [];
+            foreach ($order as $index) {
+                $action = $actions[$index];
+                $week = intdiv(max(0, $action->moment->getTimestamp() - $context->walkStart->getTimestamp()), 7 * 86400);
+                $weeks[$week][] = $action;
+            }
+            ksort($weeks);
+            foreach ($weeks as $week) {
+                $this->database->transaction(function () use ($week, &$made, &$seconds): void {
+                    foreach ($week as $action) {
+                        $this->sampleClock->atLeast($action->moment);
+                        $began = hrtime(true);
+                        $made[$action->chapter] += ($action->act)();
+                        $seconds[$action->chapter] += (hrtime(true) - $began) / 1e9;
+                    }
+                });
+            }
+            $this->sampleClock->atLeast($now);
+            foreach ($this->chapters as $chapter) {
+                $began = hrtime(true);
+                $made[$chapter->key()] += $this->database->transaction(static fn (): int => $chapter->catchUp($context));
+                $seconds[$chapter->key()] += (hrtime(true) - $began) / 1e9;
+            }
+        } finally {
+            $this->sampleClock->release();
+        }
+
+        return array_map(static fn (SampleChapter $chapter): ChapterCount => new ChapterCount($chapter->key(), $chapter->words(), $made[$chapter->key()], $seconds[$chapter->key()]), $this->chapters);
+    }
+}

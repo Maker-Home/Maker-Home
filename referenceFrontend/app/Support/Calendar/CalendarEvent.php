@@ -5,44 +5,52 @@ declare(strict_types=1);
 namespace App\Support\Calendar;
 
 use App\Enums\CalendarSeats;
-use App\Enums\CalendarShow;
 use App\Enums\CalendarTone;
 
 /**
  * One line of the calendar, as `<x-calendar.event>` draws it: everything a person needs to choose an
- * event, and the one link to it. Every word comes from what the API answers for the event; this holds
- * them and decides nothing. No operation answers events yet, so nothing but the component page makes one.
+ * event, and the one link to it. Every word comes from what the API answers for the event
+ * ({@see CalendarLines}); this holds them and decides nothing.
  */
 final readonly class CalendarEvent
 {
-    /** @var list<string> What it asks of a person who has it, each as a small plain mark: an age line, members only. */
+    /** @var list<string> Its age marks, each in the server's words, as a small plain mark; the waiver and the rest are said on its page. */
     public array $asks;
 
     /** @var list<string> What it asks that the person lacks, each as a small amber mark. */
     public array $lacks;
 
-    /** @var list<CalendarShow> The chips it matches. */
-    public array $matches;
+    /** @var list<CalendarMark> The marks after the first: two more categories at most, then a move or a canceling. */
+    public array $marks;
+
+    /** @var list<string> Every day it meets on, each as `Y-m-d` in the organization's time zone. */
+    public array $days;
 
     /**
      * @param  string  $href  The event's own page.
-     * @param  string  $kind  Its kind in words: "Class", "Course · 4 Wednesdays", "Drop-in", or the
-     *                        organization's own category.
-     * @param  CalendarTone  $kindTone  The colour of the kind's mark.
+     * @param  string  $kind  The first mark: "Drop-in", "Class · 4 Wednesdays", the organization's own
+     *                        category, or "Class".
+     * @param  CalendarTone  $kindTone  The colour of the first mark.
      * @param  string  $title  Its title.
-     * @param  \DateTimeImmutable  $starts  When it starts, in the organization's time zone.
-     * @param  \DateTimeImmutable  $ends  When it ends, in the organization's time zone.
-     * @param  string  $place  Where it is.
-     * @param  string  $seatsWords  How its seats stand in words: "5 seats left", "Full", "No sign-up needed".
-     * @param  CalendarSeats  $seats  How its seats stand, for the mark beside the words.
-     * @param  string  $price  The price the person pays, in words: "$40", "Free".
-     * @param  ?string  $otherPrice  The other price, small under it, such as the member's; null for none.
-     * @param  string  $action  What its one button says: "Register", "Join the waitlist", "Details".
+     * @param  \DateTimeImmutable  $starts  When the meeting the line stands for starts, in the organization's
+     *                                      time zone.
+     * @param  \DateTimeImmutable  $ends  When that meeting ends, in the organization's time zone.
+     * @param  string  $place  Where it is: a room's name, "Online", or the words of a place elsewhere;
+     *                         empty where the server names none.
+     * @param  ?string  $seatsWords  How its seats stand in words: "5 seats left", "Full", "No sign-up
+     *                               needed"; null where there is nothing to say, as for no limit.
+     * @param  CalendarSeats  $seats  How its seats stand, for the dot beside the words.
+     * @param  ?string  $price  The price the person pays, in words: "$40", "Free"; null where the
+     *                          server states none here.
+     * @param  ?string  $otherPrice  The line small under it: the member's price for a visitor, "member
+     *                               price" for a member; null for none.
+     * @param  string  $action  What its one button says: "Details", until registering is built.
      * @param  bool  $actionLeads  Whether the button is the page's main kind.
      * @param  bool  $mine  Whether the person is registered for it.
-     * @param  list<string>  $asks  What it asks of a person who has it.
+     * @param  list<string>  $asks  What it asks of a person who comes.
      * @param  list<string>  $lacks  What it asks that the person lacks.
-     * @param  list<CalendarShow>  $matches  The chips it matches.
+     * @param  list<CalendarMark>  $marks  The marks after the first.
+     * @param  list<string>  $days  Every day it meets on, as `Y-m-d`; none for the day it starts alone.
      */
     public function __construct(
         public string $href,
@@ -52,20 +60,22 @@ final readonly class CalendarEvent
         public \DateTimeImmutable $starts,
         public \DateTimeImmutable $ends,
         public string $place,
-        public string $seatsWords,
+        public ?string $seatsWords,
         public CalendarSeats $seats,
-        public string $price,
+        public ?string $price,
         public ?string $otherPrice,
         public string $action,
         public bool $actionLeads,
         public bool $mine = false,
         array $asks = [],
         array $lacks = [],
-        array $matches = [],
+        array $marks = [],
+        array $days = [],
     ) {
         $this->asks = $asks;
         $this->lacks = $lacks;
-        $this->matches = $matches;
+        $this->marks = $marks;
+        $this->days = $days === [] ? [$starts->format('Y-m-d')] : $days;
     }
 
     /**
@@ -77,7 +87,15 @@ final readonly class CalendarEvent
     }
 
     /**
-     * The day it starts on, as `Y-m-d`, which the list groups by and the month marks.
+     * When and where, as the line's one row under the title: "6:30 pm to 9:00 pm · Room one".
+     */
+    public function whenAndWhere(): string
+    {
+        return $this->place === '' ? $this->when() : $this->when().' · '.$this->place;
+    }
+
+    /**
+     * The day the line stands on, as `Y-m-d`, which the list groups by.
      */
     public function day(): string
     {

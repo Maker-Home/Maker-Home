@@ -7,18 +7,21 @@ namespace App\Enums;
 /**
  * One word of the calendar's filter, as a chip above the list sets it in the address (`?show=classes,free`).
  * A chip is a link that adds or drops its word, so the calendar is filtered with no form and no script.
- * An event is shown when it matches every word set; none set is everything.
+ * Each word is passed to the server as a filter of listEvents (App\Services\Calendar\CalendarFeed), and
+ * the frontend filters nothing itself. The organization's own categories are chips too, but they are data
+ * and not words of this list: the address names one by its id (`?category=`). The cases stand in the order
+ * the chips are drawn, the categories coming between Classes and the rest.
  */
 enum CalendarShow: string
 {
-    /** Events that teach a course. */
+    /** Classes, which the server answers as the kind `class`. */
     case Classes = 'classes';
 
-    /** Events that cost nothing. */
-    case Free = 'free';
+    /** What a person can simply come to: the server's events that nobody registers for. */
+    case NoSignUp = 'noSignUp';
 
-    /** The events the signed-in member is registered for. */
-    case Mine = 'mine';
+    /** Events the server answers as free. */
+    case Free = 'free';
 
     /**
      * What the chip says.
@@ -27,16 +30,16 @@ enum CalendarShow: string
     {
         return match ($this) {
             self::Classes => 'Classes',
+            self::NoSignUp => 'No sign-up needed',
             self::Free => 'Free',
-            self::Mine => 'Mine',
         };
     }
 
     /**
-     * Whether the chip is offered only to a signed-in member.
+     * Whether the chip stands before the organization's categories: Classes does, the rest after them.
      */
-    public function forMembersOnly(): bool
+    public function beforeCategories(): bool
     {
-        return $this === self::Mine;
+        return $this === self::Classes;
     }
 }

@@ -14,8 +14,11 @@
     frontend that the page names as the one to come back to after signing in, such as the calendar's; the
     request's own address is never copied into the link. With none, a sign-in lands on the member's home
     (App\Services\SignIn\SignInFlow::HOME).
+
+    `lead`, a slot, is passed on to the shell, which draws it flush under the header at the full width:
+    the home pages' headline block (<x-hero>). Sign in, for a visitor, is the header's small button.
 --}}
-@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => \App\Services\Admin\OrganizationTime::NO_NAME, 'signInReturnTo' => null])
+@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => \App\Services\Admin\OrganizationTime::NO_NAME, 'signInReturnTo' => null, 'lead' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
     $signInHref = $signInReturnTo !== null && \App\Support\LocalPath::is($signInReturnTo)
@@ -24,6 +27,9 @@
 @endphp
 <x-layouts.page :title="$title" :scripts="$scripts" area="public" :width="$width" :site-name="$siteName"
     :home="$signedIn ? route('portal.home') : route('public.home')">
+    @if ($lead !== null)
+        <x-slot:lead>{{ $lead }}</x-slot:lead>
+    @endif
     <x-slot:menu>
         <x-menu variant="top" label="Pages" testid="publicNavigation">
             <x-menu.entry :href="route('events')" label="Classes and events" :current="request()->routeIs('events', 'events.*')" />

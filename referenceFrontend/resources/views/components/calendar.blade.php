@@ -4,14 +4,21 @@
 
     On a wide screen, the coming weeks as a list, with the month beside it; on a phone, a list by day,
     and no month. Above the list, chips that filter it by adding or dropping a word of the address
-    (App\Support\Calendar\CalendarQuery); `member` adds the chips only a signed-in member has. `views`
-    offers List, Month and Week as three links, for the events page; elsewhere the calendar is the list.
-    The month's arrows are links too, so all of it works with script off.
+    (App\Support\Calendar\CalendarQuery): Everything, Classes, one for each of the organization's
+    categories, "No sign-up needed" and Free. `views` offers List, Month and Week as three links. The
+    month's arrows are links too, so all of it works with script off.
 
-    `events` are the lines to draw (App\Support\Calendar\CalendarEvent), as an operation answers them,
-    in the organization's time zone; none is ever made up. No operation answers events yet, so every page
-    draws the calendar with none, and it says "Nothing is on the calendar yet." With a filter on and
-    nothing matching, it says "Nothing matches." and offers "Show everything".
+    `feed` is what App\Services\Calendar\CalendarFeed read for the page (App\Support\Calendar\CalendarShown):
+    the lines as the server answered them for the address, already filtered by the server, the
+    categories, and the link to the month after the list. Nothing here filters, counts or prices. Where it
+    is given, it stands for `events`, `categories`, `unavailable`, `more`, `today`, `query` and `page`,
+    which the component page passes one by one. Where the server could not be read (`unavailable` is not
+    null), the calendar says it cannot be shown now, with the server's words where it gave some, and never
+    that nothing is on. With nothing on, it says "Nothing is on the calendar yet."; with a filter on and
+    nothing matching, "Nothing matches." and "Show everything".
+
+    The month marks each day on which a line has a meeting. The line under the list, `more`, leads on
+    to the month after the last one listed.
 
     The cards that stand beside the calendar are slots: `first` stands above the calendar on a phone and
     at the top of the side column on a wide screen (a member's membership, what is left to finish); the
@@ -21,22 +28,38 @@
     page's own address with no query; each is read from the request and the clock where not given. `id`
     makes the calendar's ids and labels its own, for a page that draws two.
 --}}
-@props(['events' => [], 'title' => 'Coming up', 'id' => 'calendar', 'views' => false, 'member' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar'])
+@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Coming up', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar'])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
+    if ($feed instanceof \App\Support\Calendar\CalendarShown) {
+        $events = $feed->events;
+        $categories = $feed->categories;
+        $unavailable = $feed->unavailable;
+        $more = $feed->more;
+        $today = $feed->today;
+        $query = $feed->query;
+        $page = $feed->page;
+    }
     $today ??= \DateTimeImmutable::createFromInterface($clock->now())->setTimezone($organization->zone());
     $query ??= \App\Support\Calendar\CalendarQuery::fromQuery(request()->query());
     $page ??= request()->url();
-    $shown = array_values(array_filter($events, static fn (\App\Support\Calendar\CalendarEvent $event): bool => $query->matches($event)));
     $view = $views ? $query->view : \App\Enums\CalendarView::List;
-    $month = \App\Support\Calendar\CalendarMonth::fromAddress($query->month, $today, array_values(array_unique(array_map(static fn (\App\Support\Calendar\CalendarEvent $event): string => $event->day(), $shown))));
-    $chips = [['label' => 'Everything', 'href' => $query->everything()->link($page), 'current' => ! $query->isFiltered()]];
-    foreach (\App\Enums\CalendarShow::cases() as $word) {
-        if ($member || ! $word->forMembersOnly()) {
-            $chips[] = ['label' => $word->label(), 'href' => $query->toggled($word)->link($page), 'current' => $query->shows($word)];
+    $daysOn = [];
+    foreach ($events as $event) {
+        foreach ($event->days as $day) {
+            $daysOn[$day] = $day;
         }
     }
+    $month = \App\Support\Calendar\CalendarMonth::fromAddress($query->month, $today, array_values($daysOn));
+    $wordChip = static fn (\App\Enums\CalendarShow $word): array => ['label' => $word->label(), 'href' => $query->toggled($word)->link($page), 'current' => $query->shows($word)];
+    $words = \App\Enums\CalendarShow::cases();
+    $chips = [
+        ['label' => 'Everything', 'href' => $query->everything()->link($page), 'current' => ! $query->isFiltered()],
+        ...array_map($wordChip, array_values(array_filter($words, static fn (\App\Enums\CalendarShow $word): bool => $word->beforeCategories()))),
+        ...array_map(static fn (array $category): array => ['label' => $category['name'], 'href' => $query->toggledCategory($category['id'])->link($page), 'current' => $query->category === $category['id']], $categories),
+        ...array_map($wordChip, array_values(array_filter($words, static fn (\App\Enums\CalendarShow $word): bool => ! $word->beforeCategories()))),
+    ];
     $hasFirst = $first !== null && trim((string) $first) !== '';
     $hasRest = trim((string) $slot) !== '';
 @endphp
@@ -57,29 +80,38 @@
         </div>
         <x-chips class="mh-calendar__chips" label="Show in {{ $title }}" :chips="$chips" />
 
-        @if ($view === \App\Enums\CalendarView::Month)
-            <x-calendar.month :month="$month" :id="$id.'Month'" :events="$shown" big
-                :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
-        @endif
-
-        @if ($shown === [])
-            @if ($query->isFiltered())
-                <x-empty icon="calendar-event" testid="calendarEmpty">
-                    Nothing matches.
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ $query->everything()->link($page) }}">Show everything</a></x-slot:action>
-                </x-empty>
-            @else
-                <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>
-            @endif
-        @elseif ($view === \App\Enums\CalendarView::Week)
-            <x-calendar.list :events="$shown" :prefix="$id" :days="$month->currentWeek()" />
+        @if ($unavailable !== null)
+            <x-empty icon="calendar-event" testid="calendarUnavailable">
+                The calendar cannot be shown now. {{ $unavailable !== '' ? $unavailable : 'Try again in a minute.' }}
+            </x-empty>
         @else
-            <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$shown" :prefix="$id" />
+            @if ($view === \App\Enums\CalendarView::Month)
+                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" big
+                    :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
+            @endif
+
+            @if ($events === [])
+                @if ($query->isFiltered())
+                    <x-empty icon="calendar-event" testid="calendarEmpty">
+                        Nothing matches.
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ $query->everything()->link($page) }}">Show everything</a></x-slot:action>
+                    </x-empty>
+                @else
+                    <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>
+                @endif
+            @elseif ($view === \App\Enums\CalendarView::Week)
+                <x-calendar.list :events="$events" :prefix="$id" :days="$month->currentWeek()" />
+            @else
+                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :prefix="$id" />
+            @endif
+            @if ($view === \App\Enums\CalendarView::List && $more !== null)
+                <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}">{{ $more['label'] }}</a></p>
+            @endif
         @endif
     </div>
     @if ($view !== \App\Enums\CalendarView::Month)
         <div class="mh-calendar__month">
-            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id"
+            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :linked="array_map(static fn (\App\Support\Calendar\CalendarEvent $event): string => $event->day(), $events)"
                 :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
         </div>
     @endif

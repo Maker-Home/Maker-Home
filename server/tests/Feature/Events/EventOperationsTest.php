@@ -125,7 +125,7 @@ final class EventOperationsTest extends EventsTestCase
             ->assertJsonPath('event.prices.member.amount', 2500)->assertJsonPath('event.prices.nonmember', null)->assertJsonPath('event.seats.limit', 4)
             ->assertJsonPath('lengthSeconds', 7200)->assertJsonPath('event.meetings.0.endsAt', self::iso($this->at(4, 20)))
             ->assertJsonPath('event.ageLines.0.line', 'notAtAll')->assertJsonPath('event.ageLines.1.line', 'alone');
-        $this->assertContains('It is not open to people aged 0 to 15.', array_column((array) $made->json('event.asks'), 'words'));
+        $this->assertContains('Ages 16 and up', array_column((array) $made->json('event.asks'), 'words'));
         $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 10);
 
         $read = $this->callOperation('GET', '/api/v1/managedEvents/'.$made->json('event.id'), headers: $as)->assertStatus(200);

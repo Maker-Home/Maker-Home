@@ -1,0 +1,81 @@
+{{--
+    The event's panel (App\Http\Controllers\Public\Events\ShowEvent), one <x-event-panel>, which marks the
+    modal's body itself and asks the modal to show this page's own address while it is open
+    (data-mh-modal-address, public/assets/modal.js). Its close link leads to the calendar.
+
+    Across the top: the first mark and any further categories, the title, the description as plain
+    text, the facts, the line that names each meeting's day for an event of several, what the event asks
+    in the server's words, and a move or a canceling as one sentence. Under it, as $panel says
+    (App\Http\Controllers\Public\Events\EventPanel): for a visitor where people register here, the
+    guest's side with the nonmember's price and the member's side with the member's price and the
+    frontend's own sign-in, which comes back here; for a person signed in, one side with the price the
+    server says they pay; one line in place of the sides for an event nobody registers for or whose
+    sign-up is elsewhere; or nothing. No side holds a field or a button for registering: in their place
+    one sentence says a person cannot register on this site yet.
+
+    $event is readEvent's answer, $panel its words, $signedIn whether a person is signed in, $personName
+    their name as readPerson answers it, and $here this page's path.
+--}}
+@php
+    $twoSides = $panel->sides && ! $signedIn;
+@endphp
+<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address>
+    @if ($panel->marks !== [])
+        <x-slot:marks>
+            @foreach ($panel->marks as $category)
+                <span class="{{ \App\Enums\CalendarTone::Plain->classes() }}">{{ $category }}</span>
+            @endforeach
+        </x-slot:marks>
+    @endif
+    @foreach ($panel->text as $paragraph)
+        <p>{{ $paragraph }}</p>
+    @endforeach
+    <x-slot:facts>
+        @if ($panel->facts !== [])
+            <x-facts testid="eventFacts">
+                @foreach ($panel->facts as $fact)
+                    <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
+                @endforeach
+            </x-facts>
+        @endif
+        @if ($panel->meetingDays !== null)
+            <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
+        @endif
+        @if ($panel->asks !== null)
+            <p class="mh-modal__notice" data-testid="eventAsks">{{ $panel->asks }}</p>
+        @endif
+    </x-slot:facts>
+    @if ($panel->notice !== null)
+        <x-slot:notice>{{ $panel->notice }}</x-slot:notice>
+    @endif
+    @if ($panel->line !== null)
+        <x-slot:sides>
+            <p data-testid="eventWay">{{ $panel->line }}</p>
+        </x-slot:sides>
+    @elseif ($twoSides)
+        <x-slot:sides>
+            <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="false" :jump="false">
+                <x-slot:guest>
+                    <x-register.side id="eventGuestTitle" title="Register as a guest" :price="$panel->guestPrice" level="2">
+                        <p class="mb-0" data-testid="eventGuestNotYet">{{ \App\Http\Controllers\Public\Events\EventPanel::NOT_YET }}</p>
+                    </x-register.side>
+                </x-slot:guest>
+                <x-slot:member>
+                    <x-register.side id="eventMemberTitle" title="I am a member" line="Members pay the member price." :price="$panel->memberPrice" price-note="for members" level="2" :good="$panel->memberFree">
+                        <x-register.sign-in id="eventSignIn" :return-to="$here" level="3" />
+                    </x-register.side>
+                </x-slot:member>
+            </x-register>
+        </x-slot:sides>
+    @elseif ($panel->sides)
+        <x-slot:sides>
+            <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="true">
+                <x-slot:member>
+                    <x-register.side id="eventYoursTitle" title="Register" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
+                        <p class="mb-0" data-testid="eventMemberNotYet">{{ \App\Http\Controllers\Public\Events\EventPanel::NOT_YET }}</p>
+                    </x-register.side>
+                </x-slot:member>
+            </x-register>
+        </x-slot:sides>
+    @endif
+</x-event-panel>

@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The calendar's answers as listEvents and listEventCategories give them, for the tests of the calendar's
+ * pages and of its lines, in placeholder words. A test scripts each through a transport that holds it to
+ * the contract. Every moment is counted from the moment a test gives.
+ */
+final class CalendarAnswers
+{
+    /** How the API writes a moment. */
+    public const string MOMENT = 'Y-m-d\TH:i:s\Z';
+
+    /**
+     * One event as listEvents answers it: by default a class for everyone of one meeting, in a room, that
+     * a person registers for here, with both prices and seats to spare, read by a visitor.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $title  Its title.
+     * @param  \DateTimeImmutable  $starts  When its first meeting starts.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults, as the contract names them.
+     * @param  int  $meetings  How many meetings, a week apart.
+     * @param  string  $zone  The organization's time zone, in which each meeting's day is told.
+     * @return array<string, mixed>
+     */
+    public static function event(string $word, string $title, \DateTimeImmutable $starts, array $fields = [], int $meetings = 1, string $zone = 'UTC'): array
+    {
+        $times = [];
+        for ($meeting = 0; $meeting < $meetings; $meeting++) {
+            $begins = $starts->modify('+'.(7 * $meeting).' days');
+            $times[] = [
+                'id' => A::id($word.'m'.$meeting),
+                'startsAt' => $begins->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
+                'endsAt' => $begins->modify('+2 hours')->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
+                'day' => $begins->setTimezone(new \DateTimeZone($zone))->format('Y-m-d'),
+            ];
+        }
+
+        return array_replace([
+            'id' => A::id($word),
+            'title' => $title,
+            'description' => 'A sample description.',
+            'kind' => 'class',
+            'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
+            'categories' => [self::category('category', 'Sample category')],
+            'audience' => 'everyone',
+            'place' => ['kind' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
+            'meetings' => $times,
+            'registration' => 'here',
+            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
+            'prices' => ['member' => self::money(2000), 'nonmember' => self::money(3500), 'materialsFee' => null],
+            'priceFor' => 'nonmember',
+            'asks' => [],
+            'ageLines' => [],
+            'waiverAsked' => false,
+            'over' => false,
+            'move' => null,
+            'cancellation' => null,
+        ], $fields);
+    }
+
+    /**
+     * An event nobody registers for, as the server answers one: free, its seats not needed.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $title  Its title.
+     * @param  \DateTimeImmutable  $starts  When it starts.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function dropIn(string $word, string $title, \DateTimeImmutable $starts, array $fields = []): array
+    {
+        return self::event($word, $title, $starts, [
+            'kind' => 'generalEvent',
+            'course' => null,
+            'registration' => 'none',
+            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+            'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * A category as an event and listEventCategories name it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @return array{id: string, name: string}
+     */
+    public static function category(string $word, string $name): array
+    {
+        return ['id' => A::id($word), 'name' => $name];
+    }
+
+    /**
+     * An amount in US dollars.
+     *
+     * @param  int  $amount  Minor units.
+     * @return array{amount: int, currency: string}
+     */
+    public static function money(int $amount): array
+    {
+        return ['amount' => $amount, 'currency' => 'USD'];
+    }
+}

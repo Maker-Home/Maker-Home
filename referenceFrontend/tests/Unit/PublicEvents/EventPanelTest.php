@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\PublicEvents;
+
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\Money;
+use App\Enums\CalendarTone;
+use App\Http\Controllers\Public\Events\EventPanel;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The words of an event's page, from readEvent's answer (App\Http\Controllers\Public\Events\EventPanel):
+ * the first mark and the categories after it, the facts, the line of a series' days, what it asks, a
+ * move, a canceling and the end, which of the sides or the one line is drawn, and each price in words,
+ * the one the caller pays being the one the server names.
+ */
+final class EventPanelTest extends TestCase
+{
+    public function test_a_price_is_free_for_nothing_an_amount_with_its_currency_and_none_where_none_is_stated(): void
+    {
+        $this->assertSame('Free', EventPanel::price(new Money(0, 'USD')));
+        $this->assertSame('$35', EventPanel::price(new Money(3500, 'USD')));
+        $this->assertSame('3,500 JPY', EventPanel::price(new Money(3500, 'JPY')));
+        $this->assertNull(EventPanel::price(null));
+    }
+
+    public function test_a_class_of_one_meeting_is_marked_by_its_first_category_and_the_next_two_follow_plain(): void
+    {
+        $panel = self::panel(['categories' => self::categories('One', 'Two', 'Three', 'Four')]);
+
+        $this->assertSame(['One', CalendarTone::Teaching, ['Two', 'Three']], [$panel->mark, $panel->tone, $panel->marks]);
+    }
+
+    public function test_an_event_with_no_category_is_marked_by_its_kind(): void
+    {
+        $this->assertSame(['Class', CalendarTone::Teaching], [self::panel(['categories' => []])->mark, self::panel(['categories' => []])->tone]);
+        $general = self::panel(['kind' => 'generalEvent', 'categories' => []]);
+        $this->assertSame(['Event', CalendarTone::Plain, []], [$general->mark, $general->tone, $general->marks]);
+    }
+
+    public function test_an_event_nobody_registers_for_is_a_drop_in_says_no_sign_up_and_just_come(): void
+    {
+        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'], 'categories' => self::categories('One', 'Two', 'Three')]);
+
+        $this->assertSame(['Drop-in', CalendarTone::Open, ['One', 'Two']], [$panel->mark, $panel->tone, $panel->marks]);
+        $this->assertSame(['label' => 'Seats', 'value' => 'No sign-up needed', 'attention' => false], $panel->facts[2]);
+        $this->assertFalse($panel->sides);
+        $this->assertSame(EventPanel::JUST_COME, $panel->line);
+    }
+
+    public function test_an_event_whose_sign_up_is_elsewhere_says_so_and_has_no_seats_fact(): void
+    {
+        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'], 'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'The front hall']]);
+
+        $this->assertFalse($panel->sides);
+        $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
+        $this->assertSame(['When', 'Where'], array_column($panel->facts, 'label'));
+        $this->assertSame('The front hall', $panel->facts[1]['value']);
+    }
+
+    public function test_a_series_on_one_weekday_counts_that_weekday_and_on_several_counts_its_meetings(): void
+    {
+        $weekly = self::panel(['meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-09T18:00:00Z'), self::meeting('2030-01-16T18:00:00Z')]]);
+        $this->assertSame('Class · 3 Wednesdays', $weekly->mark);
+        $this->assertSame(['One'], $weekly->marks);
+        $this->assertSame(['From Wed 2 January', '6:00 pm to 9:00 pm'], $weekly->facts[0]['value']);
+        $this->assertSame('Meets on Wed 2 January, Wed 9 January and Wed 16 January.', $weekly->meetingDays);
+
+        $mixed = self::panel(['kind' => 'generalEvent', 'meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-03T18:00:00Z')]]);
+        $this->assertSame(['Event · 2 meetings', CalendarTone::Plain], [$mixed->mark, $mixed->tone]);
+        $this->assertSame('Meets on Wed 2 January and Thu 3 January.', $mixed->meetingDays);
+    }
+
+    public function test_times_are_shown_in_the_organizations_zone(): void
+    {
+        $panel = EventPanel::of(self::event(['meetings' => [self::meeting('2030-01-03T02:30:00Z')]]), new \DateTimeZone('America/New_York'));
+
+        $this->assertSame(['Wed 2 January', '9:30 pm to 12:30 am'], $panel->facts[0]['value']);
+        $this->assertNull($panel->meetingDays);
+    }
+
+    public function test_seats_are_the_servers_left_and_limit_amber_when_few_full_when_full_and_absent_with_no_limit(): void
+    {
+        $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::panel()->facts[2]);
+        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few']])->facts[2]);
+        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full']])->facts[2]);
+        $this->assertSame(['When', 'Where'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit']])->facts, 'label'));
+    }
+
+    public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
+    {
+        $this->assertSame(['label' => 'Materials', 'value' => '$15', 'attention' => false], self::panel(['prices' => self::prices(0, 4000, 1500)])->facts[3]);
+        $this->assertNotContains('Materials', array_column(self::panel(['prices' => self::prices(0, 4000, 0)])->facts, 'label'));
+        $this->assertNotContains('Materials', array_column(self::panel()->facts, 'label'));
+    }
+
+    public function test_where_names_the_room_or_online_and_no_place_is_no_fact(): void
+    {
+        $this->assertSame('Room one', self::panel()->facts[1]['value']);
+        $this->assertSame('Online', self::panel(['place' => ['kind' => 'online', 'room' => null, 'words' => null]])->facts[1]['value']);
+        $this->assertNotContains('Where', array_column(self::panel(['place' => null])->facts, 'label'));
+    }
+
+    public function test_what_it_asks_is_the_servers_words_in_one_line(): void
+    {
+        $panel = self::panel(['asks' => [['kind' => 'membersOnly', 'words' => 'It is for members only.'], ['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'waiver', 'words' => 'You sign the liability waiver first.']]]);
+
+        $this->assertSame('It is for members only. Ages 16 and up. You sign the liability waiver first.', $panel->asks, 'A mark is made a sentence; a sentence is kept as it is.');
+        $this->assertNull(self::panel()->asks);
+    }
+
+    public function test_a_move_keeps_the_sides_and_a_canceling_or_the_end_draws_neither_sides_nor_line(): void
+    {
+        $moved = self::panel(['move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => 'Painting.']]);
+        $this->assertSame(['Moved: Painting.', true], [$moved->notice, $moved->sides]);
+
+        $canceled = self::panel(['registration' => 'none', 'move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => 'Painting.'], 'cancellation' => ['canceledAt' => '2030-01-01T00:00:00Z', 'reason' => 'Snow.']]);
+        $this->assertSame(['Canceled: Snow.', false, null], [$canceled->notice, $canceled->sides, $canceled->line]);
+
+        $over = self::panel(['over' => true]);
+        $this->assertSame(['This event is over.', false, null], [$over->notice, $over->sides, $over->line]);
+    }
+
+    public function test_each_side_has_its_price_and_the_caller_pays_the_one_the_server_names(): void
+    {
+        $visitor = self::panel(['prices' => self::prices(0, 4000, null)]);
+        $this->assertSame(['$40', 'Free', true, '$40', false, false], [$visitor->guestPrice, $visitor->memberPrice, $visitor->memberFree, $visitor->yourPrice, $visitor->yourPriceIsMembers, $visitor->yourFree]);
+
+        $member = self::panel(['priceFor' => 'member', 'prices' => self::prices(16000, 22000, null)]);
+        $this->assertSame(['$160', false, '$160', true, false], [$member->memberPrice, $member->memberFree, $member->yourPrice, $member->yourPriceIsMembers, $member->yourFree]);
+
+        $freeForMember = self::panel(['priceFor' => 'member']);
+        $this->assertSame(['Free', true, true], [$freeForMember->yourPrice, $freeForMember->yourPriceIsMembers, $freeForMember->yourFree]);
+
+        $forMembersOnly = self::panel(['prices' => self::prices(1000, null, null)]);
+        $this->assertNull($forMembersOnly->guestPrice);
+    }
+
+    public function test_the_description_is_its_lines_with_the_empty_ones_left_out(): void
+    {
+        $this->assertSame(['First line.', 'Second line.'], self::panel(['description' => "First line.\r\n\n  Second line.  \n"])->text);
+        $this->assertSame([], self::panel(['description' => ''])->text);
+    }
+
+    /**
+     * The panel of an event, in UTC.
+     *
+     * @param  array<string, mixed>  $fields  Fields of the answer in place of the defaults.
+     */
+    private static function panel(array $fields = []): EventPanel
+    {
+        return EventPanel::of(self::event($fields), new \DateTimeZone('UTC'));
+    }
+
+    /**
+     * readEvent's answer: a class of one meeting in a room, for everyone, that people register for here.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     */
+    private static function event(array $fields = []): CalendarEvent
+    {
+        return CalendarEvent::fromArray([
+            'id' => str_repeat('e', 22), 'title' => 'Sample class', 'description' => 'A sample class.', 'kind' => 'class',
+            'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
+            'place' => ['kind' => 'room', 'room' => ['id' => str_repeat('r', 22), 'name' => 'Room one'], 'words' => null],
+            'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
+            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
+            'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
+            'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * Categories by name.
+     *
+     * @param  string  ...$names  Their names.
+     * @return list<array{id: string, name: string}>
+     */
+    private static function categories(string ...$names): array
+    {
+        return array_values(array_map(static fn (string $name): array => ['id' => str_pad($name, 22, 'c'), 'name' => $name], $names));
+    }
+
+    /**
+     * A meeting three hours long.
+     *
+     * @param  string  $starts  Its start, in UTC, as the API writes it.
+     * @return array<string, string>
+     */
+    private static function meeting(string $starts): array
+    {
+        $start = new \DateTimeImmutable($starts);
+
+        return ['id' => str_pad($start->format('U'), 22, 'm'), 'startsAt' => $starts, 'endsAt' => $start->modify('+3 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $start->format('Y-m-d')];
+    }
+
+    /**
+     * The three prices, in US dollars, each in minor units or null for none stated.
+     *
+     * @param  ?int  $member  The member's price.
+     * @param  ?int  $nonmember  The nonmember's price.
+     * @param  ?int  $materialsFee  The materials fee.
+     * @return array<string, ?array{amount: int, currency: string}>
+     */
+    private static function prices(?int $member, ?int $nonmember, ?int $materialsFee): array
+    {
+        $money = static fn (?int $amount): ?array => $amount === null ? null : ['amount' => $amount, 'currency' => 'USD'];
+
+        return ['member' => $money($member), 'nonmember' => $money($nonmember), 'materialsFee' => $money($materialsFee)];
+    }
+}

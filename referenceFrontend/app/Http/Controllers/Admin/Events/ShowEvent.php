@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Events;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\Events\EventActions;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/events/{eventId}`: one event as readManagedEvent answers it, a draft or a private one
+ * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
+ * move or give it its times and place, cancel, repeat, change its facts, and start a new event from it,
+ * each offered only for a state that takes it ({@see EventActions}) and to a person the API says may
+ * manage events. Below them, everything the server holds for it: its kind, its text, its meetings, its
+ * place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
+ * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
+ * answers it. A canceled event shows why and offers nothing.
+ *
+ * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
+ * Each carries an idempotency key, so a second press does it once.
+ */
+final readonly class ShowEvent
+{
+    /** The name of the publish box's form, as its refusal names it. */
+    public const string PUBLISH_FORM = 'publish';
+
+    /** The name of the cancel box's form, as its refusal names it. */
+    public const string CANCEL_FORM = 'cancel';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  CurrentPerson  $person  What the person may do.
+     * @param  IdempotencyKeys  $keys  The boxes' idempotency keys.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $answers,
+        private CurrentPerson $person,
+        private IdempotencyKeys $keys,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $eventId  The event's id, from the path.
+     */
+    public function __invoke(Request $request, string $eventId): Response
+    {
+        $event = $this->api->readManagedEvent($eventId);
+        if ($event instanceof Refusal) {
+            return $this->answers->refusedPage($event, 'readManagedEvent', 'Event');
+        }
+
+        return new Response($this->views->make('admin.events.show', [
+            'managed' => $event,
+            'event' => $event->event,
+            'actions' => new EventActions($event, $this->person->holds(PermissionKey::EventsEventManage)),
+            'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
+            'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
+        ])->render());
+    }
+}

@@ -64,6 +64,30 @@ final class SystemSettingsTest extends TestCase
         $this->assertNotNull($checks[SystemSettings::ALERT_PLACE]("two\nlines"));
     }
 
+    public function test_a_headline_and_the_line_under_it_are_one_line_of_their_length_or_empty(): void
+    {
+        $checks = SystemSettings::checks();
+        $lengths = [SystemSettings::ORGANIZATION_HEADLINE => SystemSettings::HEADLINE_MAX_LENGTH, SystemSettings::ORGANIZATION_INTRODUCTION => SystemSettings::INTRODUCTION_MAX_LENGTH];
+        $this->assertSame(120, SystemSettings::HEADLINE_MAX_LENGTH);
+        $this->assertSame(240, SystemSettings::INTRODUCTION_MAX_LENGTH);
+
+        foreach ($lengths as $name => $most) {
+            $check = $checks[$name];
+            $this->assertNull($check(''), $name);
+            $this->assertNull($check(str_repeat('é', $most)), $name.': its length is counted in characters.');
+            $tooLong = $check(str_repeat('a', $most + 1));
+            $this->assertNotNull($tooLong, $name);
+            $this->assertStringContainsString('at most '.$most.' characters', $tooLong);
+            foreach (["two\nlines", "two\r\nlines", "two\rlines", "two\u{2028}lines", "two\u{85}lines"] as $lines) {
+                $refused = $check($lines);
+                $this->assertNotNull($refused, $name.': '.json_encode($lines));
+                $this->assertStringContainsString('one line', $refused);
+            }
+            $this->assertNotNull($check("\xff\xfe"), $name.': text that is not UTF-8 is no line.');
+            $this->assertNotNull($check(7), $name);
+        }
+    }
+
     public function test_the_alert_repeat_window_is_held_between_a_minute_and_a_day(): void
     {
         $check = SystemSettings::checks()[SystemSettings::ALERT_REPEAT_SECONDS];

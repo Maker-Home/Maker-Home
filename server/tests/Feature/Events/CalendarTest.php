@@ -195,6 +195,20 @@ final class CalendarTest extends EventsTestCase
         $this->assertSame([], $this->listed($this->span($category->id, -3, 3)));
     }
 
+    public function test_asked_for_what_is_coming_the_list_leaves_out_what_is_over_and_keeps_a_series_still_under_way(): void
+    {
+        $category = $this->ground->category();
+        $morning = $this->events->event('This morning', [$category], self::elsewhere(), $this->at(0, 8), ['registration' => EventRegistration::None], minutes: 120);
+        $evening = $this->events->event('This evening', [$category], self::elsewhere(), $this->at(0, 20), ['registration' => EventRegistration::None], minutes: 60);
+        $series = $this->events->event('A series', [$category], self::elsewhere(), $this->at(0, 6), ['registration' => EventRegistration::None], minutes: 60, meetings: 2);
+        $this->travelTo($this->at(0, 12));
+
+        $today = $this->span($category->id, 0, 30);
+        $this->assertEqualsCanonicalizing([$morning->public_id, $evening->public_id, $series->public_id], $this->listed($today), 'A month or a week shows the whole of its days.');
+        $this->assertEqualsCanonicalizing([$evening->public_id, $series->public_id], $this->listed($today.'&coming=true'), 'What is over is not coming.');
+        $this->assertEqualsCanonicalizing([$morning->public_id, $evening->public_id, $series->public_id], $this->listed($today.'&coming=false'));
+    }
+
     public function test_a_span_that_ends_before_it_starts_or_lasts_past_92_days_is_refused(): void
     {
         $today = CarbonImmutable::now()->utc();

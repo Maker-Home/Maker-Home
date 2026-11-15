@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+/**
+ * Which class each person of the sample set took, and which they missed, chosen from the events the
+ * load plans that are over by the real now and neither canceled nor a draft: a person with no membership
+ * takes a class open to everyone that charges a nonmember, a member a class that charges a member, each
+ * after they joined; a young person takes their guardian's class; a member charged for not coming missed
+ * free classes for members, one for each fee. Nothing is written.
+ */
+final readonly class SampleClasses
+{
+    /** How long before a class its seat is invoiced. */
+    private const string INVOICED_AHEAD = '-3 days';
+
+    /**
+     * Choose the classes, and fill the load's missed classes.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return array<int, string> The class each person took, by roster number: `row:step`.
+     */
+    public function assign(SampleContext $context): array
+    {
+        $forEveryone = [];
+        $forMembers = [];
+        $free = [];
+        foreach ($context->planned as $row => $events) {
+            $facts = SampleSetWords::EVENTS[$row];
+            $course = is_string($facts['course'] ?? null) ? SampleSetWords::COURSES[$facts['course']] : null;
+            if ($course === null) {
+                continue;
+            }
+            foreach ($events as $event) {
+                $state = EventPlan::stateOf($facts, $event->step);
+                if ($event->end() >= $context->now || ($state !== null && in_array($state[0], ['canceled', 'draft'], true)) || self::invoicedAt($context, $row.':'.$event->step) < $context->walkStart) {
+                    continue;
+                }
+                $key = $row.':'.$event->step;
+                $audience = $facts['audience'] ?? 'everyone';
+                if ($audience === 'everyone' && is_int($course[3]) && $course[3] > 0) {
+                    $forEveryone[$key] = $event->start();
+                }
+                if ($course[2] > 0) {
+                    $forMembers[$key] = $event->start();
+                } elseif ($audience === 'members') {
+                    $free[$key] = $event->start();
+                }
+            }
+        }
+        foreach ([&$forEveryone, &$forMembers, &$free] as &$list) {
+            asort($list);
+        }
+        unset($list);
+        $classes = [];
+        $nonmember = 0;
+        $member = 0;
+        foreach (SampleRoster::of($context->size) as $sample) {
+            if (! isset($context->newPeople[$sample->number])) {
+                continue;
+            }
+            if ($sample->guardian !== null && isset($classes[$sample->guardian])) {
+                $classes[$sample->number] = $classes[$sample->guardian];
+
+                continue;
+            }
+            $joined = $context->at($sample->joins);
+            if ($sample->takesClass && ! $sample->isCovered() && $forEveryone !== []) {
+                $keys = array_keys($forEveryone);
+                $classes[$sample->number] = $keys[$nonmember++ % count($keys)];
+            } elseif ($sample->takesClass) {
+                $after = array_keys(array_filter($forMembers, static fn (\DateTimeImmutable $start): bool => $start->modify(self::INVOICED_AHEAD) > $joined));
+                if ($after !== []) {
+                    $classes[$sample->number] = $after[$member++ % count($after)];
+                }
+            }
+            if ($sample->noShows > 0) {
+                $after = array_keys(array_filter($free, static fn (\DateTimeImmutable $start): bool => $start > $joined));
+                $context->noShows[$sample->number] = array_slice($after, 0, $sample->noShows);
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
+     * When the seat of a class is invoiced: three days before it starts.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $key  The class: `row:step`.
+     *
+     * @throws \LogicException When the load plans no such event.
+     */
+    public static function invoicedAt(SampleContext $context, string $key): \DateTimeImmutable
+    {
+        [$row, $step] = explode(':', $key);
+        foreach ($context->planned[$row] ?? [] as $event) {
+            if ($event->step === (int) $step) {
+                return $event->start()->modify(self::INVOICED_AHEAD);
+            }
+        }
+        throw new \LogicException("The load plans no sample event {$key}.");
+    }
+}

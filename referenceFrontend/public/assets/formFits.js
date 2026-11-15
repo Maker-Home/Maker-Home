@@ -1,0 +1,35 @@
+// Fields shown only where a choice of the same form fits them (docs/design.md SEC-18): no price where
+// nobody registers here, no nonmember's price for an event for members, and of a place only the one fact
+// its kind takes. An element marked data-mh-shown-when="name:value other" is hidden while a radio button
+// of that name in its form is chosen with a value not listed, and shown while none is chosen or the one
+// chosen is listed. It is only an enhancement: with script off every field shows, and the frontend's
+// server sends nothing that does not fit. It works on a form drawn in the page and on one a modal shows,
+// stores nothing and talks to no address.
+'use strict';
+
+(() => {
+    /**
+     * Show or hide every marked element under a root, by the choices of its own form.
+     *
+     * @param {ParentNode} root Where to look.
+     */
+    const apply = (root) => {
+        for (const element of root.querySelectorAll('[data-mh-shown-when]')) {
+            const form = element.closest('form');
+            const rule = element.getAttribute('data-mh-shown-when') || '';
+            const split = rule.lastIndexOf(':');
+            if (!form || split < 1) {
+                continue;
+            }
+            const name = rule.slice(0, split);
+            const values = rule.slice(split + 1).split(' ');
+            const chosen = Array.from(form.elements).find((field) =>
+                field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked);
+            element.hidden = chosen !== undefined && !values.includes(chosen.value);
+        }
+    };
+
+    document.addEventListener('change', () => apply(document));
+    new MutationObserver(() => apply(document)).observe(document.body, { childList: true, subtree: true });
+    apply(document);
+})();

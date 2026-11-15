@@ -1,0 +1,430 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Contracts\SettingsReader;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventRepeatPattern;
+use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventRepeats;
+use App\Support\Events\EventInput;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingInput;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+
+/**
+ * The fourth chapter of the sample set: the events, about 38 a month, from the rows of
+ * {@see SampleSetWords::EVENTS} as {@see EventPlan} places them, made through the events part as an admin
+ * makes them.
+ *
+ * On the first load each event is made and published two weeks before it starts, with the clock at that
+ * moment, or at the real now for one that starts later than two weeks from it. A row that is one run is
+ * made by repeating its first event once; after its first, an event of any other row is started from the
+ * one before it. A draft is never published and a private booking never is. Single events are canceled or
+ * moved, with their reasons, before they start; one work day is opened to everyone.
+ *
+ * A row with an event there already is not planned again. A later load adds, after the last event of each
+ * repeated row, the events that have come inside the weeks ahead, published at the real now: a run by
+ * repeating its last event, any other row by starting each from the one before it.
+ */
+final readonly class EventSamples implements SampleChapter
+{
+    /** How long before it starts an event is published. */
+    private const string PUBLISHED_AHEAD = '-14 days';
+
+    /**
+     * @param  EventBook  $book  The events.
+     * @param  EventRepeats  $repeats  Their repeats.
+     * @param  SampleEventsFound  $found  The set's events there already.
+     * @param  SettingsReader  $settings  The organization's currency.
+     */
+    public function __construct(
+        private EventBook $book,
+        private EventRepeats $repeats,
+        private SampleEventsFound $found,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'events';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'events';
+    }
+
+    /**
+     * Plan the events of each row that has none yet; nothing is made here.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        $found = $this->found->byTitle($context->categories);
+        $plan = (new EventPlan($context->zone))->plan($context->today(), $context->size->weeksBack, $context->size->weeksAhead);
+        foreach ($plan as $row => $events) {
+            if (! isset($found[SampleSetWords::EVENTS[$row]['title']])) {
+                $context->planned[$row] = $events;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Make each planned event at its moment, and give each its state.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        $made = [];
+        $states = [];
+        foreach ($context->planned as $row => $events) {
+            if ($events === []) {
+                continue;
+            }
+            $facts = SampleSetWords::EVENTS[$row];
+            if (($facts['run'] ?? false) === true) {
+                $made[] = new SampleAction($this->publishedAt($context, $events[0]), $this->key(), fn (): int => $this->run($context, $row, $events));
+            } else {
+                foreach ($events as $place => $event) {
+                    $made[] = new SampleAction($this->publishedAt($context, $event), $this->key(), fn (): int => $this->single($context, $row, $event, $place === 0 ? null : $events[$place - 1]));
+                }
+            }
+            foreach ($events as $event) {
+                $state = EventPlan::stateOf($facts, $event->step);
+                if ($state !== null && $state[0] !== 'draft') {
+                    $at = $event->start()->modify('-2 days');
+                    $states[] = new SampleAction($at > $context->now ? $context->now : max($at, $this->publishedAt($context, $event)), $this->key(), fn (): int => $this->stateOf($context, $row, $event, $state));
+                }
+            }
+        }
+
+        return [...$made, ...$states];
+    }
+
+    /**
+     * Add, after the last event of each repeated row, the events that have come inside the weeks ahead.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        $found = $this->found->byTitle($context->categories);
+        $until = $context->now->modify('+'.($context->size->weeksAhead * 7).' days');
+        $made = 0;
+        foreach (SampleSetWords::EVENTS as $row => $facts) {
+            $every = $facts['every'] ?? null;
+            $existing = $found[$facts['title']] ?? [];
+            if ($every === null || $existing === [] || isset($context->planned[$row])) {
+                continue;
+            }
+            $last = $existing[count($existing) - 1];
+            $starts = [];
+            $start = $last['start']->setTimezone($context->zone);
+            for ($step = 1; $step <= 60; $step++) {
+                $next = $every === 'lastOfMonth' ? self::lastWeekdayAfter($start, $step) : $start->modify('+'.($step * (int) $every).' weeks');
+                if ($next >= $until) {
+                    break;
+                }
+                $starts[] = $next;
+            }
+            if ($starts === []) {
+                continue;
+            }
+            if (($facts['run'] ?? false) === true) {
+                $repeated = $this->repeats->repeat($last['event'], $every === 'lastOfMonth' ? EventRepeatPattern::MonthlyLastWeekday : EventRepeatPattern::EveryWeeks, $every === 'lastOfMonth' ? 1 : (int) $every, count($starts));
+                $made += count(self::made($repeated, $facts['title']));
+
+                continue;
+            }
+            $previous = $last['event'];
+            foreach ($starts as $next) {
+                $previous = $this->make($context, $facts, $previous, self::spans($next, $facts), true);
+                $made++;
+            }
+        }
+
+        return $made;
+    }
+
+    /**
+     * Make a row that is one run: its first event, then its repeats.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $row  The row.
+     * @param  list<PlannedEvent>  $events  Its events, its first first.
+     */
+    private function run(SampleContext $context, string $row, array $events): int
+    {
+        $facts = SampleSetWords::EVENTS[$row];
+        $first = $this->make($context, $facts, null, $events[0]->meetings, true);
+        $context->events[$row.':'.$events[0]->step] = $first;
+        if (count($events) === 1) {
+            return 1;
+        }
+        $every = $facts['every'] ?? 1;
+        $repeated = self::made($this->repeats->repeat(
+            $first,
+            $every === 'lastOfMonth' ? EventRepeatPattern::MonthlyLastWeekday : EventRepeatPattern::EveryWeeks,
+            $every === 'lastOfMonth' ? 1 : (int) $every,
+            count($events) - 1,
+        ), (string) $facts['title']);
+        foreach ($repeated as $place => $event) {
+            $context->events[$row.':'.$events[$place + 1]->step] = $event;
+        }
+
+        return 1 + count($repeated);
+    }
+
+    /**
+     * Make one event of a row that is no run, from the one before it where there is one.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $row  The row.
+     * @param  PlannedEvent  $event  The event.
+     * @param  ?PlannedEvent  $before  The row's event before it; null for its first.
+     */
+    private function single(SampleContext $context, string $row, PlannedEvent $event, ?PlannedEvent $before): int
+    {
+        $facts = SampleSetWords::EVENTS[$row];
+        $state = EventPlan::stateOf($facts, $event->step);
+        $previous = $before === null ? null : ($context->events[$row.':'.$before->step] ?? null);
+        $context->events[$row.':'.$event->step] = $this->make($context, $facts, $previous, $event->meetings, $state === null || $state[0] !== 'draft');
+
+        return 1;
+    }
+
+    /**
+     * Give an event its state: canceled or moved with its reason, or opened to everyone.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $row  The row.
+     * @param  PlannedEvent  $planned  The event as planned.
+     * @param  list<string|int>  $state  Its state, as the row gives it.
+     *
+     * @throws \LogicException When the events part refuses it.
+     */
+    private function stateOf(SampleContext $context, string $row, PlannedEvent $planned, array $state): int
+    {
+        $event = $context->events[$row.':'.$planned->step] ?? null;
+        if ($event === null) {
+            return 0;
+        }
+        $title = (string) SampleSetWords::EVENTS[$row]['title'];
+        $answer = match ($state[0]) {
+            'canceled' => $this->book->cancel($event, (string) $state[1]),
+            'moved' => $this->moved($context, $event, $row, $planned, (string) $state[1]),
+            'forEveryone' => $this->book->change($event, new EventInput(['audience', 'prices.nonmember'], audience: EventAudience::Everyone, nonmemberPrice: $this->money(0))),
+            default => $event,
+        };
+        self::made($answer, $title);
+
+        return 0;
+    }
+
+    /**
+     * Move an event to its meetings once moved, in the same place, with a reason.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Event  $event  The event.
+     * @param  string  $row  Its row.
+     * @param  PlannedEvent  $planned  It, as planned.
+     * @param  string  $reason  Why.
+     */
+    private function moved(SampleContext $context, Event $event, string $row, PlannedEvent $planned, string $reason): Event|Refusal
+    {
+        $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
+        $moved = $planned->movedMeetings ?? $planned->meetings;
+        $inputs = array_map(static fn (EventMeeting $meeting, array $span): MeetingInput => new MeetingInput($meeting->public_id, $span[0], $span[1]), $meetings, array_slice($moved, 0, count($meetings)));
+
+        return $this->book->schedule($event, new EventSchedule($inputs, $this->place($context, SampleSetWords::EVENTS[$row]), $reason));
+    }
+
+    /**
+     * Make one event, from the one before it where one is given, and publish it unless it is a draft or
+     * private.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  array<string, mixed>  $facts  Its row.
+     * @param  ?Event  $previous  The event it is started from; null to make it from its row.
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings.
+     * @param  bool  $publish  Whether it is published, where it is not private.
+     *
+     * @throws \LogicException When the events part refuses it.
+     */
+    private function make(SampleContext $context, array $facts, ?Event $previous, array $meetings, bool $publish): Event
+    {
+        $title = (string) $facts['title'];
+        $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $meetings);
+        $event = self::made($previous === null
+            ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
+            : $this->book->create(new EventInput([]), $previous->public_id, null, $times), $title);
+        if ($publish && $event->audience !== EventAudience::Private) {
+            $event = self::made($this->book->publish($event), $title);
+        }
+
+        return $event;
+    }
+
+    /**
+     * The facts of a row's first event, as an admin sends them.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  array<string, mixed>  $facts  The row.
+     */
+    private function input(SampleContext $context, array $facts): EventInput
+    {
+        $course = $facts['course'] ?? null;
+        $registration = EventRegistration::from((string) $facts['registration']);
+        $sent = ['title', 'categoryIds', 'audience', 'registration'];
+        $values = [
+            'title' => (string) $facts['title'],
+            'categoryIds' => [$context->categories[(string) $facts['category']]->id],
+            'audience' => EventAudience::from((string) ($facts['audience'] ?? 'everyone')),
+            'registration' => $registration,
+        ];
+        if (is_string($course)) {
+            $sent[] = 'courseId';
+            $values['courseId'] = $context->courses[$course]->id;
+        }
+        if (is_string($facts['description'] ?? null)) {
+            $sent[] = 'description';
+            $values['description'] = $facts['description'];
+        }
+        if (is_int($facts['member'] ?? null)) {
+            $sent[] = 'prices.member';
+            $values['memberPrice'] = $this->money($facts['member']);
+        }
+        if (is_int($facts['nonmember'] ?? null)) {
+            $sent[] = 'prices.nonmember';
+            $values['nonmemberPrice'] = $this->money($facts['nonmember']);
+        }
+        if (array_key_exists('seats', $facts) || (! is_string($course) && $registration === EventRegistration::Here)) {
+            $sent[] = 'seats';
+            $values['seats'] = is_int($facts['seats'] ?? null) ? $facts['seats'] : null;
+        }
+        if (isset($facts['online'])) {
+            $sent[] = 'waiverAsked';
+            $values['waiverAsked'] = false;
+        }
+
+        return new EventInput($sent, ...$values);
+    }
+
+    /**
+     * Where a row's events are: a room, online, or a place elsewhere.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  array<string, mixed>  $facts  The row.
+     */
+    private function place(SampleContext $context, array $facts): EventPlaceInput
+    {
+        return match (true) {
+            isset($facts['online']) => new EventPlaceInput(EventPlaceKind::Online, onlineLink: (string) $facts['online']),
+            isset($facts['elsewhere']) => new EventPlaceInput(EventPlaceKind::Elsewhere, words: (string) $facts['elsewhere']),
+            default => new EventPlaceInput(EventPlaceKind::Room, roomId: $context->rooms[(string) $facts['room']]->id),
+        };
+    }
+
+    /**
+     * The moment an event is made and published: two weeks before it starts, no earlier than the walk
+     * and no later than the real now.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  PlannedEvent  $event  The event.
+     */
+    private function publishedAt(SampleContext $context, PlannedEvent $event): \DateTimeImmutable
+    {
+        $at = $event->start()->modify(self::PUBLISHED_AHEAD);
+
+        return $at > $context->now ? $context->now : max($at, $context->walkStart);
+    }
+
+    /**
+     * An amount in the organization's currency.
+     *
+     * @param  int  $amount  Minor units.
+     */
+    private function money(int $amount): Money
+    {
+        return new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY));
+    }
+
+    /**
+     * The meetings of an event of a row that starts at a moment.
+     *
+     * @param  \DateTimeImmutable  $start  The first meeting's start, where the organization is.
+     * @param  array<string, mixed>  $facts  The row.
+     * @return list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>
+     */
+    private static function spans(\DateTimeImmutable $start, array $facts): array
+    {
+        $minutes = is_int($facts['minutes'] ?? null) ? $facts['minutes'] : 120;
+        $spans = [];
+        for ($meeting = 0; $meeting < (is_int($facts['meetings'] ?? null) ? $facts['meetings'] : 1); $meeting++) {
+            $begins = $start->modify("+{$meeting} weeks");
+            $spans[] = [$begins, $begins->modify("+{$minutes} minutes")];
+        }
+
+        return $spans;
+    }
+
+    /**
+     * The same weekday at the same time some months on, the last such weekday of its month.
+     *
+     * @param  \DateTimeImmutable  $start  A start on the last such weekday of its month.
+     * @param  int  $months  How many months on.
+     */
+    private static function lastWeekdayAfter(\DateTimeImmutable $start, int $months): \DateTimeImmutable
+    {
+        $weekday = (int) $start->format('N');
+        $last = $start->modify('first day of this month')->modify("+{$months} months")->modify('last day of this month');
+
+        return $last->modify('-'.(((int) $last->format('N') - $weekday + 7) % 7).' days');
+    }
+
+    /**
+     * What the events part made; stops the load for a refusal, naming the event.
+     *
+     * @template TMade of Event|list<Event>
+     *
+     * @param  TMade|Refusal  $made  The answer.
+     * @param  string  $title  The event's title.
+     * @return TMade
+     *
+     * @throws \LogicException When it is a refusal.
+     */
+    private static function made(Event|array|Refusal $made, string $title): Event|array
+    {
+        if ($made instanceof Refusal) {
+            throw new \LogicException("The sample event {$title} was refused: {$made->message}");
+        }
+
+        return $made;
+    }
+}

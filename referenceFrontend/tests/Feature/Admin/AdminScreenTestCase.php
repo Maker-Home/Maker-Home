@@ -21,7 +21,8 @@ use Tests\TestCase;
  * The base of the admin screens' tests: the frontend whole, through its kernel, with the API transport
  * faked by the answers the contract describes ({@see A}), and a person signed in who holds the
  * permissions a test names. The menu asks the API what the person may do on every page, and the clock of
- * the pages is the organization's, so both are scripted here.
+ * the pages is the organization's, so both are scripted here; the calendar the member's pages draw has
+ * nothing on it unless a test scripts its own.
  */
 abstract class AdminScreenTestCase extends TestCase
 {
@@ -50,6 +51,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->personId = A::id('signedIn');
         $this->sessionId = A::id('thisBrowser');
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::ownRecord($this->personId));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
     }
 
     /**

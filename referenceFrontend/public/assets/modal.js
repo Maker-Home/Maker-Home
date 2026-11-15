@@ -22,7 +22,9 @@
 // it back when the dialog closes; its form is sent as an ordinary form.
 //
 // Opening adds one step to the browser's history, at the same address: Back closes the modal, and so do
-// Cancel and Keep it. Escape and a press outside close it only while nothing was typed into it, so
+// Cancel and Keep it. A page whose body is marked data-mh-modal-address, an event's own page, adds that
+// step at its own address instead, so the address shown while it is open opens the same thing when it is
+// copied, and Back still closes it. Escape and a press outside close it only while nothing was typed into it, so
 // nothing typed is lost by a slip. While the dialog that confirms it is you is open, nothing opens here.
 // It stores nothing, and talks to no address but the frontend's own.
 'use strict';
@@ -126,8 +128,10 @@
      * @param {'page'|'confirm'|'answer'} kind What is shown.
      * @param {Node[]} nodes The nodes, adopted into this document.
      * @param {string|null} titleId The id of the title among them.
+     * @param {string|null} address The address the step added to the history shows, where the page asks
+     *     for its own; null for the address of the page under the dialog.
      */
-    const show = (kind, nodes, titleId) => {
+    const show = (kind, nodes, titleId, address = null) => {
         frame.replaceChildren(...nodes);
         shown = kind;
         if (titleId && frame.querySelector(`[id="${CSS.escape(titleId)}"]`)) {
@@ -141,7 +145,7 @@
             typed = false;
             opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             dialog.showModal();
-            window.history.pushState({ mhModal: true }, '', window.location.href);
+            window.history.pushState({ mhModal: true }, '', address && ownAddress(address) ? address : window.location.href);
             stepped = true;
         }
         placeFocus();
@@ -261,7 +265,7 @@
             window.location.assign(link.href);
             return;
         }
-        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'));
+        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? link.href : null);
     };
 
     /**

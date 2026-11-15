@@ -15,7 +15,7 @@ final readonly class ChangeCourseRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  What the course is called; a course always has a name.
-     * @param  string|Omitted  $description  What every class of the course shares, as plain text, shown as text and never as markup.
+     * @param  string|Omitted  $description  What every class of the course shares, as plain text, shown as text and never as markup. Empty, or spaces alone, takes the description away.
      * @param  ChangeCourseRequestMemberPrice|null|Omitted  $memberPrice  The default price for a member, before tax and any discount; null takes the default away. Zero is free.
      * @param  ChangeCourseRequestNonmemberPrice|null|Omitted  $nonmemberPrice  The default price for a nonmember, before tax and any discount; null takes the default away. Zero is free.
      * @param  ChangeCourseRequestMaterialsFee|null|Omitted  $materialsFee  The default materials fee; null takes the default away. Zero is none charged.

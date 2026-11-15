@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Events;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/events/{eventId}/repeats`: repeat an event as one act (repeatEvent, docs/design.md
+ * EVT-15), from the step that said how many events it makes. Each repeat is an event of its own, in the
+ * state of the one repeated, at the same time of day where the organization is; one room another event
+ * holds then makes none of them, and the server's words name that event. The event's page then shows the
+ * day its run ends. The idempotency key the step drew makes a second press make one set.
+ */
+final readonly class RepeatEvent
+{
+    /** The form's name on its page. */
+    public const string FORM = 'repeat';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  OrganizationTime  $time  Handed to the form's reader.
+     * @param  UrlGenerator  $urls  The event's page and the form's.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private OrganizationTime $time,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Make the repeats.
+     *
+     * @param  Request  $request  The step's form.
+     * @param  string  $eventId  The event's id, from the path.
+     */
+    public function __invoke(Request $request, string $eventId): RedirectResponse
+    {
+        $repeat = (new EventInput($request, $this->time))->toRepeat();
+        $made = $repeat instanceof Refusal ? $repeat : $this->api->repeatEvent($eventId, $repeat, FormInput::text($request, IdempotencyKeys::FIELD));
+        if ($made instanceof Refusal) {
+            return $this->outcome->refused($request, $made, 'repeatEvent', self::FORM, $this->urls->route('admin.events.repeat', ['eventId' => $eventId]));
+        }
+        $count = count($made->items);
+
+        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), $count === 1 ? 'One more event was made.' : $count.' more events were made.');
+    }
+}

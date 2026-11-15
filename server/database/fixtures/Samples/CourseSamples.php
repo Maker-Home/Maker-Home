@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Contracts\SettingsReader;
+use App\Enums\EventGround\AgeLine;
+use App\Models\Courses\Course;
+use App\Services\Courses\Courses;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Courses\NewCourse;
+use App\Support\Memberships\Money;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+
+/**
+ * The third chapter of the sample set: the courses, each with its description, prices, length, seats
+ * and age lines. A course is found by its name among those in use, or among the courses the set's events
+ * already name, which a retired one is; one that is not there is made. A course the set retires is
+ * retired once the walk is past its last class.
+ */
+final readonly class CourseSamples implements SampleChapter
+{
+    /**
+     * @param  Courses  $courses  The courses.
+     * @param  SampleEventsFound  $found  The set's events there already.
+     * @param  SettingsReader  $settings  The organization's currency.
+     */
+    public function __construct(
+        private Courses $courses,
+        private SampleEventsFound $found,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'courses';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'courses';
+    }
+
+    /**
+     * Find or make every course.
+     *
+     * @param  SampleContext  $context  The load.
+     *
+     * @throws \LogicException When the courses refuse one.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        $named = [];
+        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->courses->page($page)) as $course) {
+            if (in_array($course->name, array_column(SampleSetWords::COURSES, 0), true)) {
+                $named[] = $course->id;
+            }
+        }
+        foreach ($this->found->byTitle($context->categories) as $events) {
+            foreach ($events as $found) {
+                if ($found['event']->course_id !== null) {
+                    $named[] = $found['event']->course_id;
+                }
+            }
+        }
+        $byName = [];
+        foreach ($this->courses->byKeys(array_values(array_unique($named))) as $facts) {
+            $byName[$facts->name] ??= $facts;
+        }
+        $made = 0;
+        $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        foreach (SampleSetWords::COURSES as $key => [$name, $description, $member, $nonmember, $materials, $minutes, $seats, $lines]) {
+            if (isset($byName[$name])) {
+                $context->courses[$key] = $byName[$name];
+
+                continue;
+            }
+            $course = $this->courses->create(new NewCourse(
+                $name,
+                $description,
+                new Money($member, $currency),
+                self::money($nonmember, $currency),
+                self::money($materials, $currency),
+                $minutes * 60,
+                $seats,
+                array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => AgeLine::from($line)], array_keys($lines), $lines),
+            ));
+            if ($course instanceof Refusal) {
+                throw new \LogicException("The sample course {$name} was refused: {$course->devMessage}");
+            }
+            $context->courses[$key] = $this->courses->find($course->public_id) ?? throw new \LogicException('A course made is found.');
+            $made++;
+        }
+
+        return $made;
+    }
+
+    /**
+     * Retire each course the set retires once its last class is over, where it is in use.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        $actions = [];
+        foreach (SampleSetWords::COURSES as $key => $course) {
+            $facts = $context->courses[$key] ?? null;
+            if ($course[8] !== true || $facts === null || $facts->retired) {
+                continue;
+            }
+            $last = null;
+            foreach ($context->planned as $row => $events) {
+                if ((SampleSetWords::EVENTS[$row]['course'] ?? null) === $key && $events !== []) {
+                    $end = $events[count($events) - 1]->end();
+                    $last = $last === null || $end > $last ? $end : $last;
+                }
+            }
+            if ($last === null || $last >= $context->now) {
+                continue;
+            }
+            $actions[] = new SampleAction($last->modify('+1 day'), $this->key(), function () use ($facts): int {
+                $record = $this->courses->record($facts->id) ?? throw new \LogicException('A sample course is on record.');
+                $this->courses->retire($record);
+
+                return 0;
+            });
+        }
+
+        return $actions;
+    }
+
+    /**
+     * An amount in a currency, or none.
+     *
+     * @param  ?int  $amount  Minor units; null for none.
+     * @param  string  $currency  The currency.
+     */
+    private static function money(?int $amount, string $currency): ?Money
+    {
+        return $amount === null ? null : new Money($amount, $currency);
+    }
+
+    /**
+     * The chapter adds nothing later.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        return 0;
+    }
+}

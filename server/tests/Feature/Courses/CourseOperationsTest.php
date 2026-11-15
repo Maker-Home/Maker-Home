@@ -168,6 +168,20 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->assertSame([0, null, null, 1500], [$stored->member_price_amount, $stored->nonmember_price_amount, $stored->nonmember_price_currency, $stored->materials_fee_amount]);
     }
 
+    public function test_a_change_may_empty_the_description_and_spaces_alone_are_no_description(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        $course = $this->courses->withTwoPrices(memberPrice: 2000, nonmemberPrice: 3500, materialsFee: 1500, seats: 12);
+        $path = '/api/v1/courses/'.$course->public_id;
+
+        $this->callOperation('PATCH', $path, ['description' => 'Something to say'], $as)->assertStatus(200)->assertJsonPath('description', 'Something to say');
+        $this->callOperation('PATCH', $path, ['description' => ''], $as)->assertStatus(200)->assertJsonPath('description', '')->assertJsonPath('name', $course->name);
+        $this->assertSame('', $this->stored(Course::class)->whereKey($course->id)->sole()->description);
+        $this->callOperation('PATCH', $path, ['description' => 'Back again'], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['description' => "  \n "], $as)->assertStatus(200)->assertJsonPath('description', '');
+        $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+    }
+
     public function test_the_lines_sent_replace_the_courses_whole_and_each_change_of_a_line_is_audited(): void
     {
         [$admin, $as] = $this->signedIn([Permission::EventsCourseManage]);

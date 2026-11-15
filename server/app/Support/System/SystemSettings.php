@@ -11,7 +11,8 @@ use App\Support\SettingDeclaration;
 
 /**
  * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): what the
- * organization calls itself and how it counts time and money, where a security problem is reported, the
+ * organization calls itself and how it counts time and money, the headline of its public home and the line
+ * under it, where a security problem is reported, the
  * stored log's level and how long it is kept, the address of the frontend people open from a message, and
  * where an error's alert is posted and how often one fault is.
  *
@@ -104,6 +105,24 @@ final class SystemSettings
     /** The contact until it is set: none, and nothing is published. */
     public const string DEFAULT_SECURITY_CONTACT = '';
 
+    /**
+     * The headline of the organization's public home: one line in its own words, the first a visitor
+     * reads; empty while none is set, and the home then shows the organization's name.
+     */
+    public const string ORGANIZATION_HEADLINE = 'organizationHeadline';
+
+    /**
+     * The line under the headline of the organization's public home: one line in its own words that says
+     * what it is; empty while none is set, and the home then shows the system's own sentence.
+     */
+    public const string ORGANIZATION_INTRODUCTION = 'organizationIntroduction';
+
+    /** The longest headline. */
+    public const int HEADLINE_MAX_LENGTH = 120;
+
+    /** The longest line under the headline. */
+    public const int INTRODUCTION_MAX_LENGTH = 240;
+
     /** The longest security contact. */
     private const int CONTACT_MAX_LENGTH = 500;
 
@@ -121,6 +140,8 @@ final class SystemSettings
             new SettingDeclaration(self::ORGANIZATION_NAME, SettingType::Text, self::DEFAULT_ORGANIZATION_NAME),
             new SettingDeclaration(self::ORGANIZATION_TIME_ZONE, SettingType::Text, self::DEFAULT_ORGANIZATION_TIME_ZONE),
             new SettingDeclaration(self::ORGANIZATION_CURRENCY, SettingType::Text, self::DEFAULT_ORGANIZATION_CURRENCY),
+            new SettingDeclaration(self::ORGANIZATION_HEADLINE, SettingType::Text, ''),
+            new SettingDeclaration(self::ORGANIZATION_INTRODUCTION, SettingType::Text, ''),
             new SettingDeclaration(self::SECURITY_CONTACT, SettingType::Text, self::DEFAULT_SECURITY_CONTACT),
             new SettingDeclaration(self::STORED_LOG_LEVEL, SettingType::Text, self::DEFAULT_STORED_LOG_LEVEL),
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
@@ -147,6 +168,10 @@ final class SystemSettings
                 ? null : 'This is not an IANA time zone, such as America/New_York.',
             self::ORGANIZATION_CURRENCY => static fn (string|int|bool|array $code): ?string => is_string($code) && preg_match('/^[A-Z]{3}$/', $code) === 1
                 ? null : 'A currency is its three-letter ISO 4217 code, such as USD.',
+            self::ORGANIZATION_HEADLINE => static fn (string|int|bool|array $headline): ?string => self::isOneLine($headline, self::HEADLINE_MAX_LENGTH)
+                ? null : 'A headline is one line of at most '.self::HEADLINE_MAX_LENGTH.' characters, or empty.',
+            self::ORGANIZATION_INTRODUCTION => static fn (string|int|bool|array $introduction): ?string => self::isOneLine($introduction, self::INTRODUCTION_MAX_LENGTH)
+                ? null : 'The line under the headline is one line of at most '.self::INTRODUCTION_MAX_LENGTH.' characters, or empty.',
             self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
                 ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null
@@ -175,6 +200,18 @@ final class SystemSettings
     {
         return is_int($seconds) && $seconds >= self::LEAST_HEALTH_SECONDS
             ? null : 'This is a whole number of seconds, at least '.self::LEAST_HEALTH_SECONDS.'.';
+    }
+
+    /**
+     * Whether a value is text of one line, with no break of any kind, and no longer than it may be. Text
+     * that is not UTF-8 is not a line.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value.
+     * @param  int  $most  The most characters it may hold.
+     */
+    private static function isOneLine(string|int|bool|array $value, int $most): bool
+    {
+        return is_string($value) && mb_strlen($value) <= $most && preg_match('/[\r\n\v\f\x{85}\x{2028}\x{2029}]/u', $value) === 0;
     }
 
     /**

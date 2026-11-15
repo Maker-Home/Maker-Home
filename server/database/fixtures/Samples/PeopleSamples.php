@@ -1,0 +1,404 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\Households;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\Suspensions;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Memberships\AssignmentKind;
+use App\Enums\People\SignInAddressOutcome;
+use App\Models\Agreements\Agreement;
+use App\Models\Files\StoredFile;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementSignatures;
+use App\Services\Directory\DirectoryListings;
+use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\People\PersonListing;
+use App\Services\People\PersonPhotos;
+use App\Services\People\ProfileFields;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Services\PrintedCodes\PrintedCodes;
+use App\Services\SignInPages\Passwords;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Directory\ListingChoices;
+use App\Support\Memberships\NewMembership;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\People\NewPerson;
+use App\Support\People\PersonFilter;
+use App\Support\People\ProfileFieldValueToSet;
+use App\Support\Refusal;
+use App\Support\SignInPages\SampleAdmin;
+use Carbon\CarbonImmutable;
+
+/**
+ * The sixth chapter of the sample set: the people of {@see SampleRoster}, each found by their email
+ * address and made where they are not there, at their moment of the walk. A member is made as they join,
+ * with their membership opened, given at no charge, or left pending; a payer with their household, its
+ * young people tied to them as their guardian; a person who took a class just before it. As each is made
+ * they sign the liability waiver, a guardian for a young person, and a member the member agreement, but
+ * for six. Six sign in with the sample admin's password, five members hold a starting role, forty are in
+ * the directory with values of the organization's profile fields, ten of them with a photo, ten hold a
+ * printed code and twenty changed a notification preference. Two members are suspended part way through
+ * the walk. A person who is there already is left as they are.
+ */
+final readonly class PeopleSamples implements SampleChapter
+{
+    /** The word every sample address holds, which finds the people there already. */
+    private const string ADDRESS_WORD = '.sample@';
+
+    /**
+     * @param  PersonRecords  $people  Makes the people.
+     * @param  PersonListing  $listing  Finds the people there already.
+     * @param  SignInAddresses  $signIns  Gives the six their sign-in addresses.
+     * @param  Passwords  $passwords  Gives the six the sample password.
+     * @param  Households  $households  The households.
+     * @param  Guardianships  $guardianships  Ties guardians.
+     * @param  Suspensions  $suspensions  Suspends two members.
+     * @param  Memberships  $memberships  Opens and gives the memberships.
+     * @param  RoleService  $roles  The starting roles.
+     * @param  RoleGrantService  $grants  Gives them.
+     * @param  DirectoryListings  $directory  The directory.
+     * @param  ProfileFields  $fields  The values of the profile fields.
+     * @param  PersonPhotos  $photos  The photos.
+     * @param  PrintedCodes  $codes  The printed codes.
+     * @param  NotificationCatalogue  $notices  The notifications a person chooses for.
+     * @param  NotificationPreferenceBook  $preferences  Their choices.
+     * @param  AgreementBook  $agreements  The current version of each agreement.
+     * @param  AgreementSignatures  $signatures  Records the signatures.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private PersonListing $listing,
+        private SignInAddresses $signIns,
+        private Passwords $passwords,
+        private Households $households,
+        private Guardianships $guardianships,
+        private Suspensions $suspensions,
+        private Memberships $memberships,
+        private RoleService $roles,
+        private RoleGrantService $grants,
+        private DirectoryListings $directory,
+        private ProfileFields $fields,
+        private PersonPhotos $photos,
+        private PrintedCodes $codes,
+        private NotificationCatalogue $notices,
+        private NotificationPreferenceBook $preferences,
+        private AgreementBook $agreements,
+        private AgreementSignatures $signatures,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'people';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'people';
+    }
+
+    /**
+     * Find the people there already and the starting roles, and choose each new person's moment.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        $found = [];
+        $people = RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
+        foreach ($this->people->emailsOf($people) as $key => $point) {
+            $found[strtolower($point->value)] = $key;
+        }
+        $byKey = [];
+        foreach ($people as $person) {
+            $byKey[$person->id] = $person;
+        }
+        foreach (SampleRoster::of($context->size) as $sample) {
+            $key = $found[$sample->email()] ?? null;
+            if ($key !== null) {
+                $context->people[$sample->number] = $byKey[$key];
+            } else {
+                $context->newPeople[$sample->number] = true;
+            }
+        }
+        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->roles->page($page)) as $role) {
+            if ($role->starting_key !== null) {
+                $context->roles[$role->starting_key] = $role;
+            }
+        }
+        $context->classes = (new SampleClasses)->assign($context);
+
+        return 0;
+    }
+
+    /**
+     * Make each new person at their moment, and suspend the two.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        $actions = [];
+        $roster = SampleRoster::of($context->size);
+        foreach ($roster as $sample) {
+            if (! isset($context->newPeople[$sample->number]) || ($sample->household !== null && ! $sample->payer)) {
+                continue;
+            }
+            $household = array_values(array_filter($roster, static fn (SamplePerson $other): bool => $sample->payer && $other->household === $sample->household && ! $other->payer));
+            $actions[] = new SampleAction($this->madeAt($context, $sample), $this->key(), fn (): int => $this->make($context, $sample, $household));
+            if ($sample->suspended) {
+                $at = max($context->at(0.7), $this->madeAt($context, $sample)->modify('+1 day'));
+                $actions[] = new SampleAction($at > $context->now ? $context->now : $at, $this->key(), function () use ($context, $sample): int {
+                    self::accepted($this->suspensions->suspend($context->people[$sample->number], SampleSetWords::REASONS['suspension'], $context->admin()));
+
+                    return 0;
+                });
+            }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * Nothing about a person changes with the clock.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        return 0;
+    }
+
+    /**
+     * When a person is made: a minute before the class they took, or as they join.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The person.
+     */
+    private function madeAt(SampleContext $context, SamplePerson $sample): \DateTimeImmutable
+    {
+        $class = $context->classes[$sample->number] ?? null;
+        if ($class !== null && ! $sample->isCovered()) {
+            return SampleClasses::invoicedAt($context, $class)->modify('-1 minute');
+        }
+
+        return $context->at($sample->joins);
+    }
+
+    /**
+     * Make one person, and their household where they pay for one.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The person.
+     * @param  list<SamplePerson>  $household  The others of their household; none for a person who pays for none.
+     */
+    private function make(SampleContext $context, SamplePerson $sample, array $household): int
+    {
+        $person = $this->person($context, $sample);
+        $made = 1;
+        $tied = null;
+        if ($sample->household !== null) {
+            $tied = self::accepted($this->households->create($person));
+            $context->households[$sample->household] = $tied;
+            foreach ($household as $other) {
+                $member = $this->person($context, $other);
+                $made++;
+                if ($other->guardian !== null) {
+                    self::accepted($this->guardianships->add($person, $member));
+                }
+                self::accepted($this->households->add($tied, $member));
+            }
+        }
+        if ($sample->guardian !== null && isset($context->people[$sample->guardian])) {
+            self::accepted($this->guardianships->add($context->people[$sample->guardian], $person));
+        }
+        $this->membership($context, $sample, $person, $tied);
+        foreach ([$sample, ...$household] as $signer) {
+            $this->sign($context, $signer);
+        }
+
+        return $made;
+    }
+
+    /**
+     * Make one person, with what they hold of their own.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The person.
+     */
+    private function person(SampleContext $context, SamplePerson $sample): Person
+    {
+        $born = CarbonImmutable::parse($context->today(), $context->zone)->subYearsNoOverflow($sample->age)->subDays(($sample->number * 11) % 300);
+        $person = $this->people->create(new NewPerson(name: $sample->name(), dateOfBirth: $born->toDateTimeImmutable(), email: $sample->email(), phone: $sample->phone()));
+        $context->people[$sample->number] = $person;
+        if ($sample->signsIn) {
+            if ($this->signIns->changeOwn($person, $sample->email()) !== SignInAddressOutcome::Changed) {
+                throw new \LogicException("The sample sign-in address of {$sample->name()} was not given.");
+            }
+            $this->passwords->set($person, SampleAdmin::PASSWORD);
+        }
+        if ($sample->role !== null && isset($context->roles[$sample->role])) {
+            self::accepted($this->grants->give($person, $context->roles[$sample->role], null, null));
+        }
+        if ($sample->printedCode) {
+            $this->codes->make($person, SampleSetWords::CODE_LABEL);
+        }
+        if ($sample->changesNotices) {
+            $this->changeNotices($person);
+        }
+        if ($sample->listed) {
+            $this->list($sample, $person);
+        }
+
+        return $person;
+    }
+
+    /**
+     * Open, give or leave pending the membership a person holds.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The person.
+     * @param  Person  $person  Their record.
+     * @param  ?Household  $household  Their household, where they pay for one.
+     */
+    private function membership(SampleContext $context, SamplePerson $sample, Person $person, ?Household $household): void
+    {
+        if ($sample->planKey === null || ! isset($context->plans[$sample->planKey])) {
+            return;
+        }
+        $plan = $context->plans[$sample->planKey];
+        $membership = $sample->assignment !== null
+            ? $this->memberships->assign($person, $plan, AssignmentKind::from($sample->assignment), SampleSetWords::REASONS['assignment'][$sample->assignment], null, $context->admin())
+            : $this->memberships->open(new NewMembership($person, $plan, household: $household));
+        $context->memberships[$sample->number] = self::accepted($membership);
+    }
+
+    /**
+     * A person's signatures: the liability waiver, a guardian's for a young person, and the member
+     * agreement for a member who signed it. A young person with no guardian on record signs nothing.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The person.
+     */
+    private function sign(SampleContext $context, SamplePerson $sample): void
+    {
+        $person = $context->people[$sample->number] ?? null;
+        if ($person === null) {
+            return;
+        }
+        $guardian = $sample->guardian !== null ? ($context->people[$sample->guardian] ?? null) : null;
+        if ($sample->age < 18 && $guardian === null) {
+            return;
+        }
+        $keys = ['liabilityWaiver'];
+        if ($sample->isCovered() && $sample->signsMemberAgreement && $sample->age >= 18) {
+            $keys[] = 'memberAgreement';
+        }
+        foreach ($keys as $key) {
+            $agreement = $context->agreements[$key] ?? null;
+            if ($agreement instanceof Agreement) {
+                $this->signNow($agreement, $person, $guardian);
+            }
+        }
+    }
+
+    /**
+     * Sign the current version of an agreement, for oneself or as the guardian of a young person.
+     *
+     * @param  Agreement  $agreement  The agreement.
+     * @param  Person  $person  Whom it is for.
+     * @param  ?Person  $guardian  The guardian who signs; null for the person themselves.
+     */
+    public function signNow(Agreement $agreement, Person $person, ?Person $guardian): void
+    {
+        $version = $this->agreements->currentVersions([$agreement])[$agreement->id];
+        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, ($guardian ?? $person)->name, AgreementSigningPlace::Joining, $guardian)));
+    }
+
+    /**
+     * Put a member in the directory, with a value of each profile field shown, and a photo where they
+     * have one.
+     *
+     * @param  SamplePerson  $sample  The person.
+     * @param  Person  $person  Their record.
+     */
+    private function list(SamplePerson $sample, Person $person): void
+    {
+        $values = [];
+        foreach (SampleSetWords::PROFILE_VALUES as $key => $choices) {
+            if ($this->fields->find($key) !== null) {
+                $values[] = new ProfileFieldValueToSet($key, $choices[$sample->number % count($choices)]);
+            }
+        }
+        self::accepted($this->fields->set($person, $values, VisibilityClass::cases()));
+        $photo = false;
+        if ($sample->photo) {
+            $picture = new \SplTempFileObject;
+            $picture->fwrite((string) base64_decode(SampleSetWords::PHOTO_BASE64, true));
+            $picture->rewind();
+            $photo = $this->photos->put($person, $picture) instanceof StoredFile;
+        }
+        $shown = array_values(array_map(static fn (ProfileFieldValueToSet $value): string => $value->fieldKey, array_filter($values, static fn (ProfileFieldValueToSet $value): bool => SampleSetWords::PROFILE_FIELDS[$value->fieldKey][2] === true)));
+        sort($shown);
+        self::accepted($this->directory->choose($person, new ListingChoices(true, $photo, $sample->number % 2 === 0, false, $shown)));
+    }
+
+    /**
+     * Turn off one notification a person may turn off: the first such of the catalogue, by its key.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function changeNotices(Person $person): void
+    {
+        $entries = array_values(array_filter($this->notices->all(), static fn (NotificationEntry $entry): bool => $entry->audience->isPersonal() && $entry->canBeTurnedOff));
+        usort($entries, static fn (NotificationEntry $one, NotificationEntry $other): int => strcmp($one->key, $other->key));
+        if ($entries !== []) {
+            self::accepted($this->preferences->change($person, $entries[0], []));
+        }
+    }
+
+    /**
+     * What a service answered, where it did not refuse.
+     *
+     * @template TAnswer
+     *
+     * @param  TAnswer|Refusal  $answer  The answer.
+     * @return TAnswer
+     *
+     * @throws \LogicException When it refused.
+     */
+    private static function accepted(mixed $answer): mixed
+    {
+        if ($answer instanceof Refusal) {
+            throw new \LogicException("A sample person was refused: {$answer->devMessage}");
+        }
+
+        return $answer;
+    }
+}

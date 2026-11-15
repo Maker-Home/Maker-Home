@@ -1,5 +1,5 @@
 // The member's home, on a phone and on a wide screen (docs/design.md section 12, POR-1, POR-6): the
-// membership with its plan and the last day paid for, the calendar at the centre with its empty state, a
+// membership with its plan and the last day paid for, the calendar at the centre, a
 // guardian's children, and for an admin the card of what waits for them. On a phone the membership comes
 // before the calendar; on a wide screen the calendar stands on the left and the cards in a column on the
 // right. A member with no role sees no word of the admin pages.
@@ -14,7 +14,7 @@ import { PASSWORD, openPortalPage, signInAsPortalMember } from '../shell/portalP
 /** A wide screen, where the cards stand beside the calendar. */
 const WIDE = { width: 1440, height: 900 };
 
-test('a member sees their membership, the calendar with nothing on it, and no admin card', async ({ page, request }) => {
+test('a member sees their membership, the calendar, and no admin card', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
 
     await openPortalPage(page, '/portal');
@@ -22,7 +22,7 @@ test('a member sees their membership, the calendar with nothing on it, and no ad
     const membership = page.getByTestId('standing');
     await expect(membership.getByTestId('standingWords')).toHaveText('Your membership is in good standing.');
     await expect(membership).toContainText('Plan: ');
-    await expect(page.getByTestId('calendar').getByTestId('calendarEmpty')).toHaveText('Nothing is on the calendar yet.');
+    await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' })).toBeVisible();
     await expect(page.getByTestId('waitingForYou')).toHaveCount(0);
     await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
 });
@@ -32,29 +32,29 @@ test('on a phone the membership stands above the calendar, and on a wide screen 
     await openPortalPage(page, '/portal');
 
     const phoneMembership = await page.getByTestId('standing').boundingBox();
-    const phoneCalendar = await page.getByTestId('calendarEmpty').boundingBox();
+    const phoneCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' }).boundingBox();
     expect(phoneMembership.y + phoneMembership.height).toBeLessThanOrEqual(phoneCalendar.y);
 
     await page.setViewportSize(WIDE);
     await page.reload();
     await checkNoSidewaysScroll(page);
     const wideMembership = await page.getByTestId('standing').boundingBox();
-    const wideCalendar = await page.getByTestId('calendarEmpty').boundingBox();
+    const wideCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' }).boundingBox();
     expect(wideCalendar.x + wideCalendar.width).toBeLessThanOrEqual(wideMembership.x);
     expect(wideMembership.y).toBeLessThan(wideCalendar.y + wideCalendar.height);
 });
 
 test('the calendar\'s chips filter by the address and a filter with nothing offers everything again', async ({ page, request }) => {
+    const empty = await runFixture(request, 'publicCalendarScreens', 'categoryWithNothing');
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
 
-    await page.getByTestId('calendar').getByRole('link', { name: 'Mine' }).click();
+    await page.getByTestId('calendar').getByRole('link', { name: empty.name, exact: true }).click();
 
-    await expect(page).toHaveURL(/\/portal\?show=mine$/);
+    await expect(page).toHaveURL(new RegExp(`/portal\\?category=${empty.id}$`));
     await expect(page.getByTestId('calendarEmpty')).toContainText('Nothing matches.');
     await page.getByRole('link', { name: 'Show everything' }).click();
     await expect(page).toHaveURL(`${stage.frontendUrl}/portal`);
-    await expect(page.getByTestId('calendarEmpty')).toHaveText('Nothing is on the calendar yet.');
 });
 
 test('a guardian sees their child on the home and opens the child\'s page from it', async ({ page, request }) => {

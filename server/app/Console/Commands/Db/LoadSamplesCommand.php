@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\CredentialKind;
+use App\Enums\EnvironmentName;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
 use App\Support\Database\RuntimeEnvironment;
@@ -17,6 +18,11 @@ use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
+use Database\Fixtures\Samples\ChapterCount;
+use Database\Fixtures\Samples\SamplePerson;
+use Database\Fixtures\Samples\SampleRoster;
+use Database\Fixtures\Samples\SampleSetLoader;
+use Database\Fixtures\Samples\SampleSize;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
@@ -36,6 +42,12 @@ use Illuminate\Contracts\Container\Container;
  * as it is; where the development frontend's client was removed or its key revoked on the screens, it
  * stops, loads nothing and says what to run instead. They are written as the system's doing at a developer's request, under the
  * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
+ * Once the development frontend's client stands, it loads the sample set, styled after the organization
+ * ({@see SampleSetLoader}): the whole set on a developer's machine and the small one in a test run, so the
+ * commands the tests run stay quick. It prints each chapter's count and its seconds, then the total, and
+ * beside the sample admin names the six sample people who sign in, with the sample admin's password.
+ * Where the site is reached from other machines it warns, after the site's own notices, that their
+ * password is known to everyone, as it is for the sample admin.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
  * the same: that the site is reached from other machines, naming each address, and the sample admin's
  * password is known to everyone; and in a line each, that a loopback address cannot be used for signing
@@ -70,6 +82,14 @@ final class LoadSamplesCommand extends DatabaseCommand
 
             return self::FAILURE;
         }
+        $size = $environment->name === EnvironmentName::Testing ? SampleSize::small() : SampleSize::whole();
+        $began = hrtime(true);
+        $counts = $actors->actingAs($system, static fn (): array => $container->make(SampleSetLoader::class)->load($size));
+        foreach ($counts as $count) {
+            $this->line(sprintf('Sample %s: %d made, in %.1f seconds.', $count->words, $count->made, $count->seconds));
+        }
+        $this->line(sprintf('The sample set loaded in %.1f seconds, %d made in all.', (hrtime(true) - $began) / 1e9, array_sum(array_map(static fn (ChapterCount $count): int => $count->made, $counts))));
+        $signers = implode(', ', array_map(static fn (SamplePerson $person): string => $person->name().' ('.$person->email().')', array_values(array_filter(SampleRoster::of($size), static fn (SamplePerson $person): bool => $person->signsIn))));
         $admin = $actors->actingAs($system, static fn (): Person => $container->make(SampleAdminFixture::class)->sampleAdmin());
 
         $this->info('Loaded the sample data.');
@@ -79,11 +99,15 @@ final class LoadSamplesCommand extends DatabaseCommand
             $this->warn("Revoked the development frontend's earlier key {$frontend['revoked']->short_code}, which could not pass on sign-ins: make the frontend's container again (docker compose up -d mh-frontend) so it is given the new one.");
         }
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
+        $this->line("The sample people {$signers} sign in with the password ".SampleAdmin::PASSWORD.'.');
         foreach ($actors->actingAs($system, static fn (): array => $container->make(AccessBenchFixture::class)->bench()) as $line) {
             $this->line($line);
         }
         foreach ($site->notices() as $notice) {
             $this->warn($notice);
+        }
+        if ($site->signInAddresses() !== []) {
+            $this->warn("Anyone who reaches this site can also sign in as the sample people {$signers}, since their password is known to everyone too.");
         }
 
         return self::SUCCESS;

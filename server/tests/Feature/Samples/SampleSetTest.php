@@ -1,0 +1,396 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Samples;
+
+use App\Contracts\ActorContext;
+use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\ActorKind;
+use App\Enums\ActorOrigin;
+use App\Enums\CredentialKind;
+use App\Enums\Events\EventState;
+use App\Enums\Memberships\Standing;
+use App\Enums\People\ContactPointKind;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventLists;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Services\Settings\SettingsStore;
+use App\Services\Settings\StoredSettings;
+use App\Services\SignIn\SigningKeys;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Audit\Actor;
+use App\Support\Events\ManagedFilter;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Database\Fixtures\CallerFixture;
+use Database\Fixtures\Samples\EventPlan;
+use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\RoomSamples;
+use Database\Fixtures\Samples\SamplePerson;
+use Database\Fixtures\Samples\SampleRoster;
+use Database\Fixtures\Samples\SampleSetWords;
+use Database\Fixtures\Samples\SampleSize;
+use Database\Fixtures\SettingFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
+use Tests\ApiTestCase;
+
+/**
+ * The sample set of a development site, as `mh db load-samples` loads it in a test run: the small set,
+ * fifteen people, eight weeks of money, and events from four weeks back to four ahead.
+ *
+ * A load makes each chapter, and a second load on the same day adds no row to any table; a load a week
+ * on adds only events and paid days. The organization's settings, which the tests of a run share, are
+ * left as they are by the small set; set by the chapter, a value an admin set is left and a setting the
+ * server does not declare is never written. A visitor's calendar holds the nights and public events to simply come to, the
+ * classes with two prices, and nothing for members, no private booking and no draft; the sample member
+ * sees the members' classes at the member's price; an admin's list holds past, moved, canceled, draft and
+ * private events. The standings are the ones the set says, worked out by the server. No two events meet in
+ * one room, every address is under example.org, and every number is in the range kept for fiction.
+ */
+final class SampleSetTest extends ApiTestCase
+{
+    /** The two settings of the public pages' words, which another part declares. */
+    private const array PUBLIC_LINES = ['organizationHeadline', 'organizationIntroduction'];
+
+    /** How many addresses this class has handed out. */
+    private static int $addresses = 0;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $keys = $this->app->make(SigningKeys::class);
+        if (! $keys->exist()) {
+            $keys->make();
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5a:'.dechex(++self::$addresses).'::1']);
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+        $this->assertSame(0, $exit, $output);
+    }
+
+    public function test_a_load_makes_each_chapter_and_a_second_load_on_the_same_day_adds_no_row(): void
+    {
+        $before = $this->counts();
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($before, $this->counts(), 'The second load adds nothing.');
+        $this->assertStringContainsString('The sample set loaded in', $output);
+        $this->assertStringContainsString('Ada Sample (ada.sample@example.org)', $output);
+        $this->assertStringContainsString('sign in with the password admin', $output);
+        foreach ([...array_values(SampleSetWords::ROOMS), ...array_values(SampleSetWords::CATEGORIES)] as $name) {
+            $this->assertTrue(DB::table('rooms')->where('name', $name)->exists() || DB::table('event_categories')->where('name', $name)->exists(), $name);
+        }
+        $this->assertSame(1, DB::table('rooms')->where('name', SampleSetWords::RETIRED_ROOM)->whereNotNull('retired_at')->count());
+        $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
+        $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
+        $this->assertSame(15, DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', 'like', '%.sample@example.org')->count());
+        $this->assertGreaterThan(60, DB::table('events')->whereIn('title', array_column(SampleSetWords::EVENTS, 'title'))->count());
+        $this->assertSame(2, DB::table('services')->whereIn('name', array_column(SampleSetWords::SERVICES, 0))->count());
+        $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
+        $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
+    }
+
+    public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void
+    {
+        $before = $this->counts();
+        $this->travel(7)->days();
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $after = $this->counts();
+        $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
+        $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
+        foreach (['people', 'contact_points', 'memberships', 'households', 'rooms', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'services', 'service_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'membership_pauses', 'suspensions'] as $table) {
+            $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
+        }
+    }
+
+    public function test_a_value_an_admin_set_is_left_and_a_setting_nobody_declares_is_never_written(): void
+    {
+        $settings = $this->app->make(SettingsStore::class);
+        DB::beginTransaction();
+        try {
+            $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(SystemSettings::ORGANIZATION_NAME, 'A workshop of our own'));
+            $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings());
+
+            foreach ([SystemSettings::ORGANIZATION_NAME => 'A workshop of our own', SystemSettings::ORGANIZATION_TIME_ZONE => null, SystemSettings::ORGANIZATION_CURRENCY => null] as $name => $kept) {
+                $declaration = $settings->declared($name);
+                $this->assertNotNull($declaration);
+                $this->assertTrue($settings->view($declaration)->isSet, "{$name} holds a value.");
+                if ($kept !== null) {
+                    $this->assertSame($kept, $settings->view($declaration)->value, 'The value an admin set is left.');
+                }
+            }
+            $this->assertSame(0, $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings()), 'A second time sets nothing.');
+            $this->assertSame(1, DB::table('settings')->where('name', SystemSettings::ORGANIZATION_NAME)->count(), 'The settings are read where they are stored.');
+            foreach (self::PUBLIC_LINES as $name) {
+                if ($settings->declared($name) === null) {
+                    $this->assertSame(0, DB::table('settings')->where('name', $name)->count(), "{$name} is not declared here, so it is not written.");
+                }
+            }
+        } finally {
+            DB::rollBack();
+            $this->app->make(StoredSettings::class)->refresh();
+        }
+    }
+
+    public function test_the_set_writes_the_headline_and_the_line_under_it_and_anyone_reads_them(): void
+    {
+        DB::beginTransaction();
+        try {
+            $this->assertGreaterThanOrEqual(2, $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings()), 'The two lines are set where none was stored.');
+            $this->app->make(StoredSettings::class)->refresh();
+
+            $answer = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200);
+            $this->assertSame(SampleSetWords::PUBLIC_LINES[SystemSettings::ORGANIZATION_HEADLINE], $answer->json('headline'));
+            $this->assertSame(SampleSetWords::PUBLIC_LINES[SystemSettings::ORGANIZATION_INTRODUCTION], $answer->json('introduction'));
+            $this->assertSame(0, $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings()), 'A second time sets nothing.');
+        } finally {
+            DB::rollBack();
+            $this->app->make(StoredSettings::class)->refresh();
+        }
+    }
+
+    public function test_a_visitor_sees_the_nights_to_come_to_and_the_classes_with_two_prices_and_nothing_for_members_private_or_draft(): void
+    {
+        $items = $this->calendar([]);
+        $titles = array_unique(array_column($items, 'title'));
+
+        $openNight = SampleSetWords::EVENTS['openMakeNight']['title'];
+        $twoPrices = SampleSetWords::EVENTS['woodshopSafety']['title'];
+        $this->assertContains($openNight, $titles);
+        $this->assertContains($twoPrices, $titles);
+        foreach ($items as $item) {
+            $this->assertSame('everyone', $item['audience'], $item['title']);
+            $this->assertNotSame('private', $item['audience']);
+            if ($item['title'] === $openNight) {
+                $this->assertSame('none', $item['registration']);
+            }
+            if ($item['title'] === $twoPrices) {
+                $this->assertSame([0, 4000], [$item['prices']['member']['amount'], $item['prices']['nonmember']['amount']]);
+                $this->assertSame('nonmember', $item['priceFor']);
+            }
+        }
+        $drafts = array_map(static fn (Event $event): string => $event->public_id, $this->managed(EventState::Draft));
+        $this->assertNotEmpty($drafts);
+        $this->assertSame([], array_values(array_intersect($drafts, array_column($items, 'id'))));
+        foreach (['privateEvent', 'privateMeeting', 'privateMeetingDay', 'newMemberOrientation'] as $row) {
+            $this->assertNotContains(SampleSetWords::EVENTS[$row]['title'], $titles);
+        }
+    }
+
+    public function test_the_sample_member_sees_the_members_classes_at_the_members_price(): void
+    {
+        $ada = $this->person('Ada');
+        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
+
+        $items = $this->calendar($signedIn['headers']);
+
+        $orientation = array_values(array_filter($items, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['newMemberOrientation']['title']));
+        $this->assertNotEmpty($orientation);
+        $this->assertSame('members', $orientation[0]['audience']);
+        foreach ($items as $item) {
+            $this->assertSame('member', $item['priceFor']);
+        }
+    }
+
+    public function test_an_admin_sees_past_moved_canceled_draft_and_private_events(): void
+    {
+        $role = null;
+        foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $this->app->make(RoleService::class)->page($page)) as $found) {
+            if ($found->starting_key === 'events') {
+                $role = $found;
+            }
+        }
+        $this->assertNotNull($role);
+        $admin = $this->asSystem(function () use ($role): array {
+            $made = $this->app->make(CallerFixture::class)->signedIn();
+            $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, null));
+
+            return $made;
+        });
+
+        $states = [];
+        $moved = 0;
+        $past = 0;
+        $cursor = null;
+        do {
+            Once::flush();
+            $answer = $this->callOperation('GET', '/api/v1/managedEvents'.($cursor === null ? '' : '?cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
+            foreach ((array) $answer->json('items') as $item) {
+                if (in_array($item['event']['title'], array_column(SampleSetWords::EVENTS, 'title'), true)) {
+                    $states[$item['state']] = true;
+                    $moved += $item['event']['move'] === null ? 0 : 1;
+                    $past += $item['event']['over'] ? 1 : 0;
+                }
+            }
+            $cursor = $answer->json('nextCursor');
+        } while (is_string($cursor));
+
+        foreach (['published', 'canceled', 'draft', 'private'] as $state) {
+            $this->assertArrayHasKey($state, $states);
+        }
+        $this->assertGreaterThan(0, $moved);
+        $this->assertGreaterThan(0, $past);
+    }
+
+    public function test_the_standings_are_the_ones_the_set_says_worked_out_by_the_server(): void
+    {
+        $standings = $this->app->make(MembershipStandings::class);
+        $roster = SampleRoster::of(SampleSize::small());
+
+        foreach ($roster as $sample) {
+            $expected = match (true) {
+                $sample->suspended => Standing::Suspended,
+                $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null => Standing::Good,
+                $sample->standing === SamplePerson::GRACE => Standing::Grace,
+                $sample->standing === SamplePerson::LAPSED => Standing::Lapsed,
+                $sample->standing === SamplePerson::PAUSED => Standing::Paused,
+                $sample->standing === SamplePerson::PENDING => Standing::Pending,
+                default => null,
+            };
+
+            $this->assertSame($expected, $standings->personNow($this->person($sample->firstName))->standing, $sample->name());
+        }
+    }
+
+    public function test_no_two_events_meet_in_one_room(): void
+    {
+        $book = $this->app->make(EventBook::class);
+        $byRoom = [];
+        foreach ($this->managed(null) as $event) {
+            if ($event->room_id !== null && $event->canceled_at === null) {
+                foreach ($book->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
+                    $byRoom[$event->room_id][] = [$meeting->starts_at->getTimestamp(), $meeting->ends_at->getTimestamp(), $event->id];
+                }
+            }
+        }
+
+        $this->assertNotEmpty($byRoom);
+        foreach ($byRoom as $spans) {
+            usort($spans, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
+            for ($index = 1; $index < count($spans); $index++) {
+                $this->assertGreaterThanOrEqual($spans[$index - 1][1], $spans[$index][0], 'No two events meet in one room.');
+            }
+        }
+        $this->assertNull(EventPlan::firstClash((new EventPlan(new \DateTimeZone('UTC')))->plan('2026-11-14', 4, 4), SampleSetWords::EVENTS));
+    }
+
+    public function test_every_address_is_under_example_org_and_every_number_in_the_range_kept_for_fiction(): void
+    {
+        $records = $this->app->make(PersonRecords::class);
+        $checked = 0;
+        foreach (SampleRoster::of(SampleSize::small()) as $sample) {
+            foreach ($records->contactPoints($this->person($sample->firstName)) as $point) {
+                if ($point->kind === ContactPointKind::Email) {
+                    $this->assertStringEndsWith('@example.org', $point->value);
+                } else {
+                    $this->assertMatchesRegularExpression('/^\+1\d{3}55501\d\d$/', $point->value);
+                }
+                $checked++;
+            }
+        }
+
+        $this->assertGreaterThanOrEqual(15, $checked);
+    }
+
+    /**
+     * The count of rows of every table.
+     *
+     * @return array<string, int>
+     */
+    private function counts(): array
+    {
+        $counts = [];
+        foreach (DB::select("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name") as $row) {
+            $table = (string) $row->table_name;
+            $counts[$table] = DB::table($table)->count();
+        }
+
+        return $counts;
+    }
+
+    /**
+     * The sample person of a first name.
+     *
+     * @param  string  $firstName  The first name.
+     */
+    private function person(string $firstName): Person
+    {
+        $email = strtolower($firstName).'.sample@example.org';
+        $key = DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', $email)->value('person_id');
+
+        return (new Person)->newQuery()->whereKey((int) $key)->sole();
+    }
+
+    /**
+     * The sample set's published events from four weeks back to four ahead, as a caller reads the calendar.
+     *
+     * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
+     * @return list<array<string, mixed>>
+     */
+    private function calendar(array $headers): array
+    {
+        $today = now()->utc();
+        $query = 'from='.$today->subDays(28)->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
+        $titles = array_column(SampleSetWords::EVENTS, 'title');
+        $items = [];
+        $cursor = null;
+        do {
+            Once::flush();
+            $answer = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            foreach ((array) $answer->json('items') as $item) {
+                if (in_array($item['title'], $titles, true)) {
+                    $items[] = $item;
+                }
+            }
+            $cursor = $answer->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $items;
+    }
+
+    /**
+     * The sample set's events in a state, or every one, through the events part's list.
+     *
+     * @param  ?EventState  $state  The state; null for any.
+     * @return list<Event>
+     */
+    private function managed(?EventState $state): array
+    {
+        $lists = $this->app->make(EventLists::class);
+        $events = [];
+        foreach (SampleSetWords::CATEGORIES as $name) {
+            $category = DB::table('event_categories')->where('name', $name)->whereNull('retired_at')->value('public_id');
+            foreach (RoomSamples::every(fn (PageRequest $page): Page|Refusal => $lists->managed(new ManagedFilter(state: $state, categoryId: (string) $category), $page)) as $event) {
+                $events[$event->id] = $event;
+            }
+        }
+
+        return array_values($events);
+    }
+
+    /**
+     * Run something as the system acting at a developer's request.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $work  The work.
+     * @return TResult
+     */
+    private function asSystem(\Closure $work): mixed
+    {
+        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'sampleData'), $work);
+    }
+}

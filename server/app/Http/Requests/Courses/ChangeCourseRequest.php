@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. No class already made from the course is changed by this.')]
 #[Describes('What the course is called; a course always has a name.', field: 'name', checkedBeyondRules: true)]
-#[Describes('What every class of the course shares, as plain text, shown as text and never as markup.', field: 'description')]
+#[Describes('What every class of the course shares, as plain text, shown as text and never as markup. Empty, or spaces alone, takes the description away.', field: 'description')]
 #[Describes('The default price for a member, before tax and any discount; null takes the default away. Zero is free.', field: 'memberPrice')]
 #[Describes('A count of minor units, nothing or more.', field: 'memberPrice.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'memberPrice.currency')]
@@ -57,7 +57,18 @@ final class ChangeCourseRequest extends ApiRequest
     }
 
     /**
-     * The change asked for.
+     * The description is the caller's own words, so an empty one is a value: it takes the description away.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function ownValues(): array
+    {
+        return ['description'];
+    }
+
+    /**
+     * The change asked for, an empty description, or one of spaces alone, kept as no description.
      */
     public function change(): CourseChange
     {
@@ -66,7 +77,7 @@ final class ChangeCourseRequest extends ApiRequest
 
         return new CourseChange(
             name: is_string($name) ? $name : null,
-            description: is_string($description) ? CourseFields::description($description) : null,
+            description: is_string($description) ? (trim($description) === '' ? '' : CourseFields::description($description)) : null,
             memberPriceSent: $this->has('memberPrice'),
             memberPrice: CourseFields::price($this, 'memberPrice'),
             nonmemberPriceSent: $this->has('nonmemberPrice'),

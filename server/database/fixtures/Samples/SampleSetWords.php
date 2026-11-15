@@ -1,0 +1,310 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+/**
+ * Every word of the organization in the sample set of a development site: its name and details, its rooms,
+ * categories, courses and events with their text, its plans and prices, its services, its agreements and
+ * its pages, and the made-up people. The sample set is styled after the organization itself, by the
+ * project lead's decision, and this file is the one place in the repository that holds its words: nothing
+ * reads it but the sample fixtures and their tests, and making the samples neutral is a change to this
+ * file alone.
+ *
+ * Amounts are in minor units of the organization's currency. Times of day are where the organization is.
+ * A weekday is ISO's, 1 for Monday to 7 for Sunday. An event row's weeks are counted from its anchor, the
+ * first such weekday after the day of the first load: a negative count is before it.
+ */
+final class SampleSetWords
+{
+    /** The organization's own settings, each set only where no value is stored. */
+    public const array ORGANIZATION = [
+        'name' => 'Tampa Hackerspace',
+        'timeZone' => 'America/New_York',
+        'currency' => 'USD',
+    ];
+
+    /** The two lines of the public pages, by the names of the settings that hold them, each set only where the server declares it. */
+    public const array PUBLIC_LINES = [
+        'organizationHeadline' => 'Learn a tool. Build a thing. Meet the people who make.',
+        'organizationIntroduction' => 'Open Make Night is every Tuesday evening, and anyone can come.',
+    ];
+
+    /** The rooms in use, by the key the event rows name them by. */
+    public const array ROOMS = [
+        'orangeDoor' => 'Orange door, 4931',
+        'tealDoor' => 'Teal door, 4935',
+        'bigClassroom' => 'Big classroom',
+        'woodshop' => 'Woodshop',
+        'metalShop' => 'Metal shop',
+        'machineShop' => 'Machine shop',
+        'laserCutters' => 'Laser cutters',
+        'sewingArea' => 'Sewing area',
+    ];
+
+    /** The room that was retired. */
+    public const string RETIRED_ROOM = 'Unit 4933';
+
+    /** The categories of event, the kinds the organization's own site names. */
+    public const array CATEGORIES = [
+        'signOff' => 'Sign-off',
+        'makeAndTake' => 'Make & Take',
+        'publicEvent' => 'Public event',
+        'specialEvent' => 'Special event',
+    ];
+
+    /**
+     * The courses, by key: name, description, member's price, nonmember's price (null for a class for
+     * members), materials fee, length in minutes, seats, age lines by the age a band starts at, and
+     * whether it is retired after its last class.
+     */
+    public const array COURSES = [
+        'woodshopSafety' => ['Basic Woodshop Safety', "This is the first required class for sign off on the woodshop tools and includes general safety around the shop.\nWear closed shoes, and bring safety glasses if you have them.", 0, 4000, null, 180, 4, [], false],
+        'laserOrientation' => ['Laser Cutter Orientation', "Nothing gets you through the week better than high powered lasers!\nThis is the class one must take to get approval to operate the Tampa Hackerspace laser cutter/engraver.", 3500, 6000, null, 150, 8, [], false],
+        'jointerPlanerBandsaw' => ['Woodshop Jointer, Planer, and Bandsaw', "This is the sign off class for the jointer, planer, and bandsaw.\nBasic Woodshop Safety is a prerequisite for this course.", 0, null, null, 120, 4, [], false],
+        'shapeoko' => ['Shapeoko 4 Sign-off', 'This is the sign-off class for using the Shapeoko 4 CNC router. The class starts in the classroom and moves to the woodshop.', 0, null, null, 120, 6, [], false],
+        'fiberLaser' => ['Intro to Fiber Laser', "This is the sign-off class for the fiber laser.\nLearn how to safely use the 60 watt Fiber Laser to engrave almost any metal and plastic.", 0, null, null, 90, 8, [], false],
+        'migWelding' => ['Steel MIG Welding Safety and Basic Usage', "This is the sign-off class for the MIG welder.\nThis class covers basic safety and usage of our Everlast welder for MIG-welding steel. The fee covers wire, gas and steel.", 3000, null, null, 180, 3, [], false],
+        'machineShopSafety' => ['Machine Shop Safety', 'This required class is your entry point to the machine shop. Its fee also covers the mill and lathe classes after it.', 6000, null, null, 150, 6, [], false],
+        'lathe101' => ['Machine Shop Metal Lathe 101', "This hands-on class teaches you how to safely and confidently use the metal lathe, the machine that turns raw stock into precise, concentric parts.\nPrerequisite: completion of Basic Machine Shop Safety is required. No exceptions.", 0, null, null, 240, 3, [], false],
+        'metalShopOrientation' => ['Metal Shop Orientation', "This class serves to sign off members on many of the tools that are in the metal shop and not inside the machine shop: the band saws, drill press, grinders and sanders.\nPlease wear closed-toe shoes and tie back long hair.", 0, null, null, 120, 4, [], false],
+        'printerOrientation' => ['3D Printer Orientation: Printing at Tampa Hackerspace', "We'll cover the processes needed to operate the 3D printers at Tampa Hackerspace.", 0, null, null, 120, 5, [], false],
+        'embroidery' => ['Intro to the Babylock Embroidery Machine', 'Get to know the Baby Lock Endurance (BND9) multi-needle embroidery machine in this beginner-friendly class at Tampa Hackerspace.', 0, null, null, 120, 4, [], false],
+        'rugTufting' => ['Intro to Rug Tufting', "This safety sign-off class covers safe operation of the rug tufting machines, oiling and other maintenance, and basic techniques for planning and tufting your first rug.\nThis class has a \$25 fee to cover material costs.", 2500, null, null, 120, 4, [], false],
+        'newMemberOrientation' => ['New Member Orientation', 'Everything a new member needs on the first night: the doors, the rules, the shops and who to ask. Your access card is handed over at the end.', 0, null, null, 60, 12, [], false],
+        'penTurning' => ["Let's Learn to Turn Pens!", 'Learn how to take a piece of wood or epoxy (a blank), and go through the steps to turn it on the lathe to end with a finished pen. You will be signed off on the mini-lathe.', 4000, 5000, null, 180, 4, [], false],
+        'ornament' => ['Turn a Christmas Ornament', "Make a Christmas ornament.\nNo prior experience in turning is required to attend this fun and creative class.", 3000, 3500, null, 120, 5, [], false],
+        'seamRipper' => ['Make a Seam Ripper', "Make a personal seam ripper on the lathe! This class is for anyone who loves to sew and would like a seam ripper designed to their own style.\nNo prior turning experience is required.", 4500, 5500, null, 150, 3, [], false],
+        'solderGhost' => ['Learn to Solder - Ghost Detector', "Learn to solder while making an EMF meter. Will you find ghosts? Build one and find out!\nNot for under 16, and those of 16 and 17 come with a guardian.", 3000, 4000, null, 180, 9, [0 => 'notAtAll', 16 => 'withGuardian'], false],
+        'timer555' => ['Electronics 101: 555 Timers', "This course will introduce participants to using a breadboard to prototype circuits, with resistors, capacitors and RC timing circuits made with a 555 timer. Along the way we will learn to read schematics.\nNo prior experience with electronics is required. All materials are provided.", 2000, 3000, null, 180, 9, [], false],
+        'drawstringBag' => ['Make a Drawstring Bag!', "Come sew with us!\nIn this free class you will make a fun drawstring bag embellished with your initials and in doing so you will learn the basics of how to use a sewing machine.", 0, 0, null, 120, 6, [], false],
+        'quilting' => ['Quilting 101', "Make a quilted patchwork potholder to learn the basics of quilting: a 6 inch square in the Railfence pattern.\nIdeally you can already sew a straight line on a sewing machine. Otherwise, this is a beginner-friendly class!", 2500, 5000, null, 240, 6, [], true],
+        'clayChia' => ['Clay Chia Pet Workshop', "In this beginner-friendly pottery workshop, you'll handbuild your own one-of-a-kind clay Chia Pet from scratch. Choose an animal, monster, mythical creature, or completely made-up character.\nNo pottery experience is needed.", 4500, 6500, null, 120, 19, [], true],
+        'charcuterie' => ['Live Edge Prep - Make a Charcuterie Board', "Turn a debarked maple live edge board into a serving board you'll be proud to put on the table, using the shop's bandsaw, drill press, routers and random orbital sander.\nPrerequisites: Basic Shop Safety, and Planer, Bandsaw & Jointer. Students without the router sign-off will be trained and signed off on the router during class.", 5000, null, null, 360, 4, [], false],
+        'freecadModeling' => ['Intro to 3D Modeling with FreeCAD', 'Dip your toes into FreeCAD, engineering 3D modeling software which is free to use for any purpose and works completely offline. We will simplify the screen to get past the first hurdle and model a part of your own.', 3000, null, null, 150, 6, [], false],
+        'multimeter' => ['Multimeter Skills', 'Learn how to check for continuity, AC voltage, and AC current using a digital multimeter. You can bring your own multimeter or use one of ours.', 0, null, null, 60, 5, [], false],
+        'firstAid' => ['Hackerspace First Aid', "Be ready to act in an emergency! This hands-on course prepares you to provide critical, life-saving care for injuries or illnesses until professional medical help arrives.\nA 4 to 6 hour online e-learning module must be completed prior to the in-person skills session.", 3000, 20000, null, 360, 9, [], false],
+        'modelsAndSlicers' => ['3D Printing: Models and Slicers', "This class is offered online. It is open to everyone.\nMembers should log in for member pricing!", 1000, 1500, null, 120, 20, [], false],
+        'introToWelding' => ['Intro to Welding', 'Four Wednesday evenings in the metal shop, from striking an arc to a finished project of your own.', 16000, 22000, null, 150, 5, [0 => 'notAtAll'], false],
+    ];
+
+    /**
+     * The rows of events, by key. Each gives its title, its course (null for a general event), its
+     * category, its audience, how a person comes, its place, its weekday, its start and its length in
+     * minutes, its meetings a week apart, its prices and seats where it has no course, how often (a
+     * count of weeks, `lastOfMonth`, or null for the weeks listed), whether it is one run of repeats,
+     * the weeks of the rows that are not repeated, its description, and the states of single events by
+     * their week: `canceled` and `moved` with a reason, `moved` with its minutes, `draft`, `forEveryone`.
+     */
+    public const array EVENTS = [
+        'openMakeNight' => ['title' => 'Open Make Night', 'category' => 'publicEvent', 'registration' => 'none', 'room' => 'orangeDoor', 'weekday' => 2, 'start' => '18:00', 'minutes' => 120, 'every' => 1, 'run' => true,
+            'description' => 'This is our weekly open house, open to everyone. We will be giving tours of our space throughout the evening. No registration needed, you can just show up.',
+            'states' => [-3 => ['canceled', 'The building is closed tonight for the storm.']]],
+        'sewAwesome' => ['title' => 'Sew Awesome!', 'category' => 'publicEvent', 'registration' => 'none', 'room' => 'sewingArea', 'weekday' => 7, 'start' => '17:30', 'minutes' => 180, 'every' => 2, 'run' => true,
+            'description' => 'Sewers, costumers, quilters, cosplayers, clothing designers, and textile artists & crafters of all kinds, come see what Tampa Hackerspace has to offer and meet others who share your interest in making things out of fabric and fiber!'],
+        'boardGameNight' => ['title' => 'Board Game Night', 'category' => 'publicEvent', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 6, 'start' => '19:00', 'minutes' => 180, 'every' => 'lastOfMonth', 'run' => true,
+            'description' => "Bring games, bring food, bring a friend and let's have some fun!"],
+        'tableTop' => ['title' => 'Table Top and TCG Maker Meetup', 'category' => 'publicEvent', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 5, 'start' => '18:30', 'minutes' => 180, 'every' => 6, 'member' => 0, 'nonmember' => 0, 'seats' => 12,
+            'description' => 'This meetup is all about the crafting and making behind your favorite games: painting miniatures, deck boxes, dice trays and towers, dungeon maps and character art. Free admission, and seats are limited.'],
+        'teachToSew' => ['title' => 'Teach The World To Sew Day', 'category' => 'publicEvent', 'registration' => 'here', 'room' => 'sewingArea', 'weekday' => 6, 'start' => '10:00', 'minutes' => 360, 'weeks' => [3], 'member' => 0, 'nonmember' => 0, 'seats' => 12,
+            'description' => "Never sewn before? That's exactly what this day is for! This year's project is a simple sunglass case, a perfect first project for learning to sew."],
+        'entrepreneurMeetup' => ['title' => 'Entrepreneur Meetup', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 5, 'start' => '10:00', 'minutes' => 60, 'every' => 4, 'member' => 0,
+            'description' => 'Come meet other THS members who have started or are considering starting their own business.',
+            'states' => [4 => ['canceled', 'Canceled this month: we meet again next month.']]],
+        'workday' => ['title' => 'Make THS Better Workday', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'here', 'room' => 'orangeDoor', 'weekday' => 6, 'start' => '10:00', 'minutes' => 240, 'every' => 4, 'run' => true, 'member' => 0,
+            'description' => 'Come help make THS better by helping us fix up and clean the hackerspace.',
+            'states' => [4 => ['forEveryone']]],
+        'memberMeeting' => ['title' => 'Member Meeting', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'bigClassroom', 'weekday' => 4, 'start' => '19:30', 'minutes' => 90, 'weeks' => [-6, 7],
+            'description' => "Member meetings are held quarterly, with the annual meeting in May. Find out what's up at the space, pitch a project, vote on stuff and meet other members. Send agenda items by email no later than the Friday prior to the meeting."],
+        'teardownTuesday' => ['title' => 'Teardown Tuesday!', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 2, 'start' => '18:00', 'minutes' => 120, 'weeks' => [-6],
+            'description' => 'Sometimes the best way to figure out how something works is to take it apart! Come help us take apart our stash of old electronics and sort the pieces for recycling.'],
+        'movieNight' => ['title' => 'Movie Night', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 5, 'start' => '19:00', 'minutes' => 180, 'weeks' => [-2],
+            'description' => 'A film on the big screen, with popcorn.'],
+        'potluck' => ['title' => 'Potluck', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 7, 'start' => '17:00', 'minutes' => 120, 'weeks' => [1],
+            'description' => 'Bring a dish to share and meet the members you have not met yet.'],
+        'clayPlay' => ['title' => 'Clay Play Time', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 6, 'start' => '14:00', 'minutes' => 120, 'weeks' => [5],
+            'description' => 'Come hang out at this self guided activity and make clay projects together. Clay will be provided. No experience necessary.'],
+        'freecadStudy' => ['title' => 'FreeCAD Study Room', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 3, 'start' => '19:00', 'minutes' => 120, 'weeks' => [9],
+            'description' => 'A structured study session with FreeCAD: share what you are stuck on, learn how to get past it together, and spend some time practicing on projects.'],
+        'monsterMashKickOff' => ['title' => 'Maker Monster Mash Kick-Off Event', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 4, 'start' => '19:00', 'minutes' => 120, 'weeks' => [-2],
+            'description' => "Join the Maker Monster Mash, a month-long collaborative creature creation challenge. It starts here, with every participant drawing a monster. Don't worry about your drawing skills!"],
+        'monsterMashSwap' => ['title' => 'Maker Monster Mash Swap Event', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 4, 'start' => '19:00', 'minutes' => 120, 'weeks' => [0],
+            'description' => 'Halfway through the challenge: swap one part with another maker.'],
+        'monsterMashFinale' => ['title' => 'Monster Mash Finale', 'category' => 'specialEvent', 'audience' => 'members', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 4, 'start' => '19:00', 'minutes' => 120, 'weeks' => [2],
+            'description' => 'Show what you made in the challenge, and vote for your favorite.'],
+        'privateEvent' => ['title' => 'Private Event 4935 Big Classroom', 'category' => 'specialEvent', 'audience' => 'private', 'registration' => 'none', 'room' => 'bigClassroom', 'weekday' => 3, 'start' => '19:00', 'minutes' => 150, 'every' => 4,
+            'description' => 'The big classroom is booked for a private group.'],
+        'privateMeeting' => ['title' => 'Private Meeting - Classroom', 'category' => 'specialEvent', 'audience' => 'private', 'registration' => 'none', 'room' => 'bigClassroom', 'weekday' => 1, 'start' => '09:00', 'minutes' => 480, 'weeks' => [-3],
+            'description' => 'The classroom is booked for the day.'],
+        'privateMeetingDay' => ['title' => 'Private Meeting', 'category' => 'specialEvent', 'audience' => 'private', 'registration' => 'none', 'room' => 'bigClassroom', 'weekday' => 4, 'start' => '09:00', 'minutes' => 480, 'weeks' => [2],
+            'description' => 'The classroom is booked for the day.'],
+        'miniMakerMarket' => ['title' => 'Mini Maker Market', 'category' => 'specialEvent', 'registration' => 'none', 'elsewhere' => 'The parking lot', 'weekday' => 6, 'start' => '09:00', 'minutes' => 180, 'weeks' => [6],
+            'description' => 'Members sell what they make, out front in the parking lot. Come and browse.'],
+        'outsideListing' => ['title' => 'Bayside Makers Showcase', 'category' => 'specialEvent', 'registration' => 'elsewhere', 'elsewhere' => 'An outside venue', 'weekday' => 6, 'start' => '09:00', 'minutes' => 480, 'weeks' => [8],
+            'description' => 'We have a table at this showcase of local makers. Tickets are sold by its organizers on their own site.'],
+        'woodshopSafety' => ['title' => 'Basic Woodshop Safety', 'course' => 'woodshopSafety', 'category' => 'signOff', 'registration' => 'here', 'room' => 'woodshop', 'weekday' => 6, 'start' => '10:00', 'minutes' => 180, 'every' => 1,
+            'states' => [2 => ['canceled', 'The instructor is away this week. Please choose another Saturday.']]],
+        'laserOrientation' => ['title' => 'Laser Cutter Orientation', 'course' => 'laserOrientation', 'category' => 'signOff', 'registration' => 'here', 'room' => 'laserCutters', 'weekday' => 6, 'start' => '14:00', 'minutes' => 150, 'every' => 2,
+            'states' => [-6 => ['canceled', 'A laser cutter is being repaired.']]],
+        'jointerPlanerBandsaw' => ['title' => 'Woodshop Jointer, Planer, and Bandsaw', 'course' => 'jointerPlanerBandsaw', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'woodshop', 'weekday' => 7, 'start' => '13:00', 'minutes' => 120, 'every' => 4],
+        'shapeoko' => ['title' => 'Shapeoko 4 Sign-off', 'course' => 'shapeoko', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 4, 'start' => '17:30', 'minutes' => 120, 'every' => 5,
+            'states' => [-5 => ['moved', 'Starts an hour later this week.', 60]]],
+        'fiberLaser' => ['title' => 'Intro to Fiber Laser', 'course' => 'fiberLaser', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'laserCutters', 'weekday' => 3, 'start' => '18:00', 'minutes' => 90, 'every' => 6],
+        'migWelding' => ['title' => 'Steel MIG Welding Safety and Basic Usage', 'course' => 'migWelding', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'metalShop', 'weekday' => 4, 'start' => '18:00', 'minutes' => 180, 'every' => 4],
+        'machineShopSafety' => ['title' => 'Machine Shop Safety', 'course' => 'machineShopSafety', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'machineShop', 'weekday' => 7, 'start' => '09:00', 'minutes' => 150, 'weeks' => [-3, 3]],
+        'lathe101' => ['title' => 'Machine Shop Metal Lathe 101', 'course' => 'lathe101', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'machineShop', 'weekday' => 7, 'start' => '09:00', 'minutes' => 240, 'weeks' => [-2, 4]],
+        'metalShopOrientation' => ['title' => 'Metal Shop Orientation', 'course' => 'metalShopOrientation', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'metalShop', 'weekday' => 1, 'start' => '18:30', 'minutes' => 120, 'every' => 6,
+            'states' => [-6 => ['moved', 'Moved to Tuesday evening this time.', 1440]]],
+        'printerOrientation' => ['title' => '3D Printer Orientation: Printing at Tampa Hackerspace', 'course' => 'printerOrientation', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 7, 'start' => '13:00', 'minutes' => 120, 'every' => 4],
+        'embroidery' => ['title' => 'Intro to the Babylock Embroidery Machine', 'course' => 'embroidery', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'sewingArea', 'weekday' => 6, 'start' => '10:00', 'minutes' => 120, 'weeks' => [-1, 5]],
+        'rugTufting' => ['title' => 'Intro to Rug Tufting', 'course' => 'rugTufting', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'sewingArea', 'weekday' => 6, 'start' => '13:00', 'minutes' => 120, 'weeks' => [-5, 7],
+            'states' => [-5 => ['canceled', 'The tufting gun is out for repair.']]],
+        'newMemberOrientation' => ['title' => 'New Member Orientation', 'course' => 'newMemberOrientation', 'category' => 'signOff', 'audience' => 'members', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 2, 'start' => '18:30', 'minutes' => 60, 'every' => 2],
+        'penTurning' => ['title' => "Let's Learn to Turn Pens!", 'course' => 'penTurning', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'woodshop', 'weekday' => 6, 'start' => '13:00', 'minutes' => 180, 'every' => 2, 'offset' => 1],
+        'ornament' => ['title' => 'Turn a Christmas Ornament', 'course' => 'ornament', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'woodshop', 'weekday' => 7, 'start' => '16:00', 'minutes' => 120, 'weeks' => [-6, 4],
+            'states' => [4 => ['draft']]],
+        'seamRipper' => ['title' => 'Make a Seam Ripper', 'course' => 'seamRipper', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'woodshop', 'weekday' => 3, 'start' => '18:30', 'minutes' => 150, 'weeks' => [-3, 1]],
+        'solderGhost' => ['title' => 'Learn to Solder - Ghost Detector', 'course' => 'solderGhost', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 6, 'start' => '10:00', 'minutes' => 180, 'weeks' => [-7, -1, 6]],
+        'timer555' => ['title' => 'Electronics 101: 555 Timers', 'course' => 'timer555', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 6, 'start' => '14:00', 'minutes' => 180, 'weeks' => [-4, 3],
+            'states' => [3 => ['canceled', 'Not enough parts arrived in time. It will be scheduled again.']]],
+        'drawstringBag' => ['title' => 'Make a Drawstring Bag!', 'course' => 'drawstringBag', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'sewingArea', 'weekday' => 7, 'start' => '13:00', 'minutes' => 120, 'weeks' => [-2, 2],
+            'states' => [2 => ['draft']]],
+        'quilting' => ['title' => 'Quilting 101', 'course' => 'quilting', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'sewingArea', 'weekday' => 6, 'start' => '10:00', 'minutes' => 240, 'weeks' => [-6]],
+        'clayChia' => ['title' => 'Clay Chia Pet Workshop', 'course' => 'clayChia', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 6, 'start' => '13:00', 'minutes' => 120, 'weeks' => [-3]],
+        'charcuterie' => ['title' => 'Live Edge Prep - Make a Charcuterie Board', 'course' => 'charcuterie', 'category' => 'makeAndTake', 'audience' => 'members', 'registration' => 'here', 'room' => 'woodshop', 'weekday' => 7, 'start' => '09:00', 'minutes' => 360, 'weeks' => [5],
+            'states' => [5 => ['draft']]],
+        'freecadModeling' => ['title' => 'Intro to 3D Modeling with FreeCAD', 'course' => 'freecadModeling', 'category' => 'makeAndTake', 'audience' => 'members', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 1, 'start' => '18:30', 'minutes' => 150, 'weeks' => [-5, 2],
+            'states' => [2 => ['moved', 'Moved to Wednesday this week.', 2880]]],
+        'multimeter' => ['title' => 'Multimeter Skills', 'course' => 'multimeter', 'category' => 'makeAndTake', 'audience' => 'members', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 7, 'start' => '10:00', 'minutes' => 60, 'weeks' => [-3, 4],
+            'states' => [4 => ['moved', 'Moved to the afternoon.', 330]]],
+        'firstAid' => ['title' => 'Hackerspace First Aid', 'course' => 'firstAid', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 6, 'start' => '09:00', 'minutes' => 360, 'weeks' => [10],
+            'states' => [10 => ['draft']]],
+        'modelsAndSlicers' => ['title' => '3D Printing: Models and Slicers', 'course' => 'modelsAndSlicers', 'category' => 'makeAndTake', 'registration' => 'here', 'online' => 'https://meet.example.org/models-and-slicers', 'weekday' => 3, 'start' => '19:00', 'minutes' => 120, 'every' => 4],
+        'introToWelding' => ['title' => 'Intro to Welding', 'course' => 'introToWelding', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'metalShop', 'weekday' => 3, 'start' => '18:30', 'minutes' => 150, 'meetings' => 4, 'every' => 4],
+    ];
+
+    /**
+     * The plans, by key: name, price of a term, its term, the people one membership covers.
+     */
+    public const array PLANS = [
+        'regularMonthly' => ['Regular Monthly', 5000, 'monthly', 1],
+        'regularYearly' => ['Regular Annual', 50000, 'yearly', 1],
+        'familyMonthly' => ['Family Monthly', 7500, 'monthly', 3],
+        'familyYearly' => ['Family Annual', 75000, 'yearly', 3],
+        'supporting' => ['Supporting Monthly', 10000, 'monthly', 1],
+        'supportingYearly' => ['Supporting Annual', 100000, 'yearly', 1],
+    ];
+
+    /** The days of grace of every plan. */
+    public const int GRACE_DAYS = 14;
+
+    /** The family name every sample person has. */
+    public const string FAMILY_NAME = 'Sample';
+
+    /** The domain of every sample address. */
+    public const string EMAIL_DOMAIN = 'example.org';
+
+    /** The start of every sample number, in the one form a number is kept in: the last four digits follow it, in the range kept for fiction, 0100 to 0199. */
+    public const string PHONE_PREFIX = '+1813555';
+
+    /** The six people who sign in, in this order: a member in good standing, in grace, lapsed, paused, the payer of a household, and a person with no membership. */
+    public const array SIGN_IN_NAMES = ['Ada', 'Ben', 'Cora', 'Dev', 'Eli', 'Fay'];
+
+    /** Every other made-up first name, no two alike, none of them one of the six. */
+    public const array FIRST_NAMES = [
+        'Abe', 'Aida', 'Alba', 'Alma', 'Amos', 'Anya', 'Arlo', 'Asha', 'Bea', 'Bram',
+        'Cal', 'Cleo', 'Cyd', 'Dara', 'Dell', 'Dina', 'Dot', 'Edda', 'Edie', 'Elio',
+        'Elsa', 'Emil', 'Enzo', 'Esme', 'Etta', 'Ezra', 'Fern', 'Finn', 'Flor', 'Gail',
+        'Gem', 'Gia', 'Glen', 'Hal', 'Hana', 'Hugo', 'Ida', 'Ines', 'Ira', 'Iris',
+        'Ivo', 'Jada', 'Jem', 'Joss', 'Jude', 'Juno', 'Kai', 'Kit', 'Lara', 'Leif',
+        'Lena', 'Lev', 'Lila', 'Lou', 'Luz', 'Mae', 'Malo', 'Mara', 'Milo', 'Mina',
+        'Nell', 'Nico', 'Nina', 'Noor', 'Odin', 'Ola', 'Omar', 'Opal', 'Otto', 'Pax',
+        'Pia', 'Quin', 'Rafe', 'Ria', 'Rio', 'Rosa', 'Roy', 'Rue', 'Sage', 'Sami',
+        'Sol', 'Suki', 'Tad', 'Tess', 'Theo', 'Tova', 'Uma', 'Una', 'Val', 'Vera',
+        'Vic', 'Wade', 'Wren', 'Xan', 'Yara', 'Yuri', 'Zed', 'Zia', 'Zoe', 'Abel',
+        'Aldo', 'Ari', 'Ayla', 'Bo', 'Cass', 'Dax', 'Eve', 'Flo', 'Gray', 'Hope',
+        'Ike', 'Jay', 'Kim', 'Lux', 'Max', 'Ned', 'Oz', 'Pip', 'Ray', 'Sid',
+        'Tam', 'Ty', 'Vi', 'Wes', 'Yael', 'Zane', 'Ana', 'Ash', 'Bex', 'Che',
+        'Dee', 'Eda', 'Fox', 'Hart', 'Isa', 'Jo', 'Kip', 'Liv', 'Mo', 'Nia', 'Ode', 'Pru', 'Remy', 'Skye',
+    ];
+
+    /** The three profile fields of the organization's own: key, name, who sees a value, and whether it may show in the directory. */
+    public const array PROFILE_FIELDS = [
+        'pronouns' => ['Pronouns', 'name', true],
+        'interests' => ['What are your interests?', 'profile', true],
+        'heardAbout' => ['How did you hear about us?', 'admin', false],
+    ];
+
+    /** The values of the profile fields, given in turn to the members listed in the directory. */
+    public const array PROFILE_VALUES = [
+        'pronouns' => ['she/her', 'he/him', 'they/them'],
+        'interests' => ['Wood shop', 'Metal shop', 'Laser cutting', 'Sewing and fiber arts', '3D printing', 'Electronics', 'Machine shop', 'CNC'],
+        'heardAbout' => ['Friend / Family member', 'Meetup', 'A search online', 'Walked by', 'An event we were at'],
+    ];
+
+    /** One small plain picture, a PNG, as the photo of the members listed with one. */
+    public const string PHOTO_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mNwy1tAEmIY1TCqYfhqAABniFQQG2DVogAAAABJRU5ErkJggg==';
+
+    /** The services, by key: name, yearly price, monthly price, how many units, where they are. */
+    public const array SERVICES = [
+        'totes' => ['Storage tote', 6000, null, 40, 'The tote shelves in unit 4933'],
+        'pallets' => ['Pallet space', null, 3000, 6, 'The pallet racks out back'],
+    ];
+
+    /** The agreements: key, name, the first version's text, and for the waiver the text of its second. */
+    public const array AGREEMENTS = [
+        'liabilityWaiver' => ['Liability waiver', "I use the tools and the space at my own risk. I will follow the shop's rules and the instructions of the instructors, wear the safety gear a tool asks for, and stop and ask when I am unsure.\n", "I use the tools and the space at my own risk. I will follow the shop's rules and the instructions of the instructors, wear the safety gear a tool asks for, and stop and ask when I am unsure. I will use only the tools I am signed off on.\n"],
+        'memberAgreement' => ['Member agreement', "I will keep the space clean, put tools back where they live, label what I store, and treat every member and guest with respect. A guest I bring is my responsibility and uses no tool.\n", null],
+    ];
+
+    /** The pages: key, title, body, who it is for (`everyone`, `members`, or a starting role's key), and whether it is retired. */
+    public const array PAGES = [
+        'welcome' => ['Welcome', "# Welcome\n\nWe are a community workshop where people learn a tool, build a thing and meet the people who make. Come to Open Make Night any Tuesday evening for a tour.\n", 'everyone', false],
+        'shopRules' => ['Shop rules', "# Shop rules\n\n- Use only the tools you are signed off on.\n- Wear closed shoes in the shops.\n- Clean up before you leave.\n- Ask when you are unsure.\n", 'everyone', false],
+        'noShowPolicy' => ['Class no-show policy', "# Class no-show policy\n\nCancel at least 24 hours ahead. A late arrival counts as a no-show unless the instructor accepts it. The first no-show is a warning, then \$10, \$20, \$30 and rising. An unpaid fee blocks new registrations. Appeals go to the board within 7 days. Fees go to the instructor of the missed class.\n", 'everyone', false],
+        'handbook' => ['Member handbook', "# Member handbook\n\nYour card opens the doors at any hour. Sign off on a tool before you use it, label your project bin, and bring guests only when you can stay with them.\n", 'members', false],
+        'treasurerNotes' => ['Treasurer notes', "# Treasurer notes\n\nDeposits are made each Monday. Cash and checks go in the locked box in the office.\n", 'treasurer', false],
+        'oldParking' => ['Parking during the repaving', "# Parking during the repaving\n\nPark across the street while the lot is repaved.\n", 'everyone', true],
+    ];
+
+    /** The second version of the shop rules. */
+    public const string SHOP_RULES_SECOND = "# Shop rules\n\n- Use only the tools you are signed off on.\n- Wear closed shoes and safety glasses in the shops.\n- Clean up before you leave, and put tools back.\n- Ask when you are unsure.\n";
+
+    /** The discount codes: the live one, the one for an amount, the one that ended. */
+    public const array DISCOUNT_CODES = [
+        'live' => ['MAKEMORE10', 'Ten percent off a class seat'],
+        'amount' => ['TOOLDAY5', 'Five dollars off'],
+        'ended' => ['SPRINGBUILD', 'Spring build season, a quarter off'],
+    ];
+
+    /** The saved views of the lists of people and of memberships: the report, the view's name and its standing. */
+    public const array SAVED_VIEWS = [
+        ['peopleList', 'Members in grace', 'grace'],
+        ['peopleList', 'Lapsed members', 'lapsed'],
+        ['membershipList', 'Paused memberships', 'paused'],
+        ['membershipList', 'Waiting to finish joining', 'pending'],
+    ];
+
+    /** What the sample set says, as people read it, of its own acts. */
+    public const array REASONS = [
+        'pause' => 'Away for a few months.',
+        'suspension' => 'Left the woodshop with a saw still running.',
+        'assignment' => ['sponsored' => 'Sponsored by a local business.', 'scholarship' => 'A scholarship for a year of making.', 'volunteer' => 'Runs the front desk on Saturdays.'],
+        'classSeat' => 'A seat in %s',
+        'noShow' => 'No-show fee for %s',
+        'term' => '%s, %s to %s',
+        'waived' => 'Half off: a scholarship for the class.',
+        'credit' => 'Paid twice at the front desk; kept as credit.',
+        'cash' => 'Paid at the front desk.',
+    ];
+
+    /** The label of each sample person's printed code. */
+    public const string CODE_LABEL = 'Member tag';
+
+    /** The amount of a no-show fee, by how many the person had before it: the first is a warning. */
+    public const array NO_SHOW_LADDER = [1 => 1000, 2 => 2000, 3 => 3000];
+
+    /** The amount each person in credit is given. */
+    public const int CREDIT = 2000;
+}

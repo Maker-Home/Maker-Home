@@ -42,7 +42,7 @@ abstract class AdminTestCase extends TestCase
     {
         parent::setUp();
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
@@ -66,7 +66,7 @@ abstract class AdminTestCase extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
         $this->api->always('GET', '/api/v1/people/'.self::ME, 200, AdminScreenTestCase::ownRecord(self::ME));
         $this->api->always('GET', '/api/v1/people/'.self::ME.'/permissions', 200, self::page(array_map(
             static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']], 'limitedTo' => [], 'heldInGoodStanding' => false],

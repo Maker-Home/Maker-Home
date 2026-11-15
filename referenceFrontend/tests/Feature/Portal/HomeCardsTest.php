@@ -39,15 +39,16 @@ final class HomeCardsTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSee('Plan: Sample free plan')->assertDontSee('Paid through')->assertDontSee('data-testid="paidThrough"', false);
     }
 
-    public function test_the_calendar_stands_at_the_centre_says_nothing_is_on_and_offers_a_members_chips(): void
+    public function test_the_calendar_stands_at_the_centre_as_the_server_lists_it_and_says_when_nothing_is_on(): void
     {
         $this->signInAsMember();
 
         $response = $this->get('/portal');
 
         $response->assertOk()->assertSee('data-testid="calendar"', false)->assertSee('Coming up')->assertSee('Nothing is on the calendar yet.');
-        $response->assertSee('href="http://localhost/portal?show=mine"', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'No operation answers events, and none is made up.');
+        $response->assertSee('href="http://localhost/portal?view=month"', false);
+        $response->assertDontSee('>Mine</a>', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is what the server lists.');
     }
 
     public function test_a_filter_with_nothing_matching_offers_to_show_everything(): void

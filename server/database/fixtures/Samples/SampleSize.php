@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+/**
+ * How much of the sample set a load makes: the whole set, which the command loads on a developer's
+ * machine, or a small one, about a tenth, which the tests load.
+ */
+final readonly class SampleSize
+{
+    /**
+     * @param  bool  $whole  Whether it is the whole set; the small one holds fifteen people.
+     * @param  int  $weeksWalked  How many weeks before now the walk begins, and the year of money with it.
+     * @param  int  $weeksBack  How many weeks before now the first events fall.
+     * @param  int  $weeksAhead  How many weeks after now the last events fall.
+     * @param  bool  $setsOrganization  Whether the organization's settings are set where none is stored:
+     *                                  not in a test run, whose settings every test shares.
+     */
+    public function __construct(
+        public bool $whole,
+        public int $weeksWalked,
+        public int $weeksBack,
+        public int $weeksAhead,
+        public bool $setsOrganization,
+    ) {}
+
+    /**
+     * The whole set: a year of money, walked from fifty-four weeks back, and events from eight weeks back
+     * to twelve ahead.
+     */
+    public static function whole(): self
+    {
+        return new self(true, 54, 8, 12, true);
+    }
+
+    /**
+     * The small set: fifteen people, eight weeks of money, and events from four weeks back to four ahead.
+     * It leaves the organization's settings as they are, since the tests that load it share them.
+     */
+    public static function small(): self
+    {
+        return new self(false, 8, 4, 4, false);
+    }
+}

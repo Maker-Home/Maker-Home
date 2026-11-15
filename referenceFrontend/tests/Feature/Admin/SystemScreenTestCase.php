@@ -149,7 +149,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function organizationIn(string $timeZone = 'America/New_York'): void
     {
-        $this->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null]);
+        $this->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
     }
 
     /**
@@ -277,7 +277,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
         if ($key === 'GET /api/v1/organization' && ! isset($this->answers[$key])) {
-            return Http::response(['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null], 200);
+            return Http::response(['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => ''], 200);
         }
         if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->answers[$key])) {
             $this->unscripted[] = $key;

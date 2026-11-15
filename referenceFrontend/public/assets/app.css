@@ -109,7 +109,9 @@ main:focus {
  * A link inside a sentence is underlined: the kit tells it from the text around it by its color alone,
  * which WCAG 2.1 AA does not allow where the two colors are close, as they are on the muted text.
  */
-p a:not(.btn) {
+p a:not(.btn),
+.form-check-label a,
+.mh-modal__foot a {
     text-decoration: underline;
 }
 
@@ -189,15 +191,20 @@ dialog.mh-confirm::backdrop {
     --mh-gutter: 1rem;
     --mh-side: 16rem;
     --mh-reading: 44rem;
-    --mh-full-max: 82rem;
+    --mh-full-max: 78rem;
     --mh-card-min: 22rem;
     --mh-tile-min: 11rem;
     --mh-header: 3.5rem;
+    --mh-control: 2.75rem;
+    --mh-control-small: 2.25rem;
     --mh-tint: color-mix(in oklab, var(--tblr-primary) 14%, transparent);
     --mh-tint-strong: color-mix(in oklab, var(--tblr-primary) 24%, transparent);
+    --mh-raised: color-mix(in oklab, var(--tblr-body-color) 8%, var(--tblr-bg-surface));
     --mh-line: var(--tblr-border-color);
     --mh-muted: var(--tblr-secondary);
     --mh-radius: var(--tblr-border-radius-lg);
+    --mh-radius-panel: 1rem;
+    --mh-radius-control: 9px;
 }
 
 @media (min-width: 62rem) {
@@ -215,6 +222,73 @@ dialog.mh-confirm::backdrop {
 /* In the admin area a full page grows to 1920 pixels beside the menu, and starts at the menu's edge. */
 .mh-area-admin {
     --mh-full-max: 120rem;
+}
+
+/*
+ * The public and the member's areas keep the measures of the approved sketches. The content is 78rem
+ * wide inside a gutter of 1rem, 2rem from 62rem, so the page's block stops at 82rem, 96 pixels from each
+ * edge at 1440. A card's corners are 12 pixels, a button's or a field's 9, and the panel's 16; a button
+ * is 2.75rem high and a small one 2.25rem. The admin area keeps its own width, gutter and corners.
+ */
+.mh-area-public,
+.mh-area-member {
+    --mh-radius: 0.75rem;
+}
+
+@media (min-width: 62rem) {
+    .mh-area-public,
+    .mh-area-member {
+        --mh-gutter: 2rem;
+    }
+}
+
+.mh-area-public .card,
+.mh-area-member .card {
+    --tblr-card-border-radius: var(--mh-radius);
+    --tblr-card-inner-border-radius: calc(var(--mh-radius) - 1px);
+}
+
+.mh-area-public .btn,
+.mh-area-member .btn {
+    --tblr-btn-border-radius: var(--mh-radius-control);
+    --tblr-btn-font-weight: 600;
+    min-height: var(--mh-control);
+}
+
+/* The words on a mark are semibold, as on a button. */
+.mh-area-public .badge,
+.mh-area-member .badge {
+    font-weight: 600;
+}
+
+.mh-area-public .btn-sm,
+.mh-area-member .btn-sm,
+.mh-area-public .mh-header .btn,
+.mh-area-member .mh-header .btn {
+    --tblr-btn-padding-x: 0.8rem;
+    --tblr-btn-padding-y: 0.25rem;
+    --tblr-btn-font-size: 0.875rem;
+    min-height: var(--mh-control-small);
+}
+
+.mh-area-public .form-control,
+.mh-area-member .form-control {
+    --tblr-control-border-radius: var(--mh-radius-control);
+    min-height: var(--mh-control);
+}
+
+/* The soft button: the main colour as its words on a tint of it, for a way in that is not the page's main one. */
+.btn.mh-btn--soft {
+    --tblr-btn-color: var(--tblr-primary);
+    --tblr-btn-bg: var(--mh-tint);
+    --tblr-btn-border-color: transparent;
+    --tblr-btn-hover-color: var(--tblr-primary);
+    --tblr-btn-hover-bg: var(--mh-tint-strong);
+    --tblr-btn-hover-border-color: transparent;
+    --tblr-btn-active-color: var(--tblr-primary);
+    --tblr-btn-active-bg: var(--mh-tint-strong);
+    --tblr-btn-active-border-color: transparent;
+    font-weight: 600;
 }
 
 /* ---------- The width rule: a page says full or reading, and the layout writes the class ---------- */
@@ -259,6 +333,18 @@ dialog.mh-confirm::backdrop {
     flex: 1;
     padding-block: 1.5rem 2.5rem;
     overflow-wrap: anywhere;
+}
+
+/* The footer: the link to the source past a rule, at the page's width. */
+.footer.mh-footer {
+    padding: 0;
+    border-top: 0;
+}
+
+.mh-footer__in {
+    padding-block: 1.25rem 2rem;
+    border-top: 1px solid var(--mh-line);
+    font-size: 0.85rem;
 }
 
 .mh-header {
@@ -448,19 +534,23 @@ body:has(.mh-menu:target) .mh-menu-button--close {
         display: none;
     }
 
-    /* Along the top: the entries in a row, a group a small list under its heading, the page underlined. */
+    /* Along the top: the entries in a row, a group a small list under its heading, the page filled. */
     .mh-menu--top {
         display: flex;
         align-items: center;
         gap: 0.15rem;
-        margin-left: 1rem;
+        margin-left: 1.25rem;
+    }
+
+    .mh-menu--top .nav-link {
+        padding: 0.5rem 0.8rem;
+        border-radius: 8px;
     }
 
     .mh-menu--top .nav-link[aria-current="page"] {
-        background: transparent;
+        background: var(--mh-raised);
         color: var(--tblr-body-color);
-        box-shadow: inset 0 -2px 0 var(--tblr-primary);
-        border-radius: 0;
+        font-weight: 600;
     }
 
     .mh-menu--top .mh-menu__group {
@@ -700,6 +790,77 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     }
 }
 
+/*
+ * ---------- What leads a page, and the headline block ----------
+ *
+ * A page that passes the shell's `lead` has it drawn flush under the header at the full width, and its
+ * own block starts nearer it. <x-hero> is one such lead: a small line, the headline, a line under it, at
+ * the page's width inside, with a rule under it and two soft glows of the main colour.
+ */
+.mh-main--lead {
+    padding-top: 0;
+}
+
+.mh-main--lead > .mh-page {
+    padding-top: 1.25rem;
+}
+
+.mh-hero {
+    background:
+        radial-gradient(60rem 18rem at 15% -20%, color-mix(in oklab, var(--tblr-primary) 16%, transparent), transparent 70%),
+        radial-gradient(40rem 16rem at 95% 0%, color-mix(in oklab, var(--tblr-primary) 10%, transparent), transparent 70%);
+    border-bottom: 1px solid var(--mh-line);
+}
+
+.mh-hero__in {
+    max-width: calc(var(--mh-full-max) + 2 * var(--mh-gutter));
+    margin-inline: auto;
+    padding: 1.75rem var(--mh-gutter) 1.5rem;
+}
+
+.mh-eyebrow {
+    margin: 0 0 0.4rem;
+    color: var(--tblr-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.mh-hero__title {
+    max-width: 22ch;
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.mh-hero__sub {
+    max-width: 48ch;
+    margin: 0.6rem 0 0;
+    color: color-mix(in oklab, var(--tblr-body-color) 88%, transparent);
+}
+
+@media (min-width: 62rem) {
+    .mh-main--lead > .mh-page {
+        padding-top: 2rem;
+    }
+
+    .mh-hero__in {
+        padding: 2.75rem var(--mh-gutter) 2.25rem;
+    }
+
+    .mh-hero__title {
+        max-width: 24ch;
+        font-size: 2.3rem;
+    }
+
+    .mh-hero__sub {
+        font-size: 1.05rem;
+    }
+}
+
 /* ---------- The head of a page ---------- */
 
 .mh-page-header {
@@ -775,6 +936,37 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 .mh-card__more .icon {
     width: 1rem;
     height: 1rem;
+}
+
+/* A plain card: the title inside the body with no rule under it, then a row of small buttons. */
+.mh-card--plain > .card-body {
+    padding: 1.1rem;
+}
+
+.mh-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.35rem;
+}
+
+.mh-card__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.mh-card--plain .card-body > p {
+    margin-bottom: 0;
+    color: var(--mh-muted);
+}
+
+.mh-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
 }
 
 .mh-split {
@@ -1118,6 +1310,61 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     outline-offset: 1px;
 }
 
+/* Stacked: the choices as rows one above the other, each with its radio button in sight, the chosen one tinted. */
+.mh-choices--stacked {
+    margin-bottom: 0.5rem;
+}
+
+.mh-choices--stacked .mh-choices__set {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+}
+
+.mh-choices--stacked .mh-choices__choice {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--mh-line);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.mh-choices--stacked .mh-choices__choice:has(input:checked) {
+    background: var(--mh-tint);
+    border-color: color-mix(in oklab, var(--tblr-primary) 60%, transparent);
+}
+
+.mh-choices--stacked .mh-choices__choice:has(input:focus-visible) {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 1px;
+}
+
+.mh-choices--stacked .mh-choices__choice input {
+    position: static;
+    flex: none;
+    width: 1.05rem;
+    height: 1.05rem;
+    opacity: 1;
+    accent-color: var(--tblr-primary);
+}
+
+.mh-choices--stacked .mh-choices__choice span,
+.mh-choices--stacked .mh-choices__choice input:checked + span {
+    display: inline;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--tblr-body-color);
+    font-weight: 400;
+}
+
+.mh-choices--stacked .mh-choices__choice input:focus-visible + span {
+    outline: none;
+}
+
 /* ---------- Filters that are links ---------- */
 
 .mh-chips {
@@ -1133,7 +1380,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     flex: none;
     align-items: center;
     min-height: 2.25rem;
-    padding: 0.3rem 0.9rem;
+    padding: 0.4rem 0.85rem;
     border: 1px solid var(--mh-line);
     border-radius: 999px;
     color: var(--tblr-body-color);
@@ -1152,6 +1399,14 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     border-color: color-mix(in oklab, var(--tblr-primary) 50%, transparent);
     color: var(--tblr-primary);
     font-weight: 600;
+}
+
+/* From 62rem the row of chips wraps; below it the row scrolls sideways inside itself. */
+@media (min-width: 62rem) {
+    .mh-chips {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
 }
 
 /* ---------- The calendar ---------- */
@@ -1200,25 +1455,37 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     display: none;
 }
 
+/* List, Month and Week: one pill on the right of the title, from 62rem; a phone shows the title alone. */
 .mh-views {
-    display: inline-flex;
+    display: none;
     padding: 3px;
     border: 1px solid var(--mh-line);
-    border-radius: var(--tblr-border-radius);
+    border-radius: 10px;
 }
 
 .mh-views a {
     padding: 0.3rem 0.8rem;
-    border-radius: calc(var(--tblr-border-radius) - 2px);
+    border-radius: 7px;
     color: var(--tblr-body-color);
-    font-size: 0.875rem;
+    font-size: 0.88rem;
     text-decoration: none;
 }
 
-.mh-views a[aria-current="true"] {
+.mh-views a:hover {
     background: var(--tblr-active-bg);
     color: var(--tblr-body-color);
+}
+
+.mh-views a[aria-current="true"] {
+    background: var(--mh-raised);
+    color: var(--tblr-body-color);
     font-weight: 600;
+}
+
+/* The line under the last day that leads on to the next month. */
+.mh-calendar__more {
+    margin: 0;
+    font-size: 0.85rem;
 }
 
 /* The coming weeks, by day. */
@@ -1299,7 +1566,8 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 }
 
 .mh-event__head {
-    margin-bottom: 0.35rem;
+    gap: 0.4rem 0.5rem;
+    margin-bottom: 0.2rem;
 }
 
 .mh-event__tags {
@@ -1404,7 +1672,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 /* A month: small beside the list, or big as the events page's Month view. */
 .mh-month {
     margin: 0;
-    padding: 1rem;
+    padding: 1.1rem;
 }
 
 .mh-month__head {
@@ -1423,10 +1691,10 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2rem;
+    height: 2rem;
     border: 1px solid var(--mh-line);
-    border-radius: var(--tblr-border-radius);
+    border-radius: 8px;
     color: var(--tblr-body-color);
 }
 
@@ -1449,7 +1717,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 .mh-month__days th {
     padding: 0.25rem 0;
     color: var(--mh-muted);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     text-align: center;
 }
@@ -1484,7 +1752,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 
 .mh-month__day--on::after {
     position: absolute;
-    bottom: 0.2rem;
+    bottom: 0.22rem;
     width: 0.28rem;
     height: 0.28rem;
     border-radius: 50%;
@@ -1590,6 +1858,10 @@ a.mh-month__day:hover {
         display: none;
     }
 
+    .mh-views {
+        display: inline-flex;
+    }
+
     .mh-calendar__chips {
         margin-bottom: 1.5rem;
     }
@@ -1660,14 +1932,9 @@ a.mh-month__day:hover {
     }
 }
 
-/* The member's pages are made for a phone first, in the kit's shell as in the one before it. */
-.mh-area-member .btn {
-    min-height: 2.75rem;
-}
-
-.mh-area-member .mh-event .btn,
-.mh-area-member .mh-header .btn {
-    min-height: 2.25rem;
+/* A small button on an event's card, in every area. */
+.mh-event .btn {
+    min-height: var(--mh-control-small);
 }
 
 /* ---------- The component page: each part shown in place, beside its states ---------- */
@@ -1931,4 +2198,343 @@ dialog.mh-confirm .modal-content {
     border: 1px solid var(--mh-line);
     border-radius: var(--mh-radius);
     box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * ---------- An event's page as one box, and the modal that shows it over the calendar ----------
+ *
+ * <x-event-panel> writes the box (`.mh-event-panel`, the element marked data-mh-modal-body): a round
+ * close link, the top (`.mh-modal__event`: the marks, the title, the text, the facts, a notice, the jump
+ * to the member's side), the sides and the closing line. Opened by its own address it is the box at the
+ * top of the page. assets/modal.js moves the same nodes into the dialog's frame, so the rules below are
+ * written for both places: the box itself, and the frame that holds a panel's top. The dialog takes its
+ * width from what it holds, by these rules and no script: 58rem with two sides, 34rem with one or none.
+ * It scrolls as one, and below 36rem, a phone, it fills the screen. The panel is a container, so the jump
+ * to the member's side is hidden once the two sides stand side by side.
+ */
+.mh-event-panel {
+    position: relative;
+    max-width: 34rem;
+    margin-inline: auto;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius-panel);
+}
+
+.mh-event-panel,
+dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
+    container: mh-panel / inline-size;
+}
+
+.mh-event-panel:has(.mh-register__rule) {
+    max-width: 58rem;
+}
+
+@media (min-width: 36rem) {
+    dialog.mh-modal:has(.mh-modal__event) {
+        width: min(34rem, calc(100vw - 2 * var(--mh-gutter)));
+    }
+
+    dialog.mh-modal:has(.mh-modal__event):has(.mh-register__rule) {
+        width: min(58rem, calc(100vw - 2 * var(--mh-gutter)));
+    }
+}
+
+dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
+    position: relative;
+    display: block;
+    overflow-y: auto;
+    border-radius: var(--mh-radius-panel);
+}
+
+.mh-modal__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--tblr-body-bg) 60%, transparent);
+    color: var(--tblr-body-color);
+}
+
+.mh-modal__close:hover {
+    background: var(--mh-raised);
+    color: var(--tblr-body-color);
+}
+
+.mh-modal__close .icon {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.mh-modal__event {
+    padding: 1.4rem 1.1rem 1.1rem;
+    background: radial-gradient(36rem 12rem at 0% 0%, color-mix(in oklab, var(--tblr-primary) 20%, transparent), transparent 70%);
+    border-bottom: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius-panel) var(--mh-radius-panel) 0 0;
+}
+
+.mh-modal__event:last-child {
+    border-bottom: 0;
+    border-radius: var(--mh-radius-panel);
+}
+
+.mh-modal__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-right: 2.5rem;
+}
+
+.mh-modal__heading {
+    margin: 0.5rem 2.5rem 0.35rem 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.mh-modal__text {
+    max-width: 62ch;
+    color: color-mix(in oklab, var(--tblr-body-color) 88%, transparent);
+}
+
+.mh-modal__text > :last-child {
+    margin-bottom: 0;
+}
+
+.mh-modal__notice {
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
+}
+
+.mh-modal__jump {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.mh-modal__sides > p {
+    margin: 0;
+    padding: 1.3rem 1.1rem 1.4rem;
+}
+
+.mh-modal__foot {
+    padding: 0.8rem 1.1rem;
+    border-top: 1px solid var(--mh-line);
+    color: var(--mh-muted);
+    font-size: 0.82rem;
+}
+
+@container mh-panel (min-width: 44rem) {
+    .mh-modal__jump {
+        display: none;
+    }
+}
+
+@media (min-width: 36rem) {
+    .mh-modal__event {
+        padding: 1.6rem 1.75rem 1.3rem;
+    }
+
+    .mh-modal__sides > p {
+        padding: 1.5rem 1.75rem 1.6rem;
+    }
+
+    .mh-modal__foot {
+        padding: 0.8rem 1.75rem;
+    }
+}
+
+@media (width < 36rem) {
+    dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event),
+    dialog.mh-modal .mh-modal__frame > .mh-modal__event {
+        border-radius: 0;
+    }
+}
+
+/* The facts of an event: four in a row, two by two on a phone and in a panel of one side. */
+.mh-facts {
+    margin-top: 1rem;
+}
+
+.mh-facts__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 1rem;
+    margin: 0;
+}
+
+.mh-fact {
+    min-width: 0;
+}
+
+.mh-fact__label {
+    color: var(--mh-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.mh-fact__value {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.mh-fact__line {
+    display: block;
+}
+
+.mh-fact__value--attention {
+    color: var(--tblr-warning);
+}
+
+@media (min-width: 36rem) {
+    .mh-facts__list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .mh-event-panel:not(:has(.mh-register__rule)) .mh-facts__list,
+    dialog.mh-modal .mh-modal__frame:not(:has(.mh-register__rule)) .mh-facts__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/*
+ * ---------- Registering: the two sides and the line between them ----------
+ *
+ * <x-register> is a container, so its sides go by the panel's own width and not the screen's: from
+ * 44rem the guest's side and the member's stand side by side with the line upright and "or" in a pill
+ * on it; narrower, the guest's side, a level line, the member's side, and a link at the top that jumps
+ * down to the member's side. <x-register.side> writes a side's head: the title and a line under it on
+ * the left, the price on the right with a small note under it, green where it is good news.
+ */
+.mh-register {
+    container-type: inline-size;
+}
+
+.mh-register__sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.mh-register__jump {
+    margin: 0;
+    padding: 1rem 1.1rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.mh-register__side {
+    min-width: 0;
+    padding: 1.3rem 1.1rem 1.4rem;
+}
+
+.mh-register__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.mh-register__title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.mh-register__line {
+    margin: 0.15rem 0 0;
+    color: var(--mh-muted);
+    font-size: 0.88rem;
+}
+
+.mh-register__price {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 750;
+    line-height: 1.1;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.mh-register__price small {
+    display: block;
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.mh-register__price--good {
+    color: var(--tblr-success);
+}
+
+.mh-register__rule {
+    position: relative;
+    height: 1px;
+    margin: 0 1.1rem;
+    background: var(--mh-line);
+}
+
+.mh-register__or {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    padding: 0.15rem 0.7rem;
+    transform: translate(-50%, -50%);
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: 999px;
+    color: var(--mh-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mh-register__after {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.9rem 0 0;
+    color: var(--mh-muted);
+    font-size: 0.85rem;
+}
+
+@media (min-width: 36rem) {
+    .mh-register__side {
+        padding: 1.5rem 1.75rem 1.6rem;
+    }
+
+    .mh-register__jump {
+        padding: 1rem 1.75rem 0;
+    }
+}
+
+@container (min-width: 44rem) {
+    .mh-register__sides {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    .mh-register--one .mh-register__sides {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mh-register__rule {
+        width: 1px;
+        height: auto;
+        margin: 1.5rem 0;
+    }
+
+    .mh-register__jump {
+        display: none;
+    }
 }

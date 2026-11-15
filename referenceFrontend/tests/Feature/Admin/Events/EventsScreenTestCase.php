@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use Carbon\CarbonImmutable;
+use Tests\Feature\Admin\AdminScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The base of the admin event screens' tests: answers of the events operations as the contract
+ * describes them, built from the test's clock and never from a fixed date, under placeholder names. The
+ * organization's zone is not UTC, so a time read or shown in UTC is told apart.
+ */
+abstract class EventsScreenTestCase extends AdminScreenTestCase
+{
+    /** The organization's time zone in these tests. */
+    protected const string ZONE = 'America/New_York';
+
+    /** The event most tests read. */
+    protected const string EVENT = 'EventEventEventEvent01';
+
+    /** A room. */
+    protected const string ROOM = 'RoomRoomRoomRoomRoom01';
+
+    /** A category. */
+    protected const string CATEGORY = 'CategoryCategoryCate01';
+
+    /** A course. */
+    protected const string COURSE = 'CourseCourseCourseCo01';
+
+    /** A meeting of the event. */
+    protected const string MEETING = 'MeetingMeetingMeetin01';
+
+    /**
+     * Sign a person in who holds these permissions, in the organization's zone.
+     *
+     * @param  PermissionKey  ...$permissions  What they may do.
+     */
+    protected function holding(PermissionKey ...$permissions): void
+    {
+        $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)), self::ZONE);
+    }
+
+    /**
+     * A moment as the API writes it, some time from now.
+     *
+     * @param  string  $relative  How far from now, as PHP reads it (`+2 days`).
+     */
+    public static function at(string $relative): string
+    {
+        return CarbonImmutable::now('UTC')->modify($relative)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * A moment as every page shows it: in the organization's zone, with the zone named, worked out here
+     * with PHP's own clock arithmetic and never with the frontend's helper.
+     *
+     * @param  string  $moment  The moment as the API writes it.
+     */
+    protected static function shown(string $moment): string
+    {
+        return (new \DateTimeImmutable($moment))->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y, H:i T');
+    }
+
+    /**
+     * A moment as a date-and-time field holds it, in the organization's zone.
+     *
+     * @param  string  $moment  The moment as the API writes it.
+     */
+    protected static function typed(string $moment): string
+    {
+        return (new \DateTimeImmutable($moment))->setTimezone(new \DateTimeZone(self::ZONE))->format('Y-m-d\TH:i');
+    }
+
+    /**
+     * An event as readManagedEvent answers it: by default a draft class for everyone of a course, in a
+     * room, with one meeting two days from now, where people register here, with both prices.
+     *
+     * @param  array<string, mixed>  $managed  Fields of the managed answer to put in place of the defaults.
+     * @param  array<string, mixed>  $event  Fields of its calendar part to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function managed(array $managed = [], array $event = []): array
+    {
+        return [
+            'event' => self::calendarEvent($event),
+            'state' => 'draft',
+            'onlineLink' => null,
+            'lengthSeconds' => 7200,
+            'createdAt' => self::at('-1 day'),
+            'publishedAt' => null,
+            'firstOfRunId' => null,
+            'runEndsOn' => null,
+            ...$managed,
+        ];
+    }
+
+    /**
+     * An event's calendar part.
+     *
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function calendarEvent(array $fields = []): array
+    {
+        $starts = self::at('+2 days');
+        $ends = self::at('+2 days +2 hours');
+
+        return [
+            'id' => self::EVENT,
+            'title' => 'Safety class one',
+            'description' => "A first line.\nA second line.",
+            'kind' => 'class',
+            'course' => ['id' => self::COURSE, 'name' => 'Sample course'],
+            'categories' => [['id' => self::CATEGORY, 'name' => 'Sample category']],
+            'audience' => 'everyone',
+            'place' => ['kind' => 'room', 'room' => ['id' => self::ROOM, 'name' => 'Room one'], 'words' => null],
+            'meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
+            'registration' => 'here',
+            'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many'],
+            'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null],
+            'priceFor' => 'nonmember',
+            'asks' => [['kind' => 'waiver', 'words' => 'You sign the liability waiver.']],
+            'ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'withGuardian'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']],
+            'waiverAsked' => true,
+            'over' => false,
+            'move' => null,
+            'cancellation' => null,
+            ...$fields,
+        ];
+    }
+
+    /**
+     * A room as listRooms answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    protected static function room(string $id, string $name): array
+    {
+        return ['id' => $id, 'name' => $name, 'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
+    }
+
+    /**
+     * A course as listCourses answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    protected static function course(string $id, string $name): array
+    {
+        return [
+            'id' => $id, 'name' => $name, 'description' => '', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
+            'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null, 'lengthSeconds' => 7200, 'seats' => 6,
+            'ageLines' => [], 'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
+        ];
+    }
+
+    /**
+     * Script the three lists a form chooses from: one room, one category and one course each.
+     */
+    protected function scriptChoices(): void
+    {
+        $this->api->fallback('GET', '/api/v1/rooms', 200, A::list([self::room(self::ROOM, 'Room one')]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
+    }
+
+    /**
+     * A refusal as the API answers it, with a developer's message no page shows.
+     *
+     * @param  string  $code  Its code.
+     * @param  string  $message  The sentence for the person.
+     * @param  array<string, string>  $fields  The fields at fault.
+     * @return array<string, mixed>
+     */
+    protected static function refused(string $code, string $message, array $fields = []): array
+    {
+        return ['error' => ['code' => $code, 'message' => $message, 'devMessage' => 'A developer\'s message the page never shows.', 'fields' => $fields === [] ? new \stdClass : $fields]];
+    }
+}

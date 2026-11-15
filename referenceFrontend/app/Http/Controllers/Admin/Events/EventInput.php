@@ -1,0 +1,584 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Events;
+
+use App\ApiClient\ChangeEventRequest;
+use App\ApiClient\ChangeEventRequestPrices;
+use App\ApiClient\ChangeEventRequestPricesMaterialsFee;
+use App\ApiClient\ChangeEventRequestPricesMember;
+use App\ApiClient\ChangeEventRequestPricesNonmember;
+use App\ApiClient\CreateEventRequest;
+use App\ApiClient\CreateEventRequestMeetings;
+use App\ApiClient\CreateEventRequestPlace;
+use App\ApiClient\CreateEventRequestPrices;
+use App\ApiClient\CreateEventRequestPricesMaterialsFee;
+use App\ApiClient\CreateEventRequestPricesMember;
+use App\ApiClient\CreateEventRequestPricesNonmember;
+use App\ApiClient\EventAudience;
+use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventRegistration;
+use App\ApiClient\EventRepeatPattern;
+use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
+use App\ApiClient\RepeatEventRequest;
+use App\ApiClient\SetEventMeetingsRequest;
+use App\ApiClient\SetEventMeetingsRequestMeetings;
+use App\ApiClient\SetEventMeetingsRequestPlace;
+use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\MoneyAmount;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Http\Request;
+
+/**
+ * The event forms' fields as the events operations take them (createEvent, changeEvent,
+ * setEventMeetings, repeatEvent; docs/design.md W-39, EVT-15).
+ *
+ * A field left empty is sent as no value at all, so the server fills it: from the event it starts from
+ * where one is named, else from the course (decisions 4 and 24 of the events plan). The frontend fills
+ * nothing itself. What does not fit is not sent: no price and no seat limit where people just come or
+ * sign up elsewhere, and no nonmember's price for an event for members or a private one, whatever the
+ * form held when script was off.
+ *
+ * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC
+ * by {@see OrganizationTime}, the one class that knows the zone; a time the clocks skip is refused on its
+ * field there. An amount is typed in whole units of the organization's currency ({@see MoneyAmount}). A
+ * number, an amount or a choice that cannot be sent is answered here as the API answers a malformed
+ * field, on that field; everything else is the API's to judge.
+ *
+ * The change form carries, beside each field, the value its page was drawn with, under {@see DRAWN}; only
+ * a field typed otherwise is sent, so a save from a page drawn before another change does not put that
+ * change back.
+ */
+final readonly class EventInput
+{
+    /** The field under which the change form carries the values its page was drawn with. */
+    public const string DRAWN = 'drawn';
+
+    /** What the course field sends for a general event, where empty means "left as it would be". */
+    public const string NO_COURSE = 'none';
+
+    /** The empty rows the times form adds for new meetings. */
+    public const int NEW_ROWS = 3;
+
+    /** What a person is told of a field that cannot be sent. */
+    private const string NOT_SENT = 'Some of what was entered needs another look.';
+
+    /**
+     * @param  Request  $request  The form's request.
+     * @param  OrganizationTime  $time  Reads a typed time in the organization's zone, and gives its currency.
+     */
+    public function __construct(
+        private Request $request,
+        private OrganizationTime $time,
+    ) {}
+
+    /**
+     * The event to make.
+     *
+     * @return CreateEventRequest|Refusal Malformed, on the field, for a choice, a number, an amount or a
+     *                                    time that cannot be sent; unavailable when the organization's
+     *                                    zone or currency, needed to read one, could not be read.
+     */
+    public function toCreate(): CreateEventRequest|Refusal
+    {
+        $faults = [];
+        $audience = $this->choice('audience', EventAudience::class, $faults);
+        $registration = $this->choice('registration', EventRegistration::class, $faults);
+        $prices = $this->createPrices($registration, $audience, $faults);
+        if ($prices instanceof Refusal) {
+            return $prices;
+        }
+        $seats = $this->fits($registration) ? $this->whole('seats', $faults) : null;
+        $meetings = $this->firstMeeting($faults);
+        if ($meetings instanceof Refusal) {
+            return $meetings;
+        }
+        $place = $this->createPlace($faults);
+        $waiver = $this->yesOrNo('waiverAsked', $faults);
+        if ($faults !== []) {
+            return self::malformed($faults);
+        }
+        $categories = $this->values('categoryIds');
+        $course = $this->text('courseId');
+
+        return new CreateEventRequest(
+            title: $this->text('title'),
+            description: $this->text('description') === '' ? Omitted::Field : $this->text('description'),
+            categoryIds: $categories === [] ? Omitted::Field : $categories,
+            courseId: match ($course) {
+                '' => Omitted::Field,
+                self::NO_COURSE => null,
+                default => $course,
+            },
+            audience: $audience ?? Omitted::Field,
+            registration: $registration ?? Omitted::Field,
+            seats: $seats ?? Omitted::Field,
+            prices: $prices ?? Omitted::Field,
+            waiverAsked: $waiver ?? Omitted::Field,
+            fromEventId: $this->text('fromEventId') === '' ? Omitted::Field : $this->text('fromEventId'),
+            place: $place ?? Omitted::Field,
+            meetings: $meetings === [] ? Omitted::Field : $meetings,
+        );
+    }
+
+    /**
+     * The event's facts to change: each typed otherwise than the page was drawn with.
+     *
+     * @return ChangeEventRequest|Refusal|null Malformed, on the field, for a choice, a number or an amount
+     *                                         that cannot be sent; null when nothing was changed.
+     */
+    public function toChange(): ChangeEventRequest|Refusal|null
+    {
+        $faults = [];
+        $audience = $this->choice('audience', EventAudience::class, $faults);
+        $registration = $this->choice('registration', EventRegistration::class, $faults);
+        $waiver = $this->yesOrNo('waiverAsked', $faults);
+        $fits = $this->fits($registration);
+        $seats = $fits ? $this->whole('seats', $faults) : null;
+        $prices = $fits ? $this->changePrices($audience, $faults) : Omitted::Field;
+        if ($prices instanceof Refusal) {
+            return $prices;
+        }
+        if ($faults !== []) {
+            return self::malformed($faults);
+        }
+        $categories = $this->values('categoryIds');
+        sort($categories);
+        $course = $this->text('courseId');
+        $change = new ChangeEventRequest(
+            title: $this->changed('title') ? $this->text('title') : Omitted::Field,
+            description: $this->changed('description') ? $this->text('description') : Omitted::Field,
+            categoryIds: implode(' ', $categories) === $this->text(self::DRAWN.'.categoryIds') ? Omitted::Field : $categories,
+            courseId: $this->changed('courseId') ? ($course === '' || $course === self::NO_COURSE ? null : $course) : Omitted::Field,
+            audience: $audience !== null && $this->changed('audience') ? $audience : Omitted::Field,
+            registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
+            seats: $fits && $this->changed('seats') ? $seats : Omitted::Field,
+            prices: $prices,
+            waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
+        );
+
+        return $change->toArray() === [] ? null : $change;
+    }
+
+    /**
+     * The event's meetings and place, with the reason for a move.
+     *
+     * A row that carries a meeting's id moves that meeting, so it keeps its row; a row with no id and
+     * no time is an empty row the form offered, and is left out; a row whose Remove was ticked is left
+     * out, so the server removes it. A time sent back as the form showed it keeps the moment it showed.
+     *
+     * @return SetEventMeetingsRequest|Refusal Malformed, on the field, for a time that cannot be read or a
+     *                                         place not chosen; unavailable when the zone could not be read.
+     */
+    public function toMeetings(): SetEventMeetingsRequest|Refusal
+    {
+        $faults = [];
+        $meetings = [];
+        $rows = $this->request->input('meetings');
+        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $field = 'meetings.'.$index;
+            $id = self::cell($row, 'id');
+            if (self::cell($row, 'remove') === '1' || ($id === '' && self::cell($row, 'startsAt') === '' && self::cell($row, 'endsAt') === '')) {
+                continue;
+            }
+            $starts = $this->time->fromFieldKeeping(self::cell($row, 'startsAt'), $field.'.startsAt', self::cell($row, 'shownStartsAt'));
+            $ends = $this->time->fromFieldKeeping(self::cell($row, 'endsAt'), $field.'.endsAt', self::cell($row, 'shownEndsAt'));
+            foreach ([$starts, $ends] as $read) {
+                if ($read instanceof ShownRefusal && $read->knownCode() === RefusalCode::Unavailable) {
+                    return self::refusal($read);
+                }
+                if ($read instanceof ShownRefusal) {
+                    $faults = [...$faults, ...$read->fields];
+                }
+            }
+            if ($starts === null) {
+                $faults[$field.'.startsAt'] = $id === '' ? 'Give when it starts.' : 'Give when it starts, or tick Remove.';
+            }
+            if ($starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal) {
+                $meetings[] = new SetEventMeetingsRequestMeetings($starts, $ends ?? Omitted::Field, $id === '' ? Omitted::Field : $id);
+            }
+        }
+        $kind = $this->choice('place.kind', EventPlaceKind::class, $faults);
+        if ($kind === null && ! isset($faults['place.kind'])) {
+            $faults['place.kind'] = 'Choose where it is.';
+        }
+        if ($faults !== [] || $kind === null) {
+            return self::malformed($faults);
+        }
+        $reason = $this->text('reason');
+
+        return new SetEventMeetingsRequest(
+            $meetings,
+            new SetEventMeetingsRequestPlace($kind, ...$this->placeFacts($kind)),
+            $reason === '' ? Omitted::Field : $reason,
+        );
+    }
+
+    /**
+     * The repeats to make: the pattern, the weeks between two for every so many weeks, and how many.
+     *
+     * @return RepeatEventRequest|Refusal Malformed, on the field, for a pattern not chosen or a number
+     *                                    that is not a whole number.
+     */
+    public function toRepeat(): RepeatEventRequest|Refusal
+    {
+        $faults = [];
+        $pattern = $this->choice('pattern', EventRepeatPattern::class, $faults);
+        if ($pattern === null && ! isset($faults['pattern'])) {
+            $faults['pattern'] = 'Choose how it repeats.';
+        }
+        $times = $this->whole('times', $faults);
+        if ($times === null && ! isset($faults['times'])) {
+            $faults['times'] = 'Give how many events to make.';
+        }
+        $weeks = $pattern === EventRepeatPattern::EveryWeeks ? $this->whole('weeks', $faults) : null;
+        if ($pattern === EventRepeatPattern::EveryWeeks && $weeks === null && ! isset($faults['weeks'])) {
+            $faults['weeks'] = 'Give how many weeks apart.';
+        }
+        if ($faults !== [] || $pattern === null || $times === null) {
+            return self::malformed($faults);
+        }
+
+        return new RepeatEventRequest($pattern, $times, $weeks ?? Omitted::Field);
+    }
+
+    /**
+     * Whether prices and a seat limit fit how a person comes: where people register here, or where how
+     * they come was left to the server to fill.
+     *
+     * @param  ?EventRegistration  $registration  How a person comes, as chosen; null for not chosen.
+     */
+    public static function fits(?EventRegistration $registration): bool
+    {
+        return $registration === null || $registration === EventRegistration::Here;
+    }
+
+    /**
+     * Whether a nonmember's price fits who the event is for: an event for everyone, or one whose
+     * audience was left to the server to fill.
+     *
+     * @param  ?EventAudience  $audience  Who it is for, as chosen; null for not chosen.
+     */
+    public static function nonmemberFits(?EventAudience $audience): bool
+    {
+        return $audience === null || $audience === EventAudience::Everyone;
+    }
+
+    /**
+     * The prices of a new event: each one typed, and none for one that does not fit.
+     *
+     * @param  ?EventRegistration  $registration  How a person comes, as chosen.
+     * @param  ?EventAudience  $audience  Who it is for, as chosen.
+     * @param  array<string, string>  $faults  The fields at fault, which a price that is not an amount joins.
+     * @return CreateEventRequestPrices|Refusal|null Null where no price is sent; unavailable when an
+     *                                               amount was typed and the currency could not be read.
+     */
+    private function createPrices(?EventRegistration $registration, ?EventAudience $audience, array &$faults): CreateEventRequestPrices|Refusal|null
+    {
+        if (! self::fits($registration)) {
+            return null;
+        }
+        $member = $this->text('prices.member');
+        $nonmember = self::nonmemberFits($audience) ? $this->text('prices.nonmember') : '';
+        $fee = $this->text('prices.materialsFee');
+        if ($member === '' && $nonmember === '' && $fee === '') {
+            return null;
+        }
+        $currency = $this->currency();
+        if ($currency instanceof Refusal) {
+            return $currency;
+        }
+        $memberAmount = $this->amount('prices.member', $member, $currency, $faults);
+        $nonmemberAmount = $this->amount('prices.nonmember', $nonmember, $currency, $faults);
+        $feeAmount = $this->amount('prices.materialsFee', $fee, $currency, $faults);
+
+        return new CreateEventRequestPrices(
+            $memberAmount === null ? Omitted::Field : new CreateEventRequestPricesMember($memberAmount, $currency),
+            $nonmemberAmount === null ? Omitted::Field : new CreateEventRequestPricesNonmember($nonmemberAmount, $currency),
+            $feeAmount === null ? Omitted::Field : new CreateEventRequestPricesMaterialsFee($feeAmount, $currency),
+        );
+    }
+
+    /**
+     * The prices to change: each typed otherwise than drawn, an emptied one as none stated, and a
+     * nonmember's price only where it fits.
+     *
+     * @param  ?EventAudience  $audience  Who it is for, as chosen.
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @return ChangeEventRequestPrices|Refusal|Omitted Omitted where no price changed.
+     */
+    private function changePrices(?EventAudience $audience, array &$faults): ChangeEventRequestPrices|Refusal|Omitted
+    {
+        $changed = [];
+        foreach (['member', 'nonmember', 'materialsFee'] as $which) {
+            if (($which !== 'nonmember' || self::nonmemberFits($audience)) && $this->changed('prices.'.$which)) {
+                $changed[$which] = $this->text('prices.'.$which);
+            }
+        }
+        if ($changed === []) {
+            return Omitted::Field;
+        }
+        $currency = $this->currency();
+        if ($currency instanceof Refusal) {
+            return $currency;
+        }
+        $amounts = [];
+        foreach ($changed as $which => $typed) {
+            $amounts[$which] = $this->amount('prices.'.$which, $typed, $currency, $faults);
+        }
+
+        return new ChangeEventRequestPrices(
+            array_key_exists('member', $amounts) ? ($amounts['member'] === null ? null : new ChangeEventRequestPricesMember($amounts['member'], $currency)) : Omitted::Field,
+            array_key_exists('nonmember', $amounts) ? ($amounts['nonmember'] === null ? null : new ChangeEventRequestPricesNonmember($amounts['nonmember'], $currency)) : Omitted::Field,
+            array_key_exists('materialsFee', $amounts) ? ($amounts['materialsFee'] === null ? null : new ChangeEventRequestPricesMaterialsFee($amounts['materialsFee'], $currency)) : Omitted::Field,
+        );
+    }
+
+    /**
+     * The first meeting of a new event, where a start was typed.
+     *
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @return list<CreateEventRequestMeetings>|Refusal Empty where no time was typed; unavailable when the
+     *                                                  zone could not be read.
+     */
+    private function firstMeeting(array &$faults): array|Refusal
+    {
+        $starts = $this->time->fromField($this->text('meetings.0.startsAt'), 'meetings.0.startsAt');
+        $ends = $this->time->fromField($this->text('meetings.0.endsAt'), 'meetings.0.endsAt');
+        foreach ([$starts, $ends] as $read) {
+            if ($read instanceof ShownRefusal && $read->knownCode() === RefusalCode::Unavailable) {
+                return self::refusal($read);
+            }
+            if ($read instanceof ShownRefusal) {
+                $faults = [...$faults, ...$read->fields];
+            }
+        }
+        if ($starts === null && $ends instanceof \DateTimeImmutable) {
+            $faults['meetings.0.startsAt'] = 'Give when it starts, or leave both empty.';
+        }
+
+        return $starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal
+            ? [new CreateEventRequestMeetings($starts, $ends ?? Omitted::Field)]
+            : [];
+    }
+
+    /**
+     * The place of a new event, where one was chosen.
+     *
+     * @param  array<string, string>  $faults  The fields at fault.
+     */
+    private function createPlace(array &$faults): ?CreateEventRequestPlace
+    {
+        $kind = $this->choice('place.kind', EventPlaceKind::class, $faults);
+
+        return $kind === null ? null : new CreateEventRequestPlace($kind, ...$this->placeFacts($kind));
+    }
+
+    /**
+     * The one fact of a place that its kind takes: the room, the link or the words, as typed.
+     *
+     * @param  EventPlaceKind  $kind  The kind chosen.
+     * @return array{roomId: string|Omitted, onlineLink: string|Omitted, words: string|Omitted}
+     */
+    private function placeFacts(EventPlaceKind $kind): array
+    {
+        return [
+            'roomId' => $kind === EventPlaceKind::Room ? $this->text('place.roomId') : Omitted::Field,
+            'onlineLink' => $kind === EventPlaceKind::Online ? $this->text('place.onlineLink') : Omitted::Field,
+            'words' => $kind === EventPlaceKind::Elsewhere ? $this->text('place.words') : Omitted::Field,
+        ];
+    }
+
+    /**
+     * One of a few plain choices, as a case of its list.
+     *
+     * @template T of \BackedEnum
+     *
+     * @param  string  $field  The field, in dot notation.
+     * @param  class-string<T>  $cases  The list it is one of.
+     * @param  array<string, string>  $faults  The fields at fault, which a choice not in the list joins.
+     * @return ?T Null where nothing was chosen.
+     */
+    private function choice(string $field, string $cases, array &$faults): ?\BackedEnum
+    {
+        $typed = $this->text($field);
+        if ($typed === '') {
+            return null;
+        }
+        $case = $cases::tryFrom($typed);
+        if ($case === null) {
+            $faults[$field] = 'Choose one of the choices offered.';
+        }
+
+        return $case;
+    }
+
+    /**
+     * A yes-or-no choice, sent as 1 or 0.
+     *
+     * @param  string  $field  The field.
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @return ?bool Null where nothing was chosen.
+     */
+    private function yesOrNo(string $field, array &$faults): ?bool
+    {
+        return match ($this->text($field)) {
+            '' => null,
+            '1' => true,
+            '0' => false,
+            default => self::fault($faults, $field, 'Choose yes or no.'),
+        };
+    }
+
+    /**
+     * A field typed as a whole number.
+     *
+     * @param  string  $field  The field, as the operation names it.
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @return ?int Null where it is empty or not a whole number.
+     */
+    private function whole(string $field, array &$faults): ?int
+    {
+        $typed = trim($this->text($field));
+        if ($typed === '') {
+            return null;
+        }
+        if (preg_match('/^[0-9]{1,9}$/', $typed) !== 1) {
+            return self::fault($faults, $field, 'Give a whole number, or leave it empty.');
+        }
+
+        return (int) $typed;
+    }
+
+    /**
+     * An amount typed in whole units, as minor units.
+     *
+     * @param  string  $field  The field, as the operation names it.
+     * @param  string  $typed  What was typed.
+     * @param  string  $currency  The organization's currency.
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @return ?int Null where it is empty or not an amount.
+     */
+    private function amount(string $field, string $typed, string $currency, array &$faults): ?int
+    {
+        if (trim($typed) === '') {
+            return null;
+        }
+        $amount = MoneyAmount::minorUnits($typed, $currency);
+        if ($amount === null) {
+            $decimals = MoneyAmount::decimals($currency);
+
+            return self::fault($faults, $field, $decimals === 0 ? 'Give a whole amount, or leave it empty.' : 'Give an amount with at most '.$decimals.' digits after the point, or leave it empty.');
+        }
+
+        return $amount;
+    }
+
+    /**
+     * The organization's currency, in which every price is typed.
+     *
+     * @return string|Refusal Unavailable when the API did not answer it.
+     */
+    private function currency(): string|Refusal
+    {
+        $currency = $this->time->organization()?->currency;
+        if ($currency === null) {
+            return self::refusal(new ShownRefusal(RefusalCode::Unavailable->value, 'Nothing was changed: the organization\'s currency could not be read, so a price cannot be read either. Try again in a minute.'));
+        }
+
+        return $currency;
+    }
+
+    /**
+     * Whether a field was typed otherwise than the change form was drawn with. A form that carries no
+     * drawn values counts every field as changed.
+     *
+     * @param  string  $field  The field, in dot notation.
+     */
+    private function changed(string $field): bool
+    {
+        $drawn = $this->request->input(self::DRAWN.'.'.$field);
+
+        return ! is_string($drawn) || $drawn !== $this->text($field);
+    }
+
+    /**
+     * A field sent as several values, such as boxes ticked.
+     *
+     * @param  string  $field  The field.
+     * @return list<string>
+     */
+    private function values(string $field): array
+    {
+        $values = $this->request->input($field);
+
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+    }
+
+    /**
+     * A text field as it was typed.
+     *
+     * @param  string  $field  The field, in dot notation.
+     * @return string Empty when it was not sent or is not text.
+     */
+    private function text(string $field): string
+    {
+        $value = $this->request->input($field);
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * One cell of a row of the times form, as text.
+     *
+     * @param  array<array-key, mixed>  $row  The row as sent.
+     * @param  string  $cell  The cell's name.
+     */
+    private static function cell(array $row, string $cell): string
+    {
+        $value = $row[$cell] ?? null;
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * Note a field at fault and read it as nothing.
+     *
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @param  string  $field  The field.
+     * @param  string  $why  What is wrong, for the person.
+     */
+    private static function fault(array &$faults, string $field, string $why): null
+    {
+        $faults[$field] = $why;
+
+        return null;
+    }
+
+    /**
+     * A refusal for fields that cannot be sent, as the API answers a malformed one.
+     *
+     * @param  array<string, string>  $faults  The fields at fault.
+     */
+    private static function malformed(array $faults): Refusal
+    {
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a choice, a number, an amount or a time it cannot read.', $faults, null, null));
+    }
+
+    /**
+     * A refusal made here, as the API's own refusal reads, so it is shown and logged the same way.
+     *
+     * @param  ShownRefusal  $shown  The refusal.
+     */
+    private static function refusal(ShownRefusal $shown): Refusal
+    {
+        return new Refusal(new RefusalError($shown->code, $shown->message, 'The frontend did not send the form: '.$shown->message, $shown->fields, null, null));
+    }
+}

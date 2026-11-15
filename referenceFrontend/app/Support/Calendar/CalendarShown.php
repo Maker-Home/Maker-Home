@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Calendar;
+
+/**
+ * What one page's calendar draws, as App\Services\Calendar\CalendarFeed read it from the server: the lines,
+ * the organization's categories for the chips, the address it answers, today, and the link to the month
+ * after the list. `<x-calendar :feed="...">` takes it whole.
+ */
+final readonly class CalendarShown
+{
+    /**
+     * @param  list<CalendarEvent>  $events  The lines, in the order the server listed them.
+     * @param  list<array{id: string, name: string}>  $categories  The organization's categories, each a chip.
+     * @param  ?string  $unavailable  Null where the calendar was read; where it could not be, the server's
+     *                                own words for why, or empty where it gave none.
+     * @param  CalendarQuery  $query  What the address asks, with a category the organization does not
+     *                                offer left out.
+     * @param  \DateTimeImmutable  $today  Now, in the organization's time zone.
+     * @param  string  $page  The page's own address, with no query, which every link of the calendar is.
+     * @param  ?array{href: string, label: string}  $more  The link under the list to the month after the
+     *                                                     last one listed; null where there is none.
+     */
+    public function __construct(
+        public array $events,
+        public array $categories,
+        public ?string $unavailable,
+        public CalendarQuery $query,
+        public \DateTimeImmutable $today,
+        public string $page,
+        public ?array $more,
+    ) {}
+}

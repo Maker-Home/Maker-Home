@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Courses;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\OrganizationTime;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/courses/{courseId}/edit`: the form that changes a course's name, description and defaults
+ * (docs/design.md EVT-1, EVT-5), its own page, which the course's page opens in a modal. It is drawn from
+ * readCourse, with each field's text kept beside it so that only what is typed otherwise is sent
+ * ({@see CourseInput::toChange()}). Its prices are typed in the organization's currency.
+ */
+final readonly class ShowEditCourse
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  OrganizationTime  $organization  The organization's currency.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $pages,
+        private OrganizationTime $organization,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $courseId  The course's id, from the path.
+     */
+    public function __invoke(string $courseId): Response
+    {
+        $course = $this->api->readCourse($courseId);
+        if ($course instanceof Refusal) {
+            return $this->pages->refusedPage($course, 'readCourse', 'Edit the course');
+        }
+
+        return new Response($this->views->make('admin.courses.edit', [
+            'course' => $course,
+            'currency' => $this->organization->organization()->currency ?? '',
+        ])->render());
+    }
+}

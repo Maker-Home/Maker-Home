@@ -4,14 +4,20 @@
     page's Month view: a box for each day, with its events' titles as links on a wide screen and a dot on
     a phone, where the list follows it. The arrows lead to the month before and after, as links.
 
+    A day on which a line meets is marked; it is a link where the list draws a day for it (`linked`, each
+    as `Y-m-d`), and in the big month every line is drawn on every day it meets on, so a class of several
+    meetings stands on each.
+
     `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
     It is a group and not a region of the page, since every calendar on a page names the same month.
 --}}
-@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'previousHref', 'nextHref'])
+@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'linked' => [], 'previousHref', 'nextHref'])
 @php
     $byDay = [];
     foreach ($events as $event) {
-        $byDay[$event->day()][] = $event;
+        foreach ($event->days as $eventDay) {
+            $byDay[$eventDay][] = $event;
+        }
     }
     $weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 @endphp
@@ -42,10 +48,10 @@
                                 <div class="mh-month__box">
                                     <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
                                     @foreach ($dayEvents as $event)
-                                        <a class="mh-month__event" href="{{ $event->href }}">{{ $event->title }}</a>
+                                        <a class="mh-month__event" href="{{ $event->href }}" data-mh-modal>{{ $event->title }}</a>
                                     @endforeach
                                 </div>
-                            @elseif ($day->on && $day->inMonth)
+                            @elseif ($day->on && $day->inMonth && in_array($day->date->format('Y-m-d'), $linked, true))
                                 <a @class($dayClasses) href="#{{ $day->anchor($prefix) }}" @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</a>
                             @else
                                 <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>

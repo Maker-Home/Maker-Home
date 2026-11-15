@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support\Calendar;
+
+use App\ApiClient\CalendarEvent as Answer;
+use App\Enums\CalendarSeats;
+use App\Enums\CalendarTone;
+use App\Support\Calendar\CalendarEvent;
+use App\Support\Calendar\CalendarLines;
+use App\Support\Calendar\CalendarMark;
+use App\Support\Calendar\CalendarQuery;
+use App\Support\Calendar\CalendarSpan;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\CalendarAnswers as C;
+
+/**
+ * Each moment is counted from the clock. Every fact of a line is the server's; these hold the words a
+ * line puts on them, and that nothing is worked out.
+ */
+final class CalendarLinesTest extends TestCase
+{
+    /** The organization's time zone in these tests, whose clocks change. */
+    private const string ZONE = 'America/New_York';
+
+    /**
+     * Today, in the organization's time zone.
+     */
+    private static function today(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE));
+    }
+
+    /**
+     * A moment some days on, at an hour where the organization is.
+     *
+     * @param  int  $days  How many days after today.
+     * @param  int  $hour  The hour.
+     */
+    private static function at(int $days, int $hour = 18): \DateTimeImmutable
+    {
+        return self::today()->modify('+'.$days.' days')->setTime($hour, 30);
+    }
+
+    /**
+     * The line for an answer, over the list's span from today.
+     *
+     * @param  array<string, mixed>  $answer  The event as listEvents answers it.
+     */
+    private static function line(array $answer): CalendarEvent
+    {
+        $line = CalendarLines::line(Answer::fromArray($answer), '/events/'.$answer['id'], new \DateTimeZone(self::ZONE), CalendarSpan::of(new CalendarQuery, self::today()));
+        self::assertNotNull($line);
+
+        return $line;
+    }
+
+    /**
+     * The words of a line's marks after the first.
+     *
+     * @param  CalendarEvent  $line  The line.
+     * @return list<string>
+     */
+    private static function marks(CalendarEvent $line): array
+    {
+        return array_map(static fn (CalendarMark $mark): string => $mark->words, $line->marks);
+    }
+
+    public function test_a_visitor_reads_a_class_by_its_category_at_the_nonmembers_price_with_the_members_small_under_it(): void
+    {
+        $line = self::line(C::event('priced', 'A priced class', self::at(1)));
+
+        $this->assertSame('Sample category', $line->kind);
+        $this->assertSame(CalendarTone::Teaching, $line->kindTone);
+        $this->assertSame('A priced class', $line->title);
+        $this->assertSame('6:30 pm to 8:30 pm · Room one', $line->whenAndWhere());
+        $this->assertSame('$35', $line->price);
+        $this->assertSame('members $20', $line->otherPrice);
+        $this->assertSame('8 seats left', $line->seatsWords);
+        $this->assertSame(CalendarSeats::Plenty, $line->seats);
+        $this->assertSame('Details', $line->action);
+        $this->assertFalse($line->actionLeads);
+        $this->assertSame('/events/'.C::event('priced', '', self::at(1))['id'], $line->href);
+        $this->assertSame([self::at(1)->format('Y-m-d')], $line->days);
+        $this->assertSame([], $line->marks);
+    }
+
+    public function test_a_member_reads_the_members_price_as_the_price_because_the_server_says_so(): void
+    {
+        $line = self::line(C::event('member', 'A class', self::at(1), ['priceFor' => 'member']));
+
+        $this->assertSame('$20', $line->price);
+        $this->assertSame('member price', $line->otherPrice);
+    }
+
+    public function test_a_free_members_price_reads_members_free_and_both_free_read_free_alone(): void
+    {
+        $membersFree = self::line(C::event('membersFree', 'A class', self::at(1), ['prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]));
+        $bothFree = self::line(C::event('bothFree', 'A class', self::at(1), ['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]));
+
+        $this->assertSame('$40', $membersFree->price);
+        $this->assertSame('members free', $membersFree->otherPrice);
+        $this->assertSame('Free', $bothFree->price);
+        $this->assertNull($bothFree->otherPrice);
+    }
+
+    public function test_an_event_nobody_registers_for_reads_as_a_drop_in_that_is_free_and_needs_no_sign_up(): void
+    {
+        $line = self::line(C::dropIn('open', 'Open night', self::at(2)));
+
+        $this->assertSame('Drop-in', $line->kind);
+        $this->assertSame(CalendarTone::Open, $line->kindTone);
+        $this->assertSame('Free', $line->price);
+        $this->assertNull($line->otherPrice);
+        $this->assertSame('No sign-up needed', $line->seatsWords);
+        $this->assertSame(CalendarSeats::NoSignUp, $line->seats);
+        $this->assertSame(['Sample category'], self::marks($line), 'Its category follows as a plain mark.');
+    }
+
+    public function test_an_event_whose_sign_up_is_elsewhere_states_no_price_and_says_so_and_its_place_is_its_words(): void
+    {
+        $line = self::line(C::event('fair', 'A fair', self::at(3), [
+            'kind' => 'generalEvent',
+            'course' => null,
+            'registration' => 'elsewhere',
+            'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
+            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+            'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
+        ]));
+
+        $this->assertNull($line->price);
+        $this->assertNull($line->otherPrice);
+        $this->assertSame('Sign-up is elsewhere', $line->seatsWords);
+        $this->assertSame('At a hall across town', $line->place);
+        $this->assertSame(CalendarTone::Plain, $line->kindTone);
+    }
+
+    public function test_an_online_event_is_online_and_one_with_no_place_says_when_alone(): void
+    {
+        $online = self::line(C::event('online', 'Online class', self::at(1), ['place' => ['kind' => 'online', 'room' => null, 'words' => null]]));
+        $nowhere = self::line(C::event('nowhere', 'A class', self::at(1), ['place' => null]));
+
+        $this->assertSame('Online', $online->place);
+        $this->assertSame('6:30 pm to 8:30 pm', $nowhere->whenAndWhere());
+    }
+
+    public function test_the_server_standing_chooses_the_dot_and_the_words_and_the_number_left_is_the_servers(): void
+    {
+        $few = self::line(C::event('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few']]));
+        $one = self::line(C::event('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few']]));
+        $full = self::line(C::event('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full']]));
+        $noLimit = self::line(C::event('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit']]));
+
+        $this->assertSame(['3 seats left', CalendarSeats::Few], [$few->seatsWords, $few->seats]);
+        $this->assertSame('1 seat left', $one->seatsWords);
+        $this->assertSame(['Full', CalendarSeats::Full], [$full->seatsWords, $full->seats]);
+        $this->assertNull($noLimit->seatsWords, 'No words where there is no limit.');
+    }
+
+    public function test_a_class_of_several_meetings_on_one_weekday_says_the_count_and_the_weekday_and_otherwise_the_count(): void
+    {
+        $weekly = self::line(C::event('weekly', 'Weekly class', self::at(1), [], 4, self::ZONE));
+        $times = C::event('mixed', '', self::at(1), [], 3, self::ZONE)['meetings'];
+        $times[1]['startsAt'] = self::at(2)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT);
+        $times[1]['endsAt'] = self::at(2, 20)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT);
+        $times[1]['day'] = self::at(2)->format('Y-m-d');
+        $mixed = self::line(C::event('mixed', 'A general event', self::at(1), ['kind' => 'generalEvent', 'course' => null, 'meetings' => $times]));
+
+        $this->assertSame('Class · 4 '.self::at(1)->format('l').'s', $weekly->kind);
+        $this->assertSame(CalendarTone::Teaching, $weekly->kindTone);
+        $this->assertCount(4, $weekly->days);
+        $this->assertSame('3 meetings', $mixed->kind);
+        $this->assertSame(CalendarTone::Plain, $mixed->kindTone);
+        $this->assertSame(['Sample category'], self::marks($weekly));
+        $this->assertStringNotContainsString('Course', $weekly->kind);
+    }
+
+    public function test_a_series_begun_before_the_span_stands_on_its_first_meeting_in_it(): void
+    {
+        $line = self::line(C::event('begun', 'A class', self::at(-7), [], 3, self::ZONE));
+
+        $this->assertSame(self::at(0)->format('Y-m-d'), $line->day());
+        $this->assertSame([self::at(-7)->format('Y-m-d'), self::at(0)->format('Y-m-d'), self::at(7)->format('Y-m-d')], $line->days);
+    }
+
+    public function test_two_more_categories_at_most_follow_the_first_then_a_move_and_a_canceling(): void
+    {
+        $categories = [C::category('one', 'First'), C::category('two', 'Second'), C::category('three', 'Third'), C::category('four', 'Fourth')];
+        $line = self::line(C::event('marked', 'A class', self::at(1), [
+            'categories' => $categories,
+            'move' => ['movedAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'A sample reason.'],
+            'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'A sample reason.'],
+        ]));
+
+        $this->assertSame('First', $line->kind);
+        $this->assertSame(['Second', 'Third', 'Moved', 'Canceled'], self::marks($line));
+        $this->assertSame(CalendarTone::Lacking, $line->marks[2]->tone);
+        $this->assertSame(CalendarTone::Stopped, $line->marks[3]->tone);
+        $this->assertNull($line->seatsWords, 'A canceled event says nothing of its seats.');
+    }
+
+    public function test_a_line_carries_the_age_marks_alone_in_the_servers_words(): void
+    {
+        $line = self::line(C::event('asks', 'A class', self::at(1), ['asks' => [['kind' => 'membersOnly', 'words' => 'For members.'], ['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'waiver', 'words' => 'Another sample sentence.'], ['kind' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
+
+        $this->assertSame(['Ages 16 and up', 'Ages 16 and 17 come with a guardian'], $line->asks, 'The waiver and being for members are said on the event\'s page.');
+    }
+}

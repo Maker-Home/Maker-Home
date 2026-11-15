@@ -7,7 +7,6 @@ namespace App\Services\Events;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RoomBook;
-use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAskKind;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventKind;
@@ -27,6 +26,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\EventGround\AgeLines;
+use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
 use Illuminate\Database\ConnectionInterface;
 
@@ -152,7 +152,8 @@ final readonly class EventAnswers
     }
 
     /**
-     * What an event asks of a person who comes, in the server's words (decision 19 of the plan).
+     * What an event asks of a person who comes, in the server's words (decision 19 of the plan): each age
+     * line as a short mark ({@see AgeWords}), and the waiver as one sentence.
      *
      * @param  Event  $event  The event.
      * @param  AgeLines  $lines  Its age lines.
@@ -164,16 +165,11 @@ final readonly class EventAnswers
         if ($event->audience === EventAudience::Members) {
             $asks[] = new CalendarAsk(EventAskKind::MembersOnly, 'It is for members only.');
         }
-        foreach ($this->ageLines->forEveryBand($lines) as $band) {
-            $ages = $band['band']->until === null ? "aged {$band['band']->from} and over" : "aged {$band['band']->from} to ".($band['band']->until - 1);
-            if ($band['line'] === AgeLine::WithGuardian) {
-                $asks[] = new CalendarAsk(EventAskKind::Age, "People {$ages} come with a guardian.");
-            } elseif ($band['line'] === AgeLine::NotAtAll) {
-                $asks[] = new CalendarAsk(EventAskKind::Age, "It is not open to people {$ages}.");
-            }
+        foreach (AgeWords::of($this->ageLines->forEveryBand($lines)) as $words) {
+            $asks[] = new CalendarAsk(EventAskKind::Age, $words);
         }
         if ($event->waiver_asked) {
-            $asks[] = new CalendarAsk(EventAskKind::Waiver, 'It asks that you have signed the liability waiver.');
+            $asks[] = new CalendarAsk(EventAskKind::Waiver, 'You sign the liability waiver first.');
         }
 
         return $asks;

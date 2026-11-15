@@ -106,6 +106,11 @@ final readonly class EventLists
         if ($filter->free !== null) {
             $filter->free ? self::free($inner) : self::notFree($inner);
         }
+        if ($filter->comingOnly) {
+            $inner->whereExists(static function (QueryBuilder $later) use ($now): void {
+                $later->from('event_meetings as unended_meetings')->whereColumn('unended_meetings.event_id', 'events.id')->where('unended_meetings.ends_at', '>', $now);
+            });
+        }
         $inner->groupBy('events.id')->select(['events.id as event_id', $this->database->raw('min(event_meetings.starts_at) as first_start')]);
 
         return $this->paged($inner, $request);

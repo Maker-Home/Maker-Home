@@ -75,13 +75,13 @@ final readonly class AccessBenchFixture
 
     /** Each sample person's code, with their name and their standing in words, in the order they are made. */
     public const array PEOPLE = [
-        self::GOOD_STANDING => ['Ada Sample', 'a member in good standing'],
-        self::IN_GRACE => ['Ben Sample', 'a member whose payment is overdue, inside the grace period'],
-        self::SUSPENDED => ['Cora Sample', 'a suspended person'],
-        self::NO_MEMBERSHIP => ['Dev Sample', 'a person with no membership'],
-        self::NOT_JOINED_YET => ['Eli Sample', 'a person whose joining is not finished'],
-        self::LAPSED => ['Fay Sample', 'a member past the grace period'],
-        self::PAUSED => ['Gus Sample', 'a member who paused'],
+        self::GOOD_STANDING => ['Ansel Sample', 'a member in good standing'],
+        self::IN_GRACE => ['Bruno Sample', 'a member whose payment is overdue, inside the grace period'],
+        self::SUSPENDED => ['Celia Sample', 'a suspended person'],
+        self::NO_MEMBERSHIP => ['Dario Sample', 'a person with no membership'],
+        self::NOT_JOINED_YET => ['Emmet Sample', 'a person whose joining is not finished'],
+        self::LAPSED => ['Freya Sample', 'a member past the grace period'],
+        self::PAUSED => ['Gideon Sample', 'a member who paused'],
     ];
 
     /**

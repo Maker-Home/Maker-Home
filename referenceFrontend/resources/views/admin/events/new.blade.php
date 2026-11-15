@@ -1,0 +1,66 @@
+{{--
+    The form that makes an event (App\Http\Controllers\Admin\Events\ShowNewEvent, W-39 steps 1 and 2,
+    W-54): its facts (admin.events.facts), its place (admin.events.place) and its first meeting, typed
+    where the organization is. It is a form's own page (<x-modal-page>): the list opens it in a modal,
+    and it is a page of its own with script off.
+
+    $from is the event it starts from, as readManagedEvent answered it, or null: the form then names it,
+    carries its id, and chooses nothing, so what is left empty is the server's to fill from it. $hold is
+    Hold a room: private and a room are chosen. $rooms, $categories and $courses are what the API gave, or
+    a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second event.
+--}}
+@use('App\ApiClient\EventAudience')
+@use('App\ApiClient\EventPlaceKind')
+@use('App\ApiClient\EventRegistration')
+@use('App\Http\Controllers\Admin\Events\CreateEvent')
+@use('App\Support\Admin\IdempotencyKeys')
+@inject('organization', 'App\Services\Admin\OrganizationTime')
+@php
+    $form = CreateEvent::FORM;
+    $title = $from !== null ? 'Start from this one' : ($hold ? 'Hold a room' : 'New event');
+    $values = $from !== null ? [] : [
+        'audience' => $hold ? EventAudience::Private->value : EventAudience::Everyone->value,
+        'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
+        'waiverAsked' => '1',
+        'place.kind' => $hold ? EventPlaceKind::Room->value : '',
+    ];
+    $fromLabel = $from !== null ? 'Left unchosen, it is as in the event it starts from.' : null;
+@endphp
+<x-layouts.admin :title="$title" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-modal-page :title="$title" id="newEvent" testid="eventForm" :save="$hold ? 'Hold the room' : 'Make the event'"
+                  :back="$from !== null ? route('admin.events.show', ['eventId' => $from->event->id]) : route('admin.events.index')"
+                  :action="route('admin.events.create')"
+                  :refusal="$faults->refusalFor($form)">
+        <x-slot:line>
+            @if ($from !== null)
+                Starting from {{ $from->event->title }}: what you leave empty is taken from it, all but its meetings.
+            @elseif ($hold)
+                A private use of a room. It holds the room, so no other event can have it then, and only admins see it.
+            @else
+                It is made as a draft, which nobody else sees until it is published.
+            @endif
+        </x-slot:line>
+        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @if ($from !== null)
+            <input type="hidden" name="fromEventId" value="{{ $from->event->id }}">
+        @endif
+        @if ($hold)
+            <input type="hidden" name="hold" value="1">
+        @endif
+        @include('admin.events.facts', [
+            'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
+            'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null,
+            'audiences' => EventAudience::cases(), 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
+        ])
+        @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
+        <fieldset class="mb-3">
+            <legend class="form-label">The first meeting</legend>
+            <p class="form-hint mt-0">Typed where the organization is. More meetings, and repeats, are added from the event's page once it is made.</p>
+            @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
+            @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'Left empty, it lasts as long as its course says.'])
+        </fieldset>
+    </x-modal-page>
+</x-layouts.admin>

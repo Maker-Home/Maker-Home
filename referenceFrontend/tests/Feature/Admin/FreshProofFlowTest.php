@@ -152,6 +152,8 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->api->answer('POST', self::END_SESSION, 204, null);
         $this->put(self::FORM, $this->answered($this->askedState()))->assertStatus(303);
         $this->assertIsArray(session(FreshProofs::AFTER_SIGN_IN_KEY));
+        $this->api->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null]);
 
         $this->get('/')->assertOk();
         $this->assertIsArray(session(FreshProofs::AFTER_SIGN_IN_KEY), 'It waits while its time runs.');

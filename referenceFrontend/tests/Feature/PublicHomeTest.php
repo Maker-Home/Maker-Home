@@ -11,10 +11,11 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The visitor's home: the organization's name as the API answers it, the calendar at its centre with
- * nothing on it, since no operation answers events yet, the card that leads members in, and the way in,
- * which lands on the member's home; the page may be kept. A person signed in who opens it is sent on to
- * the member's home, and nothing is asked of the API to do so.
+ * The visitor's home: the organization's name as the API answers it, the headline block, the calendar at
+ * its centre as the server lists it, the card that leads members in, and the way in, which lands on the
+ * member's home; the page may be kept for a minute at most. A person signed in who opens it is sent on to
+ * the member's home, and nothing is asked of the API to do so. What the calendar draws of each event is
+ * held by CalendarPagesTest.
  */
 final class PublicHomeTest extends TestCase
 {
@@ -25,24 +26,30 @@ final class PublicHomeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api = new ScriptedApi;
+        $this->api = (new ScriptedApi)
+            ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
-    public function test_a_visitor_sees_the_organizations_name_the_empty_calendar_and_the_way_in_and_the_page_may_be_kept(): void
+    public function test_a_visitor_sees_the_organizations_name_the_empty_calendar_and_the_way_in_and_the_page_may_be_kept_a_minute(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
 
         $response = $this->get('/');
 
         $response->assertOk();
         $response->assertSee('<title>Home · Sample organization</title>', false);
         $response->assertSee('<span class="mh-header__name">Sample organization</span>', false);
-        $response->assertSee('<h1 class="page-title">Sample organization</h1>', false);
+        $response->assertSee('<h1 class="mh-hero__title" id="heroTitle">Sample organization</h1>', false);
+        $response->assertSee('Classes and events, and the way in for members.');
         $response->assertSee('data-testid="calendar"', false);
         $response->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('data-testid="membersCard"', false);
-        $response->assertSee('Members sign in to see their membership, their badge and their certifications.');
+        $response->assertSee('Members take classes at the member price.');
+        $response->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/signIn" data-testid="membersSignIn">Sign in</a>', false);
+        $response->assertDontSee('See membership');
+        $response->assertDontSee('Hear about new classes');
         $response->assertSee('<a class="btn btn-primary" href="http://localhost/signIn" data-testid="signInLink">Sign in</a>', false);
         $response->assertDontSee('returnTo', false);
         $response->assertDontSee('data-testid="signedIn"', false);
@@ -50,13 +57,15 @@ final class PublicHomeTest extends TestCase
         $response->assertDontSee('action="http://localhost/signOut"', false);
         $response->assertDontSee('data-testid="areaSwitch"', false);
         $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'), 'Fresh for a minute at most, now that it shows seats.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once.');
-        $this->assertCount(1, $this->api->calls, 'Nothing else is asked.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
+        $this->assertCount(3, $this->api->calls, 'Nothing else is asked.');
     }
 
     public function test_the_menu_offers_the_calendar_along_the_top_and_opens_on_a_phone_without_script(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
 
         $html = (string) $this->get('/')->assertOk()->getContent();
 
@@ -73,15 +82,16 @@ final class PublicHomeTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('<h1 class="page-title">MakerHome</h1>', false);
+        $response->assertSee('<h1 class="mh-hero__title" id="heroTitle">MakerHome</h1>', false);
         $response->assertSee('Nothing is on the calendar yet.');
     }
 
     public function test_a_calendar_filtered_to_nothing_offers_everything_again(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
 
         $response = $this->get('/?show=classes');
+        $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['kind'], 'The chip is passed to the server.');
 
         $response->assertOk();
         $response->assertSee('Nothing matches.');

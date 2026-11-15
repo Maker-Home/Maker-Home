@@ -4,28 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Calendar;
 
-use App\Enums\CalendarSeats;
 use App\Enums\CalendarShow;
-use App\Enums\CalendarTone;
 use App\Enums\CalendarView;
-use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarQuery;
 use PHPUnit\Framework\TestCase;
 
 final class CalendarQueryTest extends TestCase
 {
-    /**
-     * An event that matches the chips given.
-     *
-     * @param  list<CalendarShow>  $matches  The chips.
-     */
-    private static function event(array $matches): CalendarEvent
-    {
-        $starts = (new \DateTimeImmutable('now'))->setTime(18, 30);
-
-        return new CalendarEvent('/events/x', 'Class', CalendarTone::Teaching, 'A class', $starts, $starts->modify('+150 minutes'), 'Room one', '5 seats left', CalendarSeats::Plenty, '$40', null, 'Register', true, matches: $matches);
-    }
-
     /**
      * A month as an address writes it, counted from the clock.
      *
@@ -86,22 +71,24 @@ final class CalendarQueryTest extends TestCase
         $this->assertSame($next, $query->inMonth($next)->month);
     }
 
-    public function test_an_event_is_shown_when_it_matches_every_word_set(): void
+    public function test_one_category_is_asked_at_a_time_by_its_id_and_an_id_that_is_not_one_is_dropped(): void
     {
-        $free = self::event([CalendarShow::Free]);
-        $freeClass = self::event([CalendarShow::Classes, CalendarShow::Free]);
+        $first = str_repeat('a', 22);
+        $second = str_repeat('B', 22);
+        $query = CalendarQuery::fromQuery(['category' => $first, 'show' => 'noSignUp']);
 
-        $this->assertTrue((new CalendarQuery)->matches($free));
-        $this->assertTrue(new CalendarQuery(show: [CalendarShow::Free])->matches($free));
-        $this->assertFalse(new CalendarQuery(show: [CalendarShow::Free, CalendarShow::Classes])->matches($free));
-        $this->assertTrue(new CalendarQuery(show: [CalendarShow::Free, CalendarShow::Classes])->matches($freeClass));
-    }
-
-    public function test_a_line_says_when_it_is_and_which_day_it_is_on(): void
-    {
-        $event = self::event([]);
-
-        $this->assertSame('6:30 pm to 9:00 pm', $event->when());
-        $this->assertSame($event->starts->format('Y-m-d'), $event->day());
+        $this->assertSame($first, $query->category);
+        $this->assertTrue($query->isFiltered());
+        $this->assertSame(['show' => 'noSignUp', 'category' => $first], $query->toQuery());
+        $this->assertSame($second, $query->toggledCategory($second)->category);
+        $this->assertNull($query->toggledCategory($first)->category);
+        $this->assertSame([CalendarShow::NoSignUp], $query->toggledCategory($first)->show);
+        $this->assertNull($query->everything()->category);
+        $this->assertNull($query->withoutCategory()->category);
+        $this->assertSame([CalendarShow::NoSignUp], $query->withoutCategory()->show);
+        $this->assertSame($first, $query->inMonth(self::month(1))->category);
+        $this->assertSame($first, $query->toggled(CalendarShow::Free)->category);
+        $this->assertNull(CalendarQuery::fromQuery(['category' => 'not an id'])->category);
+        $this->assertNull(CalendarQuery::fromQuery(['category' => [$first]])->category);
     }
 }

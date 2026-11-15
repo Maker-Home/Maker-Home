@@ -6247,12 +6247,13 @@ final readonly class ApiClient
      * @param  string|null  $courseId  Only classes of this course.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
+     * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventKind $kind = null, ?string $courseId = null, ?bool $free = null, ?EventRegistration $registration = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventKind $kind = null, ?string $courseId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         $query['from'] = $from;
@@ -6271,6 +6272,9 @@ final readonly class ApiClient
         }
         if ($registration !== null) {
             $query['registration'] = $registration->value;
+        }
+        if ($coming !== null) {
+            $query['coming'] = $coming ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

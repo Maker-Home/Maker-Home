@@ -51,7 +51,7 @@ final class RegisterPanelTest extends TestCase
         $html = (string) $page->getContent();
 
         $page->assertSee('data-testid="registerPanel"', false)->assertSee('data-testid="registerFacts"', false);
-        $page->assertSeeInOrder(['data-testid="registerSampleJump"', 'I am a member: sign in', 'data-testid="registerSampleGuest"', 'Register as a guest', 'No account is made.', '$40', 'Continue to payment', 'class="hr-text', 'or', 'id="registerSampleMember"', 'I am a member', 'Free', 'for members', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?'], false);
+        $page->assertSeeInOrder(['data-testid="registerSampleJump"', 'I am a member: sign in', 'data-testid="registerSampleGuest"', 'Register as a guest', 'No account is made.', '$40', 'Continue to payment', 'data-testid="registerSampleRule"', 'or', 'id="registerSampleMember"', 'I am a member', 'Free', 'for members', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?'], false);
         $this->assertStringContainsString('href="#registerSampleMember"', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components\#registerSample">#', $html);
         $this->assertStringContainsString('type="password" class="form-control" id="registerSampleSignInPassword" name="password" value=""', $html);
@@ -75,7 +75,7 @@ final class RegisterPanelTest extends TestCase
         $alone = self::part((string) $page->getContent(), 'registerAlone');
 
         $this->assertStringNotContainsString('registerAloneGuest', $alone);
-        $this->assertStringNotContainsString('hr-text', $alone);
+        $this->assertStringNotContainsString('mh-register__rule', $alone);
         $this->assertStringNotContainsString('I am a member: sign in', $alone);
         $this->assertStringNotContainsString('type="password"', $alone);
         $this->assertStringContainsString('As Sample Person', $alone);
@@ -92,7 +92,7 @@ final class RegisterPanelTest extends TestCase
 
         $this->assertStringNotContainsString('data-testid="registerSampleGuest"', $panel);
         $this->assertStringNotContainsString('Register as a guest', $panel);
-        $this->assertStringNotContainsString('hr-text', $panel);
+        $this->assertStringNotContainsString('mh-register__rule', $panel);
         $this->assertStringNotContainsString('type="password"', $panel);
         $this->assertStringNotContainsString('/signIn/password', $panel);
         $this->assertStringContainsString('Register and pay $160', $panel);
@@ -182,28 +182,28 @@ final class RegisterPanelTest extends TestCase
     public function test_the_panel_stands_two_sides_with_the_line_or_one_side_for_a_member(): void
     {
         $two = $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:guest><p>The guest side</p></x-slot:guest><x-slot:member><p>The member side</p></x-slot:member></x-register>');
-        $two->assertSeeInOrder(['role="group" aria-label="Register" data-testid="register"', 'href="#aPanelMember"', 'data-testid="registerGuest"', 'The guest side', 'hr-text', 'or', 'class="vr flex-fill"', 'id="aPanelMember" data-testid="registerMember"', 'The member side'], false);
+        $two->assertSeeInOrder(['role="group" aria-label="Register" data-testid="register"', 'href="#aPanelMember"', 'data-testid="registerGuest"', 'The guest side', 'data-testid="registerRule"', '<span class="mh-register__or">or</span>', 'id="aPanelMember" data-testid="registerMember"', 'The member side'], false);
         $this->assertStringNotContainsString('mh-register--one', (string) $two);
 
         $one = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="true"><x-slot:guest><p>The guest side</p></x-slot:guest><x-slot:member><p>The member side</p></x-slot:member></x-register>');
         $this->assertStringContainsString('mh-register--one', $one);
         $this->assertStringNotContainsString('The guest side', $one);
-        $this->assertStringNotContainsString('hr-text', $one);
+        $this->assertStringNotContainsString('mh-register__rule', $one);
         $this->assertStringNotContainsString('#aPanelMember', $one);
         $this->assertStringContainsString('The member side', $one);
 
         $noGuest = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:member><p>The member side</p></x-slot:member></x-register>');
-        $this->assertStringNotContainsString('hr-text', $noGuest);
+        $this->assertStringNotContainsString('mh-register__rule', $noGuest);
     }
 
     public function test_a_side_says_its_title_its_line_and_its_price(): void
     {
         $view = $this->blade('<x-register.side id="aSide" title="I am a member" line="Sign in to register." price="$35" price-note="member price" level="4"><p>Inside</p></x-register.side>');
 
-        $view->assertSeeInOrder(['aria-labelledby="aSide"', '<h4 class="h3 mb-1" id="aSide">I am a member</h4>', 'Sign in to register.', '$35', 'member price', 'Inside'], false);
+        $view->assertSeeInOrder(['aria-labelledby="aSide"', '<h4 class="mh-register__title" id="aSide">I am a member</h4>', 'Sign in to register.', '$35', 'member price', 'Inside'], false);
         $bare = (string) $this->blade('<x-register.side id="aSide" title="Register"><p>Inside</p></x-register.side>');
         $this->assertStringNotContainsString('data-testid="price"', $bare);
-        $this->assertStringNotContainsString('text-secondary mb-0', $bare);
+        $this->assertStringNotContainsString('mh-register__line', $bare);
     }
 
     public function test_the_panels_sign_in_never_sends_an_address_that_is_not_a_path_here(): void
@@ -219,7 +219,7 @@ final class RegisterPanelTest extends TestCase
     {
         parent::setUp();
         $this->api = new ScriptedApi;
-        $this->api->always('GET', self::ORGANIZATION, 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null]);
+        $this->api->always('GET', self::ORGANIZATION, 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
         $this->app->instance(ApiTransport::class, $this->api);
         Http::preventStrayRequests();
     }

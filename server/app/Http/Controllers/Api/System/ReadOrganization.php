@@ -10,7 +10,8 @@ use App\Support\System\SystemSettings;
 
 /**
  * Read what the organization calls itself (docs/design.md OPS-9, SEC-31): its name, time zone and
- * currency, which a frontend needs before anyone signs in, and the security contact, which the frontend
+ * currency, which a frontend needs before anyone signs in, the headline of its public home and the line
+ * under it, which no view of a frontend holds, and the security contact, which the frontend
  * publishes on its own host as the server does on the back end's. All of it is settings, and none of it
  * is in the code.
  */
@@ -31,6 +32,8 @@ final readonly class ReadOrganization
             $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE),
             $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY),
             SystemSettings::contactAddress($this->settings->text(SystemSettings::SECURITY_CONTACT)),
+            $this->settings->text(SystemSettings::ORGANIZATION_HEADLINE),
+            $this->settings->text(SystemSettings::ORGANIZATION_INTRODUCTION),
         );
     }
 }

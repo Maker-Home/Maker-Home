@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of reading the calendar (docs/design.md EVT-2, EVT-28, EVT-29, API-5): a span of days, the
- * filters, each optional, and the page.
+ * filters, each optional, whether only what is still to come is listed, and the page.
  */
 #[Describes('The span\'s first day, where the organization is.', field: 'from')]
 #[Describes('Its last day, where the organization is: not before from, and at most 92 days after it.', field: 'until', checkedBeyondRules: true)]
@@ -26,6 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.', field: 'free')]
 #[Describes('Only events a person comes to this way: none is what a person can simply come to.', field: 'registration')]
+#[Describes('True for only the events still to come or under way: those with a meeting that has not ended by the server\'s clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.', field: 'coming')]
 final class ListEventsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -49,6 +50,7 @@ final class ListEventsRequest extends ApiRequest
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'free' => ['sometimes', new QueryBoolean],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
+            'coming' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
     }
@@ -84,6 +86,7 @@ final class ListEventsRequest extends ApiRequest
         $kind = $text('kind');
         $registration = $text('registration');
         $free = $this->validated('free');
+        $coming = $this->validated('coming');
 
         return new CalendarFilter(
             from: (string) $this->validated('from'),
@@ -97,6 +100,7 @@ final class ListEventsRequest extends ApiRequest
                 default => null,
             },
             registration: $registration === null ? null : EventRegistration::from($registration),
+            comingOnly: $coming === true || $coming === 'true',
         );
     }
 }

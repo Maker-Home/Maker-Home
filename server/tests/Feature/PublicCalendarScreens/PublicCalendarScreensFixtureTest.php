@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PublicCalendarScreens;
+
+use App\Models\Events\Event;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\PublicCalendarScreensFixture;
+use Tests\Feature\Events\EventsTestCase;
+
+/**
+ * The fixture the calendar's browser specs build with (docs/codingStandards.md, Tests): from tomorrow by the
+ * clock, a visitor's calendar holds the open nights and the public meetups as things to just come to, the
+ * classes for everyone with both prices, a class of four meetings, the canceled night marked, and the fair
+ * whose sign-up is elsewhere, and nothing for members and no private booking; the chip for what a person
+ * can just come to lists the open nights; a member who signs in sees the classes for members too, at the
+ * member's price; and its category with nothing lists nothing.
+ */
+final class PublicCalendarScreensFixtureTest extends EventsTestCase
+{
+    public function test_a_visitors_calendar_holds_what_anyone_can_come_to_and_nothing_for_members_or_private(): void
+    {
+        $this->travelTo(CarbonImmutable::now()->addDays(40)->setTime(9, 30));
+        $made = $this->app->make(PublicCalendarScreensFixture::class)->calendar();
+        $ids = static fn (Event ...$events): array => array_map(static fn (Event $event): string => $event->public_id, $events);
+
+        $listed = [...$this->listed($this->span($made['category']['id'], 0, 40)), ...$this->listed($this->span($made['otherCategory']['id'], 0, 40))];
+
+        $public = [...$ids(...$made['openNights']), ...$ids(...$made['meetups']), ...$ids($made['twoPriceClass'], $made['onlineClass'], $made['fourMeetings'], $made['canceledNight'], $made['fairElsewhere'])];
+        $this->assertEqualsCanonicalizing($public, array_values(array_unique($listed)));
+        foreach ([$made['membersClass'], $made['pricedMembersClass'], $made['membersSocial'], $made['privateBooking'], ...$made['workDays']] as $hidden) {
+            $this->assertNotContains($hidden->public_id, $listed);
+        }
+        $justCome = $this->listed($this->span($made['category']['id'], 0, 40).'&registration=none');
+        $this->assertEqualsCanonicalizing([...$ids(...$made['openNights']), ...$ids(...$made['meetups'])], $justCome);
+        $this->callOperation('GET', '/api/v1/events/'.$made['twoPriceClass']->public_id)->assertStatus(200)->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('prices.nonmember.amount', 3500)->assertJsonPath('prices.member.amount', 2000);
+        $this->callOperation('GET', '/api/v1/events/'.$made['canceledNight']->public_id)->assertStatus(200)->assertJsonPath('cancellation.reason', PublicCalendarScreensFixture::CANCEL_REASON);
+        $this->callOperation('GET', '/api/v1/events/'.$made['fourMeetings']->public_id)->assertStatus(200)->assertJsonCount(4, 'meetings');
+        $this->callOperation('GET', '/api/v1/events/'.$made['fairElsewhere']->public_id)->assertStatus(200)->assertJsonPath('registration', 'elsewhere')->assertJsonPath('place.words', PublicCalendarScreensFixture::ELSEWHERE);
+        $first = (string) $this->callOperation('GET', '/api/v1/events/'.$made['openNights'][0]->public_id)->assertStatus(200)->json('meetings.0.startsAt');
+        $this->assertTrue(CarbonImmutable::parse($first)->isAfter(CarbonImmutable::now()), 'The first night is after the clock the fixture was given.');
+    }
+
+    public function test_its_member_signs_in_and_sees_the_classes_for_members_at_the_members_price(): void
+    {
+        $made = $this->app->make(PublicCalendarScreensFixture::class)->calendar();
+        $member = $this->app->make(PublicCalendarScreensFixture::class)->member('a long sample password for the calendar');
+        [, $headers] = $this->signedIn(person: $member['person']);
+
+        $listed = $this->listed($this->span($made['category']['id'], 0, 40), $headers);
+
+        $this->assertContains($made['membersClass']->public_id, $listed);
+        $this->assertContains($made['pricedMembersClass']->public_id, $listed);
+        $this->assertNotContains($made['privateBooking']->public_id, $listed);
+        $this->callOperation('GET', '/api/v1/events/'.$made['pricedMembersClass']->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('priceFor', 'member')->assertJsonPath('prices.member.amount', 1000);
+    }
+
+    public function test_its_category_with_nothing_lists_nothing(): void
+    {
+        $this->app->make(PublicCalendarScreensFixture::class)->calendar();
+        $empty = $this->app->make(PublicCalendarScreensFixture::class)->categoryWithNothing();
+
+        $this->assertStringStartsWith('Sample category', $empty['name']);
+        $this->assertSame([], $this->listed($this->span($empty['id'], 0, 40)));
+    }
+}

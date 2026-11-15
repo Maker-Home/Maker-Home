@@ -1,0 +1,34 @@
+<?php
+
+/*
+ * The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4): the courses listed; a course made,
+ * read, changed and retired; and its lines for the age bands saved together. The new course's form and
+ * the form that changes one are pages of their own, which the list and the course's page open in a
+ * modal. App\Providers\CoursesAdminServiceProvider adds the menu entry.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\Courses\ChangeCourse;
+use App\Http\Controllers\Admin\Courses\CreateCourse;
+use App\Http\Controllers\Admin\Courses\ListCourses;
+use App\Http\Controllers\Admin\Courses\RetireCourse;
+use App\Http\Controllers\Admin\Courses\SetCourseAgeLines;
+use App\Http\Controllers\Admin\Courses\ShowCourse;
+use App\Http\Controllers\Admin\Courses\ShowCreateCourse;
+use App\Http\Controllers\Admin\Courses\ShowEditCourse;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+$id = '[A-Za-z0-9]{22,64}';
+
+Route::prefix('admin/courses')->middleware(RequireSignIn::ALIAS)->name('admin.courses.')->group(function () use ($id): void {
+    Route::get('/', ListCourses::class)->name('index');
+    Route::get('/new', ShowCreateCourse::class)->name('create');
+    Route::post('/', CreateCourse::class)->name('store');
+    Route::get('/{courseId}', ShowCourse::class)->where('courseId', $id)->name('show');
+    Route::get('/{courseId}/edit', ShowEditCourse::class)->where('courseId', $id)->name('edit');
+    Route::patch('/{courseId}', ChangeCourse::class)->where('courseId', $id)->name('change');
+    Route::put('/{courseId}/ageLines', SetCourseAgeLines::class)->where('courseId', $id)->name('ageLines');
+    Route::delete('/{courseId}', RetireCourse::class)->where('courseId', $id)->name('retire');
+});

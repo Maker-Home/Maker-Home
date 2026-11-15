@@ -26,6 +26,10 @@
     that shows many things, or `reading` for a page that is read or filled in. The page never writes a
     measurement; the stylesheet holds them.
 
+    `lead`, a slot, is what leads the page, such as the headline block (<x-hero>): it is drawn first in
+    the main region, flush under the header at the full width, and the page's own block follows it. A
+    page with no lead is drawn as it always was.
+
     A layout that still draws its own navigation passes it as `navigation`, and the page is then drawn
     in the kit's own shell around it, with no header of this one's.
 
@@ -34,7 +38,7 @@
     the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
     as it always is, so with script off the dialog is a box above it.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome', 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome', 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null])
 @php
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
@@ -52,6 +56,7 @@
         }
     }
     $hasMenu = $menu !== null && trim((string) $menu) !== '';
+    $hasLead = $lead !== null && trim((string) $lead) !== '';
 @endphp
 <!doctype html>
 <html lang="en" data-bs-theme="dark">
@@ -82,6 +87,9 @@
                     @if ($confirmDialog !== null)
                         <x-confirm-dialog :dialog="$confirmDialog" />
                     @endif
+                    @if ($hasLead)
+                        {{ $lead }}
+                    @endif
                     <div class="{{ $pageWidth->classes() }}">
                         {{ $slot }}
                     </div>
@@ -110,9 +118,12 @@
                     {{ $menu }}
                 @endif
                 <div class="mh-shell__main">
-                    <main id="main" class="mh-main" tabindex="-1">
+                    <main id="main" @class(['mh-main', 'mh-main--lead' => $hasLead]) tabindex="-1">
                         @if ($confirmDialog !== null)
                             <x-confirm-dialog :dialog="$confirmDialog" />
+                        @endif
+                        @if ($hasLead)
+                            {{ $lead }}
                         @endif
                         <div class="{{ $pageWidth->classes() }}">
                             {{ $slot }}

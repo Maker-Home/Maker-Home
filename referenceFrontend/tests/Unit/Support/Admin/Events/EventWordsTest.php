@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support\Admin\Events;
+
+use App\ApiClient\CalendarAgeLine;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarPlace;
+use App\ApiClient\EventRepeatPattern;
+use App\ApiClient\EventState;
+use App\Support\Admin\Events\EventWords;
+use PHPUnit\Framework\TestCase;
+use Tests\Feature\Admin\Events\EventsScreenTestCase as Answers;
+
+final class EventWordsTest extends TestCase
+{
+    public function test_a_class_names_its_course_and_a_series_its_meetings_and_never_calls_a_series_a_course(): void
+    {
+        $meeting = Answers::calendarEvent()['meetings'][0];
+        $series = CalendarEvent::fromArray(Answers::calendarEvent(['meetings' => [$meeting, [...$meeting, 'id' => 'SecondSecondSecondSe01']]]));
+        $general = CalendarEvent::fromArray(Answers::calendarEvent(['kind' => 'generalEvent', 'course' => null]));
+
+        $this->assertSame('A class of Sample course, a series of 2 meetings', EventWords::kind($series));
+        $this->assertSame('A general event', EventWords::kind($general));
+    }
+
+    public function test_a_place_is_its_rooms_name_online_or_its_own_words(): void
+    {
+        $this->assertSame('Room one', EventWords::place(CalendarPlace::fromArray(['kind' => 'room', 'room' => ['id' => 'RoomRoomRoomRoomRoom01', 'name' => 'Room one'], 'words' => null])));
+        $this->assertSame('Online', EventWords::place(CalendarPlace::fromArray(['kind' => 'online', 'room' => null, 'words' => null])));
+        $this->assertSame('The fair grounds', EventWords::place(CalendarPlace::fromArray(['kind' => 'elsewhere', 'room' => null, 'words' => 'The fair grounds'])));
+        $this->assertSame('No place yet', EventWords::place(null));
+    }
+
+    public function test_seats_say_what_the_server_answered(): void
+    {
+        $this->assertSame('3 left of 8', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few']]))));
+        $this->assertSame('Full, of 4', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 4, 'left' => 0, 'standing' => 'full']]))));
+        $this->assertSame('No seats: nobody registers here', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded']]))));
+    }
+
+    public function test_states_patterns_age_lines_and_days_read_in_plain_words(): void
+    {
+        $this->assertSame('Private', EventWords::state(EventState::Private));
+        $this->assertSame('Withdrawn later', EventWords::state('withdrawnLater'));
+        $this->assertSame('every 2 weeks', EventWords::patternDoes(EventRepeatPattern::EveryWeeks, 2));
+        $this->assertSame('every week', EventWords::patternDoes(EventRepeatPattern::EveryWeeks, 1));
+        $this->assertSame('From 0 to 15: does not come', EventWords::ageLine(CalendarAgeLine::fromArray(['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'])));
+        $day = substr(Answers::at('+10 days'), 0, 10);
+        $this->assertSame((new \DateTimeImmutable($day))->format('l j F Y'), EventWords::day($day));
+    }
+}

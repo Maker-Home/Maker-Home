@@ -139,7 +139,7 @@ final readonly class Rooms implements RoomBook
      * The rooms of some row keys, retired ones included, as the parts of events read them.
      *
      * @param  list<int>  $keys  The row keys.
-     * @return array<int, RoomFacts> By row key; a key that names no room is left out.
+     * @return array<int, RoomFacts> By row key, lowest first; a key that names no room is left out.
      */
     #[\Override]
     public function byKeys(array $keys): array
@@ -148,7 +148,7 @@ final readonly class Rooms implements RoomBook
             return [];
         }
         $found = [];
-        foreach (Room::query()->whereIn('id', array_values(array_unique($keys)))->get() as $room) {
+        foreach (Room::query()->whereIn('id', array_values(array_unique($keys)))->orderBy('id')->get() as $room) {
             $found[$room->id] = self::facts($room);
         }
 

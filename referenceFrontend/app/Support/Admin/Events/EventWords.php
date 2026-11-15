@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin\Events;
+
+use App\ApiClient\AgeLine;
+use App\ApiClient\CalendarAgeLine;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarPlace;
+use App\ApiClient\EventAudience;
+use App\ApiClient\EventKind;
+use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventRegistration;
+use App\ApiClient\EventRepeatPattern;
+use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventState;
+use App\Support\Admin\Words;
+
+/**
+ * The values the events operations answer, as the admins' event screens say them in plain words
+ * (docs/design.md EVT-1, EVT-26, EVT-28, EVT-29): a state, an audience, how a person comes, a place,
+ * a kind, how seats stand, a pattern of repeats and an age line. Each says what the API answered and
+ * works nothing out. A value a newer server sends that this frontend's client does not know reads as
+ * its text ({@see Words}).
+ */
+final class EventWords
+{
+    /**
+     * Where an event stands, as a badge says it.
+     *
+     * @param  EventState|string  $state  The state the API answered.
+     */
+    public static function state(EventState|string $state): string
+    {
+        return match ($state) {
+            EventState::Draft => 'Draft',
+            EventState::Published => 'Published',
+            EventState::Private => 'Private',
+            EventState::Canceled => 'Canceled',
+            default => Words::of($state),
+        };
+    }
+
+    /**
+     * The kit's colour for a state's badge.
+     *
+     * @param  EventState|string  $state  The state the API answered.
+     */
+    public static function stateBadge(EventState|string $state): string
+    {
+        return match ($state) {
+            EventState::Published => 'bg-success-lt',
+            EventState::Draft => 'bg-warning-lt',
+            EventState::Canceled => 'bg-danger-lt',
+            default => 'bg-secondary-lt',
+        };
+    }
+
+    /**
+     * Who an event is for.
+     *
+     * @param  EventAudience|string  $audience  The audience the API answered.
+     */
+    public static function audience(EventAudience|string $audience): string
+    {
+        return match ($audience) {
+            EventAudience::Everyone => 'Everyone',
+            EventAudience::Members => 'Members',
+            EventAudience::Private => 'Private: only admins see it',
+            default => Words::of($audience),
+        };
+    }
+
+    /**
+     * How a person comes to an event.
+     *
+     * @param  EventRegistration|string  $registration  How the API says a person comes.
+     */
+    public static function registration(EventRegistration|string $registration): string
+    {
+        return match ($registration) {
+            EventRegistration::Here => 'People register here',
+            EventRegistration::None => 'People just come: no sign-up needed',
+            EventRegistration::Elsewhere => 'People sign up elsewhere',
+            default => Words::of($registration),
+        };
+    }
+
+    /**
+     * What kind of event it is: a class of its course, or a general event, and a series where it has
+     * more than one meeting. A course is the class's definition, so a series is never called a course.
+     *
+     * @param  CalendarEvent  $event  The event, as the API answered it.
+     */
+    public static function kind(CalendarEvent $event): string
+    {
+        $kind = match ($event->kind) {
+            EventKind::ClassValue => $event->course === null ? 'A class' : 'A class of '.$event->course->name,
+            EventKind::GeneralEvent => 'A general event',
+            default => Words::of($event->kind),
+        };
+        $meetings = count($event->meetings);
+
+        return $meetings > 1 ? $kind.', a series of '.$meetings.' meetings' : $kind;
+    }
+
+    /**
+     * Where an event is: the room's name, online, or the words of a place elsewhere.
+     *
+     * @param  ?CalendarPlace  $place  Its place, as the API answered it; null for none yet.
+     */
+    public static function place(?CalendarPlace $place): string
+    {
+        if ($place === null) {
+            return 'No place yet';
+        }
+
+        return match ($place->kind) {
+            EventPlaceKind::Room => $place->room->name ?? 'A room',
+            EventPlaceKind::Online => 'Online',
+            EventPlaceKind::Elsewhere => $place->words ?? 'Elsewhere',
+            default => Words::of($place->kind),
+        };
+    }
+
+    /**
+     * How the seats stand, with the number the API gives.
+     *
+     * @param  CalendarEvent  $event  The event, as the API answered it.
+     */
+    public static function seats(CalendarEvent $event): string
+    {
+        $seats = $event->seats;
+
+        return match ($seats->standing) {
+            EventSeatsStanding::NotNeeded => 'No seats: nobody registers here',
+            EventSeatsStanding::NoLimit => 'No limit',
+            EventSeatsStanding::Full => 'Full, of '.(int) $seats->limit,
+            EventSeatsStanding::Few, EventSeatsStanding::Many => (int) $seats->left.' left of '.(int) $seats->limit,
+            default => Words::of($seats->standing),
+        };
+    }
+
+    /**
+     * A pattern of repeats.
+     *
+     * @param  EventRepeatPattern  $pattern  The pattern.
+     */
+    public static function pattern(EventRepeatPattern $pattern): string
+    {
+        return match ($pattern) {
+            EventRepeatPattern::EveryWeeks => 'Every so many weeks',
+            EventRepeatPattern::MonthlySameWeekday => 'Each month on the same weekday',
+            EventRepeatPattern::MonthlyLastWeekday => 'Each month on the last such weekday',
+        };
+    }
+
+    /**
+     * What a pattern of repeats does, in one sentence, with the weeks where it has them.
+     *
+     * @param  EventRepeatPattern  $pattern  The pattern.
+     * @param  ?int  $weeks  The weeks between two repeats, for every so many weeks.
+     */
+    public static function patternDoes(EventRepeatPattern $pattern, ?int $weeks): string
+    {
+        return match ($pattern) {
+            EventRepeatPattern::EveryWeeks => $weeks === 1 ? 'every week' : 'every '.(int) $weeks.' weeks',
+            EventRepeatPattern::MonthlySameWeekday => 'each month on the same weekday of the month',
+            EventRepeatPattern::MonthlyLastWeekday => 'each month on the last such weekday of the month',
+        };
+    }
+
+    /**
+     * Who of an age band may come, for one band.
+     *
+     * @param  CalendarAgeLine  $line  The band and its line.
+     */
+    public static function ageLine(CalendarAgeLine $line): string
+    {
+        $band = $line->untilAge === null ? 'From '.$line->fromAge : 'From '.$line->fromAge.' to '.($line->untilAge - 1);
+        $rule = match ($line->line) {
+            AgeLine::Alone => 'comes on their own',
+            AgeLine::WithGuardian => 'comes with a guardian',
+            AgeLine::NotAtAll => 'does not come',
+            default => Words::of($line->line),
+        };
+
+        return $band.': '.$rule;
+    }
+
+    /**
+     * A day the API answers as `Y-m-d`, as a page shows a day. It is a day on the organization's
+     * calendar already, so no zone is applied.
+     *
+     * @param  string  $day  The day.
+     */
+    public static function day(string $day): string
+    {
+        $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+
+        return $read === false ? $day : $read->format('l j F Y');
+    }
+}

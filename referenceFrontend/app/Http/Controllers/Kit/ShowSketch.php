@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Kit;
+
+use App\Enums\KitSketch;
+use App\Support\Kit\ComponentSamples;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+
+/**
+ * One approved sketch drawn whole from the kit's parts, with placeholder words
+ * (/components/sketches/visitorHome, visitorPanel, memberPanel): the visitor's home with the headline
+ * block, the calendar and the cards beside it; and the event's panel, for a visitor with its two sides
+ * and for a member with one, each opened by its own address as the event's page is with script off. So
+ * the look can be photographed beside the sketch's pictures, and held by the browser tests to the
+ * accessibility check, 360 pixels and the policy, before a screen is built on the parts. Its sample
+ * buttons send nothing; the member's sign-in on the visitor's panel is the real one and comes back here.
+ * It is served where the component page is, and nowhere else (routes/web/kit.php).
+ */
+final readonly class ShowSketch
+{
+    /**
+     * @param  Factory  $views  Blade.
+     * @param  ComponentSamples  $samples  The sample words and the calendar's lines.
+     * @param  UrlGenerator  $urls  The frontend's addresses.
+     */
+    public function __construct(
+        private Factory $views,
+        private ComponentSamples $samples,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The sketch's page.
+     *
+     * @param  string  $sketch  `visitorHome`, `visitorPanel` or `memberPanel` (App\Enums\KitSketch), as the route allows.
+     */
+    public function __invoke(string $sketch): View
+    {
+        $shown = KitSketch::from($sketch);
+        $address = fn (KitSketch $page): string => $this->urls->route('kit.sketch', ['sketch' => $page->value], false);
+
+        return $this->views->make('kit.sketch', [
+            'sketch' => $shown,
+            'today' => $this->samples->today(),
+            'home' => $address(KitSketch::VisitorHome),
+            'here' => $address($shown),
+            'events' => $this->samples->sketchEvents($address(KitSketch::VisitorPanel), $address(KitSketch::MemberPanel)),
+            'guestPrice' => $this->samples->amount(4000),
+            'memberPrice' => $this->samples->amount(16000),
+        ]);
+    }
+}

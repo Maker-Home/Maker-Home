@@ -8,14 +8,18 @@ use App\Enums\CalendarShow;
 use App\Enums\CalendarView;
 
 /**
- * What the calendar's address asks: the view (`view`), the month (`month`, as `Y-m`) and the filter's
- * words (`show`, comma-separated). Every link the calendar draws (a chip, a view, a month's arrow) is
- * this with one thing changed, so a link carries the calendar's own words and nothing else of the page's
- * address. A word that is not the calendar's is dropped, never refused: an address someone shared still
- * opens the calendar.
+ * What the calendar's address asks: the view (`view`), the month (`month`, as `Y-m`), the filter's
+ * words (`show`, comma-separated) and one of the organization's categories (`category`, its id). Every
+ * link the calendar draws (a chip, a view, a month's arrow, the next month) is this with one thing
+ * changed, so a link carries the calendar's own words and nothing else of the page's address. A word
+ * that is not the calendar's is dropped, never refused: an address someone shared still opens the
+ * calendar. What it asks is passed to the server, which filters; nothing here filters an event.
  */
 final readonly class CalendarQuery
 {
+    /** How an id the API gives is written, which a category in the address must be to be passed on. */
+    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+
     /** @var list<CalendarShow> The filter's words, in the order the chips stand. */
     public array $show;
 
@@ -23,11 +27,13 @@ final readonly class CalendarQuery
      * @param  CalendarView  $view  How the calendar is shown.
      * @param  ?string  $month  The month asked, as `Y-m`; null for today's.
      * @param  list<CalendarShow>  $show  The filter's words.
+     * @param  ?string  $category  The id of the one category asked; null for none.
      */
     public function __construct(
         public CalendarView $view = CalendarView::List,
         public ?string $month = null,
         array $show = [],
+        public ?string $category = null,
     ) {
         $this->show = array_values(array_filter(
             CalendarShow::cases(),
@@ -53,8 +59,9 @@ final readonly class CalendarQuery
                 }
             }
         }
+        $category = is_string($query['category'] ?? null) && preg_match(self::ID, $query['category']) === 1 ? $query['category'] : null;
 
-        return new self($view ?? CalendarView::List, $month, $show);
+        return new self($view ?? CalendarView::List, $month, $show, $category);
     }
 
     /**
@@ -68,27 +75,11 @@ final readonly class CalendarQuery
     }
 
     /**
-     * Whether any word of the filter is set.
+     * Whether any word of the filter, or a category, is set.
      */
     public function isFiltered(): bool
     {
-        return $this->show !== [];
-    }
-
-    /**
-     * Whether an event is shown under the filter: it matches every word set.
-     *
-     * @param  CalendarEvent  $event  The event.
-     */
-    public function matches(CalendarEvent $event): bool
-    {
-        foreach ($this->show as $word) {
-            if (! in_array($word, $event->matches, true)) {
-                return false;
-            }
-        }
-
-        return true;
+        return $this->show !== [] || $this->category !== null;
     }
 
     /**
@@ -102,7 +93,26 @@ final readonly class CalendarQuery
             ? array_values(array_filter($this->show, static fn (CalendarShow $set): bool => $set !== $word))
             : [...$this->show, $word];
 
-        return new self($this->view, $this->month, $show);
+        return new self($this->view, $this->month, $show, $this->category);
+    }
+
+    /**
+     * The same with a category asked, in place of any other, or with none where it is the one asked.
+     * The server is asked for one category at a time.
+     *
+     * @param  string  $category  The category's id.
+     */
+    public function toggledCategory(string $category): self
+    {
+        return new self($this->view, $this->month, $this->show, $this->category === $category ? null : $category);
+    }
+
+    /**
+     * The same with no category: for an address whose category the organization does not offer.
+     */
+    public function withoutCategory(): self
+    {
+        return new self($this->view, $this->month, $this->show);
     }
 
     /**
@@ -120,7 +130,7 @@ final readonly class CalendarQuery
      */
     public function inView(CalendarView $view): self
     {
-        return new self($view, $this->month, $this->show);
+        return new self($view, $this->month, $this->show, $this->category);
     }
 
     /**
@@ -130,7 +140,7 @@ final readonly class CalendarQuery
      */
     public function inMonth(string $month): self
     {
-        return new self($this->view, $month, $this->show);
+        return new self($this->view, $month, $this->show, $this->category);
     }
 
     /**
@@ -149,6 +159,9 @@ final readonly class CalendarQuery
         }
         if ($this->show !== []) {
             $query['show'] = implode(',', array_map(static fn (CalendarShow $word): string => $word->value, $this->show));
+        }
+        if ($this->category !== null) {
+            $query['category'] = $this->category;
         }
 
         return $query;

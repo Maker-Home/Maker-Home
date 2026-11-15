@@ -1,20 +1,26 @@
 {{--
-    One line of the calendar: the event's kind, its title, when and where, what it asks, the seats left,
-    the price, and its one button, all one link to the event (App\Support\Calendar\CalendarEvent). The
-    button is drawn as a button and is part of the link, so the line has one place to press. An event
-    the person is registered for says so.
+    One line of the calendar (App\Support\Calendar\CalendarEvent), drawn as the approved sketch's card. On
+    the left: its marks (the first, which says how it stands, then up to two more categories and a move
+    or a canceling), its title, when and where, and what it asks in the server's words. On the right,
+    past a rule: the price, the other price small under it, how the seats stand with a dot, and its one
+    button. The whole card is one link to the event's own page, marked `data-mh-modal` so that with script
+    the page opens over the calendar; the button is drawn as a button and is part of the link, so the card
+    has one place to press. An event the person is registered for says so.
 --}}
 @props(['event'])
-<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine]) }} href="{{ $event->href }}">
+<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine]) }} href="{{ $event->href }}" data-mh-modal>
     <span class="mh-event__body">
         <span class="mh-event__head">
             <span class="{{ $event->kindTone->classes() }}">{{ $event->kind }}</span>
+            @foreach ($event->marks as $mark)
+                <span class="{{ $mark->tone->classes() }}">{{ $mark->words }}</span>
+            @endforeach
             @if ($event->mine)
                 <span class="{{ \App\Enums\CalendarTone::Open->classes() }}">You are registered</span>
             @endif
         </span>
         <span class="mh-event__title">{{ $event->title }}</span>
-        <span class="mh-event__meta">{{ $event->when() }} · {{ $event->place }}</span>
+        <span class="mh-event__meta">{{ $event->whenAndWhere() }}</span>
         @if ($event->asks !== [] || $event->lacks !== [])
             <span class="mh-event__tags">
                 @foreach ($event->asks as $ask)
@@ -28,11 +34,15 @@
     </span>
     <span class="mh-event__side">
         <span class="mh-event__price">
-            <span class="mh-price">{{ $event->price }}</span>
+            @if ($event->price !== null)
+                <span class="mh-price">{{ $event->price }}</span>
+            @endif
             @if ($event->otherPrice !== null)
                 <span class="mh-price__other">{{ $event->otherPrice }}</span>
             @endif
-            <span class="{{ $event->seats->classes() }}">{{ $event->seatsWords }}</span>
+            @if ($event->seatsWords !== null)
+                <span class="{{ $event->seats->classes() }}">{{ $event->seatsWords }}</span>
+            @endif
         </span>
         <span @class(['btn', 'btn-sm', 'btn-primary' => $event->actionLeads, 'btn-outline-secondary' => ! $event->actionLeads])>{{ $event->action }}</span>
     </span>

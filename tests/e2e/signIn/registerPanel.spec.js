@@ -21,8 +21,9 @@ test('on a wide screen the two sides stand side by side with the line upright be
     expect(member.x, 'the member\'s side is to the right').toBeGreaterThanOrEqual(guest.x + guest.width);
     expect(Math.abs(member.y - guest.y), 'the two sides start on one line').toBeLessThan(2);
     await expect(panel.getByTestId('registerSampleJump')).toBeHidden();
-    await expect(panel.locator('.hr-text')).toBeHidden();
-    await expect(panel.locator('.badge', { hasText: 'or' })).toBeVisible();
+    const rule = await panel.getByTestId('registerSampleRule').boundingBox();
+    expect(rule.height, 'the line stands upright').toBeGreaterThan(rule.width);
+    await expect(panel.getByTestId('registerSampleRule').getByText('or', { exact: true })).toBeVisible();
 });
 
 test('at 360 pixels the guest\'s side is above the member\'s, and the link jumps down to the member\'s side', async ({ page }) => {
@@ -33,7 +34,9 @@ test('at 360 pixels the guest\'s side is above the member\'s, and the link jumps
     const member = await panel.getByTestId('registerSampleMember').boundingBox();
 
     expect(member.y, 'the member\'s side is under the guest\'s').toBeGreaterThanOrEqual(guest.y + guest.height);
-    await expect(panel.locator('.hr-text')).toBeVisible();
+    const rule = await panel.getByTestId('registerSampleRule').boundingBox();
+    expect(rule.width, 'the line lies across').toBeGreaterThan(rule.height);
+    await expect(panel.getByTestId('registerSampleRule').getByText('or', { exact: true })).toBeVisible();
     const jump = panel.getByTestId('registerSampleJump');
     await expect(jump).toBeVisible();
     await jump.click();

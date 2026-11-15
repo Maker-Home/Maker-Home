@@ -1,0 +1,272 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+
+/**
+ * The calendar on the three pages that draw it, the visitor's home, the member's home and `/events`, fed
+ * by listEvents and listEventCategories as scripted here on a mix shaped like what the organization runs:
+ * an open night and a public meetup that a person just comes to, a class with two prices and a materials
+ * fee, an online class, a class of four meetings, a night that was canceled and a fair whose sign-up is
+ * elsewhere; and for a member, the classes for members at the member's price. Every word of a line is
+ * from the answer; each chip is passed to the server; nothing is filtered, counted or priced here; and a
+ * calendar the server could not give says it cannot be shown, never that nothing is on.
+ */
+final class CalendarPagesTest extends PortalTestCase
+{
+    /** The three pages that draw the calendar, as a visitor reaches each and as a member does. */
+    private const array PAGES = ['/', '/events', '/portal'];
+
+    /**
+     * A moment some days on, at an hour, in the organization's time zone, which these tests keep as UTC.
+     *
+     * @param  int  $days  How many days after today.
+     * @param  int  $hour  The hour.
+     */
+    private static function at(int $days, int $hour = 18): \DateTimeImmutable
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+'.$days.' days')->setTime($hour, 0);
+    }
+
+    /**
+     * The organization's two categories, as listEventCategories answers them.
+     *
+     * @return array<string, mixed>
+     */
+    private static function categories(): array
+    {
+        return A::list([C::category('category', 'Sample category'), C::category('other', 'Another category')]);
+    }
+
+    /**
+     * The mix as listEvents answers it to a visitor: what anyone can come to, and the classes for everyone.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function visitorsMix(): array
+    {
+        return [
+            C::dropIn('openNight', 'Open night', self::at(1, 19)),
+            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few'], 'asks' => [['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
+            C::event('online', 'Online class one', self::at(2, 12), ['place' => ['kind' => 'online', 'room' => null, 'words' => null]]),
+            C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
+            C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),
+            C::dropIn('canceled', 'Canceled night', self::at(5), ['cancellation' => ['canceledAt' => self::at(-1)->format(C::MOMENT), 'reason' => 'A sample reason.']]),
+            C::event('fair', 'Fair elsewhere', self::at(6, 10), [
+                'kind' => 'generalEvent',
+                'course' => null,
+                'registration' => 'elsewhere',
+                'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
+                'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+                'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
+            ]),
+        ];
+    }
+
+    /**
+     * A class for members as listEvents answers it to a member: the member's price alone, free.
+     *
+     * @return array<string, mixed>
+     */
+    private static function membersClass(): array
+    {
+        return C::event('membersClass', 'Safety class one', self::at(2, 15), [
+            'audience' => 'members',
+            'prices' => ['member' => C::money(0), 'nonmember' => null, 'materialsFee' => null],
+            'seats' => ['limit' => 4, 'left' => 4, 'standing' => 'many'],
+            'priceFor' => 'member',
+            'asks' => [['kind' => 'membersOnly', 'words' => 'It is for members only.']],
+        ]);
+    }
+
+    /**
+     * Each event of a list, as a member reads it: the member's price is theirs.
+     *
+     * @param  list<array<string, mixed>>  $events  The events.
+     * @return list<array<string, mixed>>
+     */
+    private static function asMember(array $events): array
+    {
+        return array_map(static fn (array $event): array => ['priceFor' => 'member'] + $event, $events);
+    }
+
+    /**
+     * The query of the last call to listEvents.
+     *
+     * @return array<string, string>
+     */
+    private function lastListed(): array
+    {
+        $calls = $this->api->callsTo('GET', '/api/v1/events');
+        $this->assertNotSame([], $calls, 'The calendar asked the server.');
+
+        return $calls[count($calls) - 1]['query'];
+    }
+
+    public function test_on_the_mix_a_visitors_home_shows_what_a_person_just_comes_to_and_the_classes_with_both_prices(): void
+    {
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->answer('GET', '/api/v1/events', 200, A::list(self::visitorsMix()));
+
+        $response = $this->get('/');
+
+        $response->assertOk();
+        $response->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'Another category', 'No sign-up needed', 'Free']);
+        $response->assertSeeInOrder(['Drop-in', 'Open night', '7:00 pm to 9:00 pm · Room one', 'Free', 'No sign-up needed', 'Details']);
+        $response->assertSeeInOrder(['Sample category', 'Make and take one', '6:00 pm to 8:00 pm · Room one', 'Ages 16 and up', '$35', 'members $20', '3 seats left', 'Details']);
+        $response->assertDontSee('You sign the liability waiver first.');
+        $response->assertSeeInOrder(['Online class one', '12:00 pm to 2:00 pm · Online']);
+        $response->assertSeeInOrder(['Drop-in', 'Another category', 'Meetup one', 'No sign-up needed']);
+        $response->assertSee('Class · 4 '.self::at(4)->format('l').'s');
+        $response->assertSeeInOrder(['Drop-in', 'Canceled', 'Canceled night']);
+        $response->assertSeeInOrder(['Fair elsewhere', 'At a hall across town', 'Sign-up is elsewhere']);
+        $response->assertSee('mh-seats mh-seats--few', false);
+        $html = (string) $response->getContent();
+        $this->assertSame(7, substr_count($html, '>Details</span>'), 'Every card has its one button, and it reads Details.');
+        $this->assertSame(7, substr_count($html, 'data-mh-modal>'));
+        foreach (['Register', 'Join the waitlist', 'Mine', 'Ones I can take', 'Course', 'Safety class one', 'Nothing is on the calendar yet.'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html);
+        }
+        $response->assertSee('data-testid="calendarMore"', false);
+        $this->assertSame([], array_diff_key($this->lastListed(), ['from' => true, 'until' => true, 'limit' => true, 'coming' => true]), 'With no chip on, nothing is filtered.');
+        $this->assertSame('true', $this->lastListed()['coming'], 'The list asks the server for only what is not over.');
+    }
+
+    public function test_the_list_asks_for_what_is_coming_and_a_month_and_a_week_for_the_whole_of_their_days(): void
+    {
+        $this->get('/events')->assertOk();
+        $this->assertSame('true', $this->lastListed()['coming'] ?? null);
+        $this->get('/events?view=month')->assertOk();
+        $this->assertArrayNotHasKey('coming', $this->lastListed());
+        $this->get('/events?view=week')->assertOk();
+        $this->assertArrayNotHasKey('coming', $this->lastListed());
+    }
+
+    public function test_the_list_runs_to_the_end_of_the_month_and_leads_on_to_the_month_after(): void
+    {
+        $response = $this->get('/');
+
+        $query = $this->lastListed();
+        $until = new \DateTimeImmutable($query['until']);
+        $after = $until->modify('first day of next month');
+        $response->assertSee('<a href="http://localhost/?month='.$after->format('Y-m').'">Show '.$after->format('F').'</a>', false);
+        $this->assertSame($until->format('Y-m-t'), $until->format('Y-m-d'), 'The list ends on the last day of a month.');
+        $this->get('/?month='.$after->format('Y-m'))->assertOk();
+        $this->assertSame([$after->format('Y-m-01'), $after->format('Y-m-t')], [$this->lastListed()['from'], $this->lastListed()['until']]);
+        $this->get('/events?view=week')->assertOk()->assertDontSee('data-testid="calendarMore"', false);
+    }
+
+    public function test_each_chip_is_passed_to_the_server_and_what_it_answers_is_drawn(): void
+    {
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
+
+        $response = $this->get('/?show=noSignUp');
+
+        $response->assertOk()->assertSee('Open night');
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/"\s+aria-current="true"\s*>No sign-up needed</a>#', (string) $response->getContent());
+        $this->assertSame('none', $this->lastListed()['registration']);
+
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->get('/events?show=classes,free&category='.A::id('other'))->assertOk();
+        $query = $this->lastListed();
+        $this->assertSame(['class', 'true', A::id('other')], [$query['kind'], $query['free'], $query['categoryId']]);
+
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->get('/events?category='.A::id('notOffered'))->assertOk()->assertDontSee('notOffered');
+        $this->assertArrayNotHasKey('categoryId', $this->lastListed(), 'A category the organization does not offer is not passed on.');
+    }
+
+    public function test_a_filter_the_server_matches_nothing_to_offers_everything_again_on_each_page(): void
+    {
+        foreach (self::PAGES as $page) {
+            if ($page === '/portal') {
+                $this->signInAsMember();
+            }
+
+            $response = $this->get($page.'?show=free');
+
+            $response->assertOk()->assertSee('Nothing matches.')->assertSee('Show everything')->assertDontSee('Nothing is on the calendar yet.');
+            $this->assertSame('true', $this->lastListed()['free']);
+        }
+    }
+
+    public function test_each_page_says_the_calendar_cannot_be_shown_when_the_server_does_not_answer_and_never_that_nothing_is_on(): void
+    {
+        foreach (['/', '/events'] as $page) {
+            $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+
+            $response = $this->get($page);
+
+            $response->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy. Try again in a minute.');
+            $response->assertDontSee('Nothing is on the calendar yet.')->assertDontSee('Nothing matches.');
+        }
+        $this->signInAsMember();
+        $this->get('/portal')->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy.')->assertSee('data-testid="standing"', false);
+    }
+
+    public function test_an_answer_the_frontend_cannot_read_is_a_calendar_that_cannot_be_shown_now(): void
+    {
+        $this->api->answerOutsideTheContract('GET', '/api/v1/events', 200, ['items' => 'not a list']);
+
+        $this->get('/events')->assertOk()->assertSee('The calendar cannot be shown now. Try again in a minute.')->assertDontSee('Nothing is on the calendar yet.');
+    }
+
+    public function test_categories_that_cannot_be_read_leave_out_their_chips_and_the_calendar_still_shows(): void
+    {
+        $this->api->answer('GET', '/api/v1/eventCategories', 503, A::refusal('unavailable'));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
+
+        $response = $this->get('/');
+
+        $response->assertOk()->assertSee('Open night')->assertSeeInOrder(['Everything', 'Classes', 'No sign-up needed', 'Free']);
+        $response->assertDontSee('>Sample category</a>', false);
+    }
+
+    public function test_a_member_sees_the_classes_for_members_and_their_own_price_as_the_server_answers_on_their_home_and_events(): void
+    {
+        foreach (['/portal', '/events'] as $page) {
+            $this->signInAsMember();
+            $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+            $this->api->answer('GET', '/api/v1/events', 200, A::list([self::membersClass(), ...self::asMember(self::visitorsMix())]));
+
+            $response = $this->get($page);
+
+            self::assertPortalPage($response);
+            $response->assertSeeInOrder(['Safety class one', 'Free', 'member price', '4 seats left', 'Details']);
+            $response->assertDontSee('It is for members only.');
+            $response->assertSeeInOrder(['Make and take one', '$20', 'member price']);
+            $response->assertDontSee('members $20');
+            $response->assertDontSee('>Mine</a>', false);
+            $response->assertDontSee('Ones I can take');
+        }
+    }
+
+    public function test_every_page_follows_the_servers_pages_and_draws_each_event_once(): void
+    {
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('first', 'The first page\'s class', self::at(1))], 'nextPage'));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('second', 'The second page\'s class', self::at(2))]));
+
+        $response = $this->get('/events');
+
+        $response->assertSeeInOrder(['The first page\'s class', 'The second page\'s class']);
+        $this->assertSame('nextPage', $this->lastListed()['cursor']);
+    }
+
+    public function test_a_class_of_several_meetings_is_listed_once_and_marked_on_each_of_its_days_in_the_month(): void
+    {
+        $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->setTime(18, 0);
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('series', 'A class of three', $first, [], 3)]));
+
+        $html = (string) $this->get('/events?view=month')->assertOk()->getContent();
+
+        $this->assertSame(3, substr_count($html, '>A class of three</a>'), 'The big month draws it on each of its days.');
+        $this->assertStringContainsString('Class · 3 '.$first->format('l').'s', $html, 'The list on a phone draws it once, with its count.');
+        $this->assertSame(1, substr_count($html, 'class="mh-event"'));
+    }
+}

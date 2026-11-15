@@ -17,12 +17,14 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -38,7 +40,8 @@ use Psr\Log\LoggerInterface;
  * - **Your membership:** where it stands in plain words, its plan and the last day paid for
  *   (`readPerson`, `listPersonMemberships`). The card hands the name and the standing to the portal's own
  *   script, which keeps them on the phone for the offline page (POR-3).
- * - **The calendar:** no operation answers events yet, so it is drawn with none and says so.
+ * - **The calendar:** the events the server lists for the person, those for members among them, each
+ *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
  * - **To finish:** an address for messages not yet confirmed, with the way to send its link again
  *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
  *   (SEC-2); an agreement the person is not current in (`listPersonAgreements`). Not drawn when nothing is
@@ -73,6 +76,8 @@ final readonly class ShowHome
      * @param  Session  $session  What the last form left.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  Factory  $views  Blade.
+     * @param  CalendarFeed  $calendar  The calendar.
+     * @param  UrlGenerator  $urls  The page's own address.
      */
     public function __construct(
         private ApiClient $api,
@@ -83,6 +88,8 @@ final readonly class ShowHome
         private Session $session,
         private LoggerInterface $log,
         private Factory $views,
+        private CalendarFeed $calendar,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -117,6 +124,7 @@ final readonly class ShowHome
             ...$this->waiting($admin),
             'faults' => FormFaults::fromSession($this->session),
             'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
+            'calendar' => $this->calendar->shown($request->query(), $this->urls->route('portal.home')),
         ])->render());
     }
 

@@ -1,19 +1,15 @@
 {{--
-    The visitor's home (App\Http\Controllers\Public\ShowHome): the organization's name, the calendar at
-    the page's centre (<x-calendar>), and the card that leads members in, which stands under the month on
-    a wide screen and under the calendar on a phone. No operation answers events yet, so the calendar is
-    drawn with none and says so. The organization's own sentence under its name waits for a setting that
-    can be read publicly, and plans and prices on the members' card wait for a public reading of the
-    plans: neither is written here in their place.
+    The visitor's home (App\Http\Controllers\Public\ShowHome), as the first approved sketch has it: the
+    headline block in the organization's own words (<x-hero>, App\Support\Calendar\CalendarHeadline), then
+    the calendar at the page's centre as the server lists it for a visitor (<x-calendar>), with its three
+    views, and beside it the card that leads members in, which stands under the month on a wide screen and
+    under the calendar on a phone. No sentence about the organization is written here.
 --}}
 <x-layouts.public title="Home" :site-name="$organizationName">
-    <x-page-header :title="$organizationName" data-testid="welcome">
-        Classes and events, and the way in for members.
-    </x-page-header>
-    <x-calendar title="Coming up" :page="url('/').'/'">
-        <x-card title="Members" id="membersTitle" testid="membersCard">
-            <p>Members sign in to see their membership, their badge and their certifications.</p>
-            <a class="btn btn-primary" href="{{ route('signIn.start') }}">Sign in</a>
-        </x-card>
+    <x-slot:lead>
+        <x-hero :eyebrow="\App\Support\Calendar\CalendarHeadline::EYEBROW" :title="$headline->headline" testid="welcome">{{ $headline->line }}</x-hero>
+    </x-slot:lead>
+    <x-calendar :feed="$calendar" title="Coming up" views>
+        @include('events.membersCard', ['signInHref' => route('signIn.start')])
     </x-calendar>
 </x-layouts.public>

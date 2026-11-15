@@ -11,6 +11,7 @@ use App\Services\ConfirmLink\ProofLinks;
 use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\ConfirmLink\LinkLanding;
 use Psr\Log\LoggerInterface;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -53,6 +54,8 @@ final class FreshProofTest extends AdminTestCase
         self::assertNothingInline($page);
         $state = $this->stateDrawnIn((string) $page->getContent());
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('value="'.$state.'"', false);
+        $this->api->always('GET', '/api/v1/eventCategories', 200, ContractAnswers::list([]));
+        $this->api->always('GET', '/api/v1/events', 200, ContractAnswers::list([]));
         $this->get('/events')->assertOk()->assertDontSee('data-testid="confirmDialog"', false);
         // A reload or Back draws it again while the form waits.
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);

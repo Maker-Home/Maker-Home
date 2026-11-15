@@ -55,7 +55,8 @@ use PhpParser\ParserFactory;
  *   also tried joined, so a listed word written with a capital or a mark inside it (`ProbeWord`,
  *   `probe_word`) is found as well; each is tried with a plural ending (`-s`, `-es`) taken off too.
  *   The hashes are plain SHA-256, so the list does not spell the words out but a reader who guesses a
- *   word can confirm it: it keeps them out of sight, not secret.
+ *   word can confirm it: it keeps them out of sight, not secret. One file is left out of this rule alone,
+ *   {@see ORGANIZATION_WORDS_HOME}, the one place the sample set's words are kept.
  * - `productName`: no product's name in a file under either app's `app/`, `routes/`, `resources/views/`
  *   or `public/assets/`, or the server's `database/fixtures/` (P3, INT-4): the names held as hashes in {@see PRODUCT_HASHES},
  *   found as the organization's words are. The core names a capability and never a product, so a
@@ -88,6 +89,13 @@ final class StandardsChecker
         '26da1548ae1645e0d446e46b7b85f8e9947f36bf23f6952b2fff8fe124f005af',
         '9c95695b470eb722bf708e608a9e2c35ddd310db076fe0cbd07ca3af9b92749f',
     ];
+
+    /**
+     * The one file, from the repository's root, that holds the organization's words: the sample set of a
+     * development site, styled after the organization by the project lead's decision. Only the
+     * organization's words are allowed there; every other rule reads it as any file.
+     */
+    private const string ORGANIZATION_WORDS_HOME = 'server/database/fixtures/Samples/SampleSetWords.php';
 
     /** The SHA-256 of each product's name that must not appear under either app's `app/`. */
     public const array PRODUCT_HASHES = [
@@ -324,7 +332,7 @@ final class StandardsChecker
                 $candidates = isset($words[$index + 1]) ? [$word, $word.$words[$index + 1]] : [$word];
                 foreach (array_unique(array_merge(...array_map(self::spellings(...), $candidates))) as $candidate) {
                     $hash = hash('sha256', $candidate);
-                    if (in_array($hash, $this->wordHashes, true)) {
+                    if (in_array($hash, $this->wordHashes, true) && $relative !== self::ORGANIZATION_WORDS_HOME) {
                         $findings[] = new Finding($relative, 'line '.$lineNumber, 'organizationWord', 'a word on the list');
                     }
                     if ($productFree && in_array($hash, $this->productHashes, true)) {

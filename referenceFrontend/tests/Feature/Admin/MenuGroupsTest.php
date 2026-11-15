@@ -41,11 +41,22 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Queues']);
         $this->assertSame(AdminMenuGroup::Connections, $groups['Imports']);
         $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);
-        $this->assertCount(21, $groups, 'Today\'s entries but the person\'s own sign-in sessions.');
+        $this->assertSame(AdminMenuGroup::Events, $groups['Events']);
+        $this->assertSame(AdminMenuGroup::Events, $groups['Rooms']);
+        $this->assertSame(AdminMenuGroup::Events, $groups['Courses']);
+        $this->assertCount(25, $groups, 'Today\'s entries but the person\'s own sign-in sessions.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Alone,
+        ))));
+    }
+
+    public function test_the_group_events_holds_its_four_entries_in_order(): void
+    {
+        $this->assertSame(['Events', 'Courses', 'Rooms', 'Event categories'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+            $this->app->make(AdminMenu::class)->entries(),
+            static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
         ))));
     }
 }

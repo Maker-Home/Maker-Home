@@ -19,7 +19,9 @@
     ($portalPerson, App\Services\Portal\PortalPerson), and says "Signed in" where that read is refused.
 
     The banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots).
-    `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`.
+    `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`. `lead`, a
+    slot, is passed on to the shell, which draws it flush under the header at the full width: the member's
+    home's headline block (<x-hero>).
 
     The head names the web manifest, so the portal installs (POR-2), and loads the portal's own script,
     which registers the service worker and keeps the person's name and standing for the offline page
@@ -28,7 +30,7 @@
     and no sign-out form, so the page the worker keeps holds no forgery secret and no name, and asks the
     API nothing.
 --}}
-@props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full'])
+@props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null])
 @inject('shell', 'App\Support\Portal\PortalShell')
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
@@ -48,6 +50,9 @@
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
         {{ $scripts }}
     </x-slot:scripts>
+    @if ($lead !== null)
+        <x-slot:lead>{{ $lead }}</x-slot:lead>
+    @endif
     <x-slot:menu>
         <x-menu label="Your pages" testid="portalNavigation">
             @if ($hasAdminPages)

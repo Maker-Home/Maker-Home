@@ -5,6 +5,9 @@
     or the API's refusal in its own words; a card with nothing to tell says so in a plain sentence, or is
     not drawn where the plan says it is not.
 
+    The calendar is what the server lists for the person ($calendar, App\Support\Calendar\CalendarShown),
+    with its three views.
+
     The membership card carries the name and the sentence for the portal's own script, which keeps them on
     the phone for the offline page, with the moment they were read (POR-3); it carries them only when both
     were read. $paidThrough is the last day paid for, in words. $emailToConfirm is the address for messages
@@ -29,7 +32,7 @@
     </div>
     @include('admin.shared.done')
 
-    <x-calendar member id="calendar" title="Coming up" testid="calendar">
+    <x-calendar :feed="$calendar" id="calendar" title="Coming up" testid="calendar" views>
         <x-slot:first>
             @if ($recordRefused !== null)
                 <x-refusal :refusal="$recordRefused" />

@@ -9,6 +9,7 @@ use App\Enums\CalendarShow;
 use App\Enums\CalendarTone;
 use App\Enums\CalendarView;
 use App\Support\Calendar\CalendarEvent;
+use App\Support\Calendar\CalendarMark;
 use App\Support\Calendar\CalendarQuery;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -35,13 +36,13 @@ final class KitTest extends TestCase
      *
      * @param  int  $days  How many days from today it is.
      * @param  string  $title  Its title.
-     * @param  list<CalendarShow>  $matches  The chips it matches.
+     * @param  list<string>  $meets  Every day it meets on, as `Y-m-d`; none for its first alone.
      */
-    private static function event(int $days, string $title, array $matches = []): CalendarEvent
+    private static function event(int $days, string $title, array $meets = []): CalendarEvent
     {
         $starts = self::today()->modify('+'.$days.' days')->setTime(18, 30);
 
-        return new CalendarEvent('/events/'.$days, 'Class', CalendarTone::Teaching, $title, $starts, $starts->modify('+2 hours'), 'Room one', '5 seats left', CalendarSeats::Few, '$40', 'members free', 'Register', true, matches: $matches);
+        return new CalendarEvent('/events/'.$days, 'Class', CalendarTone::Teaching, $title, $starts, $starts->modify('+2 hours'), 'Room one', '5 seats left', CalendarSeats::Few, '40.00 USD', 'members free', 'Details', false, marks: [new CalendarMark('Moved', CalendarTone::Lacking)], days: $meets);
     }
 
     public function test_a_menu_down_the_side_is_entries_and_groups_with_the_page_marked(): void
@@ -246,6 +247,7 @@ final class KitTest extends TestCase
         $view->assertSeeInOrder(['Coming up', 'Everything', 'Classes', 'Free', 'Nothing is on the calendar yet.', self::today()->format('F Y')]);
         $this->assertStringContainsString('<a class="mh-chip" href="/events"  aria-current="true" >Everything</a>', $html);
         $this->assertStringContainsString('href="/events?show=classes"', $html);
+        $this->assertStringContainsString('href="/events?show=noSignUp"', $html);
         $this->assertStringNotContainsString('Mine', $html);
         $this->assertStringNotContainsString('mh-views', $html);
         $this->assertStringNotContainsString('class="mh-event', $html);
@@ -253,35 +255,79 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('href="/events?month='.self::today()->modify('first day of next month')->format('Y-m').'"', $html);
     }
 
-    public function test_a_calendar_filtered_to_nothing_offers_everything_again(): void
+    public function test_a_calendar_filtered_to_nothing_offers_everything_again_and_its_chips_stand_in_order(): void
     {
+        $category = str_repeat('c', 22);
         $query = new CalendarQuery(CalendarView::List, null, [CalendarShow::Free]);
-        $view = $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" member />', ['events' => [self::event(1, 'A class', [CalendarShow::Classes])], 'today' => self::today(), 'query' => $query]);
+        $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/events" />', ['categories' => [['id' => $category, 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
-        $view->assertSeeInOrder(['Nothing matches.', 'Show everything']);
+        $view->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'No sign-up needed', 'Free', 'Nothing matches.', 'Show everything']);
         $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="/events">Show everything</a>', $html);
-        $this->assertStringNotContainsString('A class', $html);
-        $this->assertStringContainsString('Mine', $html);
+        $this->assertStringNotContainsString('Mine', $html);
+        $this->assertStringNotContainsString('Ones I can take', $html);
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events"\s*>Everything</a>#', $html, 'Everything is not chosen while a filter is on.');
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events"\s+aria-current="true"\s*>Free</a>#', $html);
         $this->assertStringContainsString('href="/events?show=classes%2Cfree"', $html);
+        $this->assertStringContainsString('href="/events?show=noSignUp%2Cfree"', $html);
+        $this->assertStringContainsString('href="/events?show=free&amp;category='.$category.'"', $html);
     }
 
-    public function test_a_calendar_lists_its_events_by_day_and_marks_their_days_in_the_month(): void
+    public function test_a_calendar_draws_the_lines_it_is_given_and_filters_none_itself(): void
     {
-        $events = [self::event(1, 'First class', [CalendarShow::Classes]), self::event(1, 'Second class'), self::event(3, 'Third class')];
-        $view = $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" id="cal" />', ['events' => $events, 'today' => self::today(), 'query' => new CalendarQuery]);
+        $query = new CalendarQuery(CalendarView::List, null, [CalendarShow::Free]);
+        $html = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" />', ['events' => [self::event(1, 'A priced class')], 'today' => self::today(), 'query' => $query]);
+
+        $this->assertStringContainsString('A priced class', $html, 'The server filtered; the calendar draws what it answered.');
+        $this->assertStringNotContainsString('Nothing matches.', $html);
+    }
+
+    public function test_a_calendar_the_server_could_not_give_says_it_cannot_be_shown_and_never_that_nothing_is_on(): void
+    {
+        $html = (string) $this->blade('<x-calendar unavailable="Too many requests. Try again in a minute." :today="$today" :query="$query" page="/events" />', ['today' => self::today(), 'query' => new CalendarQuery(show: [CalendarShow::Free])]);
+        $silent = (string) $this->blade('<x-calendar unavailable="" :today="$today" :query="$query" page="/events" />', ['today' => self::today(), 'query' => new CalendarQuery]);
+
+        $this->assertStringContainsString('data-testid="calendarUnavailable"', $html);
+        $this->assertStringContainsString('The calendar cannot be shown now. Too many requests. Try again in a minute.', $html);
+        $this->assertStringContainsString('The calendar cannot be shown now. Try again in a minute.', $silent);
+        foreach ([$html, $silent] as $page) {
+            $this->assertStringNotContainsString('Nothing is on the calendar yet.', $page);
+            $this->assertStringNotContainsString('Nothing matches.', $page);
+        }
+    }
+
+    public function test_a_calendar_lists_its_events_by_day_marks_their_days_in_the_month_and_leads_on_to_the_next(): void
+    {
+        $first = self::today()->modify('+1 day');
+        $events = [self::event(1, 'First class'), self::event(1, 'Second class'), self::event(3, 'Third class')];
+        $more = ['href' => '/events?month=sample', 'label' => 'Show the next month'];
+        $view = $this->blade('<x-calendar :events="$events" :more="$more" :today="$today" :query="$query" page="/events" id="cal" />', ['events' => $events, 'more' => $more, 'today' => self::today(), 'query' => new CalendarQuery]);
 
         $html = (string) $view;
-        $first = self::today()->modify('+1 day');
-        $view->assertSeeInOrder([$first->format('D'), 'First class', '6:30 pm to 8:30 pm · Room one', '$40', 'members free', '5 seats left', 'Register', 'Second class', 'Third class']);
+        $view->assertSeeInOrder([$first->format('D'), 'Class', 'Moved', 'First class', '6:30 pm to 8:30 pm · Room one', '40.00 USD', 'members free', '5 seats left', 'Details', 'Second class', 'Third class', 'Show the next month']);
         $this->assertSame(2, substr_count($html, '<div class="mh-day" id="cal-day-'));
-        $this->assertStringContainsString('<a class="mh-event" href="/events/1">', $html);
+        $this->assertStringContainsString('<a class="mh-event" href="/events/1" data-mh-modal>', $html);
         $this->assertStringContainsString('mh-seats mh-seats--few', $html);
+        $this->assertStringContainsString('<span class="btn btn-sm btn-outline-secondary">Details</span>', $html);
+        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarMore"><a href="/events?month=sample">Show the next month</a></p>', $html);
         if ($first->format('Y-m') === self::today()->format('Y-m')) {
             $this->assertStringContainsString('href="#cal-day-'.$first->format('Y-m-d').'"', $html);
         }
+    }
+
+    public function test_a_class_of_several_meetings_is_marked_on_each_of_its_days_and_listed_once(): void
+    {
+        $first = self::today()->modify('first day of this month')->setTime(18, 30);
+        $meets = [$first->format('Y-m-d'), $first->modify('+7 days')->format('Y-m-d'), $first->modify('+14 days')->format('Y-m-d')];
+        $line = new CalendarEvent('/events/series', 'Class · 3 meetings', CalendarTone::Teaching, 'A class of three', $first, $first->modify('+2 hours'), 'Room one', null, CalendarSeats::Plenty, 'Free', null, 'Details', false, days: $meets);
+        $list = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" />', ['events' => [$line], 'today' => self::today(), 'query' => new CalendarQuery]);
+        $month = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" views />', ['events' => [$line], 'today' => self::today(), 'query' => new CalendarQuery(CalendarView::Month)]);
+
+        $this->assertSame(1, substr_count($list, 'class="mh-event"'));
+        foreach ($meets as $day) {
+            $this->assertMatchesRegularExpression('#mh-month__day--on[^>]*>'.(int) substr($day, 8).'<#', $list);
+        }
+        $this->assertSame(3, substr_count($month, '<a class="mh-month__event" href="/events/series" data-mh-modal>A class of three</a>'));
     }
 
     public function test_the_events_page_offers_list_month_and_week_and_draws_the_month_big(): void
@@ -294,7 +340,7 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<a href="/events?view=month"  aria-current="true" >Month</a>', $html);
         $this->assertStringContainsString('<a href="/events?view=week" >Week</a>', $html);
         $this->assertStringContainsString('mh-month--big', $html);
-        $this->assertStringContainsString('<a class="mh-month__event" href="/events/0">A class today</a>', $html);
+        $this->assertStringContainsString('<a class="mh-month__event" href="/events/0" data-mh-modal>A class today</a>', $html);
         $this->assertStringContainsString('mh-calendar__phone-only', $html);
         $this->assertStringNotContainsString('mh-calendar__month', $html);
     }

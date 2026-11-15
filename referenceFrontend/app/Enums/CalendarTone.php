@@ -6,11 +6,12 @@ namespace App\Enums;
 
 /**
  * The colour of a small mark on a line of the calendar: the event's kind (a class, a drop-in, the
- * organization's own category), and what it asks of a person. Each is the kit's own light badge.
+ * organization's own category), what it asks of a person, and a move or a canceling. Each is the kit's
+ * own light badge.
  */
 enum CalendarTone: string
 {
-    /** A class or a course. */
+    /** A class. */
     case Teaching = 'teaching';
 
     /** Open to anyone who comes, or something that is the person's own. */
@@ -19,8 +20,11 @@ enum CalendarTone: string
     /** Anything else, such as the organization's own category or an age line. */
     case Plain = 'plain';
 
-    /** Something the person lacks, such as a certification a class needs. */
+    /** Something to heed: a thing the person lacks, or an event that was moved. */
     case Lacking = 'lacking';
+
+    /** An event that was canceled. */
+    case Stopped = 'stopped';
 
     /**
      * The badge's classes.
@@ -32,6 +36,7 @@ enum CalendarTone: string
             self::Open => 'badge bg-success-lt',
             self::Plain => 'badge bg-secondary-lt',
             self::Lacking => 'badge bg-warning-lt',
+            self::Stopped => 'badge bg-danger-lt',
         };
     }
 }

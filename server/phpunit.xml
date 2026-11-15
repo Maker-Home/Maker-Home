@@ -43,6 +43,8 @@
                    (mh test phpunit integration, naming the group races).
         longRun:   work at the size real data reaches, minutes long (mh test phpunit integration,
                    naming the group longRun).
+        sampleSet: the whole sample set loaded into a database of its own and held to its bound
+                   (mh test phpunit integration, naming the group sampleSet).
     -->
     <groups>
         <exclude>
@@ -50,6 +52,7 @@
             <group>stage</group>
             <group>races</group>
             <group>longRun</group>
+            <group>sampleSet</group>
         </exclude>
     </groups>
 

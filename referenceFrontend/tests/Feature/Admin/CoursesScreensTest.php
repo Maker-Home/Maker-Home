@@ -1,0 +1,398 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\Admin\AdminMenu;
+use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
+use App\Support\SignIn\TokenGrant;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the list, a new course and
+ * a change of one in a modal, the course's page with its actions first, its lines for the age bands saved
+ * together, and retiring. What each sends the API, and what each shows of its answers: a default the
+ * course does not give is never sent as zero and never read as free, a price is sent in minor units of
+ * the organization's currency, and each refusal of a price or of a line is drawn on its own field in the
+ * server's words.
+ */
+final class CoursesScreensTest extends AdminScreenTestCase
+{
+    private const string VIEW = 'events.course.view';
+
+    private const string MANAGE = 'events.course.manage';
+
+    /** The header the modal's script sends. */
+    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+
+    /**
+     * A course as the API answers it, with three age bands: under 13, 13 to 17, and 18 and over.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function course(string $word, array $fields = []): array
+    {
+        return [...[
+            'id' => A::id($word),
+            'name' => 'Safety class one',
+            'description' => "How to use the sample machine safely.\nBring closed shoes.\n",
+            'memberPrice' => ['amount' => 0, 'currency' => 'USD'],
+            'nonmemberPrice' => null,
+            'materialsFee' => null,
+            'lengthSeconds' => 7200,
+            'seats' => 6,
+            'ageLines' => [
+                ['fromAge' => 0, 'untilAge' => 13, 'line' => 'notAtAll'],
+                ['fromAge' => 13, 'untilAge' => 18, 'line' => 'withGuardian'],
+                ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone'],
+            ],
+            'retiredAt' => null,
+            'createdAt' => A::MOMENT,
+            'updatedAt' => A::MOMENT,
+        ], ...$fields];
+    }
+
+    /**
+     * The course with two prices and a materials fee.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @return array<string, mixed>
+     */
+    private static function twoPrices(string $word): array
+    {
+        return self::course($word, [
+            'name' => 'Make and take class',
+            'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
+            'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'],
+            'materialsFee' => ['amount' => 1500, 'currency' => 'USD'],
+            'lengthSeconds' => 5400,
+            'seats' => 12,
+        ]);
+    }
+
+    /**
+     * The change form as the course's edit page draws it, with the text of each field kept beside it, and
+     * the fields given put in place.
+     *
+     * @param  array<string, string>  $typed  What was typed otherwise.
+     * @return array<string, mixed>
+     */
+    private static function edited(array $typed): array
+    {
+        $drawn = ['name' => 'Make and take class', 'description' => "How to use the sample machine safely.\nBring closed shoes.\n", 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'lengthMinutes' => '90', 'seats' => '12'];
+
+        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, ...$typed];
+    }
+
+    /**
+     * A course's path at the API.
+     *
+     * @param  string  $word  The word its id is made from.
+     */
+    private function coursePath(string $word): string
+    {
+        return '/api/v1/courses/'.A::id($word);
+    }
+
+    public function test_the_list_shows_each_course_with_its_defaults_and_courses_stands_in_the_events_group(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course('members'), self::twoPrices('two')], 'coursesNext'));
+
+        $page = $this->get('/admin/courses');
+
+        self::assertAdminPage($page);
+        self::assertMenuOffers($page, 'Courses');
+        $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->routeName === 'admin.courses.index'));
+        $this->assertCount(1, $entries);
+        $this->assertSame(AdminMenuGroup::Events, $entries[0]->shownIn(), 'Courses stands in the group Events.');
+        $page->assertSee('Safety class one')->assertSee('Make and take class');
+        $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">No default</td>', false);
+        $page->assertSee('20.00 USD')->assertSee('35.00 USD')->assertSee('15.00 USD')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
+        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'"', false);
+        $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-testid="newCourse">New course</a>', false);
+        $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);
+        $page->assertDontSee('minor units')->assertDontSee('notAtAll');
+    }
+
+    public function test_a_person_who_may_only_see_courses_is_offered_no_way_to_change_one(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course('members')]));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $list = $this->get('/admin/courses');
+        $course = $this->get('/admin/courses/'.A::id('members'));
+
+        self::assertAdminPage($list);
+        $list->assertSee('Safety class one')->assertDontSee('New course');
+        self::assertAdminPage($course);
+        $course->assertDontSee('data-testid="editCourse"', false)->assertDontSee('data-testid="retireCourse"', false)->assertDontSee('data-testid="ageLinesForm"', false);
+        $course->assertSee('<dt class="col-6">13 to 17</dt>', false)->assertSee('<dd class="col-6">With a guardian</dd>', false);
+        $course->assertSee('<dt class="col-6">Under 13</dt>', false)->assertSee('<dd class="col-6">Not at all</dd>', false);
+    }
+
+    public function test_an_empty_list_says_what_to_do_and_the_menu_lacks_courses_for_who_may_not_see_them(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+
+        $page = $this->get('/admin/courses');
+
+        self::assertAdminPage($page);
+        $page->assertSee('data-testid="noCourses"', false)->assertSee('No course yet. Make one, and its classes can then be made from it.');
+
+        $this->signInHolding(['system.setting.view']);
+        $other = $this->get('/admin');
+        self::assertMenuLacks($other, 'Courses');
+    }
+
+    public function test_the_new_course_form_is_a_modal_page_with_prices_in_the_organizations_currency(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+
+        $page = $this->get('/admin/courses/new', self::FROM_MODAL);
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
+        $this->assertStringContainsString('data-mh-modal-title="New course"', $html);
+        $this->assertStringContainsString('<input type="hidden" name="currency" value="USD">', $html);
+        $this->assertStringContainsString('<span class="input-group-text">USD</span>', $html);
+        $this->assertStringContainsString('>Make the course</button>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/courses" data-mh-modal-close>Cancel</a>', $html);
+        $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
+        $page->assertDontSee('certification')->assertDontSee('channel');
+    }
+
+    public function test_a_new_course_sends_its_prices_in_minor_units_and_leaves_out_every_default_left_empty(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', [
+            'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
+            'memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5',
+            'lengthMinutes' => '120', 'seats' => '', 'idempotencyKey' => str_repeat('k', 20),
+        ]);
+
+        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'The course was made.');
+        $call = $this->api->callsTo('POST', '/api/v1/courses')[0];
+        $this->assertSame([
+            'name' => 'Safety class one',
+            'memberPrice' => ['amount' => 0, 'currency' => 'USD'],
+            'materialsFee' => ['amount' => 1250, 'currency' => 'USD'],
+            'lengthSeconds' => 7200,
+        ], $call['body'], 'An empty price, an empty description and empty seats are left out; zero is sent as zero.');
+        $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_an_amount_that_cannot_be_read_is_marked_on_its_field_and_nothing_is_sent(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'memberPrice' => '12.345', 'seats' => 'six', 'idempotencyKey' => str_repeat('k', 20)]);
+
+        $sent->assertRedirect('http://localhost/admin/courses/new');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/courses'));
+        $page = $this->get('/admin/courses/new');
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-memberPrice" name="memberPrice" value="12.345"/', $html);
+        $page->assertSee('Enter an amount, with at most 2 digits after the point, or leave it empty.');
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-seats"/', $html);
+    }
+
+    public function test_a_price_in_another_currency_is_refused_on_its_field_in_the_servers_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('POST', '/api/v1/courses', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['nonmemberPrice' => 'A price in EUR.']));
+
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'nonmemberPrice' => '35', 'idempotencyKey' => str_repeat('k', 20)], self::FROM_MODAL);
+
+        $sent->assertRedirect('http://localhost/admin/courses/new')->assertSessionHas(AdminFeedback::REFUSAL);
+        $again = $this->get('/admin/courses/new', self::FROM_MODAL);
+        $again->assertSee('data-mh-modal-refusal', false)->assertSee('This is not in the currency the organization charges in.');
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="course-nonmemberPrice"/', (string) $again->getContent());
+        $again->assertSee('<div class="invalid-feedback" id="course-nonmemberPrice-error">A price in EUR.</div>', false);
+        $again->assertSee('name="nonmemberPrice" value="35"', false);
+    }
+
+    public function test_the_course_page_leads_with_its_actions_and_tells_no_default_from_free(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $page = $this->get('/admin/courses/'.A::id('members'));
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $this->assertLessThan(strpos($html, 'data-testid="defaults"'), strpos($html, 'data-testid="editCourse"'), 'The actions lead.');
+        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'/edit" data-mh-modal data-testid="editCourse">Edit</a>', false);
+        $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already made from it keep its name and everything they took from it.');
+        $page->assertSee('Changing this course changes no class already made from it: each class keeps what it took when it was made.');
+        $page->assertSee('<dd class="col-5" data-testid="memberPrice">Free</dd>', false);
+        $page->assertSee('<dd class="col-5" data-testid="nonmemberPrice">No default</dd>', false);
+        $page->assertSee('<dd class="col-5" data-testid="materialsFee">No default</dd>', false);
+        $page->assertSee('<dd class="col-5" data-testid="length">2 hours</dd>', false);
+        $page->assertSee('How to use the sample machine safely.<br>', false);
+    }
+
+    public function test_the_age_lines_are_one_question_for_each_band_the_api_answers_with_three_plain_choices(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
+
+        $this->assertSame(3, substr_count($html, '<fieldset class="mh-choices'), 'One question for each band.');
+        $this->assertStringContainsString('<legend class="form-label">Under 13</legend>', $html);
+        $this->assertStringContainsString('<legend class="form-label">13 to 17</legend>', $html);
+        $this->assertStringContainsString('<legend class="form-label">18 and over</legend>', $html);
+        $this->assertStringNotContainsString('<select', $html, 'No dropdown.');
+        $this->assertStringContainsString('name="ageLines[1][line]" value="withGuardian" checked', $html);
+        $this->assertStringContainsString('name="ageLines[0][line]" value="notAtAll" checked', $html);
+        $this->assertStringContainsString('<input type="hidden" name="ageLines[1][fromAge]" value="13">', $html);
+        foreach (['On their own', 'With a guardian', 'Not at all'] as $choice) {
+            $this->assertSame(3, substr_count($html, '<span>'.$choice.'</span>'));
+        }
+    }
+
+    public function test_without_the_organizations_currency_no_price_can_be_typed_and_a_price_left_as_drawn_is_not_judged(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission(self::VIEW), A::personPermission(self::MANAGE)]));
+        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system cannot answer now.'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+
+        $form = (string) $this->get('/admin/courses/new')->getContent();
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['name' => 'Renamed']), 'currency' => '']);
+        $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Sample', 'currency' => '', 'memberPrice' => '5', 'idempotencyKey' => str_repeat('k', 20)])
+            ->assertRedirect('http://localhost/admin/courses/new');
+
+        $this->assertStringContainsString('data-testid="noCurrency"', $form);
+        $this->assertMatchesRegularExpression('/id="course-memberPrice" name="memberPrice" value="" autocomplete="off"\s+readonly/', $form);
+        $this->assertSame(['name' => 'Renamed'], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/courses'));
+        $this->get('/admin/courses/new')->assertSee('so a price cannot be sent now');
+    }
+
+    public function test_the_age_lines_are_saved_together_each_band_at_its_place(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('PATCH', $this->coursePath('members'), 200, self::course('members'));
+
+        $sent = $this->from('/admin/courses/'.A::id('members'))->put('/admin/courses/'.A::id('members').'/ageLines', ['ageLines' => [
+            ['fromAge' => '0', 'untilAge' => '13', 'line' => 'notAtAll'],
+            ['fromAge' => '13', 'untilAge' => '18', 'line' => 'alone'],
+            ['fromAge' => '18', 'untilAge' => '', 'line' => 'alone'],
+        ]]);
+
+        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'Who may come was saved.');
+        $this->assertSame(['ageLines' => [
+            ['fromAge' => 0, 'line' => 'notAtAll'],
+            ['fromAge' => 13, 'line' => 'alone'],
+            ['fromAge' => 18, 'line' => 'alone'],
+        ]], $this->api->callsTo('PATCH', $this->coursePath('members'))[0]['body']);
+    }
+
+    public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_question_in_the_servers_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age band starts at 13. The bands start at 0, 16.', ['ageLines.1.fromAge' => 'No age band starts at 13.']));
+
+        $this->from('/admin/courses/'.A::id('members'))->put('/admin/courses/'.A::id('members').'/ageLines', ['ageLines' => [
+            ['fromAge' => '0', 'untilAge' => '13', 'line' => 'notAtAll'],
+            ['fromAge' => '13', 'untilAge' => '18', 'line' => 'withGuardian'],
+            ['fromAge' => '18', 'untilAge' => '', 'line' => 'alone'],
+        ]])->assertRedirect('http://localhost/admin/courses/'.A::id('members'));
+        $page = $this->get('/admin/courses/'.A::id('members'));
+
+        $html = (string) $page->getContent();
+        $page->assertSee('No age band starts at 13. The bands start at 0, 16.');
+        $this->assertMatchesRegularExpression('#<fieldset class="mh-choices mb-3 is-invalid" aria-describedby="ageLine-1-error" data-testid="ageLine-1">#', $html);
+        $this->assertStringContainsString('<div class="invalid-feedback d-block mb-3" id="ageLine-1-error">No age band starts at 13.</div>', $html);
+        $this->assertStringNotContainsString('id="ageLine-0-error"', $html);
+        $page->assertSee('Draw the questions again from the bands as they are set now');
+    }
+
+    public function test_the_edit_form_is_drawn_from_the_course_and_sends_only_what_was_typed_otherwise(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+
+        $form = $this->get('/admin/courses/'.A::id('two').'/edit', self::FROM_MODAL);
+        $saved = $this->patch('/admin/courses/'.A::id('two'), self::edited(['nonmemberPrice' => '', 'seats' => '10', 'materialsFee' => '0']), self::FROM_MODAL);
+
+        self::assertAdminPage($form);
+        $form->assertSee('name="memberPrice" value="20.00"', false)->assertSee('name="drawn[lengthMinutes]" value="90"', false)->assertSee('data-mh-modal-title="Edit the course"', false);
+        $form->assertSee('a change here reaches only the classes made after it');
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/courses/'.A::id('two'));
+        $this->assertSame([
+            'nonmemberPrice' => null,
+            'materialsFee' => ['amount' => 0, 'currency' => 'USD'],
+            'seats' => 10,
+        ], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body'], 'An emptied price takes the default away; zero is free.');
+    }
+
+    public function test_an_edit_with_nothing_changed_calls_nothing_and_an_emptied_description_is_sent_empty(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+
+        $this->patch('/admin/courses/'.A::id('two'), self::edited(['description' => "How to use the sample machine safely.\r\nBring closed shoes.\r\n"]))
+            ->assertRedirect('http://localhost/admin/courses/'.A::id('two'))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->assertSame([], $this->api->callsTo('PATCH', $this->coursePath('two')));
+
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, [...self::twoPrices('two'), 'description' => '']);
+        $this->patch('/admin/courses/'.A::id('two'), self::edited(['description' => '']))
+            ->assertRedirect('http://localhost/admin/courses/'.A::id('two'));
+
+        $this->assertSame([['description' => '']], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'An emptied description takes it away.');
+    }
+
+    public function test_retiring_a_course_asks_first_and_its_page_then_says_it_is_retired(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+
+        $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'))
+            ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'The course was retired.');
+        $page = $this->get('/admin/courses/'.A::id('members'));
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $this->coursePath('members')));
+        self::assertAdminPage($page);
+        $page->assertSee('data-testid="retired"', false)->assertSee('It is offered to no new class.')->assertDontSee('data-testid="retireCourse"', false);
+    }
+
+    public function test_a_course_the_api_does_not_give_is_its_refusal_in_the_servers_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('nobody'), 404, A::refusal('notFound', 'There is no such course.'));
+
+        $page = $this->get('/admin/courses/'.A::id('nobody'));
+
+        $page->assertStatus(404)->assertSee('There is no such course.')->assertDontSee('A developer\'s message the page never shows.');
+    }
+
+    public function test_a_refusal_of_retiring_is_shown_at_the_top_of_the_course_page(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('DELETE', $this->coursePath('members'), 403, A::refusal('permissionMissing', 'You may not retire a course.', [], self::MANAGE));
+
+        $sent = $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'));
+
+        $this->assertBackWithRefusal($sent, 'http://localhost/admin/courses/'.A::id('members'), 'You may not retire a course.');
+    }
+}

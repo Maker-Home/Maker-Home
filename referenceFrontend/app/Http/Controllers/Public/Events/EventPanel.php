@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Events;
+
+use App\ApiClient\CalendarAsk;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\CalendarNamed;
+use App\ApiClient\EventKind;
+use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventPriceFor;
+use App\ApiClient\EventRegistration;
+use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\Money;
+use App\Enums\CalendarTone;
+use App\Support\Admin\MoneyAmount;
+
+/**
+ * What one event's page shows (docs/design.md EVT-2, EVT-12, EVT-28), put in words from what readEvent
+ * answers, for public/events/panel.blade.php to draw in <x-event-panel>. It works nothing out that the
+ * answer does not hold: the seats are the server's limit and seats left, the prices are the server's, and
+ * which price the caller pays is the server's `priceFor`. It holds the words and decides nothing else.
+ *
+ * The first mark says how the event stands: "Drop-in" for one nobody registers for; for an event of
+ * several meetings its kind and the count ("Class · 4 Wednesdays", or "Class · 3 meetings" where they
+ * fall on different weekdays); otherwise its first category, or its kind where it names none. Its other
+ * categories follow as plain marks, two at most. A course is the definition of a class, so the mark says
+ * Class and never Course.
+ *
+ * Under the top, the panel draws the two sides only where people register here and the event is neither
+ * canceled nor over; one line in place of them for an event nobody registers for, or whose sign-up is
+ * elsewhere; and nothing for one that is canceled or over, whose sentence stands in the top. No side
+ * offers a field or a button for registering: no operation takes a registration yet.
+ */
+final readonly class EventPanel
+{
+    /** The line in place of the sides for an event nobody registers for. */
+    public const string JUST_COME = 'No sign-up needed. Just come.';
+
+    /** The line in place of the sides for an event whose sign-up is elsewhere. */
+    public const string ELSEWHERE = 'Sign-up for this is elsewhere. The description says how.';
+
+    /** What each side says in place of the fields, while no operation takes a registration. */
+    public const string NOT_YET = 'You cannot register on this site yet.';
+
+    /** The seats fact for an event nobody registers for. */
+    public const string NO_SIGN_UP = 'No sign-up needed';
+
+    /** How a day is written on the page. */
+    private const string DAY = 'D j F';
+
+    /** How a time of day is written on the page. */
+    private const string TIME = 'g:i a';
+
+    /** The most categories drawn as plain marks after the first mark. */
+    private const int MORE_MARKS = 2;
+
+    /**
+     * @param  string  $mark  The first mark's words.
+     * @param  CalendarTone  $tone  The first mark's colour.
+     * @param  list<string>  $marks  The categories drawn after it, as plain marks.
+     * @param  list<string>  $text  The description, one paragraph a line, as plain text.
+     * @param  list<array{label: string, value: string|list<string>, attention: bool}>  $facts  When, where,
+     *                                                                                          the seats and
+     *                                                                                          the materials
+     *                                                                                          fee, each
+     *                                                                                          where the
+     *                                                                                          answer holds it.
+     * @param  ?string  $meetingDays  For an event of several meetings, the line that names each one's day.
+     * @param  ?string  $asks  What the event asks, in the server's words; null for nothing.
+     * @param  ?string  $notice  A move or a canceling, as one sentence; that it is over; null for none.
+     * @param  bool  $sides  Whether the sides are drawn: people register here, and it is neither canceled nor over.
+     * @param  ?string  $line  The one line drawn in place of the sides; null where there is none.
+     * @param  ?string  $guestPrice  The nonmember's price in words, "Free" for none to pay; null where none is stated.
+     * @param  ?string  $memberPrice  The member's price in words; null where none is stated.
+     * @param  bool  $memberFree  Whether the member's price is nothing, which is drawn green.
+     * @param  ?string  $yourPrice  The price the server says the caller pays, in words; null where none is stated.
+     * @param  bool  $yourPriceIsMembers  Whether that price is the member's.
+     * @param  bool  $yourFree  Whether that price is nothing.
+     */
+    public function __construct(
+        public string $mark,
+        public CalendarTone $tone,
+        public array $marks,
+        public array $text,
+        public array $facts,
+        public ?string $meetingDays,
+        public ?string $asks,
+        public ?string $notice,
+        public bool $sides,
+        public ?string $line,
+        public ?string $guestPrice,
+        public ?string $memberPrice,
+        public bool $memberFree,
+        public ?string $yourPrice,
+        public bool $yourPriceIsMembers,
+        public bool $yourFree,
+    ) {}
+
+    /**
+     * The page's words for an event as readEvent answers it.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @param  \DateTimeZone  $zone  The organization's time zone, in which every time is shown.
+     */
+    public static function of(CalendarEvent $event, \DateTimeZone $zone): self
+    {
+        $meetings = array_map(static fn (CalendarMeeting $meeting): array => [
+            $meeting->startsAt->setTimezone($zone),
+            $meeting->endsAt->setTimezone($zone),
+        ], $event->meetings);
+        [$mark, $tone, $marks] = self::marks($event, $meetings);
+        $yours = $event->priceFor === EventPriceFor::Member ? $event->prices->member : $event->prices->nonmember;
+        $registration = $event->registration;
+        $open = $event->cancellation === null && ! $event->over;
+
+        return new self(
+            mark: $mark,
+            tone: $tone,
+            marks: $marks,
+            text: self::paragraphs($event->description),
+            facts: self::facts($event, $meetings),
+            meetingDays: count($meetings) > 1
+                ? 'Meets on '.self::joined(array_map(static fn (array $meeting): string => $meeting[0]->format(self::DAY), $meetings)).'.'
+                : null,
+            asks: $event->asks === [] ? null : implode(' ', array_map(static fn (CalendarAsk $ask): string => self::sentence($ask->words), $event->asks)),
+            notice: self::notice($event),
+            sides: $open && $registration === EventRegistration::Here,
+            line: match (true) {
+                ! $open => null,
+                $registration === EventRegistration::None => self::JUST_COME,
+                $registration === EventRegistration::Elsewhere => self::ELSEWHERE,
+                default => null,
+            },
+            guestPrice: self::price($event->prices->nonmember),
+            memberPrice: self::price($event->prices->member),
+            memberFree: $event->prices->member?->amount === 0,
+            yourPrice: self::price($yours),
+            yourPriceIsMembers: $event->priceFor === EventPriceFor::Member,
+            yourFree: $yours?->amount === 0,
+        );
+    }
+
+    /**
+     * Words the server gives as a short mark ("Ages 16 and up") made a sentence, so that several read in a
+     * row: a full stop where they end with none.
+     *
+     * @param  string  $words  The server's words.
+     */
+    private static function sentence(string $words): string
+    {
+        $words = rtrim($words);
+
+        return $words === '' || in_array(substr($words, -1), ['.', '!', '?'], true) ? $words : $words.'.';
+    }
+
+    /**
+     * An amount as the page shows it: "Free" for nothing, else as a price reads on the public pages (`$40`, `$12.50`).
+     *
+     * @param  ?Money  $money  The amount; null for none stated.
+     */
+    public static function price(?Money $money): ?string
+    {
+        if ($money === null) {
+            return null;
+        }
+
+        return $money->amount === 0 ? 'Free' : MoneyAmount::spoken($money->amount, $money->currency);
+    }
+
+    /**
+     * The first mark, its colour, and the categories that follow it.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
+     * @return array{0: string, 1: CalendarTone, 2: list<string>}
+     */
+    private static function marks(CalendarEvent $event, array $meetings): array
+    {
+        $isClass = $event->kind === EventKind::ClassValue;
+        $kind = $isClass ? 'Class' : 'Event';
+        $tone = $isClass ? CalendarTone::Teaching : CalendarTone::Plain;
+        $categories = array_map(static fn (CalendarNamed $category): string => $category->name, $event->categories);
+        if ($event->registration === EventRegistration::None) {
+            return ['Drop-in', CalendarTone::Open, array_slice($categories, 0, self::MORE_MARKS)];
+        }
+        if (count($meetings) > 1) {
+            $weekdays = array_unique(array_map(static fn (array $meeting): string => $meeting[0]->format('l'), $meetings));
+            $count = count($weekdays) === 1 ? count($meetings).' '.reset($weekdays).'s' : count($meetings).' meetings';
+
+            return [$kind.' · '.$count, $tone, array_slice($categories, 0, self::MORE_MARKS)];
+        }
+        if ($categories === []) {
+            return [$kind, $tone, []];
+        }
+
+        return [$categories[0], $tone, array_slice($categories, 1, self::MORE_MARKS)];
+    }
+
+    /**
+     * The facts across the top: when, where, the seats and the materials fee, each where the answer
+     * holds it.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
+     * @return list<array{label: string, value: string|list<string>, attention: bool}>
+     */
+    private static function facts(CalendarEvent $event, array $meetings): array
+    {
+        $facts = [];
+        if ($meetings !== []) {
+            [$starts, $ends] = $meetings[0];
+            $facts[] = ['label' => 'When', 'value' => [
+                (count($meetings) > 1 ? 'From ' : '').$starts->format(self::DAY),
+                $starts->format(self::TIME).' to '.$ends->format(self::TIME),
+            ], 'attention' => false];
+        }
+        $where = self::where($event);
+        if ($where !== null) {
+            $facts[] = ['label' => 'Where', 'value' => $where, 'attention' => false];
+        }
+        $seats = $event->seats;
+        if ($event->registration === EventRegistration::None) {
+            $facts[] = ['label' => 'Seats', 'value' => self::NO_SIGN_UP, 'attention' => false];
+        } elseif ($event->registration === EventRegistration::Here && $seats->limit !== null && $seats->left !== null) {
+            $full = $seats->standing === EventSeatsStanding::Full;
+            $facts[] = [
+                'label' => 'Seats',
+                'value' => $full ? 'Full' : $seats->left.' of '.$seats->limit.' left',
+                'attention' => $full || $seats->standing === EventSeatsStanding::Few,
+            ];
+        }
+        $fee = $event->prices->materialsFee;
+        if ($fee !== null && $fee->amount !== 0) {
+            $facts[] = ['label' => 'Materials', 'value' => MoneyAmount::spoken($fee->amount, $fee->currency), 'attention' => false];
+        }
+
+        return $facts;
+    }
+
+    /**
+     * Where the event is: its room's name, online, or the words of a place elsewhere, as plain text.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     * @return ?string Null where the answer names no place.
+     */
+    private static function where(CalendarEvent $event): ?string
+    {
+        $place = $event->place;
+
+        return match (true) {
+            $place === null => null,
+            $place->kind === EventPlaceKind::Room => $place->room?->name,
+            $place->kind === EventPlaceKind::Online => 'Online',
+            default => $place->words,
+        };
+    }
+
+    /**
+     * A canceling or a move as one sentence, with the reason the admin gave; or that it is over.
+     *
+     * @param  CalendarEvent  $event  The answer.
+     */
+    private static function notice(CalendarEvent $event): ?string
+    {
+        return match (true) {
+            $event->cancellation !== null => 'Canceled: '.$event->cancellation->reason,
+            $event->over => 'This event is over.',
+            $event->move !== null => 'Moved: '.$event->move->reason,
+            default => null,
+        };
+    }
+
+    /**
+     * The description as paragraphs, one a line, empty lines left out.
+     *
+     * @param  string  $description  The plain text.
+     * @return list<string>
+     */
+    private static function paragraphs(string $description): array
+    {
+        $lines = preg_split('/\R/u', $description) ?: [];
+
+        return array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== ''));
+    }
+
+    /**
+     * Words joined as a sentence joins them: "a, b and c".
+     *
+     * @param  list<string>  $words  The words, at least two.
+     */
+    private static function joined(array $words): string
+    {
+        $last = array_pop($words);
+
+        return implode(', ', $words).' and '.$last;
+    }
+}

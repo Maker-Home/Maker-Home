@@ -21,6 +21,7 @@ final readonly class CalendarFilter
      * @param  ?string  $courseId  Only classes of this course; null for any.
      * @param  ?bool  $free  Only events that are free, or only those that are not; null for both.
      * @param  ?EventRegistration  $registration  Only events a person comes to this way; null for any.
+     * @param  bool  $comingOnly  Only events not over: with a meeting that ends after now.
      */
     public function __construct(
         public string $from,
@@ -30,5 +31,6 @@ final readonly class CalendarFilter
         public ?string $courseId = null,
         public ?bool $free = null,
         public ?EventRegistration $registration = null,
+        public bool $comingOnly = false,
     ) {}
 }

@@ -33,8 +33,8 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
     /** Each bench code's answer, all six fields, as section 3.2 of the reader's contract writes them. */
     private const array BENCH_ANSWERS = [
-        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ada S.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0],
-        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Ben S.', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ansel S.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Bruno S.', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::SUSPENDED => ['allowed' => false, 'reason' => 'suspended', 'line1' => 'Access suspended', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::NO_MEMBERSHIP => ['allowed' => false, 'reason' => 'noMembership', 'line1' => 'No membership', 'line2' => 'Join to use this', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::NOT_JOINED_YET => ['allowed' => false, 'reason' => 'membershipPending', 'line1' => 'Not a member yet', 'line2' => 'Finish joining', 'sessionId' => '', 'seconds' => 0],

@@ -362,7 +362,7 @@ final class PagesTest extends TestCase
     /**
      * Sign a person in, as the return from the server leaves the session. The admin screens ask the API
      * who the person is and what they may do: it answers that it will not say, so nothing past the home
-     * is offered and no call leaves the test.
+     * is offered and no call leaves the test. The calendar the member's pages draw has nothing on it.
      *
      * @param  string  $accessToken  Their token.
      */
@@ -373,8 +373,10 @@ final class PagesTest extends TestCase
             ->always('GET', '/api/v1/tokens/current', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]])
             ->always('DELETE', '/api/v1/tokens/current', 204)
             ->always('POST', '/api/v1/frontendSignIns/signOuts', 204)
-            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null])
-            ->always('GET', '/api/v1/queues', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]]);
+            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => ''])
+            ->always('GET', '/api/v1/queues', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]])
+            ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $api);
     }
 
