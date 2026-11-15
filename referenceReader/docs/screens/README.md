@@ -75,3 +75,7 @@ That rewrites this file too.
 | <img src="demonstration-laserOutOfService.png" width="200" alt="demonstration-laserOutOfService"> | The demonstration `laserOutOfService`, Laser out of service, waiting. A demonstration's screens are the real ones. |
 | <img src="demonstration-laserOutOfService-member.png" width="200" alt="demonstration-laserOutOfService-member"> | `member` scanned in the demonstration `laserOutOfService`, answered by its script with the latch off. |
 | <img src="demonstration-unknown.png" width="200" alt="demonstration-unknown"> | A demonstration the reader does not have, here `backDoor`: it refuses every scan and checks nothing. |
+| <img src="setUp-notSetUp.png" width="200" alt="setUp-notSetUp"> | A reader with no key, where the server does not offer the reader's own code: add it on the server and scan the code the server shows. The foot has the Pi's address, to load a key by hand. |
+| <img src="setUp-withCode.png" width="200" alt="setUp-withCode"> | The same where the server offers the reader's own code, the second way, smaller and under the first. The code and its link are drawn as `K7QM-3XWD` whatever the reader made. |
+| <img src="setUp-codeNotGood.png" width="200" alt="setUp-codeNotGood"> | A set-up code the server answers not found: unknown, used or ended. The reader goes on waiting for a good one. |
+| <img src="setUp-alreadySetUp.png" width="200" alt="setUp-alreadySetUp"> | A set-up code scanned at a reader that is set up. It changes nothing, and the code is never sent to the access check. |

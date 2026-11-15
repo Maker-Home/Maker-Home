@@ -27,7 +27,8 @@ type Answer struct {
 // for why it is out of service, where it gives them. Screen is what the reader shows while it waits,
 // and is empty where the server sends none. MayCheck says the key holds the permission to make the
 // access check now. Every is how often the server expects to hear from the reader, and zero where it
-// does not say.
+// does not say. Place is the name of the place the server says the reader is at, and empty where it
+// names none, which a waiting screen whose values name no place shows.
 //
 // Demonstration is the name of the demonstration the server tells the reader to play, and empty for
 // none. A demonstration whose name could not be read is NameUnreadable, which no demonstration has, so
@@ -39,6 +40,7 @@ type Guarded struct {
 	Screen    plugins.Screen
 	MayCheck  bool
 	Every     time.Duration
+	Place     string
 
 	Demonstration     string
 	DemonstrationEnds time.Time
@@ -90,9 +92,17 @@ type Enroler interface {
 	Claim(ctx context.Context, code, secret string) (key string, err error)
 }
 
+// CodeTaker hands the server a set-up code the server showed, which the reader scanned, with no key of
+// the reader's, and answers the key the code brings. It answers ErrCodeGone for a code unknown, used or
+// ended.
+type CodeTaker interface {
+	TakeCode(ctx context.Context, code string) (key string, err error)
+}
+
 var (
 	// ErrWaiting is a code no steward has approved yet.
 	ErrWaiting = errors.New("the code is not approved yet")
-	// ErrCodeGone is a code the server no longer holds: used, run out, or never known.
+	// ErrCodeGone is a code the server no longer holds: used, run out, or never known. For a set-up code
+	// the server showed, it is the server's 404.
 	ErrCodeGone = errors.New("the server no longer holds the code")
 )

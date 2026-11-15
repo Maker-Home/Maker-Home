@@ -1,0 +1,281 @@
+package standin
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"html/template"
+	"net"
+	"net/http"
+	"regexp"
+	"time"
+
+	qrcode "github.com/skip2/go-qrcode"
+
+	"makerhome/referenceReader/internal/paths"
+)
+
+// The stand-in holds one piece of hardware, the bench's reader, as the server holds a hardware record:
+// its key, a set-up code waiting for it, and whether it is cut off. Any key the stand-in has not
+// refused stands for it, as the bench reader's key stands for a sample record on the server.
+//
+// Adding hardware at its bench page makes a set-up code, good once and for SetUpFor, and any earlier
+// code stops working. A reader hands the code to POST /api/v1/hardwareKeys, with no key, and is given a
+// new key, once: every key the stand-in knew before is refused from then on. Cutting the hardware off
+// refuses every key until a new code is handed in. A code is told apart by its form, which is the
+// server's: SetUpPrefix and 12 of setUpLetters.
+
+// SetUpFor is how long a set-up code is good for, as the server has it.
+const SetUpFor = 10 * time.Minute
+
+// SetUpPrefix is how a set-up code begins, and setUpLetters what its 12 are made of: capitals and
+// digits with 0, 1, I, L, O and U left out.
+const (
+	SetUpPrefix  = "mhs_"
+	setUpLetters = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+)
+
+var setUpForm = regexp.MustCompile(`^mhs_[2-9A-HJKMNP-TV-Z]{12}$`)
+
+// HardwareName is the name of the stand-in's one piece of hardware.
+const HardwareName = "Bench reader"
+
+// wrongCodesPerMinute is how many codes the stand-in refuses from one address in a minute before it
+// answers that address over its limit, as the server counts wrong codes by address.
+const wrongCodesPerMinute = 10
+
+// waitingCode is a set-up code the hardware waits on.
+type waitingCode struct {
+	code string
+	ends time.Time
+}
+
+// wrongCodes counts the codes refused from one address since a moment.
+type wrongCodes struct {
+	since time.Time
+	count int
+}
+
+func digest(key string) [sha256.Size]byte { return sha256.Sum256([]byte(key)) }
+
+// newSetUpCode makes a set-up code of the server's form.
+func newSetUpCode() string {
+	letters := make([]byte, 12)
+	random := make([]byte, 12)
+	_, _ = rand.Read(random)
+	for i := range letters {
+		letters[i] = setUpLetters[int(random[i])%len(setUpLetters)]
+	}
+	return SetUpPrefix + string(letters)
+}
+
+// AddHardware makes a set-up code for the stand-in's hardware, as adding hardware or setting it up
+// again does on the server, and answers it and when it ends. An earlier code stops working.
+func (s *Server) AddHardware() (string, time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.waiting = &waitingCode{code: newSetUpCode(), ends: s.o.Now().Add(SetUpFor)}
+	s.o.Log.Info("the stand-in's hardware waits for a set-up code", "endsAt", s.waiting.ends.UTC().Format(time.RFC3339))
+	return s.waiting.code, s.waiting.ends
+}
+
+// CutOff refuses every key the hardware has, as cutting it off does on the server, until a new set-up
+// code is handed in.
+func (s *Server) CutOff() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cutOff = true
+	s.o.Log.Info("the stand-in's hardware is cut off, and every key it had is refused")
+}
+
+// HardwareState is the hardware's state as the server derives it: cutOff, notSetUp while it waits on a
+// code with no key that works, or working.
+func (s *Server) HardwareState() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.hardwareState()
+}
+
+func (s *Server) hardwareState() string {
+	switch {
+	case s.cutOff && s.waitingCode() != nil:
+		return "notSetUp"
+	case s.cutOff:
+		return "cutOff"
+	}
+	return "working"
+}
+
+// waitingCode is the code waiting, and nil for none or one that has ended. It is called with mu held.
+func (s *Server) waitingCode() *waitingCode {
+	if s.waiting != nil && !s.o.Now().Before(s.waiting.ends) {
+		s.waiting = nil
+	}
+	return s.waiting
+}
+
+// KeysTaken is how many times a set-up code has been handed in and a key given for it.
+func (s *Server) KeysTaken() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.keysTaken
+}
+
+// keyRefused says whether a key is one the stand-in refuses: every key while the hardware is cut off,
+// and every key it knew before a set-up code was last handed in. It is called with mu held.
+func (s *Server) keyRefused(key string) bool {
+	return s.cutOff || s.revoked[digest(key)]
+}
+
+// takeCode is setUpHardware: a set-up code handed in, with no key. A code of the server's form that
+// is waiting gives a new key, once, and every earlier key is refused. Any other is answered 404 alike,
+// and counted against the address it came from.
+func (s *Server) takeCode(w http.ResponseWriter, r *http.Request) {
+	version := s.version(r)
+	address, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		address = r.RemoteAddr
+	}
+	var sent map[string]json.RawMessage
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&sent); err != nil {
+		refuseCaller(w, "malformed", map[string]string{"": "the body is not one JSON object"})
+		return
+	}
+	fields := map[string]string{}
+	for name := range sent {
+		if name != "code" {
+			fields[name] = "this field is not named by the contract"
+		}
+	}
+	var code string
+	if json.Unmarshal(sent["code"], &code) != nil {
+		fields["code"] = "text"
+	}
+	if len(fields) > 0 {
+		refuseCaller(w, "malformed", fields)
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.o.Now()
+	wrong := s.wrong[address]
+	if wrong != nil && now.Sub(wrong.since) >= time.Minute {
+		wrong = nil
+		delete(s.wrong, address)
+	}
+	if wrong != nil && wrong.count >= wrongCodesPerMinute {
+		refuseCaller(w, "overLimit", nil)
+		return
+	}
+	waiting := s.waitingCode()
+	if !setUpForm.MatchString(code) || waiting == nil || code != waiting.code {
+		if wrong == nil {
+			wrong = &wrongCodes{since: now}
+			s.wrong[address] = wrong
+		}
+		wrong.count++
+		s.o.Log.Info("a set-up code was refused: unknown, used or ended", "readerVersion", version)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"code": "notFound", "message": "Not found", "devMessage": "no such set-up code", "fields": map[string]string{}}})
+		return
+	}
+	for known := range s.known {
+		s.revoked[known] = true
+	}
+	secret := make([]byte, 24)
+	_, _ = rand.Read(secret)
+	key := "mhk_" + hex.EncodeToString(secret)
+	s.known[digest(key)] = true
+	s.waiting, s.cutOff = nil, false
+	s.keysTaken++
+	s.o.Log.Info("a set-up code was handed in, and the hardware has a new key; every earlier key is refused", "readerVersion", version)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"key": key, "hardware": s.hardwareRecord(version, nil)})
+}
+
+// hardwareRecord is the hardware as the server's answers carry it, whole. shown is the screen, the
+// demonstration, the pace and the service, which the state read fills in. It is called with mu held.
+func (s *Server) hardwareRecord(version string, shown map[string]any) map[string]any {
+	var place any
+	if s.o.Place != "" {
+		place = map[string]string{"kind": "area", "id": "area_standIn", "name": s.o.Place}
+	}
+	var setUpEnds any
+	if waiting := s.waitingCode(); waiting != nil {
+		setUpEnds = waiting.ends.UTC().Format(time.RFC3339)
+	}
+	every := 30
+	if value, ok := shown["expectedEverySeconds"].(int); ok {
+		every = value
+	}
+	record := map[string]any{
+		"id": "hw_standIn", "name": HardwareName, "createdAt": s.created.UTC().Format(time.RFC3339), "kind": "reader",
+		"place": place, "state": s.hardwareState(), "setUpEndsAt": setUpEnds,
+		"heartbeat": map[string]any{"lastHeardAt": s.o.Now().UTC().Format(time.RFC3339), "connected": false, "expectedEverySeconds": every, "quiet": false},
+		"saysItIs":  map[string]string{"name": "makerhome-reader", "version": version},
+		"screen":    Screen{}, "demonstration": nil, "key": nil, "addedBy": nil,
+	}
+	for name, value := range shown {
+		if name != "expectedEverySeconds" {
+			record[name] = value
+		}
+	}
+	return record
+}
+
+var hardwarePage = template.Must(template.New("hardware").Parse(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up the bench reader</title>
+<style>body{font:18px/1.4 sans-serif;margin:24px;max-width:28em}code{font-size:26px;letter-spacing:1px;overflow-wrap:anywhere}img{width:100%;max-width:320px;image-rendering:pixelated}button{font-size:18px;padding:10px 20px}</style>
+</head><body>
+<h1>Set up the bench reader</h1>
+{{if .Code}}<p>Hold this up to the reader's scanner. It works once, until {{.Ends}}.</p>
+<p><img src="data:image/png;base64,{{.Picture}}" alt="The set-up code as a QR code"></p>
+<p><code>{{.Code}}</code></p>
+<p>A reader that is set up already does not take it. Cut it off first to set it up again.</p>
+{{else}}<p>No set-up code is waiting. Add hardware on the bench page to make one.</p>{{end}}
+<p><a href="/bench">Back to the bench page</a></p>
+<p><small>This page is the stand-in server's, for a bench only. Anyone on the network can open it.</small></p>
+</body></html>
+`))
+
+// hardwarePages adds the bench's pages for the hardware: adding it, which shows a set-up code as text
+// and as a QR code for a phone or a screen to hold up to the scanner, and cutting it off.
+func (s *Server) hardwarePages(mux *http.ServeMux) {
+	mux.HandleFunc("POST /bench/hardware", func(w http.ResponseWriter, r *http.Request) {
+		s.AddHardware()
+		http.Redirect(w, r, "/bench/hardware", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /bench/hardware", func(w http.ResponseWriter, _ *http.Request) {
+		s.mu.Lock()
+		waiting := s.waitingCode()
+		var code, ends string
+		if waiting != nil {
+			code, ends = waiting.code, waiting.ends.Local().Format("15:04")
+		}
+		s.mu.Unlock()
+		var picture string
+		if code != "" {
+			png, err := qrcode.Encode(code, qrcode.Medium, 320)
+			if err == nil {
+				picture = base64.StdEncoding.EncodeToString(png)
+			}
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = hardwarePage.Execute(w, map[string]any{"Code": code, "Ends": ends, "Picture": picture})
+	})
+	mux.HandleFunc("POST /bench/cutOff", func(w http.ResponseWriter, r *http.Request) {
+		s.CutOff()
+		http.Redirect(w, r, "/bench", http.StatusSeeOther)
+	})
+}
+
+// hardwareRoutes are the server's calls for hardware that the stand-in answers.
+func (s *Server) hardwareRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST "+paths.HardwareKeys, s.takeCode)
+}

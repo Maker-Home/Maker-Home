@@ -46,6 +46,8 @@ type fakeChecker struct {
 	// demo and demoEnds are the demonstration the state read names, and when it ends.
 	demo     string
 	demoEnds time.Time
+	// place is the name of the place the state read names.
+	place string
 }
 
 func (c *fakeChecker) Report(_ context.Context, faults []Fault) error {
@@ -65,7 +67,7 @@ func (c *fakeChecker) End(_ context.Context, sessionID string) error {
 
 func (c *fakeChecker) State(context.Context) (Guarded, error) {
 	c.stateCalls++
-	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds}, c.stateErr
+	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds, Place: c.place}, c.stateErr
 }
 
 type bench struct {
@@ -234,7 +236,7 @@ func TestAReaderWithNoKeyIsNotSetUpAndAsksNothing(t *testing.T) {
 	b.hasKey = false
 	b.start()
 	b.scan("mb.v1.one")
-	if b.state() != plugins.NotSetUp || b.shown[0].Line2 != "Load its key at 192.0.2.1" || len(b.checker.started) != 0 || b.latch.on {
+	if b.state() != plugins.NotSetUp || b.shown[0].Line2 != setUpWords || b.shown[0].Address != "Or load its key at 192.0.2.1" || len(b.checker.started) != 0 || b.latch.on {
 		t.Fatalf("state %v, shown %+v", b.state(), b.shown[0])
 	}
 	b.hasKey = true
@@ -570,7 +572,7 @@ func TestEveryFaultTheReaderShowsSaysWhatToDo(t *testing.T) {
 	b2 := newBench(t)
 	b2.checker.stateErr = ErrKeyRefused
 	b2.start()
-	if _, line2 := b2.lines(); line2 != "The key was refused: load a new one" {
+	if _, line2 := b2.lines(); line2 != keyRefusedWords {
 		t.Fatalf("shown %+v", b2.last())
 	}
 	b3 := newBench(t)

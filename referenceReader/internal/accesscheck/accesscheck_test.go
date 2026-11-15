@@ -330,7 +330,7 @@ func TestTheHealthReportCarriesTheVersionAndEachFaultAndAnEmptyListWhenWell(t *t
 	if err := client.Report(context.Background(), []core.Fault{{Code: "inputDown", Part: "serialScanner", Text: "It is not answering"}}); err != nil {
 		t.Fatal(err)
 	}
-	if method != http.MethodPut || path != "/api/v1/integrations/self/health" {
+	if method != http.MethodPut || path != "/api/v1/hardware/current/health" {
 		t.Fatalf("%s %s", method, path)
 	}
 	if bodies[0] != `{"version":"1.4.2","faults":[]}` || bodies[1] != `{"version":"1.4.2","faults":[{"code":"inputDown","part":"serialScanner","text":"It is not answering"}]}` {
@@ -341,7 +341,7 @@ func TestTheHealthReportCarriesTheVersionAndEachFaultAndAnEmptyListWhenWell(t *t
 func TestAServerThatNamesNoVersionNamesNoneAndOneThatDoesNotOfferTheCallSaysSo(t *testing.T) {
 	for status, body := range map[int]string{http.StatusNoContent: "", http.StatusOK: `{"version":"0.3.0"}`} {
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != "/api/v1/readers/release" {
+			if r.URL.Path != "/api/v1/hardware/current/release" {
 				t.Errorf("asked %s", r.URL.Path)
 			}
 			w.WriteHeader(status)
@@ -436,5 +436,119 @@ func TestACheckAnsweredAsMadeInADemonstrationIsReadAsTheServerSendsIt(t *testing
 	answer, err := client.Start(context.Background(), "member")
 	if err != nil || answer.Allowed || answer.Reason != "keyInDemonstration" {
 		t.Fatalf("answer %+v, err %v", answer, err)
+	}
+}
+
+func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromAServerBeforeHardware(t *testing.T) {
+	ends := time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)
+	for _, c := range []struct {
+		what, body, layout, place, demo string
+		every                           time.Duration
+	}{
+		{"hardware with both inside",
+			`{"permissionsHeld":["access.check.start"],"hardware":{"id":"hw_1","kind":"reader","state":"working","place":null,"heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false},"screen":{"layout":"device","values":{"name":"Laser"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`,
+			"device", "", "laserFree", 30 * time.Second},
+		{"no hardware, both at the top, as today's server",
+			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":{"name":"printer","endsAt":"2030-01-02T15:04:05Z"}}`,
+			"welcome", "", "printer", 2 * time.Minute},
+		{"hardware null",
+			`{"permissionsHeld":["access.check.start"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}`,
+			"welcome", "", "", 2 * time.Minute},
+		{"both places filled, the hardware's wins",
+			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}}`,
+			"classInSession", "Wood Shop", "laserFree", 30 * time.Second},
+		{"hardware with no screen or demonstration of its own, and none taken from the top",
+			`{"permissionsHeld":["access.check.start"],"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"expectedEverySeconds":120,"hardware":{"state":"working","screen":null,"demonstration":null}}`,
+			"", "", "", 2 * time.Minute},
+		{"hardware that is not an object, read as none",
+			`{"permissionsHeld":["access.check.start"],"hardware":"a reader","screen":{"layout":"welcome","values":{"note":"top"}}}`,
+			"welcome", "", "", 0},
+		{"fields of the hardware that cannot be read are none",
+			`{"permissionsHeld":["access.check.start"],"hardware":{"state":7,"place":"Wood Shop","heartbeat":{"expectedEverySeconds":"often"},"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null,"saysItIs":{"name":3}}}`,
+			"welcome", "", "", 0},
+	} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(c.body)) })
+		guarded, err := client.State(context.Background())
+		if err != nil || !guarded.MayCheck || guarded.Screen.Layout != c.layout || guarded.Place != c.place || guarded.Demonstration != c.demo || guarded.Every != c.every {
+			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
+		}
+		if c.demo == "laserFree" && !guarded.DemonstrationEnds.Equal(ends) {
+			t.Fatalf("%s: ends %v", c.what, guarded.DemonstrationEnds)
+		}
+	}
+}
+
+func TestHardwareCutOffOrRetiredIsARefusedKeyAndEveryOtherStateWorks(t *testing.T) {
+	for state, refused := range map[string]bool{"working": false, "notSetUp": false, "somethingNew": false, "cutOff": true, "retired": true} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(`{"permissionsHeld":["access.check.start"],"hardware":{"state":"` + state + `"}}`))
+		})
+		_, err := client.State(context.Background())
+		if errors.Is(err, core.ErrKeyRefused) != refused || (!refused && err != nil) {
+			t.Fatalf("%s: %v", state, err)
+		}
+	}
+}
+
+func TestASetUpCodeIsHandedInAsScannedWithNoKeyAndItsKeyTaken(t *testing.T) {
+	var path, method, body, key, agent, contentType string
+	status, answer := http.StatusCreated, `{"key":"mhk_new","hardware":{"id":"hw_1","state":"working"}}`
+	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		text, _ := io.ReadAll(r.Body)
+		path, method, body, key, agent, contentType = r.URL.Path, r.Method, string(text), r.Header.Get("MH-Integration-Key"), r.Header.Get("User-Agent"), r.Header.Get("Content-Type")
+		if status == http.StatusTooManyRequests {
+			w.Header().Set("Retry-After", "60")
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer stand.Close()
+	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345")
+	if err != nil || got != "mhk_new" {
+		t.Fatalf("%q %v", got, err)
+	}
+	if method != http.MethodPost || path != "/api/v1/hardwareKeys" || body != `{"code":"mhs_ABCDEFGH2345"}` || key != "" || agent != "makerhome-reader/1.4.2" || contentType != "application/json" {
+		t.Fatalf("%s %s %s, key %q, agent %q, type %q", method, path, body, key, agent, contentType)
+	}
+	status, answer = http.StatusNotFound, `{"error":{"code":"notFound","message":"x","devMessage":"y","fields":{}}}`
+	if _, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); !errors.Is(err, core.ErrCodeGone) {
+		t.Fatalf("a 404: %v", err)
+	}
+	status, answer = http.StatusTooManyRequests, `{"error":{"code":"overLimit","message":"x","devMessage":"y","fields":{}}}`
+	if _, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); !errors.Is(err, core.ErrOverLimit) {
+		t.Fatalf("a 429: %v", err)
+	}
+	for _, sent := range []string{`{"key":""}`, `{"key":"two words"}`, `{"hardware":{}}`, `not json`} {
+		status, answer = http.StatusCreated, sent
+		if got, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); err == nil {
+			t.Fatalf("%s gave the key %q", sent, got)
+		}
+	}
+}
+
+func TestTheReleaseFilesAndTheReadersOwnCodeAreAskedAtTheirMovedAddresses(t *testing.T) {
+	var asked []string
+	client, stand := server(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path)
+		w.WriteHeader(http.StatusNotFound)
+	})
+	_, _ = client.Statement(context.Background(), "0.4.0")
+	_, _, _ = client.Program(context.Background(), "0.4.0", 0)
+	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _ = enroler.Begin(context.Background(), "K7QM3XWD", strings.Repeat("ab", 32))
+	_, _ = enroler.Claim(context.Background(), "K7QM3XWD", "secret")
+	want := []string{
+		"GET /api/v1/hardware/current/releases/0.4.0/statement", "GET /api/v1/hardware/current/releases/0.4.0/program",
+		"POST /api/v1/hardwareKeys/requests", "POST /api/v1/hardwareKeys/requests/K7QM3XWD/claim",
+	}
+	if strings.Join(asked, ", ") != strings.Join(want, ", ") {
+		t.Fatalf("asked %q", asked)
 	}
 }

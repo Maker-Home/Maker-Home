@@ -73,6 +73,9 @@ type shot struct {
 	scans         []string
 	says          string
 	card          *standin.Card
+	// setUp is set for a picture of setting a reader up: notSetUp, withCode, codeNotGood or
+	// alreadySetUp.
+	setUp string
 }
 
 // unknownDemonstration is the name the gallery's demonstration the reader does not have is given.
@@ -107,12 +110,24 @@ func shots() []shot {
 	}
 	list = append(list, shot{file: "demonstration-unknown.png", demonstration: unknownDemonstration,
 		says: fmt.Sprintf("A demonstration the reader does not have, here `%s`: it refuses every scan and checks nothing.", unknownDemonstration)})
+	list = append(list,
+		shot{file: "setUp-notSetUp.png", setUp: "notSetUp",
+			says: "A reader with no key, where the server does not offer the reader's own code: add it on the server and scan the code the server shows. The foot has the Pi's address, to load a key by hand."},
+		shot{file: "setUp-withCode.png", setUp: "withCode",
+			says: "The same where the server offers the reader's own code, the second way, smaller and under the first. The code and its link are drawn as `K7QM-3XWD` whatever the reader made."},
+		shot{file: "setUp-codeNotGood.png", setUp: "codeNotGood",
+			says: "A set-up code the server answers not found: unknown, used or ended. The reader goes on waiting for a good one."},
+		shot{file: "setUp-alreadySetUp.png", setUp: "alreadySetUp",
+			says: "A set-up code scanned at a reader that is set up. It changes nothing, and the code is never sent to the access check."})
 	return list
 }
 
 // take runs the reader in the shot's scene, scans what it says, and answers the waiting screen and the
 // screen it ends on.
 func (s shot) take(t *testing.T) (plugins.Status, plugins.Status) {
+	if s.setUp != "" {
+		return s.takeSetUp(t)
+	}
 	var r *rig
 	if s.demonstration != "" {
 		r = demonstrating(t, s.demonstration)
@@ -135,6 +150,34 @@ func (s shot) take(t *testing.T) (plugins.Status, plugins.Status) {
 		}
 	}
 	return waiting, last
+}
+
+// takeSetUp runs a reader through setting it up, and answers the screen it waits on and the one it
+// ends on. A code of the reader's own is random, so it is drawn as a fixed one.
+func (s shot) takeSetUp(t *testing.T) (plugins.Status, plugins.Status) {
+	var r *rig
+	switch s.setUp {
+	case "withCode":
+		r = start(t, standin.Options{SetUpLink: "http://192.0.2.1:8080"}, "", "", enrolling(""))
+		shown := r.waitFor("a code", func(st plugins.Status) bool { return st.State == plugins.NotSetUp && st.Code != "" })
+		shown.Code, shown.Link = "K7QM-3XWD", "http://192.0.2.1:8080/setUp/K7QM3XWD"
+		return shown, shown
+	case "alreadySetUp":
+		r = start(t, standin.Options{}, "benchKey", "", playing("frontDoor"), (&settingUp{key: "benchKey"}).rig)
+	default:
+		r = start(t, standin.Options{}, "", "", playing("frontDoor"), (&settingUp{}).rig)
+	}
+	waiting := r.waitFor("the first screen", func(st plugins.Status) bool { return st.State != -1 })
+	switch s.setUp {
+	case "notSetUp":
+		return waiting, waiting
+	case "codeNotGood":
+		r.scan("mhs_ABCDEFGHJKMN")
+		return waiting, r.waitFor("code not good", func(st plugins.Status) bool { return st.Reason == "setUpCodeNotGood" })
+	}
+	code, _ := r.stand.AddHardware()
+	r.scan(code)
+	return waiting, r.waitFor("already set up", func(st plugins.Status) bool { return st.Reason == "alreadySetUp" })
 }
 
 // draw draws the statuses in order on a screen with the file panel, as the reader would, and answers

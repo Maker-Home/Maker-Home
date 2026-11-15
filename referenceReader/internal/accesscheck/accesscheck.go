@@ -20,6 +20,7 @@ import (
 
 	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/internal/demonstration"
+	"makerhome/referenceReader/internal/paths"
 	"makerhome/referenceReader/plugins"
 )
 
@@ -91,7 +92,7 @@ func (c *Client) Start(ctx context.Context, credential string) (core.Answer, err
 		return core.Answer{}, fmt.Errorf("writing the access check: %w", err)
 	}
 	var answer checkAnswer
-	if err := c.call(ctx, http.MethodPost, "/api/v1/access/check", body, &answer); err != nil {
+	if err := c.call(ctx, http.MethodPost, paths.Check, body, &answer); err != nil {
 		return core.Answer{}, err
 	}
 	answer.Line1, answer.Line2 = plugins.Clean(answer.Line1), plugins.Clean(answer.Line2)
@@ -102,22 +103,78 @@ func (c *Client) Start(ctx context.Context, credential string) (core.Answer, err
 
 // End tells the server a session this reader opened has ended (ACC-9).
 func (c *Client) End(ctx context.Context, sessionID string) error {
-	return c.call(ctx, http.MethodPost, "/api/v1/access/sessions/"+url.PathEscape(sessionID)+"/end", nil, nil)
+	return c.call(ctx, http.MethodPost, paths.SessionEnd+url.PathEscape(sessionID)+paths.SessionEndSuffix, nil, nil)
 }
 
-// keyState is the part of the key's own state the reader uses (GET /api/v1/integrationKeys/current):
-// the permissions the key holds, how often the server expects to hear from it, the screen to show
-// while it waits, and the demonstration it is in. inService and outOfServiceReason are not in the
-// server's first slice: a missing inService counts as in service, and both are read where they come,
-// as the stand-in sends them for a device out of service.
+// keyState is the part of the read of who is calling that the reader uses (GET
+// /api/v1/integrationKeys/current): the permissions the key holds, and the hardware the key stands for,
+// whole, or null. The hardware carries how often the server expects to hear from it, the screen to show
+// while it waits, the demonstration it is in, its state and its place.
+//
+// A server from before hardware sends no hardware, and sends expectedEverySeconds, screen and
+// demonstration at the top. The reader reads them inside the hardware first, and at the top where the
+// hardware is absent or null, so it works against a server of either age. Every field it does not use
+// is ignored.
+//
+// inService and outOfServiceReason are not the server's yet: a missing inService counts as in
+// service, and both are read where they come, at the top or inside the hardware, as the stand-in sends
+// them for a device out of service.
 type keyState struct {
-	PermissionsHeld      []string        `json:"permissionsHeld"`
+	PermissionsHeld []string        `json:"permissionsHeld"`
+	Hardware        json.RawMessage `json:"hardware"`
+	shown
+}
+
+// shown is what the server says the reader shows and how often to call, which is inside the hardware
+// and, from a server before hardware, at the top.
+type shown struct {
 	ExpectedEverySeconds *int            `json:"expectedEverySeconds"`
 	InService            *bool           `json:"inService"`
 	OutOfServiceReason   string          `json:"outOfServiceReason"`
 	Screen               *screen         `json:"screen"`
 	Demonstration        json.RawMessage `json:"demonstration"`
 }
+
+// hardware is the part of the hardware record the reader uses: what it shows, its state, how often
+// the server expects to hear from it, and the name of its place.
+type hardware struct {
+	shown
+	State string
+	Every *int
+	Place string
+}
+
+// hardwareOf reads the hardware in the state read, and is nil where there is none, it is null, or it
+// is not an object. Each field is read by itself, so nothing in it can fail the read: a field that
+// cannot be read is none.
+func hardwareOf(raw json.RawMessage) *hardware {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil || fields == nil {
+		return nil
+	}
+	found := &hardware{}
+	read := func(name string, into any) { _ = json.Unmarshal(fields[name], into) }
+	read("state", &found.State)
+	read("inService", &found.InService)
+	read("outOfServiceReason", &found.OutOfServiceReason)
+	read("screen", &found.Screen)
+	found.Demonstration = fields["demonstration"]
+	var heartbeat struct {
+		ExpectedEverySeconds *int `json:"expectedEverySeconds"`
+	}
+	read("heartbeat", &heartbeat)
+	found.Every = heartbeat.ExpectedEverySeconds
+	var place struct {
+		Name string `json:"name"`
+	}
+	read("place", &place)
+	found.Place = place.Name
+	return found
+}
+
+// Gone are the states of hardware that no longer works: its key cut off, or the hardware retired. A
+// state read that names one is taken as a refused key.
+var Gone = []string{"cutOff", "retired"}
 
 // demonstrationNamed reads the demonstration the key is in (docs/design.md D240): null or absent for
 // none, and otherwise {"name": "...", "endsAt": "<UTC, ISO 8601>"}. Nothing in it can fail the read.
@@ -197,26 +254,36 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 	return values
 }
 
-// State asks for the key's own state, the heartbeat (INT-14): GET /api/v1/integrationKeys/current. A 200
-// says the server is in reach and the key works. An empty layout says the server set no screen, and the
-// reader shows the words in its own settings.
+// State reads who is calling, the heartbeat (INT-14): GET /api/v1/integrationKeys/current. A 200 says
+// the server is in reach and the key works. An empty layout says the server set no screen, and the
+// reader shows the words in its own settings. A hardware whose state is cutOff or retired is answered
+// as a refused key.
 func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	var state keyState
-	if err := c.call(ctx, http.MethodGet, "/api/v1/integrationKeys/current", nil, &state); err != nil {
+	if err := c.call(ctx, http.MethodGet, paths.State, nil, &state); err != nil {
 		return core.Guarded{}, err
 	}
-	guarded := core.Guarded{
-		InService: state.InService == nil || *state.InService,
-		Why:       plugins.Clean(state.OutOfServiceReason),
-		MayCheck:  slices.Contains(state.PermissionsHeld, CheckPermission),
+	read, every := state.shown, state.ExpectedEverySeconds
+	guarded := core.Guarded{MayCheck: slices.Contains(state.PermissionsHeld, CheckPermission)}
+	if found := hardwareOf(state.Hardware); found != nil {
+		if slices.Contains(Gone, found.State) {
+			return core.Guarded{}, fmt.Errorf("the server says this reader's hardware is %s: %w", found.State, core.ErrKeyRefused)
+		}
+		read = found.shown
+		if found.Every != nil {
+			every = found.Every
+		}
+		guarded.Place = plugins.Clean(found.Place)
 	}
-	if state.ExpectedEverySeconds != nil && *state.ExpectedEverySeconds > 0 {
-		guarded.Every = time.Duration(*state.ExpectedEverySeconds) * time.Second
+	guarded.InService = read.InService == nil || *read.InService
+	guarded.Why = plugins.Clean(read.OutOfServiceReason)
+	if every != nil && *every > 0 {
+		guarded.Every = time.Duration(*every) * time.Second
 	}
-	if state.Screen != nil && state.Screen.Layout != "" {
-		guarded.Screen = plugins.NewScreen(state.Screen.Layout, state.Screen.Values)
+	if read.Screen != nil && read.Screen.Layout != "" {
+		guarded.Screen = plugins.NewScreen(read.Screen.Layout, read.Screen.Values)
 	}
-	guarded.Demonstration, guarded.DemonstrationEnds = demonstrationNamed(state.Demonstration)
+	guarded.Demonstration, guarded.DemonstrationEnds = demonstrationNamed(read.Demonstration)
 	return guarded, nil
 }
 

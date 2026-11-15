@@ -187,7 +187,7 @@ func TestAReaderWithNoScreenOrNoNetworkShowsNoCode(t *testing.T) {
 	b, enroler, _ := enrolBench(t)
 	b.machine.o.CanShowCode = func() bool { return false }
 	b.start()
-	if len(enroler.begun) != 0 || b.last().Code != "" || b.last().Line2 != "Load its key at 192.0.2.1" {
+	if len(enroler.begun) != 0 || b.last().Code != "" || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
 		t.Fatalf("with no screen: begun %v, shown %+v", enroler.begun, b.last())
 	}
 	b, enroler, _ = enrolBench(t)
@@ -202,7 +202,7 @@ func TestAServerThatCannotTakeACodeLeavesTheFileWay(t *testing.T) {
 	b, enroler, _ := enrolBench(t)
 	enroler.beginErr = errors.New("connection refused")
 	b.start()
-	if b.last().Code != "" || b.last().Line2 != "Load its key at 192.0.2.1" {
+	if b.last().Code != "" || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
 		t.Fatalf("shown %+v", b.last())
 	}
 	enroler.beginErr = nil
@@ -224,7 +224,7 @@ func TestARefusedKeyIsForgottenAndACodeOffered(t *testing.T) {
 	}
 	b.checker.stateErr = nil
 	b.after(10 * time.Second)
-	if len(enroler.begun) != 1 || b.last().Line2 != "The key was refused. Ask a steward to scan this" {
+	if len(enroler.begun) != 1 || b.last().Line2 != keyRefusedWords {
 		t.Fatalf("shown %+v", b.last())
 	}
 }
@@ -384,7 +384,7 @@ func TestSettingUpWithACodeTheServerDoesNotOfferIsNotAskedAgainForAnHour(t *test
 	b, enroler, _ := enrolBench(t)
 	enroler.beginErr = fmt.Errorf("404: %w", ErrNotOffered)
 	b.start()
-	if len(enroler.begun) != 1 || b.last().Code != "" || b.last().Line2 != "Load its key at 192.0.2.1" {
+	if len(enroler.begun) != 1 || b.last().Code != "" || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
 		t.Fatalf("begun %v, shown %+v", enroler.begun, b.last())
 	}
 	for range 50 {

@@ -1,9 +1,15 @@
 // Package standin is the stand-in server's handler: it answers the reader's calls as the member system
-// does, for a bench with no member system and for the reader's tests. For the access check and the
-// key's own state it answers as the server's first slice does, field for field and refusal for
-// refusal. It does more where the server does not yet: it plays a door or a device with sessions, a
-// class, out of service, a demonstration, updates, health reports and setting up with a one-time code.
+// does, for a bench with no member system and for the reader's tests. For the access check, the read of
+// who is calling and a set-up code handed in it answers as the server does, field for field and
+// refusal for refusal. It does more where the server does not yet: it plays a door or a device with sessions, a
+// class, out of service, a demonstration, updates, health reports and setting up with a one-time code
+// the reader shows.
 // It is a small test double, never part of the reader, and never guards anything.
+//
+// It holds one piece of hardware, a reader, as the server holds a hardware record (hardware.go): the
+// state read carries it whole, with the screen, the demonstration and the pace inside it, and it is
+// set up by a set-up code handed to POST /api/v1/hardwareKeys, and cut off. With BeforeHardware it
+// answers the state read as the server did before hardware, with them at the top and no hardware.
 //
 // It does two different things, and they are kept apart.
 //
@@ -40,6 +46,7 @@ import (
 	"unicode/utf8"
 
 	"makerhome/referenceReader/internal/demonstration"
+	"makerhome/referenceReader/internal/paths"
 )
 
 // Options say what the stand-in plays as it starts, and how it serves. The fields that say what it
@@ -79,6 +86,13 @@ type Options struct {
 	// the state read answers with no permission and the check is refused, addressBlocked, or
 	// overLimit. Empty refuses none.
 	RefuseCaller string
+
+	// Place is the name of the place the hardware is at, and empty for nowhere, as the server has it
+	// until tools and areas exist.
+	Place string
+	// BeforeHardware answers the state read as the server did before hardware: no hardware, and the
+	// screen, the demonstration and expectedEverySeconds at the top.
+	BeforeHardware bool
 
 	// Demonstration names the demonstration the state read tells the reader to play from the start,
 	// for DemonstrationFor, and empty for none. Any name of a demonstration's form is kept, as the
@@ -153,6 +167,16 @@ type Server struct {
 	lastVersion string
 	readers     map[string]*heard
 	enrolments  map[string]*enrolment
+
+	// The hardware: when it was made, every key it has had, those refused, whether it is cut off, the
+	// set-up code waiting, the codes refused from each address, and how many keys codes have brought.
+	created   time.Time
+	known     map[[32]byte]bool
+	revoked   map[[32]byte]bool
+	cutOff    bool
+	waiting   *waitingCode
+	wrong     map[string]*wrongCodes
+	keysTaken int
 }
 
 // New makes a Server, playing the scene its options describe, and naming the demonstration they name
@@ -172,7 +196,8 @@ func New(o Options) *Server {
 	}
 	started := o.started()
 	s := &Server{o: o, started: started, play: started, script: demonstration.NewPlay(started.Demonstration, "standIn"),
-		readers: map[string]*heard{}, enrolments: map[string]*enrolment{}}
+		readers: map[string]*heard{}, enrolments: map[string]*enrolment{},
+		created: o.Now(), known: map[[32]byte]bool{}, revoked: map[[32]byte]bool{}, wrong: map[string]*wrongCodes{}}
 	if o.Demonstration != "" {
 		s.demonstration, s.ends = o.Demonstration, o.Now().Add(DemonstrationFor)
 	}
@@ -299,19 +324,20 @@ func (s *Server) RefuseCallers(code string) error {
 }
 
 // checkPattern is the access check's route.
-const checkPattern = "POST /api/v1/access/check"
+const checkPattern = "POST " + paths.Check
 
 // Handler answers the reader's calls.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc(checkPattern, s.keyed(s.check))
-	mux.HandleFunc("POST /api/v1/access/sessions/{id}/end", s.keyed(s.end))
-	mux.HandleFunc("GET /api/v1/integrationKeys/current", s.keyed(s.state))
-	mux.HandleFunc("PUT /api/v1/integrations/self/health", s.keyed(s.health))
-	mux.HandleFunc("GET /api/v1/readers/release", s.keyed(s.release))
-	mux.HandleFunc("GET /api/v1/readers/releases/{version}/{file}", s.keyed(s.releaseFile))
-	mux.HandleFunc("POST /api/v1/readers/enrolments", s.begin)
-	mux.HandleFunc("POST /api/v1/readers/enrolments/{code}/claim", s.claim)
+	mux.HandleFunc("POST "+paths.SessionEnd+"{id}"+paths.SessionEndSuffix, s.keyed(s.end))
+	mux.HandleFunc("GET "+paths.State, s.keyed(s.state))
+	mux.HandleFunc("PUT "+paths.Health, s.keyed(s.health))
+	mux.HandleFunc("GET "+paths.Release, s.keyed(s.release))
+	mux.HandleFunc("GET "+paths.ReleaseFiles+"{version}/{file}", s.keyed(s.releaseFile))
+	mux.HandleFunc("POST "+paths.SetUpRequests, s.begin)
+	mux.HandleFunc("POST "+paths.SetUpRequests+"/{code}/claim", s.claim)
+	s.hardwareRoutes(mux)
 	s.pages(mux)
 	return stamped(mux)
 }
@@ -483,9 +509,12 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// state answers the key's own state as the server does, with inService and its reason added while what
-// the stand-in plays is out of service, which the server does not send yet.
-func (s *Server) state(w http.ResponseWriter, r *http.Request, _ string) {
+// state answers the read of who is calling as the server does: the key's name and permissions, and the
+// hardware the key stands for, whole, with its screen, its demonstration and how often it expects to
+// hear from the reader inside it. inService and its reason are added inside the hardware while what the
+// stand-in plays is out of service, which the server does not send yet. With BeforeHardware it answers
+// as the server did before hardware, with those at the top and no hardware.
+func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	if r.URL.RawQuery != "" {
 		refuseCaller(w, "malformed", map[string]string{"": "this call takes no query"})
 		return
@@ -498,30 +527,42 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, _ string) {
 	if refusesChecks(r, play) {
 		held = []string{}
 	}
-	var every any
-	if play.ExpectedEvery > 0 {
-		every = play.ExpectedEvery
-	}
-	state := map[string]any{"name": s.o.Name, "permissionsHeld": held, "expectedEverySeconds": every, "endsAt": nil,
-		"screen": Screen{}, "demonstration": nil}
+	shown := map[string]any{"screen": Screen{}, "demonstration": nil}
+	every := play.ExpectedEvery
 	if s.demonstration != "" {
-		state["demonstration"] = map[string]string{"name": s.demonstration, "endsAt": s.ends.UTC().Format(time.RFC3339)}
-		if every == nil {
-			state["expectedEverySeconds"] = demoPace
+		shown["demonstration"] = map[string]string{"name": s.demonstration, "endsAt": s.ends.UTC().Format(time.RFC3339)}
+		if every == 0 {
+			every = demoPace
 		}
 	}
 	if play.OutOfService != "" {
-		state["inService"] = false
-		state["outOfServiceReason"] = play.OutOfService
+		shown["inService"] = false
+		shown["outOfServiceReason"] = play.OutOfService
 	}
 	if screen := s.script.Waiting(s.o.Now()); screen != nil {
-		state["screen"] = *screen
+		shown["screen"] = *screen
 	}
+	state := map[string]any{"name": s.o.Name, "permissionsHeld": held, "endsAt": nil}
+	if s.o.BeforeHardware {
+		state["expectedEverySeconds"] = nil
+		if every > 0 {
+			state["expectedEverySeconds"] = every
+		}
+		for name, value := range shown {
+			state[name] = value
+		}
+		reply(w, state)
+		return
+	}
+	if every > 0 {
+		shown["expectedEverySeconds"] = every
+	}
+	state["hardware"] = s.hardwareRecord(version, shown)
 	reply(w, state)
 }
 
-// keyed refuses a call with no key, one whose key is "revoked", and one that sends an Authorization
-// header, as the server refuses a key it does not know, and every call while the scene refuses callers
+// keyed refuses a call with no key, one whose key is "revoked" or that the hardware no longer has, and
+// one that sends an Authorization header, as the server refuses a key it does not know, and every call while the scene refuses callers
 // as blocked or over a limit. The key "notReader" holds no permission to make the check. In a silent
 // scene it answers nothing but the access check, which answers a scene card. It hands on the version
 // the reader names in its User-Agent, and logs it when it changes.
@@ -530,8 +571,11 @@ func (s *Server) keyed(next func(http.ResponseWriter, *http.Request, string)) ht
 		version := s.version(r)
 		key := r.Header.Get("MH-Integration-Key")
 		play := s.Playing()
+		s.mu.Lock()
+		refused := key != "" && s.keyRefused(key)
+		s.mu.Unlock()
 		switch {
-		case key == "" || key == "revoked" || r.Header.Get("Authorization") != "":
+		case key == "" || key == "revoked" || refused || r.Header.Get("Authorization") != "":
 			refuseCaller(w, "noCredential", nil)
 			return
 		case play.RefuseCaller == "addressBlocked" || play.RefuseCaller == "overLimit":

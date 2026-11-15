@@ -54,11 +54,14 @@ type Content struct {
 	Screen plugins.Screen
 	// Until is when a session ends, and is zero otherwise.
 	Until time.Time
-	// Place is the settings' place, for the foot of the reader's own screens.
-	Place string
-	// Code, Link and Address are the one-time code a reader that is not set up shows, its link, and
-	// where to load a key by hand instead. Link and LinkNote are also, for a refusal for a missing
-	// certification at a device, the link to sign up for the class and its note.
+	// Place is the settings' place, for the foot of the reader's own screens. Named is the name of the
+	// place the server says the reader is at, which a waiting screen shows where its values name no
+	// place.
+	Place, Named string
+	// Address is where a reader that is not set up can have its key loaded by hand, for the foot of
+	// its screen. Code and Link are the one-time code of its own it shows, the second way to set it
+	// up, and its link. Link and LinkNote are also, for a refusal for a missing certification at a
+	// device, the link to sign up for the class and its note.
 	Code, Link, LinkNote, Address string
 }
 
@@ -230,7 +233,7 @@ func (p *Page) Code(link string, x, y, side int) bool {
 func welcome(p *Page, c Content) {
 	h := p.Image.Bounds().Dy()
 	width := p.Body.Dx() - 2*p.Margin
-	if where := c.Text("place"); where != "" {
+	if where := cmp.Or(c.Text("place"), c.Named); where != "" {
 		f := fitted(regular, p.size(1.0/11), where, width)
 		where = cut(f, where, width)
 		at := place(f, where, p.Body.Min.X, p.Body.Max.X, p.Body.Min.Y+h/7)
@@ -257,10 +260,11 @@ func welcome(p *Page, c Content) {
 
 // plain is the plain layout, message: line 1 large and line 2 under it, or where there are no lines,
 // each value the server sent in its order, the first large. It draws every screen of the reader's own,
-// with the place at the foot, and every screen whose layout the reader does not know.
+// with the place at the foot, or for a reader not set up the address its key can be loaded at, and
+// every screen whose layout the reader does not know.
 func plain(p *Page, c Content) {
 	if c.State != plugins.Allowed && c.State != plugins.Refused && c.State != plugins.Ready {
-		p.Foot(c.Place)
+		p.Foot(cmp.Or(c.Address, c.Place))
 	}
 	y := p.Top()
 	if c.Line1 != "" || c.Line2 != "" {
@@ -356,21 +360,27 @@ func device(p *Page, c Content) {
 	}
 }
 
-// setUpCode is the reader's own screen while it is not set up and shows a one-time code: the heading,
-// the link as a QR code at the left, and beside it what to do and the code in large letters. The Pi's
-// address is at the foot, for loading a key by hand. It is drawn in black only, and is never a layout
-// the server can name.
+// StewardNote is the line beside the QR code of a reader's own one-time code, the second way to set it
+// up.
+const StewardNote = "Or a steward scans this"
+
+// setUpCode is the reader's own screen while it is not set up and offers a one-time code of its own:
+// "Not set up" and how to set it up by the code the server shows, as on the plain screen, then under
+// them, smaller, the second way: the link as a QR code at the left, and beside it StewardNote, the code,
+// and at the foot the Pi's address for loading a key by hand. It is drawn in black only, and is never a
+// layout the server can name.
 func setUpCode(p *Page, c Content) {
-	p.Foot(c.Address)
-	y := p.Lines(Bold, c.Line1, 1.0/9, 1.0/12, p.Top())
-	top := y + p.Gap()/2
+	y := p.Lines(Bold, c.Line1, 1.0/10, 1.0/13, p.Top()-p.Gap()/2)
+	y = p.Lines(Regular, c.Line2, 1.0/15, 1.0/17, y+p.Gap()/3)
+	top := y + p.Gap()/3
 	left := p.Body.Min.X + p.Margin
-	side := min(p.bottom()-top, (p.Body.Dx()-2*p.Margin)/2)
+	side := min(p.Body.Max.Y-p.Margin/2-top, (p.Body.Dx()-2*p.Margin)*2/5)
 	if side > 0 && p.Code(c.Link, left, top, side) {
-		left += side + p.Margin
+		left += side + p.Margin/2
 	}
-	column := &Page{Image: p.Image, Body: image.Rect(left, top, p.Body.Max.X-p.Margin, p.bottom()), floor: p.bottom()}
-	at := column.Lines(Regular, c.Line2, 1.0/14, 1.0/18, column.Body.Min.Y)
-	column.Lines(Bold, c.Code, 1.0/7, 1.0/12, at+p.Gap())
+	column := &Page{Image: p.Image, Body: image.Rect(left, top, p.Body.Max.X-p.Margin/2, p.Body.Max.Y), Margin: p.Margin / 2}
+	column.Foot(c.Address)
+	at := column.Lines(Regular, StewardNote, 1.0/17, 1.0/19, column.Body.Min.Y+p.Gap()/2)
+	column.Lines(Bold, c.Code, 1.0/9, 1.0/14, at+p.Gap()/2)
 	p.placed = append(p.placed, column.placed...)
 }

@@ -343,7 +343,7 @@ func TestACodeThatRunsOutIsReplacedByANewOne(t *testing.T) {
 func TestAReaderWhoseKeyIsRefusedOffersACodeAgain(t *testing.T) {
 	r := start(t, standin.Options{Seconds: 1, SetUpLink: "https://localhost"}, "", "", enrolling("revoked"))
 	shown := r.waitFor("a code", func(s plugins.Status) bool { return s.State == plugins.NotSetUp && s.Code != "" })
-	if shown.Line2 != "The key was refused. Ask a steward to scan this" {
+	if shown.Line2 != "Key refused: set it up on the server and scan the new code" {
 		t.Fatalf("shown %+v", shown)
 	}
 	r.approve(shown.Link)

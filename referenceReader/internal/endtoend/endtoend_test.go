@@ -228,7 +228,7 @@ func TestAServerOutOfReachIsShownAndEveryScanRefused(t *testing.T) {
 func TestARefusedKeyIsNotSetUpAndAsksNothingMore(t *testing.T) {
 	r := start(t, standin.Options{Seconds: 1}, "revoked", "")
 	shown := r.waitForState(plugins.NotSetUp)
-	if shown.Line2 != "The key was refused: load a new one" {
+	if shown.Line2 != "Key refused: set it up on the server and scan the new code" {
 		t.Fatalf("shown %+v", shown)
 	}
 	r.scan("member-one")

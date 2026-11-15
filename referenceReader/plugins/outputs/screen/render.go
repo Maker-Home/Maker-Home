@@ -268,6 +268,7 @@ func chosen(words Words, status plugins.Status) (Layout, Content) {
 		}
 		return plain, content
 	case plugins.Ready:
+		content.Named = status.Place
 		content.Screen = status.Screen
 		if content.Screen.IsZero() {
 			content.Screen = words.screen()

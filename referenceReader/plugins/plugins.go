@@ -87,9 +87,13 @@ type Status struct {
 	Session bool
 	// Until is when the latch goes off, set only for a session. It is a clock time to show, not a count.
 	Until time.Time
-	// Code, Link and Address are set for notSetUp while the reader shows a one-time code for a steward
-	// to set it up with: the code as a person reads it, the link a phone opens for it, and where to
-	// load a key by hand instead. The log never writes them.
+	// Place is the name of the place the server says the reader is at, set for ready where it names
+	// one. A waiting screen whose values name no place shows it.
+	Place string
+	// Address is set for notSetUp: where to load a key by hand, for the foot of the screen. Code and
+	// Link are set too while the reader shows a one-time code of its own, the second way to set it up:
+	// the code as a person reads it, and the link a steward's phone opens for it. The log never writes
+	// them.
 	//
 	// Link and LinkNote are also set for a refusal at a device for a missing certification, where the
 	// device's waiting screen has a link: the waiting screen's link, to sign up for the class, and its
@@ -104,8 +108,8 @@ type Status struct {
 	Demonstration string
 }
 
-// CodeShower is an output that can show a one-time code, such as a screen. A reader with none keeps to
-// a key loaded by hand.
+// CodeShower is an output that can show a one-time code, such as a screen. A reader with none does not
+// offer its own code, and is set up by scanning the server's, or by a key loaded by hand.
 type CodeShower interface {
 	ShowsCode() bool
 }

@@ -79,7 +79,7 @@ elif [ -f "$here/key" ]; then
 	install -o "$user" -g "$user" -m 0400 "$here/key" "$folder/key"
 	say "installed $folder/key"
 else
-	say "there is no key in $folder/key: the reader shows a one-time code to be set up with if it has a screen, and is not set up until it has a key"
+	say "there is no key in $folder/key: the reader is not set up until it has one: add it on the server and scan the set-up code the server shows"
 fi
 [ -f "$folder/key" ] && chown "$user":"$user" "$folder/key" && chmod 0400 "$folder/key"
 if [ -f "$here/release.pub" ]; then

@@ -6,9 +6,10 @@
 // also starts by telling the reader to play that demonstration. Sent the signal USR1, it marks what it
 // plays out of service, and sent it again, back in service.
 //
-// With -pages it also answers the bench pages on a plain port: the presenter's page of demonstrations,
-// scenes and buttons, at /bench, the readers it has heard from, at /bench/readers, and the page a phone opens from
-// a reader's one-time code, at /setUp/{code}. A phone does not trust the stand-in's own certificate, so
+// With -pages it also answers the bench pages on a plain port: the presenter's page of hardware,
+// demonstrations, scenes and buttons, at /bench, the set-up code to hold up to a reader's scanner, at
+// /bench/hardware, the readers it has heard from, at /bench/readers, and the page a phone opens from a
+// reader's own one-time code, at /setUp/{code}. A phone does not trust the stand-in's own certificate, so
 // these are the only things on a plain port, and never the API.
 package main
 
@@ -119,7 +120,7 @@ func main() {
 	if pages != "" {
 		plain := &http.Server{Addr: pages, Handler: stand.PagesHandler(), ReadHeaderTimeout: 5 * time.Second}
 		go func() {
-			log.Info("the bench's pages are on a plain port, for a phone", "address", pages, "presenter", "/bench", "readers", "/bench/readers", "setUp", setUpLink+"/setUp/{code}")
+			log.Info("the bench's pages are on a plain port, for a phone", "address", pages, "presenter", "/bench", "setUpCode", "/bench/hardware", "readers", "/bench/readers", "setUp", setUpLink+"/setUp/{code}")
 			if err := plain.ListenAndServe(); err != nil {
 				log.Error("the bench's pages stopped", "error", err)
 			}

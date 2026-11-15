@@ -120,11 +120,14 @@ type Options struct {
 	// OpenFor is how long the latch stays on when an allowed answer gives no time.
 	OpenFor time.Duration
 
-	// Enrol sets up a reader with no key by a one-time code, and is nil where the reader has no way
-	// to be set up but a file. CanShowCode says whether an output can show the code now: a reader
-	// with no screen keeps to the file. SaveKey saves the key a code brought, where the reader reads
-	// it again. SetUpLink is the settings' address for a steward to set a reader up at, used only
-	// where the server gives no link of its own.
+	// TakeCode hands a set-up code the server showed, scanned at a reader that is not set up, to the
+	// server, and is nil where the reader cannot take one. It needs no screen.
+	TakeCode CodeTaker
+	// Enrol sets up a reader with no key by a one-time code of its own, the second way, and is nil
+	// where the reader has no such way. CanShowCode says whether an output can show the code now: a
+	// reader with no screen does not offer it. SaveKey saves the key either way brought, where the
+	// reader reads it again. SetUpLink is the settings' address for a steward to set a reader up at,
+	// used only where the server gives no link of its own.
 	Enrol       Enroler
 	CanShowCode func() bool
 	SaveKey     func(key string) error
@@ -163,11 +166,13 @@ type Machine struct {
 	nextKeyCheck  time.Time
 	misses        int
 
-	// inService, why and waiting are what the last heartbeat said: whether what the reader guards is in
-	// service, the server's words for why not, and the waiting screen it sent.
+	// inService, why, waiting and place are what the last heartbeat said: whether what the reader
+	// guards is in service, the server's words for why not, the waiting screen it sent, and the name of
+	// its place.
 	inService bool
 	why       string
 	waiting   plugins.Screen
+	place     string
 	// mayCheck is whether the key may make the access check now, and every how often the server
 	// expects to hear from the reader. waitUntil is when a reader over a limit may ask again.
 	mayCheck  bool
@@ -358,6 +363,10 @@ func (m *Machine) Handle(now time.Time, event plugins.Event) {
 		return
 	}
 	m.lastCredential, m.lastScanAt = event.Credential, now
+	if m.setUpScan(now, event.Credential) {
+		m.publish(now)
+		return
+	}
 	m.scan(now, event.Credential)
 	m.publish(now)
 }
@@ -525,10 +534,17 @@ func (m *Machine) lookForKey(now time.Time) bool {
 func (m *Machine) keyWords() string {
 	switch m.keyWhy {
 	case "refused":
-		return "The key was refused: load a new one"
+		return keyRefusedWords
 	}
 	return ""
 }
+
+// setUpWords say how to set up a reader that is not, the main way: by the code the server shows.
+// keyRefusedWords say it where the reader's key was refused.
+const (
+	setUpWords      = "Add it on the server, then scan the code the server shows"
+	keyRefusedWords = "Key refused: set it up on the server and scan the new code"
+)
 
 // enrol shows a one-time code and asks the server, at each look for the key, whether a steward has
 // approved it. A code that has run out, or that the server no longer holds, is replaced by a new one.
@@ -630,15 +646,12 @@ func (m *Machine) saveKey(now time.Time, key string) {
 	m.lookForKey(now)
 }
 
-// withCode is the not set up status that shows the one-time code, its link and the Pi's address.
+// withCode is the not set up status that shows the one-time code, its link and the Pi's address: the
+// second way, under the first.
 func (m *Machine) withCode() plugins.Status {
-	prompt := "Ask a steward to scan this"
-	switch m.keyWhy {
-	case "refused":
-		prompt = "The key was refused. Ask a steward to scan this"
-	}
-	return plugins.Status{State: plugins.NotSetUp, Reason: "notSetUp", Line1: "Not set up", Line2: prompt,
-		Code: m.code[:4] + "-" + m.code[4:], Link: m.link, Address: "Or load its key at " + m.o.Address()}
+	status := m.notSetUp(m.keyWords())
+	status.Code, status.Link = m.code[:4]+"-"+m.code[4:], m.link
+	return status
 }
 
 // codeLetters are the letters of a one-time code: digits and capitals with none that is read as
@@ -689,7 +702,7 @@ func (m *Machine) heartbeat(now time.Time) {
 		}
 		return
 	}
-	m.inService, m.why, m.waiting = guarded.InService, guarded.Why, guarded.Screen
+	m.inService, m.why, m.waiting, m.place = guarded.InService, guarded.Why, guarded.Screen, guarded.Place
 	m.mayCheck, m.every = guarded.MayCheck, guarded.Every
 	m.reached()
 	m.demonstrate(now, guarded.Demonstration, guarded.DemonstrationEnds)
@@ -842,22 +855,27 @@ func (m *Machine) reached() {
 		m.lasting = plugins.Status{State: plugins.OutOfService, Reason: "outOfService", Line1: "Out of service", Line2: why}
 		return
 	}
-	m.lasting = plugins.Status{State: plugins.Ready, Screen: m.waiting}
+	m.lasting = plugins.Status{State: plugins.Ready, Screen: m.waiting, Place: m.place}
 }
 
-// notSetUp is the status of a reader with no key that works. With no reason given it shows the
-// address its key is loaded at.
+// notSetUp is the status of a reader with no key that works. It says how to set it up by the code the
+// server shows, or why given, and at its foot the address its key can be loaded at by hand. With no
+// network it says so.
 func (m *Machine) notSetUp(why string) plugins.Status {
-	line2 := why
-	if line2 == "" && m.o.Address != nil {
-		switch address := m.o.Address(); address {
-		case "", NoNetwork:
-			line2 = "No network: check the cable or Wi-Fi"
-		default:
-			line2 = "Load its key at " + address
-		}
+	status := plugins.Status{State: plugins.NotSetUp, Reason: "notSetUp", Line1: "Not set up", Line2: why}
+	if status.Line2 == "" {
+		status.Line2 = setUpWords
 	}
-	return plugins.Status{State: plugins.NotSetUp, Reason: "notSetUp", Line1: "Not set up", Line2: line2}
+	if m.o.Address == nil {
+		return status
+	}
+	switch address := m.o.Address(); address {
+	case "", NoNetwork:
+		status.Line2 = "No network: check the cable or Wi-Fi"
+	default:
+		status.Address = "Or load its key at " + address
+	}
+	return status
 }
 
 func (m *Machine) showBriefly(now time.Time, status plugins.Status) {

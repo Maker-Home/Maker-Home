@@ -64,6 +64,7 @@ func (s *Server) heardFrom(r *http.Request, key, version string) {
 		s.readers[name] = reader
 	}
 	reader.address, reader.version, reader.last = address, version, s.o.Now()
+	s.known[sum] = true
 }
 
 // health records a reader's report of its own health and logs it.
@@ -340,6 +341,11 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 <h1>Stand-in server</h1>
 <p>{{if .Demonstrating}}Demonstration now: <strong>{{.DemonstratingTitle}}</strong>, until {{.Ends}}.{{else}}No demonstration. Playing for real: <strong>{{.Playing.Title}}</strong>{{if .Playing.OutOfService}}, out of service ({{.Playing.OutOfService}}){{end}}{{if .Playing.RefuseCaller}}, refusing the reader as {{.Refusing}}{{end}}.{{end}}</p>
 <p>The reader asks about every ten seconds, so a change shows on its screen within about that, and a panel takes a few seconds more to draw it.</p>
+<h2>Hardware</h2>
+<p>{{.HardwareName}}: <strong>{{.HardwareState}}</strong>.{{if .CodeWaiting}} <a href="/bench/hardware">A set-up code is waiting.</a>{{end}}</p>
+<p>Adding hardware shows a set-up code to hold up to the reader's scanner. It works once, for ten minutes, and only at a reader that is not set up. Cutting the hardware off refuses its key at once: the reader then says it is not set up, and takes a new code.</p>
+<form method="post" action="/bench/hardware" style="display:inline"><button type="submit">Add hardware</button></form>
+<form method="post" action="/bench/cutOff" style="display:inline"><button type="submit">Cut off</button></form>
 <h2>Demonstrations</h2>
 <p>The reader plays a demonstration itself. It never unlocks anything, its screens look like the real ones, and it answers each card from the demonstration and asks the server nothing. It lasts two hours unless you end it.</p>
 {{range .Demonstrations}}<form method="post" action="/bench/demonstration" class="scene{{if eq .Name $.Demonstrating}} playing{{end}}">
@@ -381,6 +387,9 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 </body></html>
 `))
 
+// stateWords names each state of the hardware in plain words, for the bench page.
+var stateWords = map[string]string{"working": "working", "notSetUp": "not set up, a code waiting", "cutOff": "cut off"}
+
 // refusing names each refusal of the caller in plain words, for the bench page.
 var refusing = map[string]string{
 	"addressBlocked":    "blocked",
@@ -389,6 +398,7 @@ var refusing = map[string]string{
 }
 
 func (s *Server) pages(mux *http.ServeMux) {
+	s.hardwarePages(mux)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/bench", http.StatusSeeOther)
 	})
@@ -402,10 +412,14 @@ func (s *Server) pages(mux *http.ServeMux) {
 		playing := s.Playing()
 		named, ends := s.Demonstrating()
 		found, _ := demonstration.Find(named)
+		s.mu.Lock()
+		hardwareState, codeWaiting := stateWords[s.hardwareState()], s.waitingCode() != nil
+		s.mu.Unlock()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = benchPage.Execute(w, map[string]any{"Playing": playing, "Refusing": refusing[playing.RefuseCaller], "Scenes": Scenes(), "Cards": cards,
-			"Demonstrations": demonstration.All(), "Demonstrating": named, "DemonstratingTitle": found.Title, "Ends": ends.Local().Format("15:04")})
+			"Demonstrations": demonstration.All(), "Demonstrating": named, "DemonstratingTitle": found.Title, "Ends": ends.Local().Format("15:04"),
+			"HardwareName": HardwareName, "HardwareState": hardwareState, "CodeWaiting": codeWaiting})
 	})
 	mux.HandleFunc("POST /bench/demonstration", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Demonstrate(r.PostFormValue("name"), 0); err != nil {

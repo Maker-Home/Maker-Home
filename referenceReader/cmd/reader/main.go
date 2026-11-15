@@ -36,7 +36,7 @@ var version = "dev"
 
 func main() {
 	path := flag.String("settings", "/etc/makerhome-reader/settings.json", "the settings file; the release key, release.pub, is beside it")
-	state := flag.String("state", "/var/lib/makerhome-reader", "the reader's own folder, for the key a one-time code brings and what an update fetches")
+	state := flag.String("state", "/var/lib/makerhome-reader", "the reader's own folder, for the key a set-up code brings and what an update fetches")
 	swap := flag.String("swap", "/var/lib/makerhome-update", "the folder of the step that swaps the program, which the reader only reads")
 	showVersion := flag.Bool("version", false, "print the version and stop")
 	flag.Parse()
@@ -110,6 +110,7 @@ func run(path, state, swap string, log *slog.Logger) error {
 			}
 			return accesscheck.New(s.Server, key, s.Device, version, client)
 		},
+		TakeCode:    enroler,
 		Enrol:       enroler,
 		CanShowCode: func() bool { return showsCode(outputs) },
 		SaveKey:     keys.save,
@@ -164,7 +165,7 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, client *
 }
 
 // keys finds the reader's key. It looks first in the settings' key file, which a person loads by
-// hand, then in the key a one-time code brought, which the reader saved in its own folder. A key the
+// hand, then in the key a set-up code brought, which the reader saved in its own folder. A key the
 // server refused is not given again: a saved one is removed, and one loaded by hand is passed over
 // until the file holds another.
 type keys struct {
@@ -211,7 +212,7 @@ func (k *keys) refused() {
 	}
 }
 
-// save writes the key a one-time code brought where only the reader's user can read it, in one step.
+// save writes the key a set-up code brought where only the reader's user can read it, in one step.
 func (k *keys) save(key string) error {
 	if err := os.MkdirAll(filepath.Dir(k.saved), 0o700); err != nil {
 		return fmt.Errorf("making the reader's folder: %w", err)
