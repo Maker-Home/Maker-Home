@@ -47,15 +47,17 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | **Access** | | |
 | W-25 | Putting the badge on a phone | Member |
 | W-26 | Entering the building | Member |
-| W-27 | Using a device | Member |
+| W-27 | Using a tool | Member |
 | W-28 | Refused at a reader | Member |
 | W-29 | The network is down | Member, reader |
 | W-30 | A lost phone or a lost card | Member, admins |
-| W-31 | A broken device: reported, out of service, back in service | Member, shop steward |
-| W-32 | Putting a new reader into service | System admin |
+| W-31 | A broken tool: reported, out of service, back in service | Member, shop steward |
+| W-32 | Putting a new reader into service | Shop steward, system admin |
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
 | W-116 | An admin makes a printed code for a person, and a reader checks it | Admin, system admin, the person |
 | W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
+| W-119 | A who's-here screen shows who is in the building (*Not built yet*) | Everyone who comes in, admin |
+| W-120 | A person signs the waiver at the station (*Next*) | Visitor, member |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
 | W-34 | Setting up a certification, its course and what it unlocks | Events, shop steward |
@@ -102,8 +104,8 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-109 | Setting up, losing and resetting a second factor | Member, admin, system admin |
 | W-110 | Changing a sign-in address | Member, admin |
 | W-111 | A member makes a personal token for a script | Member |
-| W-79 | Signing in to another tool through the member system (*Future*) | Member |
-| W-80 | Connecting a tool (*Future*) | System admin |
+| W-79 | Signing in to a connected service through the member system (*Future*) | Member |
+| W-80 | Registering a connected service (*Future*) | System admin |
 | W-81 | The directory: being listed, and finding someone | Member |
 | W-82 | Publishing a members-only page | Admins |
 | **Admins** | | |
@@ -150,7 +152,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 3. The admin records the tour on their phone. The visitor now holds the "Tour" certification.
 4. The visitor gets an email with a link to join.
 
-Front desk mode (ADM-8) makes step 1 smoother later.
+A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 
 **Ends with:** a nonmember on record, a signed waiver and the tour recorded.
 **Goes wrong:** the visitor was already on record under another email (MEM-14).
@@ -176,7 +178,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 3. What else is kept is a setting. Where the hackerspace keeps the record alone, no image is taken. Where it keeps the image as well, the member photographs each document in the portal or during a hand-over (W-76), or an admin scans it. The instructor never needs to open an image.
 4. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
 5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
-6. Access is now granted: the doors and devices, which require the orientation certification, now accept them.
+6. Access is now granted: the doors and tools, which require the orientation certification, now accept them.
 7. The member installs the portal and puts the badge on their phone (W-25).
 8. The member lets themselves in with the card or the badge (W-26).
 
@@ -201,7 +203,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 1. The date of birth is on the record, and the age band follows from it. The account itself is like anyone else's: with an email address of their own they sign in and carry a badge.
 2. A guardian is named on the record and signs the waiver for them. The child sees who their guardians are, with each one's name and contact details. On a family account the child sees who is on it, who pays and which plan it is, and nothing more of it.
 3. The guardian acts from their own sign-in, never the child's. From it they see the child's profile, agreements and registrations, register them for an event or cancel it, and keep their contact details and emergency contact up to date. A guardian who is an adult on the same family account also views the entire account, as any adult on it does (W-4).
-4. At a reader, the answer comes from that device's or room's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
+4. At a reader, the answer comes from that tool's or room's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
 5. Ahead of a sixteenth or eighteenth birthday, the member and their guardian are told what will change.
 6. On the birthday the new band's rules apply by themselves. At 18 the member is asked to sign the waiver for themselves, and the guardian's reach into their record ends.
 
@@ -484,27 +486,27 @@ Where an agreement is set to hold a membership's standing until it is signed, a 
 
 **Needs:** ACC-1, ACC-2, ACC-4, ACC-8, ACC-13, ACC-21, API-11, OPS-2.
 
-### W-27 Using a device
-1. The member badges on at the device's reader. The server checks the certifications the device requires.
+### W-27 Using a tool
+1. The member badges on at the tool's reader. The server checks the certifications the tool requires.
 2. Power comes on and a session starts.
-3. On a device set to "on only", it switches off by itself after its set time. On a device set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
+3. On a tool set to "on only", it switches off by itself after its set time. On a tool set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
-Devices and their sessions are phase 4. The first slice of access, which comes before it, knows no device and opens no session: its reader holds its latch for the time in its own settings (W-116).
+Tools and their sessions are phase 4. The first slice of access, which comes before it, knows no tool and opens no session: its reader holds its latch for the time in its own settings (W-116).
 
-**Goes wrong:** someone else has a session (`inUse`); the device is out of service (`outOfService`).
+**Goes wrong:** someone else has a session (`inUse`); the tool is out of service (`outOfService`).
 **Needs:** ACC-8, ACC-9, CERT-2, ACC-12.
 
 ### W-28 Refused at a reader
 1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
-2. The member opens the device in the portal and sees every reason and what to do about each, with a link to the next class or the payment page.
+2. The member opens the tool in the portal and sees every reason and what to do about each, with a link to the next class or the payment page.
 
 The first slice of access answers the reasons that come from a person's standing, and a code that belongs to nobody (W-116). Its refusal never names the person (proposed, `design.md` R514). The other reasons, and the portal's part, come with phase 4.
 
 **Needs:** ACC-3, ACC-8, CERT-10, POR-7.
 
 ### W-29 The network is down
-**Starts when:** the building's own network, or the server, is down. Losing the internet alone changes nothing at a door or a device, because the server is inside the building.
-1. A device's reader cannot reach the server and refuses. Its display says why.
+**Starts when:** the building's own network, or the server, is down. Losing the internet alone changes nothing at a door or a tool, because the server is inside the building.
+1. A tool's reader cannot reach the server and refuses. Its display says why.
 2. An outside door set to "cached list" accepts access cards it already knows are good, for a limited time. Badges and class passes do not work until the network is back.
 3. When the network returns, the reader uploads what it decided. The server takes it only from the key of a door set to cached list, and only for the time it recorded that key as silent.
 4. Each uploaded entry is marked on the access record as the reader's claim. It never counts towards a later decision, such as a guardian having badged in.
@@ -520,46 +522,47 @@ The first slice of access answers the reasons that come from a person's standing
 
 **Needs:** POR-5, POR-16, ACC-6, ACC-18, ACC-28, SEC-21, NTF-9, PRM-3.
 
-### W-31 A broken device: reported, out of service, back in service
-1. A member reports the problem from the portal, or from the link on a Slack post. That link carries no authority: it opens the report form in the member system, where they sign in. The report goes to the device's shop steward and its channel.
-2. A steward marks the device out of service with a reason. Readers refuse everyone except maintainers, and the display says so.
+### W-31 A broken tool: reported, out of service, back in service
+1. A member reports the problem from the portal, or from the link on a Slack post. That link carries no authority: it opens the report form in the member system, where they sign in. The report goes to the tool's shop steward and its channel.
+2. A steward marks the tool out of service with a reason. Readers refuse everyone except maintainers, and the display says so.
 3. When it is fixed, the steward returns it to service. The channel is told.
 
 **Needs:** ACC-19, ACC-12, SLK-5, SLK-8, QUE-3.
 
 ### W-32 Putting a new reader into service
-**Who:** the shop steward of the shop the device or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's.
-1. Before the first reader, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no reader's key works from anywhere.
-2. The steward or the system admin sets up the device or area, a door to the shop included: the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down.
-3. They create the reader's key, with a fresh proof (W-108). All they choose is what the key guards and which kinds of credential the reader's hardware can read. Everything else about a reader's key is fixed. They mark it as expected to call regularly.
-4. The key is shown once and loaded into the reader.
-5. The reader reads its key's own state: the key's name, what it holds now, how often it is expected to call, and its end. So it learns before any scan whether it may check.
-6. The reader's first call shows on the list of integration keys with when it was last heard from, and with the name and version of the program that its calls state. System admins see the new key in their daily summary.
-7. A test scan with an admin's badge confirms the relay acts.
+**Who:** the shop steward of the shop the tool or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's.
+1. Before the first hardware, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no hardware's key works from anywhere.
+2. The steward or the system admin sets up the tool or area, a door to the shop included: the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down.
+3. On the Hardware page they add the reader, with a fresh proof (W-108): its kind, its name and where it is placed. Nothing else is chosen. A reader's shape is fixed by its kind, and so is how often it is expected to be heard.
+4. The page shows a set-up code once, as text and as a QR code. It works once, and for ten minutes.
+5. They hold the code up to the reader's own scanner. The reader hands the code in and is given its key, which no person sees.
+6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its place, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat. A reader that can do so holds a live connection as well.
+7. The Hardware page shows the reader as working, with its heartbeat and with the name and version of the program that its calls state. System admins see the new key in their daily summary.
+8. A test scan with an admin's badge confirms the relay acts.
 
-Building a reader is W-89. A reader's own kind of key, with its fixed shape and its rule by network, is phase 4. Until then the first slice of access gives a reader a general key. The read of a key's own state, and what a key last said of itself, come with that slice (W-116).
+Building a reader is W-89. Hardware is not built yet (`design.md` section 10.8). Until it is, the first slice of access gives a reader a general key that a system admin makes (W-116).
 
-**Goes wrong:** the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential its key was not made for, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to set up something outside their own shop (refused).
-**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
+**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused); the reader is not heard in its expected time (the page shows it as overdue, and it is announced and queued).
+**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
 
 ### W-89 An admin builds a reader for the laser cutter
 **Who:** an admin, who builds the reader, and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
 1. The builder gathers the parts listed in `design.md` section 10.7.
-2. The shop steward sets up the laser as a device in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
-3. The shop steward creates the reader's key, with a fresh proof, and gives it to the builder once (W-32). The key guards that laser, and says that its reader reads badges.
-4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program, which is the reference reader (`design.md` D205, which answers question 19). The program checks the server's certificate, trusting the authority that issues it.
+2. The shop steward sets up the laser as a tool in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
+3. The shop steward adds the reader on the Hardware page, placed at that laser, with a fresh proof, and shows the builder its set-up code (W-32).
+4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the reader's program, which is the reference reader (`design.md` D205, which answers question 19). The reader scans the set-up code and is given its key. The program checks the server's certificate, trusting the authority that issues it.
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
-6. The reader shows on the list of integration keys with when it was last heard from and what its program last said of itself, and the laser's sessions start to appear on its record.
+6. The reader shows on the Hardware page with its heartbeat and what its program last said of itself, and the laser's sessions start to appear on its record.
 
 This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access, with a printed code and a general key (W-116).
 
 **Ends with:** a laser that runs only for members signed off on it, and a record of who used it and for how long.
-**Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (one key to revoke, W-70).
-**Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
+**Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (the steward cuts it off, W-70).
+**Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, HW-3, HW-4, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
 
 ### W-116 An admin makes a printed code for a person, and a reader checks it
 **Who:** an admin who holds the permission to make printed codes; a system admin, who makes the reader's key; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first kind of credential built, in the first slice of access, which lets the reference reader ask the real server.
-1. A system admin makes an integration key that holds the access check, with a fresh proof (W-108). It is a general key: it holds the check only while its maker's roles give it, and it works from any address. The key is shown once and loaded into the reader.
+1. Until hardware is built (W-32), a system admin makes an integration key that holds the access check, with a fresh proof (W-108). It is a general key: it holds the check only while its maker's roles give it, and it works from any address. The key is shown once and loaded into the reader.
 2. The reader reads its key's own state, and so learns before any scan whether it may check. The list of integration keys shows when the key last called, and the name and version of the program that its calls state.
 3. An admin opens the person and makes a printed code for them, with a label that the admin types and a fresh proof (W-108).
 4. The code is shown once, as text and as a QR image. The admin prints it or hands it over. The server keeps its fingerprint alone.
@@ -569,26 +572,50 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 8. Each check for a scan is recorded: who asked, the person if known, the kind of credential if known, the moment, the answer and the reason. What was scanned is never kept.
 9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
 
-The slice is decided and not yet built (`design.md` D209). What it builds of each requirement is said in `design.md` section 10, and the choices behind it are proposals there (R504 to R520). Nothing changes at the hackerspace's doors. Devices, areas, sessions, the badge, cards, a reader's own kind of key and the cap on unknown codes stay in phase 4 (W-26, W-27, W-32, W-112).
+The slice is decided and not yet built (`design.md` D209). What it builds of each requirement is said in `design.md` section 10, and the choices behind it are proposals there (R504 to R520). Nothing changes at the hackerspace's doors. Tools, areas, hardware with the key that the system makes for it, sessions, the badge, cards and the cap on unknown codes are not built by this slice (W-26, W-27, W-32, W-112).
 
 **Ends with:** a person allowed or refused by the one decider, from their standing, and a record of the check.
 **Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the key's maker no longer holds the role that gives the check (the key no longer holds it, and the reader learns so from its key's own state, before a scan); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and nothing caps unknown codes until phase 4, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
 **Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, ACC-25, API-22, INT-14, PRM-12, PRM-14, SEC-59, NTF-9, AUD-1.
 
 ### W-117 An admin types what a reader shows while it waits (*Proposed*)
-**Who:** an admin who may manage integration keys. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
-1. The admin opens the reader's key and types what its screen shows while it waits: the name of a screen that the reader's program knows, and a few short lines of words for it.
-2. The words are kept with the key, and the change is recorded as any change to a key is.
-3. The reader learns them when it reads its key's own state (W-116), and shows them until a person scans. After an answer it goes back to them.
+**Who:** an admin who may manage hardware. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
+1. The admin opens the reader on the Hardware page and types what its screen shows while it waits: the name of a screen that the reader's program knows, and a few short lines of words for it.
+2. The words are kept with the hardware, and the change is recorded as any change to hardware is.
+3. The reader learns them when it reads its own state (W-32), and shows them until a person scans. After an answer it goes back to them.
 
-This is proposed with the first slice of access, and is not yet built (`design.md` INT-14, R519). The words that the server works out itself, and a screen's name on the access check's answer, wait for phase 4.
+This is proposed, and is not built yet (`design.md` HW-9, R519). The words that the server works out itself, and a screen's name on the access check's answer, wait for tools and areas.
 
 **Ends with:** a reader that says what the hackerspace wants said, with the words kept on the server and not in each reader.
 **Goes wrong:** no words are set (the reader shows the words in its own settings); the reader's program does not know the screen's name (it shows the lines it was given, plainly). Both are the reader's own rules (`referenceReader/README.md`).
-**Needs:** INT-14, API-22, ACC-8.
+**Needs:** HW-7, HW-9, ACC-8.
+
+### W-119 A who's-here screen shows who is in the building (*Not built yet*)
+**Who:** everyone who comes in; an admin, in an emergency. **Starts when:** a person is let in at an outside door.
+1. A system admin adds a who's-here screen as hardware and sets it up with its code, as any hardware (W-32). It is a browser, so the admin types the code on the frontend's set-up page.
+2. A person scans at an outside door and is let in. From that moment they are on the roster of who is in the building.
+3. The screen shows the roster: each person by first name and the first letter of the last. Everyone is named, with no exception: a person under 18, a nonmember who came in on a class pass, and every member. It is a safety roster, so that in an emergency it is known who is inside.
+4. Any later allowed scan in the building, at a door or a tool, keeps the person on the roster. Nobody badges out: a person leaves the roster a set time after their last allowed scan.
+5. An admin who holds the permission reads the same roster on the admin screens.
+
+**Ends with:** a roster at the entrance of who is in the building, read from the access record, with nothing stored.
+**Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script, a personal token or a key of another kind asks who is in the building (refused: only a who's-here screen and an admin who holds the permission read it); the screen's key is used from outside the building (refused); a visitor at the entrance reads the names (accepted by the project lead, `design.md` D252).
+**Needs:** HW-10, HW-13, ACC-13, ACC-29, SEC-60, SEC-67, PRM-14.
+
+### W-120 A person signs the waiver at the station (*Next*)
+**Who:** a visitor or a member, with no admin. **Starts when:** a person arrives who has not signed the waiver, or whose signature has run out.
+1. A station at the entrance is hardware that a system admin added once (W-32).
+2. A member scans a credential at it. A visitor types their email address, and the station answers in the same way whether or not the address is on file.
+3. The station starts a hand-over for that one person, with no admin: the waiver's own page, whole, and their contact details where the record is new.
+4. The person signs. A guardian signs for a person under 18.
+5. The visit is recorded. When the person finishes, or after a short time idle, the station shows nothing of them.
+
+**Ends with:** a signed waiver on the person's record, which names the station it was signed at, and a visit on record.
+**Goes wrong:** the person types an address that is someone else's (the signature says that it was signed at the station by a person who showed no credential, and nothing else on that record changes); the person walks away mid-form (the station clears itself after a short time idle).
+**Needs:** HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, SEC-16, SEC-33.
 
 ### W-33 Another system asks whether a person may use something
-1. Another system asks "may this person use this device now?" Its integration key holds the permission to ask, which is a permission of its own.
+1. Another system asks "may this person use this tool now?" Its integration key holds the permission to ask, which is a permission of its own.
 2. It makes the same access check a reader makes, saying it is only asking. It gets the same answer and reasons. Nothing is opened and no access record is written: the question shows only in the request log.
 
 Asking with no scan comes with phase 4: the first slice of access does not build it (W-116).
@@ -602,8 +629,8 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 1. Create the certification: name, how long it stays valid, who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
 2. Create the course that grants it: description, the certifications required first, default prices, length and seats, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
-4. On each device it unlocks, add it to the device's requirements.
-5. On the course, and on each device and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved.
+4. On each tool it unlocks, add it to the tool's requirements.
+5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved.
 
 A course's name, description, default prices, length and seats are built with the first slice of events (W-39). What it requires, what it grants, its channel and its pay arrangement come with the rest of phase 3 (EVT-1).
 
@@ -619,7 +646,7 @@ A course's name, description, default prices, length and seats are built with th
 1. When the renewal window opens, the member is told that the certification is due for renewal, with the ways to renew it and the next refresher class. It still counts.
 2. If no refresher is scheduled, their need counts on the demand board, and the events role sees it.
 3. The member renews: by the refresher, by retaking the course, or by a new grant from someone permitted to give it. Renewing early costs nothing (CERT-7).
-4. If they do not, it expires by the date. The device refuses with `certificationExpired`. Where the certification is set to, they are also taken out of the course's Slack channel. For a set time it can still be renewed in the same way.
+4. If they do not, it expires by the date. The reader refuses with `certificationExpired`. Where the certification is set to, they are also taken out of the course's Slack channel. For a set time it can still be renewed in the same way.
 5. After that it has lapsed, and has to be earned again from the start.
 
 **Needs:** CERT-6, CERT-7, CERT-8, CERT-13, EVT-20, SLK-12. **Open:** question 24.
@@ -646,7 +673,7 @@ A course's name, description, default prices, length and seats are built with th
 5. Where people register here, set a member's price, a nonmember's price and any materials fee, the number of seats, the cancellation deadline, and when registration closes. Nothing is free by default: a zero is typed. An event for members states no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
 7. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
-8. Set how people get in: the instructor opens the room and devices (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and devices it opens, how long before the start and after the end it works, and for each device whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
+8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
 9. The system refuses a save that would clash with another event in the room, a draft's as much as a published event's, and names that event and its time. Two meetings that only touch do not clash, and one clash among the repeats refuses them all. It warns if an instructor is already teaching then.
 10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this kind of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
@@ -706,14 +733,14 @@ The first slice of events states what an event asks and checks none of it for a 
 ### W-92 The instructor opens the room and the machine for a class
 **Who:** an instructor of the class. **Starts when:** they arrive to teach.
 1. They badge in at the door, as any member does. From then on a pass for this class opens the outside door, where the class gives one (W-93).
-2. They badge on to each device the class uses. As an instructor of a class happening now on that device, their session is the class's and runs for the length of the class.
-3. The people in the class use the device under the instructor's supervision. None of them has been given any access.
+2. They badge on to each tool the class uses. As an instructor of a class happening now on that tool, their session is the class's and runs for the length of the class.
+3. The people in the class use the tool under the instructor's supervision. None of them has been given any access.
 4. At the end the instructor badges off, or the session ends by itself when the class does.
 
 The other way in, a pass with the registration, is W-93.
 
-**Ends with:** the device used for the class, recorded under the instructor and the class.
-**Goes wrong:** the device is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (any instructor of the class can badge on).
+**Ends with:** the tool used for the class, recorded under the instructor and the class.
+**Goes wrong:** the tool is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (any instructor of the class can badge on).
 **Needs:** EVT-11, EVT-32, EVT-34, ACC-9, ACC-12.
 
 ### W-93 A nonmember gets in with the code from their confirmation
@@ -722,12 +749,12 @@ The other way in, a pass with the registration, is W-93.
 2. The server checks the pass against the class's limits (EVT-34). At an outside door that includes an instructor of the class having badged in at the building, unless the class is set otherwise.
 3. The door opens.
 4. In the room, the same code checks them in, by the instructor's phone or the tablet (W-45).
-5. At a device on the class's list, the code enables it, or does so only once an instructor has badged on or checked them in, as that device is set for the class.
+5. At a tool on the class's list, the code enables it, or does so only once an instructor has badged on or checked them in, as that tool is set for the class.
 6. When the window closes after the class, the code opens nothing.
 
-The other way in, the instructor opening the room and the devices, is W-92.
+The other way in, the instructor opening the room and the tools, is W-92.
 
-**Ends with:** a person who got to their class, and a record of each door and device the pass was used at.
+**Ends with:** a person who got to their class, and a record of each door and tool the pass was used at.
 **Goes wrong:** they arrive before any instructor of the class has badged in (refused at the outside door until one has); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
 **Needs:** EVT-4, EVT-33 to EVT-37, ACC-2, ACC-8, AGR-4, AGE-4, SEC-36.
 
@@ -743,16 +770,18 @@ The other way in, the instructor opening the room and the devices, is W-92.
 
 ### W-45 Check-in on the day
 **Who:** the instructor and the attendees.
-1. Attendees are checked in one of three ways: the instructor taps a name on the teacher card, or scans the code the attendee shows; attendees check themselves in at a tablet by the door; or someone uses the roster page on a computer. The code an attendee shows is their ticket to the class: a member shows their badge, and a nonmember shows the pass from their confirmation, on their phone or printed on paper. The teacher card and the roster page show the roster, who has arrived and each person's waiver state.
-2. For the tablet, an admin or an instructor of the event sets it up for that one event while signed in. From then on the tablet holds a token of its own, good only for that event's check-in and waiver, and not its maker's sign-in. So it can be left at the door.
+1. Attendees are checked in one of three ways: the instructor taps a name on the teacher card, or scans the code the attendee shows; attendees check themselves in at a check-in tablet by the door; or someone uses the roster page on a computer. The code an attendee shows is their ticket to the class: a member shows their badge, and a nonmember shows the pass from their confirmation, on their phone or printed on paper. The teacher card and the roster page show the roster, who has arrived and each person's waiver state.
+2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points an idle tablet at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
 3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
-4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names who set the tablet up, and is accepted like one signed anywhere else.
+4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
 5. A person not on the roster can be added if a seat is free, paying on their own phone. When the teacher card scans the badge of a member who is not registered, it says so and offers this.
-6. The tablet's token ends when the event's window ends, or when its maker ends it from their list of sign-in sessions.
+6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
+
+An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
 
 The teacher card, with its roster and marks, is W-95.
 
-**Needs:** EVT-9, EVT-33, AGR-2, AGR-6, POR-12, ADM-7, API-21, SEC-21.
+**Needs:** EVT-9, EVT-33, AGR-2, AGR-6, POR-12, ADM-7, HW-11.
 
 ### W-46 After class: completion and attendance
 1. An instructor of the class marks who completed it and hands in attendance from the teacher card.
@@ -858,7 +887,7 @@ Each event of a run of repeats is moved or canceled by itself. A week that is sk
 
 ### W-53 Open Make Night
 1. The night is on the calendar every week as a drop-in: nobody registers, a person just comes, and it is free. Each week is an event of its own, made by repeating the night a year at a time (W-39). A week that is skipped is canceled, and the calendar says so (W-49).
-2. Visitors sign the waiver and are checked in on a tablet, so the hackerspace knows how many came and who. The tablet is set up for the event as in W-45: it holds a token of its own, shows no roster, and can be left at the door.
+2. Visitors sign the waiver and are checked in on a tablet, so the hackerspace knows how many came and who. A check-in tablet is pointed at the event as in W-45: it shows no roster, and can be left at the door.
 3. A visitor who takes the tour has it recorded (W-1).
 4. New member orientation is held during the night. It is a class of its own, at its own time, and no event is inside another (W-3).
 
@@ -991,7 +1020,7 @@ A change of password or of sign-in address asks for its proof in the page's own 
 That a proof stands for a while is decided and not yet built (`design.md` D208). As built, most of the actions ask each time, where the proof counts for one action and no other, and some everyday ones take a proof given in the last few minutes.
 
 **Ends with:** the action done by a person who was there to prove it, and a record that says so.
-**Goes wrong:** the person cannot give the proof (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the proof was given in another browser, or in another sign-in session (it does not stand here, and they are asked); the browser is no longer signed in to the session that asked (it gives no proof; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token, from a link in a message, in a hand-over or at a check-in tablet (refused: none of those can give a proof); an admin has lost their second factor (W-109).
+**Goes wrong:** the person cannot give the proof (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the proof was given in another browser, or in another sign-in session (it does not stand here, and they are asked); the browser is no longer signed in to the session that asked (it gives no proof; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token, from a link in a message or in a hand-over (refused: none of those can give a proof); an admin has lost their second factor (W-109).
 **Needs:** SEC-59, SEC-2, API-10, API-13, API-15, API-24, AUD-3, NTF-5.
 
 ### W-109 Setting up, losing and resetting a second factor
@@ -1039,19 +1068,19 @@ An app that other people use is W-100.
 **Goes wrong:** the member cannot give the proof (no token is made); the script tries something that asks for a fresh proof, such as changing the payment method, changing the sign-in address or making another token (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
 **Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, SEC-59, AUD-1.
 
-### W-79 Signing in to another tool through the member system (*Future*)
-**Who:** a member. **Starts when:** they open the wiki, the course site, a Google account the hackerspace gave them or another connected tool, and choose to sign in.
-1. The tool sends them to the member system. If they are already signed in there, they are not asked again.
-2. The first time, they see what the tool will learn about them and agree.
-3. They land back in the tool, signed in. The tool knows they are a member in good standing, and their roles or certifications if it was granted those.
-4. When their membership lapses, the tool learns it the next time it checks, and members-only parts close to them.
+### W-79 Signing in to a connected service through the member system (*Future*)
+**Who:** a member. **Starts when:** they open the wiki, the course site, a Google account the hackerspace gave them or another connected service, and choose to sign in.
+1. The connected service sends them to the member system. If they are already signed in there, they are not asked again.
+2. The first time, they see what it will learn about them and agree.
+3. They land back in it, signed in. It knows they are a member in good standing, and their roles or certifications if it was granted those.
+4. When their membership lapses, it learns so the next time it checks, and members-only parts close to them.
 
-**Goes wrong:** the member system is down (nobody can newly sign in to any tool; people already signed in stay so).
+**Goes wrong:** the member system is down (nobody can newly sign in to any connected service; people already signed in stay so).
 **Needs:** SSO-1, SSO-3, SSO-4, SSO-5, SSO-7.
 
-### W-80 Connecting a tool (*Future*)
-1. A system admin registers the tool: its name, the exact addresses it may return people to, and what it may learn.
-2. The secret is shown once and entered in the tool's own settings, along with the member system's discovery address.
+### W-80 Registering a connected service (*Future*)
+1. A system admin registers the connected service: its name, the exact addresses it may return people to, and what it may learn.
+2. The secret is shown once and entered in the connected service's own settings, along with the member system's discovery address.
 3. A test sign-in confirms it.
 
 **Needs:** SSO-2, SSO-6, SEC-34. **Open:** question 44.
@@ -1156,7 +1185,7 @@ When a role ends or its holder is suspended, an integration key they made with c
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
 1. They open the permission screen: roles and age bands across the top, areas down the side.
 2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as opening identity documents.
-3. For the age bands, they set where the lines between them fall and each band's default for a newly added device, room or class. The lines for one particular device, room or class are set on that thing (W-34).
+3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, room or class. The lines for one particular tool, room or class are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a fresh proof (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
 
@@ -1231,17 +1260,17 @@ A signed-in member paying their own invoice is never asked a challenge and never
 **Needs:** SEC-7, SEC-12, SEC-15, SEC-28, SEC-29, SEC-63.
 
 ### W-70 A reader is stolen or a key leaks
-1. The key is revoked in one step: by a system admin, or for a reader by the shop steward of its shop. A reader's key is an integration key like any other, so it is the same step.
+1. The key is revoked in one step. For a reader, or any other hardware, the shop steward of its shop or a system admin cuts it off on the Hardware page, which revokes its key. For any other key a system admin revokes it.
 2. The entries made with a reader's key since it was last known good are marked doubtful on the access record.
 3. For a reader on a cached list, the list is treated as the cards themselves: every card on it is replaced (W-30).
 4. The audit trail shows what the key did.
-5. The reader gets a new key when it is back in place (W-32).
+5. The reader is set up again, with a new code, when it is back in place (W-32).
 
-A reader's key works only from the building's own network, so one carried away opens nothing from outside (W-99).
+A hardware's key works only from the building's own network, so one carried away opens nothing from outside (W-99).
 
 A key that has not been taken, and whose secret is to change, is replaced and not revoked: in one step, with a fresh proof (W-108). Whoever replaces it becomes its maker, and system admins see the replacement in their daily summary (PRM-12, SEC-28).
 
-**Needs:** SEC-22, SEC-28, SEC-29, SEC-3, SEC-59, SEC-60, ACC-11, ACC-13, ACC-18, PRM-12.
+**Needs:** SEC-22, SEC-28, SEC-29, SEC-3, SEC-59, SEC-60, ACC-11, ACC-13, ACC-18, HW-6, PRM-12.
 
 ### W-112 Someone tries codes at a reader
 **Who:** the system; admins when the alert comes. **Starts when:** a reader keeps sending codes that belong to nobody: someone is holding made-up codes to its scanner, or is using its key from inside the building.
@@ -1254,7 +1283,7 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 The caps are phase 4. The first slice of access counts the access check by the key alone, and caps no unknown codes (W-116).
 
 **Ends with:** a guesser held to the few tries the caps allow, and a reader that never stopped answering members.
-**Goes wrong:** the code is of a kind that reader's key was not made for, as a card's number sent with the key of a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
+**Goes wrong:** the code is of a kind that the reader does not read, as a card's number sent by a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
 **Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
 ### W-115 Something has gone wrong: the one-step responses
@@ -1296,7 +1325,7 @@ The caps are phase 4. The first slice of access counts the access check by the k
 3. An admin gives their second factor at sign-in (W-107), and a fresh proof for a sensitive action such as a refund or opening an identity document (W-108).
 
 **Ends with:** people doing from anywhere what they are allowed to do.
-**Goes wrong:** the internet or the front is down (people outside wait; inside, requests go straight to the server, so doors, readers and check-in carry on); a reader's key or the card system's key is used from outside the building (refused, not slowed: those two kinds of key work only from the building's own network; the refusal alerts, and the key is revoked, W-70); the system has to come off the internet (a system admin stops the tunnel's connector, which is one step, and everything inside the building carries on).
+**Goes wrong:** the internet or the front is down (people outside wait; inside, requests go straight to the server, so doors, readers and check-in carry on); a hardware's key or the card system's key is used from outside the building (refused, not slowed: those keys work only from the building's own network; the refusal alerts, and the key is revoked, W-70); the system has to come off the internet (a system admin stops the tunnel's connector, which is one step, and everything inside the building carries on).
 **Needs:** SEC-2, SEC-37, SEC-44, SEC-47, SEC-51 to SEC-60.
 
 ### W-100 A member writes an app against the API (*Later*)
@@ -1435,7 +1464,7 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 1. Old addresses redirect to the new pages.
 2. A final export is archived read-only.
 3. Every item on the checklist in `overview.md` appendix A is marked replaced, moved or dropped.
-4. Everything that read from Wild Apricot or linked to it is confirmed gone, one by one. That includes any tool that signed people in through it: each has its own sign-in first.
+4. Everything that read from Wild Apricot or linked to it is confirmed gone, one by one. That includes any other service that signed people in through it: each has its own sign-in first.
 5. Members and instructors are told the old site and its phone apps are gone.
 6. The subscription is canceled.
 

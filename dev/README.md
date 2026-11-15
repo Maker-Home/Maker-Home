@@ -62,7 +62,7 @@ Inside the stack nothing changes: the frontend still reaches the API as `http://
 
 ### A second address
 
-A machine on two networks can publish the site on both. Say it sits on the building's network at 192.0.2.1, where a device on a bench reaches it, and on a private network at 192.0.2.1, where you reach it from elsewhere. Add a second line to `.env` and run the same four commands:
+A machine on two networks can publish the site on both. Say it sits on the building's network at 192.0.2.1, where a reader on a bench reaches it, and on a private network at 192.0.2.1, where you reach it from elsewhere. Add a second line to `.env` and run the same four commands:
 
 ```
 MH_DEV_ADDRESS=192.0.2.1

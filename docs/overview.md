@@ -11,7 +11,7 @@
 - **Launch** means it must exist before Wild Apricot can be turned off, or it was asked for by name.
 - **Next** means soon after, once launch is stable.
 - **Later** means a good idea with no commitment.
-- **Future** means not planned at all. It is written up in `design.md`, in section 22 or, for sign-in to other tools, section 5.6, only so the architecture leaves room for it.
+- **Future** means not planned at all. It is written up in `design.md`, in section 22 or, for sign-in to other services, section 5.6, only so the architecture leaves room for it.
 - **Out** means deliberately not done.
 
 **Why:**
@@ -21,7 +21,7 @@
 - **Useful**: not asked for by name, but it makes the rest work well.
 - **Safe**: needed to run a public site that takes money.
 
-The last column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a device is a machine, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
+The last column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
 ### Members and plans
 | Feature | When | Why | Requirement |
@@ -44,8 +44,8 @@ The last column gives the requirement, decision, section or question in `design.
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 |
 | A guardian on record for a person under 18, who signs the waiver for them | Launch | Asked | AGE-8, AGR-8 |
 | A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15, D186, D187 |
-| Age rules set on each device, room and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 |
-| Age and guardian presence enforced at doors, devices and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 |
+| Age rules set on each tool, room and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 |
+| Age and guardian presence enforced at doors, tools and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 |
 | Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 |
 | The voting roll for any date | Launch | Hand | MEM-17 |
 | Running board elections | Future | WA | `design.md` section 22.1 |
@@ -59,7 +59,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Versioned agreements with the exact signed text kept | Launch | Asked | AGR-1, AGR-2 |
 | Who has signed, and which version; a signature expires only where the agreement is set to | Launch | Asked | AGR-3 |
 | Required by default for classes, events, membership and access | Launch | Asked | AGR-4 |
-| Signing at registration, in the portal, on a tablet, from a link | Launch | Asked | AGR-5 |
+| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 |
 | Checked at check-in, signed on the spot | Launch | Asked | AGR-6 |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 |
 | Guardian signature for a minor | Launch | Useful | AGR-8 |
@@ -122,7 +122,7 @@ The last column gives the requirement, decision, section or question in `design.
 ### Certifications
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| Certifications that devices and areas require | Launch | Asked | CERT-1, CERT-2 |
+| Certifications that tools and areas require | Launch | Asked | CERT-1, CERT-2 |
 | Granted by completing a class | Launch | Asked | CERT-3 |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 |
 | Order: this class before that one | Launch | Asked | CERT-5 |
@@ -136,34 +136,41 @@ The last column gives the requirement, decision, section or question in `design.
 | Granted from an online course and quiz | Next | Hand | CERT-14 |
 | Regular use counts as a refresher | Later | Useful | question 24 |
 
-### Access to devices and areas
+### Access to tools and areas
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 |
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 |
-| A simple reader API a small device can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 |
+| A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | D205, ACC-8 |
 | A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: a printed code that an admin makes for a person and revokes, the answer worked out from that person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | D209, ACC-1, ACC-4, ACC-8, ACC-13, INT-14 |
-| One reader guarding several devices | Launch | Useful | ACC-20 |
+| A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then the who's-here screen, then the live connection | Launch | Asked | D256, section 10.8 |
+| One reader guarding several tools | Launch | Useful | ACC-20 |
 | Rotating badge on the phone, made offline | Launch | Asked | ACC-5 |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 |
 | A person can hold more than one access card at once, and each is replaced or unbound by itself | Launch | Asked | ACC-6, D195 |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 |
-| Card access switched off device by device and retired over time, with a report of who still uses it | Launch | Asked | ACC-22 |
-| Device sessions, set for each device: on only for a set time, or on and off | Launch | Asked | ACC-9 |
-| Out of service: one step, shown at the device | Launch | Useful | ACC-12 |
-| Reporting a problem with a device, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 |
-| A reader is an ordinary integration with a key limited to what it guards | Launch | Asked | ACC-7, D38 |
-| A reader's key has one fixed shape: a reader's own work for what it guards, and nothing else | Launch | Safe | ACC-24 |
-| The shop steward sets up the devices and areas of their own shop and makes and revokes its readers' keys; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29 |
+| Card access switched off tool by tool and retired over time, with a report of who still uses it | Launch | Asked | ACC-22 |
+| Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 |
+| Out of service: one step, shown at the tool | Launch | Useful | ACC-12 |
+| Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 |
+| Hardware is one thing with kinds: a reader, a check-in tablet, a station, a who's-here screen. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D249, D38 |
+| A piece of hardware's key has the fixed shape of its kind: for a reader, a reader's own work for what it is placed at, and nothing else | Launch | Safe | ACC-24, HW-2 |
+| The shop steward sets up the tools and areas of their own shop, and adds and cuts off their hardware; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 |
+| A piece of hardware's key is made for it by the system, as it is added and set up with a code that works once. Nobody registers an app or makes a key by hand for hardware | Launch | Asked | HW-3, HW-4, D250 |
+| One Hardware page for all of it, with the heartbeat of each piece seen. A tool's page and an area's page show the hardware placed there | Launch | Asked | ADM-16, D249 |
+| Hardware heard in two ways, read as one heartbeat: a live connection that it holds, and a plain call made every so often | Launch | Asked | HW-7, HW-8, D255 |
+| What a piece of hardware shows while it waits, typed by an admin; and a demonstration, in which a reader plays by itself and lets nobody in | Launch | Asked | HW-9, D240 |
+| A who's-here screen: a safety roster of everyone in the building, each by name with no exception, so that in an emergency it is known who is inside. Only the screen and an admin with the permission read it, never a member's own token | Launch | Asked | HW-10, D252, D253, D254 |
+| Room kept for a tool's power lock-out, a usage sensor and hardware that only reports | Later | Asked | HW-2, D251 |
 | Unknown codes at a reader are capped by the hour and by the day, with admins alerted; a card or badge on record is always answered at once | Launch | Asked | ACC-25 |
 | Chosen behavior when the network is down | Launch | Safe | ACC-11 |
 | The access record | Launch | Useful | ACC-13 |
 | Asking "may this person use this?", for other systems | Launch | Asked | ACC-14 |
 | Pushing access into an outside door system | Later | Useful | ACC-15 |
 | Readers that verify the badge with no server | Later | Useful | section 10.5 |
-| Holding a device while its class runs | Next | Hand | section 11.5 |
-| Booking time on a device | Future | Asked | `design.md` section 22.2 |
+| Holding a tool while its class runs | Next | Hand | section 11.5 |
+| Booking time on a tool | Future | Asked | `design.md` section 22.2 |
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 |
 
 ### Events and classes
@@ -173,7 +180,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Member registration at member prices | Launch | WA | EVT-3 |
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 |
-| A QR code in the confirmation that grants limited access on the day: named doors and devices, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
+| A QR code in the confirmation that grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
 | A person who is not a member registers and pays with a name and an email address, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 |
 | An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4, D215 |
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12, D216 |
@@ -196,7 +203,7 @@ The last column gives the requirement, decision, section or question in `design.
 |---|---|---|---|
 | Teacher card on the instructor's phone, in the installed portal: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33, D182 |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 |
-| Tablet check-in at the room: set up for one event and left at the door, it shows no roster | Launch | Asked | ADM-7, EVT-9 |
+| A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster | Launch | Asked | ADM-7, HW-11, EVT-9, D257 |
 | Web page roster check-in | Launch | Asked | EVT-9 |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 |
 | Attendance chased until handed in | Launch | Hand | EVT-24 |
@@ -235,7 +242,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 |
 | A dark theme by default on every page of the website, and on the sign-in pages | Launch | Asked | `design.md` section 5.4, D190 |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 |
-| Device board: free, in use, out of service | Next | Useful | POR-10 |
+| Tool board: free, in use, out of service | Next | Useful | POR-10 |
 | Notification list and push notifications | Next | Useful | POR-13 |
 
 ### Notifications, mailing lists and blasts
@@ -290,20 +297,20 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | Reports through the API | Launch | Asked | REP-6 |
 | Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address. A person can also agree to texts there, with the number confirmed by a texted code | Launch | Asked | ADM-10, SEC-33, D232 |
 | The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 |
-| Front desk mode | Next | Useful | ADM-8 |
+| A station at the entrance, for signing the waiver and for being recorded as a visitor | Next | Asked | ADM-8, HW-12, D251 |
 
-### Sign-in for other tools
+### Sign-in for other services
 
-Not built now. At launch people sign in to the member system only, and the wiki and other tools keep their own sign-ins. The three ways this could be built are listed in `design.md` section 5.6. The base for the first is in place, because MakerHome's own sign-in already uses the standard protocol and the library that way would build on (D167). Nothing is connected, and the rest is not chosen.
+Not built now. At launch people sign in to the member system only, and the wiki and other services keep their own sign-ins. The three ways this could be built are listed in `design.md` section 5.6. The base for the first is in place, because MakerHome's own sign-in already uses the standard protocol and the library that way would build on (D167). Nothing is connected, and the rest is not chosen.
 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| The member system is the sign-in for the hackerspace's other tools, and for outside services such as its Google accounts | Future | Asked | SSO-1, question 48 |
-| OpenID Connect, so a tool is connected by configuration | Future | Asked | SSO-1, SSO-2 |
-| A tool can learn standing, roles and certifications, where granted | Future | Asked | SSO-3 |
-| A lapsed membership closes members-only parts of other tools | Future | WA | SSO-4 |
-| A person sees and ends their sign-ins to tools | Future | Safe | SSO-5 |
-| Accounts that already exist in a tool tied to the right person at first sign-in | Future | Safe | SSO-11 |
+| The member system is the sign-in for the hackerspace's other services, such as the wiki and its Google accounts | Future | Asked | SSO-1, question 48 |
+| OpenID Connect, so a connected service is set up by configuration | Future | Asked | SSO-1, SSO-2 |
+| A connected service can learn standing, roles and certifications, where granted | Future | Asked | SSO-3 |
+| A lapsed membership closes members-only parts of other services | Future | WA | SSO-4 |
+| A person sees and ends their sign-ins to connected services | Future | Safe | SSO-5 |
+| Accounts that already exist in a connected service tied to the right person at first sign-in | Future | Safe | SSO-11 |
 | Built on an established library and run against the public conformance tests | Future | Safe | SSO-10 |
 | Signing in to the member system with a Google or other outside account | Out | | D37 |
 | Other sign-on standards | Future | Useful | SSO-8 |
@@ -316,7 +323,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | The server inside the building, with the website and the API open to the internet from the first day | Launch | Asked | OPS-1, SEC-37 |
 | The public comes in through Cloudflare, which filters bad traffic and bots, by a tunnel that the server opens outward and by no other route; the system's own protections are complete with no front at all | Launch | Asked | SEC-52 to SEC-58 |
 | Two domain names: one for the whole frontend (the public pages, the portal and the admin screens), and one for the back end (the API and the server's own sign-in pages) | Launch | Asked | SEC-19, D138 |
-| Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a reader's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60 |
+| Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a hardware's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60, D258 |
 | Signing in with an email address and a password or an emailed link, on the website's own pages, which pass what is typed to the server to check; any other website or app sends the person to the server's own sign-in page and never sees the password | Launch | Asked | API-13, API-14, SEC-20, D199 |
 | A password is at least 8 characters, and a page that asks for a new one suggests 15 or more | Launch | Asked | SEC-20, D191 |
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15, D167 |
@@ -357,7 +364,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Published API documentation | Launch | Asked | API-9 |
 | Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169, D171 |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2, D171 |
-| Every integration key, a reader's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 |
+| Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 |
 
 ### Leaving Wild Apricot
 | Feature | When | Why | Requirement |
@@ -388,7 +395,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 |
-| No tool is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 |
+| No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 |
 
 ## 2. What is not planned
 
@@ -398,7 +405,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
 | Selling goods | The store stays in Square |
 | Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
-| Signing in to the wiki and other tools through MakerHome | A future feature. Those tools keep their own sign-ins. The base for it is in place, and nothing is connected |
+| Signing in to the wiki and other services through MakerHome | A future feature. Those services keep their own sign-ins. The base for it is in place, and nothing is connected |
 | Apps that members write for other members | Later, with no commitment. A member's personal token for their own scripts is there from the first day |
 | Booking time on a machine | A future feature |
 | Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
@@ -423,13 +430,14 @@ The phases, in the order decided (D151):
 | 1. Foundation | Sign-in, roles, messages, the to-do lists, backups, and a copy of Wild Apricot's people, plans and memberships kept up to date. The copy grows as each later phase is built | In use |
 | 2. Membership and billing | Joining, dues, storage, failed payments, the member page, mailing lists, money reports | Billing moves, in groups |
 | 3. Events | The calendar, registration, check-in, waivers, sign-offs, no-shows. Its first slice is built beside phase 2 (D207) | Events move |
-| 4. Access | Doors, machines, the phone badge. A first slice is built ahead of the phase, for the reference reader (D209) | Until now the access cards work as they do today |
+| 4. Access | Doors, machines, the phone badge. A first slice is built ahead of the phase, for the reference reader (D209), and a second is decided, for hardware (D256) | Until now the access cards work as they do today |
 | 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
 
 Two slices are built ahead of their phases:
 
 - **The first slice of events** is being built beside phase 2, so that the calendar on the landing page shows real events. It builds rooms, categories, courses and events for admins, the public list of events and the page of one event. A member's registration, a nonmember's registration with its checkout, and the waitlist follow as phase 2's checkout lands (D207).
 - **A first slice of access** is decided and not yet built. An admin makes a printed code for a person, and the reference reader on a bench scans it, asks the real server and acts on a real answer, which is worked out from that person's standing (D209).
+- **A second slice of access** is decided and not built yet. Hardware becomes one thing with kinds, and the system makes its key. Tools and areas become records. A who's-here screen shows who is in the building, and hardware can hold a live connection (D248 to D258).
 
 The rest of each phase keeps its place, and the order of the move off Wild Apricot does not change. Nothing changes at the hackerspace's doors until phase 4.
 
@@ -521,7 +529,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Member groups, which record today each orientation, tool sign-off, door and role | Replaced: certifications (CERT-1) and the access decision (ACC-2). The groups are the record of sign-offs that the import brings (CERT-12, MIG-21). A group that is a role gives nobody a role: a system admin gives roles (PRM-7) |
 | Saved searches and built-in reports | Replaced: ADM-1, section 13.2 |
 | Exports to spreadsheets | Replaced: ADM-1 |
-| Sign-in for other sites | Not replaced at launch: each tool is confirmed to sign people in by itself before shutdown (MIG-41). Signing in through the member system is a future feature (section 5.6) |
+| Sign-in for other sites | Not replaced at launch: each other service is confirmed to sign people in by itself before shutdown (MIG-41). Signing in through the member system is a future feature (section 5.6) |
 | Board election voting | Not replaced. The voting roll comes from the member system (MEM-17), and the vote is run by other means (section 22.1, question 50) |
 | Forums or discussion | Dropped: Slack does this |
 | Online store | Moved: the store is on Square |
@@ -541,7 +549,7 @@ Ids, sections and questions are those of `design.md`.
 | Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and an admin posts it, because the group's standard plan gives a program no way in (EVT-38). |
 | Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
 | Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Question 24. |
-| Wiki | Policies, tool pages, how-to | Stays. The member system links to tool pages from devices. |
+| Wiki | Policies, tool pages, how-to | Stays. The member system links from a tool to its page on the wiki. |
 | Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
 | Text message service | Announcements and reminders to people who opted in | The member system sends its texts through a plugin, and Twilio is the first (D206). Still to find: which service sends texts today, what it sends, where its record of who agreed is kept, and whether it is already a Twilio account that the hackerspace holds (question 34). |
 | Access card system | Reads the access cards and looks them up in a database of its own | Stays. It will ask the member system's API about each card and learn only yes or no (ACC-21). Most likely retired over time (ACC-22). |
@@ -553,22 +561,21 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 
 | Idea | Note |
 |---|---|
-| Booking time on a device | Written up in `design.md` section 22.2, with what the architecture keeps open for it. |
+| Booking time on a tool | Written up in `design.md` section 22.2, with what the architecture keeps open for it. |
 | Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Session length is recorded from launch. |
 | Selling consumables and merchandise | Stays on Square for now. |
 | Running board elections | Written up in `design.md` section 22.1, with what the architecture keeps open for it. |
-| Signing in to the wiki and other tools through the member system | Written up in `design.md` section 5.6, with three ways to build it and what the architecture keeps open for it. The base for the first way is in place, and nothing is connected. |
+| Signing in to the wiki and other services through the member system | Written up in `design.md` section 5.6, with three ways to build it and what the architecture keeps open for it. The base for the first way is in place, and nothing is connected. |
 | Volunteer hours and workday attendance | A workday is already an event with check-in. |
 | Incident and safety reports | Would join the access record and sessions. |
-| Maintenance schedules per device | Device hours are recorded from launch. |
+| Maintenance schedules per tool | Tool hours are recorded from launch. |
 | A minimum of two people present for dangerous tools | Would be an `accessRule`. |
 | A member card in the phone's wallet | A static credential only. |
-| Occupancy display: who is in the building | From the access record, with privacy rules. |
 | Gift memberships and gift certificates for classes | Needs the coupon work (PAY-17). |
 | Youth programs with guardian accounts | Age bands and guardians are on record from launch (`design.md` section 7.4). |
 | Outside groups renting the classroom, with invoicing | Private events hold the room at launch (EVT-26). |
 | Label printing for totes and pallets | Units and holders are known from launch. |
-| A printed or on-screen "today at the hackerspace" board | From the calendar and device states. |
+| A printed or on-screen "today at the hackerspace" board | From the calendar and tool states. |
 
 ## Appendix D. Why it is built this way
 
