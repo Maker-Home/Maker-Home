@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Requests\Events;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\Events\EventInput;
 use Illuminate\Validation\Validator;
 
@@ -17,11 +19,18 @@ use Illuminate\Validation\Validator;
  */
 #[MinimumFields(1)]
 #[Describes('Only the facts sent are changed.')]
-#[Describes('What it is called, one line.', field: 'title')]
-#[Describes('What it is, as plain text, whole.', field: 'description')]
-#[Describes('The public ids of its categories, one to eight; a retired one it names already may stay.', field: 'categoryIds')]
-#[Describes('The course a class teaches; null for a general event. Nothing is taken from the course.', field: 'courseId')]
-#[Describes('Who it is for. A published event is never made private: that is refused with privateNotPublished.', field: 'audience')]
+#[Describes('What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
+#[Describes('What a general event is, as plain text, whole. A class is never sent it.', field: 'description')]
+#[Describes('The public ids of a general event\'s categories, one to eight; a retired one it names already may stay. A class is never sent them.', field: 'categoryIds')]
+#[Describes('The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. Nothing of the course\'s usual arrangements is taken; an event made general starts from its course\'s name, text, categories, who can come and waiver where the call sends none.', field: 'courseId')]
+#[Describes('Whether it is a private use of a room. A published event is never made private: that is refused with privateNotPublished.', field: 'private')]
+#[Describes('A word for this one event, as plain text; null or empty takes it away.', field: 'note')]
+#[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
+#[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
+#[Describes(WhoCanComeFields::LINES_WORDS, field: 'whoCanCome.ageLines', checkedBeyondRules: true)]
+#[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
+#[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
+#[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[Describes('How a person comes. With none its prices are zero and it has no seat limit; with elsewhere it states none.', field: 'registration')]
 #[Describes('How many people may attend; null for no limit.', field: 'seats')]
 #[Describes('The prices sent change, each in the organization\'s currency; null for none stated.', field: 'prices')]
@@ -34,8 +43,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The materials fee.', field: 'prices.materialsFee')]
 #[Describes('A count of minor units, zero or more.', field: 'prices.materialsFee.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'prices.materialsFee.currency')]
-#[Describes('Whether it asks the liability waiver.', field: 'waiverAsked')]
-#[Describes('Its age lines, which replace those it has: each band once, by the age it starts at.', field: 'ageLines', checkedBeyondRules: true)]
+#[Describes('Whether a general event asks the liability waiver. A class is never sent it.', field: 'waiverAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.', field: 'refundPercentAfter')]
 #[Describes('When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]
@@ -49,7 +57,7 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return EventFields::factRules(false);
+        return EventFields::factRules();
     }
 
     /**

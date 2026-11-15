@@ -7,16 +7,17 @@ namespace App\Http\Requests\Courses;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use App\Support\Courses\CourseChange;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a course (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): only the fields sent are
- * changed, and a change that sends none is refused. A default sent as null is taken away, which is never
- * the same as zero. The lines, where sent, replace the course's whole.
+ * The input of changing a course (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, R570): only the fields sent
+ * are changed, and a change that sends none is refused. A default sent as null is taken away, which is
+ * never the same as zero. Who can come and the categories, where sent, replace the course's whole.
  */
 #[MinimumFields(1)]
-#[Describes('Only the properties sent are changed. No class already made from the course is changed by this.')]
+#[Describes('Only the properties sent are changed. Its name, description, categories, who can come and the waiver hold for every class of it from now, those on the calendar included; a person already registered keeps their seat. Its usual arrangements, the prices, the length and the seats, change no class already made.')]
 #[Describes('What the course is called; a course always has a name.', field: 'name', checkedBeyondRules: true)]
 #[Describes('What every class of the course shares, as plain text, shown as text and never as markup. Empty, or spaces alone, takes the description away.', field: 'description')]
 #[Describes('The default price for a member, before tax and any discount; null takes the default away. Zero is free.', field: 'memberPrice')]
@@ -30,9 +31,14 @@ use Illuminate\Validation\Validator;
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the change is refused with currencyRefused.', field: 'materialsFee.currency')]
 #[Describes('The default length of a meeting, in seconds; null takes the default away.', field: 'lengthSeconds')]
 #[Describes('The default number of seats, counting the people who attend and never an instructor; null takes the default away.', field: 'seats')]
-#[Describes('The course\'s lines for the age bands from now, whole, at most one for a band: a band left out takes part alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.', field: 'ageLines', checkedBeyondRules: true)]
-#[Describes('The age the band starts at, in whole years: the band\'s name.', field: 'ageLines.*.fromAge')]
-#[Describes('What a person of the band may do at a class of the course.', field: 'ageLines.*.line')]
+#[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
+#[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
+#[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
+#[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
+#[Describes(WhoCanComeFields::LINES_WORDS, field: 'whoCanCome.ageLines', checkedBeyondRules: true)]
+#[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
+#[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
+#[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 final class ChangeCourseRequest extends ApiRequest
 {
     /**
@@ -88,7 +94,10 @@ final class ChangeCourseRequest extends ApiRequest
             lengthSeconds: CourseFields::number($this, 'lengthSeconds'),
             seatsSent: $this->has('seats'),
             seats: CourseFields::number($this, 'seats'),
-            ageLines: $this->has('ageLines') ? CourseFields::ageLines($this) : null,
+            ageLines: WhoCanComeFields::ageLines($this),
+            audience: WhoCanComeFields::audience($this),
+            waiverAsked: is_bool($this->validated('waiverAsked')) ? (bool) $this->validated('waiverAsked') : null,
+            categoryIds: CourseFields::categoryIds($this),
         );
     }
 }

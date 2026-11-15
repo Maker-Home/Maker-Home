@@ -94,7 +94,7 @@ final class SampleSetWords
      * category, its audience, how a person comes, its place, its weekday, its start and its length in
      * minutes, its meetings a week apart, its prices and seats where it has no course, how often (a
      * count of weeks, `lastOfMonth`, or null for the weeks listed), whether it is one run of repeats,
-     * the weeks of the rows that are not repeated, its description, and the states of single events by
+     * the weeks of the rows that are not repeated, its description, a note for a class, and the states of single events by
      * their week: `canceled` and `moved` with a reason, `moved` with its minutes, `draft`, `forEveryone`.
      */
     public const array EVENTS = [
@@ -181,7 +181,7 @@ final class SampleSetWords
         'firstAid' => ['title' => 'Hackerspace First Aid', 'course' => 'firstAid', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 6, 'start' => '09:00', 'minutes' => 360, 'weeks' => [10],
             'states' => [10 => ['draft']]],
         'modelsAndSlicers' => ['title' => '3D Printing: Models and Slicers', 'course' => 'modelsAndSlicers', 'category' => 'makeAndTake', 'registration' => 'here', 'online' => 'https://meet.example.org/models-and-slicers', 'weekday' => 3, 'start' => '19:00', 'minutes' => 120, 'every' => 4],
-        'introToWelding' => ['title' => 'Intro to Welding', 'course' => 'introToWelding', 'category' => 'makeAndTake', 'registration' => 'here', 'room' => 'metalShop', 'weekday' => 3, 'start' => '18:30', 'minutes' => 150, 'meetings' => 4, 'every' => 4],
+        'introToWelding' => ['title' => 'Intro to Welding', 'course' => 'introToWelding', 'category' => 'makeAndTake', 'registration' => 'here', 'note' => 'Bring leather gloves if you have them; the shop lends a pair to anyone without.', 'room' => 'metalShop', 'weekday' => 3, 'start' => '18:30', 'minutes' => 150, 'meetings' => 4, 'every' => 4],
     ];
 
     /**

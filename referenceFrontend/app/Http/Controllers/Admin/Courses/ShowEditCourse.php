@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -24,12 +25,14 @@ final readonly class ShowEditCourse
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  Factory  $views  Blade.
+     * @param  EventChoices  $choices  The categories to tick.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $pages,
         private OrganizationTime $organization,
         private Factory $views,
+        private EventChoices $choices,
     ) {}
 
     /**
@@ -47,6 +50,7 @@ final readonly class ShowEditCourse
         return new Response($this->views->make('admin.courses.edit', [
             'course' => $course,
             'currency' => $this->organization->organization()->currency ?? '',
+            'categories' => $this->choices->categories(),
         ])->render());
     }
 }

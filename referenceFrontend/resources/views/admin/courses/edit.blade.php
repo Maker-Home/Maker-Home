@@ -9,7 +9,7 @@
                   :back="route('admin.courses.show', ['courseId' => $course->id])"
                   :action="route('admin.courses.change', ['courseId' => $course->id])"
                   :refusal="$faults->refusalFor('course')">
-        <x-slot:line>{{ $course->name }}. A class already made from it keeps what it took, so a change here reaches only the classes made after it.</x-slot:line>
+        <x-slot:line>{{ $course->name }}. What it is, who can come and the waiver hold for every class of it at once. A change to its prices, length or seats reaches only the classes made after it.</x-slot:line>
         @include('admin.courses.fields', ['course' => $course])
     </x-modal-page>
 </x-layouts.admin>

@@ -146,7 +146,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $closes = CarbonImmutable::instance($this->at(6))->subDay();
         $course = $this->ground->membersCourse($this->money(0), 4);
         $made = $this->callOperation('POST', '/api/v1/events', [
-            'title' => 'Sample class with terms', 'categoryIds' => [$this->category->id], 'courseId' => $course->id,
+            'courseId' => $course->id,
             'place' => ['kind' => 'room', 'roomId' => $this->ground->room()->id], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z')]],
             'refundPercentAfter' => 50, 'registrationClosesAt' => $closes->format('Y-m-d\TH:i:s\Z'),
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);

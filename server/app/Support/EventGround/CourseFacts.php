@@ -7,8 +7,9 @@ namespace App\Support\EventGround;
 use App\Support\Memberships\Money;
 
 /**
- * What the events part knows of a course, the reusable definition of a class (docs/design.md EVT-1): its
- * name, its description and the defaults a class of it starts from. A default left out is null, and null
+ * What the events part knows of a course, what is taught (docs/design.md EVT-1, R570): its name, its
+ * description and its categories, its rules, which every class of it reads from here, and the usual
+ * arrangements a class of it starts from. A default left out is null, and null
  * is not zero: a class made from a course with no default member's price is given none. A retired course
  * stays on the events that name it and is offered to no new event.
  */
@@ -24,7 +25,9 @@ final readonly class CourseFacts
      * @param  ?Money  $materialsFee  The default fee for materials, or null for no default.
      * @param  ?int  $lengthSeconds  The default length of a class, in seconds, or null for no default.
      * @param  ?int  $seats  The default number of seats, counting the people who attend and never an instructor, or null for no default.
-     * @param  AgeLines  $ageLines  The course's line for each age band that has one (AGE-4).
+     * @param  WhoCanCome  $whoCanCome  Who can come to every class of it: who it is for and the line for each age band that has one (AGE-4, R570).
+     * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  bool  $retired  Whether the course is retired.
      */
     public function __construct(
@@ -37,7 +40,9 @@ final readonly class CourseFacts
         public ?Money $materialsFee,
         public ?int $lengthSeconds,
         public ?int $seats,
-        public AgeLines $ageLines,
+        public WhoCanCome $whoCanCome,
+        public bool $waiverAsked,
+        public array $categoryKeys,
         public bool $retired,
     ) {}
 }

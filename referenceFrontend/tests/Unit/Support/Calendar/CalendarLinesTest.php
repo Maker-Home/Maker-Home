@@ -89,7 +89,7 @@ final class CalendarLinesTest extends TestCase
     public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
     {
         $whole = C::event('members', 'Members night', self::at(2), meetings: 2, zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'title' => $whole['title'], 'audience' => 'members', 'meetings' => $whole['meetings'], 'whole' => false];
+        $short = ['id' => $whole['id'], 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false];
 
         $line = self::line($short);
 
@@ -99,6 +99,15 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame([CalendarLines::ACTION, false, false], [$line->action, $line->actionLeads, $line->mine]);
         $this->assertSame([[], [], []], [$line->asks, $line->lacks, $line->marks]);
         $this->assertSame(array_map(static fn (array $meeting): string => $meeting['day'], $whole['meetings']), $line->days, 'It stands on the day of each meeting, for the month.');
+    }
+
+    public function test_an_event_for_members_answered_short_and_canceled_is_marked_canceled(): void
+    {
+        $whole = C::event('members', 'Members night', self::at(2), zone: self::ZONE);
+        $short = ['id' => $whole['id'], 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false,
+            'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'The room is flooded.']];
+
+        $this->assertSame(['Canceled'], self::marks(self::line($short)));
     }
 
     public function test_a_member_reads_the_members_price_as_the_price_because_the_server_says_so(): void

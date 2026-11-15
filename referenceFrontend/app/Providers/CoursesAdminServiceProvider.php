@@ -16,14 +16,18 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for courses (docs/design.md EVT-1, AGE-4, ADM-1): the courses listed, made, read,
- * changed, given their lines for the age bands and retired, in routes/web/adminCourses.php. The menu
- * offers Courses, in the group Events, to a person the API says may see courses. Each page is given
- * what its last form left ({@see FormFaults}).
+ * changed, with who can come, and retired, in routes/web/adminCourses.php. Courses is a group of the menu
+ * of its own, right after Events: every course, offered to a person the API says may see courses, whose
+ * pages, a course's own and its editing, stand under it; and adding one, offered to a person who may
+ * manage courses. Each page is given what its last form left ({@see FormFaults}).
  */
 final class CoursesAdminServiceProvider extends ServiceProvider
 {
-    /** Where Courses stands in the menu: in the group Events, after the events themselves. */
+    /** Where the list of courses stands in its group: first. */
     public const int POSITION = 42;
+
+    /** Where adding a course stands in its group: after the list. */
+    public const int ADD_POSITION = 43;
 
     /**
      * Add Courses to the menu.
@@ -32,7 +36,8 @@ final class CoursesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Courses', 'admin.courses.index', self::POSITION, PermissionKey::EventsCourseView))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('All courses', 'admin.courses.index', self::POSITION, PermissionKey::EventsCourseView))->in(AdminMenuGroup::Courses));
+            $menu->add((new AdminMenuEntry('Add a course', 'admin.courses.create', self::ADD_POSITION, PermissionKey::EventsCourseManage))->in(AdminMenuGroup::Courses));
         });
     }
 

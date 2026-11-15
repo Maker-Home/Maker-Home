@@ -7,6 +7,7 @@ namespace Database\Fixtures;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
 use App\Support\Courses\NewCourse;
@@ -37,8 +38,8 @@ final readonly class CourseFixture
     ) {}
 
     /**
-     * A class for members: a member's price alone, free unless one is given, no nonmember's price and no
-     * materials fee, a few seats, two hours, and closed to the youngest band.
+     * A class for members: for members, a member's price alone, free unless one is given, no nonmember's
+     * price and no materials fee, a few seats, two hours, and closed to the youngest band.
      *
      * @param  int  $seats  Its seats: three to eight, as today.
      * @param  int  $memberPrice  The member's price, in minor units: zero is free.
@@ -54,6 +55,7 @@ final readonly class CourseFixture
             7200,
             $seats,
             [['fromAge' => 0, 'line' => AgeLine::NotAtAll]],
+            EventAudience::Members,
         ));
     }
 

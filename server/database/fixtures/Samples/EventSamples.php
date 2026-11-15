@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceKind;
 use App\Enums\Events\EventRegistration;
@@ -239,7 +240,7 @@ final readonly class EventSamples implements SampleChapter
         $answer = match ($state[0]) {
             'canceled' => $this->book->cancel($event, (string) $state[1]),
             'moved' => $this->moved($context, $event, $row, $planned, (string) $state[1]),
-            'forEveryone' => $this->book->change($event, new EventInput(['audience', 'prices.nonmember'], audience: EventAudience::Everyone, nonmemberPrice: $this->money(0))),
+            'forEveryone' => $this->book->change($event, new EventInput(['whoCanCome', 'prices.nonmember'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), nonmemberPrice: $this->money(0))),
             default => $event,
         };
         self::made($answer, $title);
@@ -284,7 +285,7 @@ final readonly class EventSamples implements SampleChapter
         $event = self::made($previous === null
             ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
             : $this->book->create(new EventInput([]), $previous->public_id, null, $times), $title);
-        if ($publish && $event->audience !== EventAudience::Private) {
+        if ($publish && ! $event->private) {
             $event = self::made($this->book->publish($event), $title);
         }
 
@@ -301,18 +302,28 @@ final readonly class EventSamples implements SampleChapter
     {
         $course = $facts['course'] ?? null;
         $registration = EventRegistration::from((string) $facts['registration']);
-        $sent = ['title', 'categoryIds', 'audience', 'registration'];
-        $values = [
-            'title' => (string) $facts['title'],
-            'categoryIds' => [$context->categories[(string) $facts['category']]->id],
-            'audience' => EventAudience::from((string) ($facts['audience'] ?? 'everyone')),
-            'registration' => $registration,
-        ];
+        $sent = ['registration'];
+        $values = ['registration' => $registration];
         if (is_string($course)) {
             $sent[] = 'courseId';
             $values['courseId'] = $context->courses[$course]->id;
+        } else {
+            $sent = [...$sent, 'title', 'categoryIds', 'whoCanCome'];
+            $values['title'] = (string) $facts['title'];
+            $values['categoryIds'] = [$context->categories[(string) $facts['category']]->id];
+            $audience = (string) ($facts['audience'] ?? 'everyone');
+            $values['audience'] = $audience === 'private' ? EventAudience::Members : EventAudience::from($audience);
+            $values['ageLines'] = [];
+            if ($audience === 'private') {
+                $sent[] = 'private';
+                $values['private'] = true;
+            }
         }
-        if (is_string($facts['description'] ?? null)) {
+        if (is_string($facts['note'] ?? null)) {
+            $sent[] = 'note';
+            $values['note'] = $facts['note'];
+        }
+        if (! is_string($course) && is_string($facts['description'] ?? null)) {
             $sent[] = 'description';
             $values['description'] = $facts['description'];
         }
@@ -328,12 +339,28 @@ final readonly class EventSamples implements SampleChapter
             $sent[] = 'seats';
             $values['seats'] = is_int($facts['seats'] ?? null) ? $facts['seats'] : null;
         }
-        if (isset($facts['online'])) {
+        if (! is_string($course) && isset($facts['online'])) {
             $sent[] = 'waiverAsked';
             $values['waiverAsked'] = false;
         }
 
-        return new EventInput($sent, ...$values);
+        return new EventInput(...[...$values, 'sent' => $sent]);
+    }
+
+    /**
+     * A general event's age lines as a change sends them, so that a change of who it is for keeps them.
+     *
+     * @param  Event  $event  The event.
+     * @return list<array{fromAge: int, line: AgeLine}>
+     */
+    private function linesOf(Event $event): array
+    {
+        $lines = [];
+        foreach ($this->book->rulesOf($event)->whoCanCome->ageLines->all() as $fromAge => $line) {
+            $lines[] = ['fromAge' => $fromAge, 'line' => $line];
+        }
+
+        return $lines;
     }
 
     /**

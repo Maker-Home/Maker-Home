@@ -505,6 +505,15 @@ enum RefusalCode: string
      */
     case PrivateNotPublished = 'privateNotPublished';
 
+    /**
+     * What a class is and who can come are its course's, so a class is never sent them: its title, its
+     * text, its categories, who can come and the waiver are changed on the course (R570).
+     */
+    case SetOnTheCourse = 'setOnTheCourse';
+
+    /** An event's course is named when it is made and changes only while it is not published (EVT-1). */
+    case CourseFixed = 'courseFixed';
+
     // The registrations part.
 
     /** Every seat of the event is taken, so nobody more can register (EVT-6). */
@@ -714,7 +723,9 @@ enum RefusalCode: string
             self::EventEnded => RefusalKind::Conflict,
             self::EventIncomplete,
             self::AgeBandUnknown,
-            self::PrivateNotPublished => RefusalKind::Rule,
+            self::PrivateNotPublished,
+            self::SetOnTheCourse,
+            self::CourseFixed => RefusalKind::Rule,
             // The registrations part.
             self::EventFull,
             self::RegistrationClosed,

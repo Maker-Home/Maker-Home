@@ -195,7 +195,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $book = $this->app->make(EventBook::class);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'audience', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked', 'ageLines'],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked'],
             title: 'Sample class for ages',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,

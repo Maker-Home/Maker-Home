@@ -138,6 +138,8 @@ enum RefusalCode: string
     case EventIncomplete = 'eventIncomplete';
     case AgeBandUnknown = 'ageBandUnknown';
     case PrivateNotPublished = 'privateNotPublished';
+    case SetOnTheCourse = 'setOnTheCourse';
+    case CourseFixed = 'courseFixed';
     case EventFull = 'eventFull';
     case RegistrationClosed = 'registrationClosed';
     case AlreadyRegistered = 'alreadyRegistered';

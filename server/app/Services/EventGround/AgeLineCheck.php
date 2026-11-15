@@ -21,7 +21,7 @@ use App\Support\Refusal;
 final readonly class AgeLineCheck
 {
     /** The input field the lines are sent in, which a refusal names with each line's place in it. */
-    public const string FIELD = 'ageLines';
+    public const string FIELD = 'whoCanCome.ageLines';
 
     /**
      * @param  PersonAges  $ages  The age bands as they are set now.
@@ -34,7 +34,7 @@ final readonly class AgeLineCheck
      * The lines as given, once each names a band as the bands are set now and no band is given twice.
      *
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, each with the age its band starts at.
-     * @return AgeLines|Refusal The lines, or `ageBandUnknown` for a line whose age starts no band, or `malformed` for a band given two lines. Either names the line at fault as `ageLines.<its place>.fromAge`.
+     * @return AgeLines|Refusal The lines, or `ageBandUnknown` for a line whose age starts no band, or `malformed` for a band given two lines. Either names the line at fault as `whoCanCome.ageLines.<its place>.fromAge`.
      */
     public function check(array $lines): AgeLines|Refusal
     {

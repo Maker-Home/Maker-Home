@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Courses;
 
 use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
 use App\Support\Memberships\Money;
 
 /**
@@ -29,6 +30,9 @@ final readonly class CourseChange
      * @param  ?int  $seats  The seats sent; null for no default.
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  The lines that replace the course's
      *                                                               whole; null where none were sent.
+     * @param  ?EventAudience  $audience  Who every class of it is for, sent with the lines as who can come; null where it was not sent.
+     * @param  ?bool  $waiverAsked  Whether every class of it asks the waiver; null where it was not sent.
+     * @param  ?list<string>  $categoryIds  The public ids of the categories that replace its own; null where none were sent.
      */
     public function __construct(
         public ?string $name,
@@ -44,5 +48,8 @@ final readonly class CourseChange
         public bool $seatsSent,
         public ?int $seats,
         public ?array $ageLines,
+        public ?EventAudience $audience = null,
+        public ?bool $waiverAsked = null,
+        public ?array $categoryIds = null,
     ) {}
 }

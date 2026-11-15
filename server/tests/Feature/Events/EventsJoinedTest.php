@@ -35,13 +35,12 @@ final class EventsJoinedTest extends EventsTestCase
             'materialsFee' => ['amount' => 1500, 'currency' => $currency],
             'lengthSeconds' => 7200,
             'seats' => 8,
+            'categoryIds' => [(string) $category->json('id')],
         ], $this->making($as))->assertStatus(201);
         $roomId = (string) $room->json('id');
         $categoryId = (string) $category->json('id');
 
         $made = $this->callOperation('POST', '/api/v1/events', [
-            'title' => 'Make and take one',
-            'categoryIds' => [$categoryId],
             'courseId' => $course->json('id'),
             'place' => ['kind' => 'room', 'roomId' => $roomId],
             'meetings' => [['startsAt' => self::iso($this->at(3))]],
@@ -85,7 +84,7 @@ final class EventsJoinedTest extends EventsTestCase
         $social = $this->published($as, [
             'title' => 'Members social',
             'categoryIds' => [$categoryId],
-            'audience' => 'members',
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => []],
             'registration' => 'none',
             'place' => ['kind' => 'elsewhere', 'words' => 'The parking lot'],
             'meetings' => [['startsAt' => self::iso($this->at(2)), 'endsAt' => self::iso($this->at(2, 20))]],
@@ -125,7 +124,7 @@ final class EventsJoinedTest extends EventsTestCase
         $private = (string) $this->callOperation('POST', '/api/v1/events', [
             'title' => 'Private booking',
             'categoryIds' => [$categoryId],
-            'audience' => 'private',
+            'private' => true,
             'registration' => 'none',
             'place' => ['kind' => 'room', 'roomId' => $roomId],
             'meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21))]],

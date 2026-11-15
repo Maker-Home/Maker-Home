@@ -43,6 +43,7 @@ use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SettingFixture;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Tests\ApiTestCase;
@@ -102,7 +103,9 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
         $this->assertSame(15, DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', 'like', '%.sample@example.org')->count());
-        $this->assertGreaterThan(60, DB::table('events')->whereIn('title', array_column(SampleSetWords::EVENTS, 'title'))->count());
+        $titles = array_column(SampleSetWords::EVENTS, 'title');
+        $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
+            ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
         $this->assertSame(2, DB::table('services')->whereIn('name', array_column(SampleSetWords::SERVICES, 0))->count());
         $this->assertSame(2, DB::table('agreements')->whereIn('key', array_keys(SampleSetWords::AGREEMENTS))->count());
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
@@ -180,9 +183,9 @@ final class SampleSetTest extends ApiTestCase
         $this->assertContains($twoPrices, $titles);
         $short = 0;
         foreach ($items as $item) {
-            $this->assertContains($item['audience'], ['everyone', 'members'], $item['title']);
-            if ($item['audience'] === 'members') {
-                $this->assertSame(['id', 'title', 'audience', 'meetings', 'whole'], array_keys($item), $item['title']);
+            $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
+            if ($item['whoCanCome']['audience'] === 'members') {
+                $this->assertSame(['id', 'title', 'whoCanCome', 'meetings', 'whole'], array_diff(array_keys($item), ['cancellation']), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 
@@ -215,7 +218,7 @@ final class SampleSetTest extends ApiTestCase
 
         $orientation = array_values(array_filter($items, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['newMemberOrientation']['title']));
         $this->assertNotEmpty($orientation);
-        $this->assertSame('members', $orientation[0]['audience']);
+        $this->assertSame('members', $orientation[0]['whoCanCome']['audience']);
         foreach ($items as $item) {
             $this->assertSame('member', $item['priceFor']);
         }
@@ -239,7 +242,7 @@ final class SampleSetTest extends ApiTestCase
                 Once::flush();
                 $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
                 foreach ((array) $answer->json('items') as $item) {
-                    if ($item['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['prices']['member']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
+                    if ($item['whoCanCome']['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['prices']['member']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
                         $free[] = $item;
                     }
                 }
@@ -314,14 +317,15 @@ final class SampleSetTest extends ApiTestCase
             if ($start < now() || $event->state() !== EventState::Published) {
                 continue;
             }
-            if ($event->audience->value === 'members') {
-                $this->assertContains($standings->personNow($person)->standing, [Standing::Good, Standing::Grace], $event->title);
+            $rules = $book->rulesOf($event);
+            if ($rules->whoCanCome->audience->value === 'members') {
+                $this->assertContains($standings->personNow($person)->standing, [Standing::Good, Standing::Grace], $rules->title);
             }
             $age = $ages->ageOn($person, $start);
-            $lines = $book->ageLinesOf([$event])[$event->id];
+            $lines = $rules->whoCanCome->ageLines;
             foreach ($ages->bands() as $band) {
                 if ($age !== null && $band->contains($age)) {
-                    $this->assertNotSame(AgeLine::NotAtAll, $lines->lineFor($band->from), $event->title);
+                    $this->assertNotSame(AgeLine::NotAtAll, $lines->lineFor($band->from), $rules->title);
                 }
             }
             $checked++;

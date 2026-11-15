@@ -25,7 +25,7 @@ final class Courses
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['ageBandUnknown', 'currencyRefused'],
+            'refusals' => ['ageBandUnknown', 'currencyRefused', 'unknownReference'],
         ],
         'createCourse' => [
             'permission' => 'events.course.manage',
@@ -35,7 +35,7 @@ final class Courses
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['ageBandUnknown', 'currencyRefused'],
+            'refusals' => ['ageBandUnknown', 'currencyRefused', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

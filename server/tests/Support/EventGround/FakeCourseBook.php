@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Support\EventGround;
 
 use App\Contracts\EventGround\CourseBook;
+use App\Enums\Events\EventAudience;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\WhoCanCome;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 
@@ -32,6 +34,9 @@ final class FakeCourseBook implements CourseBook
      * @param  ?int  $seats  Its default number of seats, or null for none.
      * @param  AgeLines  $ageLines  Its lines; none, so every band reads alone, where left out.
      * @param  bool  $retired  Whether it is retired.
+     * @param  EventAudience  $audience  Who every class of it is for.
+     * @param  bool  $waiverAsked  Whether every class of it asks the waiver.
+     * @param  list<int>  $categoryKeys  Its categories' row keys.
      * @return CourseFacts The course added.
      */
     public function add(
@@ -44,6 +49,9 @@ final class FakeCourseBook implements CourseBook
         ?int $seats = null,
         AgeLines $ageLines = new AgeLines([]),
         bool $retired = false,
+        EventAudience $audience = EventAudience::Everyone,
+        bool $waiverAsked = true,
+        array $categoryKeys = [],
     ): CourseFacts {
         $course = new CourseFacts(
             count($this->courses) + 1,
@@ -55,7 +63,9 @@ final class FakeCourseBook implements CourseBook
             $materialsFee,
             $lengthSeconds,
             $seats,
-            $ageLines,
+            new WhoCanCome($audience, $ageLines),
+            $waiverAsked,
+            $categoryKeys,
             $retired,
         );
         $this->courses[$course->key] = $course;

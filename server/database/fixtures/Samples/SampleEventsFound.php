@@ -47,7 +47,7 @@ final readonly class SampleEventsFound
         $found = [];
         foreach ($events as $key => $event) {
             if (isset($meetings[$key][0])) {
-                $found[$event->title][] = ['event' => $event, 'start' => $meetings[$key][0]->starts_at->toDateTimeImmutable()];
+                $found[$this->book->rulesOf($event)->title][] = ['event' => $event, 'start' => $meetings[$key][0]->starts_at->toDateTimeImmutable()];
             }
         }
         foreach ($found as $title => $list) {

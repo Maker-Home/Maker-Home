@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin\Events;
 
-use App\ApiClient\CalendarAgeLine;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\EventState;
+use App\ApiClient\WhoCanComeLine;
 use App\Support\Admin\Events\EventWords;
 use PHPUnit\Framework\TestCase;
 use Tests\Feature\Admin\Events\EventsScreenTestCase as Answers;
@@ -46,7 +46,7 @@ final class EventWordsTest extends TestCase
         $this->assertSame('Withdrawn later', EventWords::state('withdrawnLater'));
         $this->assertSame('every 2 weeks', EventWords::patternDoes(EventRepeatPattern::EveryWeeks, 2));
         $this->assertSame('every week', EventWords::patternDoes(EventRepeatPattern::EveryWeeks, 1));
-        $this->assertSame('From 0 to 15: does not come', EventWords::ageLine(CalendarAgeLine::fromArray(['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'])));
+        $this->assertSame('From 0 to 15: does not come', EventWords::ageLine(WhoCanComeLine::fromArray(['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'])));
         $day = substr(Answers::at('+10 days'), 0, 10);
         $this->assertSame((new \DateTimeImmutable($day))->format('l j F Y'), EventWords::day($day));
     }

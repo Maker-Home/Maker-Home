@@ -13,7 +13,6 @@ use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\Courses\CreateCourse;
 use App\Http\Controllers\Admin\Courses\ListCourses;
 use App\Http\Controllers\Admin\Courses\RetireCourse;
-use App\Http\Controllers\Admin\Courses\SetCourseAgeLines;
 use App\Http\Controllers\Admin\Courses\ShowCourse;
 use App\Http\Controllers\Admin\Courses\ShowCreateCourse;
 use App\Http\Controllers\Admin\Courses\ShowEditCourse;
@@ -29,6 +28,5 @@ Route::prefix('admin/courses')->middleware(RequireSignIn::ALIAS)->name('admin.co
     Route::get('/{courseId}', ShowCourse::class)->where('courseId', $id)->name('show');
     Route::get('/{courseId}/edit', ShowEditCourse::class)->where('courseId', $id)->name('edit');
     Route::patch('/{courseId}', ChangeCourse::class)->where('courseId', $id)->name('change');
-    Route::put('/{courseId}/ageLines', SetCourseAgeLines::class)->where('courseId', $id)->name('ageLines');
     Route::delete('/{courseId}', RetireCourse::class)->where('courseId', $id)->name('retire');
 });

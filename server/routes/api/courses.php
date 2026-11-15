@@ -40,7 +40,7 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference),
     KeepIdempotency::class,
     // A course sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
@@ -57,7 +57,7 @@ Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middlewa
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference),
 ]);
 Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),

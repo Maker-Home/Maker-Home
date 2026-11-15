@@ -345,7 +345,7 @@ final readonly class Registrations
         if ($ask->adminReason !== null) {
             return new RegistrationsMade($made, null);
         }
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.self::title($event), true, $originKey));
+        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.$this->title($event), true, $originKey));
         if ($charge instanceof Refusal) {
             throw new RegistrationRefused($charge);
         }
@@ -396,7 +396,7 @@ final readonly class Registrations
     private function priced(Event $event, array $registrations, Person $payer): array
     {
         $items = [];
-        $title = self::title($event);
+        $title = $this->title($event);
         $fee = $event->materialsFee();
         foreach ($registrations as [$registration, $person]) {
             $name = mb_substr($person->name, 0, 40);
@@ -601,8 +601,8 @@ final readonly class Registrations
      *
      * @param  Event  $event  The event.
      */
-    private static function title(Event $event): string
+    private function title(Event $event): string
     {
-        return mb_substr($event->title, 0, self::TITLE_LENGTH);
+        return mb_substr($this->events->rulesOf($event)->title, 0, self::TITLE_LENGTH);
     }
 }

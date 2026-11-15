@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Courses;
 
+use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Memberships\Money;
 use App\Support\PublicId;
 
 /**
- * A course, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4): what every class of it shares. Each
- * default is null where the course gives none, and zero where it is free; a class made from the course
- * takes them as its own, and a later change of the course changes no class. Its lines are given for every
- * age band as the bands are set now.
+ * A course, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
+ * description and its categories, who can come and whether the waiver is asked hold for every class of
+ * it, read from here. Each usual arrangement is null where the course gives none, and zero where it is
+ * free; a class made from the course takes them as its own, and a later change of them changes no class.
  */
 final readonly class Course
 {
@@ -28,7 +29,9 @@ final readonly class Course
      * @param  ?int  $lengthSeconds  The default length of a meeting, in seconds; null for no default.
      * @param  ?int  $seats  The default number of seats, counting the people who attend and never an
      *                       instructor; null for no default.
-     * @param  list<CourseAgeLine>  $ageLines  A line for every age band, youngest first.
+     * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
+     * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
+     * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired, and so offered to no new class; null
      *                                          while it is offered.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -43,7 +46,9 @@ final readonly class Course
         public ?Money $materialsFee,
         public ?int $lengthSeconds,
         public ?int $seats,
-        public array $ageLines,
+        public array $categories,
+        public WhoCanCome $whoCanCome,
+        public bool $waiverAsked,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,

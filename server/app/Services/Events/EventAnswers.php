@@ -12,7 +12,6 @@ use App\Enums\Events\EventAskKind;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventKind;
 use App\Enums\Events\EventPlaceKind;
-use App\Http\Resources\Calendar\CalendarAgeLine;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -24,6 +23,8 @@ use App\Http\Resources\Calendar\CalendarPlace;
 use App\Http\Resources\Calendar\CalendarPrices;
 use App\Http\Resources\Calendar\CalendarTerms;
 use App\Http\Resources\Calendar\CalendarYours;
+use App\Http\Resources\Courses\WhoCanCome;
+use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Events\Event;
@@ -31,10 +32,10 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventTermsReader;
-use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\RegistrationFact;
 use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
+use App\Support\Events\EventRuleSet;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionInterface;
 
@@ -56,6 +57,7 @@ final readonly class EventAnswers
      * @param  ConnectionInterface  $database  Reads the last meeting of each run.
      * @param  EventTermsReader  $terms  Each event's terms.
      * @param  RegistrationFacts  $registrations  What each event is to the caller, as the registrations part answers it.
+     * @param  EventRules  $rules  What each event is and who can come, a class's from its course.
      */
     public function __construct(
         private EventBook $book,
@@ -68,11 +70,12 @@ final readonly class EventAnswers
         private ConnectionInterface $database,
         private EventTermsReader $terms,
         private RegistrationFacts $registrations,
+        private EventRules $rules,
     ) {}
 
     /**
      * Events as the calendar answers them: whole, but for an event for members to a caller outside its
-     * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, audience and meetings,
+     * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, who can come, meetings and canceling,
      * and, read by its id, the words that say who it is for.
      *
      * @param  list<Event>  $events  The events.
@@ -84,7 +87,11 @@ final readonly class EventAnswers
     public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false): array
     {
         $outside = $viewer->excluded;
-        $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $event->audience !== EventAudience::Members));
+        $audiences = [];
+        foreach ($this->rules->of($events) as $key => $set) {
+            $audiences[$key] = $set->whoCanCome->audience;
+        }
+        $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members));
         $whole = [];
         foreach ($this->whole($shown, $viewer, $caller) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
@@ -92,14 +99,17 @@ final readonly class EventAnswers
         if ($outside === null) {
             return array_values($whole);
         }
-        $meetings = $this->book->meetingsOf(array_values(array_filter($events, static fn (Event $event): bool => ! isset($whole[$event->id]))));
+        $short = array_values(array_filter($events, static fn (Event $event): bool => ! isset($whole[$event->id])));
+        $meetings = $this->book->meetingsOf($short);
+        $rules = $this->rules->of($short);
 
         return array_map(fn (Event $event): CalendarEvent => $whole[$event->id] ?? new CalendarEvent(
             $event->publicId(),
-            $event->title,
-            $event->audience,
+            $rules[$event->id]->title,
+            $this->whoCanCome($rules[$event->id]),
             $this->meetingAnswers($meetings[$event->id] ?? []),
             false,
+            cancellation: self::cancellation($event),
             forWhom: $byId ? $outside->message : null,
         ), $events);
     }
@@ -118,20 +128,20 @@ final readonly class EventAnswers
             return [];
         }
         $meetings = $this->book->meetingsOf($events);
-        $categoryKeys = $this->book->categoryKeysOf($events);
-        $lines = $this->book->ageLinesOf($events);
+        $rules = $this->rules->of($events);
         $seats = $this->seats->of($events);
         $rooms = $this->rooms->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->room_id, $events), static fn (?int $key): bool => $key !== null))));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
-        $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
+        $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
 
-        return array_map(function (Event $event) use ($meetings, $categoryKeys, $lines, $seats, $rooms, $courses, $categories, $viewer, $yours): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $rooms, $courses, $categories, $viewer, $yours): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
+            $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
             $room = $event->room_id === null ? null : ($rooms[$event->room_id] ?? null);
             $named = [];
-            foreach ($categoryKeys[$event->id] ?? [] as $key) {
+            foreach ($set->categoryKeys as $key) {
                 if (isset($categories[$key])) {
                     $named[] = new CalendarNamed($categories[$key]->id, $categories[$key]->name);
                 }
@@ -139,11 +149,12 @@ final readonly class EventAnswers
 
             return new CalendarEvent(
                 $event->publicId(),
-                $event->title,
-                $event->audience,
+                $set->title,
+                $this->whoCanCome($set),
                 $this->meetingAnswers($own),
                 true,
-                description: $event->description,
+                cancellation: self::cancellation($event),
+                description: $set->description,
                 kind: $event->course_id === null ? EventKind::GeneralEvent : EventKind::ClassOfCourse,
                 course: $course === null ? null : new CalendarNamed($course->id, $course->name),
                 categories: $named,
@@ -161,14 +172,13 @@ final readonly class EventAnswers
                     $event->materialsFee() === null ? null : Money::of($event->materialsFee()),
                 ),
                 priceFor: $viewer->priceFor(),
-                asks: $this->asks($event, $lines[$event->id]),
-                ageLines: array_map(static fn (array $band): CalendarAgeLine => new CalendarAgeLine($band['band']->from, $band['band']->until, $band['line']), $this->ageLines->forEveryBand($lines[$event->id])),
-                waiverAsked: $event->waiver_asked,
+                asks: $this->asks($set),
+                waiverAsked: $set->waiverAsked,
                 over: $this->book->isOver($own),
                 move: $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
-                cancellation: $event->canceled_at === null || $event->cancel_reason === null ? null : new CalendarCancellation($event->canceled_at, $event->cancel_reason),
                 terms: $this->termsAnswer($event, $own),
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
+                note: $event->note,
             );
         }, $events);
     }
@@ -193,6 +203,7 @@ final readonly class EventAnswers
         return array_map(static fn (Event $event, CalendarEvent $answer): ManagedEvent => new ManagedEvent(
             $answer,
             $event->state(),
+            $event->private,
             $event->online_link,
             $event->length_seconds,
             $event->created_at,
@@ -200,6 +211,27 @@ final readonly class EventAnswers
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
             $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
         ), $events, $calendar);
+    }
+
+    /**
+     * Who can come, as the API gives it: who it is for and the line for every age band as the bands are set
+     * now.
+     *
+     * @param  EventRuleSet  $set  What the event is and who can come.
+     */
+    private function whoCanCome(EventRuleSet $set): WhoCanCome
+    {
+        return new WhoCanCome($set->whoCanCome->audience, array_map(static fn (array $band): WhoCanComeLine => WhoCanComeLine::of($band['band'], $band['line']), $this->ageLines->forEveryBand($set->whoCanCome->ageLines)));
+    }
+
+    /**
+     * An event's canceling as the calendar gives it; null while it is not canceled.
+     *
+     * @param  Event  $event  The event.
+     */
+    private static function cancellation(Event $event): ?CalendarCancellation
+    {
+        return $event->canceled_at === null || $event->cancel_reason === null ? null : new CalendarCancellation($event->canceled_at, $event->cancel_reason);
     }
 
     /**
@@ -247,20 +279,19 @@ final readonly class EventAnswers
      * What an event asks of a person who comes, in the server's words (decision 19 of the plan): each age
      * line as a short mark ({@see AgeWords}), and the waiver as one sentence.
      *
-     * @param  Event  $event  The event.
-     * @param  AgeLines  $lines  Its age lines.
+     * @param  EventRuleSet  $set  What it is and who can come.
      * @return list<CalendarAsk>
      */
-    private function asks(Event $event, AgeLines $lines): array
+    private function asks(EventRuleSet $set): array
     {
         $asks = [];
-        if ($event->audience === EventAudience::Members) {
+        if ($set->whoCanCome->audience === EventAudience::Members) {
             $asks[] = new CalendarAsk(EventAskKind::MembersOnly, 'It is for members only.');
         }
-        foreach (AgeWords::of($this->ageLines->forEveryBand($lines)) as $words) {
+        foreach (AgeWords::of($this->ageLines->forEveryBand($set->whoCanCome->ageLines)) as $words) {
             $asks[] = new CalendarAsk(EventAskKind::Age, $words);
         }
-        if ($event->waiver_asked) {
+        if ($set->waiverAsked) {
             $asks[] = new CalendarAsk(EventAskKind::Waiver, 'You sign the liability waiver first.');
         }
 

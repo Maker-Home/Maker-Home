@@ -6,6 +6,7 @@ namespace App\Models\Courses;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Enums\Events\EventAudience;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
@@ -17,11 +18,14 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A course: what every class of it shares (docs/design.md EVT-1, EVT-5). Its name, its description as
- * plain text, and its defaults, each null where it gives none: a member's price, a nonmember's price and a
- * materials fee, each with its currency, the length of a meeting and the number of seats. Null is no
- * default and zero is free. Its lines for the age bands are {@see CourseAgeLine} rows. It is retired,
- * never deleted. A course's name is data, never code. Made and changed only through {@see Courses}.
+ * A course: what is taught, and what every class of it shares (docs/design.md EVT-1, EVT-5, R570). What it
+ * is: its name and its description as plain text, with its categories as {@see CourseCategoryLink} rows.
+ * Its rules, which every class of it follows from the moment they change: who it is for and, as
+ * {@see CourseAgeLine} rows, the line for each age band, which together are who can come, and whether the
+ * waiver is asked. And the usual arrangements a class takes when it is made, each null where it gives
+ * none: a member's price, a nonmember's price and a materials fee, each with its currency, the length of a
+ * meeting and the number of seats. Null is no default and zero is free. It is retired, never deleted. A
+ * course's name is data, never code. Made and changed only through {@see Courses}.
  *
  * @property int $id
  * @property string $public_id
@@ -35,12 +39,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $materials_fee_currency Its ISO 4217 code; null exactly where the amount is.
  * @property ?int $length_seconds The default length of a meeting, in seconds; null for none.
  * @property ?int $seats The default number of seats; null for none.
+ * @property EventAudience $audience Who every class of it is for.
+ * @property bool $waiver_asked Whether every class of it asks the liability waiver.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'retired_at'])]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at'])]
 final class Course extends Model implements AuditedRecord
 {
     use Audited;
@@ -67,6 +73,8 @@ final class Course extends Model implements AuditedRecord
             'materials_fee_currency' => AuditClass::Ordinary,
             'length_seconds' => AuditClass::Ordinary,
             'seats' => AuditClass::Ordinary,
+            'audience' => AuditClass::Ordinary,
+            'waiver_asked' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -122,6 +130,8 @@ final class Course extends Model implements AuditedRecord
             'materials_fee_amount' => 'integer',
             'length_seconds' => 'integer',
             'seats' => 'integer',
+            'audience' => EventAudience::class,
+            'waiver_asked' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

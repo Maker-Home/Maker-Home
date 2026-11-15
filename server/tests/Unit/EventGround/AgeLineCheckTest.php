@@ -54,7 +54,7 @@ final class AgeLineCheckTest extends TestCase
 
         $this->assertInstanceOf(Refusal::class, $refusal);
         $this->assertSame(RefusalCode::AgeBandUnknown, $refusal->code);
-        $this->assertSame(['ageLines.1.fromAge'], array_keys($refusal->fields));
+        $this->assertSame(['whoCanCome.ageLines.1.fromAge'], array_keys($refusal->fields));
         $this->assertStringContainsString('0, 16, 18', $refusal->message);
     }
 
@@ -67,7 +67,7 @@ final class AgeLineCheckTest extends TestCase
 
         $this->assertInstanceOf(Refusal::class, $refusal);
         $this->assertSame(RefusalCode::Malformed, $refusal->code);
-        $this->assertSame(['ageLines.1.fromAge'], array_keys($refusal->fields));
+        $this->assertSame(['whoCanCome.ageLines.1.fromAge'], array_keys($refusal->fields));
     }
 
     public function test_every_band_has_a_line_youngest_first_and_one_with_none_reads_alone(): void

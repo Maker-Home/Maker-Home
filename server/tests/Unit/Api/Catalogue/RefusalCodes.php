@@ -145,6 +145,8 @@ final class RefusalCodes
         'eventIncomplete' => 422,
         'ageBandUnknown' => 422,
         'privateNotPublished' => 422,
+        'setOnTheCourse' => 422,
+        'courseFixed' => 422,
         // The registrations part.
         'eventFull' => 409,
         'registrationClosed' => 409,

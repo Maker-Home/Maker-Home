@@ -60,9 +60,9 @@ final class FakeBooksTest extends TestCase
         );
 
         $this->assertSame(['Safety class one', null, null, null, null, null, false], [$plain->name, $plain->memberPrice, $plain->nonmemberPrice, $plain->materialsFee, $plain->lengthSeconds, $plain->seats, $plain->retired]);
-        $this->assertSame([], $plain->ageLines->all());
+        $this->assertSame([], $plain->whoCanCome->ageLines->all());
         $this->assertSame([2, 'Bring closed shoes.', 2000, 4000, 500, 7200, 6, true], [$priced->key, $priced->description, $priced->memberPrice?->amount, $priced->nonmemberPrice?->amount, $priced->materialsFee?->amount, $priced->lengthSeconds, $priced->seats, $priced->retired]);
-        $this->assertSame(AgeLine::NotAtAll, $priced->ageLines->lineFor(0));
+        $this->assertSame(AgeLine::NotAtAll, $priced->whoCanCome->ageLines->lineFor(0));
         $this->assertSame($priced, $book->find($priced->id));
         $this->assertNull($book->find('nothingHasThisId'));
         $this->assertSame([$plain->key => $plain, $priced->key => $priced], $book->byKeys([$plain->key, $priced->key]));

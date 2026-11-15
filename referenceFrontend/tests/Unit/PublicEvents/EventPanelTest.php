@@ -9,6 +9,7 @@ use App\ApiClient\Money;
 use App\Enums\CalendarTone;
 use App\Http\Controllers\Public\Events\EventPanel;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\CalendarAnswers as C;
 
 /**
  * The words of an event's page, from readEvent's answer (App\Http\Controllers\Public\Events\EventPanel):
@@ -161,7 +162,7 @@ final class EventPanelTest extends TestCase
      */
     private static function event(array $fields = []): CalendarEvent
     {
-        return CalendarEvent::fromArray([
+        return CalendarEvent::fromArray(C::given([
             'id' => str_repeat('e', 22), 'title' => 'Sample class', 'description' => 'A sample class.', 'kind' => 'class',
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
             'place' => ['kind' => 'room', 'room' => ['id' => str_repeat('r', 22), 'name' => 'Room one'], 'words' => null],
@@ -171,7 +172,7 @@ final class EventPanelTest extends TestCase
             'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
-        ]);
+        ]));
     }
 
     /**

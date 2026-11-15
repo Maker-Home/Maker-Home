@@ -17,16 +17,13 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 test('an admin schedules a class of a course, publishes it, sees it on the public calendar, moves it and cancels it', async ({ page, request, newContext }) => {
     const ground = await runFixture(request, 'adminEventsScreens', 'ground');
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: '/admin/events' });
-    const title = ownWord('A class');
 
     await page.getByRole('link', { name: 'New event' }).first().click();
     const form = page.getByTestId('modalDialog').getByTestId('eventForm');
     await expect(form).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/events$/);
-    await form.getByLabel('Title').fill(title);
+    // A class is sent none of its course's facts: its name, text, categories and who can come are the course's.
     await form.getByLabel('Course').selectOption(ground.course.publicId);
-    await form.getByLabel(ground.category.name).check();
-    await form.getByLabel('Everyone').check();
     await form.getByLabel('Registers here').check();
     await form.getByLabel('A room').check();
     await form.getByLabel('Room', { exact: true }).selectOption(ground.room.publicId);
@@ -108,7 +105,7 @@ test('a room held for a private use is on the admins\' list and on no public pag
 
     await openPage(page, '/admin/events/new?hold=1');
     const form = page.getByTestId('eventForm');
-    await expect(form.getByLabel('Private')).toBeChecked();
+    await expect(form.getByRole('group', { name: 'A private use of a room' }).getByLabel('Yes')).toBeChecked();
     await form.getByLabel('Title').fill(title);
     await form.getByLabel(ground.category.name).check();
     await form.getByLabel('Room', { exact: true }).selectOption(ground.room.publicId);

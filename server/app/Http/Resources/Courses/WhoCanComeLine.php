@@ -8,16 +8,16 @@ use App\Enums\EventGround\AgeLine;
 use App\Support\People\AgeBand;
 
 /**
- * A course's line for one age band, as the API gives it (docs/design.md AGE-2, AGE-4): the band as the
- * bands are set now, and what a person of it may do at a class of the course. A band the course sets no
- * line for reads alone.
+ * The line for one age band in who can come, as the API gives it (docs/design.md AGE-2, AGE-4, R570): the
+ * band as the bands are set now, from the age it starts at up to, but not including, the age it ends at,
+ * and what a person of it may do. A band with no line of its own reads alone.
  */
-final readonly class CourseAgeLine
+final readonly class WhoCanComeLine
 {
     /**
      * @param  int  $fromAge  The age the band starts at, in whole years: the band's name.
      * @param  ?int  $untilAge  The first age past the band; null for the last band, which has no upper end.
-     * @param  AgeLine  $line  What a person of the band may do at a class of the course.
+     * @param  AgeLine  $line  What a person of the band may do.
      */
     public function __construct(
         public int $fromAge,

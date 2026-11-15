@@ -29,6 +29,7 @@ use App\ApiClient\SetEventMeetingsRequest;
 use App\ApiClient\SetEventMeetingsRequestMeetings;
 use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -38,10 +39,11 @@ use Illuminate\Http\Request;
  * setEventMeetings, repeatEvent; docs/design.md W-39, EVT-15).
  *
  * A field left empty is sent as no value at all, so the server fills it: from the event it starts from
- * where one is named, else from the course (decisions 4 and 24 of the events plan). The frontend fills
- * nothing itself. What does not fit is not sent: no price and no seat limit where people just come or
- * sign up elsewhere, and no nonmember's price for an event for members or a private one, whatever the
- * form held when script was off.
+ * where one is named, else from the course's usual arrangements (decisions 4 and 24 of the events plan;
+ * R392). The frontend fills nothing itself. What does not fit is not sent: no price and no seat limit
+ * where people just come or sign up elsewhere, no nonmember's price for an event for members, and for a
+ * class none of its course's facts, its title, text, categories, who can come and waiver, which the server
+ * refuses for a class (R570), whatever the form held when script was off.
  *
  * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC
  * by {@see OrganizationTime}, the one class that knows the zone; a time the clocks skip is refused on its
@@ -60,6 +62,12 @@ final readonly class EventInput
 
     /** What the course field sends for a general event, where empty means "left as it would be". */
     public const string NO_COURSE = 'none';
+
+    /** The field in which the page says what kind of event it was drawn for, where the course is left as it is. */
+    public const string KIND = 'kind';
+
+    /** What {@see KIND} holds for a class. */
+    public const string CLASS_KIND = 'class';
 
     /** The empty rows the times form adds for new meetings. */
     public const int NEW_ROWS = 3;
@@ -86,7 +94,9 @@ final readonly class EventInput
     public function toCreate(): CreateEventRequest|Refusal
     {
         $faults = [];
-        $audience = $this->choice('audience', EventAudience::class, $faults);
+        $general = $this->isGeneral();
+        $whoCanCome = $general ? WhoCanComeForm::read($this->request, $faults) : null;
+        $audience = $whoCanCome?->audience;
         $registration = $this->choice('registration', EventRegistration::class, $faults);
         $prices = $this->createPrices($registration, $audience, $faults);
         if ($prices instanceof Refusal) {
@@ -98,7 +108,8 @@ final readonly class EventInput
             return $meetings;
         }
         $place = $this->createPlace($faults);
-        $waiver = $this->yesOrNo('waiverAsked', $faults);
+        $waiver = $general ? $this->yesOrNo('waiverAsked', $faults) : null;
+        $private = $this->yesOrNo('private', $faults);
         if ($faults !== []) {
             return self::malformed($faults);
         }
@@ -106,19 +117,21 @@ final readonly class EventInput
         $course = $this->text('courseId');
 
         return new CreateEventRequest(
-            title: $this->text('title'),
-            description: $this->text('description') === '' ? Omitted::Field : $this->text('description'),
-            categoryIds: $categories === [] ? Omitted::Field : $categories,
+            title: ! $general || $this->text('title') === '' ? Omitted::Field : $this->text('title'),
+            description: ! $general || $this->text('description') === '' ? Omitted::Field : $this->text('description'),
+            categoryIds: ! $general || $categories === [] ? Omitted::Field : $categories,
             courseId: match ($course) {
                 '' => Omitted::Field,
                 self::NO_COURSE => null,
                 default => $course,
             },
-            audience: $audience ?? Omitted::Field,
+            private: $private ?? Omitted::Field,
+            note: $this->text('note') === '' ? Omitted::Field : $this->text('note'),
             registration: $registration ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
             prices: $prices ?? Omitted::Field,
             waiverAsked: $waiver ?? Omitted::Field,
+            whoCanCome: $whoCanCome ?? Omitted::Field,
             fromEventId: $this->text('fromEventId') === '' ? Omitted::Field : $this->text('fromEventId'),
             place: $place ?? Omitted::Field,
             meetings: $meetings === [] ? Omitted::Field : $meetings,
@@ -134,9 +147,12 @@ final readonly class EventInput
     public function toChange(): ChangeEventRequest|Refusal|null
     {
         $faults = [];
-        $audience = $this->choice('audience', EventAudience::class, $faults);
+        $general = $this->isGeneral();
+        $whoCanCome = $general ? WhoCanComeForm::read($this->request, $faults) : null;
+        $audience = $whoCanCome?->audience;
         $registration = $this->choice('registration', EventRegistration::class, $faults);
-        $waiver = $this->yesOrNo('waiverAsked', $faults);
+        $waiver = $general ? $this->yesOrNo('waiverAsked', $faults) : null;
+        $private = $this->yesOrNo('private', $faults);
         $fits = $this->fits($registration);
         $seats = $fits ? $this->whole('seats', $faults) : null;
         $prices = $fits ? $this->changePrices($audience, $faults) : Omitted::Field;
@@ -150,18 +166,33 @@ final readonly class EventInput
         sort($categories);
         $course = $this->text('courseId');
         $change = new ChangeEventRequest(
-            title: $this->changed('title') ? $this->text('title') : Omitted::Field,
-            description: $this->changed('description') ? $this->text('description') : Omitted::Field,
-            categoryIds: implode(' ', $categories) === $this->text(self::DRAWN.'.categoryIds') ? Omitted::Field : $categories,
+            title: $general && $this->changed('title') ? $this->text('title') : Omitted::Field,
+            description: $general && $this->changed('description') ? $this->text('description') : Omitted::Field,
+            categoryIds: ! $general || implode(' ', $categories) === $this->text(self::DRAWN.'.categoryIds') ? Omitted::Field : $categories,
             courseId: $this->changed('courseId') ? ($course === '' || $course === self::NO_COURSE ? null : $course) : Omitted::Field,
-            audience: $audience !== null && $this->changed('audience') ? $audience : Omitted::Field,
+            private: $private !== null && $this->changed('private') ? $private : Omitted::Field,
+            note: $this->changed('note') ? ($this->text('note') === '' ? null : $this->text('note')) : Omitted::Field,
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             seats: $fits && $this->changed('seats') ? $seats : Omitted::Field,
             prices: $prices,
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
+            whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;
+    }
+
+    /**
+     * Whether the form is for a general event, whose own title, text, categories, who can come and waiver
+     * it sends: the course chosen is none, or, left as it would be, the event it is drawn for or starts
+     * from is a general event, as the page says in {@see KIND}. A class sends none of them, since they are
+     * its course's.
+     */
+    private function isGeneral(): bool
+    {
+        $course = $this->text('courseId');
+
+        return $course === self::NO_COURSE || ($course === '' && $this->text(self::KIND) !== self::CLASS_KIND);
     }
 
     /**

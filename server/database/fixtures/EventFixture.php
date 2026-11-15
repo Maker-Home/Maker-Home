@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\SettingsReader;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceKind;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventRepeatPattern;
 use App\Models\Events\Event;
+use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRepeats;
+use App\Support\Courses\CourseChange;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\EventGround\RoomFacts;
@@ -39,15 +42,19 @@ final readonly class EventFixture
      * @param  EventBook  $book  The events.
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  Courses  $courses  A class's course, which is given the categories and the audience the class is made with.
      */
     public function __construct(
         private EventBook $book,
         private EventRepeats $repeats,
         private SettingsReader $settings,
+        private Courses $courses,
     ) {}
 
     /**
-     * An event made through the part, published unless told otherwise.
+     * An event made through the part, published unless told otherwise. A class is sent none of its
+     * course's facts: the categories and the audience it is made with are given to its course, beside what
+     * the course names already, and the title, the text and the waiver are the course's.
      *
      * @param  string  $title  What it is called.
      * @param  list<EventCategoryFacts>  $categories  Its categories.
@@ -63,12 +70,23 @@ final readonly class EventFixture
      */
     public function event(string $title, array $categories, ?EventPlaceInput $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true): Event
     {
+        $courseId = is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null;
+        $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
+        $sent = ['title', 'categoryIds', ...array_keys($facts)];
+        if ($courseId !== null) {
+            $this->courseTakes($courseId, $categories, $audience, is_bool($facts['waiverAsked'] ?? null) ? $facts['waiverAsked'] : null);
+            $sent = array_values(array_diff($sent, [...EventInput::COURSE_FACTS, 'audience']));
+        } elseif ($audience !== null) {
+            $sent = [...array_values(array_diff($sent, ['audience'])), 'whoCanCome'];
+        }
         $input = new EventInput(
-            sent: ['title', 'categoryIds', ...array_keys($facts)],
+            sent: array_values(array_unique($sent)),
             title: $title,
             categoryIds: array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories),
             courseId: is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null,
-            audience: ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null,
+            audience: $audience,
+            ageLines: $audience === null ? null : [],
+            private: is_bool($facts['private'] ?? null) ? $facts['private'] : null,
             registration: ($facts['registration'] ?? null) instanceof EventRegistration ? $facts['registration'] : null,
             seats: is_int($facts['seats'] ?? null) ? $facts['seats'] : null,
             memberPrice: ($facts['prices.member'] ?? null) instanceof Money ? $facts['prices.member'] : null,
@@ -184,7 +202,7 @@ final readonly class EventFixture
      */
     public function onlineClass(EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
     {
-        return $this->event('Online class one', [$category], new EventPlaceInput(EventPlaceKind::Online, onlineLink: 'https://meet.example.org/class-one'), $start, ['courseId' => $course->id, 'waiverAsked' => false]);
+        return $this->event('Online class one', [$category], new EventPlaceInput(EventPlaceKind::Online, onlineLink: 'https://meet.example.org/class-one'), $start, ['courseId' => $course->id]);
     }
 
     /**
@@ -197,7 +215,7 @@ final readonly class EventFixture
      */
     public function privateBooking(RoomFacts $room, EventCategoryFacts $category, \DateTimeImmutable $start): Event
     {
-        return $this->event('Private booking', [$category], self::room($room), $start, ['audience' => EventAudience::Private, 'registration' => EventRegistration::None], 180, publish: false);
+        return $this->event('Private booking', [$category], self::room($room), $start, ['private' => true, 'registration' => EventRegistration::None], 180, publish: false);
     }
 
     /**
@@ -245,6 +263,50 @@ final readonly class EventFixture
     public static function room(RoomFacts $room): EventPlaceInput
     {
         return new EventPlaceInput(EventPlaceKind::Room, roomId: $room->id);
+    }
+
+    /**
+     * Give a class's course the categories, the audience and the waiver a class of it is made with, beside
+     * the categories it names already.
+     *
+     * @param  string  $courseId  The course.
+     * @param  list<EventCategoryFacts>  $categories  The categories.
+     * @param  ?EventAudience  $audience  Who it is for; null to leave it.
+     * @param  ?bool  $waiverAsked  Whether it asks the waiver; null to leave it.
+     *
+     * @throws \LogicException When the course is not on record, or the change is refused.
+     */
+    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, ?bool $waiverAsked): void
+    {
+        $course = $this->courses->record($courseId) ?? throw new \LogicException('The sample course is not on record.');
+        $facts = $this->courses->find($courseId) ?? throw new \LogicException('The sample course is not on record.');
+        $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryFacts $category): int => $category->key, $categories)]));
+        if ($wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($waiverAsked === null || $waiverAsked === $facts->waiverAsked)) {
+            return;
+        }
+        $ids = array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories);
+        $known = $this->courses->categoryIdsOf($course);
+        $changed = $this->courses->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null,
+            $audience === null ? null : $this->linesOf($facts), $audience, $waiverAsked, array_values(array_unique([...$known, ...$ids]))));
+        if ($changed instanceof Refusal) {
+            throw new \LogicException("The sample course was refused: {$changed->devMessage}");
+        }
+    }
+
+    /**
+     * A course's age lines as a change sends them.
+     *
+     * @param  CourseFacts  $course  The course.
+     * @return list<array{fromAge: int, line: AgeLine}>
+     */
+    private function linesOf(CourseFacts $course): array
+    {
+        $lines = [];
+        foreach ($course->whoCanCome->ageLines->all() as $fromAge => $line) {
+            $lines[] = ['fromAge' => $fromAge, 'line' => $line];
+        }
+
+        return $lines;
     }
 
     /**

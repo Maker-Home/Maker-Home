@@ -80,7 +80,7 @@
                         </td>
                         <td>{{ EventWords::place($event->place) }}</td>
                         <td><span class="badge {{ EventWords::stateBadge($managed->state) }}">{{ EventWords::state($managed->state) }}</span></td>
-                        <td>{{ EventWords::audience($event->audience) }}</td>
+                        <td>{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</td>
                         <td data-minor>{{ EventWords::registration($event->registration) }}</td>
                     </tr>
                 @endforeach

@@ -12,7 +12,6 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceKind;
 use App\Enums\Events\EventRegistration;
@@ -26,10 +25,12 @@ use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventTermsSettings;
+use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlace;
 use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\MeetingSpan;
@@ -46,9 +47,14 @@ use Illuminate\Database\ConnectionInterface;
  * published and canceled, and found. Who may do so is the permission function's; each change is audited.
  *
  * An event is made a draft, or a private event. What the call leaves out is filled from a previous event
- * where one is named, else from its course, and is then the event's own: a later change to the course
- * changes no event. Its facts are kept consistent with how a person comes ({@see EventFacts::settled()}).
- * A new event names no retired room, category or course; a change keeps one the event names already.
+ * where one is named, else from its course: a class takes its course's usual arrangements, the prices, the
+ * materials fee, the length and the seats, which are then its own, and a later change to them on the course
+ * changes no event (R392). A class's title, text, categories, who can come and the waiver are its course's
+ * and are never written on it: a call that sends one for a class is refused with `setOnTheCourse`, and they
+ * are read from the course ({@see EventRules}). A general event states its own. An event's course is named
+ * when it is made and changes only while it is not published. Its facts are kept consistent with how a
+ * person comes ({@see EventFacts::settled()}). A new event names no retired room, category or course; a
+ * change keeps one the event names already.
  *
  * Every meeting of every event that is not canceled holds its room, a draft's and a private event's too. A
  * save that would overlap another event's meeting in that room is refused with `roomClash`, naming the
@@ -82,6 +88,7 @@ final readonly class EventBook
      * @param  HookAnnouncer  $hooks  Announces a published event's changes.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  EventDays  $days  The time now, and a moment's day and time where the organization is.
+     * @param  EventRules  $rules  What an event is and who can come, a class's from its course.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -93,6 +100,7 @@ final readonly class EventBook
         private HookAnnouncer $hooks,
         private SettingsReader $settings,
         private EventDays $days,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -105,9 +113,11 @@ final readonly class EventBook
      * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                       category, a course or a room that is not on record or is retired;
      *                       `currencyRefused` naming the price in another currency than the
-     *                       organization's; `ageBandUnknown` naming `ageLines`; `malformed` naming the
-     *                       field for no category, a meeting with no end and nothing to take it from, or
-     *                       meetings that overlap; `roomClash` for a meeting at a time its room is held.
+     *                       organization's; `ageBandUnknown` naming `whoCanCome.ageLines`;
+     *                       `setOnTheCourse` naming each fact of its course sent for a class; `malformed`
+     *                       naming the field for a general event with no title or no category, a meeting
+     *                       with no end and nothing to take it from, or meetings that overlap; `roomClash`
+     *                       for a meeting at a time its room is held.
      */
     public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings): Event|Refusal
     {
@@ -118,13 +128,13 @@ final readonly class EventBook
                 return self::unknown('fromEventId', 'No event has that id.');
             }
         }
-        $base = $from !== null ? $this->factsOf($from) : $this->blank($input);
-        if ($from === null && $input->has('courseId') && $input->courseId !== null) {
+        $base = $from !== null ? $this->startedFrom($from) : $this->blank();
+        if ($input->has('courseId') && $input->courseId !== null) {
             $course = $this->courses->find($input->courseId);
             if ($course === null || $course->retired) {
                 return self::unknown('courseId', 'No course in use has that id.');
             }
-            $base = self::fromCourse($base, $course);
+            $base = self::fromCourse($base, $course, $from === null);
         }
         $facts = $this->applied($base, $input, null);
         if ($facts instanceof Refusal) {
@@ -163,7 +173,8 @@ final readonly class EventBook
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventInput  $input  What changes.
      * @return Event|Refusal A refusal: `eventCanceled` for a canceled event; `privateNotPublished` for a
-     *                       published event made private; and those of {@see create()} for its facts.
+     *                       published event made private; `courseFixed` for a published event given another
+     *                       course; and those of {@see create()} for its facts.
      */
     public function change(Event $event, EventInput $input): Event|Refusal
     {
@@ -172,11 +183,11 @@ final readonly class EventBook
             if ($locked->canceled_at !== null) {
                 return self::canceled();
             }
-            if ($input->audience === EventAudience::Private && $locked->published_at !== null) {
-                return self::privateNotPublished('A published event is never made private: cancel it instead.', 'audience');
+            if ($input->private === true && $locked->published_at !== null) {
+                return self::privateNotPublished('A published event is never made private: cancel it instead.', 'private');
             }
             $before = $this->factsOf($locked);
-            $after = $this->applied($before, $input, $before);
+            $after = $this->applied($before, $input, $before, $locked);
             if ($after instanceof Refusal) {
                 return $after;
             }
@@ -293,7 +304,7 @@ final readonly class EventBook
                 return self::canceled();
             }
             if ($state === EventState::Private) {
-                return self::privateNotPublished('A private event is never published.', 'audience');
+                return self::privateNotPublished('A private event is never published.', 'private');
             }
             if ($state === EventState::Draft) {
                 $meetings = $this->meetingsOf([$locked])[$locked->id] ?? [];
@@ -310,7 +321,7 @@ final readonly class EventBook
                 if ($locked->registration === EventRegistration::Here && $locked->memberPrice() === null) {
                     $missing['prices.member'] = 'People register here, so it needs a member\'s price, zero where it is free.';
                 }
-                if ($locked->registration === EventRegistration::Here && $locked->audience === EventAudience::Everyone && $locked->nonmemberPrice() === null) {
+                if ($locked->registration === EventRegistration::Here && $this->rules->one($locked)->whoCanCome->audience === EventAudience::Everyone && $locked->nonmemberPrice() === null) {
                     $missing['prices.nonmember'] = 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.';
                 }
                 if ($missing !== []) {
@@ -417,21 +428,24 @@ final readonly class EventBook
             ->whereNull('events.canceled_at')
             ->where('event_meetings.starts_at', '<', CarbonImmutable::instance($until)->format('Y-m-d H:i:s.uP'))
             ->where('event_meetings.ends_at', '>', CarbonImmutable::instance($from)->format('Y-m-d H:i:s.uP'))
-            ->select(['event_meetings.*', 'events.title as event_title']);
+            ->select(['event_meetings.*']);
         if ($except !== null) {
             $query->where('events.id', '<>', $except);
         }
         $held = [];
-        $titles = [];
         foreach ($query->get() as $meeting) {
             $held[] = new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), $meeting->event_id);
-            $titles[$meeting->event_id] = (string) $meeting->getAttribute('event_title');
         }
         $clash = Spans::firstClash($wanted, $held);
         if ($clash === null) {
             return null;
         }
         [, $other] = $clash;
+        $holders = $this->byKeys([$other->holder]);
+        $titles = [];
+        foreach ($this->rules->of($holders) as $key => $rules) {
+            $titles[$key] = $rules->title;
+        }
         $room = $this->rooms->byKeys([$roomKey])[$roomKey] ?? null;
         $what = isset($titles[$other->holder]) ? $titles[$other->holder] : 'another of these meetings';
         $words = ($room === null ? 'That room' : $room->name).' is held then by '.$what.', from '.$this->shown($other->start).' to '.$this->shown($other->end).'.';
@@ -485,71 +499,55 @@ final readonly class EventBook
     }
 
     /**
-     * The row keys of the categories of some events, in the order they were named.
-     *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, list<int>> By the events' row keys.
-     */
-    public function categoryKeysOf(array $events): array
-    {
-        $keys = [];
-        if ($events === []) {
-            return $keys;
-        }
-        foreach (EventCategoryLink::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->orderBy('id')->get() as $link) {
-            $keys[$link->event_id][] = $link->event_category_id;
-        }
-
-        return $keys;
-    }
-
-    /**
-     * The age lines of some events.
-     *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, AgeLines> By the events' row keys, every event given among them.
-     */
-    public function ageLinesOf(array $events): array
-    {
-        $lines = [];
-        foreach ($events as $event) {
-            $lines[$event->id] = [];
-        }
-        if ($events === []) {
-            return [];
-        }
-        foreach (EventAgeLine::query()->whereIn('event_id', array_keys($lines))->orderBy('from_age')->get() as $row) {
-            $lines[$row->event_id][$row->from_age] = $row->line;
-        }
-
-        return array_map(static fn (array $byAge): AgeLines => new AgeLines($byAge), $lines);
-    }
-
-    /**
-     * An event's own facts as they stand.
+     * An event's own facts as they stand: a general event's title, text, categories, who can come and the
+     * waiver among them, and none of those for a class.
      *
      * @param  Event  $event  The event.
      */
     public function factsOf(Event $event): EventFacts
     {
+        $general = $event->course_id === null;
+        $rules = $general ? $this->rules->one($event) : null;
+
         return new EventFacts(
             $event->title,
             $event->description,
-            $this->categoryKeysOf([$event])[$event->id] ?? [],
+            $rules->categoryKeys ?? [],
             $event->course_id,
-            $event->audience,
+            $rules?->whoCanCome,
+            $event->waiver_asked,
+            $event->private,
+            $event->note,
             $event->registration,
             $event->seat_limit,
             $event->memberPrice(),
             $event->nonmemberPrice(),
             $event->materialsFee(),
             $event->length_seconds,
-            $event->waiver_asked,
-            $this->ageLinesOf([$event])[$event->id],
             $event->cancel_hours_before,
             $event->refund_percent_after,
             $event->registration_closes_at?->toDateTimeImmutable(),
         );
+    }
+
+    /**
+     * What an event is and who can come, as it is read now: a class's from its course ({@see EventRules}).
+     *
+     * @param  Event  $event  The event.
+     */
+    public function rulesOf(Event $event): EventRuleSet
+    {
+        return $this->rules->one($event);
+    }
+
+    /**
+     * Who an event is for: a general event's own, a class's course's.
+     *
+     * @param  Event  $event  The event.
+     */
+    public function audienceOf(Event $event): EventAudience
+    {
+        return $this->rules->one($event)->whoCanCome->audience;
     }
 
     /**
@@ -620,26 +618,44 @@ final readonly class EventBook
     }
 
     /**
-     * The facts a new event starts from with nothing to fill it: for everyone, registered for here, asking
-     * the waiver, on the settings' terms, closing when it starts.
-     *
-     * @param  EventInput  $input  What was sent, for the title.
+     * The facts a new event starts from with nothing to fill it: a general event with no title yet, for
+     * everyone with every band alone, registered for here, asking the waiver, not private, on the settings'
+     * terms, closing when it starts.
      */
-    private function blank(EventInput $input): EventFacts
+    private function blank(): EventFacts
     {
-        return new EventFacts((string) $input->title, '', [], null, EventAudience::Everyone, EventRegistration::Here, null, null, null, null, null, true, new AgeLines([]),
+        return new EventFacts(null, '', [], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, null, EventRegistration::Here, null, null, null, null, null,
             $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE), null);
     }
 
     /**
-     * Facts filled from a course where the call leaves them out (decision 4 of the plan).
+     * The facts a new event started from a previous one takes (R412): everything of the previous event's
+     * own but its note, which is for that one event. A class's rules are its course's, so they are not among
+     * them.
+     *
+     * @param  Event  $from  The previous event.
+     */
+    private function startedFrom(Event $from): EventFacts
+    {
+        $facts = $this->factsOf($from);
+
+        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->waiverAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->memberPrice, $facts->nonmemberPrice, $facts->materialsFee, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt);
+    }
+
+    /**
+     * The facts of a class of a course (R392): the course named, and, where the event is not started from a
+     * previous one, the course's usual arrangements, its prices, its materials fee, its length and its
+     * seats, which are then the class's own. Nothing of the course's rules is taken.
      *
      * @param  EventFacts  $base  The facts so far.
      * @param  CourseFacts  $course  The course.
+     * @param  bool  $arrangements  Whether the course's usual arrangements fill the facts.
      */
-    private static function fromCourse(EventFacts $base, CourseFacts $course): EventFacts
+    private static function fromCourse(EventFacts $base, CourseFacts $course, bool $arrangements): EventFacts
     {
-        return new EventFacts($base->title, $course->description, $base->categoryKeys, $course->key, $base->audience, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->waiverAsked, $course->ageLines, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt);
+        return $arrangements
+            ? new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt)
+            : new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, $base->seats, $base->memberPrice, $base->nonmemberPrice, $base->materialsFee, $base->lengthSeconds, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt);
     }
 
     /**
@@ -649,11 +665,52 @@ final readonly class EventBook
      * @param  EventInput  $input  What was sent.
      * @param  ?EventFacts  $current  The event's facts as they stand, for a change: a retired category or
      *                                course it names already is kept; null for a new event.
-     * @return EventFacts|Refusal The refusals of {@see create()} for its facts.
+     * @param  ?Event  $event  The event changed, for whether its course may change; null for a new event.
+     * @return EventFacts|Refusal The refusals of {@see create()} and {@see change()} for its facts.
      */
-    private function applied(EventFacts $base, EventInput $input, ?EventFacts $current): EventFacts|Refusal
+    private function applied(EventFacts $base, EventInput $input, ?EventFacts $current, ?Event $event = null): EventFacts|Refusal
     {
-        $categoryKeys = $base->categoryKeys;
+        $courseKey = $base->courseKey;
+        $course = null;
+        if ($input->has('courseId')) {
+            $courseKey = null;
+            if ($input->courseId !== null) {
+                $course = $this->courses->find($input->courseId);
+                if ($course === null || ($course->retired && $course->key !== $current?->courseKey)) {
+                    return self::unknown('courseId', 'No course in use has that id.');
+                }
+                $courseKey = $course->key;
+            }
+        }
+        if ($event !== null && $courseKey !== $current?->courseKey && $event->published_at !== null) {
+            return new Refusal(RefusalCode::CourseFixed, 'An event\'s course changes only before it is published.', 'The event is published, so its course is fixed.', ['courseId' => 'It is published, so its course stays as it is.']);
+        }
+        if ($courseKey !== null) {
+            $course ??= $this->courses->byKeys([$courseKey])[$courseKey] ?? null;
+            if ($course === null) {
+                return self::unknown('courseId', 'No course in use has that id.');
+            }
+            $sent = $input->courseFactsSent();
+            if ($sent !== []) {
+                $words = 'This is set on the course, and every class of it follows it. Change it on the course.';
+
+                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can come are set on its course. Change them on the course.', 'A class is sent none of its course\'s facts: '.implode(', ', $sent).'.', array_fill_keys($sent, $words));
+            }
+        }
+        $general = $courseKey === null;
+        $wasClass = $base->courseKey !== null;
+        $from = $general && $wasClass ? ($this->courses->byKeys([$base->courseKey])[$base->courseKey] ?? null) : null;
+        $title = $input->has('title') ? $input->title : ($from === null ? $base->title : $from->name);
+        $description = $input->has('description') ? $input->description : ($from === null ? $base->description : $from->description);
+        $whoCanCome = $input->has('whoCanCome') ? null : ($from === null ? $base->whoCanCome : $from->whoCanCome);
+        if ($general && $input->has('whoCanCome')) {
+            $checked = $this->ageLines->check($input->ageLines ?? []);
+            if ($checked instanceof Refusal) {
+                return $checked;
+            }
+            $whoCanCome = new WhoCanCome($input->audience ?? EventAudience::Everyone, $checked);
+        }
+        $categoryKeys = $from === null ? $base->categoryKeys : $from->categoryKeys;
         if ($input->has('categoryIds')) {
             $categoryKeys = [];
             foreach ($input->categoryIds ?? [] as $id) {
@@ -665,18 +722,12 @@ final readonly class EventBook
             }
         }
         $categoryKeys = array_values(array_unique($categoryKeys));
-        if ($categoryKeys === [] || count($categoryKeys) > self::MOST_CATEGORIES) {
-            return StandardRefusals::malformed(['categoryIds' => 'An event names one to '.self::MOST_CATEGORIES.' categories.']);
-        }
-        $courseKey = $base->courseKey;
-        if ($input->has('courseId')) {
-            $courseKey = null;
-            if ($input->courseId !== null) {
-                $course = $this->courses->find($input->courseId);
-                if ($course === null || ($course->retired && $course->key !== $current?->courseKey)) {
-                    return self::unknown('courseId', 'No course in use has that id.');
-                }
-                $courseKey = $course->key;
+        if ($general) {
+            if ($title === null || trim($title) === '') {
+                return StandardRefusals::malformed(['title' => 'A general event has a title.']);
+            }
+            if ($categoryKeys === [] || count($categoryKeys) > self::MOST_CATEGORIES) {
+                return StandardRefusals::malformed(['categoryIds' => 'A general event names one to '.self::MOST_CATEGORIES.' categories.']);
             }
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
@@ -695,33 +746,28 @@ final readonly class EventBook
             }
             $prices[$name] = $price;
         }
-        $ageLines = $base->ageLines;
-        if ($input->has('ageLines')) {
-            $checked = $this->ageLines->check($input->ageLines ?? []);
-            if ($checked instanceof Refusal) {
-                return $checked;
-            }
-            $ageLines = $checked;
-        }
+        $whoCanCome ??= new WhoCanCome(EventAudience::Everyone, new AgeLines([]));
+        $audience = $course === null ? $whoCanCome->audience : $course->whoCanCome->audience;
 
         return (new EventFacts(
-            $input->has('title') ? (string) $input->title : $base->title,
-            $input->has('description') ? (string) $input->description : $base->description,
+            $title,
+            $description ?? '',
             $categoryKeys,
             $courseKey,
-            $input->has('audience') && $input->audience !== null ? $input->audience : $base->audience,
+            $whoCanCome,
+            $input->has('waiverAsked') && $input->waiverAsked !== null ? $input->waiverAsked : ($from === null ? ($base->waiverAsked ?? true) : $from->waiverAsked),
+            $input->has('private') && $input->private !== null ? $input->private : $base->private,
+            $input->has('note') ? ($input->note === null || trim($input->note) === '' ? null : $input->note) : $base->note,
             $input->has('registration') && $input->registration !== null ? $input->registration : $base->registration,
             $input->has('seats') ? $input->seats : $base->seats,
             $prices['member'],
             $prices['nonmember'],
             $prices['materialsFee'],
             $base->lengthSeconds,
-            $input->has('waiverAsked') && $input->waiverAsked !== null ? $input->waiverAsked : $base->waiverAsked,
-            $ageLines,
             $input->has('cancelHoursBefore') && $input->cancelHoursBefore !== null ? $input->cancelHoursBefore : $base->cancelHoursBefore,
             $input->has('refundPercentAfter') && $input->refundPercentAfter !== null ? $input->refundPercentAfter : $base->refundPercentAfter,
             $input->has('registrationClosesAt') ? $input->registrationClosesAt : $base->registrationClosesAt,
-        ))->settled($currency);
+        ))->settled($currency, $audience);
     }
 
     /**
@@ -848,7 +894,9 @@ final readonly class EventBook
             'title' => $facts->title,
             'description' => $facts->description,
             'course_id' => $facts->courseKey,
-            'audience' => $facts->audience,
+            'audience' => $facts->whoCanCome?->audience,
+            'private' => $facts->private,
+            'note' => $facts->note,
             'registration' => $facts->registration,
             'seat_limit' => $facts->seats,
             'member_price_amount' => $facts->memberPrice?->amount,
@@ -877,7 +925,8 @@ final readonly class EventBook
     }
 
     /**
-     * Write an event's categories and age lines as its facts name them, adding and removing rows.
+     * Write a general event's categories and age lines as its facts name them, adding and removing rows: a
+     * class has none of its own, so every row it had is removed.
      *
      * @param  Event  $event  The event, saved.
      * @param  EventFacts  $facts  Its facts.
@@ -896,7 +945,7 @@ final readonly class EventBook
                 (new EventCategoryLink(['event_id' => $event->id, 'event_category_id' => $key]))->save();
             }
         }
-        $lines = $facts->ageLines->all();
+        $lines = $facts->whoCanCome === null ? [] : $facts->whoCanCome->ageLines->all();
         foreach (EventAgeLine::query()->where('event_id', $event->id)->get() as $row) {
             $line = $lines[$row->from_age] ?? null;
             if ($line === null) {
@@ -922,12 +971,7 @@ final readonly class EventBook
     private static function changedFields(EventFacts $before, EventFacts $after): array
     {
         $sameMoney = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
-        $lines = static function (AgeLines $lines): array {
-            $all = array_map(static fn (AgeLine $line): string => $line->value, $lines->all());
-            ksort($all);
-
-            return $all;
-        };
+        $sameGroup = static fn (?WhoCanCome $a, ?WhoCanCome $b): bool => $a === null || $b === null ? $a === $b : $a->sameAs($b);
         $sortedKeys = static function (array $keys): array {
             sort($keys);
 
@@ -938,12 +982,13 @@ final readonly class EventBook
             'description' => $before->description !== $after->description,
             'categoryIds' => $sortedKeys($before->categoryKeys) !== $sortedKeys($after->categoryKeys),
             'courseId' => $before->courseKey !== $after->courseKey,
-            'audience' => $before->audience !== $after->audience,
+            'whoCanCome' => ! $sameGroup($before->whoCanCome, $after->whoCanCome),
+            'private' => $before->private !== $after->private,
+            'note' => $before->note !== $after->note,
             'registration' => $before->registration !== $after->registration,
             'seats' => $before->seats !== $after->seats,
             'prices' => ! $sameMoney($before->memberPrice, $after->memberPrice) || ! $sameMoney($before->nonmemberPrice, $after->nonmemberPrice) || ! $sameMoney($before->materialsFee, $after->materialsFee),
             'waiverAsked' => $before->waiverAsked !== $after->waiverAsked,
-            'ageLines' => $lines($before->ageLines) !== $lines($after->ageLines),
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
             'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
         ];

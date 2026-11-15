@@ -32,7 +32,7 @@
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $publishKey }}">
                     </x-slot:fields>
-                    <p class="mb-2">It goes on the calendar for {{ strtolower(EventWords::audience($event->audience)) }}.</p>
+                    <p class="mb-2">It goes on the calendar for {{ strtolower(EventWords::audience($event->whoCanCome->audience)) }}.</p>
                     <p class="mb-0">A published event is never taken back: from then on it can only be canceled.</p>
                 </x-confirm-action>
             @endif
@@ -92,7 +92,11 @@
                     <dt>Where it stands</dt>
                     <dd><span class="badge {{ EventWords::stateBadge($managed->state) }}" data-testid="state">{{ EventWords::state($managed->state) }}</span></dd>
                     <dt>Who it is for</dt>
-                    <dd data-testid="audience">{{ EventWords::audience($event->audience) }}</dd>
+                    <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
+                    @if ($event->course !== null)
+                        <dt>Course</dt>
+                        <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is and who can come are set there.</dd>
+                    @endif
                     <dt>How a person comes</dt>
                     <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>
                     <dt>Seats</dt>
@@ -104,7 +108,7 @@
                     <dt>Materials fee</dt>
                     <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
                     <dt>Categories</dt>
-                    <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories)) ?: 'None' }}</dd>
+                    <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
                     @if ($managed->runEndsOn !== null)
                         <dt>Its run</dt>
                         <dd data-testid="runEnds">
@@ -159,9 +163,9 @@
         </x-card>
 
         <x-card title="What it asks" id="eventAsksTitle" testid="asks" class="mt-3">
-            @if ($event->asks !== [])
+            @if (($event->asks ?? []) !== [])
                 <ul class="mb-2">
-                    @foreach ($event->asks as $ask)
+                    @foreach ($event->asks ?? [] as $ask)
                         <li>{{ $ask->words }}</li>
                     @endforeach
                 </ul>
@@ -170,10 +174,14 @@
             @endif
             <p class="fw-medium mb-1">By age</p>
             <ul class="mb-0" data-testid="ageLines">
-                @foreach ($event->ageLines as $line)
+                @foreach ($event->whoCanCome->ageLines as $line)
                     <li>{{ EventWords::ageLine($line) }}</li>
                 @endforeach
             </ul>
+            @if ($event->note !== null)
+                <p class="fw-medium mb-1 mt-2">A note for this one</p>
+                <p class="mb-0" data-testid="note">{{ $event->note }}</p>
+            @endif
         </x-card>
 
         @include('admin.events.registrations')

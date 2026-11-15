@@ -1,8 +1,8 @@
 // The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4), on a desktop and at 360 pixels:
 // a course made in the modal over the list, with a default left empty read back as no default and a
-// price of zero read back as free; its lines for the age bands set, one question for each band the
-// server answers, and saved together; edited in the modal; and retired from behind the box that asks
-// first. A person whose role only views events sees the courses and no way to change one.
+// price of zero read back as free; edited in the modal, who can come among the rest of its form, one row
+// for who it is for and one for each band the server answers, saved together with the rest; and retired
+// from behind the box that asks first. A person whose role only views events sees the courses and no way to change one.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -15,7 +15,7 @@ const AS_ADMIN = { fixture: 'adminCoursesScreens', method: 'admin' };
 /** One whose role only views events. */
 const AS_VIEWER = { fixture: 'adminCoursesScreens', method: 'viewer' };
 
-test('a course is made in the modal, its lines are set, it is edited and it is retired', async ({ page, request }) => {
+test('a course is made in the modal, it is edited with who can come, and it is retired', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Course');
 
@@ -42,17 +42,14 @@ test('a course is made in the modal, its lines are set, it is edited and it is r
     const coursePath = new URL(page.url()).pathname;
     await openPage(page, coursePath);
 
-    const lines = page.getByTestId('ageLinesForm');
-    const questions = lines.locator('fieldset.mh-choices');
-    await expect(questions.first()).toBeVisible();
-    expect(await questions.count()).toBeGreaterThan(0);
-    await questions.first().getByText('Not at all').click();
-    await lines.getByRole('button', { name: 'Save who may come' }).click();
-    await expect(page.getByTestId('done')).toHaveText('Who may come was saved.');
-    await expect(page.getByTestId('ageLinesForm').locator('fieldset.mh-choices').first().getByLabel('Not at all')).toBeChecked();
+    await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members and nonmembers');
 
     await page.getByTestId('editCourse').click();
     await expect(modal).toBeVisible();
+    const rows = modal.getByTestId('courseWhoCanCome').locator('fieldset.mh-choices');
+    expect(await rows.count()).toBeGreaterThan(1);
+    await modal.getByTestId('courseWhoCanCome-audience').getByText('Members only').click();
+    await rows.nth(1).getByText('Not at all').click();
     await modal.getByLabel('Materials fee').fill('');
     await modal.getByLabel('Seats').fill('8');
     await modal.getByRole('button', { name: 'Save the course' }).click();
@@ -60,6 +57,8 @@ test('a course is made in the modal, its lines are set, it is edited and it is r
     await expect(page.getByTestId('done')).toHaveText('The course was changed.');
     await expect(page.getByTestId('materialsFee')).toHaveText('No default');
     await expect(page.getByTestId('seats')).toHaveText('8');
+    await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members only');
+    await expect(page.getByTestId('courseWhoCanCome')).toContainText('Not at all');
 
     await page.getByTestId('retireCourse').getByText('Retire', { exact: true }).click();
     await page.getByRole('button', { name: 'Retire it' }).click();
@@ -100,6 +99,6 @@ test('a person whose role only views events sees the courses and no way to chang
     await openPage(page, `/admin/courses/${course.publicId}`);
     await expect(page.getByTestId('editCourse')).toHaveCount(0);
     await expect(page.getByTestId('retireCourse')).toHaveCount(0);
-    await expect(page.getByTestId('ageLinesForm')).toHaveCount(0);
+    await expect(page.getByTestId('courseWhoCanCome').locator('input')).toHaveCount(0);
     await expect(page.getByTestId('nonmemberPrice')).toHaveText(/^35\.00 /);
 });

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Calendar;
 
 use App\Contracts\People\PersonRecords;
-use App\Enums\Events\EventAudience;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventAnswers;
@@ -46,7 +45,7 @@ final readonly class ReadEvent
      */
     public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal
     {
-        if ($eventId->published_at === null || $eventId->audience === EventAudience::Private) {
+        if ($eventId->published_at === null || $eventId->private) {
             return StandardRefusals::notFound();
         }
         $caller = Caller::of($request);

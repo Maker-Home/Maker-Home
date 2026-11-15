@@ -4,7 +4,7 @@
     (data-mh-modal-address, public/assets/modal.js). Its close link leads to the calendar.
 
     Across the top: the first mark and any further categories, the title, the description as plain
-    text, the facts, the line that names each meeting's day for an event of several, what the event asks
+    text, the note for this one event where it has one, the facts, the line that names each meeting's day for an event of several, what the event asks
     in the server's words, and a move or a canceling as one sentence. Under it, as $panel says
     (App\Http\Controllers\Public\Events\EventPanel): for a visitor where people register here, the
     guest's side with the nonmember's price and the member's side with the member's price and the
@@ -35,6 +35,9 @@
     @foreach ($panel->text as $paragraph)
         <p>{{ $paragraph }}</p>
     @endforeach
+    @if ($event->note !== null)
+        <p class="fw-medium" data-testid="eventNote">{{ $event->note }}</p>
+    @endif
     <x-slot:facts>
         @if ($panel->facts !== [])
             <x-facts testid="eventFacts">

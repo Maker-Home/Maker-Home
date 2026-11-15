@@ -89,6 +89,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         return [
             'event' => self::calendarEvent($event),
             'state' => 'draft',
+            'private' => ($managed['state'] ?? null) === 'private',
             'onlineLink' => null,
             'lengthSeconds' => 7200,
             'createdAt' => self::at('-1 day'),
@@ -160,7 +161,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         return [
             'id' => $id, 'name' => $name, 'description' => '', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
             'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null, 'lengthSeconds' => 7200, 'seats' => 6,
-            'ageLines' => [], 'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
+            'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'waiverAsked' => true,
+            'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
         ];
     }
 

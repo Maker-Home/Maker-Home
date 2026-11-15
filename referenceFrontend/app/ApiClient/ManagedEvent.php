@@ -16,6 +16,7 @@ final readonly class ManagedEvent
      *
      * @param  CalendarEvent  $event  The event as the calendar answers it.
      * @param  EventState|string  $state  Where it stands, worked out from its moments.
+     * @param  bool  $private  Whether it is a private use of a room, canceled or not.
      * @param  string|null  $onlineLink  The link of an online event; null for any other.
      * @param  int|null  $lengthSeconds  How long a meeting of it lasts where its end is not given; null for none.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -26,6 +27,7 @@ final readonly class ManagedEvent
     public function __construct(
         public CalendarEvent $event,
         public EventState|string $state,
+        public bool $private,
         public ?string $onlineLink,
         public ?int $lengthSeconds,
         public \DateTimeImmutable $createdAt,
@@ -46,6 +48,7 @@ final readonly class ManagedEvent
         return new self(
             event: CalendarEvent::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             state: Decode::caseOrValue(EventState::class, Decode::asString(Decode::field($data, 'state'))),
+            private: Decode::asBool(Decode::field($data, 'private')),
             onlineLink: (Decode::field($data, 'onlineLink')) === null ? null : Decode::asString(Decode::field($data, 'onlineLink')),
             lengthSeconds: (Decode::field($data, 'lengthSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'lengthSeconds')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
@@ -65,6 +68,7 @@ final readonly class ManagedEvent
         $fields = [];
         $fields['event'] = $this->event->toArray();
         $fields['state'] = ($this->state instanceof EventState ? $this->state->value : $this->state);
+        $fields['private'] = $this->private;
         $fields['onlineLink'] = $this->onlineLink;
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['createdAt'] = Decode::moment($this->createdAt);

@@ -30,7 +30,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * The calendar holds the published events with a meeting that starts on a day of the span, a day where
  * the organization is ({@see EventDays}), so a meeting late in the evening there is on that evening's day
  * whatever the day is in UTC. Each event is listed once, in the order of the first meeting it has in the
- * span, so a series is one line and two pages neither repeat nor skip one. A canceled event is listed,
+ * span, so a series is one line and two pages neither repeat nor skip one. A class is listed under its
+ * course's categories and for its course's audience (R570). A canceled event is listed,
  * marked, until it is over. An event for members is listed to a member, and to anyone else only where
  * the list is filtered on nothing but what its short form gives, the span of days and whether it is still
  * to come (API-5, R402): a filter by category, course, kind, free or how a person comes, or of the
@@ -86,9 +87,12 @@ final readonly class EventLists
         $inner = $this->database->table('events')
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereNotNull('events.published_at')
-            ->whereIn('events.audience', $audiences)
+            ->where('events.private', false)
             ->where('event_meetings.starts_at', '>=', $from)
             ->where('event_meetings.starts_at', '<', $until)
+            ->where(static function (QueryBuilder $forThem) use ($audiences): void {
+                self::forAudiences($forThem, $audiences);
+            })
             ->where(static function (QueryBuilder $shown) use ($now): void {
                 $shown->whereNull('events.canceled_at')->orWhereExists(static function (QueryBuilder $later) use ($now): void {
                     $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
@@ -193,13 +197,16 @@ final readonly class EventLists
         $inner = $this->database->table('events')->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id');
         match ($filter->state) {
             null => null,
-            EventState::Draft => $inner->whereNull('events.published_at')->whereNull('events.canceled_at')->where('events.audience', '<>', EventAudience::Private->value),
+            EventState::Draft => $inner->whereNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false),
             EventState::Published => $inner->whereNotNull('events.published_at')->whereNull('events.canceled_at'),
-            EventState::Private => $inner->where('events.audience', EventAudience::Private->value)->whereNull('events.canceled_at'),
+            EventState::Private => $inner->where('events.private', true)->whereNull('events.canceled_at'),
             EventState::Canceled => $inner->whereNotNull('events.canceled_at'),
         };
         if ($filter->audience !== null) {
-            $inner->where('events.audience', $filter->audience->value);
+            $audience = $filter->audience->value;
+            $inner->where(static function (QueryBuilder $forThem) use ($audience): void {
+                self::forAudiences($forThem, [$audience]);
+            });
         }
         if ($filter->from !== null || $filter->until !== null) {
             $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
@@ -291,8 +298,26 @@ final readonly class EventLists
      */
     private static function naming(QueryBuilder $events, int $categoryKey): void
     {
-        $events->whereExists(static function (QueryBuilder $links) use ($categoryKey): void {
-            $links->from('event_category_links')->whereColumn('event_category_links.event_id', 'events.id')->where('event_category_links.event_category_id', $categoryKey);
+        $events->where(static function (QueryBuilder $named) use ($categoryKey): void {
+            $named->whereExists(static function (QueryBuilder $links) use ($categoryKey): void {
+                $links->from('event_category_links')->whereColumn('event_category_links.event_id', 'events.id')->where('event_category_links.event_category_id', $categoryKey);
+            })->orWhereExists(static function (QueryBuilder $links) use ($categoryKey): void {
+                $links->from('course_category_links')->whereColumn('course_category_links.course_id', 'events.course_id')->where('course_category_links.event_category_id', $categoryKey);
+            });
+        });
+    }
+
+    /**
+     * Keep a query of events to those for one of some audiences: a general event by its own, a class by
+     * its course's (R570).
+     *
+     * @param  QueryBuilder  $events  The query, inside a group of its own; changed in place.
+     * @param  list<string>  $audiences  The audiences kept, as stored.
+     */
+    private static function forAudiences(QueryBuilder $events, array $audiences): void
+    {
+        $events->whereIn('events.audience', $audiences)->orWhereExists(static function (QueryBuilder $courses) use ($audiences): void {
+            $courses->from('courses')->whereColumn('courses.id', 'events.course_id')->whereIn('courses.audience', $audiences);
         });
     }
 

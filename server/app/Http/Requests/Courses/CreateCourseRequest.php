@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
+use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\NamedInput;
 use App\Support\Courses\NewCourse;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4): its name, and any of its
- * description, its three default prices, its default length and seats, and its lines for the age bands.
+ * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
+ * description, its categories, who can come, whether the waiver is asked, its three default prices and
+ * its default length and seats. Who can come left out is everyone, with every band alone.
  * A default left out or sent as null is no default, which is never zero: zero is free. Numbers are taken
  * only as JSON numbers.
  */
@@ -30,11 +33,17 @@ use Illuminate\Validation\Validator;
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'materialsFee.currency')]
 #[Describes('The default length of a meeting, in seconds. Left out or null, the course gives no default.', field: 'lengthSeconds')]
 #[Describes('The default number of seats, counting the people who attend and never an instructor. Left out or null, the course gives no default.', field: 'seats')]
-#[Describes('The course\'s lines for the age bands, at most one for a band; a band left out takes part alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.', field: 'ageLines', checkedBeyondRules: true)]
-#[Describes('The age the band starts at, in whole years: the band\'s name.', field: 'ageLines.*.fromAge')]
-#[Describes('What a person of the band may do at a class of the course.', field: 'ageLines.*.line')]
+#[InputDefault('waiverAsked', true)]
+#[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
+#[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
+#[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
+#[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
+#[Describes(WhoCanComeFields::LINES_WORDS, field: 'whoCanCome.ageLines', checkedBeyondRules: true)]
+#[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
+#[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
+#[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[InputDefault('description', '')]
-#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]])]
+#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'waiverAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
 final class CreateCourseRequest extends ApiRequest
 {
     /**
@@ -55,7 +64,7 @@ final class CreateCourseRequest extends ApiRequest
      */
     public function after(): array
     {
-        return ['ageLines' => CourseFields::after($this)['ageLines']];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this)];
     }
 
     /**
@@ -71,7 +80,10 @@ final class CreateCourseRequest extends ApiRequest
             materialsFee: CourseFields::price($this, 'materialsFee'),
             lengthSeconds: CourseFields::number($this, 'lengthSeconds'),
             seats: CourseFields::number($this, 'seats'),
-            ageLines: CourseFields::ageLines($this),
+            ageLines: WhoCanComeFields::ageLines($this) ?? [],
+            audience: WhoCanComeFields::audience($this) ?? EventAudience::Everyone,
+            waiverAsked: (bool) $this->validated('waiverAsked', InputDefault::of(self::class, 'waiverAsked')),
+            categoryIds: CourseFields::categoryIds($this) ?? [],
         );
     }
 }

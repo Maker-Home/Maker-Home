@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Admin\Events;
 
 use App\ApiClient\AgeLine;
-use App\ApiClient\CalendarAgeLine;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventAudience;
@@ -15,6 +14,7 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
+use App\ApiClient\WhoCanComeLine;
 use App\Support\Admin\Words;
 
 /**
@@ -57,6 +57,9 @@ final class EventWords
         };
     }
 
+    /** What an admin's page says of who a private event is for. */
+    public const string PRIVATE = 'Private: only admins see it';
+
     /**
      * Who an event is for.
      *
@@ -67,7 +70,6 @@ final class EventWords
         return match ($audience) {
             EventAudience::Everyone => 'Everyone',
             EventAudience::Members => 'Members',
-            EventAudience::Private => 'Private: only admins see it',
             default => Words::of($audience),
         };
     }
@@ -178,9 +180,9 @@ final class EventWords
     /**
      * Who of an age band may come, for one band.
      *
-     * @param  CalendarAgeLine  $line  The band and its line.
+     * @param  WhoCanComeLine  $line  The band and its line.
      */
-    public static function ageLine(CalendarAgeLine $line): string
+    public static function ageLine(WhoCanComeLine $line): string
     {
         $band = $line->untilAge === null ? 'From '.$line->fromAge : 'From '.$line->fromAge.' to '.($line->untilAge - 1);
         $rule = match ($line->line) {

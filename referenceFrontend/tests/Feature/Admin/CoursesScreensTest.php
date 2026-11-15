@@ -11,6 +11,7 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\SignIn\TokenGrant;
+use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -48,11 +49,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'materialsFee' => null,
             'lengthSeconds' => 7200,
             'seats' => 6,
-            'ageLines' => [
+            'categories' => [],
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => [
                 ['fromAge' => 0, 'untilAge' => 13, 'line' => 'notAtAll'],
                 ['fromAge' => 13, 'untilAge' => 18, 'line' => 'withGuardian'],
                 ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone'],
-            ],
+            ]],
+            'waiverAsked' => true,
             'retiredAt' => null,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
@@ -101,7 +104,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
         return '/api/v1/courses/'.A::id($word);
     }
 
-    public function test_the_list_shows_each_course_with_its_defaults_and_courses_stands_in_the_events_group(): void
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'name' => 'Sewing']]));
+    }
+
+    public function test_the_list_shows_each_course_with_its_defaults_and_courses_is_a_group_of_the_menu_of_its_own(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course('members'), self::twoPrices('two')], 'coursesNext'));
@@ -109,10 +119,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Courses');
-        $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->routeName === 'admin.courses.index'));
-        $this->assertCount(1, $entries);
-        $this->assertSame(AdminMenuGroup::Events, $entries[0]->shownIn(), 'Courses stands in the group Events.');
+        self::assertMenuOffers($page, 'All courses');
+        self::assertMenuOffers($page, 'Add a course');
+        $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => str_starts_with($entry->routeName, 'admin.courses.')));
+        $this->assertSame(['admin.courses.index', 'admin.courses.create'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
+        foreach ($entries as $entry) {
+            $this->assertSame(AdminMenuGroup::Courses, $entry->shownIn(), 'Courses is a group of its own.');
+        }
+        $this->assertTrue($entries[0]->holdsRoute('admin.courses.show') && $entries[0]->holdsRoute('admin.courses.edit'), 'A course\'s page and its editing stand under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">No default</td>', false);
         $page->assertSee('20.00 USD')->assertSee('35.00 USD')->assertSee('15.00 USD')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
@@ -151,7 +165,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $this->signInHolding(['system.setting.view']);
         $other = $this->get('/admin');
-        self::assertMenuLacks($other, 'Courses');
+        self::assertMenuLacks($other, 'All courses');
     }
 
     public function test_the_new_course_form_is_a_modal_page_with_prices_in_the_organizations_currency(): void
@@ -236,7 +250,10 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertLessThan(strpos($html, 'data-testid="defaults"'), strpos($html, 'data-testid="editCourse"'), 'The actions lead.');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'/edit" data-mh-modal data-testid="editCourse">Edit</a>', false);
         $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already made from it keep its name and everything they took from it.');
-        $page->assertSee('Changing this course changes no class already made from it: each class keeps what it took when it was made.');
+        $page->assertSee('What it is and who can come hold for every class of it, those on the calendar included.');
+        $page->assertSee('<dd class="col-6" data-testid="waiverAsked">Yes</dd>', false)->assertSee('<dd class="col-6" data-testid="categories">None</dd>', false);
+        $page->assertSee('<dd class="col-6" data-testid="courseWhoCanCome-audience">Members only</dd>', false);
+        $page->assertDontSee('data-testid="classes"', false);
         $page->assertSee('<dd class="col-5" data-testid="memberPrice">Free</dd>', false);
         $page->assertSee('<dd class="col-5" data-testid="nonmemberPrice">No default</dd>', false);
         $page->assertSee('<dd class="col-5" data-testid="materialsFee">No default</dd>', false);
@@ -244,24 +261,29 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('How to use the sample machine safely.<br>', false);
     }
 
-    public function test_the_age_lines_are_one_question_for_each_band_the_api_answers_with_three_plain_choices(): void
+    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_kind_with_the_categories_and_the_waiver(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'name' => 'Sewing']]]));
 
-        $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->getContent();
 
-        $this->assertSame(3, substr_count($html, '<fieldset class="mh-choices'), 'One question for each band.');
-        $this->assertStringContainsString('<legend class="form-label">Under 13</legend>', $html);
-        $this->assertStringContainsString('<legend class="form-label">13 to 17</legend>', $html);
-        $this->assertStringContainsString('<legend class="form-label">18 and over</legend>', $html);
-        $this->assertStringNotContainsString('<select', $html, 'No dropdown.');
-        $this->assertStringContainsString('name="ageLines[1][line]" value="withGuardian" checked', $html);
-        $this->assertStringContainsString('name="ageLines[0][line]" value="notAtAll" checked', $html);
-        $this->assertStringContainsString('<input type="hidden" name="ageLines[1][fromAge]" value="13">', $html);
-        foreach (['On their own', 'With a guardian', 'Not at all'] as $choice) {
-            $this->assertSame(3, substr_count($html, '<span>'.$choice.'</span>'));
+        $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
+        $section = substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
+        $this->assertStringContainsString('<legend class="form-label">Who can come</legend>', $html);
+        $this->assertSame(5, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, and the waiver.');
+        foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
+            $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
+        $this->assertStringContainsString('name="whoCanCome[audience]" value="members" checked', $section);
+        $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="withGuardian" checked', $section);
+        $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines][1][fromAge]" value="13">', $section);
+        $this->assertStringContainsString('name="whoCanComeDrawn" value="members 0:notAtAll 13:withGuardian 18:alone"', $html);
+        $this->assertStringNotContainsString('<select', $html, 'No dropdown.');
+        $this->assertStringContainsString('name="categoryIds[]" value="'.A::id('sewing').'" checked', $html);
+        $this->assertMatchesRegularExpression('#name="categoryIds\[\]" value="'.A::id('woodwork').'"\s*>#', $html, 'A category the course does not name is offered unticked.');
+        $this->assertStringContainsString('name="waiverAsked" value="1" checked', $html);
+        $this->assertStringNotContainsString('/ageLines', $html, 'No save of its own for the age lines.');
     }
 
     public function test_without_the_organizations_currency_no_price_can_be_typed_and_a_price_left_as_drawn_is_not_judged(): void
@@ -284,44 +306,53 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->get('/admin/courses/new')->assertSee('so a price cannot be sent now');
     }
 
-    public function test_the_age_lines_are_saved_together_each_band_at_its_place(): void
+    public function test_who_can_come_the_categories_and_the_waiver_are_saved_with_the_rest_of_the_form_and_only_where_changed(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
-        $this->api->answer('PATCH', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $drawn = 'members 0:notAtAll 13:withGuardian 18:alone';
+        $group = ['audience' => 'members', 'ageLines' => [['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
+        $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'waiverAsked' => '1', 'categoryIds' => [A::id('sewing')]];
+        $kept['drawn'] = [...$kept['drawn'], 'waiverAsked' => '1', 'categoryIds' => A::id('sewing')];
 
-        $sent = $this->from('/admin/courses/'.A::id('members'))->put('/admin/courses/'.A::id('members').'/ageLines', ['ageLines' => [
-            ['fromAge' => '0', 'untilAge' => '13', 'line' => 'notAtAll'],
-            ['fromAge' => '13', 'untilAge' => '18', 'line' => 'alone'],
-            ['fromAge' => '18', 'untilAge' => '', 'line' => 'alone'],
-        ]]);
+        $this->patch('/admin/courses/'.A::id('two'), $kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/courses/'.A::id('two'), [...$kept, 'whoCanCome' => [...$group, 'audience' => 'everyone', 'ageLines' => [...array_slice($group['ageLines'], 0, 1), ['fromAge' => '13', 'line' => 'alone'], $group['ageLines'][2]]], 'waiverAsked' => '0', 'categoryIds' => [A::id('woodwork'), A::id('sewing')]]);
 
-        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'Who may come was saved.');
-        $this->assertSame(['ageLines' => [
-            ['fromAge' => 0, 'line' => 'notAtAll'],
-            ['fromAge' => 13, 'line' => 'alone'],
-            ['fromAge' => 18, 'line' => 'alone'],
-        ]], $this->api->callsTo('PATCH', $this->coursePath('members'))[0]['body']);
+        $this->assertSame([[
+            'categoryIds' => [A::id('woodwork'), A::id('sewing')],
+            'waiverAsked' => false,
+            'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 13, 'line' => 'alone'], ['fromAge' => 18, 'line' => 'alone']]],
+        ]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }
 
-    public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_question_in_the_servers_words(): void
+    public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_row_of_the_edit_form_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age band starts at 13. The bands start at 0, 16.', ['ageLines.1.fromAge' => 'No age band starts at 13.']));
+        $this->api->answer('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age band starts at 13. The bands start at 0, 16.', ['whoCanCome.ageLines.1.fromAge' => 'No age band starts at 13.']));
 
-        $this->from('/admin/courses/'.A::id('members'))->put('/admin/courses/'.A::id('members').'/ageLines', ['ageLines' => [
-            ['fromAge' => '0', 'untilAge' => '13', 'line' => 'notAtAll'],
-            ['fromAge' => '13', 'untilAge' => '18', 'line' => 'withGuardian'],
-            ['fromAge' => '18', 'untilAge' => '', 'line' => 'alone'],
-        ]])->assertRedirect('http://localhost/admin/courses/'.A::id('members'));
-        $page = $this->get('/admin/courses/'.A::id('members'));
+        $this->from('/admin/courses/'.A::id('members').'/edit')->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [
+            ['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'alone'], ['fromAge' => '18', 'line' => 'alone'],
+        ]]])->assertRedirect('http://localhost/admin/courses/'.A::id('members').'/edit');
+        $page = $this->get('/admin/courses/'.A::id('members').'/edit');
 
         $html = (string) $page->getContent();
         $page->assertSee('No age band starts at 13. The bands start at 0, 16.');
-        $this->assertMatchesRegularExpression('#<fieldset class="mh-choices mb-3 is-invalid" aria-describedby="ageLine-1-error" data-testid="ageLine-1">#', $html);
-        $this->assertStringContainsString('<div class="invalid-feedback d-block mb-3" id="ageLine-1-error">No age band starts at 13.</div>', $html);
-        $this->assertStringNotContainsString('id="ageLine-0-error"', $html);
-        $page->assertSee('Draw the questions again from the bands as they are set now');
+        $this->assertStringContainsString('<div class="invalid-feedback d-block mb-3">No age band starts at 13.</div>', $html);
+        $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="alone" checked', $html, 'The row is drawn as it was sent.');
+    }
+
+    public function test_the_course_page_lists_its_coming_classes_and_schedule_a_class_opens_the_event_form_with_the_course_chosen(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'events.event.viewAll', 'events.event.manage']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'name' => 'Safety class one']])]));
+
+        $page = $this->get('/admin/courses/'.A::id('members'));
+
+        $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/events/'.'EventEventEventEvent01'.'"', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-testid="scheduleClass">Schedule a class</a>', false);
+        $this->assertSame(['courseId' => A::id('members'), 'limit' => '20'], array_diff_key($this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'], ['from' => true]));
     }
 
     public function test_the_edit_form_is_drawn_from_the_course_and_sends_only_what_was_typed_otherwise(): void
@@ -335,7 +366,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSee('name="memberPrice" value="20.00"', false)->assertSee('name="drawn[lengthMinutes]" value="90"', false)->assertSee('data-mh-modal-title="Edit the course"', false);
-        $form->assertSee('a change here reaches only the classes made after it');
+        $form->assertSee('reaches only the classes made after it');
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/courses/'.A::id('two'));
         $this->assertSame([
             'nonmemberPrice' => null,

@@ -18,7 +18,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([
             self::managed(),
-            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'kind' => 'generalEvent', 'course' => null, 'audience' => 'private', 'registration' => 'none']),
+            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'kind' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
         ], 'nextOne'));
         $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
 
@@ -110,7 +110,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_a_private_event_is_never_offered_publishing(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'private'], ['audience' => 'private', 'registration' => 'none']));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'private'], ['audience' => 'members', 'registration' => 'none']));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 

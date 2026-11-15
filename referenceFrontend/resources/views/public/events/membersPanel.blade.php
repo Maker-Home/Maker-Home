@@ -1,7 +1,8 @@
 {{--
     The panel of an event for members, for a caller outside its audience (public/events/members.blade.php),
-    one <x-event-panel> as the event's own panel is: the mark "For members", the title, when it is, and the
-    server's one sentence that says who it is for, and nothing else of the event. For a visitor the
+    one <x-event-panel> as the event's own panel is: the mark "For members", the title, when it is, that it
+    was canceled with its reason where it was, and the server's one sentence that says who it is for, and
+    nothing else of the event. For a visitor the
     member's side follows, alone, with the frontend's own sign-in, which comes back to this event; a person
     signed in who is not in the audience is shown the sentence alone. No link to joining is drawn, since
     joining has no page yet. $event is readEvent's short answer, $panel its words
@@ -21,7 +22,7 @@
             <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
         @endif
     </x-slot:facts>
-    <x-slot:notice>{{ $forWhom }}</x-slot:notice>
+    <x-slot:notice>{{ $event->cancellation !== null ? 'Canceled: '.$event->cancellation->reason.' ' : '' }}{{ $forWhom }}</x-slot:notice>
     @unless ($signedIn)
         <x-slot:sides>
             <x-register id="eventRegister" label="Sign in" testid="eventRegister" :signed-in="false">

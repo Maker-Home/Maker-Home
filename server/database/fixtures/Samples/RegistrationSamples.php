@@ -429,7 +429,7 @@ final readonly class RegistrationSamples implements SampleChapter
      */
     private function asksGuardian(Event $event): bool
     {
-        return in_array(AgeLine::WithGuardian, $this->events->ageLinesOf([$event])[$event->id]->all(), true);
+        return in_array(AgeLine::WithGuardian, $this->events->rulesOf($event)->whoCanCome->ageLines->all(), true);
     }
 
     /**

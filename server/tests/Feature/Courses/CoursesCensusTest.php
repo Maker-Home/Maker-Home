@@ -6,6 +6,7 @@ namespace Tests\Feature\Courses;
 
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseAgeLine;
+use App\Models\Courses\CourseCategoryLink;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
@@ -22,7 +23,7 @@ final class CoursesCensusTest extends TestCase
     private const array TABLES = ['courses', 'course_age_lines'];
 
     /** The part's record models. */
-    private const array MODELS = [Course::class, CourseAgeLine::class];
+    private const array MODELS = [Course::class, CourseAgeLine::class, CourseCategoryLink::class];
 
     public function test_every_courses_model_declares_every_column_and_reference(): void
     {

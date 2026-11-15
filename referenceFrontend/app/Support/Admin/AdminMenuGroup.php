@@ -18,6 +18,7 @@ enum AdminMenuGroup: string
     case Money = 'money';
     case Billing = 'billing';
     case Events = 'events';
+    case Courses = 'courses';
     case Access = 'access';
     case MessagesAndPages = 'messagesAndPages';
     case ReportsAndRecords = 'reportsAndRecords';
@@ -37,6 +38,7 @@ enum AdminMenuGroup: string
             self::Money => 'Money',
             self::Billing => 'Billing',
             self::Events => 'Events',
+            self::Courses => 'Courses',
             self::Access => 'Access',
             self::MessagesAndPages => 'Messages and pages',
             self::ReportsAndRecords => 'Reports and records',

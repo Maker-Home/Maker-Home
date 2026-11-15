@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
+use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -11,8 +12,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /admin/courses/new`: the form for a new course (docs/design.md EVT-1, EVT-5), its own page, which
- * the list opens in a modal. Its prices are typed in the organization's currency, as readOrganization
+ * `GET /admin/courses/new`: the form for a new course (docs/design.md EVT-1, EVT-5, R570), its own page,
+ * which the list opens in a modal: its name, text, categories, who it is for, the waiver and the usual
+ * arrangements of a class, the categories from listEventCategories. Its prices are typed in the organization's currency, as readOrganization
  * answers it. Whether the person may make one is the API's answer when the form is sent. The form carries
  * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
  * known, so a second press makes no second course (API-4).
@@ -23,11 +25,13 @@ final readonly class ShowCreateCourse
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency.
+     * @param  EventChoices  $choices  The categories to tick.
      */
     public function __construct(
         private Factory $views,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
+        private EventChoices $choices,
     ) {}
 
     /**
@@ -40,6 +44,7 @@ final readonly class ShowCreateCourse
         return $this->views->make('admin.courses.create', [
             'idempotencyKey' => $this->keys->forForm($request, CreateCourse::FORM),
             'currency' => $this->organization->organization()->currency ?? '',
+            'categories' => $this->choices->categories(),
         ]);
     }
 }

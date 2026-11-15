@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\AgeLine;
 use App\ApiClient\ChangeCourseRequest;
-use App\ApiClient\ChangeCourseRequestAgeLines;
 use App\ApiClient\ChangeCourseRequestMaterialsFee;
 use App\ApiClient\ChangeCourseRequestMemberPrice;
 use App\ApiClient\ChangeCourseRequestNonmemberPrice;
@@ -18,13 +16,15 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * A course form's fields as the course operations take them (createCourse, changeCourse), and the age
- * lines form's (changeCourse with its lines alone). A price is typed in whole units of the organization's
+ * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
+ * categories, who can come ({@see WhoCanComeForm}), the waiver and its usual arrangements, saved
+ * together. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
  * as the minor units the API counts ({@see MoneyAmount}). A field left empty is no default: on a new
  * course it is left out, and on a change it is sent as null, which takes the default away. It is never
@@ -56,8 +56,11 @@ final readonly class CourseInput
     /** The operation's field the length is sent as, in seconds, which a refusal names. */
     public const string LENGTH_SENT = 'lengthSeconds';
 
-    /** The field the age lines are sent in, each at its place: `ageLines[0][fromAge]`, `ageLines[0][line]`. */
-    public const string AGE_LINES = 'ageLines';
+    /** The field the categories are ticked in. */
+    public const string CATEGORIES = 'categoryIds';
+
+    /** The field the waiver is chosen in, `1` or `0`. */
+    public const string WAIVER = 'waiverAsked';
 
     /** Seconds in a minute: the length is typed in minutes. */
     public const int MINUTE = 60;
@@ -81,10 +84,13 @@ final readonly class CourseInput
     public function toCreate(): CreateCourseRequest|Refusal
     {
         $read = $this->read(static fn (string $field): bool => true);
-        if ($read instanceof Refusal) {
-            return $read;
+        $faults = [];
+        $whoCanCome = WhoCanComeForm::read($this->request, $faults);
+        if ($read instanceof Refusal || $faults !== []) {
+            return $read instanceof Refusal ? $read : self::malformed($faults);
         }
         $currency = $this->currency();
+        $waiver = FormInput::text($this->request, self::WAIVER);
 
         return new CreateCourseRequest(
             $read['name'],
@@ -94,6 +100,9 @@ final readonly class CourseInput
             $read['materialsFee'] === null ? Omitted::Field : new CreateCourseRequestMaterialsFee($read['materialsFee'], $currency),
             $read['lengthSeconds'] ?? Omitted::Field,
             $read['seats'] ?? Omitted::Field,
+            FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
+            $waiver === '' ? Omitted::Field : $waiver === '1',
+            $whoCanCome ?? Omitted::Field,
         );
     }
 
@@ -116,10 +125,14 @@ final readonly class CourseInput
             };
         }
         $read = $this->read($changed);
-        if ($read instanceof Refusal) {
-            return $read;
+        $faults = [];
+        $whoCanCome = WhoCanComeForm::read($this->request, $faults);
+        if ($read instanceof Refusal || $faults !== []) {
+            return $read instanceof Refusal ? $read : self::malformed($faults);
         }
         $currency = $this->currency();
+        $categories = FormInput::values($this->request, self::CATEGORIES);
+        $waiver = FormInput::text($this->request, self::WAIVER);
         $change = new ChangeCourseRequest(
             $changed('name') ? $read['name'] : Omitted::Field,
             $changed('description') ? $read['description'] : Omitted::Field,
@@ -128,37 +141,31 @@ final readonly class CourseInput
             $changed('materialsFee') ? ($read['materialsFee'] === null ? null : new ChangeCourseRequestMaterialsFee($read['materialsFee'], $currency)) : Omitted::Field,
             $changed(self::LENGTH) ? $read['lengthSeconds'] : Omitted::Field,
             $changed('seats') ? $read['seats'] : Omitted::Field,
+            $this->categoriesChanged($categories) ? $categories : Omitted::Field,
+            $waiver !== '' && $changed(self::WAIVER) ? $waiver === '1' : Omitted::Field,
+            $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;
     }
 
     /**
-     * The course's lines for the age bands, whole, each at the place the form drew its band: the lines
-     * the API checks against the bands as they are set now.
+     * Whether the categories ticked are other than the page drew; where the page drew none, whether any
+     * is ticked.
      *
-     * @return ChangeCourseRequest|Refusal Malformed, on the line, for a band or a choice that cannot be sent.
+     * @param  list<string>  $ticked  The categories ticked.
      */
-    public function toAgeLines(): ChangeCourseRequest|Refusal
+    private function categoriesChanged(array $ticked): bool
     {
-        $lines = [];
-        $faults = [];
-        foreach (array_values(FormInput::group($this->request, self::AGE_LINES)) as $place => $given) {
-            $given = is_array($given) ? $given : [];
-            $fromAge = FormInput::wholeNumberOf(is_string($given['fromAge'] ?? null) ? $given['fromAge'] : '');
-            $line = AgeLine::tryFrom(is_string($given['line'] ?? null) ? $given['line'] : '');
-            if ($fromAge === null || $line === null) {
-                $faults[self::AGE_LINES.'.'.$place.'.line'] = 'Choose one of the three.';
-
-                continue;
-            }
-            $lines[] = new ChangeCourseRequestAgeLines($fromAge, $line);
+        $drawn = FormInput::group($this->request, self::DRAWN)[self::CATEGORIES] ?? null;
+        if (! is_string($drawn)) {
+            return $ticked !== [];
         }
-        if ($faults !== []) {
-            return self::malformed($faults);
-        }
+        $was = array_values(array_filter(explode(' ', $drawn), static fn (string $id): bool => $id !== ''));
+        sort($was);
+        sort($ticked);
 
-        return new ChangeCourseRequest(ageLines: $lines);
+        return $was !== $ticked;
     }
 
     /**

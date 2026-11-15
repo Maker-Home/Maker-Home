@@ -129,7 +129,7 @@ final readonly class RegistrationNotices
             'name' => $to->name,
             'person' => $to->id === $person->id ? 'you' : $person->name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
-            'event' => $event->title,
+            'event' => $this->events->rulesOf($event)->title,
             'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'where' => $this->where($event),
         ];

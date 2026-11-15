@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
-use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventKind;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
+use App\Http\Resources\Courses\WhoCanCome;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
@@ -17,10 +17,13 @@ use App\Support\PublicId;
  * which the caller would pay, what it asks, and whether it was moved or canceled. It names no person and
  * never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
+ * Every event is answered in this one shape whatever its kind (R570): a class's title, text, categories,
+ * who can come and the waiver are its course's, read at the moment of the answer, and its course is named.
+ *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
- * EVT-2, R402, SEC-6): its id, its title, its audience, its meetings and, read by its id, the words that
- * say who it is for, with `whole` false; every other field is left out, so nothing of its seats, price,
- * place, text, terms or registering is given. Every field left out of the short answer is one the
+ * EVT-2, R402, SEC-6): its id, its title, who can come, its meetings, its canceling where it is canceled
+ * and, read by its id, the words that say who it is for, with `whole` false; every other field is left
+ * out, so nothing of its seats, price, place, text, terms or registering is given. Every field left out of the short answer is one the
  * contract marks as one that may be absent.
  */
 final readonly class CalendarEvent
@@ -28,9 +31,10 @@ final readonly class CalendarEvent
     /**
      * @param  PublicId  $id  The event's id.
      * @param  string  $title  What it is called.
-     * @param  EventAudience  $audience  Who it is for.
+     * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, audience, meetings and, read by its id, the words that say who it is for.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling and, read by its id, the words that say who it is for.
+     * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled.
      * @param  ?string  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  ?string  $description  Plain text, which a client shows as the text it is; left out of the short answer.
      * @param  ?EventKind  $kind  A class of a course, or a general event; left out of the short answer.
@@ -42,20 +46,20 @@ final readonly class CalendarEvent
      * @param  ?CalendarPrices  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.
      * @param  ?EventPriceFor  $priceFor  Which of the two the caller would pay today; left out of the short answer.
      * @param  ?list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
-     * @param  ?list<CalendarAgeLine>  $ageLines  A line for every age band as the bands are set now, the youngest first; left out of the short answer.
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
      * @param  ?bool  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  ?CalendarMove  $move  Its last move after it was published; left out for none, and of the short answer.
-     * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled, and of the short answer.
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
+     * @param  ?string  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      */
     public function __construct(
         public PublicId $id,
         public string $title,
-        public EventAudience $audience,
+        public WhoCanCome $whoCanCome,
         public array $meetings,
         public bool $whole,
+        #[MayBeLeftOut] public ?CalendarCancellation $cancellation = null,
         #[MayBeLeftOut] public ?string $forWhom = null,
         #[MayBeLeftOut] public ?string $description = null,
         #[MayBeLeftOut] public ?EventKind $kind = null,
@@ -67,12 +71,11 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarPrices $prices = null,
         #[MayBeLeftOut] public ?EventPriceFor $priceFor = null,
         #[MayBeLeftOut] public ?array $asks = null,
-        #[MayBeLeftOut] public ?array $ageLines = null,
         #[MayBeLeftOut] public ?bool $waiverAsked = null,
         #[MayBeLeftOut] public ?bool $over = null,
         #[MayBeLeftOut] public ?CalendarMove $move = null,
-        #[MayBeLeftOut] public ?CalendarCancellation $cancellation = null,
         #[MayBeLeftOut] public ?CalendarTerms $terms = null,
         #[MayBeLeftOut] public ?CalendarYours $yours = null,
+        #[MayBeLeftOut] public ?string $note = null,
     ) {}
 }

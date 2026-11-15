@@ -8,6 +8,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceKind;
 use App\Enums\Events\EventRegistration;
 use App\Support\EventGround\AgeLines;
+use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlace;
@@ -25,25 +26,34 @@ final class EventValuesTest extends TestCase
 {
     public function test_an_event_nobody_registers_for_is_free_with_no_fee_and_no_limit(): void
     {
-        $settled = self::facts(EventRegistration::None, EventAudience::Everyone)->settled('XXX');
+        $settled = self::facts(EventRegistration::None)->settled('XXX', EventAudience::Everyone);
 
         $this->assertSame([0, 0, null, null], [$settled->memberPrice?->amount, $settled->nonmemberPrice?->amount, $settled->materialsFee, $settled->seats]);
     }
 
     public function test_an_event_signed_up_for_elsewhere_states_no_price_and_no_limit(): void
     {
-        $settled = self::facts(EventRegistration::Elsewhere, EventAudience::Everyone)->settled('XXX');
+        $settled = self::facts(EventRegistration::Elsewhere)->settled('XXX', EventAudience::Everyone);
 
         $this->assertSame([null, null, null, null], [$settled->memberPrice, $settled->nonmemberPrice, $settled->materialsFee, $settled->seats]);
     }
 
     public function test_an_event_for_members_or_a_private_one_states_no_nonmembers_price(): void
     {
-        foreach ([EventAudience::Members, EventAudience::Private] as $audience) {
-            $settled = self::facts(EventRegistration::Here, $audience)->settled('XXX');
+        foreach ([[EventAudience::Members, false], [EventAudience::Everyone, true]] as [$audience, $private]) {
+            $settled = self::facts(EventRegistration::Here, $private)->settled('XXX', $audience);
             $this->assertSame([500, null, 100, 6], [$settled->memberPrice?->amount, $settled->nonmemberPrice, $settled->materialsFee?->amount, $settled->seats]);
         }
-        $this->assertSame(900, self::facts(EventRegistration::Here, EventAudience::Everyone)->settled('XXX')->nonmemberPrice?->amount);
+        $this->assertSame(900, self::facts(EventRegistration::Here)->settled('XXX', EventAudience::Everyone)->nonmemberPrice?->amount);
+    }
+
+    public function test_a_class_keeps_none_of_its_courses_facts_and_its_note_is_its_own(): void
+    {
+        $class = new EventFacts('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, new Money(500, 'XXX'), null, null, null);
+
+        $settled = $class->settled('XXX', EventAudience::Members);
+
+        $this->assertSame([null, null, [], null, null, 7, 'Bring gloves.'], [$settled->title, $settled->description, $settled->categoryKeys, $settled->whoCanCome, $settled->waiverAsked, $settled->courseKey, $settled->note]);
     }
 
     public function test_a_place_holds_the_one_fact_its_kind_names(): void
@@ -80,10 +90,10 @@ final class EventValuesTest extends TestCase
      * Facts with every price, a fee and a limit.
      *
      * @param  EventRegistration  $registration  How a person comes.
-     * @param  EventAudience  $audience  Who it is for.
+     * @param  bool  $private  Whether it is private.
      */
-    private static function facts(EventRegistration $registration, EventAudience $audience): EventFacts
+    private static function facts(EventRegistration $registration, bool $private = false): EventFacts
     {
-        return new EventFacts('Sample', '', [1], null, $audience, $registration, 6, new Money(500, 'XXX'), new Money(900, 'XXX'), new Money(100, 'XXX'), null, true, new AgeLines([]));
+        return new EventFacts('Sample', '', [1], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, $private, null, $registration, 6, new Money(500, 'XXX'), new Money(900, 'XXX'), new Money(100, 'XXX'), null);
     }
 }

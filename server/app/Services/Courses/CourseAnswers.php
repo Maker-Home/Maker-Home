@@ -4,26 +4,32 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
+use App\Contracts\EventGround\EventCategoryBook;
+use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Courses\Course as CourseAnswer;
-use App\Http\Resources\Courses\CourseAgeLine;
+use App\Http\Resources\Courses\WhoCanCome;
+use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Courses\Course;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\Memberships\Money as MoneyValue;
 
 /**
- * The answers of the courses operations: a course with a line for every age band as the bands are set
- * now, a band with no line of its own reading alone. A page is read together, one query for its lines.
+ * The answers of the courses operations: a course with its categories, and who can come with a line for
+ * every age band as the bands are set now, a band with no line of its own reading alone. A page is read
+ * together, one query for its lines and one for its categories.
  */
 final readonly class CourseAnswers
 {
     /**
      * @param  Courses  $courses  The lines set on each course.
      * @param  AgeLineCheck  $ageLines  A line for every band.
+     * @param  EventCategoryBook  $categories  The categories' names.
      */
     public function __construct(
         private Courses $courses,
         private AgeLineCheck $ageLines,
+        private EventCategoryBook $categories,
     ) {}
 
     /**
@@ -35,11 +41,19 @@ final readonly class CourseAnswers
     public function courses(array $courses): array
     {
         $lines = $this->courses->linesOf($courses);
+        $categoryKeys = $this->courses->categoryKeysOf($courses);
+        $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
         $answers = [];
         foreach ($courses as $course) {
             $everyBand = [];
             foreach ($this->ageLines->forEveryBand($lines[$course->id]) as $bandLine) {
-                $everyBand[] = CourseAgeLine::of($bandLine['band'], $bandLine['line']);
+                $everyBand[] = WhoCanComeLine::of($bandLine['band'], $bandLine['line']);
+            }
+            $named = [];
+            foreach ($categoryKeys[$course->id] ?? [] as $key) {
+                if (isset($categories[$key])) {
+                    $named[] = new CalendarNamed($categories[$key]->id, $categories[$key]->name);
+                }
             }
             $answers[] = new CourseAnswer(
                 $course->publicId(),
@@ -50,7 +64,9 @@ final readonly class CourseAnswers
                 self::money($course->materialsFee()),
                 $course->length_seconds,
                 $course->seats,
-                $everyBand,
+                $named,
+                new WhoCanCome($course->audience, $everyBand),
+                $course->waiver_asked,
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,

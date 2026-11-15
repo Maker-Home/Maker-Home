@@ -5,21 +5,23 @@
     and it is a page of its own with script off.
 
     $from is the event it starts from, as readManagedEvent answered it, or null: the form then names it,
-    carries its id, and chooses nothing, so what is left empty is the server's to fill from it. $hold is
-    Hold a room: private and a room are chosen. $rooms, $categories and $courses are what the API gave, or
+    carries its id, and chooses nothing, so what is left empty is the server's to fill from it; started
+    from a class, it draws the course's facts read only. $hold is Hold a room: private and a room are
+    chosen. $course is the course Schedule a class chose on a course's page, or null. $rooms, $categories and $courses are what the API gave, or
     a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second event.
 --}}
-@use('App\ApiClient\EventAudience')
 @use('App\ApiClient\EventPlaceKind')
 @use('App\ApiClient\EventRegistration')
 @use('App\Http\Controllers\Admin\Events\CreateEvent')
+@use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Support\Admin\IdempotencyKeys')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = CreateEvent::FORM;
     $title = $from !== null ? 'Start from this one' : ($hold ? 'Hold a room' : 'New event');
     $values = $from !== null ? [] : [
-        'audience' => $hold ? EventAudience::Private->value : EventAudience::Everyone->value,
+        'courseId' => $course ?? EventInput::NO_COURSE,
+        'private' => $hold ? '1' : '0',
         'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
         'waiverAsked' => '1',
         'place.kind' => $hold ? EventPlaceKind::Room->value : '',
@@ -52,8 +54,10 @@
         @endif
         @include('admin.events.facts', [
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
-            'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null,
-            'audiences' => EventAudience::cases(), 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
+            'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null, 'courseFixed' => false,
+            'class' => $from !== null && $from->event->course !== null ? $from->event : null, 'group' => null,
+            'kind' => $from !== null && $from->event->course !== null ? EventInput::CLASS_KIND : '',
+            'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         <fieldset class="mb-3">

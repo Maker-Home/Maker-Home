@@ -249,6 +249,15 @@ final class EventPageTest extends PortalTestCase
         $this->assertNothingToRegisterWith($panel);
     }
 
+    public function test_an_event_for_members_answered_short_and_canceled_says_so_before_who_it_is_for(): void
+    {
+        $this->scriptMembersEvent(['canceledAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z'), 'reason' => 'The room is flooded.']);
+
+        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+
+        $this->assertStringContainsString('data-testid="eventPanelNotice">Canceled: The room is flooded. This is for members.</p>', $panel);
+    }
+
     public function test_an_event_for_members_answered_short_to_a_person_signed_in_outside_its_audience_draws_the_sentence_and_no_form(): void
     {
         $this->signInAsMember();
@@ -372,18 +381,22 @@ final class EventPageTest extends PortalTestCase
 
     /**
      * Script readEvent to answer an event for members in its short form, as the server answers a caller
-     * outside its audience: its id, title, audience and meeting, and the words that say who it is for.
+     * outside its audience: its id, title, who can come and meeting, its canceling where one is given, and
+     * the words that say who it is for.
+     *
+     * @param  ?array{canceledAt: string, reason: string}  $cancellation  Its canceling; null for none.
      */
-    private function scriptMembersEvent(): void
+    private function scriptMembersEvent(?array $cancellation = null): void
     {
         $this->eventId = A::id('membersEvent');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(18, 30);
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, [
             'id' => $this->eventId,
             'title' => 'Members night',
-            'audience' => 'members',
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'meetings' => [self::meeting($starts, $starts->addMinutes(150))],
             'whole' => false,
+            ...($cancellation === null ? [] : ['cancellation' => $cancellation]),
             'forWhom' => 'This is for members.',
         ]);
     }

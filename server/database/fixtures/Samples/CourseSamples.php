@@ -6,6 +6,7 @@ namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
 use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
 use App\Support\Api\Page;
@@ -96,6 +97,7 @@ final readonly class CourseSamples implements SampleChapter
                 $minutes * 60,
                 $seats,
                 array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => AgeLine::from($line)], array_keys($lines), $lines),
+                ...self::rulesOf($context, $key),
             ));
             if ($course instanceof Refusal) {
                 throw new \LogicException("The sample course {$name} was refused: {$course->devMessage}");
@@ -105,6 +107,31 @@ final readonly class CourseSamples implements SampleChapter
         }
 
         return $made;
+    }
+
+    /**
+     * Who can come to a course, whether it asks the waiver and its categories, as the set states them on
+     * the rows of its classes: the first row that names it.
+     *
+     * @param  SampleContext  $context  The load, with its categories.
+     * @param  string  $key  The course's key.
+     * @return array{audience: EventAudience, waiverAsked: bool, categoryIds: list<string>}
+     */
+    private static function rulesOf(SampleContext $context, string $key): array
+    {
+        foreach (SampleSetWords::EVENTS as $row) {
+            if (($row['course'] ?? null) === $key) {
+                $category = $context->categories[(string) $row['category']] ?? null;
+
+                return [
+                    'audience' => EventAudience::from((string) ($row['audience'] ?? 'everyone')),
+                    'waiverAsked' => ! isset($row['online']),
+                    'categoryIds' => $category === null ? [] : [$category->id],
+                ];
+            }
+        }
+
+        return ['audience' => EventAudience::Everyone, 'waiverAsked' => true, 'categoryIds' => []];
     }
 
     /**

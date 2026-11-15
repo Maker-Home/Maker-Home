@@ -14,16 +14,17 @@ final readonly class ChangeEventRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|Omitted  $title  What it is called, one line.
-     * @param  string|Omitted  $description  What it is, as plain text, whole.
-     * @param  list<string>|Omitted  $categoryIds  The public ids of its categories, one to eight; a retired one it names already may stay.
-     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. Nothing is taken from the course.
-     * @param  EventAudience|Omitted  $audience  Who it is for. A published event is never made private: that is refused with privateNotPublished.
+     * @param  string|Omitted  $title  What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.
+     * @param  string|Omitted  $description  What a general event is, as plain text, whole. A class is never sent it.
+     * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight; a retired one it names already may stay. A class is never sent them.
+     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. Nothing of the course's usual arrangements is taken; an event made general starts from its course's name, text, categories, who can come and waiver where the call sends none.
+     * @param  bool|Omitted  $private  Whether it is a private use of a room. A published event is never made private: that is refused with privateNotPublished.
+     * @param  string|null|Omitted  $note  A word for this one event, as plain text; null or empty takes it away.
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none its prices are zero and it has no seat limit; with elsewhere it states none.
      * @param  int|null|Omitted  $seats  How many people may attend; null for no limit.
      * @param  ChangeEventRequestPrices|Omitted  $prices  The prices sent change, each in the organization's currency; null for none stated.
-     * @param  bool|Omitted  $waiverAsked  Whether it asks the liability waiver.
-     * @param  list<ChangeEventRequestAgeLines>|Omitted  $ageLines  Its age lines, which replace those it has: each band once, by the age it starts at.
+     * @param  bool|Omitted  $waiverAsked  Whether a general event asks the liability waiver. A class is never sent it.
+     * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.
@@ -33,12 +34,13 @@ final readonly class ChangeEventRequest
         public string|Omitted $description = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
         public string|null|Omitted $courseId = Omitted::Field,
-        public EventAudience|Omitted $audience = Omitted::Field,
+        public bool|Omitted $private = Omitted::Field,
+        public string|null|Omitted $note = Omitted::Field,
         public EventRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public ChangeEventRequestPrices|Omitted $prices = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
-        public array|Omitted $ageLines = Omitted::Field,
+        public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
         public int|Omitted $refundPercentAfter = Omitted::Field,
         public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
@@ -58,12 +60,13 @@ final readonly class ChangeEventRequest
             description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             courseId: array_key_exists('courseId', $data) ? (($data['courseId']) === null ? null : Decode::asString($data['courseId'])) : Omitted::Field,
-            audience: array_key_exists('audience', $data) ? (Decode::case(EventAudience::class, Decode::asString($data['audience']))) : Omitted::Field,
+            private: array_key_exists('private', $data) ? (Decode::asBool($data['private'])) : Omitted::Field,
+            note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
             registration: array_key_exists('registration', $data) ? (Decode::case(EventRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             prices: array_key_exists('prices', $data) ? (ChangeEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
-            ageLines: array_key_exists('ageLines', $data) ? (array_map(static fn (mixed $item): ChangeEventRequestAgeLines => ChangeEventRequestAgeLines::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines']))) : Omitted::Field,
+            whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
             registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
@@ -90,8 +93,11 @@ final readonly class ChangeEventRequest
         if ($this->courseId !== Omitted::Field) {
             $fields['courseId'] = $this->courseId;
         }
-        if ($this->audience !== Omitted::Field) {
-            $fields['audience'] = $this->audience->value;
+        if ($this->private !== Omitted::Field) {
+            $fields['private'] = $this->private;
+        }
+        if ($this->note !== Omitted::Field) {
+            $fields['note'] = $this->note;
         }
         if ($this->registration !== Omitted::Field) {
             $fields['registration'] = $this->registration->value;
@@ -105,8 +111,8 @@ final readonly class ChangeEventRequest
         if ($this->waiverAsked !== Omitted::Field) {
             $fields['waiverAsked'] = $this->waiverAsked;
         }
-        if ($this->ageLines !== Omitted::Field) {
-            $fields['ageLines'] = array_map(static fn (ChangeEventRequestAgeLines $item): array => $item->toArray(), $this->ageLines);
+        if ($this->whoCanCome !== Omitted::Field) {
+            $fields['whoCanCome'] = $this->whoCanCome->toArray();
         }
         if ($this->cancelHoursBefore !== Omitted::Field) {
             $fields['cancelHoursBefore'] = $this->cancelHoursBefore;

@@ -18,7 +18,10 @@ use App\Support\Memberships\Money;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'audience', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'ageLines', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt'];
+
+    /** The facts of a general event's own, which a class reads from its course and is never sent. */
+    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'waiverAsked'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
@@ -26,14 +29,16 @@ final readonly class EventInput
      * @param  ?string  $description  Plain text.
      * @param  ?list<string>  $categoryIds  The public ids of its categories, one to eight.
      * @param  ?string  $courseId  The public id of the course it teaches; null for none.
-     * @param  ?EventAudience  $audience  Who it is for.
+     * @param  ?EventAudience  $audience  Who it is for, sent in who can come.
      * @param  ?EventRegistration  $registration  How a person comes.
      * @param  ?int  $seats  How many people may attend; null for no limit.
      * @param  ?Money  $memberPrice  A member's price.
      * @param  ?Money  $nonmemberPrice  A nonmember's price.
      * @param  ?Money  $materialsFee  The materials fee.
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver.
-     * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named.
+     * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named, sent in who can come.
+     * @param  ?bool  $private  Whether it is a private use of a room.
+     * @param  ?string  $note  A word for this one event; null, sent, for none.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything.
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent.
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null, sent, for when the first meeting starts.
@@ -57,10 +62,22 @@ final readonly class EventInput
         public ?int $cancelHoursBefore = null,
         public ?int $refundPercentAfter = null,
         public ?\DateTimeImmutable $registrationClosesAt = null,
+        public ?bool $private = null,
+        public ?string $note = null,
     ) {
         if (array_diff($sent, self::FIELDS) !== []) {
             throw new \InvalidArgumentException('Only the facts of an event are sent.');
         }
+    }
+
+    /**
+     * The facts sent that a class reads from its course.
+     *
+     * @return list<string>
+     */
+    public function courseFactsSent(): array
+    {
+        return array_values(array_intersect(self::COURSE_FACTS, $this->sent));
     }
 
     /**

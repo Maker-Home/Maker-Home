@@ -67,7 +67,8 @@ final class CalendarAnswers
     }
 
     /**
-     * An event's answer as the server writes it: each field the contract leaves out where it has nothing
+     * An event's answer as the server writes it: who it is for and its age lines in who can come, where a
+     * test names them apart; each field the contract leaves out where it has nothing
      * to say (a course, a place, a move, a canceling, what it is to the caller, the words that say who it
      * is for) left out where it is null, and so with the agreement that `yours.missing` names.
      *
@@ -76,6 +77,11 @@ final class CalendarAnswers
      */
     public static function given(array $event): array
     {
+        if (! array_key_exists('whoCanCome', $event) && array_key_exists('audience', $event)) {
+            $lines = is_array($event['ageLines'] ?? null) ? $event['ageLines'] : [];
+            $event['whoCanCome'] = ['audience' => $event['audience'], 'ageLines' => $lines === [] ? [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']] : $lines];
+        }
+        unset($event['audience'], $event['ageLines']);
         foreach (['forWhom', 'description', 'kind', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'waiverAsked', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
             if (array_key_exists($field, $event) && $event[$field] === null) {
                 unset($event[$field]);

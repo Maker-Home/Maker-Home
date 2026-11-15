@@ -93,7 +93,7 @@ final readonly class RegistrationChecks
                 return $refusal;
             }
         }
-        $lines = $this->events->ageLinesOf([$event])[$event->id];
+        $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
         foreach ($people as $place => $person) {
             $refusal = $this->ageLine($lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings);
             if ($refusal !== null) {
@@ -117,7 +117,7 @@ final readonly class RegistrationChecks
      */
     public function waiverVersion(Event $event): AgreementVersion|Refusal|null
     {
-        if (! $event->waiver_asked) {
+        if (! $this->events->rulesOf($event)->waiverAsked) {
             return null;
         }
         $key = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
@@ -221,7 +221,7 @@ final readonly class RegistrationChecks
      */
     private function audience(Event $event, Person $person, Person $registrar, int $place): ?Refusal
     {
-        if ($event->audience !== EventAudience::Members || $this->priceFor($person) === EventPriceFor::Member) {
+        if ($this->events->rulesOf($event)->whoCanCome->audience !== EventAudience::Members || $this->priceFor($person) === EventPriceFor::Member) {
             return null;
         }
         $audience = (new EventsForMembers)->audience();
@@ -363,7 +363,7 @@ final readonly class RegistrationChecks
     private function everyBandAlone(array $meetings): bool
     {
         $event = $this->events->byKeys([$meetings[0]->event_id])[0];
-        $lines = $this->events->ageLinesOf([$event])[$event->id];
+        $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
         foreach ($this->ages->bands() as $band) {
             if ($lines->lineFor($band->from) !== AgeLine::Alone) {
                 return false;

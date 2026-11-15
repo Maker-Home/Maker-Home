@@ -12,34 +12,36 @@ final readonly class CreateEventRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $title  What it is called, one line.
-     * @param  string|Omitted  $description  What it is, as plain text, every line's end kept as a line feed. Left out, it is the previous event's or the course's, else empty.
-     * @param  list<string>|Omitted  $categoryIds  The public ids of its categories, one to eight, each in use. Left out, they are the previous event's; an event with none is refused.
-     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. A class takes what is left out from its course: the description, the prices, the length of a meeting, the seats and the age lines, which are then the event's own.
-     * @param  EventAudience|Omitted  $audience  Who it is for. A private event holds its room and is seen by admins alone. Left out, it is for everyone.
+     * @param  string|Omitted  $title  What a general event is called, one line; a general event made with none, and none from a previous event, is refused with malformed. A class is never sent it: that is refused with setOnTheCourse.
+     * @param  string|Omitted  $description  What a general event is, as plain text, every line's end kept as a line feed. Left out, it is the previous event's, else empty. A class is never sent it.
+     * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight, each in use. Left out, they are the previous event's; a general event with none is refused. A class is never sent them: it is listed under its course's.
+     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. A class takes what is left out of its usual arrangements from its course, the prices, the length of a meeting and the seats, which are then the event's own. Its name, text, categories, who can come and the waiver are read from the course.
+     * @param  bool|Omitted  $private  Whether it is a private use of a room: it holds its room, is seen by admins alone and is never published. Left out, it is not.
+     * @param  string|null|Omitted  $note  A word for this one event, as plain text, shown with it; null or left out for none.
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none it is free: its prices are zero and it has no seat limit. With elsewhere it states no price and no limit here. Left out, people register here.
      * @param  int|null|Omitted  $seats  How many people may attend, an instructor never among them; null for no limit.
      * @param  CreateEventRequestPrices|Omitted  $prices  Its prices before tax, each in the organization's currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember's price.
-     * @param  bool|Omitted  $waiverAsked  Whether it asks the liability waiver. Left out, it does.
-     * @param  list<CreateEventRequestAgeLines>|Omitted  $ageLines  A line for each age band named by the age it starts at, each band once; a band left out comes alone. An age that starts no band is refused with ageBandUnknown.
+     * @param  bool|Omitted  $waiverAsked  Whether a general event asks the liability waiver. Left out, it does. A class is never sent it.
+     * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event's, else the setting eventCancelHoursBefore.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event's, else the setting eventRefundAfterDeadline.
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.
-     * @param  string|Omitted  $fromEventId  A previous event to start from: its course, categories, text, prices, seats, place, audience, how a person comes and its age lines fill what is left out. Its meetings are not taken.
+     * @param  string|Omitted  $fromEventId  A previous event to start from: its course, prices, seats, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come and the waiver. Its meetings and its note are not taken.
      * @param  CreateEventRequestPlace|Omitted  $place  Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
      * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its room, and one at a time the room is held is refused with roomClash.
      */
     public function __construct(
-        public string $title,
+        public string|Omitted $title = Omitted::Field,
         public string|Omitted $description = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
         public string|null|Omitted $courseId = Omitted::Field,
-        public EventAudience|Omitted $audience = Omitted::Field,
+        public bool|Omitted $private = Omitted::Field,
+        public string|null|Omitted $note = Omitted::Field,
         public EventRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public CreateEventRequestPrices|Omitted $prices = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
-        public array|Omitted $ageLines = Omitted::Field,
+        public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
         public int|Omitted $refundPercentAfter = Omitted::Field,
         public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
@@ -58,16 +60,17 @@ final readonly class CreateEventRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            title: Decode::asString(Decode::field($data, 'title')),
+            title: array_key_exists('title', $data) ? (Decode::asString($data['title'])) : Omitted::Field,
             description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             courseId: array_key_exists('courseId', $data) ? (($data['courseId']) === null ? null : Decode::asString($data['courseId'])) : Omitted::Field,
-            audience: array_key_exists('audience', $data) ? (Decode::case(EventAudience::class, Decode::asString($data['audience']))) : Omitted::Field,
+            private: array_key_exists('private', $data) ? (Decode::asBool($data['private'])) : Omitted::Field,
+            note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
             registration: array_key_exists('registration', $data) ? (Decode::case(EventRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             prices: array_key_exists('prices', $data) ? (CreateEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
-            ageLines: array_key_exists('ageLines', $data) ? (array_map(static fn (mixed $item): CreateEventRequestAgeLines => CreateEventRequestAgeLines::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines']))) : Omitted::Field,
+            whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
             registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
@@ -85,7 +88,9 @@ final readonly class CreateEventRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['title'] = $this->title;
+        if ($this->title !== Omitted::Field) {
+            $fields['title'] = $this->title;
+        }
         if ($this->description !== Omitted::Field) {
             $fields['description'] = $this->description;
         }
@@ -95,8 +100,11 @@ final readonly class CreateEventRequest
         if ($this->courseId !== Omitted::Field) {
             $fields['courseId'] = $this->courseId;
         }
-        if ($this->audience !== Omitted::Field) {
-            $fields['audience'] = $this->audience->value;
+        if ($this->private !== Omitted::Field) {
+            $fields['private'] = $this->private;
+        }
+        if ($this->note !== Omitted::Field) {
+            $fields['note'] = $this->note;
         }
         if ($this->registration !== Omitted::Field) {
             $fields['registration'] = $this->registration->value;
@@ -110,8 +118,8 @@ final readonly class CreateEventRequest
         if ($this->waiverAsked !== Omitted::Field) {
             $fields['waiverAsked'] = $this->waiverAsked;
         }
-        if ($this->ageLines !== Omitted::Field) {
-            $fields['ageLines'] = array_map(static fn (CreateEventRequestAgeLines $item): array => $item->toArray(), $this->ageLines);
+        if ($this->whoCanCome !== Omitted::Field) {
+            $fields['whoCanCome'] = $this->whoCanCome->toArray();
         }
         if ($this->cancelHoursBefore !== Omitted::Field) {
             $fields['cancelHoursBefore'] = $this->cancelHoursBefore;

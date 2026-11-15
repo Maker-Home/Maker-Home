@@ -40,8 +40,8 @@ use App\Support\Admin\MoneyAmount;
  * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
  *   caller's, whether it is confirmed or its payment is still going through.
  * - **For members:** an event for members that the server answers in its short form, to a caller outside
- *   its audience, is its title and its time under the one mark "For members", with no place, no seats, no
- *   price and the button "Details", which opens its page.
+ *   its audience, is its title and its time under the one mark "For members", with "Canceled" after it where
+ *   it is canceled, no place, no seats, no price and the button "Details", which opens its page.
  */
 final class CalendarLines
 {
@@ -74,7 +74,8 @@ final class CalendarLines
         }
         $days = array_values(array_unique(array_map(static fn (CalendarMeeting $each): string => $each->day, $event->meetings)));
         if (! $event->whole) {
-            return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $meeting->startsAt->setTimezone($zone), $meeting->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false, days: $days);
+            return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $meeting->startsAt->setTimezone($zone), $meeting->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
+                marks: $event->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)], days: $days);
         }
         [$kind, $tone, $usedCategory] = self::firstMark($event, $zone);
         $member = $event->priceFor === EventPriceFor::Member;

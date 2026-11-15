@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * off.
  *
  * Picking a course fills nothing here: what is left empty is sent as no value, and the server fills it
- * from the course. `?from=` starts the form from a previous event, which the server fills what is left
+ * from the course. `?course=` chooses a course, as Schedule a class on a course's page does. `?from=` starts the form from a previous event, which the server fills what is left
  * empty from (decision 24 of the events plan); the form then names that event and chooses nothing for
  * the person. `?hold=1` is Hold a room: the same form, with private chosen and a room as its place, for a
  * private use of a room that holds it and that only admins see (decision 25). The rooms, categories and
@@ -49,7 +49,7 @@ final readonly class ShowNewEvent
     /**
      * The form.
      *
-     * @param  Request  $request  The request, with `from` or `hold` in its query.
+     * @param  Request  $request  The request, with `from`, `hold` or `course` in its query.
      */
     public function __invoke(Request $request): Response
     {
@@ -65,6 +65,7 @@ final readonly class ShowNewEvent
 
         return new Response($this->views->make('admin.events.new', [
             'from' => $from,
+            'course' => $from === null ? FormInput::query($request, 'course') : null,
             'hold' => $hold,
             'rooms' => $this->choices->rooms(),
             'categories' => $this->choices->categories(),

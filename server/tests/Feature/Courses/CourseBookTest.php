@@ -36,13 +36,13 @@ final class CourseBookTest extends CoursesTestCase
         $this->assertSame([$members->id, $members->public_id, $members->name, false], [$forMembers->key, $forMembers->id, $forMembers->name, $forMembers->retired]);
         $this->assertEquals(new Money(0, self::CURRENCY), $forMembers->memberPrice);
         $this->assertSame([null, null, 4, 7200], [$forMembers->nonmemberPrice, $forMembers->materialsFee, $forMembers->seats, $forMembers->lengthSeconds]);
-        $this->assertSame(AgeLine::NotAtAll, $forMembers->ageLines->lineFor(0));
-        $this->assertSame(AgeLine::Alone, $forMembers->ageLines->lineFor(16));
+        $this->assertSame(AgeLine::NotAtAll, $forMembers->whoCanCome->ageLines->lineFor(0));
+        $this->assertSame(AgeLine::Alone, $forMembers->whoCanCome->ageLines->lineFor(16));
 
         $byKeys = $book->byKeys([$twoPrices->id, $members->id, $twoPrices->id]);
         $this->assertSame([$members->id, $twoPrices->id], array_keys($byKeys));
         $this->assertEquals([new Money(2000, self::CURRENCY), new Money(3500, self::CURRENCY), new Money(1500, self::CURRENCY)], [$byKeys[$twoPrices->id]->memberPrice, $byKeys[$twoPrices->id]->nonmemberPrice, $byKeys[$twoPrices->id]->materialsFee]);
-        $this->assertSame([], $byKeys[$twoPrices->id]->ageLines->all());
+        $this->assertSame([], $byKeys[$twoPrices->id]->whoCanCome->ageLines->all());
     }
 
     public function test_a_retired_course_is_still_answered_and_an_unknown_one_is_not(): void

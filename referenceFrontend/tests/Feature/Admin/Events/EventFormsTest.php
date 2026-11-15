@@ -27,9 +27,10 @@ final class EventFormsTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Make the event');
         $page->assertSee('Room one')->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
-        $page->assertSee('name="audience" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
-        $page->assertSee('name="waiverAsked" value="1" checked', false)->assertSee('name="place[kind]" value="" checked', false);
-        $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('data-mh-shown-when="audience:everyone"', false);
+        $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
+        $page->assertSee('name="waiverAsked" value="1" checked', false)->assertSee('name="place[kind]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
+        $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can come</legend>', false)->assertSee('name="note"', false);
+        $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);
         $page->assertSee('<script src="/assets/formFits.js?v=', false);
         $page->assertDontSee('name="instructor', false)->assertDontSee('refund')->assertDontSee('type="file"', false);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $page->getContent());
@@ -54,7 +55,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new?hold=1')->assertOk();
 
         $page->assertSee('Hold the room')->assertSee('only admins see it');
-        $page->assertSee('name="audience" value="private" checked', false)->assertSee('name="registration" value="none" checked', false);
+        $page->assertSee('name="private" value="1" checked', false)->assertSee('name="registration" value="none" checked', false);
         $page->assertSee('name="place[kind]" value="room" checked', false)->assertSee('name="hold" value="1"', false);
     }
 
@@ -68,7 +69,8 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $page->assertSee('Starting from Safety class one')->assertSee('name="fromEventId" value="'.self::EVENT.'"', false);
         $page->assertSee('As in the event it starts from');
-        $page->assertDontSee('value="everyone" checked', false)->assertDontSee('value="here" checked', false)->assertDontSee('name="waiverAsked" value="1" checked', false);
+        $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('name="kind" value="class"', false)->assertDontSee('name="title"', false);
+        $page->assertDontSee('value="here" checked', false)->assertDontSee('value="here" checked', false)->assertDontSee('name="waiverAsked" value="1" checked', false);
     }
 
     public function test_a_new_event_is_sent_with_its_times_read_where_the_organization_is_and_its_prices_in_minor_units(): void
@@ -79,8 +81,8 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
         $this->post('/admin/events', [
-            'idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'courseId' => self::COURSE, 'description' => '', 'categoryIds' => [self::CATEGORY],
-            'audience' => 'everyone', 'registration' => 'here', 'waiverAsked' => '1',
+            'idempotencyKey' => self::KEY, 'title' => 'Safety evening', 'courseId' => 'none', 'description' => '', 'categoryIds' => [self::CATEGORY],
+            'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'note' => 'Bring shoes.', 'registration' => 'here', 'waiverAsked' => '1',
             'prices' => ['member' => '20', 'nonmember' => '35.50', 'materialsFee' => ''], 'seats' => '6',
             'place' => ['kind' => 'room', 'roomId' => self::ROOM, 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
             'meetings' => [['startsAt' => self::typed($starts), 'endsAt' => self::typed($ends)]],
@@ -89,9 +91,9 @@ final class EventFormsTest extends EventsScreenTestCase
         $call = $this->api->callsTo('POST', '/api/v1/events')[0];
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);
         $this->assertSame([
-            'title' => 'Safety class one', 'categoryIds' => [self::CATEGORY], 'courseId' => self::COURSE, 'audience' => 'everyone', 'registration' => 'here',
+            'title' => 'Safety evening', 'categoryIds' => [self::CATEGORY], 'courseId' => null, 'private' => false, 'note' => 'Bring shoes.', 'registration' => 'here',
             'seats' => 6, 'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3550, 'currency' => 'USD']],
-            'waiverAsked' => true, 'place' => ['kind' => 'room', 'roomId' => self::ROOM],
+            'waiverAsked' => true, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []], 'place' => ['kind' => 'room', 'roomId' => self::ROOM],
             'meetings' => [['startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr($ends, 0, 16).':00Z']],
         ], $call['body']);
     }
@@ -102,12 +104,13 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
         $this->post('/admin/events', [
-            'idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'courseId' => self::COURSE, 'description' => '',
+            'idempotencyKey' => self::KEY, 'title' => 'Typed with script off', 'courseId' => self::COURSE, 'description' => 'Not sent', 'categoryIds' => [self::CATEGORY],
+            'whoCanCome' => ['audience' => 'members'], 'waiverAsked' => '0',
             'prices' => ['member' => '', 'nonmember' => '', 'materialsFee' => ''], 'seats' => '', 'place' => ['kind' => ''],
             'meetings' => [['startsAt' => '', 'endsAt' => '']],
         ])->assertRedirect();
 
-        $this->assertSame(['title' => 'Safety class one', 'courseId' => self::COURSE], $this->api->callsTo('POST', '/api/v1/events')[0]['body']);
+        $this->assertSame(['courseId' => self::COURSE], $this->api->callsTo('POST', '/api/v1/events')[0]['body'], 'A class is sent none of its course\'s facts.');
     }
 
     public function test_a_general_event_started_from_another_sends_the_one_it_starts_from_and_no_course(): void
@@ -127,12 +130,12 @@ final class EventFormsTest extends EventsScreenTestCase
         $prices = ['member' => '5', 'nonmember' => '10', 'materialsFee' => '2'];
 
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'registration' => 'none', 'prices' => $prices, 'seats' => '8'])->assertRedirect();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Members class', 'audience' => 'members', 'registration' => 'here', 'prices' => $prices])->assertRedirect();
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Members class', 'whoCanCome' => ['audience' => 'members'], 'registration' => 'here', 'prices' => $prices])->assertRedirect();
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'A fair', 'registration' => 'elsewhere', 'prices' => $prices, 'place' => ['kind' => 'elsewhere', 'words' => 'The fair grounds']])->assertRedirect();
 
         $calls = $this->api->callsTo('POST', '/api/v1/events');
         $this->assertSame(['title' => 'Open night', 'registration' => 'none'], $calls[0]['body']);
-        $this->assertSame(['title' => 'Members class', 'audience' => 'members', 'registration' => 'here', 'prices' => ['member' => ['amount' => 500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']]], $calls[1]['body']);
+        $this->assertSame(['title' => 'Members class', 'registration' => 'here', 'prices' => ['member' => ['amount' => 500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $calls[1]['body']);
         $this->assertSame(['title' => 'A fair', 'registration' => 'elsewhere', 'place' => ['kind' => 'elsewhere', 'words' => 'The fair grounds']], $calls[2]['body']);
     }
 
@@ -188,39 +191,65 @@ final class EventFormsTest extends EventsScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/events/'.self::EVENT);
     }
 
-    public function test_the_change_form_is_drawn_with_the_event_and_sends_only_what_was_typed_otherwise(): void
+    public function test_a_classs_change_form_asks_only_what_is_its_own_and_draws_its_courses_facts_read_only(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'audience' => 'everyone', 'registration' => 'here', 'seats' => '6', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1'];
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+        $class = [...$drawn, 'kind' => 'class', 'drawn' => $drawn];
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit');
-        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'title' => 'Safety class two', 'seats' => '', 'prices' => ['member' => '0', 'nonmember' => '35.00', 'materialsFee' => '5'], 'drawn' => $drawn])
+        $this->patch('/admin/events/'.self::EVENT, $class)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$class, 'title' => 'Typed anyway', 'whoCanCome' => ['audience' => 'members'], 'note' => 'Bring gloves.', 'seats' => '', 'prices' => ['member' => '0', 'nonmember' => '35.00', 'materialsFee' => '5']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
 
         self::assertAdminPage($page);
-        $page->assertSee('name="drawn[prices][member]" value="20.00"', false)->assertSee('name="drawn[categoryIds]" value="'.self::CATEGORY.'"', false);
-        $page->assertSee('value="Safety class one"', false)->assertSee('name="audience" value="private"', false);
+        $html = (string) $page->getContent();
+        $page->assertSee('name="drawn[prices][member]" value="20.00"', false)->assertSee('name="private" value="0" checked', false);
+        $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Change it on the course</a>', false);
+        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html, 'A class\'s form offers none of its course\'s facts: '.$absent);
+        }
         $calls = $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT);
         $this->assertCount(1, $calls);
-        $this->assertSame(['title' => 'Safety class two', 'seats' => null, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'materialsFee' => ['amount' => 500, 'currency' => 'USD']]], $calls[0]['body']);
+        $this->assertSame(['note' => 'Bring gloves.', 'seats' => null, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'materialsFee' => ['amount' => 500, 'currency' => 'USD']]], $calls[0]['body']);
     }
 
-    public function test_a_published_event_is_not_offered_private_and_a_refusal_comes_back_to_the_form(): void
+    public function test_a_general_events_change_form_draws_who_can_come_as_one_section_and_sends_it_only_where_changed(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.', ['audience' => 'Cancel it instead.']));
+        $general = self::managed([], ['kind' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'withGuardian'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']]]]);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $general);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
+        $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+        $group = ['audience' => 'everyone', 'ageLines' => [['fromAge' => '0', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
+        $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'whoCanCome' => $group, 'whoCanComeDrawn' => 'everyone 0:withGuardian 18:alone', 'drawn' => $drawn];
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
+        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'whoCanCome' => [...$group, 'audience' => 'members']]);
+
+        $this->assertStringContainsString('name="whoCanCome[ageLines][0][line]" value="withGuardian" checked', $html);
+        $this->assertStringContainsString('name="whoCanCome[audience]" value="everyone" checked', $html);
+        $this->assertSame([['whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]]]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+    }
+
+    public function test_a_published_event_is_not_offered_private_keeps_its_course_and_a_refusal_comes_back_to_the_form(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.', ['private' => 'Cancel it instead.']));
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
-        $response = $this->patch('/admin/events/'.self::EVENT, ['audience' => 'private', 'registration' => 'here', 'drawn' => ['audience' => 'everyone']]);
+        $response = $this->patch('/admin/events/'.self::EVENT, ['private' => '1', 'registration' => 'here', 'kind' => 'class', 'drawn' => ['private' => '0']]);
 
-        $page->assertDontSee('name="audience" value="private"', false)->assertSee('A published event is never made private: cancel it instead.');
+        $page->assertDontSee('name="private"', false)->assertSee('data-testid="courseFixed"', false)->assertDontSee('name="courseId"', false);
         $this->assertBackWithRefusal($response, 'http://localhost/admin/events/'.self::EVENT.'/edit', 'A published event is never made private.');
     }
 

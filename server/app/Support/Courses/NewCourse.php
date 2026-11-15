@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Support\Courses;
 
 use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\EventAudience;
 use App\Support\Memberships\Money;
 
 /**
- * A course to make (docs/design.md EVT-1, EVT-5, AGE-4): its name, its description, and each default it
- * gives, null for none and never read as zero.
+ * A course to make (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, its description, its categories,
+ * who can come and whether the waiver is asked, and each default it gives, null for none and never read as
+ * zero.
  */
 final readonly class NewCourse
 {
@@ -23,6 +25,9 @@ final readonly class NewCourse
      * @param  ?int  $seats  The default number of seats; null for none.
      * @param  list<array{fromAge: int, line: AgeLine}>  $ageLines  Its lines, each for the band that
      *                                                              starts at an age; a band left out reads alone.
+     * @param  EventAudience  $audience  Who every class of it is for.
+     * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  list<string>  $categoryIds  The public ids of its categories, none to eight.
      */
     public function __construct(
         public string $name,
@@ -33,5 +38,8 @@ final readonly class NewCourse
         public ?int $lengthSeconds,
         public ?int $seats,
         public array $ageLines,
+        public EventAudience $audience = EventAudience::Everyone,
+        public bool $waiverAsked = true,
+        public array $categoryIds = [],
     ) {}
 }

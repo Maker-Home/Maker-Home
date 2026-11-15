@@ -16,7 +16,9 @@ use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Events\EventRules;
 use App\Services\Payments\PaymentsReader;
+use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -33,10 +35,12 @@ final readonly class RegistrationAnswers
     /**
      * @param  RegistrationChecks  $checks  Who is current in an event's waiver.
      * @param  PaymentsReader  $payments  The charge a call ordered.
+     * @param  EventRules  $rules  Each event's title, a class's its course's name.
      */
     public function __construct(
         private RegistrationChecks $checks,
         private PaymentsReader $payments,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -52,10 +56,11 @@ final readonly class RegistrationAnswers
         }
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id');
         $people = $this->people($registrations);
+        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events->all())));
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -68,7 +73,7 @@ final readonly class RegistrationAnswers
             return new RegistrationAnswer(
                 $registration->publicId(),
                 $event->publicId(),
-                $event->title,
+                $titles[$event->id],
                 PersonSummary::of($person),
                 $registrar === null ? null : PersonSummary::of($registrar),
                 $registration->state(),

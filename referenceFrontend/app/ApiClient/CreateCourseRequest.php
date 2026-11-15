@@ -19,7 +19,9 @@ final readonly class CreateCourseRequest
      * @param  CreateCourseRequestMaterialsFee|null|Omitted  $materialsFee  The default materials fee. Left out or null, the course gives no default; zero is none charged.
      * @param  int|null|Omitted  $lengthSeconds  The default length of a meeting, in seconds. Left out or null, the course gives no default.
      * @param  int|null|Omitted  $seats  The default number of seats, counting the people who attend and never an instructor. Left out or null, the course gives no default.
-     * @param  list<CreateCourseRequestAgeLines>|Omitted  $ageLines  The course's lines for the age bands, at most one for a band; a band left out takes part alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.
+     * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.
+     * @param  bool|Omitted  $waiverAsked  Whether every class of the course asks the liability waiver.
+     * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      */
     public function __construct(
         public string $name,
@@ -29,7 +31,9 @@ final readonly class CreateCourseRequest
         public CreateCourseRequestMaterialsFee|null|Omitted $materialsFee = Omitted::Field,
         public int|null|Omitted $lengthSeconds = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
-        public array|Omitted $ageLines = Omitted::Field,
+        public array|Omitted $categoryIds = Omitted::Field,
+        public bool|Omitted $waiverAsked = Omitted::Field,
+        public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
     ) {}
 
     /**
@@ -49,7 +53,9 @@ final readonly class CreateCourseRequest
             materialsFee: array_key_exists('materialsFee', $data) ? (($data['materialsFee']) === null ? null : CreateCourseRequestMaterialsFee::fromArray(Decode::asObject($data['materialsFee']))) : Omitted::Field,
             lengthSeconds: array_key_exists('lengthSeconds', $data) ? (($data['lengthSeconds']) === null ? null : Decode::asInt($data['lengthSeconds'])) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
-            ageLines: array_key_exists('ageLines', $data) ? (array_map(static fn (mixed $item): CreateCourseRequestAgeLines => CreateCourseRequestAgeLines::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines']))) : Omitted::Field,
+            categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
+            waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
+            whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
         );
     }
 
@@ -80,8 +86,14 @@ final readonly class CreateCourseRequest
         if ($this->seats !== Omitted::Field) {
             $fields['seats'] = $this->seats;
         }
-        if ($this->ageLines !== Omitted::Field) {
-            $fields['ageLines'] = array_map(static fn (CreateCourseRequestAgeLines $item): array => $item->toArray(), $this->ageLines);
+        if ($this->categoryIds !== Omitted::Field) {
+            $fields['categoryIds'] = $this->categoryIds;
+        }
+        if ($this->waiverAsked !== Omitted::Field) {
+            $fields['waiverAsked'] = $this->waiverAsked;
+        }
+        if ($this->whoCanCome !== Omitted::Field) {
+            $fields['whoCanCome'] = $this->whoCanCome->toArray();
         }
 
         return $fields;

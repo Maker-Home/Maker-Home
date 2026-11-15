@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
-use App\Enums\EventGround\AgeLine;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Memberships\Money;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4): its name,
- * its description, its three default prices, its default length and seats, and its lines for the age
- * bands, with the checks the rules cannot state. A default sent as null is no default, and zero is free.
+ * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
+ * name, its description, its categories, who can come, whether the waiver is asked, its three default
+ * prices and its default length and seats, with the checks the rules cannot state. A default sent as null is no default, and zero is free.
  */
 final class CourseFields
 {
@@ -39,11 +37,11 @@ final class CourseFields
     /** The most default seats. */
     public const int MOST_SEATS = 1000;
 
-    /** The most lines a course is given at once. */
-    public const int MOST_AGE_LINES = 20;
+    /** The most categories a course names. */
+    public const int MOST_CATEGORIES = 8;
 
-    /** The highest age a band can start at. */
-    public const int MOST_FROM_AGE = 150;
+    /** What a public id is. */
+    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
     /** The three price fields. */
     public const array PRICES = ['memberPrice', 'nonmemberPrice', 'materialsFee'];
@@ -70,10 +68,10 @@ final class CourseFields
             ...$rules,
             'lengthSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_LENGTH_SECONDS],
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
-            'ageLines' => ['sometimes', 'list', 'max:'.self::MOST_AGE_LINES],
-            'ageLines.*' => ['array'],
-            'ageLines.*.fromAge' => ['required', 'integer:strict', 'min:0', 'max:'.self::MOST_FROM_AGE],
-            'ageLines.*.line' => ['required', Rule::enum(AgeLine::class)],
+            'categoryIds' => ['sometimes', 'list', 'max:'.self::MOST_CATEGORIES],
+            'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
+            'waiverAsked' => ['sometimes', 'boolean:strict'],
+            ...WhoCanComeFields::rules(false),
         ];
     }
 
@@ -86,7 +84,6 @@ final class CourseFields
     public static function after(ApiRequest $request): array
     {
         $name = $request->input('name');
-        $lines = $request->input('ageLines');
 
         return [
             'name' => static function (Validator $validator) use ($name): void {
@@ -94,19 +91,21 @@ final class CourseFields
                     $validator->errors()->add('name', 'A course has a name.');
                 }
             },
-            'ageLines' => static function (Validator $validator) use ($lines): void {
-                if (! is_array($lines)) {
-                    return;
-                }
-                $ages = [];
-                foreach ($lines as $line) {
-                    $ages[] = is_array($line) && is_int($line['fromAge'] ?? null) ? $line['fromAge'] : -1;
-                }
-                if (count($ages) !== count(array_unique($ages))) {
-                    $validator->errors()->add('ageLines', 'Each band is given one line.');
-                }
-            },
+            WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($request),
         ];
+    }
+
+    /**
+     * The categories' public ids as validated; null where none were sent.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     * @return ?list<string>
+     */
+    public static function categoryIds(ApiRequest $request): ?array
+    {
+        $ids = $request->validated('categoryIds');
+
+        return is_array($ids) ? array_values(array_map('strval', $ids)) : null;
     }
 
     /**
@@ -133,23 +132,6 @@ final class CourseFields
         $number = $request->validated($field);
 
         return is_int($number) ? $number : null;
-    }
-
-    /**
-     * The lines as validated, in the order sent.
-     *
-     * @param  ApiRequest  $request  The request, validated.
-     * @return list<array{fromAge: int, line: AgeLine}>
-     */
-    public static function ageLines(ApiRequest $request): array
-    {
-        $lines = [];
-        foreach ((array) $request->validated('ageLines', []) as $line) {
-            $line = (array) $line;
-            $lines[] = ['fromAge' => (int) $line['fromAge'], 'line' => AgeLine::from((string) $line['line'])];
-        }
-
-        return $lines;
     }
 
     /**

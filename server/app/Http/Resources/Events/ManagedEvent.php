@@ -18,6 +18,7 @@ final readonly class ManagedEvent
     /**
      * @param  CalendarEvent  $event  The event as the calendar answers it.
      * @param  EventState  $state  Where it stands, worked out from its moments.
+     * @param  bool  $private  Whether it is a private use of a room, canceled or not.
      * @param  ?string  $onlineLink  The link of an online event; null for any other.
      * @param  ?int  $lengthSeconds  How long a meeting of it lasts where its end is not given; null for none.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -28,6 +29,7 @@ final readonly class ManagedEvent
     public function __construct(
         public CalendarEvent $event,
         public EventState $state,
+        public bool $private,
         public ?string $onlineLink,
         public ?int $lengthSeconds,
         public \DateTimeInterface $createdAt,

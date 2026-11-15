@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Events;
 
-use App\Enums\EventGround\AgeLine;
-use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceKind;
 use App\Enums\Events\EventRegistration;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Services\Events\EventBook;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -41,6 +40,9 @@ final class EventFields
     /** The most characters of a description. */
     public const int DESCRIPTION_MAX = 20000;
 
+    /** The most characters of a note. */
+    public const int NOTE_MAX = 2000;
+
     /** The most characters of a reason. */
     public const int REASON_MAX = 500;
 
@@ -59,27 +61,26 @@ final class EventFields
     /**
      * The rules of an event's facts.
      *
-     * @param  bool  $creating  Whether an event is made, which must be sent its title; otherwise every
-     *                          fact may be left out.
+     * Every fact may be left out: a general event that is made with no title is refused by the events part,
+     * and a class is sent none of its course's facts.
+     *
      * @return array<string, list<mixed>>
      */
-    public static function factRules(bool $creating): array
+    public static function factRules(): array
     {
         $rules = [
-            'title' => [$creating ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
+            'title' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
             'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainPageText::body()],
             'categoryIds' => ['sometimes', 'list', 'min:1', 'max:'.EventBook::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
-            'audience' => ['sometimes', Rule::enum(EventAudience::class)],
+            'private' => ['sometimes', 'boolean:strict'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:'.self::NOTE_MAX, PlainPageText::body()],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
             'prices' => ['sometimes', 'array', 'min:1'],
             'waiverAsked' => ['sometimes', 'boolean:strict'],
-            'ageLines' => ['sometimes', 'list', 'max:20'],
-            'ageLines.*' => ['array'],
-            'ageLines.*.fromAge' => ['required', 'integer:strict', 'min:0', 'max:150'],
-            'ageLines.*.line' => ['required', Rule::enum(AgeLine::class)],
+            ...WhoCanComeFields::rules(false),
             'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
             'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
             'registrationClosesAt' => ['sometimes', 'nullable', 'string', self::MOMENT_FORMATS],
@@ -132,8 +133,8 @@ final class EventFields
     }
 
     /**
-     * The checks the rules cannot state: a place names exactly the fact its kind takes, an age band is named
-     * once, and a meeting sent with its end ends after it starts.
+     * The checks the rules cannot state: a place names exactly the fact its kind takes, an age band is given
+     * one line, and a meeting sent with its end ends after it starts.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -160,17 +161,8 @@ final class EventFields
                 }
             };
         }
-        if (array_key_exists('ageLines', $request->rules())) {
-            $checks['ageLines'] = static function (Validator $validator) use ($request): void {
-                $lines = $request->input('ageLines');
-                if (! is_array($lines)) {
-                    return;
-                }
-                $ages = array_map(static fn (mixed $line): mixed => is_array($line) ? ($line['fromAge'] ?? null) : null, $lines);
-                if (count($ages) !== count(array_unique($ages, SORT_REGULAR))) {
-                    $validator->errors()->add('ageLines', 'Each age band is named once.');
-                }
-            };
+        if (array_key_exists(WhoCanComeFields::FIELD, $request->rules())) {
+            $checks[WhoCanComeFields::FIELD.'.ageLines'] = WhoCanComeFields::after($request);
         }
         if (array_key_exists('meetings', $request->rules())) {
             $checks['meetings'] = static function (Validator $validator) use ($request): void {
@@ -208,14 +200,7 @@ final class EventFields
                 $sent[] = 'prices.'.$price;
             }
         }
-        $lines = null;
-        if (is_array($body['ageLines'] ?? null)) {
-            $lines = [];
-            foreach ($body['ageLines'] as $line) {
-                $line = (array) $line;
-                $lines[] = ['fromAge' => (int) $line['fromAge'], 'line' => AgeLine::from((string) $line['line'])];
-            }
-        }
+        $note = $body['note'] ?? null;
         $categoryIds = is_array($body['categoryIds'] ?? null) ? array_values(array_map('strval', $body['categoryIds'])) : null;
 
         return new EventInput(
@@ -224,17 +209,19 @@ final class EventFields
             description: is_string($body['description'] ?? null) ? PageText::body($body['description']) : null,
             categoryIds: $categoryIds,
             courseId: is_string($body['courseId'] ?? null) ? $body['courseId'] : null,
-            audience: is_string($body['audience'] ?? null) ? EventAudience::from($body['audience']) : null,
+            audience: WhoCanComeFields::audience($request),
             registration: is_string($body['registration'] ?? null) ? EventRegistration::from($body['registration']) : null,
             seats: is_int($body['seats'] ?? null) ? $body['seats'] : null,
             memberPrice: self::money($prices['member'] ?? null),
             nonmemberPrice: self::money($prices['nonmember'] ?? null),
             materialsFee: self::money($prices['materialsFee'] ?? null),
             waiverAsked: is_bool($body['waiverAsked'] ?? null) ? $body['waiverAsked'] : null,
-            ageLines: $lines,
+            ageLines: WhoCanComeFields::ageLines($request),
             cancelHoursBefore: is_int($body['cancelHoursBefore'] ?? null) ? $body['cancelHoursBefore'] : null,
             refundPercentAfter: is_int($body['refundPercentAfter'] ?? null) ? $body['refundPercentAfter'] : null,
             registrationClosesAt: is_string($body['registrationClosesAt'] ?? null) ? CarbonImmutable::parse($body['registrationClosesAt'])->utc()->toDateTimeImmutable() : null,
+            private: is_bool($body['private'] ?? null) ? $body['private'] : null,
+            note: is_string($note) ? PageText::body($note) : null,
         );
     }
 

@@ -10,7 +10,7 @@
     <x-modal-page title="New course" id="courseNew" testid="courseForm" save="Make the course"
                   :back="route('admin.courses.index')" :action="route('admin.courses.store')"
                   :refusal="$faults->refusalFor('course')">
-        <x-slot:line>What every class of it will start from. Who may come, by age, is set on the course's page once it is made.</x-slot:line>
+        <x-slot:line>What it is, who can come, and what every class of it starts from.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @include('admin.courses.fields', ['course' => null])
     </x-modal-page>

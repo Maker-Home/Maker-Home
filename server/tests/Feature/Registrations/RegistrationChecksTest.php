@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\EventGround\AgeLine;
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Courses\Courses;
+use App\Support\Courses\CourseChange;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\RegistrationsMade;
@@ -27,6 +31,26 @@ use Database\Fixtures\EventFixture;
  */
 final class RegistrationChecksTest extends RegistrationsTestCase
 {
+    public function test_a_change_to_a_courses_rule_holds_for_its_classes_at_once_and_a_registration_made_before_it_stands(): void
+    {
+        $course = $this->ground->membersCourse($this->money(0), seats: 5);
+        $class = $this->events->membersClass($this->ground->room(), $this->category, $course, $this->at(10));
+        $before = $this->registrations->registered($class, $this->member())->registrations[0];
+        $record = $this->app->make(Courses::class)->record($course->id);
+        $this->assertNotNull($record);
+
+        $changed = $this->app->make(Courses::class)->change($record, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null,
+            [['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 18, 'line' => AgeLine::NotAtAll]], EventAudience::Members));
+        $this->assertNotInstanceOf(Refusal::class, $changed);
+        $refused = $this->registrations->attempt($class, $this->member());
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('ageLineExcludes', $refused->code->value, 'The class follows its course\'s new line from that moment.');
+        $this->assertSame(RegistrationState::Confirmed, $this->stored(Registration::class)->whereKey($before->id)->sole()->state(), 'The seat taken before the change is kept.');
+        $this->app->make(Courses::class)->change($record, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null,
+            [['fromAge' => 0, 'line' => AgeLine::NotAtAll]], EventAudience::Members));
+    }
+
     public function test_a_person_one_day_too_young_on_the_day_of_the_event_is_refused_and_one_whose_birthday_falls_before_it_is_not(): void
     {
         $start = $this->at(10);

@@ -5,24 +5,35 @@ declare(strict_types=1);
 namespace App\Http\Requests\Events;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\NamedInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-26, EVT-28, EVT-29): its
- * title and any of its other facts, a previous event to start from, its place and its first meetings.
- * What is left out is filled from the previous event, else from the course, else left empty.
+ * The input of making an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-26, EVT-28, EVT-29, R570,
+ * R392, R412): its facts, a previous event to start from, its place and its first meetings. A general event
+ * states its title, text, categories, who can come and the waiver; a class names its course and is sent
+ * none of those, which are its course's. What is left out is filled from the previous event, else from
+ * the course's usual arrangements, else left empty.
  */
-#[Describes('What it is called, one line.', field: 'title')]
-#[Describes('What it is, as plain text, every line\'s end kept as a line feed. Left out, it is the previous event\'s or the course\'s, else empty.', field: 'description')]
-#[Describes('The public ids of its categories, one to eight, each in use. Left out, they are the previous event\'s; an event with none is refused.', field: 'categoryIds')]
-#[Describes('The course a class teaches; null for a general event. A class takes what is left out from its course: the description, the prices, the length of a meeting, the seats and the age lines, which are then the event\'s own.', field: 'courseId')]
-#[Describes('A previous event to start from: its course, categories, text, prices, seats, place, audience, how a person comes and its age lines fill what is left out. Its meetings are not taken.', field: 'fromEventId')]
-#[Describes('Who it is for. A private event holds its room and is seen by admins alone. Left out, it is for everyone.', field: 'audience')]
+#[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with malformed. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
+#[Describes('What a general event is, as plain text, every line\'s end kept as a line feed. Left out, it is the previous event\'s, else empty. A class is never sent it.', field: 'description')]
+#[Describes('The public ids of a general event\'s categories, one to eight, each in use. Left out, they are the previous event\'s; a general event with none is refused. A class is never sent them: it is listed under its course\'s.', field: 'categoryIds')]
+#[Describes('The course a class teaches; null for a general event. A class takes what is left out of its usual arrangements from its course, the prices, the length of a meeting and the seats, which are then the event\'s own. Its name, text, categories, who can come and the waiver are read from the course.', field: 'courseId')]
+#[Describes('A previous event to start from: its course, prices, seats, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come and the waiver. Its meetings and its note are not taken.', field: 'fromEventId')]
+#[Describes('Whether it is a private use of a room: it holds its room, is seen by admins alone and is never published. Left out, it is not.', field: 'private')]
+#[Describes('A word for this one event, as plain text, shown with it; null or left out for none.', field: 'note')]
+#[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
+#[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
+#[Describes(WhoCanComeFields::LINES_WORDS, field: 'whoCanCome.ageLines', checkedBeyondRules: true)]
+#[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
+#[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
+#[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
 #[Describes('How a person comes. With none it is free: its prices are zero and it has no seat limit. With elsewhere it states no price and no limit here. Left out, people register here.', field: 'registration')]
 #[Describes('How many people may attend, an instructor never among them; null for no limit.', field: 'seats')]
 #[Describes('Its prices before tax, each in the organization\'s currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember\'s price.', field: 'prices')]
@@ -35,8 +46,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The materials fee, beside either price.', field: 'prices.materialsFee')]
 #[Describes('A count of minor units, zero or more.', field: 'prices.materialsFee.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'prices.materialsFee.currency')]
-#[Describes('Whether it asks the liability waiver. Left out, it does.', field: 'waiverAsked')]
-#[Describes('A line for each age band named by the age it starts at, each band once; a band left out comes alone. An age that starts no band is refused with ageBandUnknown.', field: 'ageLines', checkedBeyondRules: true)]
+#[Describes('Whether a general event asks the liability waiver. Left out, it does. A class is never sent it.', field: 'waiverAsked')]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event\'s, else the setting eventCancelHoursBefore.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event\'s, else the setting eventRefundAfterDeadline.', field: 'refundPercentAfter')]
 #[Describes('When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]
@@ -48,7 +58,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Its meetings, none overlapping another; each holds its room, and one at a time the room is held is refused with roomClash.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
 #[Describes('Its end, after its start. Left out, it is the start and the event\'s length.', field: 'meetings.*.endsAt')]
-#[Example(['title' => 'Safety class one', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'audience' => 'members', 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['kind' => 'room', 'roomId' => 'Rm4tLb9WpY8sHdKq7mZx2N']])]
+#[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'prices' => ['member' => ['amount' => 0, 'currency' => 'USD']], 'place' => ['kind' => 'room', 'roomId' => 'Rm4tLb9WpY8sHdKq7mZx2N']])]
 final class CreateEventRequest extends ApiRequest
 {
     /**
@@ -60,7 +70,7 @@ final class CreateEventRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            ...EventFields::factRules(true),
+            ...EventFields::factRules(),
             'fromEventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             ...EventFields::placeRules(false),
             ...EventFields::meetingRules(false),

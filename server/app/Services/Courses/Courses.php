@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseAgeLine;
+use App\Models\Courses\CourseCategoryLink;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -17,6 +19,8 @@ use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
+use App\Support\EventGround\EventCategoryFacts;
+use App\Support\EventGround\WhoCanCome;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -27,9 +31,11 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * Courses (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the one place a course and its lines for the age
- * bands are made, changed, retired, found and listed. Who may do which is the permission function's; each
- * change, of a line as of the course, is audited.
+ * Courses (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, R570): the one place a course, its categories and its
+ * lines for the age bands are made, changed, retired, found and listed. Who may do which is the permission
+ * function's; each change, of a line or a category as of the course, is audited. A course's rules, who can
+ * come and whether the waiver is asked, and its name, text and categories are read by every class of it
+ * from here, so a change holds for them all from that moment.
  *
  * A default is null where the course gives none, and zero is free: nothing here turns one into the other.
  * Every price is in the organization's currency, or the call is refused. A line names its band by the age
@@ -37,8 +43,8 @@ use Psr\Clock\ClockInterface;
  * replace the course's whole, and a band left out has no row and reads alone. A change takes the course's
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
  * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
- * Nothing here reaches an event: an event takes a course's facts when it is made, and a later change of
- * the course changes no event.
+ * Nothing here writes an event: a class takes the course's usual arrangements when it is made, and a later
+ * change of them changes no class (R392).
  */
 final readonly class Courses implements CourseBook
 {
@@ -51,6 +57,7 @@ final readonly class Courses implements CourseBook
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  AgeLineCheck  $ageLines  Checks each line against the bands as set now.
      * @param  ClockInterface  $clock  The moment a course is retired.
+     * @param  EventCategoryBook  $categories  The categories a course names.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +65,7 @@ final readonly class Courses implements CourseBook
         private SettingsReader $settings,
         private AgeLineCheck $ageLines,
         private ClockInterface $clock,
+        private EventCategoryBook $categories,
     ) {}
 
     /**
@@ -65,10 +73,15 @@ final readonly class Courses implements CourseBook
      *
      * @param  NewCourse  $course  Its facts.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
-     *                        the organization's; `ageBandUnknown` for a line of an age that starts no band.
+     *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
+     *                        `unknownReference` naming `categoryIds` for a category not on record or retired.
      */
     public function create(NewCourse $course): Course|Refusal
     {
+        $categoryKeys = $this->categoryKeys($course->categoryIds, []);
+        if ($categoryKeys instanceof Refusal) {
+            return $categoryKeys;
+        }
         $refusal = $this->pricesRefusal(['member_price' => $course->memberPrice, 'nonmember_price' => $course->nonmemberPrice, 'materials_fee' => $course->materialsFee]);
         if ($refusal !== null) {
             return $refusal;
@@ -78,7 +91,7 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->database->transaction(function () use ($course, $lines): Course {
+        return $this->database->transaction(function () use ($course, $lines, $categoryKeys): Course {
             $record = new Course([
                 'name' => $course->name,
                 'description' => $course->description,
@@ -87,9 +100,12 @@ final readonly class Courses implements CourseBook
                 ...self::priceColumns('materials_fee', $course->materialsFee),
                 'length_seconds' => $course->lengthSeconds,
                 'seats' => $course->seats,
+                'audience' => $course->audience,
+                'waiver_asked' => $course->waiverAsked,
             ]);
             $record->save();
             $this->setLines($record, $lines);
+            $this->setCategories($record, $categoryKeys);
 
             return $record;
         });
@@ -101,10 +117,16 @@ final readonly class Courses implements CourseBook
      * @param  Course  $course  The course, retired or not; it is given the stored values after the change.
      * @param  CourseChange  $change  What changes.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price that is in another currency than
-     *                        the organization's; `ageBandUnknown` for a line of an age that starts no band.
+     *                        the organization's; `ageBandUnknown` for a line of an age that starts no band;
+     *                        `unknownReference` naming `categoryIds` for a category not on record, or
+     *                        retired and not the course's already.
      */
     public function change(Course $course, CourseChange $change): Course|Refusal
     {
+        $categoryKeys = $change->categoryIds === null ? null : $this->categoryKeys($change->categoryIds, $this->categoryKeysOf([$course])[$course->id]);
+        if ($categoryKeys instanceof Refusal) {
+            return $categoryKeys;
+        }
         $prices = [];
         if ($change->memberPriceSent) {
             $prices['member_price'] = $change->memberPrice;
@@ -124,7 +146,7 @@ final readonly class Courses implements CourseBook
             return $lines;
         }
 
-        return $this->database->transaction(function () use ($course, $change, $prices, $lines): Course {
+        return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys): Course {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $columns = array_filter(['name' => $change->name, 'description' => $change->description], static fn (?string $value): bool => $value !== null);
             foreach ($prices as $stem => $price) {
@@ -136,12 +158,21 @@ final readonly class Courses implements CourseBook
             if ($change->seatsSent) {
                 $columns['seats'] = $change->seats;
             }
+            if ($change->audience !== null) {
+                $columns['audience'] = $change->audience;
+            }
+            if ($change->waiverAsked !== null) {
+                $columns['waiver_asked'] = $change->waiverAsked;
+            }
             $stored->fill($columns);
             if ($stored->isDirty()) {
                 $stored->save();
             }
             if ($lines !== null) {
                 $this->setLines($stored, $lines);
+            }
+            if ($categoryKeys !== null) {
+                $this->setCategories($stored, $categoryKeys);
             }
             $course->setRawAttributes($stored->getAttributes(), true);
 
@@ -217,6 +248,41 @@ final readonly class Courses implements CourseBook
     }
 
     /**
+     * The row keys of the categories each course names, in the order they were named.
+     *
+     * @param  list<Course>  $courses  The courses.
+     * @return array<int, list<int>> By the courses' row keys; a course with none has an empty list.
+     */
+    public function categoryKeysOf(array $courses): array
+    {
+        $keys = [];
+        foreach ($courses as $course) {
+            $keys[$course->id] = [];
+        }
+        if ($keys === []) {
+            return [];
+        }
+        foreach (CourseCategoryLink::query()->whereIn('course_id', array_keys($keys))->orderBy('id')->get()->all() as $link) {
+            $keys[$link->course_id][] = $link->event_category_id;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The public ids of the categories a course names, in the order they were named.
+     *
+     * @param  Course  $course  The course.
+     * @return list<string>
+     */
+    public function categoryIdsOf(Course $course): array
+    {
+        $categories = $this->categories->byKeys($this->categoryKeysOf([$course])[$course->id]);
+
+        return array_values(array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories));
+    }
+
+    /**
      * The course an id names, retired or not; null only for an id that names no course.
      *
      * @param  string  $courseId  The public id.
@@ -254,6 +320,7 @@ final readonly class Courses implements CourseBook
     private function facts(array $courses): array
     {
         $lines = $this->linesOf($courses);
+        $categoryKeys = $this->categoryKeysOf($courses);
         $facts = [];
         foreach ($courses as $course) {
             $facts[$course->id] = new CourseFacts(
@@ -266,7 +333,9 @@ final readonly class Courses implements CourseBook
                 $course->materialsFee(),
                 $course->length_seconds,
                 $course->seats,
-                $lines[$course->id],
+                new WhoCanCome($course->audience, $lines[$course->id]),
+                $course->waiver_asked,
+                $categoryKeys[$course->id],
                 $course->retired_at !== null,
             );
         }
@@ -300,6 +369,52 @@ final readonly class Courses implements CourseBook
         foreach ($given as $fromAge => $line) {
             (new CourseAgeLine(['course_id' => $course->id, 'from_age' => $fromAge, 'line' => $line]))->save();
         }
+    }
+
+    /**
+     * Set a course's categories whole: each named given a row, and each other's row removed.
+     *
+     * @param  Course  $course  The course, saved.
+     * @param  list<int>  $keys  The row keys of the categories it names from now.
+     */
+    private function setCategories(Course $course, array $keys): void
+    {
+        $had = [];
+        foreach (CourseCategoryLink::query()->where('course_id', $course->id)->lockForUpdate()->get()->all() as $link) {
+            if (! in_array($link->event_category_id, $keys, true)) {
+                $link->delete();
+
+                continue;
+            }
+            $had[] = $link->event_category_id;
+        }
+        foreach ($keys as $key) {
+            if (! in_array($key, $had, true)) {
+                (new CourseCategoryLink(['course_id' => $course->id, 'event_category_id' => $key]))->save();
+            }
+        }
+    }
+
+    /**
+     * The row keys of the categories named, each once, in the order named.
+     *
+     * @param  list<string>  $ids  The categories' public ids.
+     * @param  list<int>  $current  The course's categories as they stand, which may be retired since.
+     * @return list<int>|Refusal A refusal with code `unknownReference` naming `categoryIds` for a category
+     *                           not on record, or retired and not among the course's.
+     */
+    private function categoryKeys(array $ids, array $current): array|Refusal
+    {
+        $keys = [];
+        foreach ($ids as $id) {
+            $category = $this->categories->find($id);
+            if ($category === null || ($category->retired && ! in_array($category->key, $current, true))) {
+                return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', 'categoryIds names nothing on record that is in use.', ['categoryIds' => 'No category in use has the id '.$id.'.']);
+            }
+            $keys[] = $category->key;
+        }
+
+        return array_values(array_unique($keys));
     }
 
     /**
