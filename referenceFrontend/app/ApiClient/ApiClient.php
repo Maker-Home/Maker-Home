@@ -8214,6 +8214,65 @@ final readonly class ApiClient
     }
 
     /**
+     * Search every group at once.
+     *
+     * `GET /api/v1/searchGroups`, permission system.search.own.
+     *
+     * @param  string  $search  The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.
+     * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
+     * @param  int|null  $lineLimit  How many lines at most each group answers, from 1 to 10.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listSearchGroups(string $search, ?string $groups = null, ?int $lineLimit = null): SearchGroupList|Refusal
+    {
+        $query = [];
+        $query['search'] = $search;
+        if ($groups !== null) {
+            $query['groups'] = $groups;
+        }
+        if ($lineLimit !== null) {
+            $query['lineLimit'] = (string) $lineLimit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/searchGroups', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SearchGroupList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List one group's lines of a search.
+     *
+     * `GET /api/v1/searchGroups/{searchGroupKey}/lines`, permission system.search.own.
+     *
+     * @param  SearchGroup  $searchGroupKey  The key of a group of search.
+     * @param  string  $search  The words to find, one to eight with spaces between, as given for the page before.
+     * @param  string|null  $cursor  The `nextCursor` of the page before, given for these words and this group alone.
+     * @param  int|null  $limit  How many lines at most, from 1 to 50.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listSearchLines(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null): SearchLineList|Refusal
+    {
+        $query = [];
+        $query['search'] = $search;
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/searchGroups/{searchGroupKey}/lines', ['{searchGroupKey}' => rawurlencode((string) $searchGroupKey->value)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SearchLineList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's activity, one list in time order.
      *
      * `GET /api/v1/people/{personId}/activity`, permission members.activity.view.

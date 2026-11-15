@@ -370,6 +370,8 @@ final class OperationProofs
         'registerPersonForEvent' => FreshProof::None,
         'listPersonEventRegistrations' => FreshProof::None,
         'registerForEvent' => FreshProof::None,
+        'listSearchGroups' => FreshProof::None,
+        'listSearchLines' => FreshProof::None,
         'listPersonActivity' => FreshProof::None,
     ];
 

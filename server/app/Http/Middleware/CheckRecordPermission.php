@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Contracts\CatalogueEntryInPath;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedPermissions;
@@ -29,7 +30,8 @@ use Symfony\Component\HttpFoundation\Response;
  * is one a relationship could give, the caller must hold it for every record, and is otherwise refused as
  * not permitted, as the step for the operation refuses. Where the caller's roles would give it and their
  * powers are not live, the answer, for a list and for a record alike, is that the second factor is needed
- * (SEC-21). An operation on the caller's own records alone declares so
+ * (SEC-21). An entry of a fixed catalogue that a path names ({@see CatalogueEntryInPath}) is no record and is
+ * not asked about. An operation on the caller's own records alone declares so
  * ({@see CheckPermission::ownRecords()}) and is not asked. Each refusal is counted as a security event
  * against the caller, as the step for the operation counts its own (SEC-28): a caller trying record after
  * record that is not theirs is answered not found each time, and the count is what shows it. The one
@@ -74,7 +76,8 @@ final readonly class CheckRecordPermission
         $permission = $declared?->permission;
         if ($declared !== null && $permission !== null) {
             $caller = Caller::of($request);
-            $records = ResolvedPath::of($request)->records;
+            // An entry of a catalogue is the same for every caller and no record: the path names no record by it.
+            $records = array_filter(ResolvedPath::of($request)->records, static fn (object $record): bool => ! $record instanceof CatalogueEntryInPath);
             if ($records === [] && $declared->asksForEveryRecord()) {
                 $everyRecord = $this->permissions->holdsForEveryRecord($caller, $permission);
                 if ($everyRecord !== true) {

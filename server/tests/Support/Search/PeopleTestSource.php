@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Search;
+
+use App\Contracts\Capabilities\SearchAsk;
+use App\Contracts\Capabilities\SearchCollection;
+use App\Contracts\Capabilities\SearchDocument;
+use App\Contracts\Capabilities\SearchField;
+use App\Contracts\Capabilities\SearchHit;
+use App\Contracts\Capabilities\SearchWeight;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\SearchGroup;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Services\People\PersonListSight;
+use App\Services\People\SuspensionService;
+use App\Support\Api\Caller;
+use App\Support\Audit\ChangedRecord;
+use App\Support\Search\MarkedText;
+use App\Support\Search\SearchLine;
+
+/**
+ * A source of the group People for the search part's own tests (docs/design.md ADM-13), over real people
+ * and the real permission function, kept to the people a test names, so a run's residue is not searched.
+ * It holds the three rules a real source keeps. A document holds the name and the email address messages
+ * go to, recorded facts both; a merged person has none. The ask is made only for a caller who may list
+ * people, matches the email address only for a caller who sees everyone's, and carries no condition. And
+ * the lines are the final check: each person is found as one who stands and asked of the permission
+ * function as the list of people asks, and a suspended person is marked.
+ */
+final class PeopleTestSource implements SearchSource
+{
+    /** @var array<string, true> The people it offers, by their public id. */
+    private array $offered = [];
+
+    /**
+     * @param  PersonRecords  $people  Finds a person who stands.
+     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  PersonListSight  $sight  Whether a caller searches email addresses.
+     * @param  SuspensionService  $suspensions  Whether a person is suspended.
+     * @param  bool  $withPhone  Whether its collection declares a field for a phone number too, as a new version's fields would.
+     */
+    public function __construct(
+        private readonly PersonRecords $people,
+        private readonly PermissionAnswer $permissions,
+        private readonly PersonListSight $sight,
+        private readonly SuspensionService $suspensions,
+        public bool $withPhone = false,
+    ) {}
+
+    /**
+     * Offer a person.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function offer(Person $person): void
+    {
+        $this->offered[$person->public_id] = true;
+    }
+
+    /**
+     * People.
+     */
+    #[\Override]
+    public function group(): SearchGroup
+    {
+        return SearchGroup::People;
+    }
+
+    /**
+     * The name and the email address, searched; a phone number where asked.
+     */
+    #[\Override]
+    public function collection(): SearchCollection
+    {
+        $fields = [SearchField::searchedText('name'), SearchField::searchedText('email', false)];
+        if ($this->withPhone) {
+            $fields[] = SearchField::searchedText('phone', false);
+        }
+
+        return new SearchCollection('testPeople', $fields);
+    }
+
+    /**
+     * A person, and a contact point, which a document copies.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function watches(): array
+    {
+        return [(new Person)->auditRecordKind(), (new ContactPoint)->auditRecordKind()];
+    }
+
+    /**
+     * The person a changed person or contact point is, where it offers them.
+     *
+     * @param  ChangedRecord  $record  The record.
+     * @return list<string>
+     */
+    #[\Override]
+    public function fedBy(ChangedRecord $record): array
+    {
+        $personId = $record->publicId;
+        if ($record->kind === (new ContactPoint)->auditRecordKind()) {
+            $personKey = (new ContactPoint)->newQuery()->where('public_id', $record->publicId)->value('person_id');
+            $personId = (string) (new Person)->newQuery()->whereKey($personKey)->value('public_id');
+        }
+
+        return isset($this->offered[$personId]) ? [$personId] : [];
+    }
+
+    /**
+     * The people it offers, in the byte order of their ids.
+     *
+     * @param  ?string  $after  The last id of the page before.
+     * @param  int  $limit  The most to answer.
+     * @return list<string>
+     */
+    #[\Override]
+    public function ids(?string $after, int $limit): array
+    {
+        $ids = array_map(strval(...), array_keys($this->offered));
+        usort($ids, strcmp(...));
+
+        return array_slice(array_values(array_filter($ids, static fn (string $id): bool => $after === null || strcmp($id, $after) > 0)), 0, $limit);
+    }
+
+    /**
+     * Each person who stands, by name and email address.
+     *
+     * @param  list<string>  $ids  The ids.
+     * @return list<SearchDocument>
+     */
+    #[\Override]
+    public function documents(array $ids): array
+    {
+        $documents = [];
+        foreach ($ids as $id) {
+            $person = $this->people->find($id);
+            if ($person === null) {
+                continue;
+            }
+            $fields = ['name' => (string) $person->name];
+            $email = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'email')->where('for_messages', true)->value('value');
+            if (is_string($email)) {
+                $fields['email'] = $email;
+            }
+            $documents[] = new SearchDocument($id, $fields);
+        }
+
+        return $documents;
+    }
+
+    /**
+     * The name, and the email address for a caller who sees everyone's, for a caller who may list people.
+     *
+     * @param  Caller  $caller  Who asked.
+     * @param  string  $words  The words.
+     * @param  int  $limit  The most to ask for.
+     * @param  int  $offset  The place to start from.
+     */
+    #[\Override]
+    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList) !== true) {
+            return null;
+        }
+        $weights = [new SearchWeight('name', 2)];
+        if ($this->sight->searchesEmail($caller)) {
+            $weights[] = new SearchWeight('email');
+        }
+
+        return new SearchAsk($this->collection(), $words, $weights, [], $limit, $offset);
+    }
+
+    /**
+     * A line for each person found who stands and whom the caller may read, marked where suspended.
+     *
+     * @param  Caller  $caller  Who asked.
+     * @param  list<SearchHit>  $hits  The hits.
+     * @return list<SearchLine>
+     */
+    #[\Override]
+    public function lines(Caller $caller, array $hits): array
+    {
+        $lines = [];
+        foreach ($hits as $hit) {
+            $person = $this->people->find($hit->id);
+            if ($person === null || $this->permissions->forRecord($caller, Permission::MembersPersonList, $person) !== true) {
+                continue;
+            }
+            $detail = $this->suspensions->isSuspended($person) ? new MarkedText('Suspended') : null;
+            $lines[] = new SearchLine($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail);
+        }
+
+        return $lines;
+    }
+}

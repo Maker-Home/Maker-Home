@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Contracts\CatalogueEntryInPath;
+
 /**
  * The groups a search answers in (docs/design.md ADM-13, D212), in the fixed order a result lists them:
  * each a kind of record that can be found, offered by one part's search source. A group is asked only for
  * a caller who may list its records, and is answered only when it has a line. `mh seams waiting` names a
- * group no part offers a source for.
+ * group no part offers a source for. A path that names a group names no record.
  */
-enum SearchGroup: string
+enum SearchGroup: string implements CatalogueEntryInPath
 {
     /** People, by name, and by email address or phone number for a caller who sees those of everyone. */
     case People = 'people';
