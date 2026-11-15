@@ -74,7 +74,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
 
     public function test_an_admin_reads_and_sets_the_values_only_admins_see(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewProfile, Permission::MembersPersonViewAdmin, Permission::MembersPersonUpdate]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
         $person = $this->people->person();
         $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
 
@@ -105,7 +105,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
 
     public function test_a_roles_read_of_another_persons_values_is_one_sensitive_read_and_a_persons_read_of_their_own_is_none(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewProfile, Permission::MembersPersonViewAdmin]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView]);
         $person = $this->people->person();
         $this->setValue($person, $this->field(ProfileFieldVisibility::Admin, inDirectory: false), 'An admin note');
         [, $own] = $this->signedIn(person: $person);

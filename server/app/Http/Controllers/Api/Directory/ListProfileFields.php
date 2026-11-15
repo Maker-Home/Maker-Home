@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Directory;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Directory\ProfileField;
 use App\Http\Resources\Directory\ProfileFieldList;
@@ -40,7 +41,7 @@ final readonly class ListProfileFields
     public function __invoke(PagedListRequest $request): ProfileFieldList|Refusal
     {
         $caller = Caller::of($request);
-        $withAdminFields = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonViewAdmin) === true
+        $withAdminFields = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Admin->seenWith()) === true
             || $this->permissions->forOperation($caller, Permission::MembersProfileFieldManage) === true;
         $page = $this->fields->page($request->page(), $withAdminFields);
         if ($page instanceof Refusal) {

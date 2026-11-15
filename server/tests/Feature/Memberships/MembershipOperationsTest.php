@@ -167,7 +167,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         [, $asMinor] = $this->signedIn(person: $minor);
         [, $asGuardian] = $this->signedIn(person: $guardianAndMinor['guardian']);
         [, $asStranger] = $this->signedIn();
-        [, $asAdmin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MembersPersonViewAdmin]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
         $path = '/api/v1/memberships/'.$membership->public_id;
 
         foreach (['own' => $asHolder, 'payer' => $asPayer, 'household adult' => $asOtherAdult] as $relationship => $as) {

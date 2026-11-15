@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Directory;
 
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\ContactPointKind;
@@ -13,7 +14,9 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Directory\DirectorySettings;
 use App\Support\Directory\ListingChoices;
+use App\Support\People\PeopleSettings;
 use App\Support\RateLimits\RateLimitSettings;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The member directory through its operations (docs/design.md DIR-1 to DIR-4): nobody is listed
@@ -120,7 +123,7 @@ final class DirectoryTest extends DirectoryTestCase
         $this->callOperation('GET', '/api/v1/directoryListings')->assertStatus(401);
     }
 
-    public function test_a_person_under_18_shows_by_name_alone_whatever_they_chose(): void
+    public function test_a_member_under_18_is_not_in_the_directory_whatever_they_chose_and_is_told_why(): void
     {
         [, $as] = $this->member();
         [$young] = $this->member(age: 16);
@@ -130,12 +133,35 @@ final class DirectoryTest extends DirectoryTestCase
         $this->choose($young, new ListingChoices(true, true, true, true, [$skills->key]));
         [, $own] = $this->signedIn(person: $young);
 
-        $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('name', $young->name)->assertJsonPath('hasPhoto', false)->assertJsonPath('email', null)->assertJsonPath('fields', []);
+        $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id.'/photo', headers: $as)->assertStatus(404);
         $this->assertSame([], $this->found('Robotics', $as));
+        $this->assertSame([], $this->found($young->name, $as), 'Not even the name is found.');
         $this->callOperation('GET', $this->personPath($young, 'directoryListing'), headers: $own)->assertStatus(200)
-            ->assertJsonPath('shown', true)->assertJsonPath('nameOnly', true)->assertJsonPath('showPhoto', true);
+            ->assertJsonPath('ageReason', 'under18')->assertJsonPath('shown', false)->assertJsonPath('listed', true)->assertJsonPath('showPhoto', true);
+    }
+
+    public function test_a_member_shows_as_they_chose_from_their_eighteenth_birthday_where_the_organization_is(): void
+    {
+        $start = now()->toImmutable()->setTime(12, 0);
+        $this->travelTo($start);
+        [, $as] = $this->member();
+        [$young] = $this->member(age: 30);
+        $this->app->make(PersonRecords::class)->correctDateOfBirth($young, $start->startOfDay()->subYears(18)->addDay());
+        $this->choose($young, new ListingChoices(true, false, false, false, []));
+        [, $own] = $this->signedIn(person: $young);
+        $rows = DB::table('directory_listings')->where('person_id', $young->id)->get()->all();
+        $this->travelTo($start->setTime(20, 0));
+
+        $this->settings->set(PeopleSettings::TIME_ZONE, 'Etc/UTC');
+        $this->assertSame([], $this->found($young->name, $as), 'The day before the birthday where the organization is.');
+        $this->callOperation('GET', $this->personPath($young, 'directoryListing'), headers: $own)->assertStatus(200)->assertJsonPath('ageReason', 'under18');
+
+        $this->settings->set(PeopleSettings::TIME_ZONE, 'Pacific/Kiritimati');
+        $this->assertSame([$young->public_id], array_column($this->found($young->name, $as), 'personId'), 'The birthday has come where the organization is.');
+        $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(200)->assertJsonPath('name', $young->name);
+        $this->callOperation('GET', $this->personPath($young, 'directoryListing'), headers: $own)->assertStatus(200)->assertJsonPath('ageReason', null)->assertJsonPath('shown', true);
+        $this->assertEquals($rows, DB::table('directory_listings')->where('person_id', $young->id)->get()->all(), 'Nothing is written when the birthday comes.');
     }
 
     public function test_the_search_limit_is_a_setting_of_its_own_that_holds_for_one_searcher_with_or_without_a_cursor_and_leaves_another_alone(): void
@@ -185,7 +211,7 @@ final class DirectoryTest extends DirectoryTestCase
         $path = $this->personPath($person, 'directoryListing');
 
         $before = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        $this->assertSame(['personId', 'listed', 'showPhoto', 'showEmail', 'showCertifications', 'shownFields', 'shown', 'nameOnly'], array_keys((array) $before->json()));
+        $this->assertSame(['personId', 'listed', 'showPhoto', 'showEmail', 'showCertifications', 'shownFields', 'shown', 'ageReason'], array_keys((array) $before->json()));
         $before->assertJsonPath('listed', false)->assertJsonPath('shown', false);
 
         $this->callOperation('PUT', $path, ['listed' => true, 'shownFields' => [$skills->key]], $as)->assertStatus(200)

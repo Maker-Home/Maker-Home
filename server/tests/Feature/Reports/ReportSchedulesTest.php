@@ -6,7 +6,6 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Jobs\Reports\SendReportSchedules;
@@ -42,7 +41,7 @@ final class ReportSchedulesTest extends ReportsTestCase
     {
         $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);
         [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
-        [, $exporter] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin, Permission::ReportsPersonalDataExport]);
+        [, $exporter] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
         $body = ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id];
 
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
@@ -73,30 +72,25 @@ final class ReportSchedulesTest extends ReportsTestCase
         $export = $this->stored(Export::class)->where('path', ExportPath::Schedule->value)->where('report_key', 'peopleList')->latest('id')->firstOrFail();
         $this->assertStringContainsString('2 holders', $export->sent_to);
 
-        [, $holder] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin], person: $first);
+        [, $holder] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView], person: $first);
         $own = (string) $runs->firstWhere('person_id', $first->id)?->public_id;
         $this->assertNotSame([], $this->callOperation('GET', '/api/v1/reportRuns/'.$own, null, $holder)->assertStatus(200)->json('result.rows'));
         $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs->firstWhere('person_id', $second->id)?->public_id, null, $holder)->assertStatus(404);
     }
 
-    public function test_a_people_list_schedule_asks_the_class_its_past_day_tells_of_its_maker_when_made_and_sent_and_of_each_holder_when_read(): void
+    public function test_a_people_list_schedule_s_past_day_is_seen_by_every_admin_who_may_list_people_and_stops_when_its_maker_no_longer_may(): void
     {
         $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);
         $needed = [Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport];
-        [, $without] = $this->signedIn($needed);
         [$maker, $with] = $this->signedIn($needed);
-        $this->give($maker, [Permission::MembersPersonViewAdmin]);
         $body = ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id];
 
-        $refused = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$without, 'Idempotency-Key' => $this->ids->next()->value]);
         $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$with, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
 
-        $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', VisibilityClass::Admin->seenWith()->value);
-        $this->assertSame(1, $this->stored(ReportSchedule::class)->count(), 'A maker who does not see what its past day tells makes no schedule.');
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail();
-        $seeing = $this->people->withSignIn();
-        $blind = $this->people->withSignIn();
-        foreach ([$seeing, $blind] as $holder) {
+        $first = $this->people->withSignIn();
+        $second = $this->people->withSignIn();
+        foreach ([$first, $second] as $holder) {
             $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, null)));
         }
         $this->travel(1)->days();
@@ -104,22 +98,18 @@ final class ReportSchedulesTest extends ReportsTestCase
 
         $runs = DB::table('report_runs')->where('schedule_public_id', $schedule->public_id)->pluck('public_id', 'person_id');
         $this->assertCount(2, $runs);
-        [, $seeingHeaders] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin], person: $seeing);
-        [, $blindHeaders] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport], person: $blind);
-        $this->assertNotSame([], $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs[$seeing->id], null, $seeingHeaders)->assertStatus(200)->json('result.rows'));
-        $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs[$blind->id], null, $blindHeaders)
-            ->assertStatus(403)->assertJsonPath('error.permission', VisibilityClass::Admin->seenWith()->value)->assertJsonMissingPath('result');
-        foreach (['exports', 'personalExports'] as $export) {
-            $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $runs[$blind->id].'/'.$export, null, $blindHeaders)
-                ->assertStatus(403)->assertJsonPath('error.permission', VisibilityClass::Admin->seenWith()->value);
+        foreach ([$first, $second] as $holder) {
+            [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList], person: $holder);
+            $this->assertNotSame([], $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs[$holder->id], null, $headers)->assertStatus(200)->json('result.rows'), 'The past day tells what admins record, which every admin who may list people sees.');
         }
 
-        $grant = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->latest('id')->firstOrFail();
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, null)));
+        foreach ($this->stored(RoleGrant::class)->where('person_id', $maker->id)->get() as $grant) {
+            $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, null)));
+        }
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
 
-        $this->assertSame(2, DB::table('report_runs')->where('schedule_public_id', $schedule->public_id)->count(), 'A maker who no longer sees what its past day tells sends nothing more.');
+        $this->assertSame(2, DB::table('report_runs')->where('schedule_public_id', $schedule->public_id)->count(), 'A maker who no longer may list people sends nothing more.');
         [, $manager] = $this->signedIn([Permission::ReportsScheduleManage]);
         $this->assertSame([true], array_column(array_filter((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->json('items'), static fn (array $item): bool => $item['id'] === $schedule->public_id), 'outlivedMaker'));
     }
@@ -127,7 +117,7 @@ final class ReportSchedulesTest extends ReportsTestCase
     public function test_a_schedule_to_a_shared_place_posts_only_its_name_and_day(): void
     {
         $plugin = $this->transport();
-        [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin]);
+        [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView]);
         $place = ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel'];
 
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value, 'place' => $place], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])

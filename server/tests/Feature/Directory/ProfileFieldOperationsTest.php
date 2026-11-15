@@ -87,7 +87,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
         [, $member] = $this->member();
         [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewAdmin]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView]);
 
         foreach (['nobody' => [], 'a member' => $member] as $who => $as) {
             $keys = $this->listed($as);

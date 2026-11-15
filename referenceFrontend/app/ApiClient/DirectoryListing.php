@@ -21,7 +21,7 @@ final readonly class DirectoryListing
      * @param  bool  $showCertifications  Whether their certifications show.
      * @param  list<string>  $shownFields  The keys of the fields whose values they chose to show, in key order: fields offered in the directory now that they have a value of.
      * @param  bool  $shown  Whether the directory shows them now: listed, and in good standing or grace.
-     * @param  bool  $nameOnly  Whether it shows their name alone, whatever they chose, because they are not known to be an adult.
+     * @param  DirectoryAgeReason|string|null  $ageReason  Why their age keeps them out of the directory, whatever they chose; null where it does not.
      */
     public function __construct(
         public string $personId,
@@ -31,7 +31,7 @@ final readonly class DirectoryListing
         public bool $showCertifications,
         public array $shownFields,
         public bool $shown,
-        public bool $nameOnly,
+        public DirectoryAgeReason|string|null $ageReason,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class DirectoryListing
             showCertifications: Decode::asBool(Decode::field($data, 'showCertifications')),
             shownFields: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'shownFields'))),
             shown: Decode::asBool(Decode::field($data, 'shown')),
-            nameOnly: Decode::asBool(Decode::field($data, 'nameOnly')),
+            ageReason: (Decode::field($data, 'ageReason')) === null ? null : Decode::caseOrValue(DirectoryAgeReason::class, Decode::asString(Decode::field($data, 'ageReason'))),
         );
     }
 
@@ -70,7 +70,7 @@ final readonly class DirectoryListing
         $fields['showCertifications'] = $this->showCertifications;
         $fields['shownFields'] = $this->shownFields;
         $fields['shown'] = $this->shown;
-        $fields['nameOnly'] = $this->nameOnly;
+        $fields['ageReason'] = $this->ageReason === null ? null : ($this->ageReason instanceof DirectoryAgeReason ? $this->ageReason->value : $this->ageReason);
 
         return $fields;
     }

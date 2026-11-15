@@ -115,6 +115,6 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
      */
     private function disputeAdmin(): array
     {
-        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeWork, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonViewAdmin]);
+        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeWork, Permission::MoneyAccountView, Permission::MembersPersonView]);
     }
 }

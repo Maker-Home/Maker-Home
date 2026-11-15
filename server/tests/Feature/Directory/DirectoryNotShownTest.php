@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Directory;
 
+use App\Contracts\People\PersonRecords;
 use App\Models\People\Person;
 use App\Support\Directory\ListingChoices;
+use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,9 +16,10 @@ use Symfony\Component\HttpFoundation\Response;
  * The directory's two reads of one person decide by themselves whom they give, since a member who
  * searches may see nobody's name by a role (docs/design.md DIR-1 to DIR-4, R129, SEC-10, SEC-28): a
  * person who never chose to be listed, one who chose not to be, and one listed whose standing has gone
- * are each answered exactly as an id that names nobody, and so is the photo of a listed person who did
- * not choose to show it or who shows by name alone; nothing of them is in the answer, and each call
- * counts one refusal against the caller, as an unknown id does.
+ * are each answered exactly as an id that names nobody, and so is a listed member under 18 or with no
+ * date of birth on record (D231), and the photo of a listed person who did not choose to show it;
+ * nothing of them is in the answer, and each call counts one refusal against the caller, as an unknown
+ * id does.
  */
 final class DirectoryNotShownTest extends DirectoryTestCase
 {
@@ -28,14 +31,19 @@ final class DirectoryNotShownTest extends DirectoryTestCase
         $this->fixture->inGoodStanding(holder: $neverChose);
         [$choseNot] = $this->member();
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->firstOrFail();
-        foreach ([$neverChose, $choseNot, $lapsed] as $person) {
+        [$young] = $this->member(age: 16);
+        $undated = $this->app->make(PersonRecords::class)->create(new NewPerson('Undated '.bin2hex(random_bytes(4)), null, 'undated-'.bin2hex(random_bytes(4)).'@example.org'));
+        $this->fixture->inGoodStanding(holder: $undated);
+        foreach ([$neverChose, $choseNot, $lapsed, $young, $undated] as $person) {
             $this->setValue($person, $field, 'Welding '.$person->public_id);
             $this->photo($person);
         }
         $this->choose($choseNot, new ListingChoices(false, true, true, false, [$field->key]));
-        $this->choose($lapsed, new ListingChoices(true, true, true, false, [$field->key]));
+        foreach ([$lapsed, $young, $undated] as $person) {
+            $this->choose($person, new ListingChoices(true, true, true, false, [$field->key]));
+        }
 
-        foreach (['never chose' => $neverChose, 'chose not to be listed' => $choseNot, 'lapsed' => $lapsed] as $who => $person) {
+        foreach (['never chose' => $neverChose, 'chose not to be listed' => $choseNot, 'lapsed' => $lapsed, 'is under 18' => $young, 'has no date of birth on record' => $undated] as $who => $person) {
             foreach (['', '/photo'] as $tail) {
                 $this->assertAnsweredAsNobody($searcher, $as, $person, $tail, "A person who {$who}");
             }
@@ -54,9 +62,9 @@ final class DirectoryNotShownTest extends DirectoryTestCase
         $this->choose($young, new ListingChoices(true, true, true, false, []));
 
         $this->callOperation('GET', '/api/v1/directoryListings/'.$noPhotoChosen->public_id, headers: $as)->assertStatus(200)->assertJsonPath('hasPhoto', false);
-        $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(200)->assertJsonPath('hasPhoto', false);
         $this->assertAnsweredAsNobody($searcher, $as, $noPhotoChosen, '/photo', 'A listed person who did not choose to show their photo');
         $this->assertAnsweredAsNobody($searcher, $as, $young, '/photo', 'A listed person under 18');
+        $this->assertAnsweredAsNobody($searcher, $as, $young, '', 'A listed person under 18');
     }
 
     /**

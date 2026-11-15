@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 final class EndMembershipTest extends MembershipsTestCase
 {
     /** What an admin who ends memberships holds: the assignment, and the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MembersPersonViewAdmin];
+    private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView];
 
     public function test_an_admin_ends_an_assigned_membership_at_once_with_a_reason_only_admins_read_and_it_is_announced_once(): void
     {

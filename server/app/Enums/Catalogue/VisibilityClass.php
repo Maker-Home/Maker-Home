@@ -66,19 +66,22 @@ enum VisibilityClass: string
     }
 
     /**
-     * The permission by which a caller sees the class for any person.
+     * The permission by which a caller sees the class for any person. Every admin who can look a person
+     * up sees the whole of that person's record (D219): the name, the profile, how the person signs in
+     * and what admins record for their own work are all seen with the one permission to read a person.
+     * The date of birth, the account, the roles, the messages and the money keep permissions of their own.
      */
     public function seenWith(): Permission
     {
         return match ($this) {
             self::Name => Permission::MembersPersonView,
-            self::Profile => Permission::MembersPersonViewProfile,
+            self::Profile => Permission::MembersPersonView,
             self::Age => Permission::MembersPersonViewAge,
             self::Account => Permission::MembersMembershipView,
-            self::SignIn => Permission::MembersPersonViewSignIn,
+            self::SignIn => Permission::MembersPersonView,
             self::Roles => Permission::SystemRoleView,
             self::Messages => Permission::MessagesRecordView,
-            self::Admin => Permission::MembersPersonViewAdmin,
+            self::Admin => Permission::MembersPersonView,
             // The ledger part.
             self::Money => Permission::MoneyAccountView,
         };

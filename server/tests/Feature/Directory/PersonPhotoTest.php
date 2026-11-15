@@ -149,33 +149,30 @@ final class PersonPhotoTest extends DirectoryTestCase
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $minor->id)->count());
     }
 
-    public function test_a_role_that_sees_names_alone_is_not_given_a_photo_and_one_that_sees_the_profile_is_with_a_sensitive_read(): void
+    public function test_a_role_that_can_look_a_person_up_is_given_their_photo_with_a_sensitive_read(): void
     {
         $person = $this->people->person();
         $picture = $this->photo($person);
-        [, $names] = $this->signedIn([Permission::MembersPersonView]);
-        [, $profiles] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewProfile]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView]);
         [, $asOwn] = $this->signedIn(person: $person);
 
-        $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $names)->assertStatus(404);
-        $this->assertSame(0, $this->sensitiveReads($person->public_id), 'A photo not given is no reading.');
-        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $profiles)->assertStatus(200)->streamedContent());
+        $this->assertSame(0, $this->sensitiveReads($person->public_id));
+        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $admin)->assertStatus(200)->streamedContent());
         $this->assertSame(1, $this->sensitiveReads($person->public_id), 'A role\'s read of another person\'s photo is one sensitive read.');
         $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $asOwn)->assertStatus(200);
         $this->assertSame(1, $this->sensitiveReads($person->public_id), 'A person\'s read of their own photo is none.');
     }
 
-    public function test_a_key_alone_that_sees_the_profile_reads_a_photo_and_leaves_one_export_and_one_that_sees_names_alone_is_not_given_it(): void
+    public function test_a_key_alone_that_can_look_a_person_up_reads_a_photo_and_leaves_one_export(): void
     {
         $person = $this->people->person();
         $picture = $this->photo($person);
-        $profiles = $this->key([Permission::MembersPersonView, Permission::MembersPersonViewProfile]);
-        $names = $this->key([Permission::MembersPersonView]);
+        $reader = $this->key([Permission::MembersPersonView]);
+        $before = $this->exports($reader['id']);
 
-        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $profiles['headers'])->assertStatus(200)->streamedContent());
-        $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $names['headers'])->assertStatus(404);
+        $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $reader['headers'])->assertStatus(200)->streamedContent());
 
-        $this->assertSame([1, 0], [$this->exports($profiles['id']), $this->exports($names['id'])], 'A key\'s pull of a photo is one export, and a photo not given none.');
+        $this->assertSame($before + 1, $this->exports($reader['id']), 'A key\'s pull of a photo is one export.');
     }
 
     public function test_a_photo_removed_loses_its_file_and_then_its_record(): void

@@ -114,7 +114,7 @@ final class DirectorySearchTest extends DirectoryTestCase
         }
     }
 
-    public function test_a_member_with_no_date_of_birth_shows_by_name_alone_whatever_they_chose(): void
+    public function test_a_member_with_no_date_of_birth_is_not_in_the_directory_whatever_they_chose_and_is_told_why(): void
     {
         [, $as] = $this->member();
         $person = $this->app->make(PersonRecords::class)->create(new NewPerson('Undated '.bin2hex(random_bytes(4)), null, 'undated-'.bin2hex(random_bytes(4)).'@example.org'));
@@ -126,12 +126,19 @@ final class DirectorySearchTest extends DirectoryTestCase
         $this->choose($person, new ListingChoices(true, true, true, true, [$skills->key]));
         [, $own] = $this->signedIn(person: $person);
 
-        $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('name', $person->name)->assertJsonPath('hasPhoto', false)->assertJsonPath('email', null)->assertJsonPath('fields', []);
+        $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id.'/photo', headers: $as)->assertStatus(404);
         $this->assertSame([], $this->search($word, 25, $as)->json('items'));
-        $this->assertSame([$person->public_id], array_column((array) $this->search($person->name, 25, $as)->json('items'), 'personId'));
-        $this->callOperation('GET', $this->personPath($person, 'directoryListing'), headers: $own)->assertStatus(200)->assertJsonPath('nameOnly', true);
+        $this->assertSame([], $this->search($person->name, 25, $as)->json('items'), 'Not even the name is found.');
+        $this->callOperation('GET', $this->personPath($person, 'directoryListing'), headers: $own)->assertStatus(200)
+            ->assertJsonPath('ageReason', 'noDateOfBirth')->assertJsonPath('shown', false)
+            ->assertJsonPath('listed', true)->assertJsonPath('showPhoto', true)->assertJsonPath('shownFields', [$skills->key]);
+
+        $this->app->make(PersonRecords::class)->correctDateOfBirth($person, now()->toImmutable()->startOfDay()->subYears(30));
+
+        $this->assertSame([$person->public_id], array_column((array) $this->search($word, 25, $as)->json('items'), 'personId'), 'Once the date is on record they show as they chose, with nothing to do again.');
+        $this->callOperation('GET', $this->personPath($person, 'directoryListing'), headers: $own)->assertStatus(200)
+            ->assertJsonPath('ageReason', null)->assertJsonPath('shown', true);
     }
 
     public function test_a_walk_past_its_limit_of_people_read_gives_a_short_page_with_a_cursor_and_loses_nobody(): void

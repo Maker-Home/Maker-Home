@@ -320,7 +320,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_key_alone_holds_what_it_was_given_and_never_a_permission_for_a_person_only(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView, Permission::MembersPersonViewProfile]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView]]));
         $answers = $this->answersAgain();
         $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();

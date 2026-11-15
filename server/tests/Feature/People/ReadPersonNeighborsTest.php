@@ -98,7 +98,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
     public function test_a_filter_or_an_order_the_list_refuses_is_refused_and_so_is_a_field_it_does_not_take(): void
     {
         $person = $this->person();
-        [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersPersonViewSignIn, Permission::MembersPersonViewAdmin], [Permission::MembersPersonList]);
+        [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView], [Permission::MembersPersonList]);
         $as = $this->signedIn($this->staff(Level::View));
         $path = "/api/v1/people/{$person->public_id}/neighbors";
         $countedBefore = (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count');

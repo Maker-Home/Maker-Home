@@ -14,9 +14,6 @@ enum PermissionKey: string
     case MembersPersonList = 'members.person.list';
     case MembersPersonView = 'members.person.view';
     case MembersPersonViewAge = 'members.person.viewAge';
-    case MembersPersonViewProfile = 'members.person.viewProfile';
-    case MembersPersonViewSignIn = 'members.person.viewSignIn';
-    case MembersPersonViewAdmin = 'members.person.viewAdmin';
     case MembersPersonCreate = 'members.person.create';
     case MembersPersonUpdate = 'members.person.update';
     case MembersPersonCorrect = 'members.person.correct';

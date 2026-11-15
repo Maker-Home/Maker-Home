@@ -8,8 +8,7 @@ use App\Models\People\Person;
 
 /**
  * What the directory shows of one person now (docs/design.md DIR-1, DIR-4): only what they chose,
- * only while they are listed and in good standing or grace, and of a person not known to be an adult
- * nothing but the name.
+ * only while they are listed, in good standing or grace and known to be 18 or older (D231).
  */
 final readonly class ShownEntry
 {
@@ -18,14 +17,12 @@ final readonly class ShownEntry
      * @param  bool  $photo  Whether their photo shows.
      * @param  ?string  $email  The email address that shows; null where none does.
      * @param  list<ShownField>  $fields  The values that show, in the fields' key order.
-     * @param  bool  $nameOnly  Whether it shows the name alone, whatever was chosen, because the person is not known to be an adult.
      */
     public function __construct(
         public Person $person,
         public bool $photo,
         public ?string $email,
         public array $fields,
-        public bool $nameOnly,
     ) {}
 
     /**

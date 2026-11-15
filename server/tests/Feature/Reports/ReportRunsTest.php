@@ -52,7 +52,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->travel(3)->days();
         $after = $this->people->person(name: 'Late Person '.$this->ids->next()->value);
         // A run for a past day tells the day each person came on file, which is for those who see the admin class.
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView]);
         $yesterday = now()->subDay()->format('Y-m-d');
 
         $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $admin)->assertStatus(202);

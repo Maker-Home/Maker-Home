@@ -207,7 +207,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     {
         $plugin = $this->realNotifier();
         $chatless = $this->transport(['carriesEmail']);
-        [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin]);
+        [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView]);
         $this->people->person();
         $place = 'placeholderChannel'.$this->ids->next()->value;
         $body = static fn (string $pluginId): array => ['reportKey' => 'peopleList', 'frequency' => 'daily', 'place' => ['pluginId' => $pluginId, 'place' => $place]];
@@ -262,7 +262,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
 
         $this->travel(7)->days();
         $this->runScheduled(PurgeReportRuns::class);
-        $reader = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin], person: $holder)[1];
+        $reader = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView], person: $holder)[1];
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $reader);
         $this->callOperation('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $this->signedInAgain($maker))->assertStatus(204);
         $gone = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $reader);
@@ -296,7 +296,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
      */
     private function scheduleToRole(string $reportKey, Role $role, ReportScheduleFrequency $frequency): array
     {
-        [$maker, $headers] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin, Permission::ReportsPersonalDataExport]);
+        [$maker, $headers] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
         $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'frequency' => $frequency->value, 'roleId' => $role->public_id], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
 
         return [$maker, $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail()];

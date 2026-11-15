@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * only the fields of the visibility classes the caller may see for that person. A person reaches their
  * own record, a payer and another adult of the household the account, a guardian their child's profile
  * until the child's eighteenth birthday, a child their guardians' names and contact details on their own
- * record, and a holder of a role each class of everyone's fields at the level of that class's permission; any other record is not
+ * record, and a holder of a role who can look a person up every class of everyone's fields but the date of birth, which keeps
+ * its own permission (D219, SEC-6); any other record is not
  * found, exactly as one that does not exist. A holder of a role opening another person's record, with no
  * relationship to them, is recorded as a sensitive read (AUD-2).
  */
@@ -68,24 +69,20 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             ->assertStatus(200)->assertJsonPath('id', $person->public_id);
     }
 
-    public function test_each_class_of_another_person_s_fields_is_seen_at_the_level_of_its_own_permission(): void
+    public function test_an_admin_who_can_look_a_person_up_sees_the_whole_record_but_the_date_of_birth(): void
     {
         $person = $this->person();
         $read = fn (Level $level): array => (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff($level)))->assertStatus(200)->json();
 
         $seen = $read(Level::View);
         $worked = $read(Level::Work);
-        $managed = $read(Level::Manage);
 
-        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing'], array_keys($seen), 'The view level sees the name and the account alone.');
-        foreach (['email', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'dateOfBirth'] as $field) {
-            $this->assertArrayHasKey($field, $worked, "{$field} is seen at the work level.");
+        foreach (['name', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
+            $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
         }
-        $this->assertArrayNotHasKey('suspension', $worked, 'What admins record is seen at the manage level alone.');
-        $this->assertArrayNotHasKey('createdAt', $worked);
+        $this->assertArrayNotHasKey('dateOfBirth', $seen, 'The date of birth keeps a permission of its own.');
         $this->assertSame($person->date_of_birth, $worked['dateOfBirth']);
-        $this->assertArrayHasKey('suspension', $managed);
-        $this->assertArrayHasKey('createdAt', $managed);
+        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($worked), ['dateOfBirth'])), 'The work level sees no more than the view level but the date of birth.');
     }
 
     public function test_a_payer_and_another_adult_of_the_household_see_the_account_and_no_more(): void
@@ -169,7 +166,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $viewer = $this->staff(Level::View);
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         $guardianAdmin = $payer;
-        $this->give($guardianAdmin, $this->role(['members' => Level::View->value]));
+        $this->give($guardianAdmin, $this->role(['events' => Level::View->value]));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $this->signedIn($viewer))->assertStatus(200);

@@ -49,9 +49,9 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame([$named->public_id], $found->json('items.*.id'));
         $this->assertEqualsCanonicalizing([$named->public_id, $mailed->public_id], $both->json('items.*.id'));
         $this->assertArrayHasKey('email', (array) $found->json('items.0'));
-        $byName = $this->callOperation('GET', '/api/v1/people?search='.urlencode($word), headers: $this->signedIn($this->staff(Level::View)))->assertStatus(200);
-        $this->assertSame([$named->public_id], $byName->json('items.*.id'), 'A caller who may see names alone finds people by name alone.');
-        $this->assertArrayNotHasKey('email', (array) $byName->json('items.0'));
+        $byView = $this->callOperation('GET', '/api/v1/people?search='.urlencode($word), headers: $this->signedIn($this->staff(Level::View)))->assertStatus(200);
+        $this->assertEqualsCanonicalizing([$named->public_id, $mailed->public_id], $byView->json('items.*.id'), 'Every admin who can look a person up sees their email address, and so finds by it.');
+        $this->assertArrayHasKey('email', (array) $byView->json('items.0'));
     }
 
     public function test_a_search_treats_wildcards_as_text(): void
@@ -109,7 +109,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_filter_or_an_order_on_a_field_the_caller_may_not_see_is_refused_naming_the_permission(): void
     {
-        [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersPersonViewSignIn, Permission::MembersPersonViewAdmin], [Permission::MembersPersonList]);
+        [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView], [Permission::MembersPersonList]);
         $countedBefore = (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count');
 
         $this->callOperation('GET', '/api/v1/people?standing=good', headers: $narrow)->assertStatus(403)

@@ -38,6 +38,6 @@ final readonly class ChangeDirectoryListing
             return $choices;
         }
 
-        return DirectoryListing::of($personId, $choices, $this->directory->shownOf([$personId])[$personId->id] ?? null);
+        return DirectoryListing::of($personId, $choices, $this->directory->shownOf([$personId])[$personId->id] ?? null, $this->directory->ageReasonOf($personId));
     }
 }

@@ -67,18 +67,16 @@ final class ReportVisibilityTest extends ReportsTestCase
         $this->callOperation('GET', '/api/v1/reportRuns/'.$plain->publicId->value, null, $without)->assertStatus(200);
     }
 
-    public function test_the_people_list_for_a_day_before_today_asks_the_admin_class_for_everyone(): void
+    public function test_the_people_list_for_a_day_before_today_asks_the_admin_class_which_every_admin_who_may_list_people_sees(): void
     {
         $this->people->person();
         $yesterday = now()->subDay()->format('Y-m-d');
-        [, $viewer] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonViewAdmin]);
+        [, $lister] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
 
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $viewer)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', VisibilityClass::Admin->seenWith()->value);
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $viewer)->assertStatus(202);
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $admin)->assertStatus(202);
-        $this->assertSame(VisibilityClass::Admin->value, $this->callOperation('GET', '/api/v1/reports/peopleList', null, $viewer)->json('pastDayClass'));
+        $this->assertSame(VisibilityClass::Admin->value, $this->callOperation('GET', '/api/v1/reports/peopleList', null, $lister)->json('pastDayClass'));
+        $this->assertSame(Permission::MembersPersonView, VisibilityClass::Admin->seenWith());
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $lister)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $lister)->assertStatus(202);
     }
 
     public function test_a_membership_row_is_given_only_to_a_caller_who_sees_its_holders_account(): void

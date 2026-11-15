@@ -7,6 +7,7 @@ namespace App\Services\Directory;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
 use App\Enums\People\ContactPointKind;
+use App\Enums\People\DirectoryAgeReason;
 use App\Models\Directory\DirectoryListing;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -32,10 +33,10 @@ use Illuminate\Database\Eloquent\Builder;
  * A person shows only while they chose to be listed and stand in good standing or grace now (DIR-4), and
  * then shows their name and what they chose of the rest: their photo, the email address their messages
  * go to while it works, and their values of the fields offered in the directory that they chose. A
- * person not known to be an adult, under 18 or with no date of birth on record, shows their name alone,
- * whatever they chose: the design does not yet say what the directory shows of them, and this is the
- * reading that shows less. Anyone else is shown nowhere, and nothing says they exist: a search leaves
- * them out before a page is cut, and gives no count.
+ * person not known to be an adult, under 18 or with no date of birth on record, shows nothing at all,
+ * whatever they chose (D231): {@see ageReasonOf()} says why, to them alone, and their choices are kept,
+ * so they show as they chose the day they are known to be 18. Anyone not shown is shown nowhere, and
+ * nothing says they exist: a search leaves them out before a page is cut, and gives no count.
  *
  * A search reads every listed person in name order, in chunks, and matches the words only against what
  * {@see shownOf()} shows of each, so the query itself filters on being listed and on nothing searched
@@ -154,12 +155,7 @@ final readonly class DirectoryListings
         foreach ($listed as $person) {
             $standing = $standings[$person->id] ?? null;
             $listing = $listings->get($person->id);
-            if ($standing === null || ! $standing->isMember() || ! $listing instanceof DirectoryListing) {
-                continue;
-            }
-            if (! $this->ages->isKnownAdult($person)) {
-                $shown[$person->id] = new ShownEntry($person, false, null, [], true);
-
+            if ($standing === null || ! $standing->isMember() || ! $listing instanceof DirectoryListing || $this->ageReasonOf($person) !== null) {
                 continue;
             }
             $shown[$person->id] = new ShownEntry(
@@ -167,11 +163,26 @@ final readonly class DirectoryListings
                 $listing->show_photo && isset($photos[$person->id]),
                 $listing->show_email ? ($emails[$person->id] ?? null) : null,
                 $fields[$person->id] ?? [],
-                false,
             );
         }
 
         return $shown;
+    }
+
+    /**
+     * Why the person's age keeps them out of the directory, whatever they chose: no date of birth on
+     * record, or under 18 today in the organization's time zone (D231).
+     *
+     * @param  Person  $person  The person.
+     * @return ?DirectoryAgeReason Null where they are known to be 18 or older.
+     */
+    public function ageReasonOf(Person $person): ?DirectoryAgeReason
+    {
+        if ($person->dateOfBirth() === null) {
+            return DirectoryAgeReason::NoDateOfBirth;
+        }
+
+        return $this->ages->isKnownAdult($person) ? null : DirectoryAgeReason::Under18;
     }
 
     /**
