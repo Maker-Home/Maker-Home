@@ -93,7 +93,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-57 | Joining and leaving a mailing list | Anyone |
 | W-58 | An email bounces | System, admins |
 | W-59 | Choosing how to be notified | Member |
-| W-118 | Confirming a phone number by a texted code (*Proposed*) | Member |
+| W-118 | Confirming a phone number by a texted code | Member |
 | W-60 | Slack accounts matched, and channels that follow the roll | System, admins |
 | W-61 | Addressing a notification to a Slack channel | System admin |
 | **Sign-in, directory and pages** | | |
@@ -166,7 +166,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
 
 **Ends with:** a member in good standing who does not yet have access, and a seat at orientation.
-**Goes wrong:** the payment is declined (they try again; nothing is created twice); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form answers the same way whether it is or not, SEC-16; the paid join makes a new record, and the membership role merges the two, which is proposed and asked, MEM-4).
+**Goes wrong:** the payment is declined (they try again; nothing is created twice); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form stops before payment, says that an account exists and offers to sign them in, and they join as themselves, MEM-4).
 **Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
@@ -322,7 +322,7 @@ A renewal that has already failed is W-6: the card entered from its link is save
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.
 1. For cash or a check: open the invoice, record the payment with a note. The paid-through date moves as for any payment.
-2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. The refund moves no paid-through day by itself: where the membership should also stop, it is ended as a second act (proposed and asked, PAY-10).
+2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. For a refund of the whole of a term's dues, the form asks whether the member's paid-through day moves back, and left as it is offered the day does not move. Where the membership should also stop, it is ended as a second act (PAY-10).
 3. To correct an invoice: open it and adjust the line, with a fresh proof (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5).
 
 **Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back; proposed and not yet built, PAY-10).
@@ -659,7 +659,7 @@ A course's name, description, default prices, length and seats are built with th
 A private use of a room is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` D207, section 18). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); a room, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one).
-**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3. **Open:** question 81.
+**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3.
 
 ### W-40 A member registers
 1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
@@ -671,14 +671,14 @@ A private use of a room is W-54. The first slice of events builds steps 1 to 6, 
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
-2. They give a name and email, and sign the waiver if the event needs it. Where the event asks the waiver they also give an emergency contact. One registration is one person.
+2. They give a name and email, and sign the waiver if the event needs it. Where the event asks the waiver they also give an emergency contact. A registration is one named person. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
 3. A seat is held while they pay in the payment company's fields.
-4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed.
-5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have.
+4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed to register, and registering has put them on record as a nonmember.
+5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. They can now set up a sign-in, and see their registrations when they sign in.
 6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
 
-**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, which is ruled and not yet built, SEC-32); the class is for members (a visitor finds it in no list, and its page refuses in words that say who it is for; whether a visitor should see that it exists is question 81).
-**Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36. **Open:** question 81.
+**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, which is ruled and not yet built, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4).
+**Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
 
 ### W-42 Refused for a missing requirement
 1. The event's page says beforehand what the event asks, in the server's words: that it is for members, an age, the waiver.
@@ -928,21 +928,21 @@ An address whose owner marked a message as spam goes on the list too. It still g
 
 Preferences, sequences and consent to texts are built on the server and have no screen yet. Two things here are ruled and not yet built: how a step follows the member's choice, in step 3 (NTF-3), and that a change of the wording asks for the consent again (MSG-9).
 
-**Goes wrong:** the text service refuses a text because the number opted out there (it is taken as a reply of STOP: the consent is withdrawn, and the notice goes by its next channel); the member replies with anything but STOP or HELP (the reply is not kept, and nobody reads it; both of these are proposed and not yet built); they want to agree to texts on a device an admin hands them (a hand-over cannot give that consent, W-76).
+**Goes wrong:** the text service refuses a text because the number opted out there (it is taken as a reply of STOP: the consent is withdrawn, and the notice goes by its next channel); the member replies with anything but STOP or HELP (the reply is not kept, and nobody reads it; both of these are proposed and not yet built); they want to agree to texts on a device an admin hands them (the hand-over has that form, with the number confirmed there by its texted code, W-76).
 **Needs:** NTF-3, NTF-4, NTF-6, NTF-7, MSG-9, SEC-14, SEC-32, SEC-33.
 
-### W-118 Confirming a phone number by a texted code (*Proposed*)
+### W-118 Confirming a phone number by a texted code
 **Who:** a member. **Starts when:** they want texts, and nothing has yet confirmed that the phone number on their record is theirs.
 1. The member enters their phone number and asks for a code.
 2. A text with a six-digit code goes to the number. It goes at any hour, since its owner has just asked for it, and it is the only text that goes to a number before it is confirmed.
 3. The member types the code back within ten minutes. The number is confirmed, and it comes off the do-not-send list if it was on it.
 4. They can now agree to texts (W-59). Only then does any other text go to the number.
 
-This is a proposal, and it waits on question 80: the system texts for three things only, and the code would be a fourth (`design.md` R382, MSG-9). Until it is answered nothing confirms a phone number, so nobody can agree to texts and no text leaves the system.
+The code is a fourth text beside the three that the system sends by itself (`design.md` R382, MSG-9). It is not built yet. Until it is, nothing confirms a phone number, so nobody can agree to texts and no text leaves the system.
 
 **Ends with:** a number known to be its owner's, before a single notice is texted to it.
-**Goes wrong:** the code is typed wrong five times (it ends, and they ask for another); the code has run out (they ask for another); codes are asked for over and over (asking is limited for the person, for the number and for the address the ask comes from); the number has no country code (it is read with the organization's own, a setting, and while that setting is empty it is no number for texts); the number came with the import together with a consent to texts (it counts as confirmed and needs no code; proposed, MSG-11); it is tried on a device that an admin hands over (a hand-over cannot give consent to texts, and whether it may, with the number confirmed there by its code, is question 87).
-**Needs:** MSG-6, MSG-9, MSG-11, NTF-7, SEC-14, SEC-33. **Open:** questions 80 and 87.
+**Goes wrong:** the code is typed wrong five times (it ends, and they ask for another); the code has run out (they ask for another); codes are asked for over and over (asking is limited for the person, for the number and for the address the ask comes from); the number has no country code (it is read with the organization's own, a setting, and while that setting is empty it is no number for texts); the number came with the import together with a consent to texts (it counts as confirmed and needs no code; proposed, MSG-11); it is done on a device that an admin hands over (the hand-over has the form, and the number is confirmed there by its code, SEC-33).
+**Needs:** MSG-6, MSG-9, MSG-11, NTF-7, SEC-14, SEC-33.
 
 ### W-60 Slack accounts matched, and channels that follow the roll
 1. The system finds the member's Slack account by itself: from the account id the import brought from Wild Apricot, or else by matching the email address they sign in with, or one the import brought. The match is made when they gain or change a sign-in address, and by a job that runs every ten minutes for people who have no account yet. The member does nothing.
@@ -1068,8 +1068,8 @@ An app that other people use is W-100.
 
 The directory is built on the server and has no screen yet. That a listed name always shows, and how a search reads the entries, are ruled and not yet built (DIR-1, DIR-2).
 
-**Goes wrong:** the member is under 18, or has no date of birth on record (they show by name alone, and their own listing says so; what the directory shows of such a member is not decided, question 86).
-**Needs:** DIR-1 to DIR-4, POR-14. **Open:** questions 37 and 86.
+**Goes wrong:** the member is under 18, or has no date of birth on record (they are not in the directory at all, and their own listing says why, DIR-1).
+**Needs:** DIR-1 to DIR-4, POR-14. **Open:** question 37.
 
 ### W-82 Publishing a members-only page
 1. Admins write the page, attach any files, and choose its audience. The text takes a few plain marks, for a heading, a list, emphasis, a link, and a file or a picture of the page. Everything else is shown as typed.
@@ -1155,7 +1155,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
 
 **Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused); the role is to be limited to a kind of record that none of its permissions can be limited to (refused); a role held with a limit is taken for the role itself (it never counts as the role held: it gives only the permissions that can be limited to that kind of record, on the records under its limit, and it makes nobody a system admin).
-**Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59. **Open:** question 68.
+**Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59.
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
@@ -1174,15 +1174,15 @@ The bands' default lines are not built yet. Until they are, a band with no line 
 ### W-76 Someone shows up on the night and fills in their own details
 **Who:** an admin and a person at the door. **Starts when:** someone arrives for a class or Open Make Night and their details are missing or out of date: no waiver, an old phone number, a card that failed.
 1. The admin, signed in on a tablet or laptop, finds the person or starts a new record, and chooses Hand over. They set a PIN for that device as they hand it over.
-2. The screen changes to that person's own forms and nothing else, and every form is empty: nothing already on file is shown. The forms are contact details, emergency contact, agreements to sign, a photo of their ID where the hackerspace keeps the image, a payment method in the payment company's fields where none is saved, paying what is owed, and registration for tonight.
+2. The screen changes to that person's own forms and nothing else, and every form is empty: nothing already on file is shown. The forms are contact details, emergency contact, agreements to sign, a photo of their ID where the hackerspace keeps the image, a payment method in the payment company's fields where none is saved, paying what is owed, agreeing to texts, and registration for tonight.
 3. The person types afresh what applies and presses Done. Or the admin shows a code instead, which works once and for a few minutes, and the person does the same on their own phone. The admin's screen shows when the code has been used and when the person is done.
 4. The screen locks. The admin brings their own sign-in back with their second factor or that PIN.
 5. The admin sees what the person entered beside what was on file, and accepts it.
 6. The person is checked in (W-45).
 
 **Ends with:** a complete, current record entered by the person it belongs to, and an admin who never typed anyone's card or saw another member's data on a shared screen.
-**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the admin's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110); the person wants to agree to texts (not in a hand-over: agreeing to texts is not among its forms, and whether it should be is question 87).
-**Needs:** ADM-10, ADM-11, SEC-33, API-20, AUD-5, AGR-5, MEM-18, MEM-21, PAY-9, PAY-36, EVT-9. **Open:** question 87.
+**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the admin's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110); the person wants to agree to texts (it is one of the forms: the wording is on the screen, and the number is confirmed there by its texted code, SEC-33).
+**Needs:** ADM-10, ADM-11, SEC-33, API-20, AUD-5, AGR-5, MEM-18, MEM-21, PAY-9, PAY-36, EVT-9.
 
 ### W-83 Who is behind on what
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
@@ -1412,8 +1412,8 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 **Needs:** MIG-2, MIG-13 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, PAY-14. **Open:** question 43.
 
 ### W-73 A saved card that cannot be taken over
-1. The member is asked to enter a card, by the same widening sequence as a failed payment (W-6). Nothing is owed, so the message carries no one-tap link: it leads to their payment page in the portal, where they sign in, as in W-91 (proposed and asked, PAY-49).
-2. Signed in, they save a card in the payment company's fields. No method was saved before, so no fresh proof is asked (PAY-9).
+1. The member is asked to enter a card, by the same widening sequence as a failed payment (W-6). The message carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
+2. On that page they save a card in the payment company's fields. No method was saved before, so no fresh proof is asked (PAY-9). They are told that a card was saved.
 3. Until they do, their membership stays billed by Wild Apricot, or is handled by the membership role if Wild Apricot is about to be shut down. Meanwhile they are an item of the "Payments to recover" queue.
 
 **Needs:** MIG-5, PAY-9, PAY-23, PAY-26, PAY-49, SEC-32, QUE-3.

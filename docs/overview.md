@@ -50,7 +50,7 @@ The last column gives the requirement, decision, section or question in `design.
 | The voting roll for any date | Launch | Hand | MEM-17 |
 | Running board elections | Future | WA | `design.md` section 22.1 |
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 |
-| Member directory in the portal, by each member's choice. What it shows of a member under 18 is not decided | Launch | WA | DIR-1 to DIR-5, POR-14, question 86 |
+| Member directory in the portal, by each member's choice. A member under 18, or one whose date of birth is not on record, is not shown in it | Launch | WA | DIR-1 to DIR-5, POR-14, D231 |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 |
 
 ### Liability waiver and agreements
@@ -174,8 +174,9 @@ The last column gives the requirement, decision, section or question in `design.
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 |
 | A QR code in the confirmation that grants limited access on the day: named doors and devices, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
-| Nonmember registration and payment without an account | Launch | Asked | EVT-4, EVT-5 |
-| Members-only events; free-to-members classes. A visitor does not see a members-only event on the calendar. Whether a visitor should see its title and time is not decided | Launch | WA | EVT-2, EVT-5, EVT-12, question 81 |
+| A person who is not a member registers and pays with a name and an email address, with no account to make first. Registering puts them on record, and they can set up a sign-in afterwards | Launch | Asked | EVT-4, EVT-5, D214 |
+| An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4, D215 |
+| Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12, D216 |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 |
 | Cancellation deadline and refund policy per event | Launch | WA | EVT-7 |
@@ -287,7 +288,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | The report catalogue, board summary first | Launch | Asked | REP-4 |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10, D150 |
 | Reports through the API | Launch | Asked | REP-6 |
-| Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address. Whether a person may agree to texts there is not decided | Launch | Asked | ADM-10, SEC-33, question 87 |
+| Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address. A person can also agree to texts there, with the number confirmed by a texted code | Launch | Asked | ADM-10, SEC-33, D232 |
 | The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 |
 | Front desk mode | Next | Useful | ADM-8 |
 
@@ -408,7 +409,7 @@ A future feature is not scheduled. The design leaves room for it.
 
 The foundation, phase 1, is built and its last fixes are being made. Phase 2 is being built, with the first slice of events beside it (D207). Of phase 2 these parts are built, on the server: the record of what is charged, owed and paid, prices with sales tax and discount codes, the keeping of files, the connections to three payment companies, the permissions the phase needs, agreements and signing them, charging a saved card, extra services, the import of invoices and payments, notification choices with sequences and texts, the guard on checkout, single-purpose links, the profile and the directory, pages and their files, and the reports engine. The last six have no screen yet. On the website, a person signs in on its own pages, and confirming it is you is one dialog.
 
-Nothing has taken money. None of the three payment plugins has taken a payment at a real account or in a sandbox, and nothing takes a payment from a card that is not already saved. No text leaves the system either: the plugin that sends texts is not built, and nothing confirms a phone number yet (question 80). Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
+Nothing has taken money. None of the three payment plugins has taken a payment at a real account or in a sandbox, and nothing takes a payment from a card that is not already saved. No text leaves the system either: the plugin that sends texts is not built, and nothing confirms a phone number yet. Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
 
 Two small tests come before the work that leans on their answers. The foundation did not wait for them, and moving the billing does:
 
