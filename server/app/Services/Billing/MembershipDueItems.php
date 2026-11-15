@@ -41,17 +41,15 @@ use Illuminate\Database\Eloquent\Builder;
  * It leaves out, as never due: a membership another biller bills, one an admin assigned without charge
  * (MEM-11, which nothing bills, so nothing holds a reduced amount: question 78), one canceled (MEM-9,
  * which runs to the end of what is paid and is charged no more), one whose end falls before its next
- * term, one with no last day paid for, and one that is neither good, in grace nor paused now: lapsed,
- * ended or not yet started, which a member comes back from by joining again (PAY-29). It leaves out, as
- * due and held, each with its reason for the
- * billing run: one paused now, one under a renewal hold
- * ({@see RenewalHolds}), and one whose last term raised here is still unpaid, which is not invoiced again
+ * term, one with no last day paid for, and one that is neither good nor in grace now: lapsed, ended or
+ * not yet started, which a member comes back from by joining again (PAY-29). It leaves out, as due and
+ * held, each with its reason for the billing run: one under a renewal hold ({@see RenewalHolds}), and one whose last term raised here is still unpaid, which is not invoiced again
  * until that term is paid or the membership ends. A line of an invoice an import brought never holds a
  * renewal back. It reads everything when asked and writes nothing.
  */
 final readonly class MembershipDueItems implements DueItemSource
 {
-    /** The standings in which a membership's next term is billed; a paused one is held, and any other is not due. */
+    /** The standings in which a membership's next term is billed; in any other it is not due. */
     private const array BILLED_IN = [Standing::Good, Standing::Grace];
 
     /**
@@ -260,8 +258,8 @@ final readonly class MembershipDueItems implements DueItemSource
         $evaluated = [];
         foreach ($due as $one) {
             $standing = $standings[$one['membership']->id];
-            if (in_array($standing, self::BILLED_IN, true) || $standing === Standing::Paused) {
-                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $standing, $onDay)];
+            if (in_array($standing, self::BILLED_IN, true)) {
+                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay)];
             }
         }
 
@@ -272,14 +270,10 @@ final readonly class MembershipDueItems implements DueItemSource
      * Why a membership whose term is due is not billed on a day; null where it is.
      *
      * @param  Membership  $membership  The membership.
-     * @param  Standing  $standing  Its own standing now.
      * @param  string  $onDay  The day, `Y-m-d`.
      */
-    private function heldBecause(Membership $membership, Standing $standing, string $onDay): ?string
+    private function heldBecause(Membership $membership, string $onDay): ?string
     {
-        if (! in_array($standing, self::BILLED_IN, true)) {
-            return 'It is '.self::wordsOf($standing).', so it is not renewed until it resumes.';
-        }
         $reasons = $this->holds->reasonsFor($membership, $onDay);
         if ($reasons !== []) {
             return implode(' ', $reasons);
@@ -422,7 +416,6 @@ final readonly class MembershipDueItems implements DueItemSource
             Standing::Good => 'in good standing',
             Standing::Grace => 'in its grace period',
             Standing::Lapsed => 'lapsed',
-            Standing::Paused => 'paused',
             Standing::Suspended => 'suspended',
             Standing::Ended => 'ended',
         };

@@ -17,7 +17,7 @@ final readonly class AuditEntryList
      *                                   because one read follows at most a fixed number of records: above
      *                                   zero, the history is cut short on every page, and the entries of
      *                                   the records that refer to those are left out, such as a
-     *                                   membership's paid periods and pauses. Narrow the read by
+     *                                   membership's paid periods. Narrow the read by
      *                                   `recordKind` and `recordId`, or by time, to see them. Zero when
      *                                   the history is whole, and for any other filter.
      */

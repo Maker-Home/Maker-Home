@@ -42,7 +42,6 @@ final class ChangePlanRequest extends ApiRequest
             'peopleCovered' => ['sometimes', 'integer:strict', 'min:1', 'max:'.PlanFields::MOST_PEOPLE_COVERED],
             'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0'],
             'needsApproval' => ['sometimes', 'boolean:strict'],
-            'allowsPause' => ['sometimes', 'boolean:strict'],
             'publicCanBuy' => ['sometimes', 'boolean:strict'],
         ];
     }
@@ -56,7 +55,6 @@ final class ChangePlanRequest extends ApiRequest
         $people = $this->validated('peopleCovered');
         $grace = $this->validated('gracePeriodSeconds');
         $needsApproval = $this->validated('needsApproval');
-        $allowsPause = $this->validated('allowsPause');
         $publicCanBuy = $this->validated('publicCanBuy');
         $name = $this->validated('name');
 
@@ -67,7 +65,6 @@ final class ChangePlanRequest extends ApiRequest
             peopleCovered: is_int($people) ? $people : null,
             gracePeriodSeconds: is_int($grace) ? $grace : null,
             needsApproval: is_bool($needsApproval) ? $needsApproval : null,
-            allowsPause: is_bool($allowsPause) ? $allowsPause : null,
             publicCanBuy: is_bool($publicCanBuy) ? $publicCanBuy : null,
         );
     }

@@ -40,7 +40,7 @@ final readonly class PlanInput
     public const string DRAWN = 'drawn';
 
     /** The plan's yes-or-no fields. */
-    public const array FLAGS = ['needsApproval', 'allowsPause', 'publicCanBuy'];
+    public const array FLAGS = ['needsApproval', 'publicCanBuy'];
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what you entered is not right.';
@@ -88,8 +88,8 @@ final readonly class PlanInput
     /**
      * The fields read, with each one that was typed as the page was drawn with left out.
      *
-     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, allowsPause: bool, publicCanBuy: bool}  $read  Every field as typed.
-     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, allowsPause: bool|Omitted, publicCanBuy: bool|Omitted}
+     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool}  $read  Every field as typed.
+     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, publicCanBuy: bool|Omitted}
      */
     private function changedOnly(array $read): array
     {
@@ -113,7 +113,7 @@ final readonly class PlanInput
     /**
      * Every field, as the operations name them.
      *
-     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, allowsPause: bool, publicCanBuy: bool}|Refusal
+     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -144,7 +144,6 @@ final readonly class PlanInput
             'peopleCovered' => $peopleCovered,
             'gracePeriodSeconds' => $graceDays * self::DAY,
             'needsApproval' => $this->request->boolean('needsApproval'),
-            'allowsPause' => $this->request->boolean('allowsPause'),
             'publicCanBuy' => $this->request->boolean('publicCanBuy'),
         ];
     }

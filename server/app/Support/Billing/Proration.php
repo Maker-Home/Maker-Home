@@ -12,8 +12,8 @@ use App\Support\Refusal;
 /**
  * Proration, the one piece of arithmetic that turns part of a term into money (docs/design.md PAY-38,
  * PAY-42, PAY-43, PAY-44, D47): a change of plan part way through a term, and a change between monthly
- * and yearly on the next billing day; a service taken or a membership resumed part way through, charged
- * for the days up to the next billing day (PAY-33); and a service ended part way through, the days not
+ * and yearly on the next billing day; a service taken part way through, charged for the days up to the
+ * next billing day (PAY-33); and a service ended part way through, the days not
  * used.
  *
  * By the day: a price for a term times the share of the term's days in question. Amounts are whole
@@ -89,9 +89,8 @@ final readonly class Proration
     }
 
     /**
-     * The part of a term from a day to its end, charged (PAY-33): a service taken part way through, or a
-     * membership resumed part way through after a pause, so that it falls into step with the billing day.
-     * Rounded down.
+     * The part of a term from a day to its end, charged (PAY-33): a service taken part way through, so
+     * that it falls into step with the billing day. Rounded down.
      *
      * @param  Term  $term  The term, of the thing's own length.
      * @param  string  $fromDay  The first day charged for, `Y-m-d`: a day of the term, or the next billing day.

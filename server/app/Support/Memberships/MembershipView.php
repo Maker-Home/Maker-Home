@@ -23,7 +23,7 @@ final readonly class MembershipView
      * @param  Plan  $plan  Its plan.
      * @param  ?PublicId  $householdId  The household it covers, if any.
      * @param  ?PublicId  $assignedById  The admin who assigned it, if it was assigned.
-     * @param  MembershipFacts  $facts  Its spans, pauses and end.
+     * @param  MembershipFacts  $facts  Its spans and end.
      * @param  Standing  $standing  Its standing at the moment read.
      * @param  ?\DateTimeImmutable  $lastBroughtAt  When the import source last brought it; null when never, or billed here.
      */

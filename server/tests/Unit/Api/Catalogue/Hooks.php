@@ -20,8 +20,6 @@ final class Hooks
         'membership.planChanged' => 'membership',
         'membership.graceStarted' => 'membership',
         'membership.lapsed' => 'membership',
-        'membership.paused' => 'membership',
-        'membership.resumed' => 'membership',
         'membership.canceled' => 'membership',
         'membership.ended' => 'membership',
         'membership.suspended' => 'membership',

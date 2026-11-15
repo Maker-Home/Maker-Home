@@ -28,9 +28,6 @@ final readonly class SamplePerson
     /** A member who stopped paying, past the grace period. */
     public const string LAPSED = 'lapsed';
 
-    /** A member who paused. */
-    public const string PAUSED = 'paused';
-
     /** A membership whose joining is not finished: opened, nothing paid. */
     public const string PENDING = 'pending';
 

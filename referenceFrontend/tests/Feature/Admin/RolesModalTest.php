@@ -55,14 +55,14 @@ final class RolesModalTest extends AdminScreenTestCase
      */
     private function giveFormReads(string $personId): void
     {
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk'), A::role('admin', 'System admin')]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee'), A::role('admin', 'System admin')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
     }
 
     public function test_new_role_opens_from_the_list_in_a_modal_whose_page_holds_one_body_with_plain_choices_one_save_and_cancel(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $this->get('/admin/roles')->assertOk()->assertSee('href="http://localhost/admin/roles/new" data-mh-modal data-testid="newRole">New role</a>', false);
@@ -88,13 +88,13 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/roles', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
-        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Front desk', 'levels' => self::levels('view'), 'permissionsApart' => ['members.secondFactor.reset']], self::FROM_MODAL)
+        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Employee', 'levels' => self::levels('view'), 'permissionsApart' => ['members.secondFactor.reset']], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/new');
         $body = self::bodyOf($this->get('/admin/roles/new', self::FROM_MODAL)->assertOk());
 
         $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $body);
         $this->assertStringContainsString('Some of what was entered needs another look.', $body);
-        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="roleName" name="name" value="Front desk"/', $body);
+        $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="roleName" name="name" value="Employee"/', $body);
         $this->assertStringContainsString('Choose a shorter name.', $body);
         $this->assertStringContainsString('name="levels[money]" value="view" checked', $body);
         $this->assertStringContainsString('value="members.secondFactor.reset" checked', $body);
@@ -148,7 +148,7 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->giveFormReads($personId);
@@ -193,7 +193,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $path = '/api/v1/people/'.$personId.'/givenRoles';
-        $this->api->answer('POST', $path, 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Front desk'));
+        $this->api->answer('POST', $path, 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
         $this->api->answer('POST', $path, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
 
@@ -211,7 +211,7 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $nobody = A::id('nobody');
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/people/'.$nobody, 404, A::refusal('notFound', 'There is no such person.'));
 
         $missing = $this->get('/admin/roles/people/'.$nobody.'/give', self::FROM_MODAL);
@@ -240,12 +240,12 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_the_roles_table_scrolls_in_its_own_box_with_the_role_kept_in_view_and_the_four_pages_share_tabs(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk', ['members' => 'work'], ['members.secondFactor.reset'])]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members' => 'work'], ['members.secondFactor.reset'])]));
 
         $html = (string) $this->get('/admin/roles')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="The roles, which scrolls sideways on a narrow screen">\s*<table class="table table-vcenter mh-table card-table mh-table--scroll"#', $html);
-        $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'">Front desk</a></th>', $html);
+        $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'">Employee</a></th>', $html);
         $this->assertStringContainsString('<td data-label="Members">Work</td>', $html);
         $this->assertStringContainsString('<td data-label="Extra permissions">1</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
@@ -264,8 +264,8 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view']);
         $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front desk', ['money' => 'view'], ['members.secondFactor.reset']));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money' => 'view'], ['members.secondFactor.reset']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
 

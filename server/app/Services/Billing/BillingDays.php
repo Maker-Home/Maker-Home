@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
  * through {@see newestRow()}. Each row names the membership it was written for, and a membership stands on
  * the account's day only where a row of the account names it: one the system never billed, such as one
  * assigned without charge, holds no day. Whether a membership has ended is its own standing, its holder's
- * suspension left out ({@see MembershipStandings::ownStandingsAt()}): good, in grace or paused, it has not;
+ * suspension left out ({@see MembershipStandings::ownStandingsAt()}): good or in grace, it has not;
  * lapsed or ended, it has. A row is written:
  *
  * - by {@see begin()}, the one entry for a paid term here, which decides from what is stored whether the
@@ -82,7 +82,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     public const string LOCK = 'billing.day';
 
     /** The standings of a membership, its holder's suspension left out, that has not ended. */
-    private const array NOT_ENDED = [Standing::Good, Standing::Grace, Standing::Paused];
+    private const array NOT_ENDED = [Standing::Good, Standing::Grace];
 
     /** The standings of a membership, its holder's suspension left out, that has ended. */
     private const array ENDED = [Standing::Lapsed, Standing::Ended];
@@ -559,7 +559,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         foreach ($memberships as $membership) {
             $own = $facts[$membership->id];
             if ($leaveOutOf !== null && $fromDay !== null && $membership->id === $leaveOutOf->id) {
-                $own = new MembershipFacts(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->pauses, $own->grace, $own->endsOn, $own->canceledOn);
+                $own = new MembershipFacts(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->grace, $own->endsOn, $own->canceledOn);
             }
             if ($own->spans === []) {
                 continue;

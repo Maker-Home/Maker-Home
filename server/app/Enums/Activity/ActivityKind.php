@@ -24,7 +24,7 @@ enum ActivityKind: string
     /** A payment the person made, or a refund of one (PAY-5, PAY-10). */
     case Payment = 'payment';
 
-    /** A change of the person's membership or standing: started, changed, paused, resumed, canceled, ended, lapsed, suspended, reinstated (MEM-6). */
+    /** A change of the person's membership or standing: started, changed, canceled, ended, lapsed, suspended, reinstated (MEM-6). */
     case Membership = 'membership';
 
     /** An agreement the person signed (AGR-3). */

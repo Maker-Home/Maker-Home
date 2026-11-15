@@ -17,7 +17,6 @@ use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Models\Billing\AccountBillingDay;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\People\Household;
@@ -45,7 +44,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * hand-over writing it from the same day once, from the span's own first day where that is the day the
  * source bills on; and a merge that keeps the day of the record whose membership runs, whatever order the
  * rows were written in, and refuses two that run on different days of the month. Whether a membership
- * has ended is its own standing, its holder's suspension left out: good, in grace or paused it has not,
+ * has ended is its own standing, its holder's suspension left out: good or in grace it has not,
  * lapsed or ended it has, pinned for another membership of the account and for the membership itself, on
  * both sides of a merge. Every write goes through the audit path. Days are counted from today; a rule
  * that needs a short month or a 31st is in the years written below, and a reviewer's worked case is at
@@ -549,7 +548,7 @@ final class BillingDaysTest extends MembershipsTestCase
     {
         return [
             'in grace' => ['grace', false],
-            'paused' => ['paused', false],
+            'in good standing' => ['good', false],
             'lapsed the day before' => ['lapsedYesterday', true],
             'ended long ago, its holder suspended' => ['endedSuspended', true],
         ];
@@ -825,22 +824,19 @@ final class BillingDaysTest extends MembershipsTestCase
      * where it says.
      *
      * @param  Person  $payer  Who holds and pays for it.
-     * @param  string  $standing  `grace`, `paused`, `lapsedYesterday` or `endedSuspended`.
+     * @param  string  $standing  `good`, `grace`, `lapsedYesterday` or `endedSuspended`.
      * @return array{0: Membership, 1: string} The membership, and the day it was begun on.
      */
     private function inStanding(Person $payer, string $standing): array
     {
         [$from, $through, $expected] = match ($standing) {
             'grace' => [-33, -3, Standing::Grace],
-            'paused' => [-10, 20, Standing::Paused],
+            'good' => [-10, 20, Standing::Good],
             'lapsedYesterday' => [-46, -16, Standing::Lapsed],
             'endedSuspended' => [-91, -61, Standing::Lapsed],
             default => throw new \LogicException("No such standing: {$standing}."),
         };
         $membership = $this->paid($payer, $from, $through);
-        if ($standing === 'paused') {
-            $this->assertInstanceOf(MembershipPause::class, $this->memberships->pause($membership, $this->fixture->day(-2), null, 'Away for a while.', $this->people->person()));
-        }
         $day = $this->fixture->day($from);
         $this->begin($membership, $day);
         $standings = $this->app->make(MembershipStandings::class);

@@ -9,7 +9,7 @@ namespace Database\Fixtures\Samples;
  * hold and what happens to them, so the counts the set promises can be checked before anything is
  * written. The whole set is 150 people; the small one is fifteen of them, one or more of every kind.
  *
- * Of the 94 memberships, 68 are in good standing today, 8 in grace, 10 lapsed, 4 paused and 4 pending.
+ * Of the 94 memberships, 72 are in good standing today, 8 in grace, 10 lapsed and 4 pending.
  * They cover 114 people: 50 on the regular plan by the month, 16 by the year, 6 supporting, 32 in twelve
  * family households (eight paid by the month, four by the year), 6 given a membership at no charge and 4
  * whose joining is not finished. Thirty more took a class and hold no membership, and six are on record
@@ -54,8 +54,8 @@ final class SampleRoster
             ]);
         };
 
-        // The regular plan by the month: 34 in good standing, 5 in grace, 8 lapsed, 3 paused.
-        $regular = [SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::PAUSED, ...array_fill(0, 33, SamplePerson::GOOD), ...array_fill(0, 4, SamplePerson::GRACE), ...array_fill(0, 7, SamplePerson::LAPSED), ...array_fill(0, 2, SamplePerson::PAUSED)];
+        // The regular plan by the month: 37 in good standing, 5 in grace, 8 lapsed.
+        $regular = [SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::GOOD, ...array_fill(0, 33, SamplePerson::GOOD), ...array_fill(0, 4, SamplePerson::GRACE), ...array_fill(0, 7, SamplePerson::LAPSED), ...array_fill(0, 2, SamplePerson::GOOD)];
         foreach ($regular as $place => $standing) {
             $make([
                 'planKey' => 'regularMonthly',
@@ -89,12 +89,11 @@ final class SampleRoster
         foreach ([SamplePerson::GOOD, SamplePerson::GOOD, SamplePerson::GOOD, SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED] as $place => $standing) {
             $make(['planKey' => 'supporting', 'standing' => $standing, 'joins' => self::joining($standing, $place), 'phase' => self::phaseOf($standing, $place + 50), 'listed' => $place < 2]);
         }
-        // Twelve households: eight paid by the month, four by the year; one in grace, one lapsed, one paused.
+        // Twelve households: eight paid by the month, four by the year; one in grace, one lapsed.
         for ($household = 0; $household < 12; $household++) {
             $standing = match ($household) {
                 1 => SamplePerson::GRACE,
                 2 => SamplePerson::LAPSED,
-                3 => SamplePerson::PAUSED,
                 default => SamplePerson::GOOD,
             };
             $monthly = $household < 8;

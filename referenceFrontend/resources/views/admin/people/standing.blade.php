@@ -9,12 +9,12 @@
         'pending' => 'Not started',
         'good' => 'Good standing',
         'grace' => 'Payment late (grace period)',
-        'lapsed', 'paused', 'suspended', 'ended' => ucfirst($value),
+        'lapsed', 'suspended', 'ended' => ucfirst($value),
         default => \App\Support\Admin\Words::of($value),
     };
     $tone = match ($value) {
         'good' => 'bg-success-lt',
-        'grace', 'pending', 'paused' => 'bg-warning-lt',
+        'grace', 'pending' => 'bg-warning-lt',
         'lapsed', 'suspended' => 'bg-danger-lt',
         default => 'bg-secondary-lt',
     };

@@ -55,7 +55,7 @@
         @include('admin.shared.field', ['field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'hint' => 'How many days a membership still counts after a missed payment.', 'value' => $graceDays])
     </div>
 </div>
-@foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'allowsPause' => 'Members may pause it', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)
+@foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)
     <label class="form-check">
         <input class="form-check-input" type="checkbox" name="{{ $field }}" value="1" @checked($flag($field))>
         <span class="form-check-label">{{ $label }}</span>

@@ -208,7 +208,7 @@ final class SampleSetWords
     /** The start of every sample number, in the one form a number is kept in: the last four digits follow it, in the range kept for fiction, 0100 to 0199. */
     public const string PHONE_PREFIX = '+1813555';
 
-    /** The six people who sign in, in this order: a member in good standing, in grace, lapsed, paused, the payer of a household, and a person with no membership. */
+    /** The six people who sign in, in this order: a member in good standing, in grace, lapsed, a member in good standing who joined late in the year, the payer of a household, and a person with no membership. */
     public const array SIGN_IN_NAMES = ['Ada', 'Ben', 'Cora', 'Dev', 'Eli', 'Fay'];
 
     /** Every other made-up first name, no two alike, none of them one of the six. */
@@ -282,13 +282,12 @@ final class SampleSetWords
     public const array SAVED_VIEWS = [
         ['peopleList', 'Members in grace', 'grace'],
         ['peopleList', 'Lapsed members', 'lapsed'],
-        ['membershipList', 'Paused memberships', 'paused'],
+        ['membershipList', 'Memberships in grace', 'grace'],
         ['membershipList', 'Waiting to finish joining', 'pending'],
     ];
 
     /** What the sample set says, as people read it, of its own acts. */
     public const array REASONS = [
-        'pause' => 'Away for a few months.',
         'suspension' => 'Left the woodshop with a saw still running.',
         'assignment' => ['sponsored' => 'Sponsored by a local business.', 'scholarship' => 'A scholarship for a year of making.', 'volunteer' => 'Runs the front desk on Saturdays.'],
         'classSeat' => 'A seat in %s',

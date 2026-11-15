@@ -19,8 +19,8 @@ use App\Support\Access\AccessQuestion;
  * It takes these steps of ACC-2 now. Step 1: a credential that resolved to nobody on record is refused as
  * unknown. Step 2: a suspended person is refused. Step 4, of its reasons only a membership: standing at
  * the moment, worked out by {@see MembershipStandings::personAt()} alone, where good standing allows,
- * grace allows and says the payment is overdue (MEM-6, PAY-23), pending, lapsed and paused each refuse
- * with their own reason, and none or an ended membership refuses as no membership. A suspension is read
+ * grace allows and says the payment is overdue (MEM-6, PAY-23), pending and lapsed each refuse with
+ * their own reason, and none or an ended membership refuses as no membership. A suspension is read
  * through the same standing, which answers suspended whatever covers the person, so a suspended person's
  * one reason is the suspension. An admin role lets nobody in yet. The moment may be past or to come, and
  * is answered from what held on its day.
@@ -53,7 +53,6 @@ final readonly class AccessDecision
             Standing::Grace => AccessAnswer::allowed(AccessNotice::PaymentOverdue),
             Standing::Pending => AccessAnswer::refused(AccessReason::MembershipPending),
             Standing::Lapsed => AccessAnswer::refused(AccessReason::MembershipLapsed),
-            Standing::Paused => AccessAnswer::refused(AccessReason::MembershipPaused),
             Standing::Ended, null => AccessAnswer::refused(AccessReason::NoMembership),
         };
     }

@@ -8,7 +8,6 @@ use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
@@ -18,9 +17,9 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * Writing memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one way a
- * membership is opened, given a paid span, a paid span corrected, paused, resumed, ended early, ended by
- * the import or handed to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
+ * Writing memberships (docs/design.md MEM-6, MEM-11, MIG-14, MIG-25, R66): the one way a membership
+ * is opened, given a paid span, a paid span corrected, ended early, ended by the import or handed to
+ * another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
  * span is never changed once recorded: a span that ends earlier than recorded is given a correction, and is
  * read by its latest one.
  *
@@ -142,34 +141,6 @@ interface Memberships
      * @return ?string The day, `Y-m-d`; null for a span with no end that was never corrected.
      */
     public function paidThrough(MembershipPeriod $period): ?string;
-
-    /**
-     * Pause a membership from a day, until a day it resumes on or until it is resumed on request.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $startsOn  The first day paused, `Y-m-d`.
-     * @param  ?string  $resumesOn  The first day not paused, after the first; null to hold until resumed.
-     * @param  string  $reason  Why.
-     * @param  ?Person  $by  Who asked; null for a pause the import brings.
-     * @param  MembershipWriter  $writer  What writes it: a pause asked for here, or the import; an import run's write is the import's.
-     * @return MembershipPause|Refusal A refusal: `inChargeElsewhere` from the biller guard, `malformed`
-     *                                 when it resumes before it starts, or `pauseNotAllowed` when the
-     *                                 plan does not allow a pause; a pause the import brings is not
-     *                                 refused for that.
-     */
-    public function pause(Membership $membership, string $startsOn, ?string $resumesOn, string $reason, ?Person $by, MembershipWriter $writer = MembershipWriter::Pause): MembershipPause|Refusal;
-
-    /**
-     * Resume a paused membership on a day: the day given becomes the pause's first day not paused. A
-     * pause that already resumes on or before that day is left as it is.
-     *
-     * @param  MembershipPause  $pause  The pause.
-     * @param  string  $resumesOn  The first day not paused, `Y-m-d`; not before the pause starts.
-     * @param  MembershipWriter  $writer  What writes it: a resumption asked for here, or the import.
-     * @return true|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `malformed` when the day
-     *                      is before the pause starts.
-     */
-    public function resume(MembershipPause $pause, string $resumesOn, MembershipWriter $writer = MembershipWriter::Pause): true|Refusal;
 
     /**
      * Hand a membership to another biller (MIG-14): the one place who bills a membership changes, with

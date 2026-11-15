@@ -10,7 +10,6 @@ use App\Contracts\People\Households;
 use App\Contracts\People\Suspensions;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
@@ -20,7 +19,6 @@ use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\PaidSpan;
-use App\Support\Memberships\PauseSpan;
 use App\Support\Memberships\PersonStanding;
 use App\Support\Memberships\StandingConditions;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,11 +46,6 @@ use Illuminate\Database\Eloquent\Builder;
  * first had a place in the household. A membership the import source bills is asked about by no
  * condition, since that system is in charge of its standing (MIG-25). A membership's own standing
  * ({@see ownStandingsAt()}), and its facts, never ask.
- *
- * A pause makes a day it covers paused, and in this phase does nothing else: it does not move the
- * paid-through day, so the days paid for that fall inside a pause are not given back after it. What
- * resuming after a pause costs, and so how far the paid days then reach, is the billing phase's to work
- * out, with the one proration every change of a term uses (PAY-43); it is never worked out here.
  */
 final readonly class StandingService implements MembershipStandings
 {
@@ -330,7 +323,7 @@ final readonly class StandingService implements MembershipStandings
     /**
      * The facts of each of some memberships, by their row keys: their spans, each by its latest
      * correction, less a span of each term whose dues were given back with the paid-through day moved
-     * back, once for each such refund (R567), their pauses, their plan's grace days, their end and the day they were canceled.
+     * back, once for each such refund (R567), their plan's grace days, their end and the day they were canceled.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
@@ -366,15 +359,10 @@ final readonly class StandingService implements MembershipStandings
             }
             $spans[$period->membership_id][] = new PaidSpan($period->starts_on, array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through);
         }
-        $pauses = [];
-        foreach (MembershipPause::query()->whereIn('membership_id', $ids)->orderBy('id')->get() as $pause) {
-            $pauses[$pause->membership_id][] = new PauseSpan($pause->starts_on, $pause->resumes_on);
-        }
         $facts = [];
         foreach ($memberships as $membership) {
             $facts[$membership->id] = new MembershipFacts(
                 $spans[$membership->id] ?? [],
-                $pauses[$membership->id] ?? [],
                 $grace[$membership->plan_id] ?? GracePeriods::always(0),
                 $membership->ends_on,
                 $membership->canceled_at === null ? null : $this->days->dayOf($membership->canceled_at),

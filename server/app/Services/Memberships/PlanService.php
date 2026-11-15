@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Plans (docs/design.md MEM-2, MEM-3, MEM-8, MEM-17): the one place a plan is made, changed, found and
+ * Plans (docs/design.md MEM-2, MEM-3, MEM-17): the one place a plan is made, changed, found and
  * listed. Who may make or change one is the permission function's (D175); each change is audited.
  *
  * A grace period is kept with the day it began to apply: a plan is made with today as that day, and a
@@ -75,7 +75,6 @@ final readonly class PlanService
                 'grace_period_seconds' => $plan->gracePeriodSeconds,
                 'grace_applies_from' => $this->days->today(),
                 'needs_approval' => $plan->needsApproval,
-                'allows_pause' => $plan->allowsPause,
                 'public_can_buy' => $plan->publicCanBuy,
             ]);
             $record->save();
@@ -118,7 +117,6 @@ final readonly class PlanService
                 'people_covered' => $change->peopleCovered,
                 'grace_period_seconds' => $change->gracePeriodSeconds,
                 'needs_approval' => $change->needsApproval,
-                'allows_pause' => $change->allowsPause,
                 'public_can_buy' => $change->publicCanBuy,
             ], static fn (mixed $value): bool => $value !== null);
             $graceBefore = $stored->grace_period_seconds;

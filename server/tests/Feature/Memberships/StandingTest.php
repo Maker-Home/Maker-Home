@@ -11,7 +11,6 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Person;
@@ -26,9 +25,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Standing is derived for any moment from the dates, the pauses, the plan's grace period and the
- * suspensions, through the clock, each as it held on the day asked about, and nothing stores it
- * (docs/design.md MEM-6, MEM-8, MEM-10, MEM-2, MEM-17, P6).
+ * Standing is derived for any moment from the dates, the plan's grace period and the suspensions,
+ * through the clock, each as it held on the day asked about, and nothing stores it (docs/design.md
+ * MEM-6, MEM-10, MEM-2, MEM-17, P6).
  */
 final class StandingTest extends MembershipsTestCase
 {
@@ -75,9 +74,9 @@ final class StandingTest extends MembershipsTestCase
 
         $this->assertSame($entries, $this->auditEntries(), 'Asking for standing writes nothing.');
         $this->assertSame($row, (array) DB::table('memberships')->where('id', $membership->id)->first());
-        foreach (['memberships', 'membership_periods', 'membership_pauses', 'plans'] as $table) {
+        foreach (['memberships', 'membership_periods', 'plans'] as $table) {
             foreach (Schema::getColumnListing($table) as $column) {
-                $this->assertDoesNotMatchRegularExpression('/(standing|grace_state|lapsed|is_paused|status|started_on|paid_until)/', $column, "{$table}.{$column}");
+                $this->assertDoesNotMatchRegularExpression('/(standing|grace_state|lapsed|status|started_on|paid_until)/', $column, "{$table}.{$column}");
             }
         }
     }
@@ -93,28 +92,6 @@ final class StandingTest extends MembershipsTestCase
         $this->assertSame(Standing::Lapsed, $this->standings->membershipAt($membership, $earlyMorning));
         $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, 'America/New_York');
         $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $earlyMorning), 'At three in the morning UTC it is still the last paid day in New York.');
-    }
-
-    public function test_a_pause_inside_a_period_pauses_its_days_alone_and_resumes_by_itself_or_on_request(): void
-    {
-        $membership = $this->paid($this->people->person(), 0, 30, 14);
-        $byItself = $this->memberships->pause($membership, $this->fixture->day(5), $this->fixture->day(10), 'Away for a while.', $this->people->person());
-        $this->assertInstanceOf(MembershipPause::class, $byItself);
-
-        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(4)));
-        $this->assertSame(Standing::Paused, $this->standings->membershipAt($membership, $this->noonOn(5)));
-        $this->assertSame(Standing::Paused, $this->standings->membershipAt($membership, $this->noonOn(9)));
-        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(10)));
-        $this->assertSame(Standing::Grace, $this->standings->membershipAt($membership, $this->noonOn(31)), 'A pause moves no paid day.');
-
-        $onRequest = $this->memberships->pause($membership, $this->fixture->day(20), null, 'Until further notice.', null);
-        $this->assertInstanceOf(MembershipPause::class, $onRequest);
-        $this->assertSame(Standing::Paused, $this->standings->membershipAt($membership, $this->noonOn(200)));
-        $this->assertTrue($this->memberships->resume($onRequest, $this->fixture->day(25)));
-        $this->assertSame(Standing::Paused, $this->standings->membershipAt($membership, $this->noonOn(24)));
-        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(25)));
-        $this->assertTrue($this->memberships->resume($onRequest, $this->fixture->day(28)), 'A pause already resumed is left as it is.');
-        $this->assertSame($this->fixture->day(25), $this->stored(MembershipPause::class)->whereKey($onRequest->id)->firstOrFail()->resumes_on);
     }
 
     public function test_a_suspension_over_a_paid_period_suspends_while_it_holds_and_lifting_it_restores_the_standing(): void

@@ -56,7 +56,6 @@ enum RefusalCode: string
     case NotStructured = 'notStructured';
     case OwnAddress = 'ownAddress';
     case HouseholdConflict = 'householdConflict';
-    case PauseNotAllowed = 'pauseNotAllowed';
     case OwnRecord = 'ownRecord';
     case DateOfBirthConflict = 'dateOfBirthConflict';
     case AlreadySuspended = 'alreadySuspended';

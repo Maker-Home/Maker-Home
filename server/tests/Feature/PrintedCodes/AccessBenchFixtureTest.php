@@ -33,7 +33,6 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         AccessBenchFixture::NO_MEMBERSHIP => null,
         AccessBenchFixture::NOT_JOINED_YET => Standing::Pending,
         AccessBenchFixture::LAPSED => Standing::Lapsed,
-        AccessBenchFixture::PAUSED => Standing::Paused,
     ];
 
     public function test_loading_the_samples_twice_makes_the_set_once_and_says_what_there_is_each_time(): void

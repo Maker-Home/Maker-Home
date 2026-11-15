@@ -42,8 +42,8 @@ use Psr\Clock\ClockInterface;
  * began pays the term that held that day as the walk begins; one who joins pays as they join.
  *
  * A member in grace has the term that began a few days ago invoiced and not paid. A lapsed one stopped
- * paying at a week of the year: that term and the next are invoiced and not paid, and nothing after. A
- * paused one paid to the day the pause began. Beside the dues: a seat for each class a person took, five
+ * paying at a week of the year: that term and the next are invoiced and not paid, and nothing after.
+ * Beside the dues: a seat for each class a person took, five
  * of them with half waived; no-show fees by the written ladder, the last member's unpaid; fifteen payments
  * recorded as cash or by check; and three people in credit.
  *
@@ -65,7 +65,7 @@ final readonly class MoneySamples implements SampleChapter
      * @param  Ledger  $ledger  Writes the invoices and payments.
      * @param  LedgerReader  $reader  Their lines and what is owed.
      * @param  PaidLineHandlers  $handlers  Whether paying a term writes its paid days.
-     * @param  Memberships  $memberships  Records the paid days and the pauses.
+     * @param  Memberships  $memberships  Records the paid days.
      * @param  MembershipStandings  $standings  A member's membership and last paid day, for a later load.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  ClockInterface  $clock  The moment of each act, as the walk has moved it.
@@ -214,7 +214,6 @@ final readonly class MoneySamples implements SampleChapter
             $boundaries[] = $day;
         }
         $stop = null;
-        $pause = null;
         if ($sample->standing === SamplePerson::LAPSED) {
             $from = $context->dayOf($context->at(0.15 + 0.06 * ($sample->number % 5)));
             foreach ($boundaries as $place => $day) {
@@ -223,9 +222,6 @@ final readonly class MoneySamples implements SampleChapter
                     break;
                 }
             }
-        }
-        if ($sample->standing === SamplePerson::PAUSED) {
-            $pause = $context->dayOf($context->at(0.5 + 0.1 * ($sample->number % 3)));
         }
         $actions = [];
         $unpaid = 0;
@@ -242,9 +238,6 @@ final readonly class MoneySamples implements SampleChapter
                 $pay = false;
                 $unpaid++;
             }
-            if ($pause !== null && $day > $pause) {
-                break;
-            }
             $end = self::termEnd($day, $plan->term);
             $kind = $place === 0 && $sample->joins > 0.0 ? LedgerInvoiceKind::Joining : LedgerInvoiceKind::Renewal;
             $actions[] = new SampleAction($at, $this->key(), function () use ($context, $sample, $plan, $day, $end, $kind, $pay, $outside): int {
@@ -255,13 +248,6 @@ final readonly class MoneySamples implements SampleChapter
                 $this->term($context, $context->people[$sample->number], $context->memberships[$sample->number], $plan, $day, $end, $kind, $pay, $byHand ? ($outside['left'] % 2 === 0 ? LedgerOutsideMethod::Check : LedgerOutsideMethod::Cash) : null);
 
                 return 1;
-            });
-        }
-        if ($pause !== null) {
-            $actions[] = new SampleAction($context->morningOf($pause)->modify('+12 hours'), $this->key(), function () use ($context, $sample, $pause): int {
-                self::accepted($this->memberships->pause($context->memberships[$sample->number], $pause, null, SampleSetWords::REASONS['pause'], $context->people[$sample->number]));
-
-                return 0;
             });
         }
 

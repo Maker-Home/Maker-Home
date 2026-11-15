@@ -180,7 +180,6 @@ abstract class AdminTestCase extends TestCase
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,
             'needsApproval' => false,
-            'allowsPause' => true,
             'publicCanBuy' => true,
             'createdAt' => self::at('-10 days'),
             'updatedAt' => self::at('-9 days'),

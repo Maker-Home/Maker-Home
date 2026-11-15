@@ -51,7 +51,6 @@ final class StandingWords
             Standing::Grace => 'A payment is late. Your membership is in its grace period and still counts until the grace period ends.',
             Standing::Pending => 'Your membership has not started yet.',
             Standing::Lapsed => 'Your membership has lapsed: it is no longer paid for.',
-            Standing::Paused => 'Your membership is paused.',
             Standing::Suspended => 'Your membership is suspended.',
             Standing::Ended => 'Your membership has ended.',
             default => 'Your membership stands as the member system says: '.$membership->standing.'.',

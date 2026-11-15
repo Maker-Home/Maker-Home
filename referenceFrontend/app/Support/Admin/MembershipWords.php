@@ -148,7 +148,6 @@ final class MembershipWords
             Standing::Good => 'Good standing',
             Standing::Grace => 'Payment late (grace period)',
             Standing::Lapsed => 'Lapsed',
-            Standing::Paused => 'Paused',
             Standing::Suspended => 'Suspended',
             Standing::Ended => 'Ended',
             default => Words::of($standing),

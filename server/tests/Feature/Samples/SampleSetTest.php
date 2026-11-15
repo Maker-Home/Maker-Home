@@ -121,7 +121,7 @@ final class SampleSetTest extends ApiTestCase
         $after = $this->counts();
         $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
         $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
-        foreach (['people', 'contact_points', 'memberships', 'households', 'rooms', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'services', 'service_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'membership_pauses', 'suspensions'] as $table) {
+        foreach (['people', 'contact_points', 'memberships', 'households', 'rooms', 'event_categories', 'courses', 'plans', 'agreements', 'agreement_signatures', 'pages', 'services', 'service_units', 'discount_codes', 'saved_views', 'role_grants', 'printed_codes', 'settings', 'suspensions'] as $table) {
             $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
         }
     }
@@ -385,7 +385,6 @@ final class SampleSetTest extends ApiTestCase
                 $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null => Standing::Good,
                 $sample->standing === SamplePerson::GRACE => Standing::Grace,
                 $sample->standing === SamplePerson::LAPSED => Standing::Lapsed,
-                $sample->standing === SamplePerson::PAUSED => Standing::Paused,
                 $sample->standing === SamplePerson::PENDING => Standing::Pending,
                 default => null,
             };

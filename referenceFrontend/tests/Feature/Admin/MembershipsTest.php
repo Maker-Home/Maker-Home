@@ -45,12 +45,12 @@ final class MembershipsTest extends AdminTestCase
 
         $this->post('/admin/plans', [
             'name' => 'Plan A', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly',
-            'peopleCovered' => '2', 'gracePeriodDays' => '14', 'allowsPause' => '1',
+            'peopleCovered' => '2', 'gracePeriodDays' => '14', 'needsApproval' => '1',
         ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionHas('admin.done', 'The plan was made.');
 
         $this->assertSame([
             'name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 2,
-            'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'allowsPause' => true, 'publicCanBuy' => false,
+            'gracePeriodSeconds' => 1209600, 'needsApproval' => true, 'publicCanBuy' => false,
         ], $this->api->callsTo('POST', '/api/v1/plans')[0]['body']);
     }
 
@@ -453,10 +453,10 @@ final class MembershipsTest extends AdminTestCase
     {
         $drawn = [
             'name' => 'Sample plan', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1',
-            'gracePeriodDays' => '14', 'needsApproval' => '1', 'allowsPause' => '1', 'publicCanBuy' => '1', ...$drawnInstead,
+            'gracePeriodDays' => '14', 'needsApproval' => '1', 'publicCanBuy' => '1', ...$drawnInstead,
         ];
         $form = ['name' => $drawn['name'], 'price' => $drawn['price'], 'term' => $drawn['term'], 'peopleCovered' => $drawn['peopleCovered'], 'gracePeriodDays' => $drawn['gracePeriodDays']];
-        foreach (['needsApproval', 'allowsPause', 'publicCanBuy'] as $flag) {
+        foreach (['needsApproval', 'publicCanBuy'] as $flag) {
             if ($drawn[$flag] === '1') {
                 $form[$flag] = '1';
             }

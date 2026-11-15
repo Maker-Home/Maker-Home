@@ -37,7 +37,7 @@ final readonly class MembershipFixture
 
     /**
      * @param  PlanService  $plans  Makes plans.
-     * @param  Memberships  $memberships  Opens memberships and records their spans and pauses.
+     * @param  Memberships  $memberships  Opens memberships and records their spans.
      * @param  PersonFixture  $people  Makes the people who hold them.
      * @param  MembershipDays  $days  Today.
      * @param  RandomSource  $random  The tail of every name.
@@ -51,13 +51,12 @@ final readonly class MembershipFixture
     ) {}
 
     /**
-     * A plan for one person, monthly, with a grace period of {@see GRACE_DAYS} days, that allows a pause.
+     * A plan for one person, monthly, with a grace period of {@see GRACE_DAYS} days.
      *
      * @param  int  $peopleCovered  How many people it covers.
      * @param  int  $graceDays  Its grace period in days.
-     * @param  bool  $allowsPause  Whether its memberships may be paused.
      */
-    public function plan(int $peopleCovered = 1, int $graceDays = self::GRACE_DAYS, bool $allowsPause = true): Plan
+    public function plan(int $peopleCovered = 1, int $graceDays = self::GRACE_DAYS): Plan
     {
         return $this->accepted($this->plans->create(new NewPlan(
             name: 'Sample Plan '.bin2hex($this->random->bytes(4)),
@@ -66,7 +65,6 @@ final readonly class MembershipFixture
             peopleCovered: $peopleCovered,
             gracePeriodSeconds: $graceDays * Plan::SECONDS_A_DAY,
             needsApproval: false,
-            allowsPause: $allowsPause,
             publicCanBuy: true,
         )));
     }
@@ -100,19 +98,6 @@ final readonly class MembershipFixture
     public function lapsed(?Plan $plan = null): Membership
     {
         return $this->paid($plan ?? $this->plan(), $this->people->person(), -60, -30);
-    }
-
-    /**
-     * A paid membership paused since two days ago, until it is resumed.
-     *
-     * @param  ?Plan  $plan  The plan; a new one when null.
-     */
-    public function paused(?Plan $plan = null): Membership
-    {
-        $membership = $this->inGoodStanding($plan);
-        $this->accepted($this->memberships->pause($membership, $this->day(-2), null, 'Sample pause.', $this->people->person()));
-
-        return $membership;
     }
 
     /**
@@ -153,7 +138,6 @@ final readonly class MembershipFixture
             $this->inGoodStanding($plan),
             $this->inGrace($plan),
             $this->lapsed($plan),
-            $this->paused($plan),
             $this->family()['membership'],
             $this->assigned($this->people->person()),
         ];

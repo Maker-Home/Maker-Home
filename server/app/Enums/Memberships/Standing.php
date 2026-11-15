@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Memberships;
 
 /**
- * Where a membership stands on a day (docs/design.md MEM-6): always derived from its spans, its pauses,
- * its plan's grace period and the holder's suspensions, never stored (P6).
+ * Where a membership stands on a day (docs/design.md MEM-6): always derived from its spans, its
+ * plan's grace period and the holder's suspensions, never stored (P6).
  */
 enum Standing: string
 {
@@ -22,9 +22,6 @@ enum Standing: string
     /** Past the grace period. */
     case Lapsed = 'lapsed';
 
-    /** A pause covers the day. */
-    case Paused = 'paused';
-
     /** The holder is suspended. */
     case Suspended = 'suspended';
 
@@ -38,9 +35,8 @@ enum Standing: string
     public function rank(): int
     {
         return match ($this) {
-            self::Good => 6,
-            self::Grace => 5,
-            self::Paused => 4,
+            self::Good => 5,
+            self::Grace => 4,
             self::Pending => 3,
             self::Lapsed => 2,
             self::Ended => 1,

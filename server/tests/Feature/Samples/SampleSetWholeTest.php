@@ -106,7 +106,6 @@ final class SampleSetWholeTest extends TestCase
                 $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null && $sample->standing === null => null,
                 $sample->standing === SamplePerson::GRACE => Standing::Grace,
                 $sample->standing === SamplePerson::LAPSED => Standing::Lapsed,
-                $sample->standing === SamplePerson::PAUSED => Standing::Paused,
                 $sample->standing === SamplePerson::PENDING => Standing::Pending,
                 default => false,
             };
@@ -119,11 +118,10 @@ final class SampleSetWholeTest extends TestCase
             $counted[$standing->value ?? 'none'] = ($counted[$standing->value ?? 'none'] ?? 0) + 1;
         }
         $this->assertSame(2, $counted[Standing::Suspended->value] ?? 0);
-        // A household's people stand with its membership: one household each in grace, lapsed and paused.
-        $this->assertSame(80, $counted[Standing::Good->value] ?? 0);
+        // A household's people stand with its membership: one household each in grace and lapsed.
+        $this->assertSame(86, $counted[Standing::Good->value] ?? 0);
         $this->assertSame(8 + 2, $counted[Standing::Grace->value] ?? 0);
         $this->assertSame(10 + 2, $counted[Standing::Lapsed->value] ?? 0);
-        $this->assertSame(4 + 2, $counted[Standing::Paused->value] ?? 0);
         $this->assertSame(4, $counted[Standing::Pending->value] ?? 0);
         $this->assertSame(36, $counted['none'] ?? 0);
     }

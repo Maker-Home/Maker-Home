@@ -153,7 +153,6 @@ abstract class BillingTestCase extends PaymentsTestCase
             peopleCovered: 1,
             gracePeriodSeconds: 7 * Plan::SECONDS_A_DAY,
             needsApproval: false,
-            allowsPause: true,
             publicCanBuy: true,
         ));
         $this->assertInstanceOf(Plan::class, $plan);

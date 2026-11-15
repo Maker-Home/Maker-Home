@@ -49,7 +49,7 @@ use Psr\Log\LoggerInterface;
  * a suspension, a second factor), or another field its model declares names a person it belongs to (a
  * household or a membership they pay for, a guardianship of theirs as guardian), one their household
  * member's place names (the household), and one that refers to a record of theirs, followed a few steps
- * down (the household's memberships, a membership's paid period and pause, a period's correction). An entry keeps a reference as the
+ * down (the household's memberships, a membership's paid period, a period's correction). An entry keeps a reference as the
  * referred record's public id and keeps no other value that is one, so a record refers to another when
  * one of its entries holds that id as a field's before or after. The person's records are found first,
  * through the index on what entries changed, and the page is then read from each kind of their records,

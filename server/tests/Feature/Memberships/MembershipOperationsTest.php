@@ -216,7 +216,6 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $good = $this->fixture->inGoodStanding($plan);
         $grace = $this->fixture->inGrace($plan);
         $lapsed = $this->fixture->lapsed($plan);
-        $paused = $this->fixture->paused($plan);
         $pending = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $pending);
         [, $as] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
@@ -224,16 +223,16 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $base = '/api/v1/memberships?planId='.$plan->public_id;
 
         $all = $this->callOperation('GET', $base, headers: $as)->assertStatus(200);
-        $this->assertSame([$pending->public_id, $paused->public_id, $lapsed->public_id, $grace->public_id, $good->public_id], array_column((array) $all->json('items'), 'id'), 'The newest first.');
-        foreach (['good' => $good, 'grace' => $grace, 'lapsed' => $lapsed, 'paused' => $paused, 'pending' => $pending] as $standing => $membership) {
+        $this->assertSame([$pending->public_id, $lapsed->public_id, $grace->public_id, $good->public_id], array_column((array) $all->json('items'), 'id'), 'The newest first.');
+        foreach (['good' => $good, 'grace' => $grace, 'lapsed' => $lapsed, 'pending' => $pending] as $standing => $membership) {
             $only = $this->callOperation('GET', $base.'&standing='.$standing, headers: $as)->assertStatus(200);
             $this->assertSame([$membership->public_id], array_column((array) $only->json('items'), 'id'), $standing);
             $this->assertNull($only->json('nextCursor'));
         }
         $byPaid = $this->callOperation('GET', $base.'&sort=paidThrough', headers: $as);
-        $this->assertSame([$lapsed->public_id, $grace->public_id, $good->public_id, $paused->public_id, $pending->public_id], array_column((array) $byPaid->json('items'), 'id'));
+        $this->assertSame([$lapsed->public_id, $grace->public_id, $good->public_id, $pending->public_id], array_column((array) $byPaid->json('items'), 'id'));
         $byStart = $this->callOperation('GET', $base.'&sort=-startedOn', headers: $as);
-        $this->assertSame([$pending->public_id, $paused->public_id, $good->public_id, $grace->public_id, $lapsed->public_id], array_column((array) $byStart->json('items'), 'id'));
+        $this->assertSame([$pending->public_id, $good->public_id, $grace->public_id, $lapsed->public_id], array_column((array) $byStart->json('items'), 'id'));
 
         $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
 

@@ -30,8 +30,8 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The memberships part (docs/design.md MEM-3, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): plans, memberships
- * and their paid spans and pauses, standing derived for any moment, and the announcement of what the
+ * The memberships part (docs/design.md MEM-3, MEM-6, MEM-11, MIG-14, MIG-25): plans, memberships
+ * and their paid spans, standing derived for any moment, and the announcement of what the
  * dates make true, daily as the organization's day turns.
  *
  * It binds the writer and the standing by the contracts later parts call, resolves the path parameters

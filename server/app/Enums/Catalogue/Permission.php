@@ -207,7 +207,7 @@ enum Permission: string
 
     // The membership changes part.
 
-    /** Change a membership's plan, pause, resume or cancel it (MEM-7, MEM-8, MEM-9). */
+    /** Change a membership's plan or cancel it (MEM-7, MEM-9). */
     case MembersMembershipChange = 'members.membership.change';
 
     /** Add a person to a household's membership, or take one off (MEM-2). */

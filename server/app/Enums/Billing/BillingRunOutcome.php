@@ -24,7 +24,7 @@ enum BillingRunOutcome: string
     /** What fell due was invoiced, and the payer has no saved method that can be charged now, so a case of a failed payment was opened. */
     case NoSavedMethod = 'noSavedMethod';
 
-    /** Something fell due and was held, with the reason: paused, under a renewal hold, or its last term still unpaid. */
+    /** Something fell due and was held, with the reason: under a renewal hold, or its last term still unpaid. */
     case LeftOut = 'leftOut';
 
     /** What fell due could not be invoiced or charged, with the reason, and nothing was written. */

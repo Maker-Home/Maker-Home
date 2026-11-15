@@ -22,7 +22,6 @@ final class MembershipFixtureTest extends MembershipsTestCase
         $this->assertSame(Standing::Good, $standings->membershipAt($this->fixture->inGoodStanding($plan), $now));
         $this->assertSame(Standing::Grace, $standings->membershipAt($this->fixture->inGrace($plan), $now));
         $this->assertSame(Standing::Lapsed, $standings->membershipAt($this->fixture->lapsed($plan), $now));
-        $this->assertSame(Standing::Paused, $standings->membershipAt($this->fixture->paused($plan), $now));
         $this->assertSame(Standing::Good, $standings->membershipAt($this->fixture->assigned($this->people->person()), $now));
         $family = $this->fixture->family();
         $this->assertNotNull($family['membership']->household_id);
@@ -31,6 +30,6 @@ final class MembershipFixtureTest extends MembershipsTestCase
             $this->assertInstanceOf(Person::class, $person);
             $this->assertSame(Standing::Good, $standings->personNow($person)->standing, $who);
         }
-        $this->assertCount(6, $this->fixture->samples());
+        $this->assertCount(5, $this->fixture->samples());
     }
 }

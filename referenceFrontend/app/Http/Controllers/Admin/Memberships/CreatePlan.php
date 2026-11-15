@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/plans`: make a plan (docs/design.md MEM-3, createPlan), with its price, term, people
- * covered, grace period, and whether it needs approval, may be paused and can be bought by the public.
+ * covered, grace period, and whether it needs approval and can be bought by the public.
  * The form carries the idempotency key its page drew, so a second press, or a press again after an
  * answer whose outcome is not known, makes no second plan (API-4, R64).
  */

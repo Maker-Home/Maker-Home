@@ -28,7 +28,7 @@ final class StartingRolesTest extends TestCase
         'Treasurer' => ['view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none'],
         'Events' => ['view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none'],
         'Communications' => ['view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none'],
-        'Front desk' => ['work', 'view', 'work', 'none', 'none', 'none', 'none', 'none'],
+        'Employee' => ['work', 'view', 'work', 'none', 'none', 'none', 'none', 'none'],
     ];
 
     public function test_the_levels_are_prm_3_s_table(): void
@@ -56,7 +56,7 @@ final class StartingRolesTest extends TestCase
         $this->assertSame(['System admin', 'Board member'], $holders[Permission::ReportsPersonalDataExport->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersSecondFactorReset->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersPersonMergeWithSignIn->value] ?? []);
-        $this->assertSame(['System admin', 'Membership', 'Front desk'], $holders[Permission::MembersSignInAddressChangeForAnother->value] ?? []);
+        $this->assertSame(['System admin', 'Membership', 'Employee'], $holders[Permission::MembersSignInAddressChangeForAnother->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::SystemCallerAddressState->value] ?? [], 'So a system admin can make a frontend\'s key (PRM-12).');
         $this->assertSame(['System admin'], $holders[Permission::SystemSignInPass->value] ?? [], 'So a system admin can make a first-party frontend\'s key (PRM-12, API-13).');
     }

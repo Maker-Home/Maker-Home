@@ -44,7 +44,7 @@ final class SampleRosterTest extends TestCase
         $this->assertCount(94, $holders);
         $this->assertSame(114, $count(static fn (SamplePerson $person): bool => $person->isCovered()));
         $standings = array_count_values(array_map(static fn (SamplePerson $person): string => (string) $person->standing, $holders));
-        $this->assertEquals(['good' => 62, 'grace' => 8, 'lapsed' => 10, 'paused' => 4, 'assigned' => 6, 'pending' => 4], $standings);
+        $this->assertEquals(['good' => 66, 'grace' => 8, 'lapsed' => 10, 'assigned' => 6, 'pending' => 4], $standings);
         $this->assertSame(50, $count(static fn (SamplePerson $person): bool => $person->planKey === 'regularMonthly' && $person->assignment === null && $person->standing !== SamplePerson::PENDING));
         $this->assertSame(16, $count(static fn (SamplePerson $person): bool => $person->planKey === 'regularYearly'));
         $this->assertSame(6, $count(static fn (SamplePerson $person): bool => $person->planKey === 'supporting'));
@@ -81,16 +81,16 @@ final class SampleRosterTest extends TestCase
         $count = static fn (\Closure $which): int => count(array_filter($people, $which));
 
         $this->assertSame(SampleSetWords::SIGN_IN_NAMES, array_values(array_map(static fn (SamplePerson $person): string => $person->firstName, array_filter($people, static fn (SamplePerson $person): bool => $person->signsIn))));
-        $this->assertSame([SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::PAUSED], array_map(static fn (int $number): ?string => $people[$number]->standing, [0, 1, 2, 3]));
+        $this->assertSame([SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::GOOD], array_map(static fn (int $number): ?string => $people[$number]->standing, [0, 1, 2, 3]));
         $eli = $people[72];
         $this->assertSame('Eli', $eli->firstName);
         $this->assertTrue($eli->payer);
         $this->assertNull($people[114]->standing, 'Fay holds no membership.');
         $this->assertSame(2, $count(static fn (SamplePerson $person): bool => $person->suspended));
         $this->assertSame(SampleRoster::ROLES, array_values(array_filter(array_map(static fn (SamplePerson $person): ?string => $person->role, $people))));
-        $this->assertSame(40, $count(static fn (SamplePerson $person): bool => $person->listed));
-        $this->assertSame(10, $count(static fn (SamplePerson $person): bool => $person->photo && $person->listed));
-        $this->assertSame(10, $count(static fn (SamplePerson $person): bool => $person->printedCode && $person->isCovered()));
+        $this->assertSame(41, $count(static fn (SamplePerson $person): bool => $person->listed));
+        $this->assertSame(11, $count(static fn (SamplePerson $person): bool => $person->photo && $person->listed));
+        $this->assertSame(11, $count(static fn (SamplePerson $person): bool => $person->printedCode && $person->isCovered()));
         $this->assertSame(20, $count(static fn (SamplePerson $person): bool => $person->changesNotices));
         $this->assertSame(6, $count(static fn (SamplePerson $person): bool => $person->isCovered() && $person->standing !== null && ! $person->signsMemberAgreement));
         $this->assertSame(6, array_sum(array_map(static fn (SamplePerson $person): int => $person->noShows, $people)));
@@ -108,7 +108,7 @@ final class SampleRosterTest extends TestCase
 
         $this->assertCount(15, $small);
         $this->assertSame(SampleSetWords::SIGN_IN_NAMES, array_values(array_map(static fn (SamplePerson $person): string => $person->firstName, array_filter($small, static fn (SamplePerson $person): bool => $person->signsIn))));
-        foreach ([SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::PAUSED, SamplePerson::ASSIGNED, SamplePerson::PENDING] as $standing) {
+        foreach ([SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED, SamplePerson::ASSIGNED, SamplePerson::PENDING] as $standing) {
             $this->assertNotEmpty(array_filter($small, static fn (SamplePerson $person): bool => $person->standing === $standing), $standing);
         }
         $this->assertCount(3, array_filter($small, static fn (SamplePerson $person): bool => $person->household === 0), 'One household, whole.');

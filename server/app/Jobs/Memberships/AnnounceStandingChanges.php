@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Announces the changes of standing the dates have made true (docs/design.md MEM-6, section 6.3, R67):
- * started, grace, lapsed, paused, resumed and ended, each once. It decides nothing and stores no
+ * started, grace, lapsed and ended, each once. It decides nothing and stores no
  * standing; standing is right whether or not it has run. Safe to run twice: a change already announced
  * is not announced again, and a run after days without one announces what those days made true. The
  * memberships part's service provider schedules it daily at midnight in the organization's time zone,
@@ -36,7 +36,7 @@ final readonly class AnnounceStandingChanges implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Announces each membership that started, entered grace, lapsed, was paused, resumed or ended, once.';
+        return 'Announces each membership that started, entered grace, lapsed or ended, once.';
     }
 
     /**

@@ -11,7 +11,7 @@ use App\Support\Memberships\StandingConditions;
  * A condition that can hold a person at pending (docs/design.md MEM-6, the plan's decision 44): a part
  * registers one in {@see StandingConditions}, and standing asks every one of them. A membership that
  * would stand good or in grace for a person is pending for them while a condition holds them, and
- * nothing else of standing changes: a suspension, an end, a pause and a lapse stand as they are, and a
+ * nothing else of standing changes: a suspension, an end and a lapse stand as they are, and a
  * membership's own standing, which billing reads, never asks a condition.
  *
  * A condition is asked about each person with the day their cover began, so it can hold a membership

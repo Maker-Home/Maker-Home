@@ -249,7 +249,7 @@ TEXT;
         'serviceHoldings' => 'Who holds an extra service, taking one and ending one (SVC-2 to SVC-8).',
         'serviceWaits' => 'Waiting for a unit of an extra service, offers and included units (SVC-10, SVC-11).',
         'billing' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).',
-        'membershipChanges' => 'Changing a plan, pausing, resuming, canceling and the people a membership covers (MEM-2, MEM-7 to MEM-9).',
+        'membershipChanges' => 'Changing a plan, canceling and the people a membership covers (MEM-2, MEM-7, MEM-9).',
         'recovery' => 'Cases of failed payments and requests to save a method, as a member reads them (PAY-21 to PAY-31).',
         'recoveryWork' => 'The admins\' work on cases of failed payments and the steps of the sequence (PAY-26, ADM-12).',
         'paymentReports' => 'Refunds, disputes and what the payment companies report (PAY-10, PAY-11, PAY-14).',

@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Announces the changes of standing that the dates make true (docs/design.md MEM-6, section 6.3, R66,
- * R67): a membership started, entered grace, lapsed, was paused or resumed, or reached its end. It
+ * R67): a membership started, entered grace, lapsed, or reached its end. It
  * decides nothing: each change is the difference between the standing one day and the day before, as
  * {@see MembershipFacts} derives both, and the standing itself is never stored. A start is the
  * membership's own beginning, whatever a standing condition still holds the person at: when a signature
@@ -37,11 +37,9 @@ use Psr\Log\LoggerInterface;
  * Each change is announced once: the claim is a row of the working table `membership_announcements`,
  * written in the transaction that announces it, keyed by the membership, the hook and what the change
  * follows from, never by the day it fell on, which a later fact can move: a start and an end follow from
- * the membership itself, grace and a lapse from the paid-through day they come after, a pause and its
- * resumption from the pause's first day. So a grace period changed after a lapse was announced does not
- * announce it again, and one shortened so the lapse falls on a day already passed still announces it.
- * A resumption that lands in grace or in a lapse, because the pause ran past the paid-through day,
- * announces that grace or that lapse too, on the day it resumed, claimed as any other is. Each hook says
+ * the membership itself, grace and a lapse from the paid-through day they come after. So a grace period
+ * changed after a lapse was announced does not announce it again, and one shortened so the lapse falls
+ * on a day already passed still announces it. Each hook says
  * whether the holder was still a member that day through another membership (INT-7).
  *
  * A membership whose changes cannot be announced is logged as an error and the run carries on with the
@@ -166,9 +164,8 @@ final readonly class MembershipAnnouncements
     /**
      * Give each claim kept under its day (`day:<day>`, as claims were keyed before they were keyed by what
      * a change follows from) the key the job now makes for that change, from the membership's facts as
-     * they stand: the membership for a start and an end, the paid-through day the claim's day followed for
-     * grace and a lapse, and the first day of the pause that covers the claim's day, or that ends at it
-     * for a resumption. So the first run after the change of keys announces none of those changes again.
+     * they stand: the membership for a start and an end, and the paid-through day the claim's day followed
+     * for grace and a lapse. So the first run after the change of keys announces none of those changes again.
      * A claim the facts no longer explain, or whose new key another claim of the same change already has,
      * is left as it is and matches nothing, which is right: the job announces what the facts now say.
      * Run once, by the migration that changes the keys; running it again changes nothing.
@@ -191,7 +188,7 @@ final readonly class MembershipAnnouncements
             $hook = HookName::tryFrom($claim->hook);
             $membershipFacts = $facts[(int) $claim->membership_id] ?? null;
             $day = substr((string) $claim->on_day, 0, 10);
-            $follows = $hook === null || $membershipFacts === null ? null : self::followsIfKnown($hook, $membershipFacts, $day, MembershipFacts::addDays($day, -1));
+            $follows = $hook === null || $membershipFacts === null ? null : self::followsIfKnown($hook, $membershipFacts, $day);
             if ($follows === null) {
                 continue;
             }
@@ -215,8 +212,6 @@ final readonly class MembershipAnnouncements
     {
         return match (true) {
             $before === $after => null,
-            $before === Standing::Paused && in_array($after, [Standing::Good, Standing::Grace, Standing::Lapsed], true) => HookName::MembershipResumed,
-            $after === Standing::Paused => HookName::MembershipPaused,
             $after === Standing::Ended && $before !== Standing::Pending => HookName::MembershipEnded,
             $before === Standing::Pending && $after->isMember() => HookName::MembershipStarted,
             $before === Standing::Good && $after === Standing::Grace => HookName::MembershipGraceStarted,
@@ -242,18 +237,9 @@ final readonly class MembershipAnnouncements
             if ($day < $from || $day > $today) {
                 continue;
             }
-            $before = MembershipFacts::addDays($day, -1);
-            $after = $facts->standingOn($day, false);
-            $hook = self::transition($facts->standingOn($before, false), $after);
-            if ($hook === null) {
-                continue;
-            }
-            // A pause that ran past the paid-through day resumes into grace, or into a lapse: that began too.
-            $hooks = $hook === HookName::MembershipResumed ? array_filter([$hook, self::transition(Standing::Good, $after)]) : [$hook];
-            foreach ($hooks as $each) {
-                if ($this->announceOnce($membership, $each, $day, self::follows($each, $facts, $day, $before), $holder)) {
-                    $announced++;
-                }
+            $hook = self::transition($facts->standingOn(MembershipFacts::addDays($day, -1), false), $facts->standingOn($day, false));
+            if ($hook !== null && $this->announceOnce($membership, $hook, $day, self::follows($hook, $facts, $day), $holder)) {
+                $announced++;
             }
         }
 
@@ -261,19 +247,18 @@ final readonly class MembershipAnnouncements
     }
 
     /**
-     * What a change follows from, which keys its claim: the membership for a start and an end, the
-     * paid-through day for grace and a lapse, and the pause's first day for a pause and its resumption.
+     * What a change follows from, which keys its claim: the membership for a start and an end, and the
+     * paid-through day for grace and a lapse.
      *
      * @param  HookName  $hook  The change.
      * @param  MembershipFacts  $facts  The membership's facts.
      * @param  string  $day  The day it fell on, `Y-m-d`.
-     * @param  string  $before  The day before, `Y-m-d`.
      *
      * @throws \LogicException For a hook this job does not announce, or a change whose fact is missing.
      */
-    private static function follows(HookName $hook, MembershipFacts $facts, string $day, string $before): string
+    private static function follows(HookName $hook, MembershipFacts $facts, string $day): string
     {
-        return self::followsIfKnown($hook, $facts, $day, $before)
+        return self::followsIfKnown($hook, $facts, $day)
             ?? throw new \LogicException("A change of {$hook->value} on {$day} follows from no fact the job keys a claim by.");
     }
 
@@ -284,15 +269,12 @@ final readonly class MembershipAnnouncements
      * @param  HookName  $hook  The change.
      * @param  MembershipFacts  $facts  The membership's facts.
      * @param  string  $day  The day it fell on, `Y-m-d`.
-     * @param  string  $before  The day before, `Y-m-d`.
      */
-    private static function followsIfKnown(HookName $hook, MembershipFacts $facts, string $day, string $before): ?string
+    private static function followsIfKnown(HookName $hook, MembershipFacts $facts, string $day): ?string
     {
         $fact = match ($hook) {
             HookName::MembershipStarted, HookName::MembershipEnded => [null, self::FOLLOWS_MEMBERSHIP],
             HookName::MembershipGraceStarted, HookName::MembershipLapsed => ['paidThrough:', $facts->lastPaidBy($day)],
-            HookName::MembershipPaused => ['pause:', $facts->pauseCovering($day)?->startsOn],
-            HookName::MembershipResumed => ['pause:', $facts->pauseCovering($before)?->startsOn],
             default => [null, null],
         };
 

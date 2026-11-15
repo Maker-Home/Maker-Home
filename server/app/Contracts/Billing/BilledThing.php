@@ -19,8 +19,8 @@ final readonly class BilledThing
      * @param  string  $forId  The public id of the thing: the membership, the holding, the donation.
      * @param  string  $words  What it is, for the payer.
      * @param  ?LineTerm  $term  Its present term, where it is billed by term.
-     * @param  string  $state  How it stands, in its part's words for the payer: in good standing, paused,
-     *                         ending.
+     * @param  string  $state  How it stands, in its part's words for the payer: in good standing, in its
+     *                         grace period, ending.
      * @param  ?string  $paidThrough  The last day paid for, `Y-m-d`; null where nothing is paid yet.
      * @param  ?string  $nextDueOn  The next day it falls due, `Y-m-d`; null where it falls due no more.
      */

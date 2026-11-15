@@ -97,7 +97,7 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame([Relationship::Own, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships(), 'A household\'s payer never charges another person\'s invoice to their saved method.');
     }
 
-    public function test_charging_a_saved_method_is_held_by_the_roles_at_money_work_and_never_by_the_front_desk(): void
+    public function test_charging_a_saved_method_is_held_by_the_roles_at_money_work_and_never_by_the_employee_role(): void
     {
         $holders = [];
         foreach (StartingRoles::all() as $role) {
@@ -107,7 +107,7 @@ final class CatalogueAdditionsTest extends TestCase
         }
 
         $this->assertSame(['Membership', 'Treasurer', 'Events'], $holders);
-        $this->assertNotContains('Front desk', $holders, 'The front desk changes a membership and orders no charge on a member\'s method.');
+        $this->assertNotContains('Employee', $holders, 'The employee role changes a membership and orders no charge on a member\'s method.');
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'An integration key is never given it.');
     }
 

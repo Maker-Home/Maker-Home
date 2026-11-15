@@ -24,7 +24,7 @@ final readonly class AccessCheckFixture
     /**
      * @param  PersonFixture  $people  Makes the people.
      * @param  MembershipFixture  $plans  Makes the plans, and counts days from today.
-     * @param  Memberships  $memberships  Opens memberships and records their spans and pauses.
+     * @param  Memberships  $memberships  Opens memberships and records their spans.
      * @param  Suspensions  $suspensions  Suspends a person.
      */
     public function __construct(
@@ -62,22 +62,6 @@ final readonly class AccessCheckFixture
     public function lapsed(?string $name = null): Person
     {
         return $this->paid($this->people->person(name: $name), -60, -30);
-    }
-
-    /**
-     * A member who is paid up and paused since two days ago, until resumed.
-     *
-     * @param  ?string  $name  Their name; a made-up one when null.
-     *
-     * @throws \LogicException When the pause is refused.
-     */
-    public function paused(?string $name = null): Person
-    {
-        $person = $this->people->person(name: $name);
-        $membership = $this->membershipOf($person, -10, 20);
-        $this->accepted($this->memberships->pause($membership, $this->plans->day(-2), null, 'Sample pause.', $this->people->person()));
-
-        return $person;
     }
 
     /**

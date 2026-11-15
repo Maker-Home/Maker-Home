@@ -10,7 +10,6 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\People\Person;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +32,6 @@ final class MembershipMergeTest extends MembershipsTestCase
         $this->assertInstanceOf(Membership::class, $paidFor);
         $assigned = $memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentKind::Volunteer, 'Given by the merged person.', null, $merged);
         $this->assertInstanceOf(Membership::class, $assigned);
-        $pause = $memberships->pause($held, $this->fixture->day(40), null, 'Asked by the merged person.', $merged);
-        $this->assertInstanceOf(MembershipPause::class, $pause);
         $sequence = (int) DB::table('audit_entries')->max('sequence');
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -42,13 +39,12 @@ final class MembershipMergeTest extends MembershipsTestCase
         $this->assertSame($kept->id, $this->reread($held)->person_id);
         $this->assertSame($kept->id, $this->reread($paidFor)->payer_person_id);
         $this->assertSame($kept->id, $this->reread($assigned)->assigned_by_person_id);
-        $this->assertSame($kept->id, $this->stored(MembershipPause::class)->whereKey($pause->id)->firstOrFail()->paused_by_person_id);
-        foreach (['memberships' => ['person_id', 'payer_person_id', 'assigned_by_person_id'], 'membership_pauses' => ['paused_by_person_id']] as $table => $columns) {
+        foreach (['memberships' => ['person_id', 'payer_person_id', 'assigned_by_person_id']] as $table => $columns) {
             foreach ($columns as $column) {
                 $this->assertSame(0, DB::table($table)->where($column, $merged->id)->count(), "{$table}.{$column}");
             }
         }
-        foreach ([[$held->public_id, 'membership'], [$paidFor->public_id, 'membership'], [$assigned->public_id, 'membership'], [$pause->public_id, 'membershipPause']] as [$publicId, $kind]) {
+        foreach ([[$held->public_id, 'membership'], [$paidFor->public_id, 'membership'], [$assigned->public_id, 'membership']] as [$publicId, $kind]) {
             $this->assertSame(1, DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_kind', $kind)->where('record_public_id', $publicId)->where('action', 'updated')->count());
         }
         $this->assertSame(2, $this->stored(Membership::class)->where('person_id', $kept->id)->count(), 'Both people\'s memberships stay.');

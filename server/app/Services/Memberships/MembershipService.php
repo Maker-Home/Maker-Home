@@ -16,7 +16,6 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
@@ -40,9 +39,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Cursor;
 
 /**
- * Memberships (docs/design.md MEM-2, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one place a
- * membership is opened, given a paid span, a span corrected, paused, resumed, ended early, ended by the
- * import, handed to another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
+ * Memberships (docs/design.md MEM-2, MEM-6, MEM-11, MIG-14, MIG-25, R66): the one place a
+ * membership is opened, given a paid span, a span corrected, ended early, ended by the import, handed
+ * to another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
  * given a correction, and everything that reads a span's last paid day reads its latest correction.
  *
  * Every write of a membership's dates passes one guard, {@see guard()}, inside the write's transaction
@@ -57,8 +56,7 @@ use Illuminate\Pagination\Cursor;
  * sits on the unattended path and has no override. A merge moving a membership to the person kept changes no date and does not pass it.
  *
  * A membership keeps the day its present biller took charge of it, written when it is made and when it
- * is handed over (R66); nothing dated before that day is announced. A pause is refused on a plan that
- * does not allow one, except a pause the import brings, which records what the other system did.
+ * is handed over (R66); nothing dated before that day is announced.
  *
  * The people a write names are read again under a lock inside its transaction, so nothing is written
  * about a person a merge has just folded into another; the plan a household is covered by is read under
@@ -342,80 +340,6 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * Pause a membership.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $startsOn  The first day paused.
-     * @param  ?string  $resumesOn  The first day not paused, or null.
-     * @param  string  $reason  Why.
-     * @param  ?Person  $by  Who asked.
-     * @param  MembershipWriter  $writer  What writes it.
-     */
-    #[\Override]
-    public function pause(Membership $membership, string $startsOn, ?string $resumesOn, string $reason, ?Person $by, MembershipWriter $writer = MembershipWriter::Pause): MembershipPause|Refusal
-    {
-        if ($resumesOn !== null && $resumesOn <= $startsOn) {
-            return StandardRefusals::malformed(['resumesOn' => 'A pause resumes after the day it starts.']);
-        }
-        $writer = $this->writerOf($writer);
-
-        return $this->database->transaction(function () use ($membership, $startsOn, $resumesOn, $reason, $by, $writer): MembershipPause|Refusal {
-            if ($by !== null) {
-                $this->people->hold($by);
-            }
-            $stored = $this->shared($membership);
-            $refusal = $this->guard($stored, $writer);
-            if ($refusal !== null) {
-                return $refusal;
-            }
-            if ($writer !== MembershipWriter::Import && ! $this->sharedPlan(Plan::query()->whereKey($stored->plan_id)->firstOrFail())->allows_pause) {
-                return new Refusal(RefusalCode::PauseNotAllowed, 'This membership\'s plan does not allow a pause.', 'A membership is paused only where its plan allows it (MEM-8); allowsPause is false on this plan.');
-            }
-            $pause = new MembershipPause([
-                'membership_id' => $membership->id,
-                'starts_on' => $startsOn,
-                'resumes_on' => $resumesOn,
-                'reason' => $reason,
-                'paused_by_person_id' => $by?->id,
-            ]);
-            $pause->save();
-
-            return $pause;
-        });
-    }
-
-    /**
-     * Resume a paused membership on a day.
-     *
-     * @param  MembershipPause  $pause  The pause.
-     * @param  string  $resumesOn  The first day not paused.
-     * @param  MembershipWriter  $writer  What writes it.
-     */
-    #[\Override]
-    public function resume(MembershipPause $pause, string $resumesOn, MembershipWriter $writer = MembershipWriter::Pause): true|Refusal
-    {
-        if ($resumesOn < $pause->starts_on) {
-            return StandardRefusals::malformed(['resumesOn' => 'A pause resumes on the day it starts or later.']);
-        }
-        $writer = $this->writerOf($writer);
-
-        return $this->database->transaction(function () use ($pause, $resumesOn, $writer): true|Refusal {
-            $membership = Membership::query()->whereKey($pause->membership_id)->sharedLock()->firstOrFail();
-            $refusal = $this->guard($membership, $writer);
-            if ($refusal !== null) {
-                return $refusal;
-            }
-            if ($pause->resumes_on !== null && $pause->resumes_on <= $resumesOn) {
-                return true;
-            }
-            $pause->resumes_on = $resumesOn;
-            $pause->save();
-
-            return true;
-        });
-    }
-
-    /**
      * Hand a membership to another biller.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
@@ -446,17 +370,6 @@ final readonly class MembershipService implements Memberships
     public function find(string $publicId): ?Membership
     {
         return Membership::query()->where('public_id', $publicId)->first();
-    }
-
-    /**
-     * The pauses of a membership, the oldest first.
-     *
-     * @param  Membership  $membership  The membership.
-     * @return list<MembershipPause>
-     */
-    public function pauses(Membership $membership): array
-    {
-        return array_values(MembershipPause::query()->where('membership_id', $membership->id)->orderBy('id')->get()->all());
     }
 
     /**

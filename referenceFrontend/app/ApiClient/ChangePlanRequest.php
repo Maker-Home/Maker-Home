@@ -21,7 +21,6 @@ final readonly class ChangePlanRequest
         public int|Omitted $peopleCovered = Omitted::Field,
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
         public bool|Omitted $needsApproval = Omitted::Field,
-        public bool|Omitted $allowsPause = Omitted::Field,
         public bool|Omitted $publicCanBuy = Omitted::Field,
     ) {}
 
@@ -41,7 +40,6 @@ final readonly class ChangePlanRequest
             peopleCovered: array_key_exists('peopleCovered', $data) ? (Decode::asInt($data['peopleCovered'])) : Omitted::Field,
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
             needsApproval: array_key_exists('needsApproval', $data) ? (Decode::asBool($data['needsApproval'])) : Omitted::Field,
-            allowsPause: array_key_exists('allowsPause', $data) ? (Decode::asBool($data['allowsPause'])) : Omitted::Field,
             publicCanBuy: array_key_exists('publicCanBuy', $data) ? (Decode::asBool($data['publicCanBuy'])) : Omitted::Field,
         );
     }
@@ -71,9 +69,6 @@ final readonly class ChangePlanRequest
         }
         if ($this->needsApproval !== Omitted::Field) {
             $fields['needsApproval'] = $this->needsApproval;
-        }
-        if ($this->allowsPause !== Omitted::Field) {
-            $fields['allowsPause'] = $this->allowsPause;
         }
         if ($this->publicCanBuy !== Omitted::Field) {
             $fields['publicCanBuy'] = $this->publicCanBuy;

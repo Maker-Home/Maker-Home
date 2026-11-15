@@ -73,7 +73,7 @@ final class DashboardTest extends AdminTestCase
         $this->assertMatchesRegularExpression('/data-testid="queue-unreachable"\s*>\s*<a class="mh-tile" href="http:\/\/localhost\/admin\/queues\/unreachable">/', $html);
     }
 
-    public function test_a_front_desk_admin_finds_a_person_from_the_home_by_the_people_list(): void
+    public function test_an_employee_finds_a_person_from_the_home_by_the_people_list(): void
     {
         $this->holding(PermissionKey::MembersPersonList);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));

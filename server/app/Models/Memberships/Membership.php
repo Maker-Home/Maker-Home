@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One person's holding of a plan over time (docs/design.md MEM-6, MEM-11, MIG-14): who holds it, who
  * pays, the household it covers where the plan is a family plan, and who bills it. Its paid spans are
- * {@see MembershipPeriod} rows and its pauses {@see MembershipPause} rows; its start, its paid-through
+ * {@see MembershipPeriod} rows; its start, its paid-through
  * day and its standing are derived from them when asked and are never stored (P6). An admin's
  * assignment without charge carries its kind, its reason and who made it, and the reason it was ended
  * early, where an admin ended it. Made and changed only

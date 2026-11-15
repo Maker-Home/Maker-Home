@@ -14,7 +14,6 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
@@ -23,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Memberships are written through one service, audited, and while the system being left bills one its
  * dates are written only by the import, judged on the row as stored when the write is made (docs/design.md
- * MEM-2, MEM-8, MEM-11, MIG-14, MIG-25, R66).
+ * MEM-2, MEM-11, MIG-14, MIG-25, R66).
  */
 final class MembershipWritesTest extends MembershipsTestCase
 {
@@ -39,18 +38,12 @@ final class MembershipWritesTest extends MembershipsTestCase
     public function test_the_guard_refuses_every_other_writer_of_a_membership_billed_elsewhere_and_writes_nothing(): void
     {
         $membership = $this->billedElsewhere();
-        $pause = $this->actors->actingAs(self::importActor(), fn (): MembershipPause|Refusal => $this->memberships->pause($membership, $this->fixture->day(40), null, 'Brought in.', null, MembershipWriter::Import));
-        $this->assertInstanceOf(MembershipPause::class, $pause);
         $periods = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->count();
-        $pauses = $this->stored(MembershipPause::class)->where('membership_id', $membership->id)->count();
 
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day(30), MembershipWriter::Payment));
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->pause($membership, $this->fixture->day(1), null, 'Asked here.', $this->people->person()));
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->resume($pause, $this->fixture->day(45)));
+        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->recordPeriod($membership, $this->fixture->day(31), null, MembershipWriter::Assignment));
 
         $this->assertSame($periods, $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->count());
-        $this->assertSame($pauses, $this->stored(MembershipPause::class)->where('membership_id', $membership->id)->count());
-        $this->assertNull($this->stored(MembershipPause::class)->whereKey($pause->id)->firstOrFail()->resumes_on);
     }
 
     public function test_only_the_import_writes_a_membership_billed_elsewhere_and_an_import_run_writes_as_the_import_whatever_it_names(): void
@@ -75,9 +68,8 @@ final class MembershipWritesTest extends MembershipsTestCase
         $periods = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->count();
 
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriod|Refusal => $this->memberships->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(50), MembershipWriter::Payment)));
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPause|Refusal => $this->memberships->pause($membership, $this->fixture->day(3), null, 'Named a pause.', null, MembershipWriter::Pause)));
+        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriod|Refusal => $this->memberships->recordPeriod($membership, $this->fixture->day(51), $this->fixture->day(80), MembershipWriter::Assignment)));
         $this->assertSame($periods, $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->count());
-        $this->assertSame(0, $this->stored(MembershipPause::class)->where('membership_id', $membership->id)->count());
     }
 
     public function test_the_guard_judges_who_bills_the_membership_as_stored_when_the_write_is_made_not_as_the_model_was_loaded(): void
@@ -93,13 +85,10 @@ final class MembershipWritesTest extends MembershipsTestCase
         $this->assertSame([MembershipBiller::Here, $this->fixture->day(0)], [$stored->billed_by, $stored->biller_since], 'The day this system took charge is kept.');
 
         $handedAway = $this->fixture->inGoodStanding();
-        $pause = $this->memberships->pause($handedAway, $this->fixture->day(5), null, 'Away.', null);
-        $this->assertInstanceOf(MembershipPause::class, $pause);
+        $periods = $this->stored(MembershipPeriod::class)->where('membership_id', $handedAway->id)->count();
         $this->memberships->changeBiller($this->stored(Membership::class)->whereKey($handedAway->id)->firstOrFail(), MembershipBiller::ImportSource);
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->recordPeriod($handedAway, $this->fixture->day(21), $this->fixture->day(50), MembershipWriter::Payment));
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->pause($handedAway, $this->fixture->day(30), null, 'Again.', null));
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->resume($pause, $this->fixture->day(9)));
-        $this->assertNull($this->stored(MembershipPause::class)->whereKey($pause->id)->firstOrFail()->resumes_on);
+        $this->assertSame($periods, $this->stored(MembershipPeriod::class)->where('membership_id', $handedAway->id)->count());
     }
 
     public function test_handing_a_membership_to_the_biller_it_has_changes_nothing(): void
@@ -113,24 +102,6 @@ final class MembershipWritesTest extends MembershipsTestCase
 
         $this->assertSame($since, $this->stored(Membership::class)->whereKey($membership->id)->firstOrFail()->biller_since);
         $this->assertSame($entries, $this->auditEntries());
-    }
-
-    public function test_a_pause_is_refused_on_a_plan_that_does_not_allow_one_and_a_pause_the_import_brings_is_not(): void
-    {
-        $plan = $this->fixture->plan(allowsPause: false);
-        $membership = $this->fixture->inGoodStanding($plan);
-
-        $this->assertRefused(RefusalCode::PauseNotAllowed, $this->memberships->pause($membership, $this->fixture->day(2), null, 'Away.', $this->people->person()));
-        $this->assertSame(0, $this->stored(MembershipPause::class)->where('membership_id', $membership->id)->count());
-
-        $holder = $this->people->person();
-        $brought = $this->actors->actingAs(self::importActor(), function () use ($holder, $plan): MembershipPause|Refusal {
-            $imported = $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
-            $this->assertInstanceOf(Membership::class, $imported);
-
-            return $this->memberships->pause($imported, $this->fixture->day(2), null, 'Paused there.', null, MembershipWriter::Import);
-        });
-        $this->assertInstanceOf(MembershipPause::class, $brought);
     }
 
     public function test_the_import_never_writes_a_membership_this_system_bills_and_no_other_writer_can_claim_to_be_it(): void
@@ -207,15 +178,11 @@ final class MembershipWritesTest extends MembershipsTestCase
         $this->assertSame($payer->id, $covering->payer_person_id);
     }
 
-    public function test_spans_and_pauses_out_of_order_are_refused(): void
+    public function test_a_span_out_of_order_is_refused(): void
     {
         $membership = $this->fixture->inGoodStanding();
 
         $this->assertRefused(RefusalCode::Malformed, $this->memberships->recordPeriod($membership, $this->fixture->day(5), $this->fixture->day(4), MembershipWriter::Payment));
-        $this->assertRefused(RefusalCode::Malformed, $this->memberships->pause($membership, $this->fixture->day(5), $this->fixture->day(5), 'None.', null));
-        $pause = $this->memberships->pause($membership, $this->fixture->day(5), null, 'Away.', null);
-        $this->assertInstanceOf(MembershipPause::class, $pause);
-        $this->assertRefused(RefusalCode::Malformed, $this->memberships->resume($pause, $this->fixture->day(4)));
     }
 
     /**

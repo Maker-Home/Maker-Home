@@ -17,7 +17,7 @@ use Tests\Support\Access\ScriptedStandings;
 /**
  * The one decider (docs/design.md ACC-1, ACC-2, ACC-3, MEM-6, PAY-23): nobody is refused as unknown and
  * no standing is asked; good standing allows; grace allows with the notice that the payment is overdue;
- * suspended, pending, lapsed and paused each refuse with their own reason; none and ended refuse as no
+ * suspended, pending and lapsed each refuse with their own reason; none and ended refuse as no
  * membership; and the moment asked about is the moment standing is asked at.
  */
 final class AccessDecisionTest extends TestCase
@@ -43,7 +43,6 @@ final class AccessDecisionTest extends TestCase
             [Standing::Suspended, false, [AccessReason::Suspended], null],
             [Standing::Pending, false, [AccessReason::MembershipPending], null],
             [Standing::Lapsed, false, [AccessReason::MembershipLapsed], null],
-            [Standing::Paused, false, [AccessReason::MembershipPaused], null],
             [Standing::Ended, false, [AccessReason::NoMembership], null],
             [null, false, [AccessReason::NoMembership], null],
         ];

@@ -208,7 +208,7 @@ final class KitTest extends TestCase
 
     public function test_a_table_that_cannot_stack_scrolls_in_a_box_the_keyboard_reaches(): void
     {
-        $html = (string) $this->blade('<x-table label="Roles against areas" :headings="[\'Role\', \'Room one\']" scroll><tr><th scope="row">Front desk</th><td>Opens</td></tr></x-table>');
+        $html = (string) $this->blade('<x-table label="Roles against areas" :headings="[\'Role\', \'Room one\']" scroll><tr><th scope="row">Employee</th><td>Opens</td></tr></x-table>');
 
         $this->assertStringContainsString('<div class="mh-table-box" tabindex="0" role="region" aria-label="Roles against areas, which scrolls sideways on a narrow screen">', $html);
         $this->assertStringContainsString('mh-table--scroll', $html);

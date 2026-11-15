@@ -19,8 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  * What a search of the directory tells, and of whom (docs/design.md DIR-1 to DIR-4, SEC-10, API-5): the
  * walk reads listed people in name order and matches the words only against what the directory shows of
  * each, so neither a page nor its cursor tells of a person who is not shown, or of a value that does
- * not show: a person under 18 or with no date of birth by their name alone, a lapsed, suspended or
- * paused person nowhere, and a value whose field was taken out of the directory, made admins' alone or
+ * not show: a person under 18 or with no date of birth by their name alone, a lapsed or suspended
+ * person nowhere, and a value whose field was taken out of the directory, made admins' alone or
  * retired nowhere. A walk past its limit of people read gives a short page with a cursor and loses
  * nobody.
  */
@@ -99,15 +99,14 @@ final class DirectorySearchTest extends DirectoryTestCase
         }
     }
 
-    public function test_a_suspended_a_paused_and_a_lapsed_listed_person_are_found_nowhere(): void
+    public function test_a_suspended_and_a_lapsed_listed_person_are_found_nowhere(): void
     {
         [, $as] = $this->member();
         $suspended = $this->people->suspended();
         $this->fixture->inGoodStanding(holder: $suspended);
-        $paused = $this->stored(Person::class)->whereKey($this->fixture->paused()->person_id)->firstOrFail();
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->firstOrFail();
 
-        foreach (['suspended' => $suspended, 'paused' => $paused, 'lapsed' => $lapsed] as $how => $person) {
+        foreach (['suspended' => $suspended, 'lapsed' => $lapsed] as $how => $person) {
             $this->choose($person, new ListingChoices(true, false, false, false, []));
             $this->assertSame([], $this->search($person->name, 25, $as)->json('items'), "A {$how} person is not found by name.");
             $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(404);

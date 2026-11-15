@@ -54,7 +54,6 @@ final class HomeTest extends PortalTestCase
             'grace' => ['grace', 'A payment is late. Your membership is in its grace period and still counts until the grace period ends.'],
             'pending' => ['pending', 'Your membership has not started yet.'],
             'lapsed' => ['lapsed', 'Your membership has lapsed: it is no longer paid for.'],
-            'paused' => ['paused', 'Your membership is paused.'],
             'suspended' => ['suspended', 'Your membership is suspended.'],
             'ended' => ['ended', 'Your membership has ended.'],
         ];

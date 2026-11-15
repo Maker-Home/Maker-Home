@@ -51,10 +51,10 @@ use Psr\Clock\ClockInterface;
  * has; and held back, with the reason, where no invitation may go now. An invitation is held back from a
  * person with no email address on file, one who may not sign in, and one not seen for longer than a
  * setting, since the address may be someone else's by then: a person is seen while a membership covers
- * them in good standing, grace, a pause or pending, and was last seen on the last day a membership that
+ * them in good standing, grace or pending, and was last seen on the last day a membership that
  * covered them, as its holder or through a household they had a place in, was paid for or ran.
  *
- * A run takes people in order of need: those in good standing first, then grace, a pause, pending, and
+ * A run takes people in order of need: those in good standing first, then grace, pending, and
  * then the rest by who was seen last most recently, the newest first, each order kept by the record's
  * age. Of two people who share the address on file each is invited, and only the first to claim can
  * claim with it (W-72). Inviting writes the invitation and pushes the job that sends it, in the
@@ -64,7 +64,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ClaimInvitations
 {
     /** The best standings first: the order of need (MIG-4). */
-    private const array STANDING_ORDER = [Standing::Good, Standing::Grace, Standing::Paused, Standing::Pending];
+    private const array STANDING_ORDER = [Standing::Good, Standing::Grace, Standing::Pending];
 
     /**
      * @param  ConnectionInterface  $database  The transaction an invitation is written in.
@@ -360,8 +360,8 @@ final readonly class ClaimInvitations
     }
 
     /**
-     * The last day a person was seen: today while a membership covers them in good standing, grace, a
-     * pause or pending; otherwise the last day a membership that covered them was paid for or ran, as its
+     * The last day a person was seen: today while a membership covers them in good standing, grace or
+     * pending; otherwise the last day a membership that covered them was paid for or ran, as its
      * holder or through a household they had a place in; null for never.
      *
      * @param  Person  $person  The person.

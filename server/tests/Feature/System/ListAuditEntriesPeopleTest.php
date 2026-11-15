@@ -16,7 +16,6 @@ use App\Enums\CredentialKind;
 use App\Enums\Memberships\MembershipWriter;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\People\Guardianship;
@@ -41,7 +40,7 @@ use Tests\Support\Permissions\FixedKeyPermissions;
 /**
  * The operation listAuditEntries over real people and the real permission function (docs/design.md
  * AUD-2, AUD-7, PRM-15, R73): everything about a person, their contact points changed by someone else
- * and their membership's periods, corrections and pauses included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
+ * and their membership's periods and corrections included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
  * on that person, as their own, as a guardian, as a payer, by a role or by a key; and a reading by a
  * role's or a key's grant recorded as a sensitive read on the person, where a relationship's is not.
  */
@@ -147,9 +146,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $service = $this->app->make(MembershipService::class);
         $someoneElse = FakeActorContext::person($this->ids->next()->value);
         $correction = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPeriodCorrection|Refusal => $service->correctPeriod($period, $memberships->day(15), MembershipWriter::Payment));
-        $pause = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPause|Refusal => $service->pause($membership, $memberships->day(1), null, 'Away for a while.', null));
+        $renewal = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPeriod|Refusal => $service->recordPeriod($membership, $memberships->day(16), $memberships->day(45), MembershipWriter::Payment));
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
-        $this->assertInstanceOf(MembershipPause::class, $pause);
+        $this->assertInstanceOf(MembershipPeriod::class, $renewal);
         $reader = $this->staff(Level::Work);
         $this->give($reader, $this->auditReader());
 
@@ -161,16 +160,16 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $records);
         $this->assertContains($period->auditRecordKind().' '.$period->public_id, $records, 'A paid period names the membership, not the person.');
         $this->assertContains($correction->auditRecordKind().' '.$correction->public_id, $records, 'A correction names the period, made by someone else.');
-        $this->assertContains($pause->auditRecordKind().' '.$pause->public_id, $records, 'A pause names the membership, made by someone else.');
+        $this->assertContains($renewal->auditRecordKind().' '.$renewal->public_id, $records, 'A paid period recorded by someone else names the membership.');
     }
 
-    public function test_a_households_membership_its_pause_and_a_change_of_payer_are_in_the_history_of_a_member_who_does_not_hold_it(): void
+    public function test_a_households_membership_a_paid_period_and_a_change_of_payer_are_in_the_history_of_a_member_who_does_not_hold_it(): void
     {
         $memberships = $this->app->make(MembershipFixture::class);
         ['membership' => $membership, 'household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $memberships->family());
         $someoneElse = FakeActorContext::person($this->ids->next()->value);
-        $pause = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPause|Refusal => $this->app->make(MembershipService::class)->pause($membership, $memberships->day(1), null, 'Away for a while.', null));
-        $this->assertInstanceOf(MembershipPause::class, $pause);
+        $renewal = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): MembershipPeriod|Refusal => $this->app->make(MembershipService::class)->recordPeriod($membership, $memberships->day(21), $memberships->day(50), MembershipWriter::Payment));
+        $this->assertInstanceOf(MembershipPeriod::class, $renewal);
         $changed = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(HouseholdService::class)->changePayer($household, $adult)));
         $this->assertTrue($changed);
         $reader = $this->staff(Level::Work);
@@ -181,7 +180,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $this->assertNotSame($adult->id, $membership->person_id, 'The adult is a member of the household and does not hold its membership.');
         $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $adultsHistory, 'The household\'s membership is in the history of each of its members.');
-        $this->assertContains($pause->auditRecordKind().' '.$pause->public_id, $adultsHistory, 'So is its pause.');
+        $this->assertContains($renewal->auditRecordKind().' '.$renewal->public_id, $adultsHistory, 'So is a paid period of it.');
         $this->assertContains($household->auditRecordKind().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
         $this->assertContains($household->auditRecordKind().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
     }

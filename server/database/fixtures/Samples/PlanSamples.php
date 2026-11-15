@@ -17,8 +17,8 @@ use App\Support\System\SystemSettings;
 
 /**
  * The fifth chapter of the sample set: the plans, with the prices the organization states, each found
- * by its name and made where it is not there. Every plan allows a pause, the public can buy it, and its
- * grace period is the set's.
+ * by its name and made where it is not there. The public can buy every plan, and its grace period is the
+ * set's.
  */
 final readonly class PlanSamples implements SampleChapter
 {
@@ -74,7 +74,6 @@ final readonly class PlanSamples implements SampleChapter
                     $covered,
                     SampleSetWords::GRACE_DAYS * Plan::SECONDS_A_DAY,
                     false,
-                    true,
                     true,
                 ));
                 if ($plan instanceof Refusal) {

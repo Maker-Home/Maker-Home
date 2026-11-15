@@ -31,7 +31,7 @@ test('a plan is made in a modal over the plans, and a number that cannot be sent
     await form.getByText('Every month').click();
     await form.getByLabel('People it covers').fill('1');
     await form.getByLabel('Grace period, in days').fill('14');
-    await form.getByLabel('Members may pause it').check();
+    await form.getByLabel('An admin approves each new membership before it starts').check();
     await form.getByRole('button', { name: 'Make the plan' }).click();
 
     await expect(modal.getByTestId('refusal')).toBeVisible();

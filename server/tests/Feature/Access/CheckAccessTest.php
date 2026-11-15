@@ -31,7 +31,7 @@ final class CheckAccessTest extends AccessTestCase
      * layer's, the code's one read, the person's read, their standing's reads (the terms given back with
      * the paid-through day moved back among them), the key's row, the record and its audit entry.
      */
-    private const int STATEMENTS_OF_ONE_CHECK = 34;
+    private const int STATEMENTS_OF_ONE_CHECK = 33;
 
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {
@@ -45,7 +45,6 @@ final class CheckAccessTest extends AccessTestCase
             [$this->states->nonmember('Sample Member Four'), false, 'noMembership', 'No membership', 'Join to use this'],
             [$this->states->pending('Sample Member Five'), false, 'membershipPending', 'Not a member yet', 'Finish joining'],
             [$this->states->lapsed('Sample Member Six'), false, 'membershipLapsed', 'Dues not paid', 'Pay to use this'],
-            [$this->states->paused('Sample Member Seven'), false, 'membershipPaused', 'Membership paused', 'Resume to use this'],
         ];
 
         foreach ($rows as [$person, $allowed, $reason, $line1, $line2]) {

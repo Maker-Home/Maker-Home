@@ -72,7 +72,7 @@ final readonly class MembershipListReport implements ReportDefinition
     {
         return [
             new ReportNumber('On file', 'A membership is on file from the moment it was recorded, whether or not its cover had begun.'),
-            new ReportNumber('Standing', 'Where the membership itself stood at the end of the day, or now for today, its holder\'s suspension left out: pending before its cover began, good while paid for, grace in the days after, paused, lapsed, or ended.'),
+            new ReportNumber('Standing', 'Where the membership itself stood at the end of the day, or now for today, its holder\'s suspension left out: pending before its cover began, good while paid for, grace in the days after, lapsed, or ended.'),
         ];
     }
 

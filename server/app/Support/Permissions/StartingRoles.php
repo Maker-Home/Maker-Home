@@ -15,7 +15,7 @@ use App\Enums\Catalogue\Permission;
  * where PRM-3 puts them: changing roles (the global admin permission) and a plugin's keys to the
  * system admin; suspending a person to the board; exporting personal data to the system admin and the
  * board; resetting a second factor, and merging two records where either has a sign-in, to the system
- * admin; changing another person's sign-in address to membership and the front desk, and to the system
+ * admin; changing another person's sign-in address to the membership and employee roles, and to the system
  * admin for a person who holds a role (MEM-21). The system admin also holds stating a caller's address
  * and the mark of a first-party frontend, passing on sign-ins, which no person uses, so that a system
  * admin can make a frontend's key, and one that signs people in on the frontend's own pages, under the
@@ -52,7 +52,7 @@ final class StartingRoles
         'Treasurer' => 'treasurer',
         'Events' => 'events',
         'Communications' => 'communications',
-        'Front desk' => 'frontDesk',
+        'Employee' => 'frontDesk',
     ];
 
     /**
@@ -94,7 +94,7 @@ final class StartingRoles
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
             self::role('Events', 'view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none', []),
             self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
-            self::role('Front desk', 'work', 'view', 'work', 'none', 'none', 'none', 'none', 'none', [
+            self::role('Employee', 'work', 'view', 'work', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
             ]),
         ];

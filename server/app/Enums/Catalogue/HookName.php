@@ -38,12 +38,6 @@ enum HookName: string
     /** The grace period of a membership that was not paid ended (MEM-6). */
     case MembershipLapsed = 'membership.lapsed';
 
-    /** A membership was paused (MEM-8). */
-    case MembershipPaused = 'membership.paused';
-
-    /** A paused membership runs again (MEM-8). */
-    case MembershipResumed = 'membership.resumed';
-
     /** A membership was canceled, while its paid time still runs (MEM-9). */
     case MembershipCanceled = 'membership.canceled';
 
@@ -230,8 +224,6 @@ enum HookName: string
             self::MembershipPlanChanged,
             self::MembershipGraceStarted,
             self::MembershipLapsed,
-            self::MembershipPaused,
-            self::MembershipResumed,
             self::MembershipCanceled,
             self::MembershipEnded,
             self::MembershipSuspended,

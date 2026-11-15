@@ -52,7 +52,7 @@ final class AgreementsSettingsTest extends TestCase
     {
         $first = (new \DateTimeImmutable)->format('Y-m-d');
         $day = static fn (int $days): string => MembershipFacts::addDays($first, $days);
-        $facts = new MembershipFacts([new PaidSpan($first, $day(30))], [], GracePeriods::always(5), null, null);
+        $facts = new MembershipFacts([new PaidSpan($first, $day(30))], GracePeriods::always(5), null, null);
 
         $this->assertSame(Standing::Pending, $facts->standingOn($day(9), false, true));
         $this->assertSame(Standing::Pending, $facts->standingOn($day(32), false, true));

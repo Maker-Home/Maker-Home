@@ -30,10 +30,10 @@ final class PlanOperationsTest extends MembershipsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'allowsPause', 'publicCanBuy', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'publicCanBuy', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('name', 'Plan made')->assertJsonPath('price.amount', 2500)->assertJsonPath('price.currency', 'USD')
             ->assertJsonPath('term', 'monthly')->assertJsonPath('peopleCovered', 1)->assertJsonPath('gracePeriodSeconds', 1209600)
-            ->assertJsonPath('needsApproval', false)->assertJsonPath('allowsPause', true)->assertJsonPath('publicCanBuy', true);
+            ->assertJsonPath('needsApproval', false)->assertJsonPath('publicCanBuy', true);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_kind', 'plan')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $treasurer->public_id, 'createPlan'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
@@ -76,10 +76,10 @@ final class PlanOperationsTest extends MembershipsTestCase
         $body = $this->planBody('Missing');
         unset($body['term']);
         $this->callOperation('POST', '/api/v1/plans', $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['term']]]);
-        $body = $this->planBody('No pause rule');
-        unset($body['allowsPause']);
-        $this->callOperation('POST', '/api/v1/plans', $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['allowsPause']]]);
-        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Text flag'), 'allowsPause' => 'false'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['allowsPause']]]);
+        $body = $this->planBody('No approval rule');
+        unset($body['needsApproval']);
+        $this->callOperation('POST', '/api/v1/plans', $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['needsApproval']]]);
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Text flag'), 'needsApproval' => 'false'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['needsApproval']]]);
         $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Text'), 'peopleCovered' => '2'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleCovered']]]);
         $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Lower'), 'price' => ['amount' => 1, 'currency' => 'usd']], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['price.currency']]]);
         $this->assertSame($before, DB::table('plans')->count());
@@ -132,15 +132,15 @@ final class PlanOperationsTest extends MembershipsTestCase
         DB::transaction(static fn (): bool => $stored->save());
     }
 
-    public function test_whether_a_plan_allows_a_pause_is_changed_by_itself(): void
+    public function test_whether_a_plan_needs_approval_is_changed_by_itself(): void
     {
         $plan = $this->fixture->plan();
         [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
 
-        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['allowsPause' => false], $as)->assertStatus(200)
-            ->assertJsonPath('allowsPause', false)->assertJsonPath('price.amount', $plan->price_amount);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['needsApproval' => true], $as)->assertStatus(200)
+            ->assertJsonPath('needsApproval', true)->assertJsonPath('price.amount', $plan->price_amount);
 
-        $this->assertFalse($this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->allows_pause);
+        $this->assertTrue($this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->needs_approval);
     }
 
     public function test_a_plan_is_not_made_to_cover_fewer_people_than_a_household_a_membership_on_it_covers(): void
@@ -222,7 +222,6 @@ final class PlanOperationsTest extends MembershipsTestCase
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,
             'needsApproval' => false,
-            'allowsPause' => true,
             'publicCanBuy' => true,
         ];
     }

@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionInterface;
  * with no reader announces no quiet key. When it is made it is given the words it shows while it waits,
  * once, so words an admin changes later are kept. Each person stays in their standing for years, whatever the day:
  * a member in good standing is paid for years ahead, one in grace is under a plan whose grace lasts
- * years, a lapsed or a paused one stays so until someone acts, and one whose joining is not finished
+ * years, a lapsed one stays so until someone acts, and one whose joining is not finished
  * holds a membership with nothing paid. The texts are this class's constants and are in the repository,
  * so anyone who can reach the server can use them: they are development's own, as the development
  * frontend's key is, and the services that take a given text refuse in production.
@@ -67,9 +67,6 @@ final readonly class AccessBenchFixture
     /** The code of a member past the grace period. */
     public const string LAPSED = 'mhc_devSampleLapsedCodeForDevelopmentOnly000000';
 
-    /** The code of a member who paused. */
-    public const string PAUSED = 'mhc_devSamplePausedCodeForDevelopmentOnly000000';
-
     /** A code of the member in good standing that was revoked, which works for nobody. */
     public const string REVOKED = 'mhc_devSampleRevokedCodeForDevelopmentOnly00000';
 
@@ -81,7 +78,6 @@ final readonly class AccessBenchFixture
         self::NO_MEMBERSHIP => ['Dario Sample', 'a person with no membership'],
         self::NOT_JOINED_YET => ['Emmet Sample', 'a person whose joining is not finished'],
         self::LAPSED => ['Freya Sample', 'a member past the grace period'],
-        self::PAUSED => ['Gideon Sample', 'a member who paused'],
     ];
 
     /**
@@ -103,10 +99,10 @@ final readonly class AccessBenchFixture
      * @param  ConnectionInterface  $database  The one transaction.
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  KeyScreens  $screens  Gives the key, when it is made, the words it shows while it waits.
-     * @param  SampleAdminFixture  $sampleAdmin  The key's maker, who suspends and pauses.
+     * @param  SampleAdminFixture  $sampleAdmin  The key's maker, who suspends.
      * @param  PersonFixture  $people  Makes the people.
      * @param  MembershipFixture  $plans  Makes the plans.
-     * @param  Memberships  $memberships  Opens the memberships and records their spans and pauses.
+     * @param  Memberships  $memberships  Opens the memberships and records their spans.
      * @param  Suspensions  $suspensions  Suspends a person.
      * @param  PrintedCodes  $codes  Makes and revokes the codes.
      * @param  MembershipDays  $days  Today.
@@ -161,7 +157,7 @@ final readonly class AccessBenchFixture
      *
      * @param  string  $code  The code, which says the standing.
      * @param  Person  $person  The person.
-     * @param  Person  $admin  The sample admin, who suspends and pauses.
+     * @param  Person  $admin  The sample admin, who suspends.
      * @param  Plan  $plan  The plan whose grace lasts years.
      */
     private function stand(string $code, Person $person, Person $admin, Plan $plan): void
@@ -172,7 +168,6 @@ final readonly class AccessBenchFixture
             self::SUSPENDED => $this->suspend($person, $admin, $plan),
             self::NOT_JOINED_YET => self::accepted($this->memberships->open(new NewMembership($person, $plan))),
             self::LAPSED => $this->paid($person, $this->plans->plan(), -60, -30),
-            self::PAUSED => self::accepted($this->memberships->pause($this->paid($person, $plan, -10, self::YEARS_IN_DAYS), $this->day(-2), null, 'Sample pause.', $admin)),
             default => null,
         };
     }

@@ -21,7 +21,6 @@ final readonly class Plan
      * @param  int  $peopleCovered  How many people the plan covers.
      * @param  int  $gracePeriodSeconds  How long past the paid-through date a membership on this plan is in grace.
      * @param  bool  $needsApproval  Whether an admin approves a membership on this plan before it starts (MEM-5).
-     * @param  bool  $allowsPause  Whether a membership on this plan may be paused (MEM-8).
      * @param  bool  $publicCanBuy  Whether the public can buy it. Where false, only admins assign it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -34,7 +33,6 @@ final readonly class Plan
         public int $peopleCovered,
         public int $gracePeriodSeconds,
         public bool $needsApproval,
-        public bool $allowsPause,
         public bool $publicCanBuy,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -57,7 +55,6 @@ final readonly class Plan
             peopleCovered: Decode::asInt(Decode::field($data, 'peopleCovered')),
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             needsApproval: Decode::asBool(Decode::field($data, 'needsApproval')),
-            allowsPause: Decode::asBool(Decode::field($data, 'allowsPause')),
             publicCanBuy: Decode::asBool(Decode::field($data, 'publicCanBuy')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -79,7 +76,6 @@ final readonly class Plan
         $fields['peopleCovered'] = $this->peopleCovered;
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
         $fields['needsApproval'] = $this->needsApproval;
-        $fields['allowsPause'] = $this->allowsPause;
         $fields['publicCanBuy'] = $this->publicCanBuy;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

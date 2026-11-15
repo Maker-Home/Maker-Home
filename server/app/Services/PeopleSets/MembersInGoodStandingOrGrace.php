@@ -11,7 +11,7 @@ use App\Models\People\Person;
 
 /**
  * The members whose standing is good or in grace (docs/design.md MEM-6): everyone who is a member that
- * day ({@see Standing::isMember()}). A person paused, lapsed or suspended is not in it.
+ * day ({@see Standing::isMember()}). A person lapsed or suspended is not in it.
  */
 final readonly class MembersInGoodStandingOrGrace implements PeopleSet
 {

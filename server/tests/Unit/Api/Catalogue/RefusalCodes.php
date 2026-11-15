@@ -57,7 +57,6 @@ final class RefusalCodes
         'notStructured' => 422,
         'ownAddress' => 422,
         'householdConflict' => 409,
-        'pauseNotAllowed' => 422,
         'ownRecord' => 422,
         'dateOfBirthConflict' => 409,
         'alreadySuspended' => 409,

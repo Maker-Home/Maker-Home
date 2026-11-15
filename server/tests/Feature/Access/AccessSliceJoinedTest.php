@@ -39,7 +39,6 @@ final class AccessSliceJoinedTest extends AccessTestCase
         AccessBenchFixture::NO_MEMBERSHIP => ['allowed' => false, 'reason' => 'noMembership', 'line1' => 'No membership', 'line2' => 'Join to use this', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::NOT_JOINED_YET => ['allowed' => false, 'reason' => 'membershipPending', 'line1' => 'Not a member yet', 'line2' => 'Finish joining', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::LAPSED => ['allowed' => false, 'reason' => 'membershipLapsed', 'line1' => 'Dues not paid', 'line2' => 'Pay to use this', 'sessionId' => '', 'seconds' => 0],
-        AccessBenchFixture::PAUSED => ['allowed' => false, 'reason' => 'membershipPaused', 'line1' => 'Membership paused', 'line2' => 'Resume to use this', 'sessionId' => '', 'seconds' => 0],
     ];
 
     /** The answer to a code that is nobody's. */

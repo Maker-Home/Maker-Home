@@ -14,7 +14,7 @@ use App\Support\Memberships\PersonStanding;
 
 /**
  * Standing, derived and never stored (docs/design.md MEM-6, MEM-17, P6): the one answer to where a
- * membership, or a person, stands at a moment, from the membership's paid spans, its pauses, its plan's
+ * membership, or a person, stands at a moment, from the membership's paid spans, its plan's
  * grace period and the people part's suspensions. The same function answers for now, for a moment past
  * and for one to come, and nothing records or caches what it answered. The day of a moment is the
  * organization's. A moment is answered from what held on its day: the grace the plan had then, the
@@ -32,7 +32,7 @@ interface MembershipStandings
 
     /**
      * Where each of some memberships stands at a moment as a membership, its holder's suspension left
-     * out: the one answer to whether a membership has ended. One that is good, in grace or paused has
+     * out: the one answer to whether a membership has ended. One that is good or in grace has
      * not; one that is lapsed or ended has, whether or not its holder is suspended.
      *
      * @param  list<Membership>  $memberships  The memberships.
@@ -43,7 +43,7 @@ interface MembershipStandings
 
     /**
      * The facts of each of some memberships, which {@see MembershipFacts} decides from: their spans,
-     * each by its latest correction, their pauses, their plan's grace, their end and the day they were
+     * each by its latest correction, their plan's grace, their end and the day they were
      * canceled. The last day a membership was paid for is its facts' {@see MembershipFacts::paidThrough()}.
      *
      * @param  list<Membership>  $memberships  The memberships.

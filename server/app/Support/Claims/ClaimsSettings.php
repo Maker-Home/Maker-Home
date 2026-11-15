@@ -17,7 +17,7 @@ final class ClaimsSettings
 {
     /**
      * How many days after a person was last seen an invitation to claim still goes to them. A person is
-     * seen while a membership covers them in good standing, grace, a pause or pending, and was last
+     * seen while a membership covers them in good standing, grace or pending, and was last
      * seen on the last day a membership that covered them was paid for or ran.
      */
     public const string NOT_SEEN_DAYS = 'claimNotSeenDays';

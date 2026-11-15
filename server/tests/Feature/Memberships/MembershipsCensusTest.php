@@ -6,7 +6,6 @@ namespace Tests\Feature\Memberships;
 
 use App\Enums\WorkingTable;
 use App\Models\Memberships\Membership;
-use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
@@ -23,11 +22,11 @@ use Tests\TestCase;
 final class MembershipsCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['plans', 'plan_grace_periods', 'memberships', 'membership_periods', 'membership_period_corrections', 'membership_pauses'];
+    private const array TABLES = ['plans', 'plan_grace_periods', 'memberships', 'membership_periods', 'membership_period_corrections'];
 
     public function test_every_memberships_model_declares_every_column_and_reference(): void
     {
-        $models = [Plan::class, PlanGracePeriod::class, Membership::class, MembershipPeriod::class, MembershipPeriodCorrection::class, MembershipPause::class];
+        $models = [Plan::class, PlanGracePeriod::class, Membership::class, MembershipPeriod::class, MembershipPeriodCorrection::class];
 
         foreach ($models as $model) {
             $this->assertContains($model, AuditedModelCensus::applicationModels());

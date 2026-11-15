@@ -10,7 +10,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The days memberships are counted in (docs/design.md MEM-6): the organization's, the setting
- * `organizationTimeZone` the system part declares. A membership's spans, pauses and end are whole days
+ * `organizationTimeZone` the system part declares. A membership's spans and end are whole days
  * there, and a moment's day is the day it falls on there. A reader without the setting fails rather
  * than count in another zone.
  */

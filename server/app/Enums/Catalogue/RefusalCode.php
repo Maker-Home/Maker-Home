@@ -169,9 +169,6 @@ enum RefusalCode: string
     /** The person is already in another household. */
     case HouseholdConflict = 'householdConflict';
 
-    /** The membership's plan does not allow a pause (MEM-8). */
-    case PauseNotAllowed = 'pauseNotAllowed';
-
     /** Nobody does this to their own record: another person does (PRM-7, PRM-10). */
     case OwnRecord = 'ownRecord';
 
@@ -610,7 +607,6 @@ enum RefusalCode: string
             self::NoWorkingChannel,
             self::NotStructured,
             self::OwnAddress,
-            self::PauseNotAllowed,
             self::OwnRecord,
             self::NotAssigned,
             self::EndOnlyEarlier,

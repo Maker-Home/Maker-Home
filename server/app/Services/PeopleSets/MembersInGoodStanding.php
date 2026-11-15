@@ -10,8 +10,8 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 
 /**
- * The members whose standing is good (docs/design.md MEM-6): a person in grace, paused, lapsed or
- * suspended is not in it.
+ * The members whose standing is good (docs/design.md MEM-6): a person in grace, lapsed or suspended
+ * is not in it.
  */
 final readonly class MembersInGoodStanding implements PeopleSet
 {

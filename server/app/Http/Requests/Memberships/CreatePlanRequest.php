@@ -15,13 +15,13 @@ use Illuminate\Validation\Rule;
 
 /**
  * The input of making a plan (docs/design.md MEM-3): its name, its price for one term, its term, how
- * many people it covers, its grace period in seconds, whether it needs approval, whether its
- * memberships may be paused and whether the public can buy it. Numbers and flags are taken only as JSON numbers and booleans.
+ * many people it covers, its grace period in seconds, whether it needs approval and whether the public
+ * can buy it. Numbers and flags are taken only as JSON numbers and booleans.
  */
 #[NamedInput('price', 'moneyInput')]
 #[Describes('A count of minor units.', field: 'price.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'price.currency')]
-#[Example(['name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'allowsPause' => true, 'publicCanBuy' => true])]
+#[Example(['name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true])]
 final class CreatePlanRequest extends ApiRequest
 {
     /**
@@ -41,7 +41,6 @@ final class CreatePlanRequest extends ApiRequest
             'peopleCovered' => ['required', 'integer:strict', 'min:1', 'max:'.PlanFields::MOST_PEOPLE_COVERED],
             'gracePeriodSeconds' => ['required', 'integer:strict', 'min:0'],
             'needsApproval' => ['required', 'boolean:strict'],
-            'allowsPause' => ['required', 'boolean:strict'],
             'publicCanBuy' => ['required', 'boolean:strict'],
         ];
     }
@@ -58,7 +57,6 @@ final class CreatePlanRequest extends ApiRequest
             peopleCovered: (int) $this->validated('peopleCovered'),
             gracePeriodSeconds: (int) $this->validated('gracePeriodSeconds'),
             needsApproval: $this->validated('needsApproval') === true,
-            allowsPause: $this->validated('allowsPause') === true,
             publicCanBuy: $this->validated('publicCanBuy') === true,
         );
     }
