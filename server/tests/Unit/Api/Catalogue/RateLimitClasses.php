@@ -22,5 +22,6 @@ final class RateLimitClasses
         'integration' => ['key'],
         'accessCheck' => ['key', 'target'],
         'incomingNotification' => ['address'],
+        'hardwareSetUp' => ['address'],
     ];
 }

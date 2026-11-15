@@ -1,0 +1,242 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Services\Admin\AdminFeedback;
+use Carbon\CarbonImmutable;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The Hardware page (docs/design.md D38, R586, R519, R576, INT-14), with the client faked: each piece
+ * with its kind, where it is, its heartbeat in plain words and whether it is overdue, what it says it is,
+ * what it shows and its demonstration; Set up offered only where the server takes it, and a sentence for
+ * a piece that works; adding a piece and starting a set-up, each through the dialog that confirms it is
+ * you, show the code once; cutting off and retiring; the form of what it shows; starting a demonstration
+ * and ending one; the page marked to be read again; the entry of the Access group; and the Readers page
+ * gone. A system admin and a shop steward each see what the server answers them.
+ */
+final class HardwareScreensTest extends AdminScreenTestCase
+{
+    /** A QR picture as the API answers one, in the shape the server draws. */
+    private const string IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" role="img" aria-label="A set-up code to hold up to the reader"><rect width="29" height="29" fill="#fff"/><path d="M4 4h7v7h-7z" fill="#000"/></svg>';
+
+    /** The moment the test runs at, which every moment of its answers is built from. */
+    private CarbonImmutable $now;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->now = CarbonImmutable::now('UTC')->startOfMinute();
+        $this->travelTo($this->now);
+    }
+
+    public function test_a_system_admin_sees_every_piece_as_it_stands_and_is_offered_what_the_server_takes(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+
+        $page = $this->get('/admin/hardware');
+
+        self::assertAdminPage($page);
+        self::assertMenuOffers($page, 'Hardware');
+        $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardware')[0]['query']);
+        $page->assertSee('Everything attached or placed here: readers, tablets, stations and screens.');
+        $page->assertSeeInOrder(['Front door', 'Reader', 'Nowhere yet', 'Heard 8 seconds ago', 'makerhome-reader 1.4.0', 'welcome', 'None', 'This hardware is working. Cut it off first to set it up again.', 'Cut off']);
+        $page->assertSeeInOrder(['Laser 1', 'Not heard since 6 minutes ago', 'Overdue', 'In a demonstration', 'Laser cutter, until', 'It lets nobody in until the demonstration ends.']);
+        $page->assertSeeInOrder(['New reader', 'Not set up', 'A set-up code works until', 'Set up']);
+        $page->assertSeeInOrder(['Old door', 'Cut off', 'Nothing yet', 'Set up']);
+        $page->assertSeeInOrder(['Gone reader', 'Retired']);
+        $page->assertSee('data-mh-read-again="5"', false)->assertSee('/assets/readAgain.js', false);
+        $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal', false);
+        $page->assertSee('Moving hardware to a tool, a room or an event is not built yet');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="setUpHardware"'), 'Set up is offered for the piece not set up and the piece cut off alone.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="cutOffHardware"'), 'Cut off is offered for working pieces alone.');
+        $this->assertSame(4, substr_count((string) $page->getContent(), 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
+        $page->assertDontSee('/admin/readers', false);
+    }
+
+    public function test_a_shop_steward_sees_what_the_server_answers_them_and_a_viewer_is_offered_nothing_to_change(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('front', 'Front door')]));
+
+        $page = $this->get('/admin/hardware');
+
+        self::assertAdminPage($page);
+        $page->assertSee('Front door')->assertDontSee('Laser 1');
+        foreach (['addHardware', 'setUpHardware', 'cutOffHardware', 'retireHardware', 'changeScreen', 'startDemonstration'] as $testid) {
+            $page->assertDontSee('data-testid="'.$testid.'"', false);
+        }
+    }
+
+    public function test_an_admin_who_may_not_see_hardware_is_not_offered_the_page_and_is_shown_the_refusal(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 403, A::refusal('permissionMissing', 'You may not see the hardware.', permission: 'access.hardware.view'));
+
+        $page = $this->get('/admin/hardware');
+
+        self::assertAdminPage($page, 403);
+        self::assertMenuLacks($page, 'Hardware');
+        $page->assertSee('You may not see the hardware.');
+    }
+
+    public function test_the_readers_page_is_gone(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'system.integrationKey.view']);
+
+        $this->get('/admin/readers')->assertNotFound();
+        $this->get('/admin/readers/'.A::id('front').'/demonstration')->assertNotFound();
+        // A form sent to an address that names nothing is answered as one to any such address.
+        $nothing = $this->put('/admin/nothingHere/'.A::id('front'))->getStatusCode();
+        $this->put('/admin/readers/'.A::id('front').'/demonstration', ['choice' => 'frontDoor'])->assertStatus($nothing);
+        $this->delete('/admin/readers/'.A::id('front').'/demonstration')->assertStatus($nothing);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/demonstration'));
+    }
+
+    public function test_adding_a_reader_asks_for_the_proof_and_shows_its_code_once(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $form = $this->get('/admin/hardware/new');
+        self::assertAdminPage($form);
+        $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
+        preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
+        $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'endsAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
+
+        $answer = $this->sendThroughFreshProof('POST', '/api/v1/hardware', 201, $added, '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'kind' => 'reader', 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
+
+        $answer->assertStatus(201)->assertSee('mhs_7KQ2XW9MPA4T')->assertSee('Scan this code at the reader, or type it on its set-up page. It works once, for ten minutes');
+        $answer->assertSee('Hold this picture up to the reader.')->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false);
+        $kept = (string) json_encode($this->app->make('session.store')->all());
+        $this->assertStringContainsString('_token', $kept, 'The session read is the request\'s own.');
+        $this->assertStringNotContainsString('mhs_7KQ2XW9MPA4T', $kept, 'The session holds neither the code nor its picture.');
+        $this->assertStringNotContainsString(base64_encode(self::IMAGE), $kept);
+        $sent = $this->api->callsTo('POST', '/api/v1/hardware')[1];
+        $this->assertSame(['name' => 'Laser 2', 'kind' => 'reader'], $sent['body']);
+        $this->assertSame($key[1] ?? null, $sent['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_an_unknown_kind_is_refused_before_the_api_is_asked(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+
+        $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'kind' => 'lamp']), '/admin/hardware/new', 'Choose what kind of hardware it is.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware'));
+    }
+
+    public function test_setting_up_shows_the_new_code_once_and_a_piece_that_works_is_told_to_be_cut_off_first(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('old');
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/setUps', 201, ['code' => 'mhs_ABCDEFGHJKMN', 'endsAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]);
+
+        $this->post('/admin/hardware/'.$id.'/setUps')->assertStatus(201)->assertSee('mhs_ABCDEFGHJKMN')->assertSee('It is shown this once and never again.')->assertSee('data-testid="setUpQr"', false);
+
+        $working = A::id('front');
+        $this->api->answer('POST', '/api/v1/hardware/'.$working.'/setUps', 422, A::refusal('hardwareWorking', 'This hardware is working. Cut it off first to set it up again.'));
+        $this->from('/admin/hardware')->post('/admin/hardware/'.$working.'/setUps')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::REFUSAL);
+    }
+
+    public function test_cutting_off_and_retiring_say_what_was_done(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/key', 200, $this->piece('front', 'Front door', 'cutOff'));
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
+
+        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is cut off and works no more. Set it up again to bring it back.');
+        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is retired. It works no more and stays on the list.');
+    }
+
+    public function test_the_form_of_what_it_shows_is_filled_in_and_sends_the_lines_in_their_order(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']]] + $this->piece('front', 'Front door'));
+        $form = $this->get('/admin/hardware/'.$id.'/screen');
+        self::assertAdminPage($form);
+        $form->assertSee('value="welcome"', false)->assertSee('value="heading"', false)->assertSee('name="_method" value="PUT"', false);
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']]] + $this->piece('front', 'Front door'));
+
+        $this->put('/admin/hardware/'.$id.'/screen', ['layout' => 'welcome', 'lineName0' => 'note', 'lineText0' => 'Scan here', 'lineName1' => 'heading', 'lineText1' => 'Hello', 'lineName2' => '', 'lineText2' => ''])
+            ->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door shows the screen welcome now.');
+
+        $this->assertSame(['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0]['body']);
+    }
+
+    public function test_starting_a_demonstration_asks_for_the_proof_and_ending_one_asks_none(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door'));
+        $this->get('/admin/hardware/'.$id.'/demonstration')->assertSeeInOrder(['Front door', 'Laser cutter', 'Another demonstration', 'Until']);
+        $done = ['demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+2 hours')]] + $this->piece('front', 'Front door');
+
+        $answer = $this->sendThroughFreshProof('PUT', '/api/v1/hardware/'.$id.'/demonstration', 200, $done, '/admin/hardware/'.$id.'/demonstration', 'PUT', '/admin/hardware/'.$id.'/demonstration', ['choice' => 'laserFree', 'otherName' => '', 'endsAt' => ''], 'setHardwareDemonstration', ['hardwareId' => $id]);
+
+        $answer->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is showing the demonstration Laser cutter. It lets nobody in until the demonstration ends.');
+        $this->assertSame(['name' => 'laserFree'], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/demonstration')[1]['body']);
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/demonstration', 200, $this->piece('front', 'Front door'));
+        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/demonstration')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is back in use. Its next scan is checked as usual.');
+        $this->assertSame([], array_slice($this->api->callsTo('POST', '/api/v1/frontendProofs'), 1));
+    }
+
+    public function test_the_keys_page_sends_a_hardwares_key_to_the_hardware_page_and_offers_no_change(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['kind' => 'hardware'] + A::integrationKey('front', 'Front door', ['access.check.start']));
+
+        $page = $this->get('/admin/keys/'.A::id('front'));
+
+        $page->assertSee('data-testid="keyForHardware"', false)->assertSee('href="http://localhost/admin/hardware"', false);
+        $page->assertDontSee('data-testid="changeKey"', false)->assertDontSee('data-testid="replaceKey"', false)->assertSee('data-testid="revokeKey"', false);
+    }
+
+    /**
+     * The pieces the list answers: two that work, one in a demonstration and overdue; one not set up
+     * with a code waiting; one cut off; one retired.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pieces(): array
+    {
+        return [
+            ['heartbeat' => ['lastHeardAt' => $this->at('-8 seconds'), 'connected' => false, 'expectedEverySeconds' => 30, 'quiet' => false], 'saysItIs' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'),
+            ['heartbeat' => ['lastHeardAt' => $this->at('-6 minutes'), 'connected' => false, 'expectedEverySeconds' => 30, 'quiet' => true], 'demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+1 hour')]] + $this->piece('laser', 'Laser 1'),
+            ['setUpEndsAt' => $this->at('+9 minutes')] + $this->piece('new', 'New reader', 'notSetUp'),
+            $this->piece('old', 'Old door', 'cutOff'),
+            $this->piece('gone', 'Gone reader', 'retired'),
+        ];
+    }
+
+    /**
+     * A reader as the API answers it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  string  $state  Where it stands.
+     * @return array<string, mixed>
+     */
+    private function piece(string $word, string $name, string $state = 'working'): array
+    {
+        return [
+            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'kind' => 'reader', 'place' => null, 'state' => $state, 'setUpEndsAt' => null,
+            'heartbeat' => ['lastHeardAt' => null, 'connected' => false, 'expectedEverySeconds' => 30, 'quiet' => false], 'saysItIs' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
+        ];
+    }
+
+    /**
+     * A moment as the API writes it, relative to the test's own.
+     *
+     * @param  string  $change  How far from it, as `+1 hour`.
+     */
+    private function at(string $change): string
+    {
+        return $this->now->modify($change)->format('Y-m-d\TH:i:s\Z');
+    }
+}

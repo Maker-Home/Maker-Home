@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessCheckOutcome;
@@ -24,9 +25,9 @@ use Psr\Log\LoggerInterface;
  * people part for that person if they still stand, then the one decider, writes the record, logs the
  * answer and words it. It decides nothing itself.
  *
- * A key in a demonstration is refused before anything is asked (R576, D240): the thing behind it plays
- * the demonstration by itself, so no credential it sends is looked up and the decider is not asked, and
- * no made-up answer comes from it. The check is recorded and logged as any is, with no person and no
+ * A key whose hardware is in a demonstration is refused before anything is asked (R576, D240): the
+ * hardware plays the demonstration by itself, so no credential it sends is looked up and the decider is
+ * not asked, and no made-up answer comes from it. The check is recorded and logged as any is, with no person and no
  * kind, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
  *
  * Nobody's is one answer. Text that is no credential, a credential nobody holds and a credential of a
@@ -46,6 +47,7 @@ final readonly class AccessCheck
      * @param  PersonRecords  $people  A person who stands, by their id.
      * @param  AccessDecision  $decision  The one decider.
      * @param  IntegrationKeyService  $keys  The key that asked, by its id.
+     * @param  HardwareService  $hardware  The hardware the key stands for, and its demonstration.
      * @param  PublicIdGenerator  $ids  The id asked for where a credential belongs to nobody.
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
@@ -55,6 +57,7 @@ final readonly class AccessCheck
         private PersonRecords $people,
         private AccessDecision $decision,
         private IntegrationKeyService $keys,
+        private HardwareService $hardware,
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -66,8 +69,8 @@ final readonly class AccessCheck
      * @param  string  $presented  The text as it was scanned, from 1 character, a secret.
      * @param  ?PublicId  $integrationKeyId  The key that asked; null where a signed-in admin asked.
      *
-     * @throws \InvalidArgumentException When no text is given, or the key's demonstration holds what no
-     *                                   setting of it writes.
+     * @throws \InvalidArgumentException When no text is given, or the hardware's demonstration holds what
+     *                                   no setting of it writes.
      * @throws \LogicException When the key that asked is not on file, which the API layer has made sure it is.
      */
     public function start(#[\SensitiveParameter] string $presented, ?PublicId $integrationKeyId): AccessCheckOutcome
@@ -79,7 +82,7 @@ final readonly class AccessCheck
         }
         $person = null;
         $kind = null;
-        if ($key instanceof IntegrationKey && $key->demonstrationAt($at) !== null) {
+        if ($key instanceof IntegrationKey && $this->hardware->ofKey($key)?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
             $resolved = $this->resolvers->resolve($presented, $at);

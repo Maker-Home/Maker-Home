@@ -149,4 +149,5 @@ enum RefusalCode: string
     case NotRunnable = 'notRunnable';
     case ClaimNeedsOwnAddress = 'claimNeedsOwnAddress';
     case ClaimInvitationRefused = 'claimInvitationRefused';
+    case HardwareWorking = 'hardwareWorking';
 }

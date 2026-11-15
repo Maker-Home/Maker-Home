@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwarePathResolver;
+use App\Services\Hardware\HardwareReferenceHolder;
+use App\Services\Hardware\HardwareService;
+use App\Support\Api\PathRecords;
+use App\Support\People\PersonReferenceHolders;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The hardware part (docs/design.md D38, R586, MEM-14): what the organization attaches or places, each
+ * piece of a kind, given its key when it hands in a set-up code.
+ *
+ * It binds the part's services; resolves the path parameter `hardwareId`, which names its record; and
+ * registers its holder of references to people, so a merge moves who added a piece and who set it up to
+ * the person kept.
+ */
+final class HardwareServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's services.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(HardwareService::class);
+        $this->app->singleton(HardwareAnswers::class);
+    }
+
+    /**
+     * Add the path parameter and the holder.
+     */
+    public function boot(): void
+    {
+        $this->app->make(PathRecords::class)->register('hardwareId', fn (): PathRecordResolver => $this->app->make(HardwarePathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(HardwareReferenceHolder::class));
+    }
+}

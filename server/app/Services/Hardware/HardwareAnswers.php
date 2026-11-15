@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hardware;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
+use App\Http\Resources\Hardware\HardwareKeySummary;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Hardware\Hardware;
+use App\Models\People\Person;
+use App\Services\Queues\NamesShown;
+use App\Support\Api\Caller;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The answers for hardware (docs/design.md D38, INT-14, SEC-10, R129): the one place a piece's answer is
+ * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
+ * the same few statements as one. What its keys say of it is {@see HardwareService::factsOf()}'s.
+ *
+ * Two fields name another record, and each is given only to a caller who may be given that record,
+ * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
+ * it, to a caller who may see hardware and that person's name, whole or not at all. So the hardware
+ * reading itself is given neither.
+ */
+final readonly class HardwareAnswers
+{
+    /**
+     * @param  HardwareService  $hardware  What its keys say of each piece.
+     * @param  PermissionAnswer  $permissions  Whether the caller may see keys, and hardware.
+     * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  ClockInterface  $clock  The moment of the answer, against which a demonstration lasts.
+     */
+    public function __construct(
+        private HardwareService $hardware,
+        private PermissionAnswer $permissions,
+        private NamesShown $names,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * The answer for one piece.
+     *
+     * @param  Hardware  $hardware  The piece, saved.
+     * @param  Caller  $caller  Who is asking.
+     */
+    public function one(Hardware $hardware, Caller $caller): HardwareAnswer
+    {
+        return $this->of([$hardware], $caller)[0];
+    }
+
+    /**
+     * The answers for some pieces, in their order.
+     *
+     * @param  list<Hardware>  $hardware  The pieces, saved.
+     * @param  Caller  $caller  Who is asking.
+     * @return list<HardwareAnswer>
+     */
+    public function of(array $hardware, Caller $caller): array
+    {
+        $facts = $this->hardware->factsOf($hardware);
+        $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
+        $seesAdders = $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareView) === true;
+        $adders = [];
+        if ($seesAdders) {
+            $ids = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $piece->added_by_person_id, $hardware), static fn (?int $id): bool => $id !== null)));
+            foreach ($ids === [] ? [] : Person::query()->whereKey($ids)->get() as $person) {
+                $adders[$person->id] = $person;
+            }
+        }
+        $shown = $this->names->for($caller);
+        $now = $this->clock->now();
+        $answers = [];
+        foreach ($hardware as $piece) {
+            $pieceFacts = $facts[$piece->id];
+            $adder = $piece->added_by_person_id === null ? null : $adders[$piece->added_by_person_id] ?? null;
+            $answers[] = HardwareAnswer::of(
+                $piece,
+                $pieceFacts,
+                $this->hardware->isQuiet($piece, $pieceFacts),
+                $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
+                $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,
+                $now,
+            );
+        }
+
+        return $answers;
+    }
+}

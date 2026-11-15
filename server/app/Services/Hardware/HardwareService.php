@@ -1,0 +1,654 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hardware;
+
+use App\Contracts\RandomSource;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Hardware\HardwareState;
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyHealth;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Hardware\Demonstration;
+use App\Support\Hardware\HardwareFacts;
+use App\Support\Hardware\HardwareKeyMade;
+use App\Support\Hardware\Screen;
+use App\Support\Hardware\SetUpCodeText;
+use App\Support\Hardware\SetUpStarted;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\IntegrationKeys\KeyText;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The hardware (docs/design.md D38, R586, R519, R576, INT-14): the one place a piece is added, set up,
+ * changed, cut off and retired, told what to show and put in a demonstration, found and listed, and
+ * where what its keys say of it is worked out.
+ *
+ * Adding a piece makes its record and a set-up code. A code is {@see SetUpCodeText}: shown once, kept as
+ * its fingerprint alone, good once and for {@see SET_UP_MINUTES} minutes, and a new code takes the place
+ * of one that waits. A code is made only for a piece that holds no working key: one that works is cut off
+ * first. The key is made only when the hardware hands its code in, by the system, holding the kind's
+ * permissions, so no person ever sees it; any key the hardware still had is revoked then. Handing a code in reads the hardware again under a lock and uses the code in the same
+ * transaction as the key is made, so of two hand-ins at once one makes the key and the other finds the
+ * code used.
+ *
+ * Cutting off revokes the key, and the record stays: setting it up again brings it back. Retiring is for
+ * hardware that is gone: its key is revoked, a waiting code stops working, and nothing is done with it
+ * any more but reading it. Every act reads the piece again under a lock inside its transaction and
+ * decides from that copy, and writes nothing where nothing changes, so one change is one audit entry
+ * under whoever made it.
+ *
+ * Where a piece stands is worked out from its record and its keys and is never stored: retired, working
+ * while a key of it works, cut off where it had keys and none works, and otherwise not set up. It has
+ * gone quiet when it works and has not been heard from in the time its kind is expected to be heard
+ * within and the minute a stamp may lag the call it records ({@see KeyHealth}).
+ */
+final readonly class HardwareService
+{
+    /** How long a set-up code works, in minutes. */
+    public const int SET_UP_MINUTES = 10;
+
+    /** PostgreSQL's code for a table that does not exist. */
+    private const string UNDEFINED_TABLE = '42P01';
+
+    /** A key of the hardware row that works now, as SQL over `hardware`, taking the moment twice over. */
+    private const string WORKING_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz))';
+
+    /** Any key ever made for the hardware row, as SQL over `hardware`. */
+    private const string ANY_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id)';
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction of each act.
+     * @param  RandomSource  $random  Makes each set-up code.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  CursorPager  $pager  Pages the list.
+     * @param  IntegrationKeyService  $keys  Makes and revokes the hardware's keys.
+     * @param  KeyHealth  $health  When each key last called, and what it said of itself.
+     * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private RandomSource $random,
+        private ClockInterface $clock,
+        private CursorPager $pager,
+        private IntegrationKeyService $keys,
+        private KeyHealth $health,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * Add a piece of hardware, placed nowhere, with a set-up code. The caller has its actor set.
+     *
+     * @param  string  $name  What it is called, 1 to 100 characters.
+     * @param  HardwareKind  $kind  Its kind.
+     * @param  PublicId  $byId  Who adds it, a person on record.
+     *
+     * @throws \LogicException When nobody on record has that id.
+     */
+    public function add(string $name, HardwareKind $kind, PublicId $byId): SetUpStarted
+    {
+        $by = $this->person($byId);
+
+        return $this->database->transaction(function () use ($name, $kind, $by): SetUpStarted {
+            $hardware = new Hardware([
+                'name' => $name,
+                'kind' => $kind->value,
+                'added_by_person_id' => $by->id,
+                'set_up_by_person_id' => null,
+                'set_up_fingerprint' => null,
+                'set_up_ends_at' => null,
+                'screen_layout' => null,
+                'screen_values' => null,
+                'demonstration_name' => null,
+                'demonstration_ends_at' => null,
+                'retired_at' => null,
+            ]);
+
+            return $this->withCode($hardware, $by);
+        });
+    }
+
+    /**
+     * Add a piece of hardware with a key whose text is given, as the development samples add their bench
+     * reader so that a reader running with that text goes on working. The caller has its actor set.
+     *
+     * @param  string  $name  What it is called.
+     * @param  HardwareKind  $kind  Its kind.
+     * @param  KeyText  $text  Its key's text.
+     * @param  Person  $by  Who adds it.
+     *
+     * @throws \LogicException In production, where every key's text comes from the random source.
+     */
+    public function addKnown(string $name, HardwareKind $kind, #[\SensitiveParameter] KeyText $text, Person $by): HardwareKeyMade
+    {
+        return $this->database->transaction(function () use ($name, $kind, $text, $by): HardwareKeyMade {
+            $hardware = new Hardware([
+                'name' => $name,
+                'kind' => $kind->value,
+                'added_by_person_id' => $by->id,
+                'set_up_by_person_id' => $by->id,
+                'set_up_fingerprint' => null,
+                'set_up_ends_at' => null,
+                'screen_layout' => null,
+                'screen_values' => null,
+                'demonstration_name' => null,
+                'demonstration_ends_at' => null,
+                'retired_at' => null,
+            ]);
+            $hardware->save();
+            $key = $this->keys->makeKnown($text, $name, $kind->permissions(), $by->publicId(), null, $hardware->id);
+
+            return new HardwareKeyMade($hardware, $key);
+        });
+    }
+
+    /**
+     * Change what a piece is called. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  ?string  $name  Its new name; null to keep it.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked.
+     */
+    public function change(Hardware $hardware, ?string $name): Hardware|Refusal
+    {
+        return $this->act($hardware, function (Hardware $locked) use ($name): Hardware {
+            if ($name !== null) {
+                $locked->name = $name;
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Start setting a piece up: a new set-up code, in place of any that waits. Only a piece that holds no
+     * working key is set up, so a key is replaced by cutting the piece off first. The caller has its
+     * actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  PublicId  $byId  Who starts it, a person on record, who becomes the maker of the key it
+     *                          brings.
+     * @return SetUpStarted|Refusal The code, or a refusal with code `notFound` for a piece that is
+     *                              retired, or gone, by the time it is locked, or `hardwareWorking` for
+     *                              one that holds a working key.
+     *
+     * @throws \LogicException When nobody on record has that id.
+     */
+    public function startSetUp(Hardware $hardware, PublicId $byId): SetUpStarted|Refusal
+    {
+        $by = $this->person($byId);
+
+        return $this->database->transaction(function () use ($hardware, $by): SetUpStarted|Refusal {
+            $locked = $this->locked($hardware);
+            if ($locked === null || $locked->retired_at !== null) {
+                return StandardRefusals::notFound();
+            }
+            if ($this->factsOf([$locked])[$locked->id]->state === HardwareState::Working) {
+                return new Refusal(
+                    RefusalCode::HardwareWorking,
+                    'This hardware is working. Cut it off first to set it up again.',
+                    'The hardware holds a working key, and a set-up code is made only for hardware that holds none (R586).',
+                );
+            }
+
+            return $this->withCode($locked, $by);
+        });
+    }
+
+    /**
+     * Hand in a set-up code: the hardware it waits for is given a new key, of its kind's shape, made by
+     * whoever started the set-up, and any key it had is revoked. The code is used. The caller has its
+     * actor set, and is the system: no person is calling.
+     *
+     * @param  string  $presented  The code, exactly as sent, a secret.
+     * @return HardwareKeyMade|Refusal The key and the hardware, or a refusal with code `notFound` for a
+     *                                 text that is not a code, a code nobody was given, one used, one past
+     *                                 its end, and one of hardware retired, alike.
+     */
+    public function setUp(#[\SensitiveParameter] string $presented): HardwareKeyMade|Refusal
+    {
+        $code = SetUpCodeText::parse($presented);
+        if ($code === null) {
+            return StandardRefusals::notFound();
+        }
+        $fingerprint = $code->fingerprint();
+        $found = Hardware::query()->where('set_up_fingerprint', $fingerprint)->first();
+        if ($found === null) {
+            return StandardRefusals::notFound();
+        }
+
+        return $this->database->transaction(function () use ($found, $fingerprint): HardwareKeyMade|Refusal {
+            $locked = $this->locked($found);
+            $now = $this->now();
+            if ($locked === null || $locked->retired_at !== null || $locked->set_up_fingerprint === null
+                || ! hash_equals($locked->set_up_fingerprint, $fingerprint) || $locked->setUpEndsAfter($now) === null) {
+                return StandardRefusals::notFound();
+            }
+            $maker = $locked->set_up_by_person_id === null ? null : Person::query()->whereKey($locked->set_up_by_person_id)->first();
+            if ($maker === null) {
+                throw new \LogicException('A set-up code is made by a person on record, who stays on record or is merged into one.');
+            }
+            $locked->set_up_fingerprint = null;
+            $locked->set_up_ends_at = null;
+            $locked->save();
+            $this->revokeKeysOf($locked);
+            $kind = $locked->kindOf();
+            $key = $this->keys->make($locked->name, $kind->permissions(), null, $kind->expectedEverySeconds(), $maker->publicId(), null, $locked->id);
+
+            return new HardwareKeyMade($locked, $key);
+        });
+    }
+
+    /**
+     * Cut a piece off: its key is revoked, now, and a waiting code is left to be used. A piece with no
+     * key that works is left as it is. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one gone
+     *                          by the time it is locked.
+     */
+    public function cutOff(Hardware $hardware): Hardware|Refusal
+    {
+        return $this->database->transaction(function () use ($hardware): Hardware|Refusal {
+            $locked = $this->locked($hardware);
+            if ($locked === null) {
+                return StandardRefusals::notFound();
+            }
+            $this->revokeKeysOf($locked);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Retire a piece that is gone: its key is revoked, a waiting code stops working, and it is kept on
+     * record only. A piece already retired is left as it is. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one gone
+     *                          by the time it is locked.
+     */
+    public function retire(Hardware $hardware): Hardware|Refusal
+    {
+        return $this->database->transaction(function () use ($hardware): Hardware|Refusal {
+            $locked = $this->locked($hardware);
+            if ($locked === null) {
+                return StandardRefusals::notFound();
+            }
+            if ($locked->retired_at !== null) {
+                return $locked;
+            }
+            $this->revokeKeysOf($locked);
+            $locked->set_up_fingerprint = null;
+            $locked->set_up_ends_at = null;
+            $locked->retired_at = $this->now();
+            $locked->save();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Tell a piece what to show while it waits, in place of what it showed. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  Screen  $screen  What it is to show; nothing set clears it.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked.
+     */
+    public function setScreen(Hardware $hardware, Screen $screen): Hardware|Refusal
+    {
+        return $this->act($hardware, static function (Hardware $locked) use ($screen): Hardware {
+            $locked->showOnScreen($screen);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Put a piece in a demonstration, in place of any it was in. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  string  $name  What it plays, of the shape a layout's name has.
+     * @param  ?\DateTimeImmutable  $endsAt  When it ends, later than now and at most a day ahead; null
+     *                                       for as many minutes ahead as the setting says.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked, or of a kind whose key does
+     *                          not ask the access check, for which no demonstration is offered.
+     *
+     * @throws \InvalidArgumentException When the name is not of its shape.
+     */
+    public function setDemonstration(Hardware $hardware, string $name, ?\DateTimeImmutable $endsAt): Hardware|Refusal
+    {
+        $now = $this->now();
+        $demonstration = new Demonstration($name, $endsAt ?? $now->addMinutes($this->settings->integer(IntegrationKeySettings::DEMONSTRATION_MINUTES))->toDateTimeImmutable());
+
+        return $this->act($hardware, static function (Hardware $locked) use ($demonstration): Hardware|Refusal {
+            if (! $locked->kindOf()->asksTheAccessCheck()) {
+                return StandardRefusals::notFound();
+            }
+            $locked->demonstrate($demonstration);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Take a piece out of any demonstration. One that has ended is none, so clearing it writes nothing.
+     * The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked.
+     */
+    public function clearDemonstration(Hardware $hardware): Hardware|Refusal
+    {
+        $now = $this->now();
+
+        return $this->act($hardware, static function (Hardware $locked) use ($now): Hardware {
+            if ($locked->demonstrationAt($now) !== null) {
+                $locked->demonstrate(null);
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * A piece by its public id, retired or not.
+     *
+     * @param  string  $publicId  The id as a path gave it.
+     */
+    public function find(string $publicId): ?Hardware
+    {
+        return Hardware::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * The hardware a key was made for; null for a key made for none. While the table's migration is
+     * pending no key was made for any, so the server still answers.
+     *
+     * @param  IntegrationKey  $key  The key.
+     */
+    public function ofKey(IntegrationKey $key): ?Hardware
+    {
+        if ($key->hardware_id === null) {
+            return null;
+        }
+        try {
+            return Hardware::query()->whereKey($key->hardware_id)->first();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return null;
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * One page of the hardware, by name.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @param  ?HardwareKind  $kind  Only hardware of this kind; null for every kind.
+     * @param  ?HardwareState  $state  Only hardware that stands so; null for every state.
+     * @param  ?bool  $quiet  Only hardware that has, or has not, gone quiet; null for both.
+     * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(PageRequest $page, ?HardwareKind $kind, ?HardwareState $state, ?bool $quiet): Page|Refusal
+    {
+        $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
+        $query = Hardware::query();
+        if ($kind !== null) {
+            $query->where('kind', $kind->value);
+        }
+        if ($state !== null) {
+            $this->whereState($query, $state, $now);
+        }
+        if ($quiet !== null) {
+            [$sql, $bindings] = $this->quietCondition($now);
+            $quiet ? $query->whereRaw("({$sql})", $bindings) : $query->whereRaw("NOT ({$sql})", $bindings);
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderBy('name')->orderBy('id');
+
+        /** @var Page<Hardware>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * What the keys of some pieces say of each now: where it stands, its key that works, and what was
+     * last heard through it, in a fixed number of statements for all of them.
+     *
+     * @param  list<Hardware>  $hardware  The pieces.
+     * @return array<int, HardwareFacts> By the piece's row key.
+     */
+    public function factsOf(array $hardware): array
+    {
+        if ($hardware === []) {
+            return [];
+        }
+        $now = $this->now();
+        $keys = IntegrationKey::query()->whereIn('hardware_id', array_map(static fn (Hardware $piece): int => $piece->id, $hardware))->orderBy('id')->get()->all();
+        /** @var array<int, IntegrationKey> $newest By the piece's row key. */
+        $newest = [];
+        /** @var array<int, IntegrationKey> $working By the piece's row key. */
+        $working = [];
+        foreach ($keys as $key) {
+            $hardwareId = (int) $key->hardware_id;
+            $newest[$hardwareId] = $key;
+            if ($key->isLiveAt($now)) {
+                $working[$hardwareId] = $key;
+            }
+        }
+        $chosen = [];
+        foreach ($hardware as $piece) {
+            $key = $working[$piece->id] ?? $newest[$piece->id] ?? null;
+            if ($key !== null) {
+                $chosen[$key->id] = $key;
+            }
+        }
+        $heard = $this->health->of(array_values($chosen));
+        $facts = [];
+        foreach ($hardware as $piece) {
+            $key = $working[$piece->id] ?? $newest[$piece->id] ?? null;
+            $state = match (true) {
+                $piece->retired_at !== null => HardwareState::Retired,
+                isset($working[$piece->id]) => HardwareState::Working,
+                isset($newest[$piece->id]) => HardwareState::CutOff,
+                default => HardwareState::NotSetUp,
+            };
+            $keyHeard = $key === null ? null : $heard[$key->id] ?? null;
+            $since = $state === HardwareState::Working && $key !== null ? ($keyHeard === null ? $key->created_at : $keyHeard->lastCalledAt ?? $key->created_at)->toDateTimeImmutable() : null;
+            $facts[$piece->id] = new HardwareFacts($state, $state === HardwareState::Working ? $key : null, $keyHeard, $since);
+        }
+
+        return $facts;
+    }
+
+    /**
+     * Whether a piece has gone quiet at a moment, from what its keys say of it: it works, and it was
+     * last heard, or its key made, longer ago than its kind is expected to be heard within and the minute
+     * a stamp may lag. The list's filter asks the same of the database.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  HardwareFacts  $facts  What its keys say of it.
+     */
+    public function isQuiet(Hardware $hardware, HardwareFacts $facts): bool
+    {
+        if ($facts->state !== HardwareState::Working || $facts->heardSince === null) {
+            return false;
+        }
+        $limit = CarbonImmutable::instance($facts->heardSince)->addSeconds($hardware->kindOf()->expectedEverySeconds() + KeyHealth::STAMP_EVERY_SECONDS);
+
+        return $limit < $this->now();
+    }
+
+    /**
+     * Move every reference to a person merged into another to the person kept, through the audit path.
+     *
+     * @param  Person  $from  The person merged.
+     * @param  Person  $to  The person kept.
+     */
+    public function moveReferences(Person $from, Person $to): void
+    {
+        $pieces = Hardware::query()->where('added_by_person_id', $from->id)->orWhere('set_up_by_person_id', $from->id)->orderBy('id')->lockForUpdate()->get();
+        foreach ($pieces as $piece) {
+            if ($piece->added_by_person_id === $from->id) {
+                $piece->added_by_person_id = $to->id;
+            }
+            if ($piece->set_up_by_person_id === $from->id) {
+                $piece->set_up_by_person_id = $to->id;
+            }
+            $piece->save();
+        }
+    }
+
+    /**
+     * Give a piece a new set-up code and save it.
+     *
+     * @param  Hardware  $hardware  The piece, new or locked.
+     * @param  Person  $by  Who starts the set-up.
+     */
+    private function withCode(Hardware $hardware, Person $by): SetUpStarted
+    {
+        $code = SetUpCodeText::made($this->random);
+        $endsAt = $this->now()->addMinutes(self::SET_UP_MINUTES);
+        $hardware->set_up_fingerprint = $code->fingerprint();
+        $hardware->set_up_ends_at = $endsAt;
+        $hardware->set_up_by_person_id = $by->id;
+        $hardware->save();
+
+        return new SetUpStarted($hardware, $code, $endsAt->toDateTimeImmutable());
+    }
+
+    /**
+     * Revoke every key of a piece that is not revoked yet.
+     *
+     * @param  Hardware  $hardware  The piece, locked.
+     */
+    private function revokeKeysOf(Hardware $hardware): void
+    {
+        foreach (IntegrationKey::query()->where('hardware_id', $hardware->id)->whereNull('revoked_at')->orderBy('id')->get() as $key) {
+            $this->keys->revoke($key);
+        }
+    }
+
+    /**
+     * Change a piece that is not retired, under a lock, saving it where the change changed anything.
+     *
+     * @param  Hardware  $hardware  The piece, read before the transaction.
+     * @param  \Closure(Hardware): (Hardware|Refusal)  $change  The change, on the locked copy.
+     */
+    private function act(Hardware $hardware, \Closure $change): Hardware|Refusal
+    {
+        return $this->database->transaction(function () use ($hardware, $change): Hardware|Refusal {
+            $locked = $this->locked($hardware);
+            if ($locked === null || $locked->retired_at !== null) {
+                return StandardRefusals::notFound();
+            }
+            $changed = $change($locked);
+            if ($changed instanceof Hardware && $changed->isDirty()) {
+                $changed->save();
+            }
+
+            return $changed;
+        });
+    }
+
+    /**
+     * Keep a query over the hardware to the pieces that stand so at a moment.
+     *
+     * @param  Builder<Hardware>  $query  The query.
+     * @param  HardwareState  $state  Which.
+     * @param  string  $now  The moment, as the database takes it.
+     */
+    private function whereState(Builder $query, HardwareState $state, string $now): void
+    {
+        if ($state === HardwareState::Retired) {
+            $query->whereNotNull('retired_at');
+
+            return;
+        }
+        $query->whereNull('retired_at');
+        match ($state) {
+            HardwareState::Working => $query->whereRaw(self::WORKING_KEY_SQL, [$now]),
+            HardwareState::CutOff => $query->whereRaw('NOT '.self::WORKING_KEY_SQL, [$now])->whereRaw(self::ANY_KEY_SQL),
+            HardwareState::NotSetUp => $query->whereRaw('NOT '.self::ANY_KEY_SQL),
+        };
+    }
+
+    /**
+     * Whether a piece has gone quiet, as SQL over a row of `hardware`, and its values: the statement of
+     * {@see isQuiet()} for the database.
+     *
+     * @param  string  $now  The moment, as the database takes it.
+     * @return array{0: literal-string, 1: list<int|string>}
+     */
+    private function quietCondition(string $now): array
+    {
+        $expected = 'CASE hardware.kind';
+        $bindings = [];
+        foreach (HardwareKind::cases() as $kind) {
+            $expected .= ' WHEN ? THEN ?::integer';
+            $bindings[] = $kind->value;
+            $bindings[] = $kind->expectedEverySeconds();
+        }
+        $expected .= ' END';
+        $since = '(SELECT COALESCE(key_activity.last_called_at, integration_keys.created_at) FROM integration_keys LEFT JOIN key_activity ON key_activity.integration_key_id = integration_keys.id '
+            .'WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz) '
+            .'ORDER BY integration_keys.id DESC LIMIT 1)';
+
+        return [
+            "hardware.retired_at IS NULL AND {$since} + make_interval(secs => ({$expected}) + ".KeyHealth::STAMP_EVERY_SECONDS.') < ?::timestamptz',
+            [$now, ...$bindings, $now],
+        ];
+    }
+
+    /**
+     * The piece read again inside the transaction, locked until it ends; null when it is gone.
+     *
+     * @param  Hardware  $hardware  The copy read before the transaction.
+     */
+    private function locked(Hardware $hardware): ?Hardware
+    {
+        return Hardware::query()->whereKey($hardware->id)->lockForUpdate()->first();
+    }
+
+    /**
+     * The person on record an acting caller's id names.
+     *
+     * @param  PublicId  $id  The id.
+     *
+     * @throws \LogicException When nobody on record has it, which the API layer has made sure of.
+     */
+    private function person(PublicId $id): Person
+    {
+        return Person::query()->where('public_id', $id->value)->first() ?? throw new \LogicException('The person acting is on record.');
+    }
+
+    /**
+     * The time now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+}

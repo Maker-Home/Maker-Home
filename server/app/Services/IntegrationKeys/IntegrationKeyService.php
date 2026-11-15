@@ -13,6 +13,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
+use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
@@ -53,7 +54,8 @@ use Psr\Clock\ClockInterface;
  * from that copy, so two at once never both act on a key. What a maker may give a key is
  * {@see KeyGrantRules}' answer, asked before these write.
  *
- * A key's kind follows from its permissions ({@see IntegrationKeyKind::of()}) and is never stored. What a
+ * A key's kind follows from its permissions ({@see IntegrationKeyKind::of()}), or from the hardware it was
+ * made for, and is never stored apart. What a
  * key holds, and whether it has outlived its maker, are derived at each call (R71, R239) and decided in
  * {@see KeyStanding} alone, from what this service reads of the key and its maker: a working key that has
  * outlived its maker is listed for a system admin to look at (PRM-8), and a frontend's key goes on working
@@ -116,15 +118,17 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
      *                             null for any other key.
+     * @param  ?int  $hardwareId  The row key of the hardware the key is made for, which then holds its
+     *                            kind's permissions; null for any other key.
      *
      * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
      *                                   without the mark or none for a key with it.
      */
-    public function make(string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId = null): MadeKey
+    public function make(string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId = null, ?int $hardwareId = null): MadeKey
     {
         $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
 
-        return $this->saveNew($text, $name, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId);
+        return $this->saveNew($text, $name, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId, $hardwareId);
     }
 
     /**
@@ -138,18 +142,19 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
      *                             null for any other key.
+     * @param  ?int  $hardwareId  The row key of the hardware the key is made for; null for any other key.
      *
      * @throws \LogicException In production, where every key's text comes from the random source.
      * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
      *                                   without the mark or none for a key with it.
      */
-    public function makeKnown(KeyText $text, string $name, array $permissions, PublicId $madeBy, ?string $clientId = null): MadeKey
+    public function makeKnown(KeyText $text, string $name, array $permissions, PublicId $madeBy, ?string $clientId = null, ?int $hardwareId = null): MadeKey
     {
         if ($this->environment->isProduction()) {
             throw new \LogicException('A key with a given text is made only in development and in a test run.');
         }
 
-        return $this->saveNew($text, $name, $permissions, null, null, $madeBy, $clientId);
+        return $this->saveNew($text, $name, $permissions, null, null, $madeBy, $clientId, $hardwareId);
     }
 
     /**
@@ -162,6 +167,7 @@ final readonly class IntegrationKeyService
      * @param  ?int  $expectedEverySeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The client a marked frontend's key serves; null for any other key.
+     * @param  ?int  $hardwareId  The hardware the key is made for; null for any other key.
      *
      * @throws \InvalidArgumentException When the permissions fit no kind, or a client is named for a key
      *                                   without the mark or none for a key with it.
@@ -169,9 +175,9 @@ final readonly class IntegrationKeyService
      *                         row is held: its maker asks {@see KeyGrantRules::clientFor()} in the same
      *                         transaction first, which holds the row.
      */
-    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId): MadeKey
+    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy, ?string $clientId, ?int $hardwareId): MadeKey
     {
-        $kind = IntegrationKeyKind::of($permissions);
+        $kind = $hardwareId === null ? IntegrationKeyKind::of($permissions) : IntegrationKeyKind::Hardware;
         if ($kind === null) {
             throw new \InvalidArgumentException('A frontend\'s key holds system.callerAddress.state, alone or with system.signIn.pass, and nothing else (API-17).');
         }
@@ -179,7 +185,7 @@ final readonly class IntegrationKeyService
             throw new \InvalidArgumentException('A key with system.signIn.pass names the one client it serves, and no other key names one (API-17).');
         }
 
-        return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId): MadeKey {
+        return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy, $clientId, $hardwareId): MadeKey {
             if ($clientId !== null && Client::query()->where('public_id', $clientId)->where('revoked', false)->sharedLock()->first() === null) {
                 throw new \LogicException('A key names a client that is registered and not removed, read in the transaction that makes it (API-17).');
             }
@@ -193,6 +199,7 @@ final readonly class IntegrationKeyService
                 'made_by_person' => $madeBy->value,
                 'client_id' => $clientId,
                 'revoked_at' => null,
+                'hardware_id' => $hardwareId,
             ]);
             $key->save();
             $this->hooks->announce(HookName::IntegrationKeyCreated, [
@@ -215,13 +222,14 @@ final readonly class IntegrationKeyService
      * @param  bool  $changeExpectation  Whether the expectation was sent.
      * @param  ?int  $expectedEverySeconds  The new expectation, when sent; null for none.
      * @return IntegrationKey|Refusal The key as changed, or a refusal with code `notFound` for a key that
-     *                                is revoked, by the time it is locked: a revoked key is history.
+     *                                is revoked, by the time it is locked: a revoked key is history; and
+     *                                for a hardware's key, which is read here and changed on its hardware.
      */
     public function change(IntegrationKey $key, ?string $name, bool $changeExpectation, ?int $expectedEverySeconds): IntegrationKey|Refusal
     {
         return $this->database->transaction(function () use ($key, $name, $changeExpectation, $expectedEverySeconds): IntegrationKey|Refusal {
             $locked = $this->locked($key);
-            if ($locked === null || $locked->revoked_at !== null) {
+            if ($locked === null || $locked->revoked_at !== null || $locked->hardware_id !== null) {
                 return StandardRefusals::notFound();
             }
             if ($name !== null) {
@@ -246,13 +254,14 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $replacedBy  The person replacing it.
      * @return MadeKey|Refusal The key with its new text, or a refusal with code `notFound` for a key
      *                         that is revoked or past its end, by the time it is locked: its end is not
-     *                         changed (R131), so a new text would never work.
+     *                         changed (R131), so a new text would never work; and for a hardware's key,
+     *                         whose text no person is ever shown (R586).
      */
     public function replace(IntegrationKey $key, PublicId $replacedBy): MadeKey|Refusal
     {
         return $this->database->transaction(function () use ($key, $replacedBy): MadeKey|Refusal {
             $locked = $this->locked($key);
-            if ($locked === null || ! $locked->isLiveAt($this->now())) {
+            if ($locked === null || ! $locked->isLiveAt($this->now()) || $locked->hardware_id !== null) {
                 return StandardRefusals::notFound();
             }
             $text = new KeyText($locked->short_code, $this->randomText(KeyText::SECRET_LENGTH));
@@ -418,6 +427,7 @@ final readonly class IntegrationKeyService
         /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
         $holdings = [];
         $standings = [];
+        $shapes = $this->hardwareShapes($keys);
         foreach ($keys as $key) {
             $state = match (true) {
                 $key->revoked_at !== null => IntegrationKeyState::Revoked,
@@ -429,10 +439,31 @@ final readonly class IntegrationKeyService
                 $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
             }
             $makerHolds = $state === IntegrationKeyState::Working && $maker !== null ? $holdings[$maker->id] : null;
-            $standings[$key->id] = KeyStanding::of($state, $key->kind(), $key->givenPermissions(), $makerHolds);
+            $standings[$key->id] = KeyStanding::of($state, $key->kind(), $key->givenPermissions(), $makerHolds, $shapes[$key->hardware_id ?? 0] ?? []);
         }
 
         return $standings;
+    }
+
+    /**
+     * What each hardware some keys were made for gives a key: its kind's permissions, read in one
+     * statement for all of them.
+     *
+     * @param  list<IntegrationKey>  $keys  The keys.
+     * @return array<int, list<Permission>> By the hardware's row key.
+     */
+    private function hardwareShapes(array $keys): array
+    {
+        $hardwareIds = array_values(array_unique(array_filter(array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, $keys), static fn (?int $id): bool => $id !== null)));
+        if ($hardwareIds === []) {
+            return [];
+        }
+        $shapes = [];
+        foreach (Hardware::query()->whereIn('id', $hardwareIds)->get(['id', 'kind']) as $hardware) {
+            $shapes[$hardware->id] = $hardware->kindOf()->permissions();
+        }
+
+        return $shapes;
     }
 
     /**

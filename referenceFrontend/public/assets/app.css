@@ -2538,3 +2538,13 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
         display: none;
     }
 }
+
+/* A set-up code's QR picture on the Hardware page: large enough to be scanned from a screen held at arm's
+   length, and never wider than the page. */
+.mh-set-up-qr {
+    display: block;
+    width: 100%;
+    max-width: 22rem;
+    height: auto;
+    background: #fff;
+}

@@ -540,6 +540,18 @@ enum Permission: string
      * for a key, as making a key is not (PRM-14).
      */
     case AccessPrintedCodeManage = 'access.printedCode.manage';
+
+    // The hardware part.
+
+    /** See the hardware the organization has attached or placed, with each piece's heartbeat (D38). */
+    case AccessHardwareView = 'access.hardware.view';
+
+    /**
+     * Add hardware, set it up, change it, cut it off and retire it, and set what it shows and its
+     * demonstration (D38, R586). For a person only: making a way for hardware to get a key is not for a
+     * key, as making a key is not (PRM-14).
+     */
+    case AccessHardwareManage = 'access.hardware.manage';
     // The events part.
 
     /** Read the rooms events are held in (EVT-25). */
@@ -791,6 +803,9 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => Area::Access,
+            // The hardware part.
+            self::AccessHardwareView,
+            self::AccessHardwareManage => Area::Access,
             // The events part.
             self::EventsRoomView,
             self::EventsRoomManage,
@@ -990,6 +1005,9 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView => Level::View,
             self::AccessPrintedCodeManage => Level::Manage,
+            // The hardware part.
+            self::AccessHardwareView => Level::View,
+            self::AccessHardwareManage => Level::Manage,
             // The events part.
             self::EventsRoomView,
             self::EventsCourseView,
@@ -1078,6 +1096,9 @@ enum Permission: string
             // The printed codes part: a person neither lists nor makes their own.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
+            // The hardware part: hardware is the organization's, and nobody's own.
+            self::AccessHardwareView,
+            self::AccessHardwareManage => [],
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
             // The registrations part.
@@ -1156,6 +1177,9 @@ enum Permission: string
             // The printed codes part: listing reads whose codes they are.
             self::AccessPrintedCodeView => true,
             self::AccessPrintedCodeManage => false,
+            // The hardware part: a piece's answer names who added it, and nothing else of a person.
+            self::AccessHardwareView,
+            self::AccessHardwareManage => false,
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => true,
@@ -1179,6 +1203,9 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => false,
+            // The hardware part.
+            self::AccessHardwareView,
+            self::AccessHardwareManage => false,
             default => false,
         };
     }
@@ -1199,6 +1226,9 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
+            // The hardware part.
+            self::AccessHardwareView,
+            self::AccessHardwareManage => [],
             default => [],
         };
     }
@@ -1387,6 +1417,9 @@ enum Permission: string
             // The printed codes part: making a way in is not for a key, as making a key is not.
             self::AccessPrintedCodeManage => true,
             self::AccessPrintedCodeView => false,
+            // The hardware part: making a way for hardware to get a key is not for a key.
+            self::AccessHardwareManage => true,
+            self::AccessHardwareView => false,
             // The events part.
             self::EventsRoomView,
             self::EventsRoomManage,

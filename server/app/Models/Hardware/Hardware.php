@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Hardware;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\Catalogue\HardwareKind;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Services\Hardware\HardwareService;
+use App\Support\Audit\AuditReference;
+use App\Support\Hardware\Demonstration;
+use App\Support\Hardware\Screen;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A piece of hardware (docs/design.md D38, R586): what the organization attaches or places, of one kind.
+ * Added, set up, changed, cut off and retired only through {@see HardwareService}.
+ *
+ * Its key is one fact about it: the keys made for it name it, and the one that works is its key. A set-up
+ * code that waits is its fingerprint, a secret to the audit trail, and the moment it stops working, both
+ * null while none waits. What it is told to show while it waits is a layout's name and its values
+ * ({@see Screen}), the values as a list of name and value in the order given, both null while nothing is
+ * set. A demonstration it is in ({@see Demonstration}) is a name and an end, both null while it is in
+ * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
+ * record only.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $name What the admin called it.
+ * @property string $kind A key of the catalogue of hardware kinds.
+ * @property ?int $added_by_person_id Who added it; null where nobody on record did.
+ * @property ?int $set_up_by_person_id Who started its latest set-up; null where nobody on record did.
+ * @property ?string $set_up_fingerprint The SHA-256 of a waiting set-up code's whole text; null while none waits.
+ * @property ?CarbonImmutable $set_up_ends_at When the waiting code stops working; null while none waits.
+ * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
+ * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
+ * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
+ * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
+ * @property ?CarbonImmutable $retired_at When it was retired; null while it is not.
+ * @property CarbonImmutable $created_at When it was added.
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('hardware')]
+#[Fillable(['name', 'kind', 'added_by_person_id', 'set_up_by_person_id', 'set_up_fingerprint', 'set_up_ends_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'retired_at'])]
+final class Hardware extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: a set-up code's fingerprint is a secret, so the trail never holds it
+     * (AUD-9), and the rest is ordinary.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'kind' => AuditClass::Ordinary,
+            'added_by_person_id' => AuditClass::Ordinary,
+            'set_up_by_person_id' => AuditClass::Ordinary,
+            'set_up_fingerprint' => AuditClass::Secret,
+            'set_up_ends_at' => AuditClass::Ordinary,
+            'screen_layout' => AuditClass::Ordinary,
+            'screen_values' => AuditClass::Ordinary,
+            'demonstration_name' => AuditClass::Ordinary,
+            'demonstration_ends_at' => AuditClass::Ordinary,
+            'retired_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'added_by_person_id' => AuditReference::toRecord(Person::class),
+            'set_up_by_person_id' => AuditReference::toRecord(Person::class),
+        ];
+    }
+
+    /**
+     * Its kind.
+     *
+     * @throws \LogicException When the column holds a kind the catalogue does not, which nothing writes.
+     */
+    public function kindOf(): HardwareKind
+    {
+        return HardwareKind::tryFrom($this->kind) ?? throw new \LogicException('A piece of hardware is of a kind the catalogue holds.');
+    }
+
+    /**
+     * What it is told to show while it waits; nothing set where the columns are null.
+     *
+     * @throws \InvalidArgumentException When the columns hold what no setting of them writes.
+     */
+    public function screen(): Screen
+    {
+        $values = [];
+        foreach ($this->screen_values ?? [] as [$name, $value]) {
+            $values[$name] = $value;
+        }
+
+        return new Screen($this->screen_layout ?? '', $values);
+    }
+
+    /**
+     * Tell it to show this while it waits: both columns null for nothing set.
+     *
+     * @param  Screen  $screen  What it shows.
+     */
+    public function showOnScreen(Screen $screen): void
+    {
+        $this->screen_layout = $screen->isNone() ? null : $screen->layout;
+        $values = [];
+        foreach ($screen->values as $name => $value) {
+            $values[] = [$name, $value];
+        }
+        $this->screen_values = $screen->isNone() ? null : $values;
+    }
+
+    /**
+     * The demonstration it is in at a moment; null where it is in none, or the one it was in has ended.
+     *
+     * @param  \DateTimeInterface  $now  The moment.
+     *
+     * @throws \InvalidArgumentException When the columns hold a name no setting of them writes.
+     */
+    public function demonstrationAt(\DateTimeInterface $now): ?Demonstration
+    {
+        if ($this->demonstration_name === null || $this->demonstration_ends_at === null) {
+            return null;
+        }
+        $demonstration = new Demonstration($this->demonstration_name, $this->demonstration_ends_at->toDateTimeImmutable());
+
+        return $demonstration->lastsAt($now) ? $demonstration : null;
+    }
+
+    /**
+     * Put it in a demonstration, or in none: both columns null for none.
+     *
+     * @param  ?Demonstration  $demonstration  The demonstration; null for none.
+     */
+    public function demonstrate(?Demonstration $demonstration): void
+    {
+        $this->demonstration_name = $demonstration?->name;
+        $this->demonstration_ends_at = $demonstration === null ? null : CarbonImmutable::instance($demonstration->endsAt)->utc();
+    }
+
+    /**
+     * When a waiting set-up code stops working, where one still works at a moment; null otherwise.
+     *
+     * @param  \DateTimeInterface  $now  The moment.
+     */
+    public function setUpEndsAfter(\DateTimeInterface $now): ?CarbonImmutable
+    {
+        return $this->set_up_fingerprint !== null && $this->set_up_ends_at !== null && $this->set_up_ends_at > $now ? $this->set_up_ends_at : null;
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'added_by_person_id' => 'integer',
+            'set_up_by_person_id' => 'integer',
+            'screen_values' => 'array',
+            'set_up_ends_at' => 'immutable_datetime',
+            'demonstration_ends_at' => 'immutable_datetime',
+            'retired_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

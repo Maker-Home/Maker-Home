@@ -12,8 +12,8 @@
     main column holds what it was given and what it can use now, each by its meaning ($meanings, by key;
     the key itself where the catalogue gives no meaning), and its recent unusual activity. Where the key
     is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
-    act on the server. A key in a demonstration says so above all, with a sentence that it lets nobody in
-    until the demonstration ends, and leads to the Readers page, where it is started and ended.
+    act on the server. A key of a piece of hardware ($forHardware) is not changed or replaced here: the
+    page says so above all and leads to the Hardware page, and revoking it cuts the hardware off.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Admin\Words')
@@ -21,12 +21,13 @@
     $named = static fn (string $permission): string => $meanings[$permission] ?? $permission;
     $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
     $live = $key->revokedAt === null;
+    $forHardware = $key->kind === \App\ApiClient\IntegrationKeyKind::Hardware;
 @endphp
 <x-layouts.admin :title="$key->name">
     <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="Integration keys">
         <x-slot:actions>
             @if ($mayManage && $live)
-                @if ($working)
+                @if ($working && ! $forHardware)
                     <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-testid="changeKey">Change</a>
                     <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary"
                                       :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
@@ -49,8 +50,8 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    @if ($key->demonstration !== null)
-        <div class="alert alert-danger" role="note" data-testid="keyInDemonstration">This reader is showing the demonstration {{ \App\Support\Admin\ReaderDemonstrations::titleOf($key->demonstration->name) }} until {{ $moments->show($key->demonstration->endsAt) }}. It lets nobody in until the demonstration ends. It is started and ended on the <a href="{{ route('admin.readers.index') }}">Readers</a> page.</div>
+    @if ($forHardware)
+        <div class="alert alert-info" role="note" data-testid="keyForHardware">This is the key of a piece of hardware, which no person is shown. It is set up, cut off and told what to show on the <a href="{{ route('admin.hardware.index') }}">Hardware</a> page. Revoking it here cuts the hardware off.</div>
     @endif
     @if ($ownKey)
         <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site at once.</div>

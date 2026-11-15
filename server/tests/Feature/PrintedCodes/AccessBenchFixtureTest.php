@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\PrintedCodes;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Catalogue\HardwareKind;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
+use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\PrintedCodes\PrintedCode;
+use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\PrintedCodes\PrintedCodeText;
 use Database\Fixtures\AccessBenchFixture;
@@ -17,8 +20,8 @@ use Database\Fixtures\SampleAdminFixture;
 
 /**
  * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209), as `mh db load-samples` makes
- * them: a key named Sample reader that holds the access check, made by the sample admin and not expected
- * to call; one sample person in each standing the check answers for a person, each with one code of a
+ * them: a reader named Sample reader, which is hardware with the words it shows, whose key holds the
+ * access check, made by the sample admin and not expected to call; one sample person in each standing the check answers for a person, each with one code of a
  * known text that resolves to them, and one more code, revoked, that resolves to nobody. Loading them
  * twice makes the set once, each person stays in their standing years on, and the command prints the key
  * and each code with its label, and that anyone who can reach the server can use them, each time.
@@ -81,7 +84,7 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertSame($this->holderOf(AccessBenchFixture::GOOD_STANDING), $this->stored(Person::class)->whereKey($revoked->person_id)->value('public_id'));
     }
 
-    public function test_the_bench_key_holds_the_check_made_by_the_sample_admin_and_is_not_expected_to_call(): void
+    public function test_the_bench_reader_is_hardware_whose_key_holds_the_check_made_by_the_sample_admin_and_is_not_expected_to_call(): void
     {
         $this->runCommand('mh:db:load-samples');
         $keys = $this->app->make(IntegrationKeyService::class);
@@ -93,5 +96,9 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertNull($key->ends_at);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($key->publicId()));
+        $reader = $this->app->make(HardwareService::class)->ofKey($key);
+        $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
+        $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareKind::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->kindOf(), $reader->screen()->layout]);
+        $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
     }
 }

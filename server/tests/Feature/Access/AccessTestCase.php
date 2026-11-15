@@ -10,6 +10,10 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Http\Requests\Access\CheckAccessRequest;
+use App\Http\Requests\Hardware\AddHardwareRequest;
+use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
+use App\Http\Requests\Hardware\SetHardwareScreenRequest;
+use App\Http\Requests\Hardware\SetUpHardwareRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Http\Requests\PrintedCodes\MakePrintedCodeRequest;
 use App\Models\Access\AccessRecord;
@@ -125,7 +129,7 @@ abstract class AccessTestCase extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, MakePrintedCodeRequest::class] as $formRequest) {
+        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, MakePrintedCodeRequest::class, AddHardwareRequest::class, SetUpHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -151,6 +155,22 @@ abstract class AccessTestCase extends ApiTestCase
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers'], 'grant' => $grant];
+    }
+
+    /**
+     * A reader added and set up through the operations, as an admin adds it and the reader hands in its
+     * code: the hardware's id, its key and the header that presents it.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @param  ?string  $name  What it is called; a name of its own where none is given.
+     * @return array{id: string, key: string, headers: array<string, string>}
+     */
+    protected function setUpReader(array $as, ?string $name = null): array
+    {
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Sample reader '.$this->ids->next()->value, 'kind' => 'reader'], $as)->assertStatus(201);
+        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
+
+        return ['id' => (string) $added->json('hardware.id'), 'key' => $key, 'headers' => ['MH-Integration-Key' => $key]];
     }
 
     /**

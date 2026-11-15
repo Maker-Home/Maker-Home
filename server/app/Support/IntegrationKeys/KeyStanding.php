@@ -24,7 +24,9 @@ use App\Support\Permissions\PersonHoldings;
  * while its maker is gone or suspended. A working key of either kind has outlived its maker where the
  * maker is gone, suspended, or no longer holds by their roles every permission the key was given, the
  * mark among them: a first-party frontend's key that has is reported when it next calls
- * ({@see StoredKeyVerifier}).
+ * ({@see StoredKeyVerifier}). A working hardware's key holds what its hardware's kind gives a key and no
+ * other, of what it was given, whoever set it up, and has outlived nobody: the hardware is the
+ * organization's, and is cut off on its own page (D38, R586).
  *
  * A maker gives a permission by a holding with no limit of a role that gives it, never by a limited one
  * (PRM-5). A frontend's key, whose two permissions only state callers' addresses and pass on sign-ins,
@@ -54,11 +56,15 @@ final readonly class KeyStanding
      * @param  list<Permission>  $given  What it was given.
      * @param  ?PersonHoldings  $maker  What its maker's roles give now; null where the maker is gone or
      *                                  suspended.
+     * @param  list<Permission>  $hardwareShape  For a hardware's key, what its hardware's kind gives a key.
      */
-    public static function of(IntegrationKeyState $state, IntegrationKeyKind $kind, array $given, ?PersonHoldings $maker): self
+    public static function of(IntegrationKeyState $state, IntegrationKeyKind $kind, array $given, ?PersonHoldings $maker, array $hardwareShape = []): self
     {
         if ($state !== IntegrationKeyState::Working) {
             return new self($state, [], false);
+        }
+        if ($kind === IntegrationKeyKind::Hardware) {
+            return new self($state, array_values(array_filter($given, static fn (Permission $permission): bool => in_array($permission, $hardwareShape, true))), false);
         }
         $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::makerGives($maker, $kind, $permission)));
 

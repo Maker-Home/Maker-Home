@@ -568,6 +568,12 @@ enum RefusalCode: string
     case ClaimInvitationRefused = 'claimInvitationRefused';
 
     /**
+     * The hardware holds a working key, so no set-up code is made for it: it is cut off first to be set
+     * up again (R586).
+     */
+    case HardwareWorking = 'hardwareWorking';
+
+    /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
     public function kind(): RefusalKind
@@ -736,6 +742,8 @@ enum RefusalCode: string
             // The claims part.
             self::ClaimNeedsOwnAddress => RefusalKind::Rule,
             self::ClaimInvitationRefused => RefusalKind::Conflict,
+            // The hardware part.
+            self::HardwareWorking => RefusalKind::Rule,
         };
     }
 }

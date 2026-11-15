@@ -214,6 +214,7 @@ final class RateLimitSettings
             RateLimitClass::Integration => 600,
             RateLimitClass::AccessCheck => 600,
             RateLimitClass::IncomingNotification => 300,
+            RateLimitClass::HardwareSetUp => 10,
         };
     }
 

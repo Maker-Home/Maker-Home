@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Hardware;
+
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Hardware\ConcurrentHardwareAct;
+
+/**
+ * Two acts on one piece of hardware at the same moment, each in a process of its own, released together
+ * from a gate (docs/design.md R586, R576, AUD-1). Two hand-ins of one set-up code make one key: one is
+ * given it and the other finds the code used. Putting a reader in a demonstration and taking it out at
+ * once leave it whole, either in the demonstration or in none, with one audit entry for each change made.
+ *
+ * Races, so out of the default run: `mh test phpunit integration --group races`.
+ */
+#[Group('races')]
+final class TwoHardwareActsAtOnceTest extends HardwareTestCase
+{
+    public function test_two_hand_ins_of_one_code_at_once_make_one_key(): void
+    {
+        $admin = $this->manager();
+        foreach (range(1, 3) as $round) {
+            $added = $this->addReader($admin['headers']);
+
+            $outcomes = $this->together([[ConcurrentHardwareAct::SET_UP, $added['code']], [ConcurrentHardwareAct::SET_UP, $added['code']]]);
+
+            sort($outcomes);
+            $this->assertSame(['key', 'notFound'], $outcomes, 'One hand-in is given the key, round '.$round.'.');
+            $keys = $this->stored(IntegrationKey::class)->whereIn('hardware_id', $this->stored(Hardware::class)->where('public_id', $added['id'])->select('id'))->count();
+            $this->assertSame(1, $keys, 'One key is made, round '.$round.'.');
+        }
+    }
+
+    public function test_a_setting_and_a_clearing_at_once_leave_the_reader_whole_with_an_entry_for_each_change(): void
+    {
+        $admin = $this->manager();
+        foreach (range(1, 3) as $round) {
+            $reader = $this->reader($admin['headers']);
+            $before = $this->hardwareEntries($reader['id'], 'updated');
+
+            $this->assertSame(['done', 'done'], $this->together([[ConcurrentHardwareAct::DEMONSTRATE, $reader['id']], [ConcurrentHardwareAct::CLEAR, $reader['id']]]));
+
+            $row = DB::table('hardware')->where('public_id', $reader['id'])->first(['demonstration_name', 'demonstration_ends_at']);
+            $this->assertNotNull($row);
+            $this->assertSame($row->demonstration_name === null, $row->demonstration_ends_at === null, 'The reader is whole, round '.$round.'.');
+            $this->assertSame($row->demonstration_name === null ? 2 : 1, $this->hardwareEntries($reader['id'], 'updated') - $before, 'One entry for each change, round '.$round.'.');
+        }
+    }
+
+    /**
+     * Run acts at once, each in a process of its own, released from one gate.
+     *
+     * @param  list<array{0: string, 1: string}>  $acts  Each act and its subject.
+     * @return list<string> What each printed.
+     */
+    private function together(array $acts): array
+    {
+        $gate = 'test.gate:hardware-'.bin2hex(random_bytes(4));
+        $gatekeeper = new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
+        $running = [];
+        foreach ($acts as [$act, $subject]) {
+            $process = proc_open(
+                [PHP_BINARY, '-r', ConcurrentHardwareAct::command($gate, $act, $subject)],
+                [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                $pipes,
+                dirname(__DIR__, 3),
+            );
+            $this->assertIsResource($process);
+            $running[] = [$process, $pipes];
+        }
+        foreach ($running as [, $pipes]) {
+            $this->assertSame("ready\n", fgets($pipes[1]), 'An act did not get ready.');
+        }
+        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
+        $outcomes = [];
+        foreach ($running as [$process, $pipes]) {
+            $outcome = (string) stream_get_contents($pipes[1]);
+            $errors = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $this->assertSame(0, proc_close($process), "An act failed: {$outcome} {$errors}");
+            $this->assertSame('', $errors);
+            $outcomes[] = $outcome;
+        }
+
+        return $outcomes;
+    }
+}

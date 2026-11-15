@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operation readCurrentIntegrationKey (docs/design.md API-22, INT-14, D38): a key reads its own state,
- * whatever it is for, and the answer is exactly what the reader's contract writes out, an empty set of
- * words as `{}` and never `[]`; what it holds follows its maker's roles; a call with no key, a revoked
+ * whatever it is for, and the answer is exactly what the reader's contract writes out, with the hardware
+ * the key stands for whole, or null for a key that stands for none; what it holds follows its maker's roles; a call with no key, a revoked
  * key or a person's token alone is refused as no credential; a frontend's key beside a person's token
  * reads the key's state; `current` is never read as a key's id; the answer names nobody and nothing of
  * another key, takes no input and is never stored.
@@ -27,7 +27,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     /** Where the key reads its own state. */
     private const string PATH = '/api/v1/integrationKeys/current';
 
-    public function test_with_no_words_set_the_answer_is_the_contracts_first_text_byte_for_byte(): void
+    public function test_a_key_that_stands_for_no_hardware_is_answered_its_state_and_null_byte_for_byte(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $made = $this->makeKey($admin['headers'], ['access.check.start'], ['name' => 'Sample reader']);
@@ -35,19 +35,22 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}', $read->getContent());
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"hardware":null}', $read->getContent());
     }
 
-    public function test_with_the_sample_words_the_answer_is_the_contracts_second_text_byte_for_byte(): void
+    public function test_a_readers_key_is_answered_its_hardware_whole_with_its_words_byte_for_byte(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $made = $this->makeKey($admin['headers'], ['access.check.start'], ['name' => 'Sample reader']);
-        $this->callOperation('PUT', '/api/v1/integrationKeys/'.$made['id'].'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Sample reader', 'kind' => 'reader'], $admin['headers'])->assertStatus(201);
+        $hardwareId = (string) $added->json('hardware.id');
+        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
+        $this->callOperation('PUT', '/api/v1/hardware/'.$hardwareId.'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
 
-        $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
+        $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}', $read->getContent());
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"'.$hardwareId.'","name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","kind":"reader","place":null,"state":"working","setUpEndsAt":null,"heartbeat":{"lastHeardAt":"'.$read->json('hardware.heartbeat.lastHeardAt').'","connected":false,"expectedEverySeconds":30,"quiet":false},"saysItIs":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"key":null,"addedBy":null}}', $read->getContent());
+        $this->assertNotNull($read->json('hardware.heartbeat.lastHeardAt'), 'The read is a call of the key, and is heard.');
     }
 
     public function test_it_answers_how_often_the_key_is_expected_to_call_and_when_it_ends(): void
@@ -129,9 +132,9 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen', 'demonstration'], array_keys((array) $read->json()));
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen', 'demonstration'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
-        $this->assertSame(['layout', 'values'], array_keys($schemas['components']['schemas']['integrationKeyScreen']['properties']));
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys((array) $read->json()));
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
+        $this->assertSame(['layout', 'values'], array_keys($schemas['components']['schemas']['hardwareScreen']['properties']));
         $content = (string) $read->getContent();
         foreach ([$admin['personId'], $made['id'], 'Another key', $this->address] as $absent) {
             $this->assertStringNotContainsString($absent, $content);

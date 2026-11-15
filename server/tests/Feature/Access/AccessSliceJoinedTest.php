@@ -44,11 +44,14 @@ final class AccessSliceJoinedTest extends AccessTestCase
     /** The answer to a code that is nobody's. */
     private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0];
 
-    /** The own-state read of a key named Sample reader with no words set, byte for byte (section 3.3). */
-    private const string NO_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}';
+    /** The own-state read of a general key named Sample reader, which stands for no hardware, byte for byte. */
+    private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"hardware":null}';
 
-    /** The own-state read of the bench's key with its sample words, byte for byte (section 3.3). */
-    private const string BENCH_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}';
+    /** What the bench reader is told to show, as its own read writes it, byte for byte. */
+    private const string BENCH_SCREEN = '"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}';
+
+    /** What a reader with no words set is told to show, as its own read writes it: values is {} and never []. */
+    private const string NO_SCREEN = '"screen":{"layout":"","values":{}}';
 
     public function test_the_slice_joined_answers_as_the_readers_contract_says_and_keeps_nothing_scanned(): void
     {
@@ -117,14 +120,19 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT]);
 
         $read->assertStatus(200);
-        $this->assertSame(self::BENCH_WORDS, $read->getContent(), 'The bench\'s key, with its sample words.');
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys((array) $read->json()));
+        $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.check.start'])->assertJsonPath('hardware.name', 'Sample reader')
+            ->assertJsonPath('hardware.kind', 'reader')->assertJsonPath('hardware.state', 'working')->assertJsonPath('hardware.setUpEndsAt', null)->assertJsonPath('hardware.demonstration', null);
+        $this->assertStringContainsString(self::BENCH_SCREEN, (string) $read->getContent(), 'The bench reader, with its sample words.');
         $benchId = (string) DB::table('integration_keys')->where('name', AccessBenchFixture::KEY_NAME)->whereNull('revoked_at')->orderByDesc('id')->value('public_id');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$benchId, headers: $admin['headers'])->assertStatus(200)
             ->assertJsonPath('clientName', 'makerhome-reader')->assertJsonPath('clientVersion', '1.4.0');
 
         $plain = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader', 'permissions' => ['access.check.start']], $admin['headers'])->assertStatus(201);
         $plainKey = ['MH-Integration-Key' => (string) $plain->json('key')];
-        $this->assertSame(self::NO_WORDS, $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->getContent(), 'A key with no words: values is {} and never [].');
+        $this->assertSame(self::NO_HARDWARE, $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->getContent(), 'A key that stands for no hardware.');
+        $reader = $this->setUpReader($admin['headers']);
+        $this->assertStringContainsString(self::NO_SCREEN, (string) $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $reader['headers'])->assertStatus(200)->getContent());
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), headers: $admin['headers'])->assertSuccessful();
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }

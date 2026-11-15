@@ -1,0 +1,76 @@
+// The Hardware page, driven as an admin does (docs/design.md D38, R586, R576): adding a reader in a modal
+// over the page, which closes for the fresh proof, with its set-up code shown once on a whole page, as text and as a QR picture; the
+// reader on the list, not set up, with Set up offered; a viewer offered nothing that changes a piece; the
+// page at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its own.
+//
+// The specs share one database, so each names what it adds with a word of its own.
+
+import { checkAccessibility } from '../../helpers/accessibility.js';
+import { NARROWEST } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+import { giveFreshProof, openAdminPage, ownWord, signInAsAdmin } from '../adminSession.js';
+
+/** The admin who keeps the hardware: a role at manage in access alone, as a shop steward's is. */
+const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/admin/hardware' };
+
+/** The admin who only reads the hardware: a role at view in access alone. */
+const AS_VIEWER = { fixture: 'adminHardwareScreens', method: 'viewer', path: '/admin/hardware' };
+
+test('a reader is added in a modal, which closes for the fresh proof, and its set-up code is shown once', async ({ page, request }) => {
+    const admin = await signInAsAdmin(page, request, AS_KEEPER);
+    const name = ownWord('Aa reader ');
+    const modal = page.getByTestId('modalDialog');
+
+    await openAdminPage(page, '/admin/hardware');
+    await expect(page.getByRole('heading', { name: 'Hardware', level: 1 })).toBeVisible();
+    await page.getByTestId('addHardware').click();
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/hardware$/);
+    await checkAccessibility(page);
+    await modal.getByLabel('Name').fill(name);
+    await expect(modal.getByRole('radio', { name: 'Reader' })).toBeChecked();
+    await modal.getByRole('button', { name: 'Add it' }).click();
+    await expect(page.getByTestId('confirmDialog')).toBeVisible();
+    await giveFreshProof(page, admin);
+
+    await expect(page.getByTestId('shownOnce')).toBeVisible();
+    const code = await page.getByTestId('setUpCode').inputValue();
+    expect(code).toMatch(/^mhs_[2-9A-HJKMNP-TV-Z]{12}$/);
+    await expect(page.getByTestId('setUpQr')).toBeVisible();
+    await expect(page.getByText('Hold this picture up to the reader.')).toBeVisible();
+    await page.getByRole('link', { name: 'Back to the hardware' }).click();
+    const row = page.getByTestId('hardwareRow').filter({ hasText: name });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('hardwareHeartbeat')).toContainText('Not set up');
+    await expect(row.getByTestId('hardwareWhere')).toHaveText('Nowhere yet');
+    await expect(row.getByTestId('setUpHardware')).toBeVisible();
+    await expect(row.getByTestId('cutOffHardware')).toHaveCount(0);
+    expect(await page.content()).not.toContain(code);
+});
+
+test('a viewer is offered nothing that changes a piece, and at 360 pixels nothing scrolls sideways', async ({ page, request }) => {
+    await signInAsAdmin(page, request, AS_VIEWER);
+
+    await openAdminPage(page, '/admin/hardware');
+    await expect(page.getByTestId('addHardware')).toHaveCount(0);
+    await expect(page.getByTestId('setUpHardware')).toHaveCount(0);
+    await expect(page.getByTestId('retireHardware')).toHaveCount(0);
+
+    await page.setViewportSize({ width: NARROWEST, height: 740 });
+    await openAdminPage(page, '/admin/hardware');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(NARROWEST);
+    await checkAccessibility(page);
+});
+
+test.describe('with script off', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('Add hardware opens its form as a page of its own', async ({ page, request }) => {
+        await signInAsAdmin(page, request, AS_KEEPER);
+
+        await page.goto('/admin/hardware');
+        await page.getByTestId('addHardware').click();
+        await expect(page).toHaveURL(/\/admin\/hardware\/new$/);
+        await expect(page.getByRole('button', { name: 'Add it' })).toBeVisible();
+    });
+});

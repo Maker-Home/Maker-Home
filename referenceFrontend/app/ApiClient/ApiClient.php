@@ -2595,45 +2595,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Put an integration key in a demonstration.
-     *
-     * `PUT /api/v1/integrationKeys/{integrationKeyId}/demonstration`, permission system.integrationKey.manage.
-     *
-     * @param  string  $integrationKeyId  The integration key's id.
-     * @param  SetIntegrationKeyDemonstrationRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setIntegrationKeyDemonstration(string $integrationKeyId, SetIntegrationKeyDemonstrationRequest $body): IntegrationKey|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/integrationKeys/{integrationKeyId}/demonstration', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return IntegrationKey::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Take an integration key out of a demonstration.
-     *
-     * `DELETE /api/v1/integrationKeys/{integrationKeyId}/demonstration`, permission system.integrationKey.manage.
-     *
-     * @param  string  $integrationKeyId  The integration key's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function clearIntegrationKeyDemonstration(string $integrationKeyId): IntegrationKey|Refusal
-    {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/integrationKeys/{integrationKeyId}/demonstration', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return IntegrationKey::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Replace an integration key, behind a standing proof.
      *
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.
@@ -2650,26 +2611,6 @@ final readonly class ApiClient
         }
 
         return MadeIntegrationKey::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Set what an integration key's thing shows while it waits.
-     *
-     * `PUT /api/v1/integrationKeys/{integrationKeyId}/screen`, permission system.integrationKey.manage.
-     *
-     * @param  string  $integrationKeyId  The integration key's id.
-     * @param  SetIntegrationKeyScreenRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setIntegrationKeyScreen(string $integrationKeyId, SetIntegrationKeyScreenRequest $body): IntegrationKey|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/integrationKeys/{integrationKeyId}/screen', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return IntegrationKey::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7270,6 +7211,243 @@ final readonly class ApiClient
         }
 
         return PrintedCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the hardware.
+     *
+     * `GET /api/v1/hardware`, permission access.hardware.view.
+     *
+     * @param  HardwareKind|null  $kind  Only hardware of this kind.
+     * @param  HardwareState|null  $state  Only hardware that stands so now.
+     * @param  bool|null  $quiet  Only hardware that has, or has not, gone quiet. Only working hardware can have gone quiet.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listHardware(?HardwareKind $kind = null, ?HardwareState $state = null, ?bool $quiet = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
+    {
+        $query = [];
+        if ($kind !== null) {
+            $query['kind'] = $kind->value;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($quiet !== null) {
+            $query['quiet'] = $quiet ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/hardware', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HardwareList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Add a piece of hardware.
+     *
+     * `POST /api/v1/hardware`, permission access.hardware.manage.
+     *
+     * @param  AddHardwareRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addHardware(AddHardwareRequest $body, ?string $idempotencyKey = null): AddedHardware|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/hardware', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AddedHardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a piece of hardware.
+     *
+     * `GET /api/v1/hardware/{hardwareId}`, permission access.hardware.view.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readHardware(string $hardwareId): Hardware|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a piece of hardware.
+     *
+     * `PATCH /api/v1/hardware/{hardwareId}`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  ChangeHardwareRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeHardware(string $hardwareId, ChangeHardwareRequest $body): Hardware|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a piece of hardware that is gone.
+     *
+     * `DELETE /api/v1/hardware/{hardwareId}`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireHardware(string $hardwareId): Hardware|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Put a piece of hardware in a demonstration.
+     *
+     * `PUT /api/v1/hardware/{hardwareId}/demonstration`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  SetHardwareDemonstrationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setHardwareDemonstration(string $hardwareId, SetHardwareDemonstrationRequest $body): Hardware|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a piece of hardware out of a demonstration.
+     *
+     * `DELETE /api/v1/hardware/{hardwareId}/demonstration`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearHardwareDemonstration(string $hardwareId): Hardware|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Cut a piece of hardware off.
+     *
+     * `DELETE /api/v1/hardware/{hardwareId}/key`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function revokeHardwareKey(string $hardwareId): Hardware|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/key', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set what a piece of hardware shows while it waits.
+     *
+     * `PUT /api/v1/hardware/{hardwareId}/screen`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  SetHardwareScreenRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setHardwareScreen(string $hardwareId, SetHardwareScreenRequest $body): Hardware|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/screen', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Start setting a piece of hardware up.
+     *
+     * `POST /api/v1/hardware/{hardwareId}/setUps`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startHardwareSetUp(string $hardwareId): HardwareSetUp|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/setUps', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HardwareSetUp::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Hand in a set-up code, and be given a key.
+     *
+     * `POST /api/v1/hardwareKeys`, public.
+     *
+     * @param  SetUpHardwareRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setUpHardware(#[\SensitiveParameter] SetUpHardwareRequest $body): HardwareKeyHandedOut|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/hardwareKeys', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HardwareKeyHandedOut::fromArray(Decode::asObject($response->object()));
     }
 
     /**

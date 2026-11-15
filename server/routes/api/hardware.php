@@ -1,0 +1,108 @@
+<?php
+
+/*
+ * The operations of the hardware tag (docs/design.md D38, R586, R519, R576, INT-14): what the organization
+ * attaches or places, its set-up code, the key the hardware is given for it, what it shows and its
+ * demonstration. Loaded under /api/v1 in the api group. The hand-in of a set-up code is at
+ * /hardwareKeys, the collection of what it makes, and takes no credential.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Hardware\AddHardware;
+use App\Http\Controllers\Api\Hardware\ChangeHardware;
+use App\Http\Controllers\Api\Hardware\ClearHardwareDemonstration;
+use App\Http\Controllers\Api\Hardware\ListHardware;
+use App\Http\Controllers\Api\Hardware\ReadHardware;
+use App\Http\Controllers\Api\Hardware\RetireHardware;
+use App\Http\Controllers\Api\Hardware\RevokeHardwareKey;
+use App\Http\Controllers\Api\Hardware\SetHardwareDemonstration;
+use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
+use App\Http\Controllers\Api\Hardware\SetUpHardware;
+use App\Http\Controllers\Api\Hardware\StartHardwareSetUp;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/hardware', [ListHardware::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/hardware/{hardwareId}', [ReadHardware::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::patch('/hardware/{hardwareId}', [ChangeHardware::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::delete('/hardware/{hardwareId}', [RetireHardware::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::HardwareWorking),
+    AnswerStatus::using(201),
+]);
+Route::delete('/hardware/{hardwareId}/key', [RevokeHardwareKey::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/hardware/{hardwareId}/screen', [SetHardwareScreen::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/hardware/{hardwareId}/demonstration', [SetHardwareDemonstration::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::delete('/hardware/{hardwareId}/demonstration', [ClearHardwareDemonstration::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::AccessHardwareManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/hardwareKeys', [SetUpHardware::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::HardwareSetUp),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NotFound),
+    AnswerStatus::using(201),
+]);

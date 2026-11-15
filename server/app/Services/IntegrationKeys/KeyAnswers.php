@@ -10,7 +10,6 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\KeyHealthFacts;
-use Psr\Clock\ClockInterface;
 
 /**
  * The answers for integration keys (docs/design.md API-22, INT-14, PRM-8, SEC-10, SEC-28): the one place
@@ -27,14 +26,12 @@ final readonly class KeyAnswers
      * @param  KeyHealth  $health  When each last called and whether it is quiet.
      * @param  KeyUnusualUses  $uses  The recent unusual uses of each.
      * @param  NamesShown  $names  Whose names the caller may see.
-     * @param  ClockInterface  $clock  The moment of the answer, against which a demonstration lasts.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyHealth $health,
         private KeyUnusualUses $uses,
         private NamesShown $names,
-        private ClockInterface $clock,
     ) {}
 
     /**
@@ -62,7 +59,6 @@ final readonly class KeyAnswers
         $standings = $this->keys->standingsOf($keys, $makers);
         $uses = $this->uses->of($keys);
         $shown = $this->names->for($caller);
-        $now = $this->clock->now();
         $answers = [];
         foreach ($keys as $key) {
             $maker = $makers[$key->id];
@@ -72,7 +68,6 @@ final readonly class KeyAnswers
                 $standings[$key->id],
                 $maker !== null && $shown($maker) ? PersonSummary::of($maker) : null,
                 $uses[$key->id],
-                $now,
             );
         }
 

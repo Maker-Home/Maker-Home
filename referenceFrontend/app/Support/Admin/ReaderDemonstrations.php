@@ -6,7 +6,7 @@ namespace App\Support\Admin;
 
 /**
  * The demonstrations the reference reader knows, each by its name and a plain title (docs/design.md
- * R576, D240): the suggestions the Readers page offers when an admin puts a reader in a demonstration.
+ * R576, D240): the suggestions the Hardware page offers when an admin puts a reader in a demonstration.
  * They are the reference reader's own, not the server's: the server keeps any name of the right shape
  * and knows none of them, and another reader may know others, so the form takes any name as well.
  */

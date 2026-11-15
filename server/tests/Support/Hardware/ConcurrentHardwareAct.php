@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Hardware;
+
+use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Models\Hardware\Hardware;
+use App\Services\Hardware\HardwareService;
+use App\Support\Hardware\HardwareKeyMade;
+use App\Support\Refusal;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Tests\Support\FakeActorContext;
+
+/**
+ * A process of its own that acts on a piece of hardware, for the tests of two acts at once: two of these
+ * run together against the run's database, each booting the application afresh, so their transactions
+ * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
+ * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
+ * `done` for a demonstration set or cleared, `key` for a set-up code that brought a key, and `notFound`
+ * for one that did not.
+ */
+final class ConcurrentHardwareAct
+{
+    /** Put the piece in a demonstration. */
+    public const string DEMONSTRATE = 'demonstrate';
+
+    /** Take the piece out of any demonstration. */
+    public const string CLEAR = 'clear';
+
+    /** Hand in a set-up code. */
+    public const string SET_UP = 'setUp';
+
+    /**
+     * The `php -r` code that starts one act.
+     *
+     * @param  string  $gate  The session lock to wait at before acting.
+     * @param  string  $act  One of this class's acts.
+     * @param  string  $subject  The piece's public id, or for a hand-in the code.
+     */
+    public static function command(string $gate, string $act, string $subject): string
+    {
+        return 'require "vendor/autoload.php"; \Tests\Support\Hardware\ConcurrentHardwareAct::run('.var_export($gate, true).', '.var_export($act, true).', '.var_export($subject, true).');';
+    }
+
+    /**
+     * Boot the application, wait at the gate and act.
+     *
+     * @param  string  $gate  The session lock to wait at.
+     * @param  string  $act  One of this class's acts.
+     * @param  string  $subject  The piece's public id, or for a hand-in the code.
+     *
+     * @throws \RuntimeException When the gate did not open within a minute, the piece is not on file, or
+     *                           a demonstration's act was refused.
+     */
+    public static function run(string $gate, string $act, string $subject): void
+    {
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(Kernel::class)->bootstrap();
+        $hardware = $app->make(HardwareService::class);
+        $piece = $act === self::SET_UP ? null : $hardware->find($subject);
+        if ($act !== self::SET_UP && ! $piece instanceof Hardware) {
+            throw new \RuntimeException('The piece is not on file.');
+        }
+        $app->make(ActorContext::class)->actAs(FakeActorContext::person());
+        $locks = $app->make(NamedLock::class);
+        fwrite(STDOUT, "ready\n");
+        fflush(STDOUT);
+        if (! $locks->takeForSession($gate, 60.0)) {
+            throw new \RuntimeException('The gate did not open.');
+        }
+        $locks->releaseSession($gate);
+        $done = match (true) {
+            $piece === null => $hardware->setUp($subject),
+            $act === self::CLEAR => $hardware->clearDemonstration($piece),
+            default => $hardware->setDemonstration($piece, 'frontDoor', null),
+        };
+        if ($done instanceof HardwareKeyMade) {
+            fwrite(STDOUT, 'key');
+
+            return;
+        }
+        if ($done instanceof Refusal && $piece === null) {
+            fwrite(STDOUT, 'notFound');
+
+            return;
+        }
+        if (! $done instanceof Hardware) {
+            throw new \RuntimeException('The act was refused.');
+        }
+        fwrite(STDOUT, 'done');
+    }
+}

@@ -6,16 +6,16 @@ namespace Database\Fixtures;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
-use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\HardwareKind;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyScreens;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
-use App\Support\IntegrationKeys\KeyScreen;
+use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
@@ -24,14 +24,16 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209): an integration key that may
- * ask the access check, and one sample person in each standing the check answers for a person, each with
- * one printed code of a known text, and one more code that is revoked. `mh db load-samples` makes them.
+ * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209, D38): a reader, which is
+ * hardware with a key of a known text, and one sample person in each standing the check answers for a
+ * person, each with one printed code of a known text, and one more code that is revoked. `mh db
+ * load-samples` makes them.
  *
- * The key is named Sample reader and holds `access.check.start`, made by the sample admin
- * ({@see SampleAdminFixture}), whose role gives it, and is not marked as expected to call, so a machine
- * with no reader announces no quiet key. When it is made it is given the words it shows while it waits,
- * once, so words an admin changes later are kept. Each person stays in their standing for years, whatever the day:
+ * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
+ * holds the reader's shape, `access.check.start`, and is not marked as expected to call, so a machine with
+ * no reader announces no quiet key. When it is added it is given the words it shows while it waits, once,
+ * so words an admin changes later are kept. A database whose sample key was made before readers were
+ * hardware had the key made a reader by its upgrade, so the key is found and left as it is. Each person stays in their standing for years, whatever the day:
  * a member in good standing is paid for years ahead, one in grace is under a plan whose grace lasts
  * years, a lapsed one stays so until someone acts, and one whose joining is not finished
  * holds a membership with nothing paid. The texts are this class's constants and are in the repository,
@@ -98,7 +100,8 @@ final readonly class AccessBenchFixture
     /**
      * @param  ConnectionInterface  $database  The one transaction.
      * @param  IntegrationKeyService  $keys  Makes the key.
-     * @param  KeyScreens  $screens  Gives the key, when it is made, the words it shows while it waits.
+     * @param  HardwareService  $hardware  Adds the reader with its key, and gives it, when it is added,
+     *                                     the words it shows while it waits.
      * @param  SampleAdminFixture  $sampleAdmin  The key's maker, who suspends.
      * @param  PersonFixture  $people  Makes the people.
      * @param  MembershipFixture  $plans  Makes the plans.
@@ -110,7 +113,7 @@ final readonly class AccessBenchFixture
     public function __construct(
         private ConnectionInterface $database,
         private IntegrationKeyService $keys,
-        private KeyScreens $screens,
+        private HardwareService $hardware,
         private SampleAdminFixture $sampleAdmin,
         private PersonFixture $people,
         private MembershipFixture $plans,
@@ -133,8 +136,8 @@ final readonly class AccessBenchFixture
         $this->database->transaction(function (): void {
             $admin = $this->sampleAdmin->sampleAdmin();
             if ($this->keys->liveKeyOf(self::KEY) === null) {
-                $madeKey = $this->keys->makeKnown(self::text(self::KEY), self::KEY_NAME, [Permission::AccessCheckStart], $admin->publicId());
-                self::accepted($this->screens->set($madeKey->key, new KeyScreen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
+                $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareKind::Reader, self::text(self::KEY), $admin);
+                self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
             $made = array_filter(array_keys(self::PEOPLE), fn (string $code): bool => $this->codes->ofText(self::code($code)) === null);
             $plan = null;
@@ -218,7 +221,7 @@ final readonly class AccessBenchFixture
      */
     private function lines(): array
     {
-        $lines = ['The sample reader\'s key, '.self::KEY_NAME.', may check access: '.self::KEY];
+        $lines = ['The sample reader, '.self::KEY_NAME.', checks access with this key: '.self::KEY];
         foreach (self::PEOPLE as $code => [$name, $standing]) {
             $lines[] = self::LABEL." for {$name}, {$standing}: {$code}";
         }
