@@ -8,23 +8,28 @@
     in the server's words, and a move or a canceling as one sentence. Under it, as $panel says
     (App\Http\Controllers\Public\Events\EventPanel): for a visitor where people register here, the
     guest's side with the nonmember's price and the member's side with the member's price and the
-    frontend's own sign-in, which comes back here; for a person signed in, one side with the price the
-    server says they pay; one line in place of the sides for an event nobody registers for or whose
-    sign-up is elsewhere; or nothing. No side holds a field or a button for registering: in their place
-    one sentence says a person cannot register on this site yet.
+    frontend's own sign-in, which comes back here, the guest's side saying in one sentence that a person
+    cannot register on this site yet; for a person signed in, the member's side alone, with what
+    registering takes or that they are registered (public/events/memberSide.blade.php), and the mark "You
+    are registered" after the others; one line in place of the sides for an event nobody registers for or
+    whose sign-up is elsewhere; or nothing.
 
     $event is readEvent's answer, $panel its words, $signedIn whether a person is signed in, $personName
-    their name as readPerson answers it, and $here this page's path.
+    their name as readPerson answers it, $side the member's side (null for a visitor, or where no sides
+    are drawn), and $here this page's path.
 --}}
 @php
     $twoSides = $panel->sides && ! $signedIn;
 @endphp
 <x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address>
-    @if ($panel->marks !== [])
+    @if ($panel->marks !== [] || $side?->registered())
         <x-slot:marks>
             @foreach ($panel->marks as $category)
                 <span class="{{ \App\Enums\CalendarTone::Plain->classes() }}">{{ $category }}</span>
             @endforeach
+            @if ($side?->registered())
+                <span class="{{ \App\Enums\CalendarTone::Open->classes() }}" data-testid="eventYoursMark">You are registered</span>
+            @endif
         </x-slot:marks>
     @endif
     @foreach ($panel->text as $paragraph)
@@ -67,13 +72,11 @@
                 </x-slot:member>
             </x-register>
         </x-slot:sides>
-    @elseif ($panel->sides)
+    @elseif ($panel->sides && $side !== null)
         <x-slot:sides>
             <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="true">
                 <x-slot:member>
-                    <x-register.side id="eventYoursTitle" title="Register" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
-                        <p class="mb-0" data-testid="eventMemberNotYet">{{ \App\Http\Controllers\Public\Events\EventPanel::NOT_YET }}</p>
-                    </x-register.side>
+                    @include('public.events.memberSide')
                 </x-slot:member>
             </x-register>
         </x-slot:sides>

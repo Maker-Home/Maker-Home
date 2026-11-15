@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Registrations;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\EventPlaceKind;
+use App\ApiClient\Refusal;
+use App\ApiClient\RegistrationList;
+use App\ApiClient\RegistrationState;
+use App\Http\Controllers\Public\Events\MemberSides;
+use App\Http\Controllers\Public\Events\TermsWords;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PortalPerson;
+use App\Support\Api\ShownRefusal;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Psr\Clock\ClockInterface;
+
+/**
+ * What the person signed in is registered for (docs/design.md POR-8, EVT-7), as the server answers it,
+ * for their page of registrations and the card "Yours" on their home:
+ *
+ * - **Coming up:** the events the server lists as theirs (`listEvents` with `mine`) that are not over,
+ *   from today through the longest span the server lists at once, each with when and where, how the
+ *   registration stands from `yours`, and what canceling now gives back, from the event's terms.
+ * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
+ *   canceled ones included, a page at a time.
+ *
+ * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
+ * from the terms the server states.
+ */
+final readonly class RegistrationsReader
+{
+    /** The most days the server lists events for at once. */
+    public const int DAYS = 92;
+
+    /** The most events read for one span. */
+    public const int MOST = 200;
+
+    /** How many registrations a page of every registration holds. */
+    public const int PAGE = 20;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Who is signed in.
+     * @param  OrganizationTime  $organization  The time zone every time is shown in.
+     * @param  ClockInterface  $clock  Today.
+     * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
+     * @param  UrlGenerator  $urls  Each event's page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private OrganizationTime $organization,
+        private ClockInterface $clock,
+        private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The events coming up that the person is registered for, the soonest first.
+     *
+     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, givenBack: string}>|ShownRefusal
+     */
+    public function coming(): array|ShownRefusal
+    {
+        $zone = $this->organization->zone();
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $today = $now->setTimezone($zone);
+        $answer = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), coming: true, mine: true, limit: self::MOST);
+        if ($answer instanceof Refusal) {
+            return $this->refusals->forPerson($answer, 'listEvents');
+        }
+        $rows = [];
+        foreach ($answer->items as $event) {
+            $yours = $event->yours;
+            if ($yours === null || $yours->registrationId === null) {
+                continue;
+            }
+            $rows[] = [
+                'registrationId' => $yours->registrationId,
+                'eventId' => $event->id,
+                'title' => $event->title,
+                'href' => $this->urls->route('events.event', ['eventId' => $event->id]),
+                'when' => self::when($event, $zone, $now),
+                'where' => self::where($event),
+                'paying' => $yours->registrationState === RegistrationState::AwaitingPayment,
+                'givenBack' => TermsWords::givenBack($event->terms, $now, MemberSides::paid($event)),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * A page of every registration the person holds, canceled ones included, as the server lists them.
+     *
+     * @param  ?string  $cursor  The page's cursor; null for the first.
+     */
+    public function all(?string $cursor): RegistrationList|ShownRefusal
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
+        }
+        $list = $this->api->listPersonEventRegistrations($token->personId, $cursor, self::PAGE);
+
+        return $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : $list;
+    }
+
+    /**
+     * How a registration stands, in plain words.
+     *
+     * @param  RegistrationState|string  $state  The server's state; a word this frontend does not know is said plainly.
+     */
+    public static function stateWords(RegistrationState|string $state): string
+    {
+        return match ($state) {
+            RegistrationState::Confirmed => 'Registered',
+            RegistrationState::AwaitingPayment => 'Payment going through',
+            RegistrationState::Canceled => 'Canceled',
+            default => 'Not known',
+        };
+    }
+
+    /**
+     * When it next meets, as a line says it: "Sat 21 November, 10:00 am": the first meeting that has not
+     * ended, or the first of all.
+     *
+     * @param  CalendarEvent  $event  The event.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @param  \DateTimeImmutable  $now  Now.
+     */
+    private static function when(CalendarEvent $event, \DateTimeZone $zone, \DateTimeImmutable $now): string
+    {
+        $meetings = $event->meetings;
+        usort($meetings, static fn (CalendarMeeting $one, CalendarMeeting $other): int => $one->startsAt <=> $other->startsAt);
+        $next = array_values(array_filter($meetings, static fn (CalendarMeeting $meeting): bool => $meeting->endsAt > $now))[0] ?? $meetings[0] ?? null;
+
+        return $next === null ? '' : $next->startsAt->setTimezone($zone)->format('D j F, g:i a');
+    }
+
+    /**
+     * Where it is: its room's name, online, or the words of a place elsewhere.
+     *
+     * @param  CalendarEvent  $event  The event.
+     */
+    private static function where(CalendarEvent $event): ?string
+    {
+        $place = $event->place;
+
+        return match (true) {
+            $place === null => null,
+            $place->kind === EventPlaceKind::Room => $place->room?->name,
+            $place->kind === EventPlaceKind::Online => 'Online',
+            default => $place->words,
+        };
+    }
+}

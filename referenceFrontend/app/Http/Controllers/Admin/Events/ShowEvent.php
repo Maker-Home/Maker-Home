@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Events\EventActions;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -23,7 +24,9 @@ use Illuminate\Http\Response;
  * manage events. Below them, everything the server holds for it: its kind, its text, its meetings, its
  * place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
- * answers it. A canceled event shows why and offers nothing.
+ * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
+ * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
+ * one it says may manage them.
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
@@ -42,6 +45,7 @@ final readonly class ShowEvent
      * @param  CurrentPerson  $person  What the person may do.
      * @param  IdempotencyKeys  $keys  The boxes' idempotency keys.
      * @param  Factory  $views  Blade.
+     * @param  EventRegistrants  $registrants  Who is registered.
      */
     public function __construct(
         private ApiClient $api,
@@ -49,6 +53,7 @@ final readonly class ShowEvent
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
         private Factory $views,
+        private EventRegistrants $registrants,
     ) {}
 
     /**
@@ -70,6 +75,8 @@ final readonly class ShowEvent
             'actions' => new EventActions($event, $this->person->holds(PermissionKey::EventsEventManage)),
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
+            'registrants' => $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR)),
+            'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
         ])->render());
     }
 }

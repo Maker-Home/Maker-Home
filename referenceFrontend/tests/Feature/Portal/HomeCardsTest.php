@@ -47,8 +47,9 @@ final class HomeCardsTest extends PortalTestCase
 
         $response->assertOk()->assertSee('data-testid="calendar"', false)->assertSee('Coming up')->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('href="http://localhost/portal?view=month"', false);
-        $response->assertDontSee('>Mine</a>', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is what the server lists.');
+        $response->assertSee('href="http://localhost/portal?show=mine"', false);
+        $calendar = array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => ! isset($call['query']['mine']));
+        $this->assertCount(1, $calendar, 'The calendar is what the server lists; the card of registrations asks for the person\'s own apart.');
     }
 
     public function test_a_filter_with_nothing_matching_offers_to_show_everything(): void

@@ -1,0 +1,32 @@
+{{--
+    Registering a person for an event (App\Http\Controllers\Admin\Events\ShowAddRegistration, ADM-1): the
+    reason, and whether at no charge or with an invoice left for the person to pay. It is a form's own page
+    (<x-modal-page>): the people found open it in a modal, and it is a page of its own with script off. A
+    refusal comes back here, drawn in the server's words with what was typed. $name is the person's name
+    where the admin may read it; $key the form's idempotency key.
+--}}
+@use('App\Http\Controllers\Admin\Events\ShowAddRegistration')
+@use('App\Support\Admin\IdempotencyKeys')
+@php
+    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
+@endphp
+<x-layouts.admin :title="ShowAddRegistration::TITLE" width="reading">
+    <x-modal-page :title="ShowAddRegistration::TITLE" id="addRegistration" testid="addRegistrationForm" save="Register them"
+                  :back="route('admin.events.show', ['eventId' => $eventId])"
+                  :action="route('admin.events.registrations.add', ['eventId' => $eventId, 'personId' => $personId])"
+                  :refusal="$refused">
+        @if ($name !== null)
+            <x-slot:line>Register {{ $name }} for this event.</x-slot:line>
+        @endif
+        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+        <div class="mb-3">
+            <label class="form-label required" for="addRegistrationReason">Why they are registered this way</label>
+            <textarea @class(['form-control', 'is-invalid' => $refused?->concerns('reason')]) id="addRegistrationReason" name="reason" rows="2" maxlength="500" required aria-describedby="addRegistrationReasonHint addRegistrationReasonError">{{ old('reason', '') }}</textarea>
+            <div class="form-hint" id="addRegistrationReasonHint">It is kept with the registration.</div>
+            <x-admin.field-error field="reason" id="addRegistrationReasonError" />
+        </div>
+        <x-choices name="charge" id="addRegistrationCharge" label="What they pay" stacked
+                   :choices="['none' => 'Nothing: they come at no charge', 'invoice' => 'Their price: an invoice is left for them to pay']" :value="old('charge', 'none')" />
+        <p class="form-hint mb-0">Nobody's saved card is charged. Every check of registering runs, and the person must have signed the waiver where the event asks it.</p>
+    </x-modal-page>
+</x-layouts.admin>

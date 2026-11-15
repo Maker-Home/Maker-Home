@@ -44,7 +44,8 @@ final readonly class CalendarEvent
      *                          server states none here.
      * @param  ?string  $otherPrice  The line small under it: the member's price for a visitor, "member
      *                               price" for a member; null for none.
-     * @param  string  $action  What its one button says: "Details", until registering is built.
+     * @param  string  $action  What its one button says: "Register" where the server says the caller
+     *                          may register, "Details" otherwise.
      * @param  bool  $actionLeads  Whether the button is the page's main kind.
      * @param  bool  $mine  Whether the person is registered for it.
      * @param  list<string>  $asks  What it asks of a person who comes.

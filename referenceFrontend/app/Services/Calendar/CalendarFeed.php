@@ -15,6 +15,7 @@ use App\Enums\CalendarShow;
 use App\Enums\CalendarView;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\SignIn\SignedInSession;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMonth;
@@ -36,6 +37,9 @@ use Psr\Log\LoggerInterface;
  * is not over (`coming`); a month and a week show the whole of their days. The list is never filtered,
  * counted or priced here. The client carries the signed-in person's token where there is one, so the
  * events for members and the member's price come from the server alone, and a visitor's call carries none.
+ * For a person signed in, Mine is passed on as `mine`, the events they are registered for, and each line
+ * takes from the server's `yours` whether they may register and whether they are registered; a visitor's
+ * address that names Mine is read without it, so a visitor's calendar is the same with it or without.
  *
  * When the events cannot be read, the calendar says it cannot be shown now, never that nothing is on.
  * When the categories cannot be read, the calendar is drawn with no category's chip, and a category the
@@ -59,6 +63,7 @@ final readonly class CalendarFeed
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  UrlGenerator  $urls  The address of an event's own page.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
+     * @param  SignedInSession  $session  Whether a person is signed in, for whom Mine is a filter.
      */
     public function __construct(
         private ApiClient $api,
@@ -67,6 +72,7 @@ final readonly class CalendarFeed
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private LoggerInterface $log,
+        private SignedInSession $session,
     ) {}
 
     /**
@@ -80,6 +86,10 @@ final readonly class CalendarFeed
         $zone = $this->organization->zone();
         $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($zone);
         $query = CalendarQuery::fromQuery($address);
+        $signedIn = $this->session->isSignedIn();
+        if (! $signedIn) {
+            $query = $query->without(CalendarShow::Mine);
+        }
         $categories = $this->categories();
         if ($query->category !== null && ! in_array($query->category, array_column($categories, 'id'), true)) {
             $query = $query->withoutCategory();
@@ -91,7 +101,7 @@ final readonly class CalendarFeed
             'label' => 'Show '.$span->after->format('F'),
         ];
         if (! is_array($answers)) {
-            return new CalendarShown([], $categories, $answers, $query, $today, $page, null);
+            return new CalendarShown([], $categories, $answers, $query, $today, $page, null, $signedIn);
         }
         $lines = [];
         foreach ($answers as $answer) {
@@ -101,7 +111,7 @@ final readonly class CalendarFeed
             }
         }
 
-        return new CalendarShown($lines, $categories, null, $query, $today, $page, $more);
+        return new CalendarShown($lines, $categories, null, $query, $today, $page, $more, $signedIn);
     }
 
     /**
@@ -150,7 +160,7 @@ final readonly class CalendarFeed
                     $query->shows(CalendarShow::Free) ? true : null,
                     $query->shows(CalendarShow::NoSignUp) ? EventRegistration::None : null,
                     $query->view === CalendarView::List ? true : null,
-                    null,
+                    $query->shows(CalendarShow::Mine) ? true : null,
                     $cursor,
                     self::PAGE,
                 );

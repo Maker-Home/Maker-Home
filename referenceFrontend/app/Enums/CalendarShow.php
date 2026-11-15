@@ -10,7 +10,7 @@ namespace App\Enums;
  * Each word is passed to the server as a filter of listEvents (App\Services\Calendar\CalendarFeed), and
  * the frontend filters nothing itself. The organization's own categories are chips too, but they are data
  * and not words of this list: the address names one by its id (`?category=`). The cases stand in the order
- * the chips are drawn, the categories coming between Classes and the rest.
+ * the chips are drawn, the categories coming between Classes and the rest, and Mine last.
  */
 enum CalendarShow: string
 {
@@ -24,6 +24,12 @@ enum CalendarShow: string
     case Free = 'free';
 
     /**
+     * The events the signed-in person is registered for, which the server answers as `mine`. Its chip is
+     * drawn for a person signed in alone, and a visitor's address that names it is read without it.
+     */
+    case Mine = 'mine';
+
+    /**
      * What the chip says.
      */
     public function label(): string
@@ -32,6 +38,7 @@ enum CalendarShow: string
             self::Classes => 'Classes',
             self::NoSignUp => 'No sign-up needed',
             self::Free => 'Free',
+            self::Mine => 'Mine',
         };
     }
 

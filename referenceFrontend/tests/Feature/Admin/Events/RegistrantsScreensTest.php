@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\AddRegistration;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * Who is registered, on the admins' page of an event (docs/design.md ADM-1, EVT-7): each person with how
+ * their registration stands and whether they signed the waiver, drawn only for an admin the API says may
+ * see every registration; Add a person and Cancel offered only to one it says may manage them; finding
+ * the person, the form that registers them in a modal, what it sends, and a cancel with its reason.
+ */
+final class RegistrantsScreensTest extends EventsScreenTestCase
+{
+    public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_waiver_and_no_action(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->scriptPage();
+
+        $page = $this->get('/admin/events/'.self::EVENT);
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Who is registered', 'Sample Member', 'Registered', 'Signed', 'Second Person', 'Waiting for payment', 'Not signed', 'Gone Person', 'Canceled', 'Not asked']);
+        $page->assertDontSee('Add a person')->assertDontSee('data-testid="cancelRegistrant"', false);
+        $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations')[0]['query']['limit']);
+    }
+
+    public function test_an_admin_who_may_manage_them_is_offered_add_a_person_and_cancel_on_each_not_canceled(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationManage);
+        $this->scriptPage();
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'/registrations/people" data-testid="addRegistrant">Add a person</a>', $html);
+        $this->assertSame(2, substr_count($html, 'data-testid="cancelRegistrant"'), 'A canceled registration offers no cancel.');
+        $this->assertStringContainsString('action="http://localhost/admin/events/'.self::EVENT.'/registrations/'.A::id('first').'/cancellation"', $html);
+    }
+
+    public function test_an_admin_who_may_not_see_registrations_sees_no_list_and_nothing_is_asked(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+
+        $this->get('/admin/events/'.self::EVENT)->assertOk()->assertDontSee('Who is registered');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations'));
+    }
+
+    public function test_finding_a_person_leads_to_the_form_in_a_modal_which_sends_the_reason_and_the_charge(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationManage);
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
+
+        $found = $this->get('/admin/events/'.self::EVENT.'/registrations/people?search=Found')->assertOk();
+        $found->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found').'" data-mh-modal', false);
+
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $form = (string) $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-modal-body', $form);
+        $this->assertStringContainsString('Register Found Person for this event.', $form);
+        $this->assertMatchesRegularExpression('#name="idempotencyKey" value="([0-9a-f]{32})"#', $form);
+
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.A::id('found'), ['reason' => 'Teaches it next time.', 'charge' => 'invoice', 'idempotencyKey' => str_repeat('ab', 16)])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', AddRegistration::DONE);
+        $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0];
+        $this->assertSame(['personId' => A::id('found'), 'reason' => 'Teaches it next time.', 'withoutCharge' => false], $call['body']);
+        $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_a_refused_registering_goes_back_to_the_form_with_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationManage);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 422, A::refusal('agreementNeeded', 'This event asks for the Liability waiver, and Found Person has not signed it.'));
+
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.A::id('found'), ['reason' => 'Why not.', 'idempotencyKey' => str_repeat('cd', 16)])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'));
+
+        $body = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0]['body'];
+        $this->assertTrue(is_array($body) && $body['withoutCharge'] === true, 'At no charge where nothing else is chosen.');
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->assertSee('Found Person has not signed it.')->assertSee('Why not.');
+    }
+
+    public function test_an_admin_cancels_with_a_reason_and_is_told_what_was_given_back(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationManage);
+        $id = A::id('first');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
+            'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null,
+            'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.',
+        ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
+
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
+            ->assertSessionHas('admin.done', 'The registration is canceled. $20 is given back to the card it was paid with.');
+
+        $this->assertSame(['reason' => 'Asked by phone.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
+    }
+
+    /**
+     * Script the event's page: a published event, and three registrations.
+     */
+    private function scriptPage(): void
+    {
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
+            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT],
+            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT],
+            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT],
+        ]));
+    }
+}

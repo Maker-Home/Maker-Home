@@ -1,0 +1,83 @@
+{{--
+    The member's side of an event's panel, for the person signed in (public/events/panel.blade.php), built
+    from the same parts in the same order as the kit's sample of it (kit/registerMember.blade.php): the
+    head, "Register", "As" and their name, and the price the server says they pay with "member price"
+    under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
+
+    - to register: one form, sent once, with who is coming for a guardian, the saved card as the chosen
+      row, the tick for the waiver with the link to its text where the server says it is missing, one
+      wide button whose words carry the amount the server quotes, and the closing line from the terms;
+    - registered: the head reads "You are registered", with when and where, and "Cancel my registration"
+      behind a box that says first what is given back; while the payment goes through, that sentence and
+      no cancel;
+    - otherwise one sentence: what is missing in the server's words, that there is no saved card, or that
+      it cannot be told now; and no button.
+
+    The refusal of the last press is drawn at the top of the side in the server's words, and what the
+    last press did above it. $event is readEvent's answer, $panel its words, $personName the person's name.
+--}}
+@use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Support\Admin\IdempotencyKeys')
+@php
+    $ticked = old('who');
+    $chosen = is_array($ticked) ? array_values(array_filter($ticked, 'is_string')) : null;
+@endphp
+<x-register.side id="eventYoursTitle" :title="$side->registered() ? 'You are registered' : 'Register'" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
+    @if ($side->done !== null)
+        <div class="alert alert-success" role="status" data-testid="eventDone">{{ $side->done }}</div>
+    @endif
+    @if ($side->refusal !== null)
+        <div data-testid="eventRefused"><x-refusal :refusal="$side->refusal" /></div>
+    @endif
+    @if ($side->registers())
+        <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-testid="eventRegisterForm">
+            @csrf
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+            <div role="group" aria-labelledby="eventYoursTitle">
+                @if ($side->who !== [])
+                    <fieldset class="mb-3" data-testid="eventWho">
+                        <legend class="form-label">Who is coming</legend>
+                        <input type="hidden" name="whoAsked" value="1">
+                        @foreach ($side->who as $coming)
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" name="who[]" value="{{ $coming['id'] }}" @checked($chosen === null ? $coming['own'] : in_array($coming['id'], $chosen, true))>
+                                <span class="form-check-label">{{ $coming['own'] ? 'Me, '.$coming['name'] : $coming['name'] }}</span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                @endif
+                @if ($side->method !== null)
+                    <x-choices name="method" id="eventMethod" label="Pay with" stacked :choices="['saved' => $side->method]" value="saved" data-testid="eventMethod" />
+                @endif
+                @if ($side->waiver !== null)
+                    <input type="hidden" name="waiverVersion" value="{{ $side->waiver['version'] }}">
+                    <label class="form-check mb-3" data-testid="eventWaiver">
+                        <input class="form-check-input" type="checkbox" name="waiver" value="1">
+                        <span class="form-check-label">I have read and I sign the <a href="{{ $side->waiver['href'] }}">liability waiver</a>.</span>
+                    </label>
+                @endif
+                <button type="submit" class="btn btn-primary w-100" data-testid="eventRegisterButton">{{ $side->button }}</button>
+                <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
+            </div>
+        </form>
+    @elseif ($side->registered())
+        @if ($side->registeredLine !== null)
+            <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>
+        @endif
+        @if ($side->state === MemberSide::PAYING)
+            <p class="mb-0" data-testid="eventPaying">{{ $side->sentence() }}</p>
+        @else
+            <x-confirm-action id="eventCancel" testid="eventCancel" label="Cancel my registration" title="Cancel your registration?"
+                              confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
+                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null" level="3">
+                <x-slot:fields>
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+                </x-slot:fields>
+                <p class="mb-0" data-testid="eventGivenBack">{{ $side->givenBack }}</p>
+            </x-confirm-action>
+            <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
+        @endif
+    @else
+        <p class="mb-0" data-testid="eventMissing">{{ $side->sentence() }}</p>
+    @endif
+</x-register.side>

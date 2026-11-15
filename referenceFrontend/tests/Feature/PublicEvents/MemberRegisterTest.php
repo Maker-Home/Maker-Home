@@ -1,0 +1,525 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PublicEvents;
+
+use App\ApiClient\PaymentsSavedMethod;
+use App\Http\Controllers\Portal\Registrations\Cancellations;
+use App\Http\Controllers\Public\Events\MemberSide;
+use App\Http\Controllers\Public\Events\MemberSides;
+use App\Http\Controllers\Public\Events\RegisterForEvent;
+use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+
+/**
+ * The member's side of an event's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
+ * the server answers as the third sketch has it: each state for a member signed in (free and priced to
+ * register, the waiver to tick, no saved card, each thing the server says is missing, registered,
+ * the payment going through, the event full, over or canceled, and nothing said); registering, with the
+ * waiver signed and children along, its refusal drawn on the panel in the server's words, and a form
+ * sent twice registering once; canceling, with what is given back said before the press and the amount
+ * the server gave back said after; and the waiver's own page.
+ */
+final class MemberRegisterTest extends PortalTestCase
+{
+    /** The event's id. */
+    private string $eventId;
+
+    /** The registration's id. */
+    private string $registrationId;
+
+    public function test_a_free_class_offers_register_alone_with_the_closing_line_and_asks_no_card_and_no_quote(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', 'Free', 'member price',
+            'action="http://localhost/events/'.$this->eventId.'/registrations"', 'name="idempotencyKey" value="', '>Register</button>', 'Cancel up to a day before for a full refund.']);
+        $this->assertStringNotContainsString('Card ending', $side);
+        $this->assertStringNotContainsString('type="checkbox"', $side);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'));
+    }
+
+    public function test_a_priced_class_draws_the_saved_card_as_the_chosen_row_and_the_amount_the_server_quotes_on_the_button(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null]]);
+        $this->scriptCard();
+        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['Register', '$160', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
+        $this->assertSame(['kind' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
+        $this->assertStringNotContainsString('Another card', $side, 'Another card is the next part.');
+    }
+
+    public function test_a_materials_fee_is_quoted_too_and_the_button_carries_both_totals(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)],
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 50, 'fullRefundUntil' => null, 'registrationClosesAt' => null]]);
+        $this->scriptCard();
+        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 2100));
+        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('materialsFee', 1500));
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('Register and pay $36', $side);
+        $this->assertStringContainsString('Cancel up to a day before for a full refund. After that, half is given back.', $side);
+        $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['kind'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
+    }
+
+    public function test_where_the_server_says_the_waiver_is_missing_the_tick_links_to_its_text_and_carries_its_current_version(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.')]);
+        $this->scriptAgreements();
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['name="waiverVersion" value="3"', 'type="checkbox" name="waiver" value="1"', 'I have read and I sign the <a href="/events/'.$this->eventId.'/waiver/liabilityWaiver/3">liability waiver</a>.', '>Register</button>']);
+    }
+
+    public function test_where_the_server_says_the_waiver_is_signed_there_is_no_tick(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['waiverAsked' => true]);
+
+        $side = $this->side();
+
+        $this->assertStringNotContainsString('name="waiver"', $side);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'Nobody is asked which waiver, where none is missing.');
+    }
+
+    public function test_with_something_to_pay_and_no_saved_card_the_side_says_so_and_offers_no_button(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
+
+        $side = $this->side();
+
+        $this->assertStringContainsString(MemberSide::NO_METHOD_WORDS, $side);
+        $this->assertStringNotContainsString('<button', $side);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function missing(): array
+    {
+        return [
+            'full' => ['eventFull', 'This event is full.'],
+            'closed' => ['registrationClosed', 'Registration for this event has closed.'],
+            'age' => ['ageLineExcludes', 'This event is for ages 16 and up.'],
+            'guardian' => ['guardianNeeded', 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'],
+            'waiver not set up' => ['agreementNeeded', 'This event asks for the waiver, which is not set up yet, so nobody can register for it. Please ask an admin.'],
+        ];
+    }
+
+    #[DataProvider('missing')]
+    public function test_what_the_server_says_is_missing_stands_in_place_of_the_button_in_its_own_words(string $code, string $words): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['waiverAsked' => $code === 'agreementNeeded', 'yours' => self::yours(false, $code, $words)]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('<p class="mb-0" data-testid="eventMissing">'.e($words).'</p>', $side);
+        $this->assertStringNotContainsString('<button', $side);
+        $this->assertStringNotContainsString('<form', $side);
+    }
+
+    public function test_registered_the_panel_says_so_with_when_and_where_and_offers_cancel_behind_a_box_that_says_what_is_given_back(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'yours' => self::yours(false, registered: 'confirmed'),
+            'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
+
+        $html = (string) $this->get($this->path())->assertOk()->getContent();
+        $side = self::part($html, 'eventRegisterMember');
+
+        $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', self::part($html, 'eventPanel'));
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">You are registered</h2>', 'data-testid="eventRegisteredWhen"', 'Room one',
+            '<summary class="btn btn-outline-danger">Cancel my registration</summary>', 'Cancel your registration?',
+            'action="http://localhost/events/'.$this->eventId.'/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
+            'Your seat is let go, and everything you paid is given back to your card.', 'Keep my registration', 'Cancel my registration</button>']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
+    }
+
+    public function test_after_the_full_refund_ends_the_box_says_the_share_given_back(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'yours' => self::yours(false, registered: 'confirmed'),
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
+
+        $this->assertStringContainsString('Your seat is let go, and 25% of what you paid is given back to your card.', $this->side());
+    }
+
+    public function test_a_registration_whose_payment_is_going_through_says_so_and_offers_no_cancel(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => self::yours(false, registered: 'awaitingPayment')]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString(MemberSide::PAYING_WORDS, $side);
+        $this->assertStringNotContainsString('Cancel my registration', $side);
+        $this->assertStringNotContainsString('<form', $side);
+    }
+
+    public function test_a_canceled_or_ended_event_offers_nothing_to_register_with(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['over' => true, 'yours' => self::yours(false, 'eventEnded', 'This event is over.')]);
+
+        $panel = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventPanel');
+
+        $this->assertStringNotContainsString('eventRegisterMember', $panel);
+        $this->assertStringNotContainsString('<form', $panel);
+    }
+
+    public function test_where_the_server_says_nothing_of_the_person_the_side_says_it_cannot_be_told_now(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => null]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString(MemberSide::UNKNOWN_WORDS, $side);
+        $this->assertStringNotContainsString('<button', $side);
+    }
+
+    public function test_registering_signs_the_waiver_with_the_version_drawn_and_says_on_the_panel_that_they_are_registered(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
+        $this->eventId = A::id('event');
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ab', 16), 'waiver' => '1', 'waiverVersion' => '3'])
+            ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
+
+        $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0];
+        $this->assertSame(['eventId' => $this->eventId, 'waiver' => ['versionNumber' => 3, 'nameAsSigned' => 'Sample Member']], $call['body']);
+        $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
+        $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed')]);
+        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $this->side());
+    }
+
+    public function test_a_charge_still_going_through_is_said_so_once_registered(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('event');
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('awaitingPayment'));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303)
+            ->assertSessionHas('admin.done', MemberSide::PAYING_WORDS);
+    }
+
+    public function test_an_unticked_waiver_is_not_sent_and_the_servers_refusal_is_drawn_on_the_panel_with_the_tick(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('event');
+        $words = 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.';
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 422, A::refusal('agreementNeeded', $words, ['waiver' => 'Sign it as you register.']));
+
+        $this->from($this->path())->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ef', 16), 'waiverVersion' => '3'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
+
+        $this->assertSame(['eventId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body']);
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', $words)]);
+        $this->scriptAgreements();
+        $side = $this->side();
+        $this->assertInOrder($side, ['data-testid="eventRefused"', e($words), 'name="waiver"', '>Register</button>']);
+    }
+
+    public function test_a_full_class_refused_at_the_press_is_drawn_on_the_panel_in_the_servers_words(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('event');
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 409, A::refusal('eventFull', 'This event is full.'));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('01', 16)])->assertStatus(303);
+
+        $this->scriptEvent(['yours' => self::yours(false, 'eventFull', 'This event is full.')]);
+        $this->assertStringContainsString('data-testid="eventRefused"', $this->side());
+    }
+
+    public function test_a_form_sent_twice_carries_one_key_so_the_server_registers_once(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent();
+        $key = $this->keyOf($this->side());
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => $key])->assertStatus(303);
+        $this->post($this->path().'/registrations', ['idempotencyKey' => $key])->assertStatus(303);
+
+        $calls = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations');
+        $this->assertCount(2, $calls);
+        $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'], $calls), 'Both carry the key the page drew, so the server answers the second with the first and registers once.');
+    }
+
+    public function test_a_guardian_chooses_who_is_coming_and_a_child_alone_is_registered_in_their_own_name(): void
+    {
+        $child = A::personSummary('child', 'Sample Child');
+        $other = A::personSummary('otherChild', 'Other Child');
+        $this->signInAsMember(['guardianOf' => [$child, $other]]);
+        $this->scriptEvent();
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['Who is coming', 'name="who[]" value="'.$this->personId.'" checked', 'Me, Sample Member', 'value="'.$child['id'].'"', 'Sample Child', 'value="'.$other['id'].'"', 'Other Child']);
+        $this->api->answer('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations', 201, self::made('confirmed'));
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('23', 16), 'whoAsked' => '1', 'who' => [$child['id'], $other['id'], A::id('stranger')]])->assertStatus(303);
+        $this->assertSame(['eventId' => $this->eventId, 'childIds' => [$other['id']]], $this->api->callsTo('POST', '/api/v1/people/'.$child['id'].'/eventRegistrations')[0]['body'], 'Nobody but the person and their children is sent.');
+    }
+
+    public function test_with_nobody_ticked_nothing_is_sent_and_the_panel_asks_who_is_coming(): void
+    {
+        $this->signInAsMember(['guardianOf' => [A::personSummary('child', 'Sample Child')]]);
+        $this->eventId = A::id('event');
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('45', 16), 'whoAsked' => '1'])->assertStatus(303);
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
+        $this->scriptEvent();
+        $this->assertStringContainsString(RegisterForEvent::NOBODY, $this->side());
+    }
+
+    public function test_canceling_from_the_panel_says_what_the_server_gave_back(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('event');
+        $this->registrationId = A::id('registration');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, [
+            'registration' => self::registration('canceled'), 'givenBack' => C::money(16000), 'refundOrderId' => A::id('refund'),
+        ]);
+
+        $this->post($this->path().'/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('67', 16)])
+            ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
+
+        $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['Idempotency-Key']);
+        $this->scriptEvent();
+        $this->assertStringContainsString(Cancellations::DONE.' $160 is given back to your card.', $this->side());
+    }
+
+    public function test_a_visitor_cannot_send_either_form(): void
+    {
+        $this->eventId = A::id('event');
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('89', 16)])->assertRedirect();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
+    }
+
+    public function test_the_waiver_has_a_page_of_its_own_with_its_text_as_plain_text_and_the_way_back(): void
+    {
+        $this->eventId = A::id('event');
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
+            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it.", 'takesEffectAt' => A::MOMENT, 'current' => true,
+        ]);
+
+        $response = $this->get($this->path().'/waiver/liabilityWaiver/3')->assertOk();
+
+        $this->assertInOrder((string) $response->getContent(), ['Back to the event', 'Liability waiver', 'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it.']);
+        $this->get($this->path().'/waiver/Not-a-key/3')->assertNotFound();
+    }
+
+    public function test_the_card_row_says_the_brand_or_the_kind_and_the_last_four(): void
+    {
+        $method = PaymentsSavedMethod::fromArray(self::savedMethod(['brand' => null]));
+
+        $this->assertSame('Card ending 4242', MemberSides::methodWords($method));
+    }
+
+    /**
+     * The member's side as the event's page draws it.
+     */
+    private function side(): string
+    {
+        return self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+    }
+
+    /**
+     * Script readEvent's answer: a class for everyone, one meeting in a week's time, that the member may
+     * register for, with these fields in place of its own.
+     *
+     * @param  array<string, mixed>  $fields  Fields of the answer in place of the defaults.
+     */
+    private function scriptEvent(array $fields = []): void
+    {
+        $this->eventId = A::id('event');
+        $this->registrationId = A::id('registration');
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+            'priceFor' => 'member',
+            'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null],
+            'yours' => self::yours(true),
+            ...$fields,
+        ]));
+    }
+
+    /**
+     * What the event is to the caller, as the server answers it.
+     *
+     * @param  bool  $may  Whether they may register.
+     * @param  ?string  $code  What is missing; null for nothing.
+     * @param  string  $words  Its words.
+     * @param  ?string  $registered  The state of their registration; null for none.
+     * @return array<string, mixed>
+     */
+    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null): array
+    {
+        return [
+            'registrationId' => $registered === null ? null : A::id('registration'),
+            'registrationState' => $registered,
+            'mayRegister' => $may,
+            'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
+        ];
+    }
+
+    /**
+     * Script the member's saved card.
+     */
+    private function scriptCard(): void
+    {
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([self::savedMethod()]));
+    }
+
+    /**
+     * A saved card as the server lists it.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function savedMethod(array $fields = []): array
+    {
+        return [
+            'id' => A::id('method'), 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'kind' => 'card',
+            'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
+            'runsOutBeforeNextRenewal' => false, ...$fields,
+        ];
+    }
+
+    /**
+     * Script the member's agreements: the waiver, not signed, whose current version is 3.
+     */
+    private function scriptAgreements(): void
+    {
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([
+            ['personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => false, 'signatures' => []],
+            ['personId' => $this->personId, 'agreementKey' => 'codeOfConduct', 'name' => 'Code of conduct', 'currentVersionNumber' => 1, 'current' => false, 'signatures' => []],
+        ]));
+    }
+
+    /**
+     * A price quote of one line.
+     *
+     * @param  string  $kind  The kind of line.
+     * @param  int  $total  Its total.
+     * @return array<string, mixed>
+     */
+    private static function quote(string $kind, int $total): array
+    {
+        $money = C::money($total);
+
+        return [
+            'lines' => [['kind' => $kind, 'forId' => A::id('event'), 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
+            'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
+        ];
+    }
+
+    /**
+     * What registerForEvent answers: one registration in a state, and no charge.
+     *
+     * @param  string  $state  Its state.
+     * @return array<string, mixed>
+     */
+    private static function made(string $state): array
+    {
+        return ['registrations' => [self::registration($state)], 'charge' => null];
+    }
+
+    /**
+     * A registration as the server answers it.
+     *
+     * @param  string  $state  Its state.
+     * @return array<string, mixed>
+     */
+    private static function registration(string $state): array
+    {
+        return [
+            'id' => A::id('registration'), 'eventId' => A::id('event'), 'eventTitle' => 'Sample class',
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
+            'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
+        ];
+    }
+
+    /**
+     * The idempotency key a part's form carries.
+     *
+     * @param  string  $html  The part.
+     */
+    private function keyOf(string $html): string
+    {
+        if (preg_match('#name="idempotencyKey" value="([0-9a-f]{32})"#', $html, $key) !== 1) {
+            $this->fail('The form carries an idempotency key.');
+        }
+
+        return $key[1];
+    }
+
+    /**
+     * The event's page's path.
+     */
+    private function path(): string
+    {
+        return '/events/'.$this->eventId;
+    }
+
+    /**
+     * Assert that the parts are in the page in this order.
+     *
+     * @param  string  $html  The page or a part of it.
+     * @param  list<string>  $parts  The parts, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'In order: '.$part);
+            $at = $found + strlen($part);
+        }
+    }
+
+    /**
+     * The element whose id or test id is given, as the page draws it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $id  The element's id.
+     */
+    private static function part(string $html, string $id): string
+    {
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $element = $document->getElementById($id) ?? $document->querySelector('[data-testid="'.$id.'"]');
+        self::assertNotNull($element, 'The page draws '.$id.'.');
+
+        return $document->saveHtml($element);
+    }
+}

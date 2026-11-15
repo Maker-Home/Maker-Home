@@ -15,7 +15,9 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,9 +32,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Across the top: the first mark, the title, the description as plain text, the facts, what it asks in
  * the server's words, and a move or a canceling. Under it, for a visitor where people register here, the
  * two sides: the nonmember's price, and the member's price with the frontend's own sign-in form, which
- * comes back to this page (SEC-16, SEC-19). For a person signed in, one side with the price the server
- * says they pay. Neither side offers a field or a button for registering: no operation takes a
- * registration yet, and each says so in one sentence ({@see EventPanel}).
+ * comes back to this page (SEC-16, SEC-19); the guest's side says in one sentence that a person cannot
+ * register here yet ({@see EventPanel}). For a person signed in, one side with the price the server says
+ * they pay, and what registering takes, or that they are registered with the way to cancel, as the server
+ * answers it ({@see MemberSides}); the refusal of the last press, or what it did, is drawn on that side.
  *
  * Opened by its address, the page draws the calendar under the panel, the span and filters `/events`
  * would show for the same address, so a shared link opens the event over the calendar it belongs to
@@ -54,6 +57,8 @@ final readonly class ShowEvent
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  CalendarFeed  $calendar  The calendar drawn under the panel.
+     * @param  MemberSides  $sides  The member's side, for a person signed in.
+     * @param  Session  $flashed  What the last press left.
      */
     public function __construct(
         private ApiClient $api,
@@ -64,6 +69,8 @@ final readonly class ShowEvent
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private CalendarFeed $calendar,
+        private MemberSides $sides,
+        private Session $flashed,
     ) {}
 
     /**
@@ -94,12 +101,14 @@ final readonly class ShowEvent
             };
         }
         $record = $signedIn ? $this->person->record() : null;
+        $panel = EventPanel::of($answer, $this->organization->zone());
 
         return new Response($this->views->make('public.events.show', [
             ...$page,
             'event' => $answer,
-            'panel' => EventPanel::of($answer, $this->organization->zone()),
+            'panel' => $panel,
             'personName' => $record instanceof Person ? $record->name : null,
+            'side' => $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, FormFaults::fromSession($this->flashed)) : null,
             'calendar' => $request->headers->has(AnswerModal::HEADER) ? null : $this->calendar->shown($request->query(), $this->urls->route('events')),
         ])->render());
     }

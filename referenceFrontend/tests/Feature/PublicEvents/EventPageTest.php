@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\EventPanel;
+use App\Http\Controllers\Public\Events\MemberSide;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -84,7 +85,7 @@ final class EventPageTest extends PortalTestCase
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['Sample class', 'data-testid="eventRegisterMember"', '<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', '$160', '<small>member price</small>', EventPanel::NOT_YET]);
+        $this->assertSeeInOrder($panel, ['Sample class', 'data-testid="eventRegisterMember"', '<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', '$160', '<small>member price</small>', MemberSide::UNKNOWN_WORDS]);
         $this->assertStringContainsString('mh-register--one', $panel);
         $this->assertStringNotContainsString('$220', $panel);
         $this->assertStringNotContainsString('Register as a guest', $panel);

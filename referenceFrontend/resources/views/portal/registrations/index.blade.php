@@ -1,0 +1,79 @@
+{{--
+    The person's page of their registrations (App\Http\Controllers\Portal\Registrations\ShowRegistrations,
+    POR-8): first what is coming up ($coming), each with when and where, how it stands, and "Cancel my
+    registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
+    gives back, or, while the payment goes through, that sentence and no cancel; then the past and
+    canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
+    so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list.
+    $cancelKey is the idempotency key each cancel box carries.
+--}}
+@use('App\Http\Controllers\Portal\Registrations\CancelRegistration')
+@use('App\Http\Controllers\Portal\Registrations\RegistrationsReader')
+@use('App\Http\Controllers\Portal\Registrations\ShowRegistrations')
+@use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Support\Admin\IdempotencyKeys')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
+<x-layouts.portal :title="ShowRegistrations::TITLE">
+    <x-page-header :title="ShowRegistrations::TITLE" />
+    @include('admin.shared.done')
+    @if ($faults->refusalFor(CancelRegistration::FORM) !== null)
+        <div data-testid="cancelRefused"><x-refusal :refusal="$faults->refusalFor(CancelRegistration::FORM)" /></div>
+    @endif
+
+    <x-card title="Coming up" id="comingTitle" testid="comingRegistrations" class="mb-3" flush>
+        @if ($comingRefused !== null)
+            <div class="card-body"><x-refusal :refusal="$comingRefused" /></div>
+        @elseif ($coming === [])
+            <div class="card-body">
+                <x-empty icon="calendar-event" testid="nothingComing">
+                    You are not registered for anything coming up.
+                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('events') }}">Classes and events</a></x-slot:action>
+                </x-empty>
+            </div>
+        @else
+            <ul class="list-group list-group-flush">
+                @foreach ($coming as $row)
+                    <li class="list-group-item" data-testid="comingRegistration">
+                        <p class="mb-1"><a class="fw-bold" href="{{ $row['href'] }}">{{ $row['title'] }}</a></p>
+                        <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
+                        @if ($row['paying'])
+                            <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
+                        @else
+                            <p class="mb-2"><span class="badge bg-success-lt">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</span></p>
+                            <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
+                                              confirm="Cancel my registration" keep-label="Keep my registration" small
+                                              :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])">
+                                <x-slot:fields>
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
+                                </x-slot:fields>
+                                <p class="mb-0" data-testid="givenBack">{{ $row['givenBack'] }}</p>
+                            </x-confirm-action>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </x-card>
+
+    <x-card title="Past and canceled" id="earlierTitle" testid="earlierRegistrations" flush>
+        @if ($earlierRefused !== null)
+            <div class="card-body"><x-refusal :refusal="$earlierRefused" /></div>
+        @elseif ($earlier === [])
+            <div class="card-body"><x-empty icon="calendar-event" testid="nothingEarlier">Nothing yet.</x-empty></div>
+        @else
+            <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Where it stands', 'Registered']">
+                @foreach ($earlier as $registration)
+                    <tr data-testid="earlierRegistration">
+                        <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>
+                        <td>{{ $registration->person->name }}</td>
+                        <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
+                        <td>{{ $moments->show($registration->createdAt) }}</td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        @if ($earlierRefused === null)
+            <x-admin.pager :cursor="$nextCursor" label="More of your registrations" footer />
+        @endif
+    </x-card>
+</x-layouts.portal>

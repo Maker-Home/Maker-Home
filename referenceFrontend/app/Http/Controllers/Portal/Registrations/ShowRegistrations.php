@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Registrations;
+
+use App\ApiClient\Registration;
+use App\ApiClient\RegistrationList;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/registrations`: the person's page of their registrations (docs/design.md POR-8, EVT-7).
+ * First what is coming up, the soonest first, each with when and where, how it stands in plain words,
+ * and "Cancel my registration" behind a box that says first what canceling now gives back; a
+ * registration whose payment is going through says so and offers no cancel. Then the past and canceled
+ * ones, a page at a time, each leading to its event. Every fact comes from the server
+ * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place.
+ */
+final readonly class ShowRegistrations
+{
+    /** The page's title, which is its entry in the menu. */
+    public const string TITLE = 'My registrations';
+
+    /**
+     * @param  RegistrationsReader  $reader  What the person is registered for.
+     * @param  IdempotencyKeys  $keys  The key each cancel box carries.
+     * @param  Session  $session  What the last press left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private RegistrationsReader $reader,
+        private IdempotencyKeys $keys,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the page of every registration in its query.
+     */
+    public function __invoke(Request $request): Response
+    {
+        $coming = $this->reader->coming();
+        $all = $this->reader->all(FormInput::query($request, 'cursor'));
+        $comingIds = is_array($coming) ? array_column($coming, 'registrationId') : [];
+
+        return new Response($this->views->make('portal.registrations.index', [
+            'coming' => is_array($coming) ? $coming : [],
+            'comingRefused' => is_array($coming) ? null : $coming,
+            'earlier' => $all instanceof RegistrationList ? array_values(array_filter($all->items, static fn (Registration $registration): bool => ! in_array($registration->id, $comingIds, true))) : [],
+            'nextCursor' => $all instanceof RegistrationList ? $all->nextCursor : null,
+            'earlierRefused' => $all instanceof RegistrationList ? null : $all,
+            'faults' => FormFaults::fromSession($this->session),
+            'cancelKey' => $this->keys->forForm($request, CancelRegistration::FORM),
+        ])->render());
+    }
+}

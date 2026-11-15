@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\PublicEvents;
+
+use App\ApiClient\CalendarTerms;
+use App\Http\Controllers\Public\Events\TermsWords;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * An event's terms in a person's words (docs/design.md EVT-7): the closing line, from the hours before
+ * the start and the share after them, and what canceling now gives back, from the moment the full refund
+ * ends, which the server states.
+ */
+final class TermsWordsTest extends TestCase
+{
+    /**
+     * The terms.
+     *
+     * @param  int  $hours  Hours before the start until which everything is given back.
+     * @param  int  $percent  The share after that.
+     * @param  ?\DateTimeImmutable  $until  When the full refund ends.
+     */
+    private static function terms(int $hours, int $percent = 0, ?\DateTimeImmutable $until = null): CalendarTerms
+    {
+        return new CalendarTerms($hours, $percent, $until, null);
+    }
+
+    public function test_the_closing_line_says_the_hours_as_days_where_they_are_whole_days_and_the_share_after(): void
+    {
+        $starts = new \DateTimeImmutable('+10 days');
+
+        $this->assertSame('Cancel up to two days before for a full refund.', TermsWords::closingLine(self::terms(48), $starts));
+        $this->assertSame('Cancel up to a day before for a full refund.', TermsWords::closingLine(self::terms(24), $starts));
+        $this->assertSame('Cancel up to 36 hours before for a full refund. After that, half is given back.', TermsWords::closingLine(self::terms(36, 50), $starts));
+        $this->assertSame('Cancel up to an hour before for a full refund. After that, 25% is given back.', TermsWords::closingLine(self::terms(1, 25), $starts));
+        $this->assertSame('Cancel up to 14 days before for a full refund.', TermsWords::closingLine(self::terms(336), $starts));
+    }
+
+    public function test_where_the_full_refund_lasts_until_the_start_the_line_says_so(): void
+    {
+        $starts = new \DateTimeImmutable('+10 days');
+
+        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(0), $starts));
+        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(48, 0, $starts), $starts), 'A move puts the end of the full refund at the start.');
+        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(48, 100), $starts));
+    }
+
+    public function test_what_canceling_now_gives_back_follows_the_moment_the_server_states(): void
+    {
+        $now = new \DateTimeImmutable;
+
+        $this->assertSame('Your seat is let go, and everything you paid is given back to your card.', TermsWords::givenBack(self::terms(24, 0, $now->modify('+1 hour')), $now, true));
+        $this->assertSame('Your seat is let go. It is too close to the start for anything to be given back.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, true));
+        $this->assertSame('Your seat is let go, and half of what you paid is given back to your card.', TermsWords::givenBack(self::terms(24, 50, $now->modify('-1 hour')), $now, true));
+        $this->assertSame('Your seat is let go for someone else. There is nothing to give back.', TermsWords::givenBack(self::terms(24, 0, $now->modify('-1 hour')), $now, false));
+    }
+}

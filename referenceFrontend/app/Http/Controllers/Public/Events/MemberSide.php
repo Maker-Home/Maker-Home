@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Events;
+
+use App\Support\Api\ShownRefusal;
+
+/**
+ * What the member's side of an event's panel draws for the person signed in (docs/design.md EVT-3,
+ * EVT-7, EVT-12, AGE-6), as {@see MemberSides} read it from the server, for
+ * public/events/memberSide.blade.php. It holds words and decides nothing: whether the person may register
+ * and what is missing are the server's `yours`, the amount is the server's quote, the saved card is the
+ * one the server lists, and what is given back is said from the event's terms.
+ *
+ * The side is in one of these states:
+ *
+ * - {@see REGISTER}: the person may register: who is coming where they are a guardian, the saved card as
+ *   the chosen row, the tick for the waiver where the server says it is missing, and one button whose
+ *   words carry the amount ("Register and pay $160"), or "Register" where there is nothing to pay.
+ * - {@see NO_METHOD}: they may register but there is something to pay and no saved card: one sentence,
+ *   and no button.
+ * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
+ *   place of the button.
+ * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
+ *   that says what is given back.
+ * - {@see PAYING}: they are registered and the payment is still going through: so, and no cancel.
+ * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
+ */
+final readonly class MemberSide
+{
+    /** The person may register. */
+    public const string REGISTER = 'register';
+
+    /** The person may register, but has no saved card to pay with. */
+    public const string NO_METHOD = 'noMethod';
+
+    /** The server says what keeps the person from registering. */
+    public const string MISSING = 'missing';
+
+    /** The person is registered, and it is confirmed. */
+    public const string REGISTERED = 'registered';
+
+    /** The person is registered, and the payment is going through. */
+    public const string PAYING = 'paying';
+
+    /** The server did not say what the event is to the person. */
+    public const string UNKNOWN = 'unknown';
+
+    /** The name of the form that registers, as its refusal names it. */
+    public const string REGISTER_FORM = 'register';
+
+    /** The name of the form that cancels, as its refusal names it. */
+    public const string CANCEL_FORM = 'cancelRegistration';
+
+    /** What the side says where there is something to pay and no saved card. */
+    public const string NO_METHOD_WORDS = 'You have no saved card to pay with. Paying with another card is not offered here yet.';
+
+    /** What the side says while a payment goes through. */
+    public const string PAYING_WORDS = 'Your payment is going through. You are registered once it is.';
+
+    /** What the side says where the server did not say what the event is to the person. */
+    public const string UNKNOWN_WORDS = 'Whether you can register cannot be told just now. Try again in a minute.';
+
+    /**
+     * @param  string  $state  One of the states above.
+     * @param  ?string  $missing  What keeps the person from registering, in the server's words; null where nothing does.
+     * @param  ?string  $registrationId  The person's registration; null where they hold none.
+     * @param  ?string  $method  The saved card, as its row says it ("Visa ending 4242"); null where none is drawn.
+     * @param  ?array{key: string, version: int, href: string}  $waiver  The waiver to tick, with the page
+     *                                                                   of its text; null for no tick.
+     * @param  ?string  $button  What the button says; null where there is no button.
+     * @param  list<array{id: string, name: string, own: bool}>  $who  Who may come, where the person is a
+     *                                                                 guardian: themselves first, then
+     *                                                                 each child; empty for themselves alone.
+     * @param  string  $closing  The closing line, from the event's terms.
+     * @param  ?string  $givenBack  What canceling now gives back, said before the press; null where no
+     *                              cancel is offered.
+     * @param  ?string  $registeredLine  When and where, for a person registered; null otherwise.
+     * @param  ?ShownRefusal  $refusal  The server's refusal of the last press, drawn on the side.
+     * @param  ?string  $done  What the last press did, drawn on the side.
+     * @param  string  $key  The idempotency key of the side's one form.
+     */
+    public function __construct(
+        public string $state,
+        public ?string $missing,
+        public ?string $registrationId,
+        public ?string $method,
+        public ?array $waiver,
+        public ?string $button,
+        public array $who,
+        public string $closing,
+        public ?string $givenBack,
+        public ?string $registeredLine,
+        public ?ShownRefusal $refusal,
+        public ?string $done,
+        public string $key,
+    ) {}
+
+    /**
+     * Whether the side holds the form that registers.
+     */
+    public function registers(): bool
+    {
+        return $this->state === self::REGISTER && $this->button !== null;
+    }
+
+    /**
+     * Whether the person holds a registration, confirmed or still being paid.
+     */
+    public function registered(): bool
+    {
+        return in_array($this->state, [self::REGISTERED, self::PAYING], true);
+    }
+
+    /**
+     * The one sentence the side draws in place of a form, where it draws one.
+     */
+    public function sentence(): ?string
+    {
+        return match ($this->state) {
+            self::NO_METHOD => self::NO_METHOD_WORDS,
+            self::MISSING => $this->missing,
+            self::PAYING => self::PAYING_WORDS,
+            self::UNKNOWN => self::UNKNOWN_WORDS,
+            default => null,
+        };
+    }
+}

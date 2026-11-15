@@ -97,6 +97,17 @@ final readonly class CalendarQuery
     }
 
     /**
+     * The same with one word of the filter dropped, where it is set: for a visitor's address that names
+     * the signed-in person's own.
+     *
+     * @param  CalendarShow  $word  The word.
+     */
+    public function without(CalendarShow $word): self
+    {
+        return $this->shows($word) ? $this->toggled($word) : $this;
+    }
+
+    /**
      * The same with a category asked, in place of any other, or with none where it is the one asked.
      * The server is asked for one category at a time.
      *

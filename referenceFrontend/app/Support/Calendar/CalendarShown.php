@@ -22,6 +22,7 @@ final readonly class CalendarShown
      * @param  string  $page  The page's own address, with no query, which every link of the calendar is.
      * @param  ?array{href: string, label: string}  $more  The link under the list to the month after the
      *                                                     last one listed; null where there is none.
+     * @param  bool  $signedIn  Whether a person is signed in, for whom the chip Mine is drawn.
      */
     public function __construct(
         public array $events,
@@ -31,5 +32,6 @@ final readonly class CalendarShown
         public \DateTimeImmutable $today,
         public string $page,
         public ?array $more,
+        public bool $signedIn = false,
     ) {}
 }

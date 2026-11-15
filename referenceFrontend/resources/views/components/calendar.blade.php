@@ -5,7 +5,8 @@
     On a wide screen, the coming weeks as a list, with the month beside it; on a phone, a list by day,
     and no month. Above the list, chips that filter it by adding or dropping a word of the address
     (App\Support\Calendar\CalendarQuery): Everything, Classes, one for each of the organization's
-    categories, "No sign-up needed" and Free. `views` offers List, Month and Week as three links. The
+    categories, "No sign-up needed", Free and, for a person signed in (`signedIn`), Mine, the events they
+    are registered for. `views` offers List, Month and Week as three links. The
     month's arrows are links too, so all of it works with script off.
 
     `feed` is what App\Services\Calendar\CalendarFeed read for the page (App\Support\Calendar\CalendarShown):
@@ -28,7 +29,7 @@
     page's own address with no query; each is read from the request and the clock where not given. `id`
     makes the calendar's ids and labels its own, for a page that draws two.
 --}}
-@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Coming up', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar'])
+@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Coming up', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -40,6 +41,7 @@
         $today = $feed->today;
         $query = $feed->query;
         $page = $feed->page;
+        $signedIn = $feed->signedIn;
     }
     $today ??= \DateTimeImmutable::createFromInterface($clock->now())->setTimezone($organization->zone());
     $query ??= \App\Support\Calendar\CalendarQuery::fromQuery(request()->query());
@@ -53,7 +55,7 @@
     }
     $month = \App\Support\Calendar\CalendarMonth::fromAddress($query->month, $today, array_values($daysOn));
     $wordChip = static fn (\App\Enums\CalendarShow $word): array => ['label' => $word->label(), 'href' => $query->toggled($word)->link($page), 'current' => $query->shows($word)];
-    $words = \App\Enums\CalendarShow::cases();
+    $words = array_values(array_filter(\App\Enums\CalendarShow::cases(), static fn (\App\Enums\CalendarShow $word): bool => $signedIn || $word !== \App\Enums\CalendarShow::Mine));
     $chips = [
         ['label' => 'Everything', 'href' => $query->everything()->link($page), 'current' => ! $query->isFiltered()],
         ...array_map($wordChip, array_values(array_filter($words, static fn (\App\Enums\CalendarShow $word): bool => $word->beforeCategories()))),

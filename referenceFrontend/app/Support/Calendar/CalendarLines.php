@@ -35,12 +35,18 @@ use App\Support\Admin\MoneyAmount;
  *   price" under it for a member, and "Free" where it is zero. None where sign-up is elsewhere.
  * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, "Full", or "Sign-up
  *   is elsewhere".
- * - **The button:** "Details", since no operation takes a registration yet.
+ * - **The button:** "Register", as the main kind of button, where the server's `yours` says the
+ *   signed-in caller may register; "Details" otherwise, and always for a visitor.
+ * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
+ *   caller's, whether it is confirmed or its payment is still going through.
  */
 final class CalendarLines
 {
-    /** What the one button of every line says until registering is built. */
+    /** What the one button of a line says where the caller may not register, or nobody is signed in. */
     public const string ACTION = 'Details';
+
+    /** What the one button of a line says where the server says the caller may register. */
+    public const string REGISTER = 'Register';
 
     /** How many categories a line shows after its first mark. */
     public const int MORE_CATEGORIES = 2;
@@ -63,6 +69,7 @@ final class CalendarLines
         [$kind, $tone, $usedCategory] = self::firstMark($event, $zone);
         $member = $event->priceFor === EventPriceFor::Member;
         [$seatsWords, $seats] = self::seats($event);
+        $mayRegister = $event->yours !== null && $event->yours->mayRegister;
 
         return new CalendarEvent(
             $href,
@@ -76,8 +83,9 @@ final class CalendarLines
             $seats,
             self::price($event, $member),
             self::otherPrice($event, $member),
-            self::ACTION,
-            false,
+            $mayRegister ? self::REGISTER : self::ACTION,
+            $mayRegister,
+            $event->yours?->registrationId !== null,
             asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks, static fn (CalendarAsk $ask): bool => $ask->kind === EventAskKind::Age))),
             marks: self::marks($event, $usedCategory),
             days: array_values(array_unique(array_map(static fn (CalendarMeeting $each): string => $each->day, $event->meetings))),

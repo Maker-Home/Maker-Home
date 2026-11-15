@@ -102,8 +102,8 @@ final class CalendarPagesTest extends PortalTestCase
      */
     private function lastListed(): array
     {
-        $calls = $this->api->callsTo('GET', '/api/v1/events');
-        $this->assertNotSame([], $calls, 'The calendar asked the server.');
+        $calls = array_values(array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => ! isset($call['query']['mine'])));
+        $this->assertNotSame([], $calls, 'The calendar asked the server; the card of registrations asks for the member\'s own apart.');
 
         return $calls[count($calls) - 1]['query'];
     }
@@ -242,7 +242,7 @@ final class CalendarPagesTest extends PortalTestCase
             $response->assertDontSee('It is for members only.');
             $response->assertSeeInOrder(['Make and take one', '$20', 'member price']);
             $response->assertDontSee('members $20');
-            $response->assertDontSee('>Mine</a>', false);
+            $response->assertSee('>Mine</a>', false);
             $response->assertDontSee('Ones I can take');
         }
     }

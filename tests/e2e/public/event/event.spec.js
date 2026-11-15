@@ -113,7 +113,7 @@ test('a member who signs in from the panel comes back to the event and sees thei
     await expect(panel.getByRole('heading', { name: 'Register', level: 2 })).toBeVisible();
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20');
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('member price');
-    await expect(panel.getByTestId('eventMemberNotYet')).toHaveText('You cannot register on this site yet.');
+    await expect(panel.getByTestId('eventMissing')).toHaveText('You have no saved card to pay with. Paying with another card is not offered here yet.');
     await expect(panel.getByLabel('Password')).toHaveCount(0);
     expect(Math.round((await panel.boundingBox()).width), 'the panel of one side is 34rem wide').toBe(34 * REM);
     await checkAccessibility(page);

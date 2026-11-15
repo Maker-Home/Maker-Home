@@ -31,8 +31,9 @@ use App\Support\Admin\MoneyAmount;
  *
  * Under the top, the panel draws the two sides only where people register here and the event is neither
  * canceled nor over; one line in place of them for an event nobody registers for, or whose sign-up is
- * elsewhere; and nothing for one that is canceled or over, whose sentence stands in the top. No side
- * offers a field or a button for registering: no operation takes a registration yet.
+ * elsewhere; and nothing for one that is canceled or over, whose sentence stands in the top. The guest's
+ * side offers nothing to register with, since a nonmember cannot register here yet; what the member's
+ * side holds for a person signed in is {@see MemberSide}.
  */
 final readonly class EventPanel
 {
@@ -42,7 +43,7 @@ final readonly class EventPanel
     /** The line in place of the sides for an event whose sign-up is elsewhere. */
     public const string ELSEWHERE = 'Sign-up for this is elsewhere. The description says how.';
 
-    /** What each side says in place of the fields, while no operation takes a registration. */
+    /** What the guest's side says in place of the fields, while a nonmember cannot register here. */
     public const string NOT_YET = 'You cannot register on this site yet.';
 
     /** The seats fact for an event nobody registers for. */

@@ -83,7 +83,7 @@ final class EventsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/events"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Classes and events</span>#', (string) $response->getContent());
         $response->assertSee('data-testid="welcome"', false);
         $response->assertSee('Nothing is on the calendar yet.');
-        $response->assertDontSee('>Mine</a>', false);
+        $response->assertSee('>Mine</a>', false);
         $response->assertDontSee('Ones I can take');
         $response->assertDontSee('Members pay less');
         $response->assertDontSee('returnTo', false);
