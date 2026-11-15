@@ -67,7 +67,7 @@ Stop the reader before running `panelBench`, which times your own panel.
 
 ## What the screen shows
 
-The screen has named layouts, and the server picks one and sends its words, each one line. While the reader waits it shows `welcome` (heading, place, a QR code for a link, and up to three lines of note: `note`, `note2`, `note3`), `classInSession` (a title and a line), or `device` (the machine's name, free or in use, and the class it needs). An answer is shown with `allowed` or `refused`. A refusal puts the reason in large words and frames what to do under it, so "Not certified" is followed by "Take Laser Basics" in a box. A session shows the time it ends.
+The screen has named layouts, and the server picks one and sends its words, each one line. While the reader waits it shows `welcome` (heading, place, a QR code for a link, and up to three lines of note: `note`, `note2`, `note3`), `classInSession` (a title and a line), or `device` (the machine's name, free or in use, and the class it needs, with an optional `link` drawn as a QR code to sign up for the class and `linkNote` under it, "Scan to sign up for the class" if left out). An answer is shown with `allowed` or `refused`. A refusal puts the reason in large words and frames what to do under it, so "Not certified" is followed by "Take Laser Basics" in a box. At a device whose waiting screen has a link, "Not certified" also shows that QR code, so the person can sign up there and then. A session shows the time it ends.
 
 Until the server sends a waiting screen, the words in the screen's settings are used, and they come back whenever it sends none or an empty layout. Not set up, out of order and out of service are the reader's own screens. A layout name the reader doesn't know gets the plain `message` layout, which shows whatever lines or values came with it.
 
@@ -128,13 +128,13 @@ To try the reader with no hardware at all, use `typedLines` and the `standIn` la
 
 ## Giving a demonstration
 
-A demonstration is something the server tells the reader to do. An admin opens the server's page for the reader, picks a demonstration and starts it. Within a heartbeat the reader stops checking with the server and plays it by itself: it answers every card from the demonstration's script, never switches its relay, and every screen has a black band at the foot that says "Demonstration". Lights and the buzzer still go, so it looks and sounds real. When the admin ends it, or its time runs out (two hours unless the admin says otherwise, a day at most), the reader goes back to checking every scan, by itself.
+A demonstration is something the server tells the reader to do. An admin opens the server's page for the reader, picks a demonstration and starts it. Within a heartbeat the reader stops checking with the server and plays it by itself: it answers every card from the demonstration's script, and never switches its relay. The screens, the lights and the buzzer are the real ones, so it looks and sounds real. Only the server's page and the reader's log say a demonstration is playing. While one plays the reader reads its state every 10 seconds, so switching to another shows within about that. When the admin ends it, or its time runs out (two hours unless the admin says otherwise, a day at most), the reader goes back to checking every scan, by itself.
 
 With the stand-in it's the same, on its bench page:
 
 1. Put `-pages :8080 -setUpLink http://<the Pi's address>:8080` in the stand-in's flags in `/etc/default/makerhome-standin` and `sudo systemctl restart makerhome-standin`. Set `"showAnswers": true` in the screen's settings, or answers only show on the light and the buzzer.
 2. Open `http://<the Pi's address>:8080/bench` on a phone or laptop.
-3. Press a demonstration's button under Demonstrations. Within about ten seconds the reader's screen changes and gets the band.
+3. Press a demonstration's button under Demonstrations. The reader's screen changes at its next heartbeat. Going from one demonstration to another takes about ten seconds; starting one takes up to the reader's own `timing.heartbeat`, or ten seconds against the stand-in, which asks to hear from it every 20.
 4. Scan cards from [`demoCards.pdf`](demoCards.pdf): `member`, then `member2` at the laser, `refuse`, and so on. Each card says what the screen should then show, and [`docs/screens`](docs/screens/README.md) has a picture of each.
 5. Press another demonstration to switch, or "End the demonstration" to finish.
 
@@ -149,7 +149,7 @@ To start in one after a reboot, add `-demonstration frontDoor` to the flags.
 | `classInSession` | Class in session. The classroom door during Laser Basics |
 | `laserOutOfService` | Laser out of service. The reader's own out of service screen, with every scan refused |
 
-Only the server picks the demonstration. A scene card scanned in one says "Chosen at the server, Change it there" and changes nothing. That's one rule to explain, and an admin's page always shows what the reader is really playing. If the server names a demonstration this reader doesn't have, the screen says "No such demonstration" with the band, and every scan is refused; it never quietly goes back to checking. If the server stops answering, the reader keeps playing for half a minute, then says it can't reach the server.
+Only the server picks the demonstration. A scene card scanned in one says "Chosen at the server, Change it there" and changes nothing. That's one rule to explain, and an admin's page always shows what the reader is really playing. If the server names a demonstration this reader doesn't have, the screen says "No such demonstration", and every scan is refused; it never quietly goes back to checking. If the server stops answering, the reader keeps playing for half a minute, then says it can't reach the server.
 
 The bench page also has the scenes, for checking the reader for real, and buttons for out of service and for refusing the reader itself. Each scene has a card too, and a scene card switches the stand-in's scene outside a demonstration.
 
@@ -188,6 +188,7 @@ Each of these is a proposal of the reader's, and the real server has none of the
 - The version to run: `GET /api/v1/readers/release`, answered `{"version": "0.4.0"}`, or 204 for none. The files: `GET /api/v1/readers/releases/{version}/statement` and `.../program`, the program with a `Range` from where a cut download stopped. To confirm.
 - The statement's format, its Ed25519 signature, `backFrom` for going back, and where the release key's private half lives. To confirm.
 - Setting up with a code: `POST /api/v1/readers/enrolments` with `{"code": "K7QM3XWD", "proof": "<sha256 of the reader's secret, hex>"}`, answered 201 `{"link": "https://...", "seconds": 600}`; then `POST /api/v1/readers/enrolments/{code}/claim` with `{"secret": "..."}`, answered 202 while waiting, 200 `{"key": "..."}` once, and 404 for a code the server no longer holds or a secret that isn't the code's. Both are called with no key. To confirm.
+- `link` and `linkNote` in a `device` waiting screen, for signing up for the class it needs. The access check's answer carries no link, so for a refusal with `certificationMissing` the reader reuses the waiting screen's. To confirm.
 - What the reader guards once it is set up with a code. The steward chooses it on the server, but the reader still takes its device from its settings. To confirm.
 
 ## Next

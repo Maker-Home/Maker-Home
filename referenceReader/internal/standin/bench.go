@@ -341,7 +341,7 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 <p>{{if .Demonstrating}}Demonstration now: <strong>{{.DemonstratingTitle}}</strong>, until {{.Ends}}.{{else}}No demonstration. Playing for real: <strong>{{.Playing.Title}}</strong>{{if .Playing.OutOfService}}, out of service ({{.Playing.OutOfService}}){{end}}{{if .Playing.RefuseCaller}}, refusing the reader as {{.Refusing}}{{end}}.{{end}}</p>
 <p>The reader asks about every ten seconds, so a change shows on its screen within about that, and a panel takes a few seconds more to draw it.</p>
 <h2>Demonstrations</h2>
-<p>The reader plays a demonstration itself. It never unlocks anything, every screen says "Demonstration", and it answers each card from the demonstration and asks the server nothing. It lasts two hours unless you end it.</p>
+<p>The reader plays a demonstration itself. It never unlocks anything, its screens look like the real ones, and it answers each card from the demonstration and asks the server nothing. It lasts two hours unless you end it.</p>
 {{range .Demonstrations}}<form method="post" action="/bench/demonstration" class="scene{{if eq .Name $.Demonstrating}} playing{{end}}">
 <input type="hidden" name="name" value="{{.Name}}">
 <button type="submit">{{.Title}}</button>{{if eq .Name $.Demonstrating}} Playing now{{end}}

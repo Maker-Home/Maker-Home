@@ -101,7 +101,7 @@ func shots() []shot {
 	for _, d := range demonstration.All() {
 		list = append(list,
 			shot{file: "demonstration-" + d.Name + ".png", demonstration: d.Name,
-				says: fmt.Sprintf("The demonstration `%s`, %s, waiting. The band at the foot marks every screen in a demonstration.", d.Name, d.Title)},
+				says: fmt.Sprintf("The demonstration `%s`, %s, waiting. A demonstration's screens are the real ones.", d.Name, d.Title)},
 			shot{file: "demonstration-" + d.Name + "-member.png", demonstration: d.Name, scans: []string{"member"},
 				says: fmt.Sprintf("`member` scanned in the demonstration `%s`, answered by its script with the latch off.", d.Name)})
 	}
@@ -258,7 +258,7 @@ func galleryReadme(list []shot) string {
 	var b strings.Builder
 	b.WriteString(`# What the reader's screen shows
 
-These are the reader's screens for every scene of the stand-in server, every card on [the card page](../../demoCards.pdf), and every demonstration with the band that marks it, drawn by the real loop and layouts through the file panel, at the e-paper panel's 400 by 300. A session's end is drawn as 17:30 whatever the time.
+These are the reader's screens for every scene of the stand-in server, every card on [the card page](../../demoCards.pdf), and every demonstration, drawn by the real loop and layouts through the file panel, at the e-paper panel's 400 by 300. A session's end is drawn as 17:30 whatever the time.
 
 A test in ` + "`internal/endtoend`" + ` draws them all again and fails if one has changed, so a change to a layout shows up in review as a changed picture. When the change is meant, make them again:
 

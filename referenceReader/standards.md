@@ -128,6 +128,8 @@ How the reference reader is written, for the people who write it and the people 
 - Every layout shares the heading bar and the connection mark. A layout draws below the bar, in black only, so a change of layout or state changes no red pixel. The bar's heading is the one in the server's last waiting screen, or the settings' while the server sends none, so only a new heading changes red.
 - A refusal shows why in a few large words and what to do framed under it. When the server sends a reason and no words, the reader shows words of its own for the reason. It never shows the reason's code.
 - A session shows the clock time it ends, never a count, so the screen is not drawn again each minute.
+- A device's waiting screen with a `link` shows it as a QR code at the left, with the rest beside it and `linkNote` at the foot, or "Scan to sign up for the class" where the server sends none.
+- A refusal for `certificationMissing` at a device whose waiting screen has a `link` shows the same QR code and note beside the two lines. The answer carries no link, so the reader reuses the waiting screen's. No other refusal shows a link.
 
 ## From power on
 In order:
@@ -157,12 +159,12 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Entering a demonstration ends any session open with the server, as a session ending, and switches the latch off.
 - A scan in a demonstration is not sent to the server. The demonstration's script answers it. It is still never kept, logged or shown.
 - A session in a demonstration plays as a real one does, on the screen alone: its time, Done, and scanning again.
-- Every status the loop shows in a demonstration carries its name. A screen draws a black band at its foot that says "Demonstration", or "Demo" where the word does not fit. The layout draws above the band, so no text reaches it, and the band changes no red pixel.
-- A name the reader does not have, or cannot read, plays no demonstration. The reader shows "No such demonstration" with the band, keeps the latch off and refuses every scan. It never checks with the server under a name it does not know.
-- The heartbeat goes on in a demonstration. When the state read names none, the reader leaves it and asks the server for every scan again.
+- A demonstration's screens are the real ones. The server's page and the reader's log say a demonstration is playing. Every status the loop shows in one carries its name, for an output that wants it.
+- A name the reader does not have, or cannot read, plays no demonstration. The reader shows "No such demonstration", keeps the latch off and refuses every scan. It never checks with the server under a name it does not know.
+- The heartbeat goes on in a demonstration, at least every 10 seconds, so a change made on the server shows soon. When the state read names none, the reader leaves it, goes back to its own pace and asks the server for every scan again. Entering a demonstration waits for the reader's own pace.
 - The reader leaves a demonstration by its own clock at the end time the server gave, and asks its state at once. An end time that has passed when the read arrives, or is more than 25 hours ahead, says the Pi's clock and the server's disagree. The reader then keeps to the server's reads to end it.
 - A refused key or a refused call ends a demonstration at once. A heartbeat with no answer leaves it playing for 30 seconds from the first one. Then the reader leaves it and shows the server as out of reach.
-- Lights and a buzzer show a demonstration's answers as they would real ones. The log says when a demonstration begins and ends and which, and writes its screens as a demonstration's, never as a state.
+- Lights, a buzzer and the screen show a demonstration's answers as they would real ones. The log says when a demonstration begins and ends and which, and writes its screens as a demonstration's, never as a state.
 - Faults, the health report and fetching an update go on in a demonstration. The reader does not stop for an update while one plays.
 
 ## What is kept on the Pi

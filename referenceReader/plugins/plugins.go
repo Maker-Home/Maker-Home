@@ -87,15 +87,20 @@ type Status struct {
 	Session bool
 	// Until is when the latch goes off, set only for a session. It is a clock time to show, not a count.
 	Until time.Time
-	// Code, Link and Address are set only for notSetUp while the reader shows a one-time code for a
-	// steward to set it up with: the code as a person reads it, the link a phone opens for it, and
-	// where to load a key by hand instead. The log never writes them.
-	Code    string
-	Link    string
-	Address string
+	// Code, Link and Address are set for notSetUp while the reader shows a one-time code for a steward
+	// to set it up with: the code as a person reads it, the link a phone opens for it, and where to
+	// load a key by hand instead. The log never writes them.
+	//
+	// Link and LinkNote are also set for a refusal at a device for a missing certification, where the
+	// device's waiting screen has a link: the waiting screen's link, to sign up for the class, and its
+	// note, which is empty where the server sent none.
+	Code     string
+	Link     string
+	LinkNote string
+	Address  string
 	// Demonstration is set to the name of the demonstration the reader is playing, on every status it
-	// shows while it plays one. A screen marks it as a demonstration, and the log writes it as one and
-	// never as a real answer. It is empty otherwise.
+	// shows while it plays one. A screen draws it as it would a real one. The log writes it as a
+	// demonstration's and never as a real answer. It is empty otherwise.
 	Demonstration string
 }
 

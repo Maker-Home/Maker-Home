@@ -30,13 +30,13 @@ Scan `scene:frontDoor`, and set `"device": ""` in the settings.
 
 Scan `scene:laserFree`. Fit a `doneButton` input if you have a button wired.
 
-11. The waiting screen shows "Laser cutter", "Free" in a box, and "Needs Laser Basics".
+11. The waiting screen shows a QR code at the left, and beside it "Laser cutter", "Free" in a box, and "Needs Laser Basics", with "Scan to sign up for Laser Basics" at the foot. A phone opens the made-up class page from the code.
 12. Scan `member`. The relay clicks on and stays on. The screen shows "Sam R., Laser cutter ready" and "Until" with the time it will end.
 13. Scan `member2`. The screen says "In use" for a few seconds, the relay stays on, and the session screen comes back.
 14. Press Done (or scan `member` again). The relay clicks off and the screen goes back to the device with "Free".
 15. Scan `scene:laserShort`, then `member`, and wait a minute without pressing Done. The relay clicks off by itself and the device shows "Free".
 16. Scan `scene:printer`, then `member`, and `member` again after a few seconds. The second line says "Session extended" and the relay stays on.
-17. Scan `scene:laserNeedsClass`, then `member`: "Not certified", and the relay stays off. Scan `allow`: a session opens.
+17. Scan `scene:laserNeedsClass`, then `member`: "Not certified" and "Take Laser Basics" beside the same QR code, and the relay stays off. Scan `allow`: a session opens.
 18. Scan `scene:laserOutOfService`. Within about ten seconds, with nobody scanning, the screen says "Out of service", "The lens is being cleaned", and that it clears by itself. Scanning is refused. Scan `scene:laserFree` and the device comes back. The page's "Mark out of service" button, or `sudo systemctl kill -s USR1 makerhome-standin`, does the same with a reason of your own.
 
 ## Layouts
@@ -58,9 +58,9 @@ These need the bench kit: the reader installed with `release.pub`, the stand-in'
 
 These use the Demonstrations buttons on `http://<the Pi's address>:8080/bench`. Keep an eye on the relay: it must not click once in this section.
 
-25. Scan `scene:laserFree`, then `member`, so a real session is open and the relay is on. Press "Laser cutter" under Demonstrations. Within about ten seconds the relay clicks off, the screen shows the laser "Free" with a black band at the foot saying "Demonstration", and the journal says "a demonstration begins".
-26. Scan `member`. The light and buzzer go as for a real session, and the screen shows "Sam R., Laser cutter ready" with the band and the time it ends. The relay stays off. Scan `member2`: "In use". Press Done: "Free" again. The journal has no `state=allowed` line for any of it.
+25. Scan `scene:laserFree`, then `member`, so a real session is open and the relay is on. Press "Laser cutter" under Demonstrations. Within about ten seconds the relay clicks off, the screen shows the laser "Free" just as it does for real, and the journal says "a demonstration begins".
+26. Scan `member`. The light and buzzer go as for a real session, and the screen shows "Sam R., Laser cutter ready" and the time it ends. The relay stays off. Scan `member2`: "In use". Press Done: "Free" again. The journal has no `state=allowed` line for any of it.
 27. Scan `scene:frontDoor`. The screen says "Chosen at the server, Change it there", and the laser stays.
-28. Press "End the demonstration". Within about ten seconds the band is gone and the journal says "a demonstration has ended". Scan `member`: the relay clicks on, for real.
-29. Press "Front door" under Demonstrations, then `sudo systemctl stop makerhome-standin`. For about half a minute the screen keeps the band, then it says "Out of order, Cannot reach the server" with no band. Start the stand-in again: it no longer names a demonstration, so the reader comes back checking for real.
-30. Add `-demonstration printer` to the stand-in's flags and restart both services. The reader comes up in the printer demonstration, with the band. Take the flag out and restart the stand-in.
+28. Press "End the demonstration". Within about ten seconds the journal says "a demonstration has ended". Scan `member`: the relay clicks on, for real.
+29. Press "Front door" under Demonstrations, then `sudo systemctl stop makerhome-standin`. For about half a minute the screen stays as it is, then it says "Out of order, Cannot reach the server". Start the stand-in again: it no longer names a demonstration, so the reader comes back checking for real.
+30. Add `-demonstration printer` to the stand-in's flags and restart both services. The reader comes up in the printer demonstration, and the journal says so. Take the flag out and restart the stand-in.

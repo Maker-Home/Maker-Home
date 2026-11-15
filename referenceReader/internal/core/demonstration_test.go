@@ -18,12 +18,13 @@ func inDemonstration(t *testing.T, name string) *bench {
 	return b
 }
 
-// marked fails unless every status shown from the one at from carries the demonstration's name.
+// marked fails unless every status shown from the one at from carries the demonstration's name, which
+// outputs such as the log read.
 func (b *bench) marked(t *testing.T, from int, name string) {
 	t.Helper()
 	for _, status := range b.shown[from:] {
 		if status.Demonstration != name {
-			t.Fatalf("%+v was shown without the demonstration's mark", status)
+			t.Fatalf("%+v was shown without the demonstration's name", status)
 		}
 	}
 }
@@ -217,5 +218,67 @@ func TestACheckAnsweredWithTheDemonstrationsReasonWhereTheStateNamesNoneIsNotChe
 	b.scan("member")
 	if line1, line2 := b.lines(); line1 != "Not checked" || line2 != "Scan again" || b.latch.on || b.checker.stateCalls != calls+1 {
 		t.Fatalf("shown %q, %q, latch on %v, state asked %d times", line1, line2, b.latch.on, b.checker.stateCalls-calls)
+	}
+}
+
+func TestInADemonstrationTheReaderReadsItsStateEveryTenSecondsAndAtItsOwnPaceOtherwise(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	calls := b.checker.stateCalls
+	b.after(30 * time.Second)
+	if b.checker.stateCalls != calls {
+		t.Fatal("with no demonstration the reader read its state sooner than its heartbeat")
+	}
+	b.checker.demo = "frontDoor"
+	b.after(30 * time.Second)
+	calls = b.checker.stateCalls
+	for range 6 {
+		b.after(10 * time.Second)
+	}
+	if got := b.checker.stateCalls - calls; got != 6 {
+		t.Fatalf("in a demonstration it read its state %d times in a minute", got)
+	}
+	b.checker.demo = "laserFree"
+	b.after(10 * time.Second)
+	if b.last().Screen.Text("name") != "Laser cutter" {
+		t.Fatalf("a change of demonstration did not show within ten seconds: %+v", b.last())
+	}
+	b.checker.demo = ""
+	b.after(10 * time.Second)
+	calls = b.checker.stateCalls
+	b.after(30 * time.Second)
+	if b.checker.stateCalls != calls {
+		t.Fatal("after the demonstration the reader kept the faster pace")
+	}
+}
+
+func TestARefusalForAMissingClassAtADeviceCarriesTheWaitingScreensLink(t *testing.T) {
+	b := inDemonstration(t, "laserNeedsClass")
+	b.scan("member")
+	if shown := b.last(); shown.Reason != "certificationMissing" || shown.Link != "https://example.org/classes/laser-basics" || shown.LinkNote != "Scan to sign up for Laser Basics" {
+		t.Fatalf("shown %+v", shown)
+	}
+	b.after(10 * time.Second)
+	b.scan("refuse-suspended")
+	if shown := b.last(); shown.Link != "" {
+		t.Fatalf("another refusal carried the link: %+v", shown)
+	}
+
+	real := newBench(t)
+	real.checker.screen = plugins.NewScreen("device", []plugins.Value{{Name: "name", Text: "Laser 1"}, {Name: "link", Text: "https://example.org/laser"}})
+	real.checker.answer = Answer{Reason: "certificationMissing", Line1: "Not certified", Line2: "Take Laser Basics"}
+	real.start()
+	real.scan("member")
+	if shown := real.last(); shown.Link != "https://example.org/laser" || shown.LinkNote != "" {
+		t.Fatalf("the real refusal showed %+v", shown)
+	}
+
+	door := newBench(t)
+	door.checker.screen = plugins.NewScreen("welcome", []plugins.Value{{Name: "link", Text: "https://example.org/classes"}})
+	door.checker.answer = Answer{Reason: "certificationMissing"}
+	door.start()
+	door.scan("member")
+	if shown := door.last(); shown.Link != "" {
+		t.Fatalf("a refusal at a door carried the link: %+v", shown)
 	}
 }

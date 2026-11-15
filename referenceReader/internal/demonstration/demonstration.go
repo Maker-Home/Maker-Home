@@ -1,6 +1,6 @@
 // Package demonstration is the list of named demonstrations and the script each one plays. A reader
 // plays one when the server's state read names it: it asks the server nothing about a scan, answers
-// each from the script, never switches its latch on, and marks every screen as a demonstration. The
+// each from the script, and never switches its latch on. Its screens are the real ones. The
 // stand-in server plays the same list as its scenes, where it answers as a real server would and the
 // reader switches its latch for real, so a door or a machine looks the same in both.
 package demonstration
@@ -114,8 +114,14 @@ func laserScreen() *Screen {
 		{"state", "Free"},
 		{"needs", "Needs Laser Basics"},
 		{"note", "Press Done when you finish"},
+		{"link", ClassLink},
+		{"linkNote", "Scan to sign up for Laser Basics"},
 	}}
 }
+
+// ClassLink is the made-up page to sign up for Laser Basics, which the laser's waiting screen shows as
+// a QR code.
+const ClassLink = "https://example.org/classes/laser-basics"
 
 // list is the named demonstrations, in the order they are offered. To add one, add it here: the
 // stand-in's scene, its card, the card page and the gallery of screens follow. Its words read as a

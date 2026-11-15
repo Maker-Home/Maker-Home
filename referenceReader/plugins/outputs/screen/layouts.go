@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"cmp"
 	"image"
 	"image/draw"
 	"strings"
@@ -56,9 +57,13 @@ type Content struct {
 	// Place is the settings' place, for the foot of the reader's own screens.
 	Place string
 	// Code, Link and Address are the one-time code a reader that is not set up shows, its link, and
-	// where to load a key by hand instead.
-	Code, Link, Address string
+	// where to load a key by hand instead. Link and LinkNote are also, for a refusal for a missing
+	// certification at a device, the link to sign up for the class and its note.
+	Code, Link, LinkNote, Address string
 }
+
+// ClassNote is the line under a device's QR code where the server sends no linkNote.
+const ClassNote = "Scan to sign up for the class"
 
 // Text is one value as a line, and blank when it was not sent.
 func (c Content) Text(name string) string { return c.Screen.Text(name) }
@@ -289,10 +294,34 @@ func allowed(p *Page, c Content) {
 
 // refused is a refusal: why in a few large words, then what to do about it, framed and large, so it
 // reads as the thing to do and not as small print. For a missing certification the class is the
-// largest thing after the reason.
+// largest thing after the reason. Where it comes with the device's link to sign up for the class, the
+// link is a QR code at the left with its note at the foot, and the two lines are beside it.
 func refused(p *Page, c Content) {
+	if column := p.withCode(c.Link, cmp.Or(c.LinkNote, ClassNote)); column != nil {
+		y := column.Lines(Bold, c.Line1, 1.0/9, 1.0/14, column.Body.Min.Y)
+		column.Boxed(Bold, c.Line2, 1.0/11, 1.0/16, y+p.Gap())
+		p.placed = append(p.placed, column.placed...)
+		return
+	}
 	y := p.Lines(Bold, c.Line1, 1.0/7, 1.0/11, p.Top())
 	p.Boxed(Bold, c.Line2, 1.0/9, 1.0/14, y+p.Gap())
+}
+
+// withCode draws a link as a QR code at the left of the body, below the top, with a note at the foot
+// across the body, and answers the column beside the code for the rest of the layout. It answers nil,
+// and draws nothing, for no link or one that is not a web address.
+func (p *Page) withCode(link, note string) *Page {
+	if link == "" || !(strings.HasPrefix(link, "https://") || strings.HasPrefix(link, "http://")) {
+		return nil
+	}
+	p.Foot(note)
+	top := p.Top()
+	left := p.Body.Min.X + p.Margin
+	side := min(p.bottom()-top, (p.Body.Dx()-2*p.Margin)/3)
+	if side <= 0 || !p.Code(link, left, top, side) {
+		return nil
+	}
+	return &Page{Image: p.Image, Body: image.Rect(left+side, top, p.Body.Max.X, p.bottom()), Margin: p.Margin, floor: p.bottom()}
 }
 
 // classInSession is the waiting screen while a class is on: its title large, a line under it, and a
@@ -306,8 +335,19 @@ func classInSession(p *Page, c Content) {
 }
 
 // device is the waiting screen of a device: its name, whether it is free or in use, framed, and what
-// is needed to use it.
+// is needed to use it. Where the server sends a link, to sign up for the class it needs, the link is a
+// QR code at the left with its note, linkNote or ClassNote, at the foot, and the rest is beside it.
 func device(p *Page, c Content) {
+	if column := p.withCode(c.Text("link"), cmp.Or(c.Text("linkNote"), ClassNote)); column != nil {
+		y := column.Lines(Bold, c.Text("name"), 1.0/10, 1.0/14, column.Body.Min.Y)
+		y = column.Boxed(Bold, c.Text("state"), 1.0/12, 1.0/16, y+p.Gap())
+		y = column.Lines(Regular, c.Text("needs"), 1.0/13, 1.0/17, y)
+		for _, line := range c.Notes() {
+			y = column.Lines(Regular, line, 1.0/16, 1.0/19, y)
+		}
+		p.placed = append(p.placed, column.placed...)
+		return
+	}
 	y := p.Lines(Bold, c.Text("name"), 1.0/8, 1.0/12, p.Top())
 	y = p.Boxed(Bold, c.Text("state"), 1.0/10, 1.0/14, y+p.Gap())
 	y = p.Lines(Regular, c.Text("needs"), 1.0/11, 1.0/15, y)

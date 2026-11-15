@@ -3,7 +3,6 @@ package screen
 import (
 	"bytes"
 	"image"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -131,6 +130,7 @@ func everyScreen() []plugins.Status {
 		plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Text: "Wood Shop"}, {Name: "link", Text: "https://example.org/wood"}, {Name: "note", Text: "Open hours"}, {Name: "note2", Text: "Every evening"}}),
 		plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Text: "Laser Basics"}, {Name: "line", Text: "In session until 8 pm"}}),
 		plugins.NewScreen("device", []plugins.Value{{Name: "name", Text: "Laser 1"}, {Name: "state", Text: "Free"}, {Name: "needs", Text: "Needs Laser Basics"}}),
+		plugins.NewScreen("device", []plugins.Value{{Name: "name", Text: "Laser 1"}, {Name: "state", Text: "In use"}, {Name: "needs", Text: "Needs Laser Basics"}, {Name: "note", Text: "Press Done when you finish"}, {Name: "link", Text: "https://example.org/classes/laser-basics"}, {Name: "linkNote", Text: "Scan to sign up for Laser Basics"}}),
 		plugins.NewScreen("message", []plugins.Value{{Name: "first", Text: "Closed today"}, {Name: "second", Text: "Back tomorrow"}}),
 		plugins.NewScreen("notALayout", []plugins.Value{{Name: "title", Text: "Something new"}}),
 	} {
@@ -139,10 +139,9 @@ func everyScreen() []plugins.Status {
 	for _, layout := range []string{"allowed", "refused", "message", "welcome", "notALayout"} {
 		statuses = append(statuses, plugins.Status{State: plugins.Refused, Line1: "Not allowed", Line2: "Ask a volunteer", Screen: plugins.NewScreen(layout, nil)})
 	}
-	for _, status := range slices.Clone(statuses) {
-		status.Demonstration = "frontDoor"
-		statuses = append(statuses, status)
-	}
+	statuses = append(statuses,
+		plugins.Status{State: plugins.Refused, Reason: "certificationMissing", Line1: "Not certified", Line2: "Take Laser Basics", Link: "https://example.org/classes/laser-basics"},
+		plugins.Status{State: plugins.Refused, Reason: "certificationMissing", Line1: "Not certified", Line2: "Take Laser Basics", Link: "https://example.org/classes/laser-basics", LinkNote: "Sign up here"})
 	return statuses
 }
 
@@ -223,6 +222,14 @@ func TestLongWordsAreFittedOrWrappedAndNeverOverlapOrRunOffInAnyLayout(t *testin
 		for _, line2 := range long {
 			statuses = append(statuses, plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Code: "WWWW-WWWW", Link: "https://example.org/" + strings.Repeat("a", 150), Address: line2})
 		}
+		for _, line2 := range long {
+			statuses = append(statuses, plugins.Status{State: plugins.Refused, Reason: "certificationMissing", Line1: line1, Line2: line2, Link: "https://example.org/" + strings.Repeat("a", 150), LinkNote: line2})
+		}
+		linked := []plugins.Value{{Name: "link", Text: "https://example.org/classes/laser-basics"}, {Name: "linkNote", Text: long[3]}}
+		for _, name := range []string{"name", "state", "needs", "note", "note2", "note3"} {
+			linked = append(linked, plugins.Value{Name: name, Text: line1 + " " + long[1]})
+		}
+		statuses = append(statuses, plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("device", linked)})
 		for _, layout := range []string{"welcome", "classInSession", "device", "message", "unknownOne"} {
 			values := []plugins.Value{}
 			for _, name := range []string{"heading", "place", "title", "line", "name", "state", "needs", "extra"} {
@@ -233,10 +240,6 @@ func TestLongWordsAreFittedOrWrappedAndNeverOverlapOrRunOffInAnyLayout(t *testin
 			}
 			statuses = append(statuses, plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen(layout, values)})
 		}
-	}
-	for _, status := range slices.Clone(statuses) {
-		status.Demonstration = "frontDoor"
-		statuses = append(statuses, status)
 	}
 	for _, status := range statuses {
 		_, lines := render(image.Rect(0, 0, 400, 300), words, status, false)
@@ -463,26 +466,31 @@ func TestAnAnswerTheScreenDoesNotShowIsNoReturn(t *testing.T) {
 	}
 }
 
-func TestEveryScreenInADemonstrationCarriesTheMarkWhereNoTextReaches(t *testing.T) {
-	long := plugins.Status{State: plugins.Refused, Line1: strings.Repeat("Wide words everywhere ", 12), Line2: strings.Repeat("More wide words ", 12)}
-	for _, status := range append(everyScreen(), long) {
-		status.Demonstration = "laserFree"
-		_, lines := render(image.Rect(0, 0, 400, 300), words, status, false)
-		mark := lines[len(lines)-1]
-		if mark.text != "Demonstration" || mark.boundary.Min.Y < 270 {
-			t.Fatalf("%v %v: the mark is %q at %v", status.State, status.Screen, mark.text, mark.boundary)
-		}
-		for _, line := range lines[:len(lines)-1] {
-			if line.boundary.Max.Y > 270 {
-				t.Fatalf("%v %v: %q reaches the mark", status.State, status.Screen, line.text)
-			}
-		}
-		picture := Render(image.Rect(0, 0, 400, 300), words, status, false)
-		if picture.RGBAAt(2, 295) != black {
-			t.Fatalf("%v %v: the mark's band is not black", status.State, status.Screen)
+func TestADemonstrationsScreenIsTheRealOne(t *testing.T) {
+	for _, status := range everyScreen() {
+		shown := status
+		shown.Demonstration = "laserFree"
+		real, demonstrated := Render(image.Rect(0, 0, 400, 300), words, status, false), Render(image.Rect(0, 0, 400, 300), words, shown, false)
+		if !bytes.Equal(real.Pix, demonstrated.Pix) {
+			t.Fatalf("%v %v is drawn otherwise in a demonstration", status.State, status.Screen)
 		}
 	}
-	if _, lines := render(image.Rect(0, 0, 60, 45), words, plugins.Status{State: plugins.Ready, Demonstration: "frontDoor"}, false); lines[len(lines)-1].text != "Demo" {
-		t.Fatalf("a narrow panel's mark is %q", lines[len(lines)-1].text)
+}
+
+func TestADeviceDrawsItsClassLinkAsACodeWithItsNote(t *testing.T) {
+	values := []plugins.Value{{Name: "name", Text: "Laser cutter"}, {Name: "state", Text: "Free"}, {Name: "needs", Text: "Needs Laser Basics"}}
+	without := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("device", values)})
+	with := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("device", append(values, plugins.Value{Name: "link", Text: "https://example.org/classes/laser-basics"}))})
+	worded := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("device", append(values, plugins.Value{Name: "link", Text: "https://example.org/x"}, plugins.Value{Name: "linkNote", Text: "Sign up for Laser Basics"}))})
+	notWeb := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("device", append(values, plugins.Value{Name: "link", Text: "javascript:alert(1)"}))})
+	if strings.Contains(without, ClassNote) || !strings.Contains(with, ClassNote) || !strings.Contains(worded, "Sign up for Laser Basics") || notWeb != without {
+		t.Fatalf("without %q, with %q, worded %q, not a web address %q", without, with, worded, notWeb)
+	}
+	refusal := plugins.Status{State: plugins.Refused, Reason: "certificationMissing", Line1: "Not certified", Line2: "Take Laser Basics"}
+	plain := Render(image.Rect(0, 0, 400, 300), words, refusal, false)
+	refusal.Link = "https://example.org/classes/laser-basics"
+	linked := Render(image.Rect(0, 0, 400, 300), words, refusal, false)
+	if bytes.Equal(plain.Pix, linked.Pix) || !strings.Contains(texts(refusal), ClassNote) {
+		t.Fatal("a refusal with the class's link does not draw it")
 	}
 }

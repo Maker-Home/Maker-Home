@@ -9,8 +9,9 @@ import (
 
 // A demonstration is the server telling the reader to act: only its state read starts one, by naming
 // it. While the reader plays one it sends no access check, answers every scan from the
-// demonstration's script, never switches the latch on, and marks every status it shows with the
-// demonstration's name. It goes on with its heartbeat, its health report and its updates, and leaves
+// demonstration's script, never switches the latch on, and gives every status it shows the
+// demonstration's name, which a screen does not draw. It goes on with its heartbeat, at least every
+// demonstrationPace, its health report and its updates, and leaves
 // the demonstration when the server names none, when the end time the server gave passes, when the
 // server refuses the reader's key or call, or LeaveDemonstrationAfter after the server stops answering.
 
@@ -149,7 +150,7 @@ func (m *Machine) demoScan(now time.Time, credential string) {
 	answer := Answer{Allowed: scripted.Allowed, Reason: scripted.Reason, Line1: scripted.Line1, Line2: scripted.Line2, SessionID: scripted.SessionID, Seconds: scripted.Seconds}
 	if !answer.Allowed {
 		line1, line2 := refusalWords(answer)
-		m.showBriefly(now, plugins.Status{State: plugins.Refused, Reason: answer.Reason, Line1: line1, Line2: line2})
+		m.showBriefly(now, m.withClassLink(now, plugins.Status{State: plugins.Refused, Reason: answer.Reason, Line1: line1, Line2: line2}))
 		return
 	}
 	if m.demoOn && m.demoSession != "" && answer.SessionID == m.demoSession && answer.Seconds <= 0 {

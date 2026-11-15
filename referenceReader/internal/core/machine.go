@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -415,7 +416,7 @@ func (m *Machine) scan(now time.Time, credential string) {
 	m.reached()
 	if !answer.Allowed {
 		line1, line2 := refusalWords(answer)
-		m.showBriefly(now, plugins.Status{State: plugins.Refused, Reason: answer.Reason, Line1: line1, Line2: line2, Screen: layoutNamed(answer.Layout)})
+		m.showBriefly(now, m.withClassLink(now, plugins.Status{State: plugins.Refused, Reason: answer.Reason, Line1: line1, Line2: line2, Screen: layoutNamed(answer.Layout)}))
 		return
 	}
 	if m.latchOn && m.sessionID != "" && m.sessionID == answer.SessionID {
@@ -690,22 +691,53 @@ func (m *Machine) heartbeat(now time.Time) {
 	}
 	m.inService, m.why, m.waiting = guarded.InService, guarded.Why, guarded.Screen
 	m.mayCheck, m.every = guarded.MayCheck, guarded.Every
+	m.reached()
+	m.demonstrate(now, guarded.Demonstration, guarded.DemonstrationEnds)
 	m.nextHeartbeat = now.Add(m.pace())
 	if !m.mayCheck {
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
 	}
-	m.reached()
-	m.demonstrate(now, guarded.Demonstration, guarded.DemonstrationEnds)
 	m.report(now)
 }
 
 // pace is the time between heartbeats: the settings', or where the server expects to hear from the
-// reader more often, half its time, so that it hears twice, and never less than fewestSeconds.
+// reader more often, half its time, so that it hears twice, and never less than fewestSeconds. While a
+// demonstration plays it is at most demonstrationPace, so a change made on the server shows soon.
 func (m *Machine) pace() time.Duration {
-	if m.every <= 0 {
-		return m.o.Heartbeat
+	pace := m.o.Heartbeat
+	if m.every > 0 {
+		pace = min(pace, max(m.every/2, fewestSeconds))
 	}
-	return min(m.o.Heartbeat, max(m.every/2, fewestSeconds))
+	if m.demo != "" {
+		pace = min(pace, demonstrationPace)
+	}
+	return pace
+}
+
+// demonstrationPace is the longest time between heartbeats while a demonstration plays: the floor,
+// fewestSeconds, so a reader in a demonstration asks six times a minute and no more.
+const demonstrationPace = fewestSeconds
+
+// classNeeded is the reason a person is refused for not holding a device's certification.
+const classNeeded = "certificationMissing"
+
+// withClassLink adds to a refusal for a missing certification at a device the link to sign up for its
+// class, where the device's waiting screen has one, and its note. The access check's answer carries
+// no link, so the reader reuses the waiting screen's.
+func (m *Machine) withClassLink(now time.Time, status plugins.Status) plugins.Status {
+	if status.Reason != classNeeded {
+		return status
+	}
+	waiting := m.waiting
+	if m.demo != "" {
+		waiting = m.demoWaiting(now).Screen
+	}
+	link := waiting.Text("link")
+	if waiting.Layout != "device" || !(strings.HasPrefix(link, "https://") || strings.HasPrefix(link, "http://")) {
+		return status
+	}
+	status.Link, status.LinkNote = link, waiting.Text("linkNote")
+	return status
 }
 
 // overLimit is what a scan shows while the reader waits out a limit of the server's.
@@ -866,7 +898,7 @@ func (m *Machine) latchOff() {
 }
 
 // publish works out what to show and tells the outputs when it has changed. Every status shown in a
-// demonstration carries its name, so that a screen marks it.
+// demonstration carries its name, for an output that wants it, such as the log.
 func (m *Machine) publish(now time.Time) {
 	status := m.lasting
 	if m.demo != "" {

@@ -52,6 +52,8 @@ var standInOnly = []Scene{
 			{Name: "name", Text: "Laser cutter"},
 			{Name: "state", Text: "Free"},
 			{Name: "needs", Text: "Sessions of one minute"},
+			{Name: "link", Text: demonstration.ClassLink},
+			{Name: "linkNote", Text: "Scan to sign up for Laser Basics"},
 		}},
 	}},
 	{Demonstration: demonstration.Demonstration{

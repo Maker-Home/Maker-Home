@@ -122,6 +122,7 @@ func DeviceScreen() *Screen {
 		{Name: "state", Text: "Free"},
 		{Name: "needs", Text: "Needs Laser Basics"},
 		{Name: "note", Text: "From the stand-in server"},
+		{Name: "link", Text: "https://example.org/stand-in/laser-basics"},
 	}}
 }
 

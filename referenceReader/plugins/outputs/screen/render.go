@@ -216,8 +216,6 @@ func wrap(f font.Face, text string, width int) []string {
 
 // Render draws one status for a panel of the given size. With blackAndWhite, what would be red is black.
 //
-// In a demonstration the body ends above a band at the foot that marks the screen as one.
-//
 // Every layout shares one heading bar: the heading and the connection mark, which is drawn in black in
 // a white box at the bar's end. A layout draws only the body below the bar, in black, so a change of
 // layout or of state changes only the body and the mark, and never a red pixel, and a panel can draw it
@@ -249,36 +247,10 @@ func render(bounds image.Rectangle, words Words, status plugins.Status, blackAnd
 	headingFace := fitted(bold, float64(bar)*0.55, words.Heading, textRight-margin)
 	centered(img, headingFace, white, margin, textRight, bar*2/3, cut(headingFace, words.Heading, textRight-margin))
 
-	body := image.Rect(0, bar, w, h)
-	var marked []placed
-	if status.Demonstration != "" {
-		body.Max.Y = h - h/10
-		marked = demonstrationMark(img, image.Rect(0, body.Max.Y, w, h), margin)
-	}
 	layout, content := chosen(words, status)
-	page := &Page{Image: img, Body: body, Margin: margin}
+	page := &Page{Image: img, Body: image.Rect(0, bar, w, h), Margin: margin}
 	layout(page, content)
-	return threshold(img), append(page.placed, marked...)
-}
-
-// demonstrationMark draws the mark every screen in a demonstration carries: a black band across the
-// foot of the panel, below the body, with "Demonstration" in white, or "Demo" where the panel is too
-// narrow for the word. It is black and white only and far from the heading bar, so it changes no red
-// pixel, and a layout draws above it, so no text can cover it.
-func demonstrationMark(img draw.Image, band image.Rectangle, margin int) []placed {
-	fill(img, band, black)
-	width := band.Dx() - 2*margin
-	text := "Demonstration"
-	f := fitted(bold, float64(band.Dy())*0.7, text, width)
-	if wide(f, text) > width {
-		text = "Demo"
-		f = fitted(bold, float64(band.Dy())*0.7, text, width)
-	}
-	metrics := f.Metrics()
-	baseline := band.Min.Y + (band.Dy()+metrics.Ascent.Ceil()-metrics.Descent.Ceil())/2
-	at := place(f, text, band.Min.X+margin, band.Max.X-margin, baseline)
-	write(img, f, white, at.x, at.y, at.text)
-	return []placed{at}
+	return threshold(img), page.placed
 }
 
 // chosen is the layout a status is drawn with and what it is given. The screens the reader shows with
@@ -287,7 +259,7 @@ func demonstrationMark(img draw.Image, band image.Rectangle, margin int) []place
 // layout named for the waiting screen, is drawn with the plain layout too.
 func chosen(words Words, status plugins.Status) (Layout, Content) {
 	content := Content{State: status.State, Line1: status.Line1, Line2: status.Line2, Until: status.Until, Place: words.Place,
-		Code: status.Code, Link: status.Link, Address: status.Address}
+		Code: status.Code, Link: status.Link, LinkNote: status.LinkNote, Address: status.Address}
 	name, list := "", answerLayouts
 	switch status.State {
 	case plugins.NotSetUp:

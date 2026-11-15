@@ -34,7 +34,7 @@ func (r *rig) markedFrom(from int, name string) {
 	r.t.Helper()
 	for _, status := range r.output.everything()[from:] {
 		if status.Demonstration != name {
-			r.t.Fatalf("%+v was shown in the demonstration without its mark", status)
+			r.t.Fatalf("%+v was shown in the demonstration without its name", status)
 		}
 	}
 }
@@ -84,7 +84,7 @@ func TestTheStateReadStartsADemonstrationEveryScreenIsMarkedAndTheReaderLeavesBy
 	}
 	for _, status := range shown[from:] {
 		if status.Demonstration != "frontDoor" {
-			t.Fatalf("%+v was shown in the demonstration without its mark", status)
+			t.Fatalf("%+v was shown in the demonstration without its name", status)
 		}
 	}
 	r.scan("member")
