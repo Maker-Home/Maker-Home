@@ -27,7 +27,10 @@ final readonly class WebhookDelivery
      * @param  ?\DateTimeInterface  $lastAttemptAt  When it was last sent.
      * @param  ?\DateTimeInterface  $nextAttemptAt  When it is next to be sent.
      * @param  ?int  $lastStatus  The HTTP status the address last answered with.
-     * @param  ?HookDelivery  $body  What was sent. Present where one delivery is read, absent in a list.
+     * @param  ?HookDelivery  $body  What was sent. Present where one delivery is read, absent in a list
+     *                               and where what was kept no longer reads as a hook's body, as one kept
+     *                               from before its hook was renamed may not; such a delivery is never
+     *                               sent.
      */
     public function __construct(
         public PublicId $id,
@@ -46,10 +49,9 @@ final readonly class WebhookDelivery
      * The answer for a delivery.
      *
      * @param  WebhookDeliveryRecord  $delivery  The delivery.
-     * @param  bool  $withBody  Whether to carry what was sent.
+     * @param  bool  $withBody  Whether to carry what was sent, where it still reads.
      *
      * @throws \LogicException When a stored id is not a public id, which only a broken row can be.
-     * @throws \JsonException When the stored body is not JSON.
      */
     public static function of(WebhookDeliveryRecord $delivery, bool $withBody): self
     {
@@ -63,7 +65,7 @@ final readonly class WebhookDelivery
             $delivery->lastAttemptAt,
             $delivery->nextAttemptAt,
             $delivery->lastStatus,
-            $withBody ? HookDelivery::fromBody($delivery->body) : null,
+            $withBody ? HookDelivery::readBody($delivery->body) : null,
         );
     }
 

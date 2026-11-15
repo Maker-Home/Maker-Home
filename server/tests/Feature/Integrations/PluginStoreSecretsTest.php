@@ -55,6 +55,27 @@ final class PluginStoreSecretsTest extends IntegrationsTestCase
         $this->assertNull(DB::table('plugin_store_entries')->where('public_id', $row->public_id)->value('encrypted_value'));
     }
 
+    public function test_a_write_made_where_no_transaction_is_open_stands_at_once_and_is_in_the_trail(): void
+    {
+        $plugin = $this->enable($this->placePlugin());
+        $store = $this->app->make(PluginStores::class)->for((int) $plugin->recordId);
+        $this->assertSame(0, DB::transactionLevel(), 'A payment plugin is called outside any transaction.');
+
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($store): void {
+            $store->put('sent', ['first' => 1, 'last' => 2]);
+            $store->put('gone', 'soon');
+            $store->forget('gone');
+            $store->putSecret('kept', 'a-secret-kept-outside');
+        });
+        $row = DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->where('key', 'sent')->first();
+
+        $this->assertEquals(['first' => 1, 'last' => 2], $store->get('sent'));
+        $this->assertNull($store->get('gone'));
+        $this->assertSame('a-secret-kept-outside', $store->getSecret('kept'));
+        $this->assertNotNull($row);
+        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_public_id', $row->public_id)->count(), 'The write is audited as the actor\'s doing.');
+    }
+
     public function test_a_store_secret_under_a_retired_key_is_counted_and_encrypted_again(): void
     {
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));

@@ -343,7 +343,7 @@ final readonly class SquareReading
         $read = $order === null ? null : ($orders[$order] ?? null);
         $tax = $read === null ? null : self::shareOf($read['tax'], $read['tenders'], $id);
         $givenBack = SquareTerms::money($payment['refunded_money'] ?? null);
-        $givenBackTax = $read === null || $tax === null ? null : self::shareOf($read['givenBackTax'], $read['tenders'], $id);
+        $givenBackTax = $read === null || $tax === null ? null : self::givenBackShareOf($read['tax'], $read['givenBackTax'], $read['tenders'], $id);
         $location = SquareTerms::text($payment, 'location_id');
         $email = SquareTerms::text($payment, 'buyer_email_address');
         $customer = SquareTerms::text($payment, 'customer_id');
@@ -386,6 +386,48 @@ final readonly class SquareReading
         }
 
         return new Money(SquareTerms::share($whole->amount, array_column($tenders, 1), $place), $whole->currency);
+    }
+
+    /**
+     * A payment's share of the tax given back of an order, held to its share of the order's tax: the
+     * tax given back is shared as the tax is ({@see shareOf()}), a share past the payment's share of the
+     * tax is cut to it, and what is cut goes to the earlier payments that have room, in order. So no
+     * payment gives back more tax than it collected, and the shares add up to what was given back
+     * wherever that is no more than the order collected. Null as {@see shareOf()} answers.
+     *
+     * @param  ?Money  $tax  The order's tax; null where it has none.
+     * @param  ?Money  $givenBack  The tax given back of it; null where it says none.
+     * @param  list<array{0: string, 1: int}>  $tenders  The order's payments, each its id and amount, in the order's order.
+     * @param  string  $paymentId  The payment.
+     */
+    private static function givenBackShareOf(?Money $tax, ?Money $givenBack, array $tenders, string $paymentId): ?Money
+    {
+        if ($tax === null || $givenBack === null || $tax->currency !== $givenBack->currency) {
+            return self::shareOf($givenBack, $tenders, $paymentId);
+        }
+        if ($tenders === []) {
+            return new Money(min($givenBack->amount, $tax->amount), $givenBack->currency);
+        }
+        $place = array_search($paymentId, array_column($tenders, 0), true);
+        if (! is_int($place)) {
+            return null;
+        }
+        $weights = array_column($tenders, 1);
+        $shares = [];
+        $cut = 0;
+        foreach (array_keys($weights) as $at) {
+            $room = max(0, SquareTerms::share($tax->amount, $weights, $at));
+            $wanted = max(0, SquareTerms::share($givenBack->amount, $weights, $at));
+            $shares[$at] = [min($wanted, $room), $room];
+            $cut += max(0, $wanted - $room);
+        }
+        foreach (array_keys($shares) as $at) {
+            $more = min($cut, $shares[$at][1] - $shares[$at][0]);
+            $shares[$at][0] += $more;
+            $cut -= $more;
+        }
+
+        return new Money($shares[$place][0], $givenBack->currency);
     }
 
     /**

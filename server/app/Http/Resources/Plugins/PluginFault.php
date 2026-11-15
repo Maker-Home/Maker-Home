@@ -18,13 +18,17 @@ final readonly class PluginFault
      * @param  PublicId  $id  The fault's id.
      * @param  \DateTimeInterface  $at  When it happened.
      * @param  PluginFaultKind  $kind  How the plugin failed.
-     * @param  string  $summary  What happened, as the guard recorded it.
+     * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as
+     *                          the plugin's capability is, for a client to put in words of its own. Empty
+     *                          where it was not recorded.
+     * @param  string  $summary  What happened, as the guard recorded it, in words alone.
      * @param  ?PublicId  $requestId  The request it happened in; null in work no request led to.
      */
     public function __construct(
         public PublicId $id,
         public \DateTimeInterface $at,
         public PluginFaultKind $kind,
+        public string $action,
         public string $summary,
         public ?PublicId $requestId,
     ) {}
@@ -32,7 +36,7 @@ final readonly class PluginFault
     /**
      * The answer for a stored fault.
      *
-     * @param  \stdClass  $row  The row, with `public_id`, `occurred_at`, `kind`, `summary` and `request_id`.
+     * @param  \stdClass  $row  The row, with `public_id`, `occurred_at`, `kind`, `action`, `summary` and `request_id`.
      *
      * @throws \LogicException When a stored id or kind is not one the table writes.
      */
@@ -45,6 +49,6 @@ final readonly class PluginFault
             throw new \LogicException('A plugin fault holds an id and a kind the table writes.');
         }
 
-        return new self($id, CarbonImmutable::parse((string) $row->occurred_at)->utc(), $kind, (string) $row->summary, $requestId instanceof PublicId ? $requestId : null);
+        return new self($id, CarbonImmutable::parse((string) $row->occurred_at)->utc(), $kind, (string) $row->action, (string) $row->summary, $requestId instanceof PublicId ? $requestId : null);
     }
 }

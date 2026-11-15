@@ -71,6 +71,6 @@ Route::post('/jobQueueItems/{jobQueueItemId}/retries', [RetryJobQueueItem::class
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotFailed),
+    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NotRunnable),
     AnswerStatus::using(202),
 ]);

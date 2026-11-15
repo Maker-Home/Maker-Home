@@ -75,7 +75,7 @@ final class Jobs
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['notFailed'],
+            'refusals' => ['notFailed', 'notRunnable'],
             'answerStatus' => 202,
         ],
         'scheduleJob' => [

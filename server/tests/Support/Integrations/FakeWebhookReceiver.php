@@ -8,7 +8,9 @@ use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Catalogue\RefusalCode;
 use App\Support\IncomingWebhooks\KeptFields;
+use App\Support\Refusal;
 
 /**
  * A working webhook receiver in memory (docs/design.md INT-5, SEC-26): a call is genuine when it carries
@@ -19,6 +21,8 @@ use App\Support\IncomingWebhooks\KeptFields;
  * keeps each call's id once, so a call processed twice has no further effect. A proven call that carries
  * `answer` is to be answered with it, as plain text, as a chat product's check of an address is. Of a
  * call it keeps the fields it reads ({@see KEPT}), so a field of any other name never reaches the store.
+ * Told that its sender fails the next asking back ({@see $senderFails}), it answers that it cannot tell
+ * now, and proves nothing and refuses nothing.
  */
 final class FakeWebhookReceiver implements WebhookReceiver
 {
@@ -42,6 +46,9 @@ final class FakeWebhookReceiver implements WebhookReceiver
 
     /** @var list<string> The host of each request it made of its sender, in order. */
     public array $askedOf = [];
+
+    /** How its sender fails the next asking back: true unreachable, false answering 503; null for not at all. */
+    public ?bool $senderFails = null;
 
     /**
      * @param  string  $secret  The signing secret it shares with its outside system.
@@ -100,16 +107,23 @@ final class FakeWebhookReceiver implements WebhookReceiver
     }
 
     /**
-     * Prove a call by asking its sender back: genuine, and named by its id, unless it says otherwise.
+     * Prove a call by asking its sender back: genuine, and named by its id, unless it says otherwise; a
+     * refusal with code `unavailable` while its sender fails.
      *
      * @param  IncomingCall  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function askBack(IncomingCall $call): CallProof|Refusal
     {
         $record = self::field($call, 'record');
         $id = self::field($call, 'id');
         $this->askedOf[] = self::SENDER_HOST;
+        if ($this->senderFails !== null) {
+            $unreachable = $this->senderFails;
+            $this->senderFails = null;
+
+            return new Refusal(RefusalCode::Unavailable, 'The sender cannot be asked now.', $unreachable ? 'The sender could not be reached.' : 'The sender answered 503.');
+        }
         $data = json_decode($call->body, true);
         if ($record === null || $id === null || (is_array($data) && ($data['genuine'] ?? true) === false)) {
             return CallProof::refused('The sender did not confirm the call.');

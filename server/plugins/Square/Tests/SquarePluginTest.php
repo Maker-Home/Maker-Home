@@ -19,6 +19,7 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\ProcessedCall;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -74,6 +75,8 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertNull(PluginFolders::unfit($manifest), 'Its class, its versions and its services fit what the registry hands a plugin.');
         $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches Square, so it is never switched on on a developer\'s machine.');
         $this->assertSame(['accessToken', 'signatureKey'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->secret))));
+        $this->assertSame(['accessToken', 'applicationId', 'locationId', 'squareVersion'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->needed))), 'Its credentials and its API version are needed before it is put in use.');
+        $this->assertFileExists($folder.'/README.md', 'Its install notes are in its folder.');
         $this->assertNotContains(PaymentReports::class, $manifest->services, 'A plugin answers its reports and is handed no report seam.');
     }
 
@@ -653,6 +656,8 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertFalse($notOne->passed);
         $this->assertFalse($other->passed, $other->detail);
         $this->assertStringContainsString('another API version', $other->detail);
+        $this->assertStringContainsString('2222-02-22', $other->detail, 'It says the version Square answered under.');
+        $this->assertStringContainsString(SquareHarness::VERSION, $other->detail, 'It says the version set.');
     }
 
     /**
@@ -670,6 +675,212 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame(['web.squarecdn.com'], $start->presentation->hosts->styleHosts);
         $this->assertTrue($start->presentation->hosts->within($manifest->checkoutHosts));
         $this->assertFalse((new PaymentCheckoutHosts(fontHosts: ['fonts.elsewhere.example']))->within($manifest->checkoutHosts), 'A font host the manifest does not name is never allowed.');
+    }
+
+    /**
+     * A part refund whose answer was lost, repeated once square forgot its key, gives back once.
+     */
+    public function test_a_part_refund_whose_answer_was_lost_repeated_once_square_forgot_its_key_gives_back_once(): void
+    {
+        $plugin = $this->harness->plugin();
+        $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('part-refunded'), 1800), PaymentOutcome::Succeeded));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertNotNull($made->charge?->companyReference);
+        $reference = $this->reference('part-refund');
+        $request = new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->reference, $made->charge->companyReference, new Money(500, 'USD'), new Money(1800, 'USD'));
+        $this->harness->square->losesNext = ['POST refunds'];
+        try {
+            $plugin->refund($request);
+            $this->fail('A refund whose answer was lost is never answered.');
+        } catch (PluginTimedOut) {
+        }
+        $this->harness->square->forgetKeys();
+        $this->harness->loseMemory();
+
+        $again = $this->harness->plugin()->refund($request);
+
+        $this->assertInstanceOf(PaymentRefund::class, $again);
+        $this->assertSame([PaymentOutcome::Succeeded, $reference, 500], [$again->outcome, $again->reference, $again->amount->amount]);
+        $this->assertSame(1, $this->timesGivenBack($reference), 'Square gave back once, though it no longer kept the key.');
+        $this->assertCount(1, $this->harness->square->requestsTo('POST', 'refunds'), 'The refund the payment lists is the answer, and Square is not asked again.');
+    }
+
+    /**
+     * A refund of a payment square shows with no payment in it is unavailable and asks for nothing.
+     */
+    public function test_a_refund_of_a_payment_square_shows_with_no_payment_in_it_is_unavailable_and_asks_for_nothing(): void
+    {
+        $plugin = $this->harness->plugin();
+        $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('shown-empty'), 1800), PaymentOutcome::Succeeded));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertNotNull($made->charge?->companyReference);
+        $reference = $this->reference('refund-shown-empty');
+        $this->harness->square->answersBare = ['GET payments/'.$made->charge->companyReference];
+
+        $refund = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->reference, $made->charge->companyReference, new Money(500, 'USD'), new Money(1800, 'USD')));
+
+        $this->assertInstanceOf(Refusal::class, $refund, 'An empty read says nothing of whether the payment is there, so it is never answered as not found.');
+        $this->assertSame(RefusalCode::Unavailable, $refund->code);
+        $this->assertSame([], $this->harness->square->requestsTo('POST', 'refunds'));
+    }
+
+    /**
+     * A lost charge is found on a later page of the payments made while it was sent.
+     */
+    public function test_a_lost_charge_is_found_on_a_later_page_of_the_payments_made_while_it_was_sent(): void
+    {
+        $plugin = $this->harness->plugin();
+        $this->harness->square->busy(150);
+        $request = $this->checkout($this->reference('busy-found'), 1800);
+        $completion = $this->completion($plugin, $request, PaymentOutcome::Succeeded);
+        $this->harness->square->losesNext = ['POST payments'];
+        try {
+            $plugin->completeCheckout($completion);
+            $this->fail('A payment whose answer was lost is never answered.');
+        } catch (PluginTimedOut) {
+        }
+        $this->harness->square->busy(30);
+        $this->harness->loseMemory();
+
+        $found = $this->harness->plugin()->readCharge($request->reference);
+        $lists = $this->harness->square->requestsTo('GET', 'payments');
+
+        $this->assertInstanceOf(PaymentCharge::class, $found);
+        $this->assertSame(PaymentOutcome::Succeeded, $found->outcome);
+        $this->assertCount(2, $lists, 'It read on past the first page.');
+        $this->assertSame('ASC', self::queryOf($lists[0])['sort_order'] ?? null, 'It reads forward from the moment it first sent the charge.');
+    }
+
+    /**
+     * A charge that never reached a busy location is answered as none once the stretch it was sent in is read whole.
+     */
+    public function test_a_charge_that_never_reached_a_busy_location_is_answered_as_none_once_the_stretch_it_was_sent_in_is_read_whole(): void
+    {
+        $plugin = $this->harness->plugin();
+        $this->harness->square->busy(2100);
+        $this->harness->clock->advance(7200);
+        $request = new PaymentChargeRequest($this->reference('never-reached'), $this->reference('key-never-reached'), 'CUSTNONE|ccof:NONE', new Money(4500, 'USD'), 'Renewal');
+        $this->harness->square->failingOn = ['POST payments'];
+        try {
+            $plugin->chargeSavedMethod($request);
+            $this->fail('An answer that cannot say whether Square acted is never answered.');
+        } catch (PluginFailure) {
+        }
+        $this->harness->square->failingOn = [];
+        $this->harness->square->busy(150);
+
+        $none = $this->harness->plugin()->readCharge($request->reference);
+        $readForNone = count($this->harness->square->requestsTo('GET', 'payments'));
+        $unsent = $this->harness->plugin()->readCharge($this->reference('never-sent-here'));
+
+        $this->assertNull($none, 'More payments than one look reads were made in the year, and none in the stretch it was sent in carries it.');
+        $this->assertSame(2, $readForNone, 'The stretch it was sent in is two pages, read whole.');
+        $this->assertInstanceOf(Refusal::class, $unsent, 'A reference with no sending kept is looked for over the year, as more than one look reads.');
+        $this->assertSame(RefusalCode::Unavailable, $unsent->code);
+    }
+
+    /**
+     * A charge made more than a year ago is found by its reference after its id was forgotten.
+     */
+    public function test_a_charge_made_more_than_a_year_ago_is_found_by_its_reference_after_its_id_was_forgotten(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout($this->reference('year-ago'), 1800);
+        $made = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded));
+        $this->harness->clock->advance(400 * 86_400);
+        $this->harness->loseMemory();
+
+        $found = $this->harness->plugin()->readCharge($request->reference);
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCharge::class, $found, 'A charge of any age is looked for in the stretch it was sent in, never read as none.');
+        $this->assertSame($made->charge?->companyReference, $found->companyReference);
+    }
+
+    /**
+     * A used token at a save only checkout whose first answer was lost answers the card that save kept.
+     */
+    public function test_a_used_token_at_a_save_only_checkout_whose_first_answer_was_lost_answers_the_card_that_save_kept(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout($this->reference('save-lost'), 0, true);
+        $completion = $this->completion($plugin, $request, PaymentOutcome::Succeeded);
+        $this->harness->square->losesNext = ['POST cards'];
+        try {
+            $plugin->completeCheckout($completion);
+            $this->fail('A card saved whose answer was lost is never answered.');
+        } catch (PluginTimedOut) {
+        }
+        $this->harness->square->forgetKeys();
+        $this->harness->loseMemory();
+
+        $again = $this->harness->plugin()->completeCheckout($completion);
+        $enabled = array_values(array_filter($this->harness->square->cards, static fn (array $card): bool => $card['enabled'] === true));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again, 'The payer is not told to enter the card again while it is on file under the checkout.');
+        $this->assertNotNull($again->savedMethod);
+        $this->assertCount(1, $enabled, 'One card is on file, and it is the one answered.');
+        $this->assertSame(SquareTerms::token((string) $enabled[0]['customer_id'], (string) $enabled[0]['id']), $again->savedMethod->token);
+        $this->assertSame([(string) $enabled[0]['customer_id']], array_keys($this->harness->square->customers), 'The customer the repeat made, which holds no card, is deleted, and the card\'s is kept.');
+    }
+
+    /**
+     * A not found about anything but the saved card at its charge is unavailable and never the card gone.
+     */
+    public function test_a_not_found_about_anything_but_the_saved_card_at_its_charge_is_unavailable_and_never_the_card_gone(): void
+    {
+        $plugin = $this->harness->plugin();
+        $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('set-up'), 0, true), PaymentOutcome::Succeeded));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertNotNull($saved->savedMethod);
+        $request = new PaymentChargeRequest($this->reference('renewal-set-up'), $this->reference('key-set-up'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal');
+
+        $elsewhere = $this->harness->plugin(['locationId' => 'LNOSUCHLOCATION1'])->chargeSavedMethod($request);
+        $plugin->removeMethod($saved->savedMethod->token);
+        $gone = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('renewal-gone'), $this->reference('key-gone'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+
+        $this->assertInstanceOf(Refusal::class, $elsewhere, 'A location Square does not have is the account\'s set-up, not the member\'s card.');
+        $this->assertSame(RefusalCode::Unavailable, $elsewhere->code);
+        $this->assertInstanceOf(PaymentCharge::class, $gone);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$gone->outcome, $gone->failureReason], 'A card or customer Square says it does not have is gone for good.');
+    }
+
+    /**
+     * Its sample calls keep no detail of a card, and each gives its report.
+     */
+    public function test_its_sample_calls_keep_no_detail_of_a_card_and_each_gives_its_report(): void
+    {
+        $plugin = $this->harness->plugin();
+        $samples = $this->sampleCalls();
+
+        $this->assertNotSame([], $samples);
+        foreach ($samples as [$call, $neverKept, $reports]) {
+            $proven = $plugin->prove($call);
+            $kept = $plugin->keep($call);
+            $processed = $plugin->process(new IncomingCall($kept, $call->contentType, [], $call->receivedAt));
+
+            $this->assertNotInstanceOf(Refusal::class, $proven);
+            foreach ($neverKept as $text) {
+                $this->assertStringContainsString($text, $call->body, 'The call as it arrives carries it.');
+                $this->assertStringNotContainsString($text, $kept);
+            }
+            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertCount($reports, $processed->reports);
+        }
+        $this->assertSame(1, $this->methodsHeld(), 'The card the samples saved is held.');
+    }
+
+    /**
+     * The query of a request.
+     *
+     * @param  Request  $request  The request.
+     * @return array<array-key, mixed>
+     */
+    private static function queryOf(Request $request): array
+    {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return $query;
     }
 
     /**
@@ -856,5 +1067,47 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->harness->square->losesNext[] = $call === 'refund' ? 'POST refunds' : 'POST payments';
 
         return true;
+    }
+
+    /**
+     * The other calls it reports beside a charge's, each as Square posts it, with the details of a card
+     * it carries that are never kept, and the one report each gives: a part refund of a charge of its
+     * own, a dispute of one, and a card it saved that Square updated, which carries its first six
+     * digits, its fingerprint, the cardholder's name and a billing address. A hook of the suite's, which the suite
+     * declares.
+     *
+     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     */
+    #[\Override]
+    protected function sampleCalls(): array
+    {
+        $at = $this->harness->clock->now();
+        $plugin = $this->harness->plugin();
+        $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('sampled'), 1800), PaymentOutcome::Succeeded));
+        $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('sampled-card'), 0, true), PaymentOutcome::Succeeded));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertNotNull($saved->savedMethod);
+        $paid = (string) $made->charge?->companyReference;
+        $refund = ['id' => $paid.'_RSAMPLE', 'status' => 'COMPLETED', 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'payment_id' => $paid, 'updated_at' => SquareTerms::timeText($at)];
+        $dispute = ['id' => 'DISPUTESAMPLE', 'amount_money' => ['amount' => 1800, 'currency' => 'USD'], 'reason' => 'AMOUNT_DIFFERS', 'state' => 'EVIDENCE_REQUIRED', 'disputed_payment' => ['payment_id' => $paid], 'card_brand' => 'VISA', 'updated_at' => SquareTerms::timeText($at)];
+        $cardId = explode(SquareTerms::TOKEN_SEPARATOR, $saved->savedMethod->token)[1];
+        $onFile = [...$this->harness->square->cards[$cardId], 'fingerprint' => 'sq-1-NeverKeptFingerprintOfTheCard', 'cardholder_name' => 'Sample Cardholder', 'billing_address' => ['address_line_1' => '1 Sample Street', 'locality' => 'Sampletown', 'postal_code' => '00000']];
+
+        return [
+            [SquareHarness::call(SquareHarness::notification('refund.updated', 'refund', $refund, 'event-sample-refund', $at), $at), [], 1],
+            [SquareHarness::call(SquareHarness::notification('dispute.created', 'dispute', $dispute, 'event-sample-dispute', $at), $at), [], 1],
+            [SquareHarness::call(SquareHarness::notification('card.automatically_updated', 'card', $onFile, 'event-sample-card', $at), $at), ['"411111"', 'sq-1-NeverKeptFingerprintOfTheCard', 'Sample Cardholder', '1 Sample Street'], 1],
+        ];
+    }
+
+    /**
+     * How many cards the recorded Square holds on file now. A hook of the suite's, which the suite
+     * declares.
+     */
+    #[\Override]
+    protected function methodsHeld(): int
+    {
+        return count(array_filter($this->harness->square->cards, static fn (array $card): bool => $card['enabled'] === true));
     }
 }

@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operation refuseIncomingWebhook (docs/design.md OPS-13, INT-15, R213): a failed call an admin gives
  * up is marked refused, holds its record's later calls no more, which then go on, and no longer keeps
- * its plugin from being switched off; it keeps its body whatever its size, names who gave it up, is
- * kept the days of the setting from when it was given up, and can be replayed; a call left waiting by a
- * plugin that has no address can be given up too; only those can; another person's call is not found.
+ * its plugin from being switched off; a proven one keeps what was kept of it whatever its size, names
+ * who gave it up, is kept the days of the setting from when it was given up, and can be replayed, while
+ * one never proven keeps nothing and cannot (the job's tests); a call left waiting by a plugin that has no address can be
+ * given up too; only those can; another person's call is not found.
  */
 final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
 {
@@ -49,7 +50,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
-    public function test_a_call_given_up_keeps_a_body_larger_than_a_refused_call_keeps_and_is_replayed_and_processed(): void
+    public function test_a_proven_call_given_up_keeps_a_body_larger_than_a_refused_call_keeps_and_is_replayed_and_processed(): void
     {
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'large');
@@ -66,8 +67,8 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as)->assertStatus(202);
         $this->workCalls($plugin->id);
 
-        $read->assertStatus(200)->assertJsonPath('body', (string) json_encode($data));
-        $this->assertSame('processed', $this->rows($plugin)[0]->state, 'The plugin\'s report was kept whole, so the replay works it.');
+        $read->assertStatus(200)->assertJsonPath('body', (string) json_encode($data))->assertJsonPath('proven', true)->assertJsonPath('mayBeGivenUp', false);
+        $this->assertSame('processed', $this->rows($plugin)[0]->state, 'The call was kept whole, so the replay works it.');
         $this->assertSame(['large'], $this->script->processed[$plugin->name()] ?? []);
     }
 

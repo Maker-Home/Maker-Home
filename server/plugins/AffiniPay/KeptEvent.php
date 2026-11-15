@@ -5,66 +5,82 @@ declare(strict_types=1);
 namespace Plugins\AffiniPay;
 
 use App\Contracts\Capabilities\IncomingCall;
-use App\Support\IncomingWebhooks\KeptFields;
+use App\Support\Integrations\PaymentCardDigits;
 
 /**
- * What is kept of an event the gateway posted (docs/design.md PAY-1, PAY-3, LOG-3): only what this
- * plugin reads of it when it asks the gateway back and when it processes it ({@see GatewayEvent},
- * {@see GatewayRecords}). That is the event's id, its type and when it was made, and of the record it is
- * about its id and type, the charge a refund gives back from, where it stands, its amount and currency,
- * its failure's code, its times, the system's reference the plugin put in it, and for a saved card the
- * display hints a saved method may carry: its brand, its expiry, and of its masked number the last four
- * digits alone.
+ * What is kept of an event the gateway posted (docs/design.md INT-9, R351, PAY-1, PAY-3, LOG-3): its id
+ * and its type, and nothing else. Asking back reads the event from the gateway by that id, and
+ * processing reads it again and reports from the gateway's copy, never from the caller's
+ * ({@see AffiniPayPlugin::askBack()}, {@see AffiniPayPlugin::process()}); so nothing a caller wrote of the
+ * record, of the method it was taken with or of its time is ever kept or reported.
  *
- * The gateway's events about a transaction carry the method it was taken with: the masked number, its
- * expiry, the cardholder's name, address and postal code, and in its reference's example a masked
- * security code. None of that is kept.
+ * An id and a type are held to the forms the plugin takes at the door: an id of letters, digits, dashes
+ * and underscores that cannot be read as a card's number, and a type of lower case words joined by dots.
+ * A call whose id or type is not of its form is refused at the door, so what is kept never fails the
+ * card check and no other value of a body is ever written.
  */
 final readonly class KeptEvent
 {
-    /** What is kept of an event. */
-    private const array EVENT = [
-        'id', 'type', 'created',
-        'data' => [
-            'id', 'type', 'charge_id', 'status', 'auto_capture', 'failure_code', 'amount', 'currency',
-            'created', 'modified', 'completion_timestamp', 'card_type', 'exp_month', 'exp_year', 'number',
-            'data' => [GatewayEvent::REFERENCE_KEY],
-        ],
-    ];
+    /** What an event's id looks like, to its very end. */
+    private const string ID = '/^[A-Za-z0-9_-]{1,100}\z/';
+
+    /** What an event's type looks like, to its very end. */
+    private const string TYPE = '/^[a-z_]+(\.[a-z_]+){1,3}\z/';
 
     /**
-     * What is kept of an event, as JSON of the shape the gateway posts, a saved card's masked number cut
-     * to its last four digits.
-     *
-     * @param  IncomingCall  $call  The call as it arrived, to be asked back.
-     *
-     * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
+     * @param  string  $id  The event's id at the gateway.
+     * @param  string  $type  Its type, such as transaction.completed.
      */
-    public static function of(IncomingCall $call): string
-    {
-        $decoded = json_decode($call->body, true, 64);
+    private function __construct(
+        public string $id,
+        public string $type,
+    ) {}
 
-        return self::ofRecord(is_array($decoded) ? $decoded : []);
+    /**
+     * The id and the type of an event as JSON gives it, each of its form; null when it gives none such.
+     *
+     * @param  string  $json  The event as it came, or as it was kept.
+     */
+    public static function read(string $json): ?self
+    {
+        try {
+            $decoded = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return is_array($decoded) ? self::ofRecord($decoded) : null;
     }
 
     /**
-     * What is kept of an event read as a record, such as the gateway's own copy of it, as JSON of the
-     * same shape, so the copy can be compared with what was kept of the call.
+     * The id and the type of an event read as a record, each of its form; null when it gives none such.
      *
      * @param  array<array-key, mixed>  $event  The event.
-     *
-     * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
-    public static function ofRecord(array $event): string
+    public static function ofRecord(array $event): ?self
     {
-        $kept = KeptFields::pick($event, self::EVENT);
-        $data = $kept['data'] ?? null;
-        if (is_array($data) && array_key_exists('number', $data)) {
-            $number = $data['number'];
-            $data['number'] = is_string($number) && preg_match('/(\d{4})$/', $number, $match) === 1 ? $match[1] : null;
-            $kept['data'] = $data;
+        $id = $event['id'] ?? null;
+        $type = $event['type'] ?? null;
+        if (! is_string($id) || preg_match(self::ID, $id) !== 1 || PaymentCardDigits::otherText()->holds($id)
+            || ! is_string($type) || preg_match(self::TYPE, $type) !== 1) {
+            return null;
         }
 
-        return KeptFields::encode($kept);
+        return new self($id, $type);
+    }
+
+    /**
+     * What is kept of a call: its event's id and type, as JSON; an empty object for a call that names
+     * none, which the door refused already and asking back refuses.
+     *
+     * @param  IncomingCall  $call  The call as it arrived, to be asked back.
+     *
+     * @throws \JsonException Never: an id and a type of their forms are always written.
+     */
+    public static function of(IncomingCall $call): string
+    {
+        $event = self::read($call->body);
+
+        return $event === null ? '{}' : json_encode(['id' => $event->id, 'type' => $event->type], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 }

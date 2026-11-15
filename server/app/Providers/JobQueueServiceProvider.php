@@ -14,6 +14,8 @@ use App\Services\JobQueue\QueuePayloads;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Services\Settings\StoredSettings;
 use App\Support\Api\PathRecords;
+use App\Support\Hooks\HookQueue;
+use App\Support\Payments\PaymentsQueue;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -62,6 +64,11 @@ final class JobQueueServiceProvider extends ServiceProvider
         $defaultHandOn = is_array($connections) && is_string($default) ? $handOn($connections[$default] ?? null) : 0;
         $this->app->when(JobQueueItems::class)->needs('$handOnSeconds')->give(static fn (): int => $defaultHandOn);
         $this->app->when(JobQueueItems::class)->needs('$handOnByQueue')->give(static fn (): array => $byQueue);
+        // The queues the workers take from, as compose.yml tells them: the default connection's own, the
+        // queues of webhook deliveries and of calls to a payment company, and each other connection's own.
+        $defaultQueue = is_array($connections) && is_string($default) && is_string($connections[$default]['queue'] ?? null) ? $connections[$default]['queue'] : 'default';
+        $served = array_values(array_unique([$defaultQueue, HookQueue::DELIVERIES, PaymentsQueue::PLUGIN_CALLS, ...array_map(strval(...), array_keys($byQueue))]));
+        $this->app->when(JobQueueItems::class)->needs('$servedQueues')->give(static fn (): array => $served);
         $this->app->singleton(StuckJobWatch::class);
         $this->app->singleton(ActAsQueuedJob::class);
         $this->app->extend('queue.failer', static function (FailedJobProviderInterface $store): FailedJobProviderInterface {

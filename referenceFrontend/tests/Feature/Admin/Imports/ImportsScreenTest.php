@@ -524,6 +524,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
+            'noDevelopmentMode' => false,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

@@ -2666,7 +2666,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Give up a stored incoming webhook that failed, or one that waits for a plugin that is off or does not fit, which nothing would work.
+     * Give up a stored incoming webhook that failed, one that waits for a plugin that is off or does not fit, which nothing would work, or one that waits, unproven, for a sender that could not be asked in its tries.
      *
      * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refusals`, permission system.incomingWebhook.replay.
      *
@@ -4550,7 +4550,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Record saved methods another payment company handed over to this plugin.
+     * Record saved methods another payment company handed over to this plugin's payment company.
      *
      * `POST /api/v1/paymentPlugins/{pluginId}/handedOverMethods`, permission money.switch.manage.
      *

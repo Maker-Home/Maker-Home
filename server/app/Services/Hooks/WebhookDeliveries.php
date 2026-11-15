@@ -191,7 +191,8 @@ final readonly class WebhookDeliveries
     }
 
     /**
-     * Mark a delivery failed without sending it: its subscription was removed.
+     * Mark a delivery failed without sending it: its subscription was removed, or what was kept of it no
+     * longer reads as a hook's body.
      *
      * @param  WebhookDeliveryRecord  $delivery  The delivery.
      */

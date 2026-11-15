@@ -19,7 +19,11 @@ use App\Support\IncomingWebhooks\KeptFields;
  *
  * A legacy notification is confirmed by sending it back to PayPal byte for byte
  * ({@see LegacyConfirmation}), so it is kept whole. It is a form of a subscription's payment and carries
- * no card: PayPal sends the payer's name and email address and no card's details in it.
+ * no card: PayPal sends the payer's name and email address and no card's details in it. Its receipt id,
+ * which PayPal writes in groups of digits, is set apart from the card check as PayPal's own id
+ * ({@see PayPalPayments::companyIdFields()}), and every other value is held to the check alone. A call
+ * that carries PayPal's signature is kept as a signed one, whatever its type, so no form's payer name or
+ * address is kept whole on a signature's word.
  */
 final readonly class KeptNotice
 {
@@ -40,12 +44,14 @@ final readonly class KeptNotice
      * What is kept of a notification: a legacy one whole, the fields a signed one's processing reads.
      *
      * @param  IncomingCall  $call  The call as it arrived, proven or to be asked back.
+     * @param  bool  $legacy  Whether it is a legacy notification, as the plugin's one decider says; any
+     *                        other call is kept as a signed one is, whatever its type.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
-    public static function of(IncomingCall $call): string
+    public static function of(IncomingCall $call, bool $legacy): string
     {
-        if (str_starts_with(strtolower(trim((string) $call->contentType)), 'application/x-www-form-urlencoded')) {
+        if ($legacy) {
             return $call->body;
         }
 

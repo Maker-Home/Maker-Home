@@ -152,7 +152,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertContains([$present->public_id, PaymentsChargeState::Dropped], $told);
     }
 
-    public function test_a_pending_charge_is_settled_by_reading_it_at_its_plugin(): void
+    public function test_a_pending_charge_is_settled_by_reading_it_at_its_payment_company(): void
     {
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
@@ -198,7 +198,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
     }
 
-    public function test_a_charge_sent_that_its_plugin_never_had_is_sent_again_under_the_same_key(): void
+    public function test_a_charge_sent_that_its_payment_company_never_had_is_sent_again_under_the_same_key(): void
     {
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();

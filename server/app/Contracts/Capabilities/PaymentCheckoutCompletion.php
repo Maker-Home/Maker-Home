@@ -63,7 +63,7 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
             throw new \InvalidArgumentException($unreadable->devMessage);
         }
         if ($companyReference !== null && ! PaymentFields::isCompanyReference($companyReference)) {
-            throw new \InvalidArgumentException('A completion names the plugin\'s own id for its checkout in printable characters.');
+            throw new \InvalidArgumentException('A completion names the payment company\'s own id for its checkout in printable characters.');
         }
     }
 

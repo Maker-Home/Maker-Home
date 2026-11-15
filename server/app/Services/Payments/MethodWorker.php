@@ -28,9 +28,9 @@ use Psr\Log\LoggerInterface;
  * PAY-48): removing a method's token at its payment company, and reading a method handed over by its new token.
  * Each holds the record's named lock for its whole work and calls the plugin outside any transaction.
  *
- * A removal commits `sending` first and `done` once the plugin answers that it no longer holds the
+ * A removal commits `sending` first and `done` once the plugin answers that the payment company no longer holds the
  * token. An outcome that is not known leaves it in `sending`, and it is sent again later, since removing a
- * token a plugin no longer holds answers the same. A refusal says nothing was done and puts it back as
+ * token a payment company no longer holds answers the same. A refusal says nothing was done and puts it back as
  * ordered; one for any reason but `unavailable` is logged at error, for an admin, since it will not
  * clear by itself. A plugin that takes no further removal, being history only or off, leaves it waiting,
  * and so is not switched off while it waits: a plugin is kept closing until its removals are done.

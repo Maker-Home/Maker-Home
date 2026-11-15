@@ -1,8 +1,8 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
 // the list, changing their details, making a new person in a modal over the list, tying a guardian
 // behind an "are you sure" box, and merging two lookalikes; and on a phone, the list's rows stacked and
-// its filters folded. Suspending asks a fresh proof on the sign-in pages each time; suspension.spec.js
-// gives it.
+// its filters folded. Suspending asks a fresh proof each time, in the dialog over the page;
+// suspension.spec.js gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

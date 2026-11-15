@@ -29,11 +29,15 @@ use Psr\Log\LoggerInterface;
  * The certificate's address is never fetched as the call names it. Its id alone is taken from it, when
  * the address is exactly `https://<the environment's certificate host>/v1/notifications/certs/<id>`, and
  * the certificate is fetched from that fixed host, which the environment in the settings names. One
- * fetched, which is public, is kept in the plugin's memory by its id. What bounds the calls out is a
- * claim for the plugin, taken at once and for every process before a fetch goes, which the door's
- * transaction neither delays nor undoes (SEC-45): one fetch at most in {@see FETCH_EVERY_SECONDS}, and an
- * id that gave no certificate is remembered for as long, so a stream of forged calls naming new ids makes
- * no call out each; meanwhile such a call cannot be proven now, and PayPal sends a genuine one again.
+ * fetched, which is public, is kept in the plugin's memory by its id, and is put again each time it
+ * verifies a call, so it is kept for as long as PayPal goes on signing with it. What bounds the calls out
+ * is a claim, taken at once and for every process before a fetch goes, which the door's transaction
+ * neither delays nor undoes (SEC-45): one fetch at most in {@see FETCH_EVERY_SECONDS}, and an id that gave
+ * no certificate is remembered for as long, so a stream of forged calls naming new ids makes no call out
+ * each; meanwhile such a call cannot be proven now, and PayPal sends a genuine one again. An id whose
+ * certificate has verified a call before is remembered for {@see VERIFIED_SECONDS} and has a claim of its
+ * own, so forged calls naming ids never seen compete with nothing but a first fetch or a new
+ * certificate, and never keep the certificate PayPal signs with from being fetched again (R204).
  *
  * A call naming the certificate host of PayPal's other environment is not answered as a forgery: the
  * environment in the settings may be out of date, so it cannot be proven now, PayPal sends it again, and
@@ -57,8 +61,15 @@ final readonly class SignedNoticeProof
     /** What a certificate's address looks like, with its host and its id. */
     private const string CERTIFICATE_ADDRESS = '#^https://([a-z0-9.-]{1,100})/v1/notifications/certs/(CERT-[A-Za-z0-9-]{1,100})$#';
 
-    /** How long a certificate fetched is kept, in seconds. */
-    private const int KEPT_SECONDS = 86_400;
+    /** How long a certificate fetched is kept, in seconds, from its fetch or from the last call it verified: half a day. */
+    public const int KEPT_SECONDS = 43_200;
+
+    /**
+     * How long an id whose certificate verified a call is remembered as one, in seconds, from the last
+     * call it verified: a day, the longest the plugin's memory keeps a value, and longer than the
+     * certificate itself is kept.
+     */
+    public const int VERIFIED_SECONDS = 86_400;
 
     /** The largest certificate taken. */
     private const int CERTIFICATE_MAX_BYTES = 65_536;
@@ -145,8 +156,14 @@ final readonly class SignedNoticeProof
         } catch (\Throwable) {
             $verified = -1;
         }
+        if ($verified !== 1) {
+            return CallProof::refused('The call\'s signature does not verify for the webhook in the settings.');
+        }
+        $key = self::key($parts[2], $settings);
+        $kept->put($key, $certificate, self::KEPT_SECONDS);
+        $kept->put('verified:'.$key, 'yes', self::VERIFIED_SECONDS);
 
-        return $verified === 1 ? true : CallProof::refused('The call\'s signature does not verify for the webhook in the settings.');
+        return true;
     }
 
     /**
@@ -162,7 +179,7 @@ final readonly class SignedNoticeProof
      */
     private function certificate(string $id, PayPalSettings $settings, PluginCache $kept): string|Refusal
     {
-        $key = 'certificate:'.$settings->environment.':'.$id;
+        $key = self::key($id, $settings);
         $known = $kept->get($key);
         if ($known !== null) {
             return $known;
@@ -170,7 +187,9 @@ final readonly class SignedNoticeProof
         if ($kept->get('failed:'.$key) !== null) {
             return self::unavailable('PayPal answered with no certificate at this certificate\'s address a moment ago.');
         }
-        if (! $kept->claim('fetch:certificate', self::FETCH_EVERY_SECONDS)) {
+        // An id that verified before is fetched under a claim of its own, which no forged id can take.
+        $claim = $kept->get('verified:'.$key) !== null ? 'fetch:'.$key : 'fetch:certificate';
+        if (! $kept->claim($claim, self::FETCH_EVERY_SECONDS)) {
             return self::unavailable('A signing certificate was fetched from PayPal a moment ago, and another is not fetched yet.');
         }
         $answer = $this->api->certificate('https://'.$settings->certificateHost().'/v1/notifications/certs/'.$id);
@@ -183,6 +202,17 @@ final readonly class SignedNoticeProof
         $kept->put($key, $body, self::KEPT_SECONDS);
 
         return $body;
+    }
+
+    /**
+     * The key in the plugin's memory of a certificate's id, in the environment of the settings.
+     *
+     * @param  string  $id  The certificate's id.
+     * @param  PayPalSettings  $settings  The environment.
+     */
+    private static function key(string $id, PayPalSettings $settings): string
+    {
+        return 'certificate:'.$settings->environment.':'.$id;
     }
 
     /**

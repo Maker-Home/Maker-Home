@@ -35,6 +35,9 @@ final class RecordedAmazon
     /** Whether every request fails to connect. */
     public bool $unreachable = false;
 
+    /** @var list<bool> How each of the next requests fails, in order: true it fails to connect, false it is answered 503. */
+    public array $failsNext = [];
+
     /** How many messages SES took. */
     private int $taken = 0;
 
@@ -83,8 +86,12 @@ final class RecordedAmazon
     private function answer(RequestInterface $request): PromiseInterface
     {
         $this->requests[] = $request;
-        if ($this->unreachable) {
+        $failsNext = array_shift($this->failsNext);
+        if ($this->unreachable || $failsNext === true) {
             return Create::rejectionFor(['exception' => new ConnectException('Could not resolve host', $request), 'connection_error' => true, 'response' => null]);
+        }
+        if ($failsNext === false) {
+            return $this->refused($request, 503, ['Content-Type' => 'text/xml'], '<ErrorResponse xmlns="http://sns.amazonaws.com/doc/2010-03-31/"><Error><Type>Receiver</Type><Code>ServiceUnavailable</Code><Message>Service is unavailable</Message></Error><RequestId>9f3c</RequestId></ErrorResponse>');
         }
         $path = $request->getUri()->getPath();
         if ($request->getMethod() === 'POST' && $path === '/v2/email/outbound-emails') {

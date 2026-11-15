@@ -110,6 +110,25 @@ final class SquareReadingTest extends TestCase
     }
 
     /**
+     * An order paid in three parts and given back in part gives back no more tax of a part than it collected.
+     */
+    public function test_an_order_paid_in_three_parts_and_given_back_in_part_gives_back_no_more_tax_of_a_part_than_it_collected(): void
+    {
+        $parts = $this->harness->square->registerSaleInParts([1000, 1000, 1000], 210);
+        $this->harness->square->refundAtRegister($parts[2], 990, 209);
+        $this->harness->clock->advance(60);
+
+        $page = $this->harness->plugin()->readOutsidePayments($this->period());
+
+        $this->assertInstanceOf(PaymentOutsidePage::class, $page, 'The page is read, where a share past the tax made it unreadable for good.');
+        $this->assertSame($parts, self::ids($page->payments));
+        $this->assertSame([70, 70, 70], array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->tax?->amount, $page->payments));
+        $givenBack = array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->givenBackTax?->amount, $page->payments);
+        $this->assertSame([70, 69, 70], $givenBack, 'Each part gives back no more tax than it collected, and the rest goes to an earlier part with room.');
+        $this->assertSame(209, array_sum($givenBack), 'What was given back is counted whole.');
+    }
+
+    /**
      * A failed payment is not read in and a cursor it did not give is refused.
      */
     public function test_a_failed_payment_is_not_read_in_and_a_cursor_it_did_not_give_is_refused(): void
@@ -249,7 +268,7 @@ final class SquareReadingTest extends TestCase
     }
 
     /**
-     * The plugin's ids of some payments.
+     * Square's ids of some payments.
      *
      * @param  list<PaymentOutsidePayment>  $payments  The payments.
      * @return list<string>

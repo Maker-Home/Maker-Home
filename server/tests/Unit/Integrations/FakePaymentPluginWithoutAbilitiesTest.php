@@ -8,7 +8,7 @@ use App\Enums\Integrations\PaymentPresentationKind;
 use Tests\Support\Integrations\FakePaymentCompany;
 
 /**
- * The fake payment plugin with no ability at all, sending its payer to its own page, passes its
+ * The fake payment plugin with no ability at all, sending its payer to its company's own page, passes its
  * contract's conformance suite too (docs/design.md INT-4, INT-5): it charges only through a checkout,
  * refunds only whole, and refuses every call its abilities leave out.
  */

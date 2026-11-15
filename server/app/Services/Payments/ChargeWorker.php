@@ -287,10 +287,10 @@ final readonly class ChargeWorker
 
     /**
      * Settle a charge sent or pending by reading it at its payment company by the system's own id; a charge sent
-     * that the plugin does not have is read again as an order is and sent again, under the same key.
+     * that the payment company does not have is read again as an order is and sent again, under the same key.
      *
      * @param  Charge  $charge  The charge.
-     * @param  bool  $sendWhenNone  Whether a charge the plugin does not have is sent again: for one in `sending`.
+     * @param  bool  $sendWhenNone  Whether a charge the payment company does not have is sent again: for one in `sending`.
      */
     private function settle(Charge $charge, bool $sendWhenNone): void
     {
@@ -494,7 +494,7 @@ final readonly class ChargeWorker
     }
 
     /**
-     * A charge the plugin took and has not settled.
+     * A charge the payment company took and has not settled.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.

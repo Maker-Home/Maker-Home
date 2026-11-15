@@ -8,12 +8,14 @@ use App\Contracts\Capabilities\PluginStore;
 use App\Models\Integrations\PluginStoreEntry;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
+use Illuminate\Database\ConnectionInterface;
 
 /**
  * The plugins' own stores (docs/design.md INT-6): the one place their entries are read and written. A
  * plugin is handed {@see for()} its own record, and reaches no other's. A write is a change to a record,
  * made inside the caller's transaction with its actor set, or in a transaction of its own inside the
- * caller's. A secret is kept encrypted through the keyring under a purpose of its own, and is read back
+ * caller's. Where no transaction is open, as when a payment plugin is called (PAY-16), a write is made in a
+ * short transaction of its own under the actor set, so it stands at once. A secret is kept encrypted through the keyring under a purpose of its own, and is read back
  * only by {@see getSecret()} (SEC-4, AUD-9).
  */
 final readonly class PluginStores
@@ -23,8 +25,12 @@ final readonly class PluginStores
 
     /**
      * @param  Keyring  $keyring  Encrypts and decrypts the secrets.
+     * @param  ConnectionInterface  $database  The transaction a write outside any is made in.
      */
-    public function __construct(private Keyring $keyring) {}
+    public function __construct(
+        private Keyring $keyring,
+        private ConnectionInterface $database,
+    ) {}
 
     /**
      * The purpose the secrets are encrypted for.
@@ -74,13 +80,15 @@ final readonly class PluginStores
     public function put(int $pluginRecordId, string $key, string|int|float|bool|array $value): void
     {
         $json = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
-        $entry = $this->entry($pluginRecordId, $key);
-        if ($entry->value !== null && json_decode($entry->value, true) === $value) {
-            return;
-        }
-        $entry->value = $json;
-        $entry->encrypted_value = null;
-        $entry->save();
+        $this->inTransaction(function () use ($pluginRecordId, $key, $value, $json): void {
+            $entry = $this->entry($pluginRecordId, $key);
+            if ($entry->value !== null && json_decode($entry->value, true) === $value) {
+                return;
+            }
+            $entry->value = $json;
+            $entry->encrypted_value = null;
+            $entry->save();
+        });
     }
 
     /**
@@ -109,13 +117,15 @@ final readonly class PluginStores
      */
     public function putSecret(int $pluginRecordId, string $key, #[\SensitiveParameter] string $secret): void
     {
-        $entry = $this->entry($pluginRecordId, $key);
-        if ($entry->encrypted_value !== null && $this->keyring->decrypt(self::purpose(), $entry->encrypted_value) === $secret) {
-            return;
-        }
-        $entry->value = null;
-        $entry->encrypted_value = $this->keyring->encrypt(self::purpose(), $secret);
-        $entry->save();
+        $this->inTransaction(function () use ($pluginRecordId, $key, $secret): void {
+            $entry = $this->entry($pluginRecordId, $key);
+            if ($entry->encrypted_value !== null && $this->keyring->decrypt(self::purpose(), $entry->encrypted_value) === $secret) {
+                return;
+            }
+            $entry->value = null;
+            $entry->encrypted_value = $this->keyring->encrypt(self::purpose(), $secret);
+            $entry->save();
+        });
     }
 
     /**
@@ -164,7 +174,24 @@ final readonly class PluginStores
      */
     public function forget(int $pluginRecordId, string $key): void
     {
-        PluginStoreEntry::query()->where('plugin_id', $pluginRecordId)->where('key', $key)->first()?->delete();
+        $this->inTransaction(static function () use ($pluginRecordId, $key): void {
+            PluginStoreEntry::query()->where('plugin_id', $pluginRecordId)->where('key', $key)->first()?->delete();
+        });
+    }
+
+    /**
+     * Run a write in the caller's transaction, or in one of its own where none is open.
+     *
+     * @param  \Closure(): void  $write  The write.
+     */
+    private function inTransaction(\Closure $write): void
+    {
+        if ($this->database->transactionLevel() > 0) {
+            $write();
+
+            return;
+        }
+        $this->database->transaction($write);
     }
 
     /**

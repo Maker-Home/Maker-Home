@@ -23,7 +23,7 @@ final readonly class WebhookDelivery
      * @param  \DateTimeImmutable|null  $lastAttemptAt  When it was last sent.
      * @param  \DateTimeImmutable|null  $nextAttemptAt  When it is next to be sent.
      * @param  int|null  $lastStatus  The HTTP status the address last answered with.
-     * @param  HookDelivery|null  $body  What was sent. Present where one delivery is read, absent in a list.
+     * @param  HookDelivery|null  $body  What was sent. Present where one delivery is read, absent in a list and where what was kept no longer reads as a hook's body, as one kept from before its hook was renamed may not; such a delivery is never sent.
      */
     public function __construct(
         public string $id,

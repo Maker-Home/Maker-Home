@@ -3,7 +3,7 @@
 // landing on the plan with its price in whole units and in plain words; a plan changed on its page; the
 // memberships on it reached from the plan's header; and the memberships filtered by links, with nothing
 // to submit. With script off New plan is the form's own page. Assigning and ending a membership ask a
-// recent fresh proof on the sign-in pages; assignAndEnd.spec.js gives it.
+// recent fresh proof, in the dialog over the page; assignAndEnd.spec.js gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

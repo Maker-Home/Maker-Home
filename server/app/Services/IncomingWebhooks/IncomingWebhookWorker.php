@@ -16,6 +16,7 @@ use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\UnfitPluginReports;
+use App\Services\RateLimits\SourceLimiter;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -33,17 +34,17 @@ use Psr\Log\LoggerInterface;
  * do not wait for it. It then takes the record's calls in the order they arrived, one at a time, until
  * none waits: a call that is not yet proven is first proven by asking its sender back, and one that is
  * not genuine is refused and holds nothing, and is counted as a refused credential against the address it
- * came from, as a call refused at the door is (SEC-28), and so is one whose plugin cannot ask back;
- * one proven by asking back is named by the sender's id the answer gives, as the door names a call it
+ * came from, as a call refused at the door is (SEC-28); one proven by asking back is named by the sender's id the answer gives, as the door names a call it
  * proves, so a second arrival of the same call is taken as done and not worked again (R205);
  * each proven call is processed in a transaction of its own,
  * with its row marked processed in the same transaction, so a call is processed whole or not at all. A
  * proven call that fails is marked failed and stops the walk, and it holds every later call about its
- * record until it is replayed.
+ * record until it is replayed. A call whose kept body no key this process holds reads is failed so, and
+ * the job ends well, so an admin can put back the key and replay it, or give it up (SEC-64, INT-15).
  *
  * A call is refused only when its sender answered that it is not genuine, or when an admin gives it up
  * (PAY-55). When its sender cannot be asked now (an outage, a setting that is missing, a fault of the
- * plugin's), the call goes on waiting with what is kept of it, keeps its place in its record's order,
+ * plugin's, or a plugin whose manifest no longer says that it asks back), the call goes on waiting with what is kept of it, keeps its place in its record's order,
  * and a job is pushed to ask again once a delay has passed, the delays growing to the longest, which then
  * repeats for as long as it takes; the calls behind it wait, as they do behind any call not yet worked. A
  * try is spent only when its delay has passed: a job that finds the record's first call not yet due ends
@@ -210,6 +211,12 @@ final readonly class IncomingWebhookWorker
 
                 return;
             }
+            if ($row->keptUnreadable) {
+                $this->rows->markFailed($row, 'What was kept of it cannot be read with the keys the server holds now. Put back the key it was kept under, or give it up.');
+                $this->log->error('Incoming call failed: what was kept of it cannot be read', [AlertHandler::ABOUT => 'plugin '.$plugin->name(), 'plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value]);
+
+                return;
+            }
             if (! $row->proven && ! $this->isDue($row)) {
                 return;
             }
@@ -251,10 +258,9 @@ final readonly class IncomingWebhookWorker
     private function prove(InstalledPlugin $plugin, WebhookReceiver|Refusal $receiver, IncomingWebhookRow $row): ?IncomingWebhookState
     {
         if (! $plugin->can(WebhookReceiverAbility::AsksBack)) {
-            $this->rows->markRefused($row, 'it carries no proof, and its plugin cannot ask its sender back.');
-            $this->countRefused($row);
+            $this->unreached($plugin, $row, 'its plugin no longer says that it asks its sender back.');
 
-            return IncomingWebhookState::Refused;
+            return null;
         }
         if ($row->body === null) {
             $this->rows->markRefused($row, 'its body was not kept, so its sender cannot be asked about it.');
@@ -274,10 +280,7 @@ final readonly class IncomingWebhookWorker
 
             return IncomingWebhookState::Refused;
         }
-        $address = $this->rows->takeBackCount($row);
-        if ($address !== null) {
-            $this->refusedCredentials->takeBack($address);
-        }
+        $this->takeBackCount($row);
         if ($proof->senderCallId !== null && $this->rows->arrivedBefore($row->pluginRecordId, $proof->senderCallId)) {
             $this->rows->markProcessed($row);
             $this->log->info('Incoming call taken before: proven by asking back and taken as done, not worked again', ['incomingWebhookId' => $row->publicId->value]);
@@ -291,31 +294,42 @@ final readonly class IncomingWebhookWorker
 
     /**
      * Count a try that could not reach the sender of an unproven call, which goes on waiting, and push the
-     * record's job for when its delay has passed. The try that first takes a call of the plugin past
+     * record's job for when its delay has passed, in one transaction: the job queue is a table of the
+     * same database, so the try is never counted without the job that asks again, and a push that fails
+     * leaves the call due as it was. The try that first takes a call of the plugin past
      * {@see ASK_BACK_TRIES} logs one error, unless another call of the plugin waits so already; the
-     * count and the check are made under one lock for the plugin, so two workers log one error.
+     * count and the check are made under one lock for the plugin, so two workers log one error. What is
+     * logged is logged once the transaction has committed.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose call it is.
      * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $why  What the try failed with, in words that carry nothing of it.
+     *
+     * @throws \Throwable What the database or the queue threw; nothing of the try is then written.
      */
     private function unreached(InstalledPlugin $plugin, IncomingWebhookRow $row, string $why): void
     {
         $lock = IncomingWebhookLocks::senderOutage($row->pluginRecordId);
         $locked = $this->locks->takeForSession($lock, self::OUTAGE_WAIT_SECONDS);
+        $first = false;
         try {
-            $row = $this->rows->markUnreached($row, $why);
-            if ($row->askTries === self::ASK_BACK_TRIES && (! $locked || ! $this->rows->othersWaitForTheirSender($row->pluginRecordId, self::ASK_BACK_TRIES, $row->id))) {
-                $this->log->error('Incoming calls wait for a sender that could not be asked', [AlertHandler::ABOUT => 'plugin '.$plugin->name(), 'plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'tries' => $row->askTries]);
-            } else {
-                $this->log->warning('Incoming call waits: its sender could not be asked now', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'tries' => $row->askTries]);
-            }
+            $row = $this->database->transaction(function () use ($plugin, $row, $why, $locked, &$first): IncomingWebhookRow {
+                $tried = $this->rows->markUnreached($row, $why);
+                $first = $tried->askTries === self::ASK_BACK_TRIES && (! $locked || ! $this->rows->othersWaitForTheirSender($tried->pluginRecordId, self::ASK_BACK_TRIES, $tried->id));
+                $this->jobs->dispatch((new WorkIncomingWebhooks($plugin->id->value, (string) $tried->recordKey))->delay(self::dueAt($tried)));
+
+                return $tried;
+            });
         } finally {
             if ($locked) {
                 $this->locks->releaseSession($lock);
             }
         }
-        $this->jobs->dispatch((new WorkIncomingWebhooks($plugin->id->value, (string) $row->recordKey))->delay(self::dueAt($row)));
+        if ($first) {
+            $this->log->error('Incoming calls wait for a sender that could not be asked', [AlertHandler::ABOUT => 'plugin '.$plugin->name(), 'plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'tries' => $row->askTries]);
+        } else {
+            $this->log->warning('Incoming call waits: its sender could not be asked now', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'tries' => $row->askTries]);
+        }
     }
 
     /**
@@ -345,6 +359,22 @@ final readonly class IncomingWebhookWorker
     }
 
     /**
+     * Take back the count the door made of a call as it was stored, once: the row's mark is cleared
+     * whenever, and the count itself is taken back only while it can still stand, within the window of
+     * the limit from the call's arrival. Past it the count has ended with its window, and taking one off
+     * what the address counts now would take another call's (SEC-20).
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     */
+    private function takeBackCount(IncomingWebhookRow $row): void
+    {
+        $address = $this->rows->takeBackCount($row);
+        if ($address !== null && $this->clock->now()->getTimestamp() - $row->receivedAt->getTimestamp() < SourceLimiter::WINDOW_SECONDS) {
+            $this->refusedCredentials->takeBack($address);
+        }
+    }
+
+    /**
      * Count a call refused unproven against the address it came from, as a refused credential with its
      * security event; where the door counted it as it was stored, that count is taken back first, so the
      * call is counted once. One stored before the address was kept is counted against nothing.
@@ -353,10 +383,7 @@ final readonly class IncomingWebhookWorker
      */
     private function countRefused(IncomingWebhookRow $row): void
     {
-        $counted = $this->rows->takeBackCount($row);
-        if ($counted !== null) {
-            $this->refusedCredentials->takeBack($counted);
-        }
+        $this->takeBackCount($row);
         $address = $this->rows->callerAddressOf($row);
         if ($address !== null) {
             $this->refusedCredentials->refusedCredential($address);

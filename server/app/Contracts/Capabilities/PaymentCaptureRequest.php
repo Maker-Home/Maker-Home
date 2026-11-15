@@ -8,9 +8,9 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * What the core asks a payment plugin to take of an amount it holds (docs/design.md section 8.2): what
+ * What the core asks a payment plugin to take of an amount its payment company holds (docs/design.md section 8.2): what
  * was held, as the hold was answered, and what to take of it, which is never more and never in another
- * currency. A plugin takes no more than it holds itself, whatever the request says was held.
+ * currency. A plugin takes no more than its payment company holds, whatever the request says was held.
  */
 final readonly class PaymentCaptureRequest
 {
@@ -31,7 +31,7 @@ final readonly class PaymentCaptureRequest
         public Money $held,
     ) {
         if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isCompanyRecordId($companyReference)) {
-            throw new \InvalidArgumentException('A capture names its reference, its key and the plugin\'s id for the hold.');
+            throw new \InvalidArgumentException('A capture names its reference, its key and the payment company\'s id for the hold.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0 || $amount->currency !== $held->currency || $amount->amount > $held->amount) {
             throw new \InvalidArgumentException('A capture takes an amount above nothing, in the hold\'s currency, and no more than was held.');

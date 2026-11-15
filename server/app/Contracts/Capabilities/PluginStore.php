@@ -8,7 +8,8 @@ namespace App\Contracts\Capabilities;
  * A plugin's own store for its state (docs/design.md INT-6, codingStandards Dependencies, plugins
  * and hooks): values it keeps between calls, such as where an import got to, by keys of its own. The
  * core gives each plugin one, and no plugin reaches another's. A value is any JSON value. A write is
- * a change to a record, so it is made inside the caller's transaction and audited as the caller's doing.
+ * a change to a record, so it is made inside the caller's transaction, or in a short one of its own where
+ * none is open, and audited as the caller's doing.
  * It holds nothing the system runs on: standing and what is owed are never read back from it (P14).
  *
  * A credential the plugin must keep, such as a renewal value its outside service rotates, is kept with

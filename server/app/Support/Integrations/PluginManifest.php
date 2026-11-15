@@ -24,7 +24,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "contractVersion": "1",
  *       "class": "Plugins\\<Name>\\<Class>",
  *       "abilities": ["carriesEmail"],
- *       "settings": [{"key": "apiKey", "type": "text", "secret": true, "description": "..."}],
+ *       "settings": [{"key": "apiKey", "type": "text", "secret": true, "needed": true, "description": "..."}],
  *       "leastAuthority": "A key that can only send.",
  *       "services": ["Psr\\Clock\\ClockInterface"],
  *       "webhook": {"contractVersion": "1", "headers": ["x-event-kind"], "resendDays": 3},
@@ -40,6 +40,8 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * A plugin that sends the payer away names no script and none of those, and names instead, in
  * `redirectHosts`, the hosts of the pages it may send the payer to, at least one: a redirect to any
  * other host is nonsense. No other capability names any of these.
+ *
+ * A setting marked `needed`, false when it is left out, must be set before the plugin is put in use.
  *
  * `webhook` is null or left out for a plugin that receives no calls, and its `headers` name the headers
  * the plugin needs of a call after the door, which are kept with the stored call, and its `resendDays`
@@ -79,7 +81,7 @@ final readonly class PluginManifest
      * @param  ?string  $webhookContractVersion  The webhook receiver contract's version it was built for;
      *                                           null when it receives no calls.
      * @param  list<HookName>  $listensTo  The hooks it listens to.
-     * @param  list<string>  $services  The core services its classes take besides their context, by class or interface name.
+     * @param  list<string>  $services  The core services its classes take besides their context, by class or PHP interface name.
      * @param  list<string>  $webhookHeaders  The headers of a call it needs after the door, by lower-case name.
      * @param  bool  $local  Whether it declares that it reaches nothing beyond this machine.
      * @param  ?PaymentPresentationKind  $presents  How a payment plugin's checkout is shown; null for any other.
@@ -294,11 +296,12 @@ final readonly class PluginManifest
             $type = PluginSettingType::tryFrom(self::text($item, 'type', $folder));
             $secret = $item['secret'] ?? false;
             $description = $item['description'] ?? '';
-            if ($type === null || ! is_bool($secret) || ! is_string($description)) {
+            $needed = $item['needed'] ?? false;
+            if ($type === null || ! is_bool($secret) || ! is_string($description) || ! is_bool($needed)) {
                 throw new ManifestRefused("The manifest of {$folder} has a setting, {$key}, of a type there is not.");
             }
             $keys[] = $key;
-            $settings[] = new ManifestSetting($key, $type, $secret, $description);
+            $settings[] = new ManifestSetting($key, $type, $secret, $description, $needed);
         }
 
         return $settings;

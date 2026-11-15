@@ -13,9 +13,9 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
 /**
- * Record saved methods another payment company handed over to this plugin (docs/design.md PAY-48, W-91
+ * Record saved methods another payment company handed over to this plugin's payment company (docs/design.md PAY-48, W-91
  * step 2): each pair gives a saved method's old token and its new token here. Each method found waits
- * until the plugin says it holds the new token, which a worker asks it afterwards; it then becomes the
+ * until the plugin says the payment company holds the new token, which a worker asks it afterwards; it then becomes the
  * saved method in place of the old, at this payment company, and the member does nothing. A pair that names no
  * saved method is not recorded. Refused unless the plugin declares that it receives methods this way.
  * It asks for a fresh proof each time.
@@ -39,7 +39,7 @@ final readonly class RecordHandedOverMethods
     public function __invoke(RecordHandedOverMethodsRequest $request, InstalledPlugin $pluginId): PaymentsHandOver|Refusal
     {
         if ($pluginId->manifest->capability !== Capability::PaymentInterface) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'That plugin does not keep payment methods.', 'The plugin is not a payment plugin.');
+            return new Refusal(RefusalCode::PluginNotOffered, 'That plugin is not a payment plugin.', 'The plugin is not a payment plugin.');
         }
         $ordered = $this->methods->orderHandOver($pluginId, $request->pairs());
 

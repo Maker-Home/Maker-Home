@@ -108,9 +108,9 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $greedy = $this->plugin($this->placePlugin(['class' => GreedyTransport::class, 'webhook' => null, 'services' => []]));
         $fits = $this->plugin($this->placePlugin());
 
-        $this->assertStringContainsString('takes '.ClockInterface::class.', which its manifest does not name', (string) $unnamed->unfit);
-        $this->assertStringContainsString(PluginStores::class.', which is not a service a plugin may be given', (string) $forbidden->unfit);
-        $this->assertStringContainsString('GreedyHelper takes '.PluginStores::class, (string) $greedy->unfit, 'A class of its own is read through.');
+        $this->assertStringContainsString('a part of this server it does not say it needs (Tests\\Support\\Integrations\\ScriptedPlugin, '.ClockInterface::class.')', (string) $unnamed->unfit);
+        $this->assertStringContainsString('a part of this server that a plugin may not have ('.PluginStores::class.')', (string) $forbidden->unfit);
+        $this->assertStringContainsString('GreedyHelper, '.PluginStores::class, (string) $greedy->unfit, 'A class of its own is read through.');
         $this->assertNull($fits->unfit, 'A class of its own namespace, and a service its manifest names, are what it may take.');
         $this->callOperation('PUT', '/api/v1/plugins/'.$greedy->id->value.'/state', ['state' => 'inUse'], $this->admin($greedy))
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
@@ -128,7 +128,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $refused = $registry->messageTransport($changed);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::InterfaceVersionMismatch, $refused->code);
-        $this->assertStringContainsString('version 1.0.0 then, 2.0.0 now', (string) $changed->unfit);
+        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $changed->unfit);
         $this->assertNotContains($plugin->name(), $this->names($registry->ofCapability(Capability::MessageTransportInterface)));
 
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $this->admin($plugin))->assertStatus(200);

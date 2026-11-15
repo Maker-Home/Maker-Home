@@ -11,7 +11,7 @@ namespace App\Enums\Integrations;
  */
 enum PaymentReportKind: string
 {
-    /** A charge moved on: settled, failed, or taken back by the plugin. */
+    /** A charge moved on: settled, failed, or taken back by the payment company. */
     case Charge = 'charge';
 
     /** A refund moved on, one ordered here or one made at the payment company. */
@@ -20,7 +20,7 @@ enum PaymentReportKind: string
     /** A payer disputed a charge with their bank, or a dispute was decided. */
     case Dispute = 'dispute';
 
-    /** The plugin changed a saved method by itself, such as an expired card it updated. */
+    /** The payment company changed a saved method by itself, such as an expired card it updated. */
     case MethodUpdated = 'methodUpdated';
 
     /** A saved method was removed at the payment company. */

@@ -33,7 +33,7 @@ use PhpParser\ParserFactory;
  *   with a leading `?`, `null` and `mixed` taken out, still names something. Words alone are not a type.
  * - `constantType`: every class constant declares its type (an enum's cases are not constants).
  * - `override`: a method a trait supplies carries `#[\Override]` when, in a class that uses the trait, it
- *   replaces a method of that class's parent or implements one of its interfaces. The code checker asks
+ *   replaces a method of that class's parent or implements one of its PHP interfaces. The code checker asks
  *   for the attribute on every other method that replaces one, but it never looks inside a trait.
  * - `propertyType`: every property is typed. Where Laravel offers an attribute in place of a property a
  *   class would override ({@see StandardsVisitor::ATTRIBUTES}), the finding names the attribute to
@@ -217,7 +217,7 @@ final class StandardsChecker
 
     /**
      * Each method a trait supplies without `#[\Override]` where a class that uses the trait has a parent
-     * or an interface that declares it. One finding per method, naming the first such class.
+     * or a PHP interface that declares it. One finding per method, naming the first such class.
      *
      * @param  array<string, array{file: string, methods: array<string, bool>}>  $traits  The traits, by name.
      * @param  list<array{class: string, parent: ?string, interfaces: list<string>, traits: list<string>, methods: list<string>}>  $traitUsers  The classes that use one.
@@ -250,10 +250,10 @@ final class StandardsChecker
     }
 
     /**
-     * The first of a class's parent and interfaces that declares a method a child can replace.
+     * The first of a class's parent and PHP interfaces that declares a method a child can replace.
      *
      * @param  string  $method  The method's name.
-     * @param  list<?string>  $types  The parent, or null, and the interfaces.
+     * @param  list<?string>  $types  The parent, or null, and the PHP interfaces.
      */
     private static function declarerOf(string $method, array $types): ?string
     {

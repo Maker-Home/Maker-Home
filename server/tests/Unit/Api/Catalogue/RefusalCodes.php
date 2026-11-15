@@ -132,5 +132,9 @@ final class RefusalCodes
         'eventIncomplete' => 422,
         'ageBandUnknown' => 422,
         'privateNotPublished' => 422,
+        // The plugins part.
+        'settingsNeeded' => 422,
+        // The job queue part.
+        'notRunnable' => 422,
     ];
 }

@@ -3,8 +3,9 @@
     a person who may manage plugins: Switch on where it is not on, Switch off behind an "are you sure"
     where it is, Test it now where it can run, and Switch on or off, which offers every status with what it
     means (saving the status it already has is how an update waiting is approved, as the API's reason
-    says). Its one status word stands under the title: the status, or Not running where it cannot run, with
-    the API's reason in a notice above everything else.
+    says). Its one status word stands under the title: the status, or, where the plugin is not used here,
+    No dev mode available for one held back only because this is a development site and Not used for any
+    other reason, with the server's reason in a notice above everything else.
 
     Beside the main column, about this plugin: what it is used for, what it can do in words, the access to
     give its key, the address to give the outside system, and its id at the foot. In the main column its
@@ -28,7 +29,7 @@
         @if ($plugin->fits)
             <span class="badge {{ IntegrationWords::pluginStateBadge($plugin->state) }}" data-testid="pluginState">{{ IntegrationWords::pluginState($plugin->state) }}</span>
         @else
-            <span class="badge bg-danger-lt" data-testid="pluginUnfit">Not running</span>
+            <span class="badge bg-danger-lt" data-testid="pluginUnfit">{{ IntegrationWords::notUsed($plugin, true) }}</span>
         @endif
         <x-slot:actions>
             @if ($mayManage)
@@ -72,7 +73,7 @@
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     @if (! $plugin->fits)
-        <div class="alert alert-warning" role="status" data-testid="unfitReason">{{ $plugin->unfitReason ?? 'This plugin cannot run here. The server gave no reason.' }}</div>
+        <div class="alert alert-warning" role="status" data-testid="unfitReason">This plugin is not being used here. {{ $plugin->unfitReason ?? 'The server gives no reason.' }}</div>
     @endif
 
     <x-split>
@@ -80,7 +81,7 @@
             <x-card title="About this plugin" id="manifestTitle">
                 <dl class="mb-0" data-testid="manifest">
                     <dt>Status</dt>
-                    <dd>{{ IntegrationWords::pluginState($plugin->state) }}@if (! $plugin->fits), but not running @endif</dd>
+                    <dd>{{ IntegrationWords::pluginState($plugin->state) }}@if (! $plugin->fits), but not used here @endif</dd>
                     <dt>Used for</dt>
                     <dd>{{ IntegrationWords::capability($plugin->capability) }}</dd>
                     <dt>What it can do</dt>
@@ -169,12 +170,11 @@
             @else
                 <x-table label="The problems" :headings="['When', 'What went wrong', 'What it was doing', 'Technical detail', 'Log reference']" data-testid="faults">
                     @foreach ($faults as $fault)
-                        @php($parts = IntegrationWords::faultParts($fault->summary))
                         <tr>
                             <td><x-moment :at="$fault->at" /></td>
                             <td>{{ IntegrationWords::faultKind($fault->kind) }}</td>
-                            <td>{{ $parts['doing'] ?? 'Not said' }}</td>
-                            <td><details><summary>Show</summary><span class="text-break">{{ $parts['detail'] }}</span></details></td>
+                            <td>{{ IntegrationWords::action($fault->action) }}</td>
+                            <td><details><summary>Show</summary><span class="text-break">{{ $fault->summary }}</span></details></td>
                             <td data-minor><code>{{ $fault->requestId ?? 'None' }}</code></td>
                         </tr>
                     @endforeach

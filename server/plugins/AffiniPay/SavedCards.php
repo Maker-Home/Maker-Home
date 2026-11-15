@@ -24,7 +24,7 @@ use App\Support\Refusal;
  * declare that ability, and does not offer this call through the contract, until the saved-card proof and
  * the gateway's written answers say the cards saved by another application can be charged with the
  * account's own key (MIG-10, MIG-11); declaring it is then the manifest's line and the contract's
- * interface on the plugin, calling this.
+ * PHP interface for that ability on the plugin, calling this.
  */
 final readonly class SavedCards
 {

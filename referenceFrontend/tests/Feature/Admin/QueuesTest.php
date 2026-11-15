@@ -411,7 +411,7 @@ final class QueuesTest extends AdminTestCase
     private static function transport(string $id, string $name): array
     {
         return [
-            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
+            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false,
             'abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ];
     }

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakeSettingDependency;
 use Tests\Support\Integrations\ScriptedPlugin;
+use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\StaticSettings;
 
@@ -29,7 +30,8 @@ use Tests\Support\StaticSettings;
  * wound down and switched off; one that does not fit is refused in use and nothing else, whatever waits on
  * it, since it is handed to nothing; one a part's setting names for its work is neither wound down nor
  * switched off; one that still serves what it has is wound down and not switched off; enabling one is in
- * the audit trail; and two changes of state go one after the other.
+ * the audit trail; one given in use while a setting its manifest marks as needed is unset is refused,
+ * naming each; and two changes of state go one after the other.
  */
 final class ChangePluginStateTest extends IntegrationsTestCase
 {
@@ -235,6 +237,32 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
+    public function test_a_plugin_is_refused_in_use_while_a_setting_its_manifest_marks_as_needed_is_unset_and_each_is_named(): void
+    {
+        $settings = TestPluginFolders::scriptedManifest('unused')['settings'];
+        $settings[0]['needed'] = true;
+        $settings[1]['needed'] = true;
+        $plugin = $this->plugin($this->placePlugin(['settings' => $settings]));
+        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        $this->permissions->reach($adminId, $plugin->id);
+        $address = '/api/v1/plugins/'.$plugin->id->value.'/state';
+
+        $neither = $this->callOperation('PUT', $address, ['state' => 'inUse'], $as);
+        $this->changeSettings($plugin->name(), ['signingSecret' => 'needed-secret', 'fromName' => '  ']);
+        $oneEmpty = $this->callOperation('PUT', $address, ['state' => 'inUse'], $as);
+        $closing = $this->callOperation('PUT', $address, ['state' => 'closing'], $as);
+        $this->changeSettings($plugin->name(), ['fromName' => 'The sender']);
+        $both = $this->callOperation('PUT', $address, ['state' => 'inUse'], $as);
+
+        $neither->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
+        $this->assertSame(['signingSecret', 'fromName'], array_keys((array) $neither->json('error.fields')), 'The refusal names each needed setting that is unset, and no other.');
+        $this->assertStringContainsString('signingSecret, fromName', (string) $neither->json('error.message'));
+        $oneEmpty->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
+        $this->assertSame(['fromName'], array_keys((array) $oneEmpty->json('error.fields')), 'A text of nothing but spaces is not set.');
+        $closing->assertStatus(200)->assertJsonPath('state', 'closing');
+        $both->assertStatus(200)->assertJsonPath('state', 'inUse');
+    }
+
     public function test_a_state_there_is_not_an_undeclared_field_and_another_persons_plugin_are_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
@@ -247,6 +275,19 @@ final class ChangePluginStateTest extends IntegrationsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['why']]]);
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $other)->assertStatus(404);
         $this->assertSame(PluginState::Off, $this->plugin($plugin->name())->state);
+    }
+
+    /**
+     * Give a plugin settings as an admin would, through the service the operation uses.
+     *
+     * @param  string  $name  The plugin's name.
+     * @param  array<string, string|int|float|bool|null>  $values  The settings.
+     */
+    private function changeSettings(string $name, array $values): void
+    {
+        $administration = $this->app->make(PluginAdministration::class);
+        $changed = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeSettings($this->plugin($name), $values)));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
     }
 
     /**

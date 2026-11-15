@@ -10,6 +10,7 @@ use App\ApiClient\Channel;
 use App\ApiClient\HookName;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
+use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultKind;
 use App\ApiClient\PluginState;
 use App\ApiClient\Timing;
@@ -68,7 +69,8 @@ final readonly class IntegrationWords
     ];
 
     /**
-     * A capability.
+     * A capability, as what a plugin of it does: a key this client does not know, such as
+     * `calendarInterface`, reads "Calendar".
      *
      * @param  Capability|string  $capability  The capability, or a value the client does not know.
      */
@@ -88,6 +90,29 @@ final readonly class IntegrationWords
             Capability::AgreementSignerInterface => 'Agreement signing',
             default => Words::of((string) preg_replace('/Interface$/', '', $capability)),
         };
+    }
+
+    /**
+     * What a plugin was asked to do when it faulted, from the fault's `action`, `<capability>.<call>`:
+     * what the plugin does, then the call, so `messageTransportInterface.send` reads "Messages, send".
+     * An action with no capability before its call is the call alone, and an empty one is "Not recorded".
+     *
+     * @param  string  $action  The action, as the API sent it.
+     */
+    public static function action(string $action): string
+    {
+        if ($action === '') {
+            return 'Not recorded';
+        }
+        $dot = strrpos($action, '.');
+        if ($dot === false) {
+            return Words::of($action);
+        }
+        $capability = substr($action, 0, $dot);
+        $call = substr($action, $dot + 1);
+        $doing = self::capability(Capability::tryFrom($capability) ?? $capability);
+
+        return $call === '' ? $doing : $doing.', '.lcfirst(Words::of($call));
     }
 
     /**
@@ -163,21 +188,20 @@ final readonly class IntegrationWords
     }
 
     /**
-     * What a plugin's problem says, split in two: what it was doing, in words, from the name of the call
-     * that failed with which the server begins the summary (`paymentInterface.chargeSavedMethod: ...`),
-     * and the rest, the plugin's own account for whoever supports it. A summary that names no call has
-     * no first part.
+     * Why a plugin that does not fit is not used here, in short: "No dev mode" for one held back only
+     * because this is a development site, "No dev mode available" on its own page, and "Not used" for any
+     * other reason, which its page gives whole.
      *
-     * @param  string  $summary  The summary the API sent.
-     * @return array{doing: string|null, detail: string}
+     * @param  Plugin  $plugin  The plugin, which does not fit.
+     * @param  bool  $onItsPage  Whether the words stand on the plugin's own page, where there is room to say more.
      */
-    public static function faultParts(string $summary): array
+    public static function notUsed(Plugin $plugin, bool $onItsPage = false): string
     {
-        if (preg_match('/^[a-z][A-Za-z0-9]*\.([a-z][A-Za-z0-9]*):\s*(.*)$/s', $summary, $found) !== 1) {
-            return ['doing' => null, 'detail' => $summary];
+        if (! $plugin->noDevelopmentMode) {
+            return 'Not used';
         }
 
-        return ['doing' => Words::of($found[1]), 'detail' => $found[2]];
+        return $onItsPage ? 'No dev mode available' : 'No dev mode';
     }
 
     /**

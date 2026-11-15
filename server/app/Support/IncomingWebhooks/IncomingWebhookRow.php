@@ -13,7 +13,8 @@ use App\Support\PublicId;
  * One stored incoming call (docs/design.md OPS-13, INT-9), as the webhook queue holds it. Its body is
  * what its receiver kept of the call ({@see WebhookReceiver::keep()}),
  * never logged and never shown in a dump (LOG-3). A refused call keeps none, a call the purge cleared
- * keeps none and says when it was cleared, and a row read for a list carries none.
+ * keeps none and says when it was cleared, one whose kept body no key reads carries none and says so, and
+ * a row read for a list carries none.
  */
 final readonly class IncomingWebhookRow
 {
@@ -38,6 +39,9 @@ final readonly class IncomingWebhookRow
      *                         was stored or last replayed.
      * @param  ?\DateTimeImmutable  $askedAt  When its sender was last asked about it; null when never.
      * @param  ?string  $startedBy  The run of the job that last began it; null when none has.
+     * @param  bool  $keptUnreadable  Whether what is kept of its body was there and no key this process
+     *                                holds reads it: its body is then null, and it can be neither
+     *                                worked nor replayed, only given up.
      */
     public function __construct(
         public int $id,
@@ -58,6 +62,7 @@ final readonly class IncomingWebhookRow
         public int $askTries = 0,
         public ?\DateTimeImmutable $askedAt = null,
         public ?string $startedBy = null,
+        public bool $keptUnreadable = false,
     ) {}
 
     /**
@@ -82,6 +87,6 @@ final readonly class IncomingWebhookRow
      */
     public function __debugInfo(): array
     {
-        return ['publicId' => $this->publicId->value, 'state' => $this->state->value, 'proven' => $this->proven, 'attempts' => $this->attempts, 'bytes' => $this->bodyBytes, 'bodyKept' => $this->body !== null];
+        return ['publicId' => $this->publicId->value, 'state' => $this->state->value, 'proven' => $this->proven, 'attempts' => $this->attempts, 'bytes' => $this->bodyBytes, 'bodyKept' => $this->body !== null, 'keptUnreadable' => $this->keptUnreadable];
     }
 }

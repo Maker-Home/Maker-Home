@@ -9,11 +9,14 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\WorkingTable;
 use App\Http\Controllers\Api\Hooks\ReplayWebhookDelivery;
 use App\Http\Resources\Hooks\WebhookDelivery;
 use App\Jobs\Hooks\DeliverWebhook;
 use App\Jobs\Hooks\FanOutHook;
+use App\Services\Audit\WorkingStore;
 use App\Services\Hooks\WebhookDeliveries;
+use App\Services\Hooks\WebhookSender;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
@@ -21,9 +24,12 @@ use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
 use App\Support\PublicId;
 use Database\Fixtures\PersonFixture;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
+use Tests\Support\MemoryLogger;
 
 /**
  * Deliveries to outgoing webhooks (docs/design.md INT-8, SEC-65): each one signed over the time and the
@@ -332,6 +338,45 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame($delivered, $after->delivered_at, 'That it was taken is not erased.');
         $subscriptionRowId = (int) DB::table('webhook_subscriptions')->where('public_id', $subscriptionId)->value('id');
         $this->assertArrayHasKey($subscriptionRowId, $this->app->make(WebhookDeliveries::class)->lastDeliveredAt([$subscriptionRowId]), 'The subscription still had a delivery taken.');
+    }
+
+    public function test_a_delivery_whose_kept_body_no_longer_reads_is_never_posted_and_is_failed_for_good_with_one_error(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->when(WebhookSender::class)->needs(LoggerInterface::class)->give(static fn (): MemoryLogger => $log);
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::PluginChanged], true);
+        $pluginId = $this->ids->next()->value;
+        $hookId = $this->announce(HookName::PluginChanged, ['pluginId' => $pluginId, 'capability' => 'messageTransportInterface', 'state' => 'off', 'installed' => false, 'keysChanged' => false], changedFields: ['state']);
+        $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $written = json_decode((string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), true);
+        $this->assertIsArray($written);
+        // The shape the code writes, under a hook and an id the code no longer knows, as a body kept from before a
+        // rename of its hook holds; the rename's own test stores one as the code before it wrote it.
+        $old = json_encode(['id' => $hookId, 'name' => 'outsideSystem.changed', 'version' => 1, 'happenedAt' => $written['happenedAt'], 'ids' => ['outsideSystemId' => $pluginId], 'changedFields' => ['state'], 'facts' => ['capability' => 'messageTransport', 'state' => 'off', 'installed' => false, 'keysChanged' => false]], JSON_THROW_ON_ERROR);
+        $this->app->make(WorkingStore::class)->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $row->id)->update(['body' => $old]));
+
+        $this->settle($subscriptionId);
+
+        $this->assertSame([], $this->calls->callsTo($this->listener), 'Never posted.');
+        $after = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($after);
+        $this->assertSame(['failed', 0, null], [$after->state, (int) $after->attempts, $after->next_attempt_at], 'Failed for good, with no try made.');
+        $this->assertSame([], DB::table('failed_jobs')->where('payload', 'like', '%'.$row->public_id.'%')->pluck('id')->all(), 'Its job ended without failing.');
+        $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
+        $this->assertSame(['Webhook delivery not sent: what was kept of it no longer reads'], array_column($errors, 'message'), 'One error line.');
+        $this->assertSame($row->public_id, $errors[0]['context']['deliveryId'] ?? null);
+        $this->assertStringNotContainsString($pluginId, (string) json_encode($log->entries()), 'The log holds nothing of the body.');
+        $this->permissions->reach($this->adminId, $row->public_id);
+        $read = $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$row->public_id, headers: $this->admin)->assertStatus(200)->assertJsonPath('state', 'failed');
+        $this->assertArrayNotHasKey('body', (array) $read->json(), 'The log reads it without its body.');
+
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->settle($subscriptionId);
+
+        $this->assertSame([], $this->calls->callsTo($this->listener), 'Nor is a replay of it posted.');
+        $this->assertSame('failed', $this->deliveryRow($subscriptionId)?->state);
     }
 
     public function test_a_delivery_goes_on_the_queue_of_deliveries_and_the_fan_out_on_the_queue_of_internal_jobs(): void

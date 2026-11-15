@@ -68,7 +68,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
-            'id' => 'FaultId000000000000001', 'at' => self::at('-1 day'), 'kind' => 'timedOut', 'summary' => 'The outside system did not answer in time.', 'requestId' => 'request-1',
+            'id' => 'FaultId000000000000001', 'at' => self::at('-1 day'), 'kind' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'requestId' => 'request-1',
         ]], 'nextCursor' => 'faultsCursor']);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
@@ -82,9 +82,25 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('name="settings[apiKey]" value=""', false);
         $response->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
         $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
-        $response->assertSeeInOrder([self::shown('-1 day'), 'Too slow or no answer', 'Not said', 'The outside system did not answer in time.', 'request-1']);
+        $response->assertSeeInOrder([self::shown('-1 day'), 'Too slow or no answer', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?cursor=faultsCursor"', false);
         $response->assertSee('data-testid="stateForm"', false)->assertSee('data-testid="testForm"', false);
+    }
+
+    public function test_a_fault_and_the_abilities_are_drawn_in_plain_words_and_the_page_never_names_an_interface(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['abilities' => ['carriesChat', 'toSharedPlace']]));
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [
+            ['id' => 'FaultId000000000000002', 'at' => self::at('-2 hours'), 'kind' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'requestId' => 'request-2'],
+            ['id' => 'FaultId000000000000003', 'at' => self::at('-3 hours'), 'kind' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'requestId' => null],
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
+
+        $response->assertOk()->assertSeeInOrder(['Sends chat messages', 'Posts to a shared channel or a mailing list']);
+        $response->assertSeeInOrder(['Messages, send', 'It threw RuntimeException.', 'Calendar, publish listing', 'A value it answered breaks its contract.']);
+        $this->assertStringNotContainsString('Interface', (string) $response->getContent(), 'No screen shows the word interface (D204).');
     }
 
     public function test_a_plugin_that_does_not_fit_says_so_with_the_apis_reason_on_its_page_and_in_the_list(): void
@@ -98,12 +114,33 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
 
-        $page->assertOk()->assertSee('data-testid="pluginUnfit"', false)->assertSee('Not running')->assertDontSee('data-testid="pluginState"', false);
-        $page->assertSeeInOrder(['data-testid="unfitReason">', 'Its folder has changed since it was accepted: accept the update.</div>'], false);
+        $page->assertOk()->assertSee('data-testid="pluginUnfit"', false)->assertSee('Not used')->assertDontSee('No dev mode')->assertDontSee('data-testid="pluginState"', false);
+        $page->assertSeeInOrder(['data-testid="unfitReason">', 'This plugin is not being used here.', 'Its folder has changed since it was accepted: accept the update.</div>'], false);
         $page->assertDontSee('Does not fit')->assertDontSee('handed to nothing');
         $list->assertOk();
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="pluginUnfit"'), 'Only the plugin that does not fit is marked.');
         $list->assertSee('title="Its folder has changed since it was accepted: accept the update."', false);
+        foreach ([$page, $list] as $shown) {
+            foreach (['handed to nothing', 'does not fit', 'Does not fit', 'whatever its state says', 'fake plugins'] as $jargon) {
+                $shown->assertDontSee($jargon);
+            }
+        }
+    }
+
+    public function test_a_plugin_held_back_on_a_development_site_says_it_has_no_dev_mode_on_its_page_and_in_the_list(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $reason = 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.';
+        $held = self::plugin(['fits' => false, 'unfitReason' => $reason, 'noDevelopmentMode' => true]);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, $held);
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$held], 'nextCursor' => null]);
+
+        $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
+        $list = $this->get('/admin/plugins');
+
+        $page->assertOk()->assertSeeInOrder(['data-testid="pluginUnfit"', 'No dev mode', 'data-testid="unfitReason"', 'This plugin is not being used here.', 'No dev mode available.'], false);
+        $list->assertOk()->assertSeeInOrder(['data-testid="pluginUnfit"', 'No dev mode'], false)->assertDontSee('Not used');
     }
 
     public function test_a_plugin_that_fits_is_not_marked(): void
@@ -215,7 +252,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ['key' => 'senderAddress', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'another@example.org'],
             ['key' => 'apiKey', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'isSet' => true, 'value' => null],
             ['key' => 'batchSize', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10],
-            ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether mail goes to the plugin\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => false],
+            ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => false],
         ]]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $changedMeanwhile);
         $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, $changedMeanwhile);
@@ -428,7 +465,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response->assertSee('data-testid="switchOnForm"', false)->assertSee('<input type="hidden" name="state" value="inUse">', false);
         $response->assertDontSee('data-testid="testForm"', false)->assertDontSee('data-testid="switchOffForm"', false);
-        $response->assertSee('This plugin cannot run here. The server gave no reason.')->assertSee('Off, but not running');
+        $response->assertSee('This plugin is not being used here. The server gives no reason.')->assertSee('Off, but not used here');
         $response->assertSee('None. A plugin has one only if it takes incoming webhooks, and only while it is not off and can run.');
     }
 
@@ -437,14 +474,14 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['capability' => 'paymentInterface', 'abilities' => ['chargesSavedMethod', 'refundsInPart', 'asksBack']]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
-            'id' => 'FaultId000000000000001', 'at' => self::at('-1 hour'), 'kind' => 'threw', 'summary' => 'paymentInterface.chargeSavedMethod: It stopped with an error.', 'requestId' => null,
+            'id' => 'FaultId000000000000001', 'at' => self::at('-1 hour'), 'kind' => 'threw', 'action' => 'paymentInterface.chargeSavedMethod', 'summary' => 'It stopped with an error.', 'requestId' => null,
         ]], 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
         $response->assertSeeInOrder(['What it can do', 'Charges a saved payment method while the payer is away, as for a renewal', 'Refunds part of a payment']);
         $response->assertDontSee('asksBack')->assertDontSee('chargesSavedMethod');
-        $response->assertSeeInOrder(['Error', 'Charge saved method', '<summary>Show</summary>', 'It stopped with an error.'], false);
+        $response->assertSeeInOrder(['Error', 'Payments, charge saved method', '<summary>Show</summary>', 'It stopped with an error.'], false);
         $response->assertDontSee('paymentInterface.chargeSavedMethod');
         $response->assertSee('data-label="What it was doing"', false);
     }
@@ -510,12 +547,13 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
+            'noDevelopmentMode' => false,
             'abilities' => ['bounceReports'],
             'settings' => [
                 ['key' => 'senderAddress', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'sender@example.org'],
                 ['key' => 'apiKey', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'isSet' => true, 'value' => null],
                 ['key' => 'batchSize', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10],
-                ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether mail goes to the plugin\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => true],
+                ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => true],
             ],
             'leastAuthority' => 'A key that can only send mail.',
             'incomingWebhookAddress' => 'https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks',

@@ -16,17 +16,17 @@ final class PaymentFields
     /** The fewest characters the system's own reference, or a key, has. */
     public const int REFERENCE_MIN_LENGTH = 16;
 
-    /** The most characters a reference, the system's or the plugin's, has. */
+    /** The most characters a reference, the system's or the payment company's, has. */
     public const int REFERENCE_MAX_LENGTH = 200;
 
-    /** The most characters of words a plugin gives, such as its code for a failure. */
+    /** The most characters of words a plugin gives, such as its payment company's code for a failure. */
     public const int WORDS_MAX_LENGTH = 200;
 
     /** The most characters an address a payer is sent to has. */
     public const int ADDRESS_MAX_LENGTH = 2048;
 
     /**
-     * Whether a text is the system's own id for something, as the plugin keeps it as its reference, or
+     * Whether a text is the system's own id for something, as the payment company keeps it as its reference, or
      * the key a call is made under: {@see REFERENCE_MIN_LENGTH} to {@see REFERENCE_MAX_LENGTH} letters,
      * digits, dots, dashes, underscores and colons, never digits alone, and holding no card number. It is
      * made from a row's random public id, which is twenty-two characters, so a row's key, a counter, is
@@ -41,7 +41,7 @@ final class PaymentFields
     }
 
     /**
-     * Whether a text can be a plugin's own id for something that is not money it moved, or a token it
+     * Whether a text can be a payment company's own id for something that is not money it moved, or a token it
      * gave: 1 to {@see REFERENCE_MAX_LENGTH} printable characters with no space at either end, holding no
      * card number. A checkout's id, a saved customer's, a subscription's and a page's cursor are held so.
      *

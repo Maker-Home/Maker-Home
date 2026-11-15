@@ -152,7 +152,7 @@ final class PayPalValues
     }
 
     /**
-     * A plugin's id from an answer, when it is one; null otherwise.
+     * One of PayPal's ids from an answer, when it is one; null otherwise.
      *
      * @param  array<array-key, mixed>|scalar|null  $id  The value, as decoded.
      */

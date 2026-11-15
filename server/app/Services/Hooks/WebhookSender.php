@@ -28,7 +28,9 @@ use Psr\Log\LoggerInterface;
  * may not be called, a secret that does not decrypt) is a failed try: the delivery waits again after the queue's next delay, and after
  * the queue's last try it is failed for good, where a person sees it and can replay it. A delivery whose
  * subscription was removed is failed without being sent, and one already delivered is left as it is, so
- * a try run twice sends nothing more. Whether the hook's facts go is read from the subscription at each
+ * a try run twice sends nothing more. A delivery whose kept body no longer reads as a hook's body
+ * ({@see HookDelivery::readBody()}) is never sent: it is failed for good with one line at error, and a
+ * replay of it fails the same way. Whether the hook's facts go is read from the subscription at each
  * try, so one no longer marked as carrying personal data is sent none, whatever was kept at fan-out
  * (INT-8). A delivery taken by a subscription that carries personal data is an export, and is recorded
  * on the audit path as one in the transaction that records it delivered: the subscription, the hook, the
@@ -63,11 +65,12 @@ final readonly class WebhookSender
      *
      * @param  string  $deliveryId  The delivery's public id.
      * @param  int  $attempt  Which try of its job this is, from 1.
-     * @return ?int The seconds to wait before the next try; null when there is none to make.
+     * @return ?\DateTimeImmutable When the next try is made, as the log records it, so the job waits for
+     *                             that same moment; null when there is none to make.
      *
      * @throws \JsonException When the stored body is not JSON.
      */
-    public function attempt(string $deliveryId, int $attempt): ?int
+    public function attempt(string $deliveryId, int $attempt): ?\DateTimeImmutable
     {
         $delivery = $this->deliveries->find($deliveryId);
         if ($delivery === null || $delivery->state === WebhookDeliveryState::Delivered) {
@@ -78,6 +81,15 @@ final readonly class WebhookSender
         if ($subscription === null || $subscription->removed_at !== null) {
             $this->deliveries->failUnsent($delivery);
             $this->log->info('Webhook delivery not sent: its subscription was removed', $context);
+
+            return null;
+        }
+        $sent = HookDelivery::readBody($delivery->body);
+        if ($sent === null) {
+            // Kept in a form the code no longer reads, as a body from before its hook was renamed is: posted, it
+            // could never be recorded as taken, and would be posted again on every try with whatever it carries.
+            $this->deliveries->failUnsent($delivery);
+            $this->log->error('Webhook delivery not sent: what was kept of it no longer reads', [...$context, AlertHandler::ABOUT => 'webhook subscription '.$delivery->subscriptionId]);
 
             return null;
         }
@@ -100,10 +112,10 @@ final readonly class WebhookSender
         }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {
-            $this->database->transaction(function () use ($delivery, $status, $subscription): void {
+            $this->database->transaction(function () use ($delivery, $status, $subscription, $sent): void {
                 $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
                 if ($subscription->carries_personal_data) {
-                    $this->audit->recordExport($subscription, self::peopleIn(HookDelivery::fromBody($delivery->body)), $subscription->address, [
+                    $this->audit->recordExport($subscription, self::peopleIn($sent), $subscription->address, [
                         'hook' => $delivery->hookName->value,
                         'webhookDeliveryId' => $delivery->publicId,
                     ]);
@@ -121,10 +133,11 @@ final readonly class WebhookSender
             return null;
         }
         $delay = QueuePayloads::BACKOFF_SECONDS[min($attempt, count(QueuePayloads::BACKOFF_SECONDS)) - 1];
-        $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Waiting, $now->addSeconds($delay)->toDateTimeImmutable());
+        $next = $now->addSeconds($delay)->toDateTimeImmutable();
+        $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Waiting, $next);
         $this->log->warning('Webhook delivery failed, to be tried again', [...$context, 'status' => $status, 'reason' => $why, 'retryInSeconds' => $delay]);
 
-        return $delay;
+        return $next;
     }
 
     /**

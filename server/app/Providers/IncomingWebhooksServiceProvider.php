@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookBodies;
+use App\Services\IncomingWebhooks\IncomingWebhookDigestKey;
 use App\Services\IncomingWebhooks\IncomingWebhookPathResolver;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
@@ -26,29 +27,34 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Psr\Log\LoggerInterface;
 
 /**
  * The incoming webhooks part (docs/design.md INT-9, OPS-13, D164): the webhook queue, its door, the job
  * that works it in order for each record, and its log and replay. A plugin with calls still waiting or
  * failed on the queue is one something depends on, so it is not switched off; a plugin handed out again
- * has the jobs of its waiting calls pushed; a job that fails for good has the call it began settled; the
- * calls that are done with are purged daily by age; and what is kept of a call is a re-encryptable store.
+ * has the jobs of its waiting calls pushed; a job that fails for good has the call it began settled, and
+ * a settling that throws is logged and lets the failed job be recorded all the same; the
+ * calls that are done with are purged daily by age; and what is kept of a call, and the key a call's
+ * record is digested under, are re-encryptable stores.
  */
 final class IncomingWebhooksServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the question whether the sender's id is kept, asked once a process.
+     * Bind the question whether the sender's id is kept, asked once a process, and the key a record is
+     * digested under, read once a process.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(SenderCallIds::class, SenderCallIdColumn::class);
+        $this->app->singleton(IncomingWebhookDigestKey::class);
     }
 
     /**
      * Declare the settings, resolve `incomingWebhookId`, say when the queue still depends on a plugin,
      * push the waiting calls' jobs when it is handed out again, settle a failed job's call, schedule the
-     * purge, and register what is kept of calls as a re-encryptable store.
+     * purge, and register what is kept of calls and the key of the records' digests as re-encryptable stores.
      */
     public function boot(): void
     {
@@ -76,8 +82,14 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
         Event::listen(JobFailed::class, function (JobFailed $event): void {
             $command = $event->job->payload()['data']['command'] ?? null;
             $job = is_string($command) ? unserialize($command, ['allowed_classes' => [WorkIncomingWebhooks::class]]) : null;
-            if ($job instanceof WorkIncomingWebhooks) {
+            if (! $job instanceof WorkIncomingWebhooks) {
+                return;
+            }
+            // Whatever settling throws is logged here, so the listeners after this one still record the failed job.
+            try {
                 $this->app->make(IncomingWebhookWorker::class)->giveUp($job->pluginId, $job->recordKey, $job->run, 'it failed with '.$event->exception::class.'.');
+            } catch (\Throwable $thrown) {
+                $this->app->make(LoggerInterface::class)->error('The call a failed job left undone could not be settled', ['pluginId' => $job->pluginId, 'run' => $job->run, 'exception' => $thrown::class]);
             }
         });
 
@@ -88,6 +100,7 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('incomingWebhookBodies', fn (): IncomingWebhookBodies => $this->app->make(IncomingWebhookBodies::class));
+            $this->app->make(ReencryptableStores::class)->add('incomingWebhookDigestKey', fn (): IncomingWebhookDigestKey => $this->app->make(IncomingWebhookDigestKey::class));
         });
     }
 }

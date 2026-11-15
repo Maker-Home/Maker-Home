@@ -15,9 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Everything comes from the frontend's own origin: no inline script, no `style` attribute and no
  * `<style>` element, no other host. The kit's stylesheet draws some small pictures as `data:` images,
- * so images may be those too. A form posts only to the frontend itself; the browser is sent to the
- * server's sign-in pages by a redirect from a link, which the policy does not govern. No page may be
- * framed. A checkout page will add its payment plugin's script to its own answer when it comes.
+ * so images may be those too. A form posts only to the frontend itself, the sign-in form included: the
+ * browser is never sent to the server. No page may be framed. A checkout page will add its payment
+ * company's script to its own answer when it comes.
  * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
  * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
  * Every answer to a secure request tells the browser to reach the frontend over HTTPS alone for a year,

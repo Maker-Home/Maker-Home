@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * The saved payment methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13): the one method each
  * person's renewals are charged to, saved, replaced in one step, removed, and handed from one payment
  * company to another. A method is a payment company's token, kept encrypted under the keyring, with the hints the
- * plugin gave; it stays with the plugin that gave it, and several plugins keep methods at once.
+ * payment company gave; it stays with the payment company that issued it, and several payment companies keep methods at once.
  *
  * Every write takes the person's lock for its transaction, so two saves at once leave one method. A
  * method that stops being the saved one has its removal at its payment company ordered in the same transaction,
@@ -119,7 +119,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * The plugin that keeps a method, as installed; null for one no longer installed.
+     * The plugin of the payment company that keeps a method, as installed; null for one no longer installed.
      *
      * @param  PaymentMethod  $method  The method.
      */
@@ -201,7 +201,7 @@ final readonly class PaymentMethods
 
     /**
      * Replace a person's saved method in one step (PAY-46, PAY-47): the new one is saved, the old one is
-     * ended and its removal at its own plugin is ordered. With none saved it saves the new one.
+     * ended and its removal at its own payment company is ordered. With none saved it saves the new one.
      *
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin that gave the new one, which may be another.
@@ -247,7 +247,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * Record methods another payment company handed over to this plugin (PAY-48): each pair names a
+     * Record methods another payment company handed over to this plugin's payment company (PAY-48): each pair names a
      * saved method by its old token and gives its new token here. Each method found is recorded as
      * waiting, and the read that proves the new token is at the payment company is pushed, which makes it the
      * saved one in place of the old. A pair is not recorded, and its place is answered as unmatched, where its
@@ -266,7 +266,7 @@ final readonly class PaymentMethods
     public function orderHandOver(InstalledPlugin $receiving, #[\SensitiveParameter] array $pairs): HandOverOrdered|Refusal
     {
         if (! $receiving->can(PaymentAbility::ReceivesHandedOverMethods)) {
-            return new Refusal(RefusalCode::PluginNotOffered, "The {$receiving->name()} plugin does not take methods handed over from another company.", 'The plugin does not declare '.PaymentAbility::ReceivesHandedOverMethods->value.' (PAY-48).');
+            return new Refusal(RefusalCode::PluginNotOffered, "The {$receiving->name()} plugin cannot receive payment methods handed over from another payment company.", 'The plugin does not declare '.PaymentAbility::ReceivesHandedOverMethods->value.' (PAY-48).');
         }
         $refusal = $this->refusalToSaveAt($receiving);
         if ($refusal !== null) {
@@ -314,15 +314,15 @@ final readonly class PaymentMethods
 
     /**
      * Make a waiting handed-over method the saved one in place of the one it was handed over from, with
-     * the hints its new plugin gave; or give it up: where the old one is no longer the saved one, its
+     * the hints its new payment company gave; or give it up: where the old one is no longer the saved one, its
      * removal at the receiving company is ordered too, if that company holds it, since its person saves it
-     * no more (PAY-9); where the plugin does not hold it; and where what the plugin holds is another card,
+     * no more (PAY-9); where the payment company does not hold it; and where what the payment company holds is another card,
      * by its kind, last four digits or expiry, wherever both give one, whose token is then left at the
      * receiving company, being another person's card there. Called by the hand-over's worker, outside any
      * transaction.
      *
      * @param  PaymentMethod  $waiting  The method waiting.
-     * @param  ?PaymentSavedMethod  $held  What the plugin holds under its token; null for nothing.
+     * @param  ?PaymentSavedMethod  $held  What the payment company holds under its token; null for nothing.
      */
     public function settleHandOver(PaymentMethod $waiting, #[\SensitiveParameter] ?PaymentSavedMethod $held): void
     {
@@ -356,7 +356,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * How many methods a plugin keeps that are saved or waiting, for whether it may be switched off.
+     * How many methods a plugin's payment company keeps that are saved or waiting, for whether it may be switched off.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */
@@ -412,7 +412,7 @@ final readonly class PaymentMethods
      * Write a method, saved or waiting, its token encrypted.
      *
      * @param  Person  $person  Whose it is.
-     * @param  InstalledPlugin  $plugin  The plugin that keeps it.
+     * @param  InstalledPlugin  $plugin  The plugin of the payment company that keeps it.
      * @param  PaymentSavedMethod  $saved  The token and its hints.
      * @param  ?PaymentMethod  $from  The method it was handed over from.
      * @param  bool  $savedNow  Whether it is the saved one at once.
@@ -508,7 +508,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * The saved methods at plugins other than one, by their token.
+     * The saved methods of plugins other than one, by their token.
      *
      * @param  InstalledPlugin  $receiving  The plugin they were handed to.
      * @return array<string, PaymentMethod>

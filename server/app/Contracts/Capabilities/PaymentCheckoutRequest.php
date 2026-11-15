@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 
 /**
  * What the core asks a payment plugin to begin a checkout for (docs/design.md section 8.2): an amount
- * to charge, a method to save, or both, under the system's own id for the checkout, which the plugin
+ * to charge, a method to save, or both, under the system's own id for the checkout, which the payment company
  * keeps as its reference for the charge the checkout makes. A plugin that sends the payer away is
  * also given the two addresses they come back to, exactly as a registered frontend holds them, and the
  * `state` value that names the checkout on the way back; the core finds the checkout by that value and

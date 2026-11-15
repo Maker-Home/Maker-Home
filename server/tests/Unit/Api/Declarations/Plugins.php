@@ -35,7 +35,7 @@ final class Plugins
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['interfaceVersionMismatch', 'realSystemInDevelopment', 'stillDependedOn'],
+            'refusals' => ['interfaceVersionMismatch', 'realSystemInDevelopment', 'settingsNeeded', 'stillDependedOn'],
         ],
         'listPluginFaults' => [
             'permission' => 'system.plugin.view',

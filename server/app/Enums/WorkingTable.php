@@ -39,6 +39,7 @@ enum WorkingTable: string
     case HookOutbox = 'hook_outbox';
     case HookDeliveries = 'hook_deliveries';
     case IncomingWebhooks = 'incoming_webhooks';
+    case IncomingWebhookDigestKeys = 'incoming_webhook_digest_keys';
     case PluginFaults = 'plugin_faults';
     case LogEntries = 'log_entries';
     case BackupRuns = 'backup_runs';
@@ -121,6 +122,7 @@ enum WorkingTable: string
             self::HookOutbox => 'Hooks announced in a transaction, waiting to be fanned out (INT-7).',
             self::HookDeliveries => 'Each delivery of a hook to a subscription and how it went (INT-8).',
             self::IncomingWebhooks => 'Incoming webhook calls as they arrived, worked in order (OPS-13).',
+            self::IncomingWebhookDigestKeys => 'The secret the record an incoming webhook call is about is digested under, kept encrypted so it outlives a master key (R352, SEC-64).',
             self::PluginFaults => 'Each fault caught at a plugin\'s boundary, kept when its call rolls back (INT-11).',
             self::LogEntries => 'The stored log an admin searches (LOG-4).',
             self::BackupRuns => 'The record of each backup run and restore test (OPS-36).',

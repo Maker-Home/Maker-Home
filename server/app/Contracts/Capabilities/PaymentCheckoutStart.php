@@ -15,9 +15,9 @@ final readonly class PaymentCheckoutStart
     /**
      * @param  PaymentPresentation  $presentation  How the checkout is shown.
      * @param  ?string  $companyReference  The payment company's own id for the checkout; null where it gives none.
-     * @param  ?\DateTimeImmutable  $expiresAt  When the plugin lets it run out; null where it does not say.
+     * @param  ?\DateTimeImmutable  $expiresAt  When the payment company lets it run out; null where it does not say.
      *
-     * @throws PluginNonsense When the plugin's id is not of its shape.
+     * @throws PluginNonsense When the payment company's id is not of its shape.
      */
     public function __construct(
         public PaymentPresentation $presentation,

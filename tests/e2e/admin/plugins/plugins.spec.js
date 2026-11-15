@@ -54,7 +54,7 @@ test('the list filters by status with plain choices that are links', async ({ pa
     await expect(page).toHaveURL(/state=off/);
     await expect(page.getByRole('link', { name: 'Off', exact: true })).toHaveAttribute('aria-current', 'true');
     for (const row of await page.getByTestId('plugin').all()) {
-        await expect(row).toContainText(/Off|Not running/);
+        await expect(row).toContainText(/Off|Not used|No dev mode/);
     }
 });
 

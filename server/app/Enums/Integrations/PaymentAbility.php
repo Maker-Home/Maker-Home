@@ -15,7 +15,7 @@ use App\Contracts\Capabilities\PluginAbility;
 
 /**
  * The optional abilities of a {@see PaymentInterface} (docs/design.md INT-4, section 8.2). An ability that
- * adds calls is an interface of its own, which a plugin that declares the ability also implements
+ * adds calls is a PHP interface of its own, which a plugin that declares the ability also implements
  * ({@see interface()}); the others say what a call of the contract itself may be asked, or what the
  * plugin reports through its incoming calls. The core asks for the ability, never for the plugin.
  */
@@ -24,7 +24,7 @@ enum PaymentAbility: string implements PluginAbility
     /** It charges a saved method with the payer away, as a renewal is charged. */
     case ChargesSavedMethod = 'chargesSavedMethod';
 
-    /** It lists the saved methods that already exist in its account, a page at a time, so they can be adopted (MIG-12). */
+    /** It lists the saved methods that already exist in the payment company's account, a page at a time, so they can be adopted (MIG-12). */
     case AdoptsSavedMethods = 'adoptsSavedMethods';
 
     /** It authorizes an amount without taking it, and takes or releases it later. */
@@ -36,29 +36,29 @@ enum PaymentAbility: string implements PluginAbility
     /** It takes a payment from a bank account as well as from a card. */
     case BankDebit = 'bankDebit';
 
-    /** It receives saved methods another payment company hands over to it, and reads one by its new token (PAY-48). */
+    /** It receives saved methods another payment company hands over to its own, and reads one by its new token (PAY-48). */
     case ReceivesHandedOverMethods = 'receivesHandedOverMethods';
 
-    /** It reports what it paid out and the fees it kept, a period at a time. */
+    /** It reports what the payment company paid out and the fees it kept, a period at a time. */
     case ReportsSettlements = 'reportsSettlements';
 
     /** It reports disputes of its charges through its incoming calls. */
     case ReportsDisputes = 'reportsDisputes';
 
-    /** It updates an expired card of a saved method by itself, and reports the new hints through its incoming calls (PAY-20). */
+    /** Its payment company updates an expired card of a saved method by itself, and it reports the new hints through its incoming calls (PAY-20). */
     case UpdatesExpiredCards = 'updatesExpiredCards';
 
-    /** It reports, through its incoming calls, the subscriptions it runs itself (section 8.8). */
+    /** It reports, through its incoming calls, the subscriptions the payment company runs itself (section 8.8). */
     case ReportsSubscriptions = 'reportsSubscriptions';
 
-    /** It ends a subscription it runs itself when asked (PAY-59, MIG-14). */
+    /** It ends a subscription the payment company runs itself when asked (PAY-59, MIG-14). */
     case EndsSubscriptions = 'endsSubscriptions';
 
-    /** It reports the payments taken at it outside this system, such as at its own register (section 8.9). */
+    /** It reports the payments taken at the payment company outside this system, such as at its own register (section 8.9). */
     case ReportsOutsidePayments = 'reportsOutsidePayments';
 
     /**
-     * The interface of the calls this ability adds, which a plugin that declares it implements; null for
+     * The PHP interface of the calls this ability adds, which a plugin that declares it implements; null for
      * an ability that adds no call.
      *
      * @return ?class-string

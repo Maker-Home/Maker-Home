@@ -99,7 +99,8 @@ final readonly class PluginRegistry
         $installed = [];
         foreach ($this->folders->found() as $found) {
             $held = $development && $found->unfit === null && ! PluginFolders::runsOnDevelopment($found);
-            $heldReason = $held ? 'It is not a development plugin and does not declare that it reaches nothing outside this machine, and this is a developer\'s machine, which runs on fake plugins (OPS-6).' : null;
+            // OPS-6: a development site runs on fake plugins, so one that may reach an outside system is held back here.
+            $heldReason = $held ? 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.' : null;
             $record = $records[$found->manifest->name] ?? null;
             if ($record === null) {
                 $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held);
@@ -108,7 +109,7 @@ final readonly class PluginRegistry
             }
             $changed = ! $held && $found->unfit === null && $record->state->isHanded() && $record->manifest_hash !== $found->manifestHash;
             $unfit = $changed
-                ? "Its folder is not the one an admin accepted (version {$record->manifest_version} then, {$found->manifest->version} now): give it its state again to accept it."
+                ? "It was updated (version {$record->manifest_version} before, {$found->manifest->version} now), and an admin has not approved the update yet. Change its state to approve it: choosing the state it has now is enough."
                 : $heldReason ?? $found->unfit;
             $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held);
         }
@@ -272,7 +273,7 @@ final readonly class PluginRegistry
      * every ability that adds some, each made only of a plugin that declares it. Its type is the
      * wrapper's, so the core reaches those calls after asking the plugin what it declares, and never by
      * the plugin's own class. A plugin that declares such an ability and does not implement its
-     * interface does not fit what it declares.
+     * PHP interface does not fit what it declares.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PluginWork  $work  What it is wanted for: a checkout and a newly saved method are new
@@ -296,10 +297,10 @@ final readonly class PluginRegistry
      * The receiver of a plugin that receives calls, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @return WebhookReceiver|Refusal A refusal with code `notFound` for one that receives no calls;
-     *                                 otherwise as {@see messageTransport()}.
+     * @return GuardedWebhookReceiver|Refusal A refusal with code `notFound` for one that receives no calls;
+     *                                        otherwise as {@see messageTransport()}.
      */
-    public function webhookReceiver(InstalledPlugin $plugin): WebhookReceiver|Refusal
+    public function webhookReceiver(InstalledPlugin $plugin): GuardedWebhookReceiver|Refusal
     {
         if (! $plugin->receivesCalls()) {
             return new Refusal(RefusalCode::NotFound, 'That plugin receives no calls.', 'The plugin\'s manifest declares no webhook.');
@@ -364,12 +365,12 @@ final readonly class PluginRegistry
             return $fits;
         }
         if ($capability !== null && $plugin->manifest->capability !== $capability) {
-            return new Refusal(RefusalCode::NotFound, 'That plugin is of another capability.', "The core asked for a {$capability->value}.");
+            return new Refusal(RefusalCode::NotFound, 'That plugin does another kind of work.', "The core asked for a {$capability->value}.");
         }
         if ($work !== null && ! $work->allowedIn($plugin->state)) {
             return $plugin->state === PluginState::Off
                 ? new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is off.", 'A plugin that is off is handed to nothing.')
-                : new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is being wound down and takes on nothing of this kind.", "A plugin that is {$plugin->state->value} is not handed this work (INT-15).");
+                : new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is closing down and takes on no new work.", "A plugin that is {$plugin->state->value} is not handed this work (INT-15).");
         }
         if ($plugin->recordId === null) {
             throw new \LogicException("The plugin {$plugin->name()} has no record, so it has never been changed and is off.");
@@ -432,6 +433,6 @@ final readonly class PluginRegistry
     {
         return $made instanceof Refusal
             ? $made
-            : new Refusal(RefusalCode::InterfaceVersionMismatch, 'That plugin does not implement what was asked of it.', 'The plugin\'s class does not implement the contract asked for.');
+            : new Refusal(RefusalCode::InterfaceVersionMismatch, 'That plugin cannot do what was asked of it.', 'The plugin\'s class does not implement the contract asked for.');
     }
 }

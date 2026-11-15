@@ -134,15 +134,19 @@ final readonly class PluginAdministration
     }
 
     /**
-     * Give a plugin a state (R213). Whether it fits is asked only of in use, the one state that takes on
-     * new work: a plugin that does not fit is handed to nothing in any state, so it may always be wound
-     * down and switched off. What would be left without it is asked as {@see PluginDependents} says.
+     * Give a plugin a state (R213). Whether it fits, and whether every setting its manifest marks as
+     * needed is set, are asked only of in use, the one state that takes on new work: a plugin that does
+     * not fit is handed to nothing in any state, so it may always be wound down and switched off. The
+     * same holds for every plugin alike, whatever its manifest marks. What would be left without it is
+     * asked as {@see PluginDependents} says.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PluginState  $state  The state.
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code
      *                                 `interfaceVersionMismatch` or `realSystemInDevelopment` for one
-     *                                 that does not fit and is given in use, `stillDependedOn` for one
+     *                                 that does not fit and is given in use, `settingsNeeded`, naming
+     *                                 each, for one given in use while a setting its manifest marks as
+     *                                 needed is unset or empty, `stillDependedOn` for one
      *                                 given a state that takes on no new work while something depends on
      *                                 it, `unavailable` when another first change of it, or another
      *                                 change of state, is being made past the wait.
@@ -157,6 +161,15 @@ final readonly class PluginAdministration
             $fits = $plugin->fits();
             if ($fits instanceof Refusal && ! $plugin->updateWaiting) {
                 return $fits;
+            }
+            $unset = $this->neededUnset($plugin);
+            if ($unset !== []) {
+                return new Refusal(
+                    RefusalCode::SettingsNeeded,
+                    'Set '.implode(', ', $unset).' before putting the plugin in use.',
+                    'The plugin\'s manifest marks settings as needed that are not set.',
+                    array_fill_keys($unset, 'Needed before the plugin is put in use.'),
+                );
             }
         }
         $free = $this->dependents->nothingDependsOn($plugin, $state);
@@ -203,6 +216,25 @@ final readonly class PluginAdministration
         }
 
         return $outcome->code === RefusalCode::AddressRefused ? $outcome : new SelfTestOutcome(false, $outcome->message);
+    }
+
+    /**
+     * The keys of the settings a plugin's manifest marks as needed that hold no value, or an empty text,
+     * in the manifest's order.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return list<string>
+     */
+    private function neededUnset(InstalledPlugin $plugin): array
+    {
+        $unset = [];
+        foreach ($this->settings->views($plugin) as $view) {
+            if ($plugin->manifest->setting($view->key)?->needed === true && (! $view->isSet || (is_string($view->value) && trim($view->value) === ''))) {
+                $unset[] = $view->key;
+            }
+        }
+
+        return $unset;
     }
 
     /**

@@ -57,14 +57,21 @@ use Psr\Log\LoggerInterface;
  * step, so a repeat answers as the first did and moves money once, and every payment carries the
  * system's own id as its `reference_id` ({@see SquareTerms::squareReference()}), so a charge whose answer
  * was lost is found again by that id ({@see readCharge()}), which always asks Square before it answers a
- * failure it remembers. A single-use token Square says was used is answered with the charge already made
- * under the reference where there is one, and refused only where there is none.
+ * failure it remembers. It keeps in its own store the first and the last moment it sent a charge under a
+ * reference, before Square is asked, so the look reads only the payments made in that stretch, whatever
+ * the charge's age, and answers that there is none only once it has read the stretch whole. A
+ * single-use token Square says was used is answered with the charge already made under the reference,
+ * or the card already saved under the checkout, where there is one, and refused only where there is
+ * none.
  *
  * It answers `unavailable` only where Square turned the call away undone, or it was never sent; an answer
  * that cannot say whether Square acted is thrown, so the core holds the outcome as unknown, and so is a
  * 2xx answer that carries no payment or refund, since Square took the call. It refunds in full and in
  * part, never past what is left of a payment, and only a payment of its own application that carries the
- * charge's reference; a refund Square will never make fails for good. It reads what Square paid out with its fees
+ * charge's reference; a repeat is answered by the refund the payment already lists under the refund's
+ * reference, so it never rests on Square's key alone; a refund Square will never make fails for good. A
+ * saved card's charge fails for good only where Square says it has not the card or its customer; a
+ * not-found about anything else is the account's set-up, and unavailable. It reads what Square paid out with its fees
  * ({@see SquareReading}), and reads the payments taken at the seller's register, each with the tax its
  * order collected and its customer where there is one; a payment this plugin made is marked with the
  * system's own reference, so it is never read in twice. Notifications are proven at the door
@@ -92,13 +99,31 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
     private const string CHECKOUT_PREFIX = 'sqco_';
 
     /**
-     * How far back a charge whose id was lost is looked for, in days: a year, the range Square's list of
-     * payments reads when it is given no beginning.
+     * The fields of a payment's request that name a saved card: a not-found about one of them is the card
+     * gone for good, and one about anything else, such as the location, is the account's set-up.
+     */
+    private const array CARD_FIELDS = ['source_id', 'customer_id'];
+
+    /** The most pages of customers read for a card saved under a checkout's reference. */
+    private const int LOOK_CUSTOMER_PAGES = 5;
+
+    /** The most characters Square keeps of a refund's reason, which carries the refund's reference. */
+    private const int REASON_MAX_LENGTH = 192;
+
+    /**
+     * How far back a charge whose id was lost, and whose sending is not kept, is looked for, in days: a
+     * year, the range Square's list of payments reads when it is given no beginning.
      */
     private const int LOOK_BACK_DAYS = 366;
 
     /** The most pages of payments read to find a charge whose id was lost; past it the look says so. */
     private const int LOOK_PAGES = 20;
+
+    /**
+     * The seconds looked before the first sending of a charge and after its last, for the clocks of the
+     * system and of Square to differ and for a payment Square made while the call was on its way.
+     */
+    private const int LOOK_MARGIN_SECONDS = 3_600;
 
     /**
      * @param  PluginContext  $context  Its settings and its own memory.
@@ -143,7 +168,9 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             return new SelfTestOutcome(false, 'Square refused to show the location ('.$answer->describe().'). Check the access token, the location id and the sandbox setting.');
         }
         if ($answer->version !== null && $answer->version !== $settings->squareVersion) {
-            return new SelfTestOutcome(false, 'Square answered under another API version than the one set. Set the version the plugin was written to, as its install names it.');
+            $answered = preg_match('/^\d{4}-\d{2}-\d{2}$/', $answer->version) === 1 ? $answer->version : 'one not of Square\'s form';
+
+            return new SelfTestOutcome(false, "Square answered under another API version than the one set: it answered under {$answered}, and the version set is {$settings->squareVersion}. Set the version Square's Credentials page shows for the application, as the plugin's install notes (README.md in its folder) say.");
         }
         $location = $answer->object('location') ?? [];
         $capabilities = is_array($location['capabilities'] ?? null) ? $location['capabilities'] : [];
@@ -246,9 +273,10 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      *
      * @param  PaymentChargeRequest  $request  The charge.
      * @return PaymentCharge|Refusal A failed charge that never works for a token this plugin did not
-     *                               give, or a card Square no longer has on file; a refusal with code
-     *                               `unavailable` for settings that are not complete or Square turning
-     *                               the call away undone.
+     *                               give, or a card or customer Square says it does not have; a
+     *                               refusal with code `unavailable` for settings that are not complete,
+     *                               Square turning the call away undone, or a not-found about anything
+     *                               else, which is the account's set-up and not the member's card.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -274,7 +302,10 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * Give back all or part of a payment, under Square's key made from the system's. The payment is read
      * first, and only one this application made under the charge's reference is refunded: Square refunds
      * any payment of the seller's, so a register sale's id, or another charge's, is never given back from.
-     * A refund Square has not yet settled is read again, so a repeat answers it as it now stands.
+     * A repeat never rests on Square's key alone, which Square keeps for no time it states: each refund
+     * the payment lists is read first, and one that carries this refund's reference in its reason, and
+     * did not fail, is the answer, with nothing given back again. A refund Square has not yet settled is
+     * read again, so a repeat answers it as it now stands.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      * @return PaymentRefund|Refusal A failed refund that never works for more than is left of the payment,
@@ -303,11 +334,16 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         if ($payment === null || ! SquareTerms::ownPayment($payment, $settings->applicationId) || SquareTerms::text($payment, 'reference_id') !== SquareTerms::squareReference($request->chargeReference)) {
             return self::noSuchPayment();
         }
+        $reason = mb_substr('Refund '.$request->reference, 0, self::REASON_MAX_LENGTH);
+        $made = $this->refundMade($payment, $reason, $request->reference, $settings);
+        if ($made !== null) {
+            return $made;
+        }
         $answer = $this->api->post('refunds', [
             'idempotency_key' => SquareTerms::key('refund', $request->idempotencyKey),
             'payment_id' => $request->chargeCompanyReference,
             'amount_money' => SquareTerms::moneyBody($request->amount),
-            'reason' => mb_substr('Refund '.$request->reference, 0, 192),
+            'reason' => $reason,
         ], $settings);
         if ($answer instanceof Refusal) {
             return $answer;
@@ -371,15 +407,16 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
 
     /**
      * A charge by the system's own reference, always asked of Square first: by the payment's id where
-     * this plugin remembers it, and otherwise by looking through the location's payments of the last
-     * year for the one that carries the reference. Only where no payment carries it is the failed charge
-     * it remembers answered, one where Square was never asked or kept nothing.
+     * this plugin remembers it, and otherwise by looking through the location's payments made while it
+     * sent the charge, or of the last year where that is not kept, for the one that carries the
+     * reference. Only where no payment carries it is the failed charge it remembers answered, one where
+     * Square was never asked or kept nothing.
      *
      * @param  string  $reference  The system's own id for the charge.
-     * @return PaymentCharge|Refusal|null Null when no payment of the last year carries the reference and
-     *                                    no failure is remembered; a refusal with code `unavailable` for
-     *                                    settings that are not complete, Square refusing the call, or more
-     *                                    payments than one look reads, which it names.
+     * @return PaymentCharge|Refusal|null Null when no payment of the stretch read carries the reference
+     *                                    and no failure is remembered; a refusal with code `unavailable`
+     *                                    for settings that are not complete, Square refusing the call, or
+     *                                    more payments than one look reads, which it names.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -517,7 +554,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
 
     /**
      * Make one payment and answer it as a charge; the payment's id is remembered under the reference, and
-     * any failure remembered under it is forgotten before Square is asked.
+     * any failure remembered under it is forgotten and the moment of sending kept before Square is asked.
      *
      * @param  string  $reference  The system's own id for the charge.
      * @param  string  $key  The system's idempotency key.
@@ -536,6 +573,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
     private function pay(string $reference, string $key, #[\SensitiveParameter] string $source, ?string $customer, Money $amount, string $description, SquareSettings $settings, bool $onFile = false): PaymentCharge|Refusal
     {
         $this->forgetFailure($reference);
+        $this->noteSending($reference);
         $answer = $this->api->post('payments', array_filter([
             'idempotency_key' => SquareTerms::key('payment', $key),
             'source_id' => $source,
@@ -581,7 +619,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         if ($answer->hasErrorOf('PAYMENT_METHOD_ERROR')) {
             return new PaymentCharge($reference, null, PaymentOutcome::Failed, SquareTerms::reasonOf($answer->errorCodes(), true), $amount, $now, true, $answer->errorCodes()[0] ?? null);
         }
-        if ($onFile && ($answer->status === 404 || in_array('NOT_FOUND', $answer->errorCodes(), true))) {
+        if ($onFile && $answer->notFoundOf(self::CARD_FIELDS)) {
             return $this->neverWorks($reference, $amount, 'CARD_NOT_ON_FILE');
         }
 
@@ -715,7 +753,9 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
 
     /**
      * Save a card and charge nothing. A customer whose card Square would not save is deleted; a fault
-     * while saving is thrown, since the card may have been saved.
+     * while saving is thrown, since the card may have been saved. A token Square says was used is
+     * answered with the card already saved under the checkout's reference where there is one, and
+     * refused only where there is none.
      *
      * @param  string  $reference  The checkout's reference.
      * @param  string  $source  The single-use token.
@@ -736,12 +776,22 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         if ($saved instanceof PaymentSavedMethod) {
             return new PaymentCheckoutOutcome(null, $saved);
         }
+        if ($saved instanceof SquareAnswer && array_intersect($saved->errorCodes(), SquareTerms::ENTRY_UNUSABLE) !== []) {
+            // A token is used by the card it saved, so the one that says it was used may have saved this
+            // checkout's card already, its answer lost and its key no longer kept: that card is the answer.
+            $kept = $this->cardSavedFor($reference, $settings);
+            if ($kept instanceof Refusal) {
+                throw new PluginFailure('Square says the card details were used, and whether a card is saved under the checkout\'s reference could not be read.');
+            }
+            if ($kept === null || $kept[1] !== $customer) {
+                $this->forgetCustomer($customer, $settings);
+            }
+
+            return $kept === null ? self::entryRefused() : new PaymentCheckoutOutcome(null, $kept[0]);
+        }
         $this->forgetCustomer($customer, $settings);
         if ($saved instanceof Refusal) {
             return $saved;
-        }
-        if (array_intersect($saved->errorCodes(), SquareTerms::ENTRY_UNUSABLE) !== []) {
-            return self::entryRefused();
         }
 
         return $saved->hasErrorOf('PAYMENT_METHOD_ERROR')
@@ -750,11 +800,67 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
     }
 
     /**
+     * The card this application saved under a checkout's reference, with its customer: each customer
+     * that carries the reference is read for a card that carries this plugin's mark for it. Null where
+     * none does.
+     *
+     * @param  string  $reference  The checkout's reference.
+     * @param  SquareSettings  $settings  The settings, which can call.
+     * @return array{0: PaymentSavedMethod, 1: string}|Refusal|null A refusal with code `unavailable` where
+     *                                                              Square refused a read, or held more
+     *                                                              customers than one look reads.
+     *
+     * @throws PluginTimedOut When Square cannot be reached in time.
+     * @throws PluginFailure When its answer is cut off past the size limit.
+     * @throws PluginNonsense When an answer is not of the form Square documents.
+     */
+    private function cardSavedFor(string $reference, SquareSettings $settings): array|Refusal|null
+    {
+        $search = ['query' => ['filter' => ['reference_id' => ['exact' => SquareTerms::squareReference($reference)]]], 'limit' => 100];
+        for ($page = 0; $page < self::LOOK_CUSTOMER_PAGES; $page++) {
+            $answer = $this->api->post(SquareApi::path('customers', 'search'), $search, $settings, false);
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            if (! $answer->succeeded()) {
+                return self::squareRefused('searching the customers', $answer);
+            }
+            foreach (is_array($answer->body['customers'] ?? null) ? $answer->body['customers'] : [] as $found) {
+                $customer = is_array($found) ? SquareTerms::text($found, 'id') : null;
+                if ($customer === null || preg_match('/^[A-Za-z0-9_-]{1,191}$/', $customer) !== 1) {
+                    throw new PluginNonsense('Square found a customer that does not name itself.');
+                }
+                $cards = $this->api->get('cards', ['customer_id' => $customer, 'reference_id' => SquareTerms::cardMark((string) $settings->applicationId, $customer)], $settings);
+                if ($cards instanceof Refusal) {
+                    return $cards;
+                }
+                if (! $cards->succeeded()) {
+                    return self::squareRefused('listing the customer\'s cards', $cards);
+                }
+                foreach (is_array($cards->body['cards'] ?? null) ? $cards->body['cards'] : [] as $card) {
+                    if (is_array($card) && SquareTerms::text($card, 'customer_id') === $customer && SquareTerms::ownCard($card, $settings->applicationId)) {
+                        return [SquareTerms::method($card, $customer), $customer];
+                    }
+                }
+            }
+            $cursor = SquareTerms::text($answer->body, 'cursor');
+            if ($cursor === null) {
+                return null;
+            }
+            $search['cursor'] = $cursor;
+        }
+
+        return new Refusal(RefusalCode::Unavailable, 'Square holds more customers under the checkout\'s reference than one look reads.', 'The customers carrying the reference were not all read.');
+    }
+
+    /**
      * A payment of the seller's, by Square's id for it; null where Square has none by that id.
      *
      * @param  string  $paymentId  Square's id for the payment.
      * @param  SquareSettings  $settings  The settings, which can call.
-     * @return array<array-key, mixed>|Refusal|null A refusal with code `unavailable` for Square refusing the call.
+     * @return array<array-key, mixed>|Refusal|null A refusal with code `unavailable` for Square refusing the
+     *                                              call, or answering it with no payment in it, which says
+     *                                              nothing of whether there is one.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -775,13 +881,55 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             return self::squareRefused('showing the payment', $answer);
         }
 
-        return $answer->object('payment');
+        return $answer->object('payment') ?? new Refusal(RefusalCode::Unavailable, 'Square answered the read of the payment with no payment in it.', 'The payment read succeeded and carried no payment, so whether there is one is not known.');
     }
 
     /**
-     * Look through the location's payments of the last year for the one that carries a reference, newest
-     * first. One that did not fail is taken before one that did. It answers that none does only once it
-     * has read the whole year.
+     * The refund already made of a payment under a refund's reason, as it now stands; null where the
+     * payment lists none that carries it, or only ones that failed, which gave nothing back.
+     *
+     * @param  array<array-key, mixed>  $payment  The payment, as Square shows it.
+     * @param  string  $reason  The reason the refund is asked with, which carries its reference.
+     * @param  string  $reference  The system's own id for the refund.
+     * @param  SquareSettings  $settings  The settings, which can call.
+     * @return PaymentRefund|Refusal|null A refusal with code `unavailable` where a refund the payment lists
+     *                                    could not be read, so whether it is this one is not known.
+     *
+     * @throws PluginTimedOut When Square cannot be reached in time.
+     * @throws PluginFailure When its answer is cut off past the size limit.
+     * @throws PluginNonsense When an answer is not of the form Square documents.
+     */
+    private function refundMade(array $payment, string $reason, string $reference, SquareSettings $settings): PaymentRefund|Refusal|null
+    {
+        $ids = is_array($payment['refund_ids'] ?? null) ? $payment['refund_ids'] : [];
+        foreach ($ids as $id) {
+            if (! is_string($id) || preg_match('/^[A-Za-z0-9:_-]{1,255}$/', $id) !== 1) {
+                throw new PluginNonsense('Square listed a refund of the payment by an id not of its form.');
+            }
+            $answer = $this->api->get(SquareApi::path('refunds', $id), [], $settings);
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            $refund = $answer->object('refund');
+            if (! $answer->succeeded() || $refund === null) {
+                return new Refusal(RefusalCode::Unavailable, "Square could not show a refund the payment lists ({$answer->describe()}), so whether it was given back already is not known.", 'A refund the payment lists could not be read before refunding.');
+            }
+            if (SquareTerms::text($refund, 'reason') !== $reason || SquareTerms::refundOutcome(SquareTerms::text($refund, 'status')) === PaymentOutcome::Failed) {
+                continue;
+            }
+
+            return $this->refundNow(SquareTerms::refund($refund, $reference, $this->clock->now()), $settings);
+        }
+
+        return null;
+    }
+
+    /**
+     * Look through the location's payments for the one that carries a reference. Where the moments this
+     * plugin first and last sent a charge under it are kept, it reads, oldest first, every payment made
+     * between the two, with a margin on each side, to the end of that stretch; otherwise it reads the
+     * last year's, newest first. One that did not fail is taken before one that did. It answers that none
+     * does only once it has read the whole stretch, or the whole year.
      *
      * @param  string  $reference  The system's own id for the charge.
      * @param  SquareSettings  $settings  The settings, which can call.
@@ -792,12 +940,20 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      */
     private function lookFor(string $reference, SquareSettings $settings): PaymentCharge|Refusal|null
     {
-        $query = [
+        $now = $this->clock->now();
+        $sent = $this->sending($reference);
+        $query = $sent === null ? [
             'location_id' => (string) $settings->locationId,
-            'begin_time' => SquareTerms::timeText($this->clock->now()->modify('-'.self::LOOK_BACK_DAYS.' days')),
+            'begin_time' => SquareTerms::timeText($now->modify('-'.self::LOOK_BACK_DAYS.' days')),
             'sort_order' => 'DESC',
             'limit' => 100,
-        ];
+        ] : array_filter([
+            'location_id' => (string) $settings->locationId,
+            'begin_time' => SquareTerms::timeText($sent[0]->modify('-'.self::LOOK_MARGIN_SECONDS.' seconds')),
+            'end_time' => $sent[1]->getTimestamp() + self::LOOK_MARGIN_SECONDS < $now->getTimestamp() ? SquareTerms::timeText($sent[1]->modify('+'.self::LOOK_MARGIN_SECONDS.' seconds')) : null,
+            'sort_order' => 'ASC',
+            'limit' => 100,
+        ], static fn (string|int|null $value): bool => $value !== null);
         $failed = null;
         for ($page = 0; $page < self::LOOK_PAGES; $page++) {
             $answer = $this->api->get('payments', $query, $settings);
@@ -811,7 +967,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
                 if (! is_array($payment) || SquareTerms::text($payment, 'reference_id') !== SquareTerms::squareReference($reference) || ! SquareTerms::ownPayment($payment, $settings->applicationId)) {
                     continue;
                 }
-                $charge = SquareTerms::charge($payment, $reference, $this->clock->now());
+                $charge = SquareTerms::charge($payment, $reference, $now);
                 if ($charge->outcome !== PaymentOutcome::Failed) {
                     $this->context->cache->put(self::rememberKey($reference), (string) $charge->companyReference, self::REMEMBER_SECONDS);
 
@@ -825,8 +981,41 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             }
             $query['cursor'] = $cursor;
         }
+        $looked = self::LOOK_PAGES * 100;
 
-        return $failed ?? new Refusal(RefusalCode::Unavailable, 'Square holds more payments of the last year than one look reads ('.(self::LOOK_PAGES * 100).'), and the charge was not among the newest of them.', 'The charge was looked for in '.self::LOOK_PAGES.' pages of the location\'s payments and not found.');
+        return $failed ?? ($sent === null
+            ? new Refusal(RefusalCode::Unavailable, "Square holds more payments of the last year than one look reads ({$looked}), and the charge was not among the newest of them.", 'The charge was looked for in '.self::LOOK_PAGES.' pages of the location\'s payments and not found.')
+            : new Refusal(RefusalCode::Unavailable, "Square holds more payments made while the charge was sent than one look reads ({$looked}), and the charge was not among them.", 'The charge was looked for in '.self::LOOK_PAGES.' pages of the location\'s payments of the time it was sent and not found.'));
+    }
+
+    /**
+     * Keep the moment a charge is sent under a reference, before Square is asked: the first such moment
+     * stays, and the last is moved on. It is kept in the plugin's own store, so a charge of any age is
+     * looked for in the stretch it was sent in.
+     *
+     * @param  string  $reference  The system's own id for the charge.
+     */
+    private function noteSending(string $reference): void
+    {
+        $now = $this->clock->now()->getTimestamp();
+        $sent = $this->sending($reference);
+        $this->context->store->put(self::sentKey($reference), ['first' => $sent === null ? $now : $sent[0]->getTimestamp(), 'last' => $now]);
+    }
+
+    /**
+     * The first and the last moment a charge was sent under a reference; null where none is kept.
+     *
+     * @param  string  $reference  The system's own id for the charge.
+     * @return ?array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
+     */
+    private function sending(string $reference): ?array
+    {
+        $kept = $this->context->store->get(self::sentKey($reference));
+        if (! is_array($kept) || ! is_int($kept['first'] ?? null) || ! is_int($kept['last'] ?? null) || $kept['first'] > $kept['last']) {
+            return null;
+        }
+
+        return [new \DateTimeImmutable('@'.$kept['first']), new \DateTimeImmutable('@'.$kept['last'])];
     }
 
     /**
@@ -933,6 +1122,16 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         $digest = hash_hmac('sha256', "checkout\n".$begun, (string) $settings->accessToken, true);
 
         return self::CHECKOUT_PREFIX.rtrim(strtr(base64_encode($digest), '+/', '-_'), '=');
+    }
+
+    /**
+     * Where the moments a charge was sent under the system's reference are kept in the store.
+     *
+     * @param  string  $reference  The reference.
+     */
+    private static function sentKey(string $reference): string
+    {
+        return 'sent:'.hash('sha256', $reference);
     }
 
     /**

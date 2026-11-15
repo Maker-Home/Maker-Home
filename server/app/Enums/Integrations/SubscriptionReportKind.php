@@ -22,6 +22,6 @@ enum SubscriptionReportKind: string
     /** A payment of the subscription was refunded or reversed. */
     case Refunded = 'refunded';
 
-    /** Anything else the plugin says about it, kept with its history and acted on by nobody. */
+    /** Anything else the payment company says about it, kept with its history and acted on by nobody. */
     case Other = 'other';
 }

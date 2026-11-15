@@ -11,12 +11,15 @@ use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
+use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PaymentMethodKind;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
+use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\FakePaymentPlugin;
@@ -210,9 +213,48 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
-        $body = FakePaymentPlugin::chargeCallBody($callId, $charge);
+        return $this->callOf($callId, FakePaymentPlugin::chargeCallBody($callId, $charge), $at);
+    }
 
+    /**
+     * A call of the company's, as it sends one: signed when it arrives.
+     *
+     * @param  string  $callId  The call's own id.
+     * @param  string  $body  Its body.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingCall
+    {
         return new IncomingCall($body, 'application/json', FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $at->getTimestamp()), $at);
+    }
+
+    /**
+     * The company's other two kinds of call: a refund that moved on, with its charge's card, and a saved
+     * card it updated, with its holder's name, billing address and fingerprint beside its hints. Each
+     * gives one report.
+     *
+     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     */
+    #[\Override]
+    protected function sampleCalls(): array
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $refund = new PaymentRefund($this->reference('refund-sample'), 'fake-re-sample', PaymentOutcome::Succeeded, null, new Money(500, self::CURRENCY), $at->modify('-1 hour'));
+        $method = new PaymentSavedMethod('fake-pm-succeeded-sample', PaymentMethodKind::Card, 'Visa', '4242', 12, (int) $at->modify('+3 years')->format('Y'));
+
+        return [
+            [$this->callOf('call-refund-sample', FakePaymentPlugin::refundCallBody('call-refund-sample', $refund, 'fake-ch-sample'), $at), FakePaymentPlugin::neverKept(), 1],
+            [$this->callOf('call-method-sample', FakePaymentPlugin::methodCallBody('call-method-sample', $method, $at->modify('-1 hour')), $at), [FakePaymentPlugin::CARD['cardholder'], FakePaymentPlugin::CARD['billingAddress'], FakePaymentPlugin::CARD['fingerprint']], 1],
+        ];
+    }
+
+    /**
+     * How many methods its company holds.
+     */
+    #[\Override]
+    protected function methodsHeld(): int
+    {
+        return count($this->company->methods);
     }
 
     /**

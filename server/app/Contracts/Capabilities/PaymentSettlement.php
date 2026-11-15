@@ -39,7 +39,7 @@ final readonly class PaymentSettlement
         public ?Money $adjustments = null,
     ) {
         if (! PaymentFields::isCompanyRecordId($companyReference)) {
-            throw new PluginNonsense('A payout names the plugin\'s own id for it.');
+            throw new PluginNonsense('A payout names the payment company\'s own id for it.');
         }
         $returnedAmount = $returned === null ? 0 : $returned->amount;
         $adjustedAmount = $adjustments === null ? 0 : $adjustments->amount;
@@ -51,7 +51,7 @@ final readonly class PaymentSettlement
         }
         foreach ($chargeCompanyReferences as $charge) {
             if (! PaymentFields::isCompanyRecordId($charge)) {
-                throw new PluginNonsense('A payout names each charge it carried by the plugin\'s own id.');
+                throw new PluginNonsense('A payout names each charge it carried by the payment company\'s own id.');
             }
         }
     }

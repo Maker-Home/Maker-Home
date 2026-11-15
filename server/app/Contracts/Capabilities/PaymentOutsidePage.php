@@ -15,7 +15,7 @@ final readonly class PaymentOutsidePage
      * @param  list<PaymentOutsidePayment>  $payments  The payments, in the plugin's order.
      * @param  ?string  $nextCursor  Where the next page starts; null on the last page.
      *
-     * @throws PluginNonsense When an item is not a payment taken outside, or the cursor is not of a plugin's id's shape.
+     * @throws PluginNonsense When an item is not a payment taken outside, or the cursor is not of a payment company's id's shape.
      */
     public function __construct(
         public array $payments,

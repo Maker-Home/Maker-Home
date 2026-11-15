@@ -20,13 +20,51 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
     /** A note its calls carry that it does not read. */
     private const string NOT_KEPT = 'a note the receiver never reads';
 
+    /** The receiver of the case being run, one for each case, so its sender can be made to fail. */
+    private ?FakeWebhookReceiver $current = null;
+
     /**
-     * A fake receiver with its secret.
+     * A fake receiver with its secret, the same throughout a case.
      */
     #[\Override]
     protected function receiver(): WebhookReceiver
     {
-        return new FakeWebhookReceiver(self::SECRET);
+        return $this->current ??= new FakeWebhookReceiver(self::SECRET);
+    }
+
+    /**
+     * It asks back for a call that carries no signature, as its manifest would say.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Make its sender fail the next asking back.
+     *
+     * @param  bool  $unreachable  Whether it cannot be reached, as against answering 503.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $receiver = $this->receiver();
+        $this->assertInstanceOf(FakeWebhookReceiver::class, $receiver);
+        $receiver->senderFails = $unreachable;
+    }
+
+    /**
+     * A call whose signature does not verify is refused at the door, so none is to be asked back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
     }
 
     /**

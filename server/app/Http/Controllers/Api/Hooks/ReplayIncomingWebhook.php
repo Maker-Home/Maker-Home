@@ -46,6 +46,6 @@ final readonly class ReplayIncomingWebhook
 
         $waiting = $this->replays->replay($incomingWebhookId);
 
-        return $waiting instanceof Refusal ? $waiting : IncomingWebhook::of($waiting, $pluginId, false);
+        return $waiting instanceof Refusal ? $waiting : IncomingWebhook::of($waiting, $pluginId, false, $this->replays->mayGiveUp($waiting));
     }
 }

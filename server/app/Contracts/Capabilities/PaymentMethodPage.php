@@ -15,7 +15,7 @@ final readonly class PaymentMethodPage
      * @param  list<PaymentAdoptableMethod>  $methods  The methods, in the plugin's order.
      * @param  ?string  $nextCursor  Where the next page starts; null on the last page.
      *
-     * @throws PluginNonsense When an item is not a method to adopt, or the cursor is not of a plugin's id's shape.
+     * @throws PluginNonsense When an item is not a method to adopt, or the cursor is not of a payment company's id's shape.
      */
     public function __construct(
         public array $methods,

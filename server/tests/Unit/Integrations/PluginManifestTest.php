@@ -10,6 +10,7 @@ use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginSettingType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\ManifestRefused;
+use App\Support\Integrations\ManifestSetting;
 use App\Support\Integrations\PluginManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +37,7 @@ final class PluginManifestTest extends TestCase
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::AsksBack));
         $this->assertSame(PluginSettingType::Address, $manifest->setting('endpoint')?->type);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);
+        $this->assertFalse($manifest->setting('signingSecret')->needed, 'A setting is not needed unless its manifest marks it.');
         $this->assertNull($manifest->setting('nothing'));
         $this->assertSame([], $manifest->listensTo);
         $this->assertSame([ClockInterface::class], $manifest->services);
@@ -56,6 +58,7 @@ final class PluginManifestTest extends TestCase
             'an ability of no contract' => [['abilities' => ['flies']], 'ability its contracts do not name'],
             'asking back without a webhook' => [['abilities' => ['asksBack'], 'webhook' => null], 'ability its contracts do not name'],
             'a setting of no type' => [['settings' => [['key' => 'x', 'type' => 'colour']]], 'of a type there is not'],
+            'a setting needed by a word' => [['settings' => [['key' => 'x', 'type' => 'text', 'needed' => 'yes']]], 'of a type there is not'],
             'a setting given twice' => [['settings' => [['key' => 'x', 'type' => 'text'], ['key' => 'x', 'type' => 'text']]], 'given twice'],
             'a hook there is not' => [['listensTo' => ['person.teleported']], 'hook there is not'],
             'a hook nothing would hand it' => [['listensTo' => ['person.updated']], 'nothing yet hands a hook to a plugin'],
@@ -92,6 +95,16 @@ final class PluginManifestTest extends TestCase
         ]), 'Mail');
 
         $this->assertNull($manifest->leastAuthority);
+    }
+
+    public function test_a_setting_marked_needed_is_read_as_needed(): void
+    {
+        $settings = TestPluginFolders::scriptedManifest('Mail')['settings'];
+        $settings[1]['needed'] = true;
+
+        $manifest = PluginManifest::read((string) json_encode([...TestPluginFolders::scriptedManifest('Mail'), 'settings' => $settings]), 'Mail');
+
+        $this->assertSame(['fromName'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->needed))));
     }
 
     public function test_text_that_is_not_json_is_refused(): void

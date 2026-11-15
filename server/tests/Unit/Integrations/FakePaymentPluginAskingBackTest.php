@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\PaymentCharge;
 use Tests\Support\Integrations\FakePaymentCompany;
-use Tests\Support\Integrations\FakePaymentPlugin;
 
 /**
  * The fake payment plugin over a company that signs nothing passes its contract's conformance suite
@@ -30,16 +28,15 @@ final class FakePaymentPluginAskingBackTest extends FakePaymentPluginTest
     }
 
     /**
-     * A call reporting a charge, sent by the company with no signature, which it keeps as it sent it.
+     * A call of the company's, sent with no signature, which it keeps as it sent it.
      *
-     * @param  PaymentCharge  $charge  The charge.
      * @param  string  $callId  The call's own id.
+     * @param  string  $body  Its body.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingCall
     {
-        $body = FakePaymentPlugin::chargeCallBody($callId, $charge);
         $this->company->send($callId, $body);
 
         return new IncomingCall($body, 'application/json', [], $at);

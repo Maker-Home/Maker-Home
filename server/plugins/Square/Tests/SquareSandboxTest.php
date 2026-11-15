@@ -58,7 +58,19 @@ use Tests\TestCase;
  * - a refund of a payment too old or under dispute is refused with `PAYMENT_NOT_REFUNDABLE` and
  *   `PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE`;
  * - Square's card fields draw and take a card under the checkout page's policy, with the style and font
- *   hosts the manifest names.
+ *   hosts the manifest names;
+ * - the API version the plugin is proven against, set as the application's Credentials page shows it;
+ * - the list of payments cuts by the time a payment was made, `begin_time` and `end_time` taking in the
+ *   payments made between them, oldest first with `sort_order` `ASC`, so a charge is found within the
+ *   stretch it was sent in;
+ * - a payment lists every refund made of it in `refund_ids`, and a refund keeps the `reason` it was asked
+ *   with, so a refund asked again under another key is found and made once;
+ * - a customer made moments before is found by `customers/search` with its `reference_id` exactly, which
+ *   Square says can lag, and its cards by `cards` with `customer_id` and `reference_id`, so a save-only
+ *   checkout whose token Square says was used is answered with the card it saved (no case here: the
+ *   sandbox's test tokens are not used up);
+ * - a payment of a card on file Square does not have, or of its customer, is refused `NOT_FOUND` naming
+ *   the field `source_id` or `customer_id`, and one of a location it does not have names `location_id`.
  */
 #[Group('sandbox')]
 final class SquareSandboxTest extends TestCase
@@ -135,15 +147,64 @@ final class SquareSandboxTest extends TestCase
     }
 
     /**
-     * The plugin with the sandbox's settings, made as the registry makes it.
+     * A part refund asked again under another key is found among the payment's refunds and made once.
      */
-    private function plugin(): SquarePlugin
+    public function test_a_part_refund_asked_again_under_another_key_is_found_among_the_payment_s_refunds_and_made_once(): void
+    {
+        $plugin = $this->plugin();
+        $run = bin2hex(random_bytes(6));
+        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-refunded-'.$run, 'sbx-refunded-'.$run, new Money(300, 'USD'), false, 'Sandbox refund'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
+        $paid = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-refunded-'.$run, 'sbx-refunded-'.$run, new Money(300, 'USD'), false, 'Sandbox refund', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
+        $this->assertNotNull($paid->charge?->companyReference);
+
+        $first = $plugin->refund(new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-a-'.$run, 'sbx-refunded-'.$run, $paid->charge->companyReference, new Money(100, 'USD'), new Money(300, 'USD')));
+        $again = $plugin->refund(new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-b-'.$run, 'sbx-refunded-'.$run, $paid->charge->companyReference, new Money(100, 'USD'), new Money(300, 'USD')));
+
+        $this->assertInstanceOf(PaymentRefund::class, $first);
+        $this->assertInstanceOf(PaymentRefund::class, $again);
+        $this->assertSame($first->companyReference, $again->companyReference, 'The refund the payment lists under the same reference is the answer.');
+    }
+
+    /**
+     * A lost charge is found within the stretch it was sent in, and a location square lacks is not the card gone.
+     */
+    public function test_a_lost_charge_is_found_within_the_stretch_it_was_sent_in_and_a_location_square_lacks_is_not_the_card_gone(): void
+    {
+        $store = new MemoryPluginStore;
+        $run = bin2hex(random_bytes(6));
+        $plugin = $this->plugin($store);
+        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-stretch-'.$run, 'sbx-stretch-'.$run, new Money(0, 'USD'), true, 'Sandbox card'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-stretch-'.$run, 'sbx-stretch-'.$run, new Money(0, 'USD'), true, 'Sandbox card', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertNotNull($saved->savedMethod);
+        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-stretch-charge-'.$run, 'sbx-stretch-charge-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox charge'));
+        $this->assertInstanceOf(PaymentCharge::class, $charge);
+
+        $found = $this->plugin($store)->readCharge('sbx-stretch-charge-'.$run);
+        $elsewhere = $this->plugin($store, ['locationId' => 'LNOSUCHLOCATION1'])->chargeSavedMethod(new PaymentChargeRequest('sbx-elsewhere-'.$run, 'sbx-elsewhere-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox elsewhere'));
+
+        $this->assertInstanceOf(PaymentCharge::class, $found, 'Its id forgotten, the charge is read from the payments made while it was sent.');
+        $this->assertSame($charge->companyReference, $found->companyReference);
+        $this->assertNotInstanceOf(PaymentCharge::class, $elsewhere, 'A location Square does not have is never the card gone for good.');
+        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+    }
+
+    /**
+     * The plugin with the sandbox's settings, made as the registry makes it.
+     *
+     * @param  ?MemoryPluginStore  $store  Its store, kept across plugins where given.
+     * @param  array<string, string|bool>  $changes  Settings that differ from the sandbox's.
+     */
+    private function plugin(?MemoryPluginStore $store = null, array $changes = []): SquarePlugin
     {
         $api = $this->app->make(SquareApi::class);
         $clock = $this->app->make(ClockInterface::class);
 
         return new SquarePlugin(
-            new PluginContext('Square', new PluginSettings($this->settings()), new MemoryPluginStore, new MemoryPluginCache($clock)),
+            new PluginContext('Square', new PluginSettings([...$this->settings(), ...$changes]), $store ?? new MemoryPluginStore, new MemoryPluginCache($clock)),
             $api,
             new NotificationProof,
             new SquareReading($api),

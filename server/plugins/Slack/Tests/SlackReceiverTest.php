@@ -10,6 +10,8 @@ use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
+use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
@@ -359,6 +361,39 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     protected function neverKept(): array
     {
         return [];
+    }
+
+    /**
+     * Slack signs every call, and one whose signature does not verify is refused at the door.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * Whether its manifest declares that it asks back, as the manifest says: it does not.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Slack')->declares(WebhookReceiverAbility::AsksBack);
+    }
+
+    /**
+     * Slack is never asked back, so it is never made to fail when asked.
+     *
+     * @param  bool  $unreachable  Unused.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $this->fail('Slack is never asked back, so it is never made to fail when asked.');
     }
 
     /**

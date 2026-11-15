@@ -129,4 +129,26 @@ final class FieldMapTest extends TestCase
             $this->assertSame($why, FieldMap::read($json));
         }
     }
+
+    /**
+     * A value the map turns an account's value into that the import's catalogue does not hold is refused
+     * by name, as a map saved before a way of paying was renamed still turns card payments into the
+     * old name, so a run reads nothing and no record becomes a problem one at a time.
+     */
+    public function test_a_value_the_import_does_not_hold_is_refused_naming_it(): void
+    {
+        $payments = '"payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": {"from": "Tender.Name", "values": {"Check": "check", "Credit card": "card"}}}';
+        $cases = [
+            ['{"people": {"name": "N"}, '.$payments.'}', 'The field map\'s payments turns Credit card into the paymentMethod card, which the import does not know: it knows plugin, cash, check, transfer.'],
+            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "standing": {"from": "S", "values": {"Active": "good", "Gone": "expired"}}}}', 'The field map\'s memberships turns Gone into the standing expired, which the import does not know: it knows pending, good, grace, lapsed, paused, suspended, ended.'],
+            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id", "invoiceKind": {"from": "OrderType", "values": {"Renewal": "renewing"}}}, "invoiceLines": {"words": "Notes", "amount": "Value"}}', 'The field map\'s invoices turns Renewal into the invoiceKind renewing, which the import does not know: it knows renewal, joining, checkout, planChange, byHand.'],
+            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id"}, "invoiceLines": {"words": "Notes", "amount": "Value", "kind": {"from": "OrderDetailType", "values": {"MemberLevel": "term"}}}}', 'The field map\'s invoiceLines turns MemberLevel into the kind term, which the import does not know: it knows membershipTerm, serviceTerm, classSeat, materialsFee, noShowFee, donation, fee, planChangeCredit, planChangeCharge.'],
+        ];
+
+        foreach ($cases as [$json, $why]) {
+            $this->assertSame($why, FieldMap::read($json));
+        }
+        $this->assertInstanceOf(FieldMap::class, FieldMap::read(str_replace('"card"', '"plugin"', $cases[0][0])), 'The way of paying the catalogue holds reads.');
+        $this->assertInstanceOf(FieldMap::class, FieldMap::read('{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": "Tender.Name", "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation", "Other": "anything"}}}}'), 'A value taken as it is, and a field of no catalogue, are not held to one.');
+    }
 }

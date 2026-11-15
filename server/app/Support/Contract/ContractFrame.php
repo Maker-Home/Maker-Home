@@ -234,7 +234,7 @@ TEXT;
         'pricing' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).',
         'agreements' => 'Agreements, their versions and who has signed which (AGR-1 to AGR-3, AGR-5, AGR-8).',
         'payments' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).',
-        'checkouts' => 'Paying with a payment plugin\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
+        'checkouts' => 'Paying with a payment company\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
         'checkoutGuard' => 'The guard in front of public payment forms: attempts counted, a challenge, a pause (SEC-12, SEC-15).',
         'links' => 'Single-purpose links exchanged for a token of one scope (SEC-32, API-19, API-20).',
         'mailingLists' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).',

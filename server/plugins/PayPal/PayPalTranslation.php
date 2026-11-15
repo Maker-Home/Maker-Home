@@ -58,6 +58,24 @@ final class PayPalTranslation
     }
 
     /**
+     * Whether an order's only purchase unit holds a capture of an id.
+     *
+     * @param  array<array-key, mixed>  $order  The order.
+     * @param  string  $captureId  PayPal's id for the capture.
+     */
+    public static function holdsCapture(array $order, string $captureId): bool
+    {
+        $captures = self::payments($order)['captures'] ?? null;
+        foreach (is_array($captures) ? $captures : [] as $capture) {
+            if (is_array($capture) && ($capture['id'] ?? null) === $captureId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The refund of an order whose `custom_id` keeps a reference; null when there is none.
      *
      * @param  array<array-key, mixed>  $order  The order.
@@ -84,7 +102,8 @@ final class PayPalTranslation
      * @param  Money  $asked  What was asked, for a capture that names no amount.
      * @param  \DateTimeImmutable  $now  When, for a capture that names no time.
      *
-     * @throws PluginNonsense When the capture names another reference, or its values are not of their shapes.
+     * @throws PluginNonsense When the capture names another reference, names an amount that does not read,
+     *                        or its values are not of their shapes.
      */
     public static function charge(array $capture, string $reference, Money $asked, \DateTimeImmutable $now): PaymentCharge
     {
@@ -108,7 +127,7 @@ final class PayPalTranslation
             PayPalValues::id($capture['id'] ?? null),
             $outcome,
             $reason,
-            PayPalValues::money($capture['amount'] ?? null) ?? $asked,
+            self::amountOf($capture, $asked),
             PayPalValues::time($capture['update_time'] ?? null) ?? PayPalValues::time($capture['create_time'] ?? null) ?? $now,
             true,
             $status.$why,
@@ -151,7 +170,8 @@ final class PayPalTranslation
      * @param  Money  $asked  What was asked, for a refund that names no amount.
      * @param  \DateTimeImmutable  $now  When, for a refund that names no time.
      *
-     * @throws PluginNonsense When its status or values are not of their shapes.
+     * @throws PluginNonsense When its status or values are not of their shapes, or it names an amount
+     *                        that does not read.
      */
     public static function refund(array $refund, string $reference, Money $asked, \DateTimeImmutable $now): PaymentRefund
     {
@@ -162,7 +182,7 @@ final class PayPalTranslation
             PayPalValues::id($refund['id'] ?? null),
             $outcome,
             $reason,
-            PayPalValues::money($refund['amount'] ?? null) ?? $asked,
+            self::amountOf($refund, $asked),
             PayPalValues::time($refund['update_time'] ?? null) ?? PayPalValues::time($refund['create_time'] ?? null) ?? $now,
         );
     }
@@ -235,6 +255,24 @@ final class PayPalTranslation
     public static function savedAccount(string $token): PaymentSavedMethod
     {
         return new PaymentSavedMethod($token, PaymentMethodKind::PaymentAccount, self::BRAND);
+    }
+
+    /**
+     * The amount a capture or a refund names: what was asked only where it names none, since the guard
+     * holds the charge to what was asked and an echo of it would pass whatever PayPal took (R319).
+     *
+     * @param  array<array-key, mixed>  $payment  The capture or the refund.
+     * @param  Money  $asked  What was asked.
+     *
+     * @throws PluginNonsense When it names an amount that is not of PayPal's form.
+     */
+    private static function amountOf(array $payment, Money $asked): Money
+    {
+        if (! array_key_exists('amount', $payment) || $payment['amount'] === null) {
+            return $asked;
+        }
+
+        return PayPalValues::money($payment['amount']) ?? throw new PluginNonsense('PayPal names an amount that is not of its documented form.');
     }
 
     /**

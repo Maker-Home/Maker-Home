@@ -100,7 +100,8 @@ final readonly class IntegrationScreenAnswers
 
     /**
      * Answer a page whose reading the API refused: the refusal itself, or, where the operation asks for
-     * a recent proof, the person sent to give one and back to this page.
+     * a recent proof, the page drawn under the dialog that confirms it is you and opened again once it
+     * is given.
      *
      * @param  Refusal  $answer  The refusal.
      * @param  string  $operationId  The operation that read the page.

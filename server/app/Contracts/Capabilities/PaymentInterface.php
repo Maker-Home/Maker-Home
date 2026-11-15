@@ -16,16 +16,16 @@ use App\Support\Refusal;
  *
  * No call takes or answers a card number, a security code or a bank account number (PAY-1): a payer types
  * those only into the payment company's own fields or on its own page (PAY-2), and a saved method is the
- * plugin's token with its hints (PAY-3). A charge and a refund each carry the system's own id, which the
- * plugin keeps as its reference, and an idempotency key made from the row they serve, so a repeat moves
+ * payment company's token with its hints (PAY-3). A charge and a refund each carry the system's own id, which the
+ * payment company keeps as its reference, and an idempotency key made from the row they serve, so a repeat moves
  * money once and a charge whose answer was lost is found by {@see readCharge()} with no id of the
- * plugin's (PAY-16, R162). A repeat with the same key, after an answer that was lost, answers what the
+ * payment company's (PAY-16, R162). A repeat with the same key, after an answer that was lost, answers what the
  * first call did and never charges again, even where the payment company takes no key of its own: such a
  * plugin reads by the reference first and acts only when it finds nothing.
  *
  * Its optional abilities are {@see PaymentAbility}: charging a saved method and refunding in part
  * are calls of this contract that a plugin without them refuses, and each ability that adds calls is an
- * interface of its own, which a plugin that declares it also implements. Verifying and reading its
+ * PHP interface of its own, which a plugin that declares it also implements. Verifying and reading its
  * incoming calls is {@see WebhookReceiver}, which a plugin that receives calls implements beside this;
  * a plugin answers what those calls report in the {@see ProcessedCall} its processing returns, and the
  * worker hands them to the core's {@see PaymentReports} and {@see SubscriptionReports}. A plugin is
@@ -47,9 +47,9 @@ interface PaymentInterface extends PluginInterface
     public const string VERSION = '1';
 
     /**
-     * Begin a checkout: give the frontend what it needs to show the plugin's fields, or the address to
+     * Begin a checkout: give the frontend what it needs to show the payment company's card fields, or the address to
      * send the payer to. Nothing is charged. A checkout begun and never completed runs out at the
-     * plugin by itself.
+     * payment company by itself.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for.
      * @return PaymentCheckoutStart|Refusal A refusal with code `malformed` for a redirect that was given
@@ -113,7 +113,7 @@ interface PaymentInterface extends PluginInterface
      * whose answer was lost (PAY-16).
      *
      * @param  string  $reference  The system's own id for the charge.
-     * @return PaymentCharge|Refusal|null Null when the plugin has no charge under that reference; a
+     * @return PaymentCharge|Refusal|null Null when the payment company has no charge under that reference; a
      *                                    refusal with code `unavailable` when it cannot be asked now.
      */
     public function readCharge(string $reference): PaymentCharge|Refusal|null;

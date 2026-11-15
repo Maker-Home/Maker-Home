@@ -13,6 +13,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Services\Integrations\GuardedWebhookReceiver;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
@@ -59,7 +60,10 @@ use Psr\Log\LoggerInterface;
  * Of a call that is stored, only what its receiver keeps of the body is stored ({@see WebhookReceiver::keep()}),
  * asked of the call as it arrived once it is proven or to be asked back, and stored encrypted; when the
  * receiver cannot say it now, the call is not stored and is answered as one that cannot be taken now, so
- * its sender sends it again. The record a call is about is stored, queued and locked by a keyed digest of
+ * its sender sends it again. Nobody has proven the bytes of a call to be asked back: where what its
+ * plugin keeps of them fails the card check, or its keep throws on them, that is the caller's doing, and
+ * the call is stored refused and counted as a refused call is, with no fault of the plugin's
+ * ({@see GuardedWebhookReceiver::keep()}); of a proven call it is the plugin's fault. The record a call is about is stored, queued and locked by a keyed digest of
  * the plugin's key for it ({@see IncomingWebhookRows::recordKeyOf()}), since a plugin's key can be a
  * token, such as a saved card's id; ordering and holding need only that two calls name the same record.
  *
@@ -145,15 +149,14 @@ final readonly class IncomingWebhookDoor
             }
         }
         if ($proof->verdict === CallProofVerdict::Refused || $proof->recordKey === null) {
-            $this->rows->storeRefused($plugin->recordId, $call, (string) $proof->reason, $countedAt);
-            $this->log->warning('Incoming call refused', ['plugin' => $plugin->name()]);
-
-            return $this->refusedCredentials->refusedCredential($callerAddress)
-                ?? new Refusal(RefusalCode::NoCredential, 'The call could not be proven.', 'The plugin did not find a valid signature and a recent timestamp on the call.');
+            return $this->refuse($plugin->recordId, $plugin, $call, (string) $proof->reason, $callerAddress);
         }
-        $kept = $receiver->keep($call);
+        $proven = $proof->verdict === CallProofVerdict::Proven;
+        $kept = $receiver->keep($call, $proven);
         if ($kept instanceof Refusal) {
-            return $this->notNow($plugin, $kept);
+            return ! $proven && $kept->code === RefusalCode::NoCredential
+                ? $this->refuse($plugin->recordId, $plugin, $call, 'what its plugin keeps of it could not be kept.', $callerAddress)
+                : $this->notNow($plugin, $kept);
         }
         $recordKey = $this->rows->recordKeyOf($proof->recordKey);
         if (! $this->locks->takeForTransaction(PluginAdministration::storingCallsLock($plugin->recordId), self::ARRIVAL_WAIT_SECONDS)) {
@@ -167,7 +170,6 @@ final readonly class IncomingWebhookDoor
         if (! $this->locks->takeForTransaction(IncomingWebhookLocks::arrival($plugin->recordId, $recordKey), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'Another call about the same record was still being stored.');
         }
-        $proven = $proof->verdict === CallProofVerdict::Proven;
         $senderCallId = $proven ? $proof->senderCallId : null;
         if ($senderCallId !== null && $this->rows->arrivedBefore($plugin->recordId, $senderCallId)) {
             $this->log->info('Incoming call taken before: answered as taken, not stored again', ['plugin' => $plugin->name()]);
@@ -190,6 +192,27 @@ final readonly class IncomingWebhookDoor
         $this->log->info('Incoming call stored', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'proven' => $row->proven]);
 
         return $proven && $proof->answer !== null ? $proof->answer : true;
+    }
+
+    /**
+     * Store a call refused at the door, with nothing of its body, kept through the rollback of the
+     * refusal, and count it as a refused credential against its address.
+     *
+     * @param  int  $pluginRecordId  The plugin's record.
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @param  IncomingCall  $call  The call.
+     * @param  string  $reason  Why it was refused, in words that carry nothing of it.
+     * @param  string  $callerAddress  Where it came from, as the caller-address function gave it.
+     * @return Refusal|RefusalResponse A refusal with code `noCredential`; the answer `overLimit` once the
+     *                                 address is past its number of unproven calls.
+     */
+    private function refuse(int $pluginRecordId, InstalledPlugin $plugin, IncomingCall $call, string $reason, string $callerAddress): Refusal|RefusalResponse
+    {
+        $this->rows->storeRefused($pluginRecordId, $call, $reason, SourceLimiter::countedAs($callerAddress));
+        $this->log->warning('Incoming call refused', ['plugin' => $plugin->name()]);
+
+        return $this->refusedCredentials->refusedCredential($callerAddress)
+            ?? new Refusal(RefusalCode::NoCredential, 'The call could not be proven.', 'The plugin did not find a valid signature and a recent timestamp on the call.');
     }
 
     /**

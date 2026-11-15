@@ -28,7 +28,8 @@ use Illuminate\Queue\Failed\FailedJobProviderInterface;
  * is not listed. A row of `jobs` is waiting, or running once a worker has taken it; a row of
  * `failed_jobs` is failed. Laravel deletes a job that is done, so none is ever listed as done. The list is
  * the failed items first, the newest first, then the queue in the order it is worked. Trying a failed
- * item again removes its failed row, and only when that removed it pushes its payload back as it was, with
+ * item again, where its work is still in the code and a worker takes its queue, removes its failed row,
+ * and only when that removed it pushes its payload back as it was, with
  * its attempts and error set back to none, both on the one database, so inside the operation's transaction
  * they happen together or not at all, and two retries of one item at once push it once; it keeps its id.
  *
@@ -60,6 +61,8 @@ final readonly class JobQueueItems
      * @param  int  $handOnSeconds  The default connection's `retry_after`: the seconds after which it hands
      *                              a claimed job to another worker.
      * @param  array<string, int>  $handOnByQueue  The same for each queue of another connection, by its name.
+     * @param  list<string>  $servedQueues  The queues a worker takes from, as the workers are told: a failed
+     *                                      item is tried again only onto one of them.
      */
     public function __construct(
         private WorkingStore $store,
@@ -68,6 +71,7 @@ final readonly class JobQueueItems
         private FailedJobProviderInterface $failed,
         private int $handOnSeconds,
         private array $handOnByQueue,
+        public array $servedQueues,
     ) {}
 
     /**
@@ -175,12 +179,17 @@ final readonly class JobQueueItems
      * Try a failed item again: it waits in its queue from now, with no attempts behind it. An import run
      * waits on the connection and queue of import runs, whichever it failed on.
      *
-     * Its failed row is removed first, and the payload pushed only when this call removed it: a second
-     * retry of the item at the same time waits on the first's removal and then finds nothing to remove.
+     * An item whose work is no longer in the code, such as one failed under a name a rename took away,
+     * would only fail again, and one whose queue no worker takes would wait for good: either stays failed,
+     * and is refused before anything is removed. Otherwise its failed row is removed first, and the
+     * payload pushed only when this call removed it: a second retry of the item at the same time waits on
+     * the first's removal and then finds nothing to remove.
      *
      * @param  QueueItem  $item  The item the path named.
      * @return QueueItem|Refusal The item, waiting; a refusal with code `notFailed` for an item that is
-     *                           waiting or running, or whose failed row another retry has just removed.
+     *                           waiting or running, or whose failed row another retry has just removed;
+     *                           `notRunnable` for one whose work's class cannot be loaded or whose queue no
+     *                           worker takes.
      *
      * @throws \JsonException When a failed row's payload is not JSON, which Laravel never writes.
      */
@@ -188,16 +197,29 @@ final readonly class JobQueueItems
     {
         $uuid = $item->state === JobQueueItemState::Failed ? $item->failedUuid : null;
         $row = $uuid === null ? null : $this->store->table(WorkingTable::FailedJobs)->where('uuid', $uuid)->first();
-        if ($row === null || ! $this->failed->forget($uuid)) {
-            return new Refusal(
-                RefusalCode::NotFailed,
-                'Only a failed item is tried again.',
-                'The item is waiting or running; only a failed item is tried again.',
-            );
+        $notFailed = new Refusal(
+            RefusalCode::NotFailed,
+            'Only a failed item is tried again.',
+            'The item is waiting or running; only a failed item is tried again.',
+        );
+        if ($uuid === null || $row === null) {
+            return $notFailed;
         }
         $payload = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR);
         if (! is_array($payload)) {
             throw new \JsonException('A failed job keeps its payload as a JSON object.');
+        }
+        // An import run goes to the connection and queue of import runs, wherever it failed: one that
+        // failed on the default connection, before runs had their own, would there be handed to a second
+        // worker part way through.
+        $importRun = ($payload['displayName'] ?? null) === RunImport::class;
+        $queue = $importRun ? RunImport::CONNECTION : (string) $row->queue;
+        $notRunnable = $this->notRunnable($payload, $queue);
+        if ($notRunnable !== null) {
+            return $notRunnable;
+        }
+        if (! $this->failed->forget($uuid)) {
+            return $notFailed;
         }
         $payload['attempts'] = 0;
         if (isset($payload['retryUntil'])) {
@@ -207,14 +229,39 @@ final readonly class JobQueueItems
         if ($facts !== null) {
             $payload[QueuedJobFacts::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
         }
-        // An import run goes to the connection and queue of import runs, wherever it failed: one that
-        // failed on the default connection, before runs had their own, would there be handed to a second
-        // worker part way through.
-        $importRun = ($payload['displayName'] ?? null) === RunImport::class;
         $this->queues->connection($importRun ? RunImport::CONNECTION : (string) $row->connection)
-            ->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), $importRun ? RunImport::CONNECTION : (string) $row->queue);
+            ->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), $queue);
 
         return $this->find($item->facts->id) ?? throw new \LogicException('The item pushed back is not in the queue.');
+    }
+
+    /**
+     * Why a failed item cannot be tried again, if it cannot: the class its payload runs, or the job it
+     * carries, cannot be loaded, or the queue it would go back to is one no worker takes.
+     *
+     * @param  array<array-key, mixed>  $payload  The failed row's payload.
+     * @param  string  $queue  The queue it would wait on.
+     */
+    private function notRunnable(array $payload, string $queue): ?Refusal
+    {
+        $handler = is_string($payload['job'] ?? null) ? explode('@', $payload['job'])[0] : '';
+        $command = is_array($payload['data'] ?? null) ? ($payload['data']['commandName'] ?? null) : null;
+        if (! class_exists($handler) || ($command !== null && (! is_string($command) || ! class_exists($command)))) {
+            return new Refusal(
+                RefusalCode::NotRunnable,
+                'This item names work that is no longer in the system, so it would only fail again. It stays failed.',
+                'The class the failed job runs cannot be loaded.',
+            );
+        }
+        if (! in_array($queue, $this->servedQueues, true)) {
+            return new Refusal(
+                RefusalCode::NotRunnable,
+                "This item's queue, {$queue}, is one no worker takes, so it would wait for good. It stays failed.",
+                'No worker takes the queue the failed job would go back to.',
+            );
+        }
+
+        return null;
     }
 
     /**

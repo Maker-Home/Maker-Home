@@ -9,6 +9,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 
 /**
  * A hook as it is delivered to an outside address (docs/design.md INT-7, INT-8): the one declaration of
@@ -63,39 +64,71 @@ final readonly class HookDelivery
      *
      * @param  string  $body  The body, as the delivery keeps it.
      *
-     * @throws \JsonException When it is not JSON.
-     * @throws \LogicException When it is not a body this class wrote.
+     * @throws \LogicException When it is not a body this class wrote, or no longer reads as one
+     *                         ({@see readBody()}).
      */
     public static function fromBody(string $body): self
     {
-        $read = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        return self::readBody($body) ?? throw new \LogicException('A delivery keeps the body its hook was written as.');
+    }
+
+    /**
+     * The body as it was sent, or null where what is kept no longer reads as a body of this declaration:
+     * not JSON, another shape, or a hook, an id or a time the code does not know, as a body kept from
+     * before its hook was renamed holds. Such a body is never sent again (docs/design.md INT-8).
+     *
+     * @param  string  $body  The body, as the delivery keeps it.
+     */
+    public static function readBody(string $body): ?self
+    {
+        try {
+            $read = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
         if (! is_array($read) || ! is_string($read['id'] ?? null) || ! is_string($read['name'] ?? null) || ! is_int($read['version'] ?? null)
             || ! is_string($read['happenedAt'] ?? null) || ! is_array($read['ids'] ?? null) || ! is_array($read['changedFields'] ?? null)
             || ! array_key_exists('facts', $read) || ! (is_array($read['facts']) || $read['facts'] === null)) {
-            throw new \LogicException('A delivery keeps the body its hook was written as.');
+            return null;
+        }
+        $name = HookName::tryFrom($read['name']);
+        $id = PublicId::fromText($read['id']);
+        $happenedAt = self::moment($read['happenedAt']);
+        if ($name === null || $id instanceof Refusal || $happenedAt === null) {
+            return null;
         }
         $ids = [];
-        foreach ($read['ids'] as $name => $id) {
-            $ids[(string) $name] = self::publicId(is_string($id) ? $id : '');
+        foreach ($read['ids'] as $idName => $text) {
+            $named = PublicId::fromText(is_string($text) ? $text : '');
+            if ($named instanceof Refusal) {
+                return null;
+            }
+            $ids[(string) $idName] = $named;
         }
         $changed = array_values(array_map(static fn (mixed $field): string => is_string($field) ? $field : '', $read['changedFields']));
         $facts = null;
         if (is_array($read['facts'])) {
             $facts = [];
-            foreach ($read['facts'] as $name => $fact) {
-                $facts[(string) $name] = $fact;
+            foreach ($read['facts'] as $factName => $fact) {
+                $facts[(string) $factName] = $fact;
             }
         }
 
-        return new self(
-            self::publicId($read['id']),
-            HookName::from($read['name']),
-            $read['version'],
-            CarbonImmutable::parse($read['happenedAt'])->utc()->toDateTimeImmutable(),
-            $ids,
-            $changed,
-            $facts,
-        );
+        return new self($id, $name, $read['version'], $happenedAt, $ids, $changed, $facts);
+    }
+
+    /**
+     * A moment from the text a body gives it; null where it is not one.
+     *
+     * @param  string  $text  The moment, as ISO 8601.
+     */
+    private static function moment(string $text): ?\DateTimeImmutable
+    {
+        try {
+            return CarbonImmutable::parse($text)->utc()->toDateTimeImmutable();
+        } catch (InvalidFormatException) {
+            return null;
+        }
     }
 
     /**

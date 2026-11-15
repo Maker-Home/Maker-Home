@@ -54,7 +54,7 @@ use Psr\Log\LoggerInterface;
  * refusal: a refusal says nothing was done, and comes only from the plugin itself, for a call it did
  * not carry out, or from this wrapper, before the plugin is asked. Beginning a checkout moves nothing,
  * so a late answer to it is not used, a fault there is the core's `unavailable`, and a checkout begun at
- * the plugin runs out there.
+ * the payment company runs out there.
  *
  * Of a plugin that is history only it lets through a refund and every read, and refuses every other
  * call that acts (INT-15, PAY-50); of one that is closing, it refuses what would save a new method
@@ -253,7 +253,7 @@ final readonly class GuardedPaymentPlugin
      * and is answered as not known again, with its fault recorded.
      *
      * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $asked  The charge or the completion whose outcome is not known.
-     * @return PaymentCharge|PaymentOutcomeUnknown|Refusal|null The charge as it stands; null when the plugin
+     * @return PaymentCharge|PaymentOutcomeUnknown|Refusal|null The charge as it stands; null when the payment company
      *                                                          has none under that reference; a refusal
      *                                                          with code `unavailable` when it cannot be asked now.
      */
@@ -489,7 +489,7 @@ final readonly class GuardedPaymentPlugin
      * before it was asked or that it gave itself, or, when it was asked and nothing usable came back,
      * {@see PaymentOutcomeUnknown}.
      *
-     * @param  string  $action  What it is asked to do, as `paymentPlugin.<call>`.
+     * @param  string  $action  What it is asked to do, as `paymentInterface.<call>`.
      * @param  \Closure(): mixed  $call  The call.
      * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows.
      */
@@ -517,7 +517,7 @@ final readonly class GuardedPaymentPlugin
      * Put a call that does not act to the plugin: what it answered, or a refusal, the core's
      * `unavailable` for a fault.
      *
-     * @param  string  $action  What it is asked to do, as `paymentPlugin.<call>`.
+     * @param  string  $action  What it is asked to do, as `paymentInterface.<call>`.
      * @param  \Closure(): mixed  $call  The call.
      * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows.
      */
@@ -533,7 +533,7 @@ final readonly class GuardedPaymentPlugin
      * The call as the guard makes it: it notes that the plugin was asked and what it answered, with its
      * own words held ({@see PaymentPluginWords}), so a refusal it gives keeps its code.
      *
-     * @param  string  $action  What it is asked to do, as `paymentPlugin.<call>`.
+     * @param  string  $action  What it is asked to do, as `paymentInterface.<call>`.
      * @param  \Closure(): mixed  $call  The call.
      * @param  bool  $asked  Set once the plugin is asked.
      * @param  object|bool|null  $own  Set to what the plugin answered, its words held: a value, true, or none.
@@ -606,16 +606,16 @@ final readonly class GuardedPaymentPlugin
     }
 
     /**
-     * The plugin as the interface of an ability's calls, stopping a call to an ability it does not
+     * The plugin as the PHP interface of an ability's calls, stopping a call to an ability it does not
      * declare: the core asks before it relies on one.
      *
      * @template TAbility of object
      *
      * @param  PaymentAbility  $ability  The ability.
-     * @param  class-string<TAbility>  $interface  The interface of its calls.
+     * @param  class-string<TAbility>  $interface  The PHP interface of its calls.
      * @return TAbility
      *
-     * @throws \LogicException When it is not declared, or the plugin does not implement its interface.
+     * @throws \LogicException When it is not declared, or the plugin does not implement the ability's PHP interface.
      */
     private function demand(PaymentAbility $ability, string $interface): object
     {

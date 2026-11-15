@@ -54,8 +54,8 @@ use PHPUnit\Framework\TestCase;
  * The payment contract's values (docs/design.md section 8.2, PAY-1, PAY-3, INT-4): what each holds is of
  * its shape, a card number is in none of them, an outcome carries a reason exactly when it failed, and a
  * checkout page is asked to allow no host its plugin's manifest does not name. The capability has its
- * contract, its version and its abilities; a plugin may be handed the two report seams; and the
- * development plugins are read on a developer's machine and by the browser stage alone.
+ * contract, its version and its abilities; no plugin is handed either of the two report seams;
+ * and the development plugins are read on a developer's machine and by the browser stage alone.
  */
 final class PaymentContractValuesTest extends TestCase
 {
@@ -68,7 +68,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertNotContains(SubscriptionReports::class, PluginFolders::SERVICES);
         foreach (PaymentAbility::cases() as $ability) {
             $interface = $ability->interface();
-            $this->assertTrue($interface === null || interface_exists($interface), "{$ability->value} names an interface there is.");
+            $this->assertTrue($interface === null || interface_exists($interface), "{$ability->value} names a PHP interface there is.");
         }
     }
 
@@ -132,7 +132,7 @@ final class PaymentContractValuesTest extends TestCase
     {
         $this->assertTrue(PaymentCardDigits::payerEntry()->holds($text));
         $this->assertTrue(PaymentCardDigits::payerEntry()->anyHolds(['nonce' => $text]));
-        $this->assertFalse(PaymentCardDigits::otherText()->holds($text), 'A plugin\'s own id or token is read by a card\'s groupings, and a run against a letter is part of it.');
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($text), 'A payment company\'s own id or token is read by a card\'s groupings, and a run against a letter is part of it.');
     }
 
     /**
@@ -189,7 +189,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertFalse(PaymentCardDigits::otherText()->holds('4242424242424241'), 'A run that fails the Luhn check is no card number, read whole.');
         $this->assertFalse(PaymentCardDigits::otherText()->holds('42424242424242424242'), 'A run longer than any card number is an id, read whole.');
         $this->assertTrue(PaymentCardDigits::payerEntry()->holds('42424242424242424242'), 'In a payer\'s entry it is tried by its ends.');
-        $this->assertTrue(PaymentFields::isCompanyReference('7302918475612027'), 'A plugin\'s numeric id is its id.');
+        $this->assertTrue(PaymentFields::isCompanyReference('7302918475612027'), 'A payment company\'s numeric id is its id.');
     }
 
     /**

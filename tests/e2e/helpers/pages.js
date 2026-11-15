@@ -52,7 +52,7 @@ function directives(header) {
  *
  * @param {import('@playwright/test').Response} response The page's answer.
  * @param {{ scriptHosts?: string[] }} [allowed] Hosts a page may load script from besides its own, such
- *     as a payment plugin's on the checkout page, each as the policy names it.
+ *     as a payment company's on the checkout page, each as the policy names it.
  */
 export function checkPolicyHeader(response, { scriptHosts = [] } = {}) {
     const header = response.headers()['content-security-policy'];

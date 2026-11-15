@@ -14,7 +14,7 @@ use App\Support\PublicId;
 
 /**
  * A person's saved payment method, as the API gives it (docs/design.md PAY-3, PAY-20, INT-13): the
- * plugin that keeps it and the hints it gave, and whether it runs out before the next renewal it would
+ * plugin of the payment company that keeps it and the hints that company gave, and whether it runs out before the next renewal it would
  * pay. Never its token, and never more of a card than its brand, its last four digits and when it
  * expires (PAY-1). Every field is the person's money (D187).
  */
@@ -23,7 +23,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The method's id.
      * @param  PublicId  $personId  Whose it is.
-     * @param  PublicId  $pluginId  The plugin that keeps it.
+     * @param  PublicId  $pluginId  The plugin of the payment company that keeps it.
      * @param  PaymentMethodKind  $kind  What it draws on.
      * @param  ?string  $brand  Its brand as the payment company names it; null where it gave none.
      * @param  ?string  $lastFour  The last four digits of its number; null where the payment company gave none.

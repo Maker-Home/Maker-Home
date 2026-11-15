@@ -15,7 +15,7 @@
     {"key": "accountEmail", "type": "text", "secret": false, "description": "The account's primary email address, for the legacy notifications that carry no merchant id. Legacy notifications are confirmed only once both it and the merchant id are set; one meant for any other address reports nothing."}
   ],
   "leastAuthority": "A REST app of the account's own, with Accept payments and the vault's Save payment methods and nothing else, its webhook subscribed to the capture, refund, dispute and payment token events. No API user name, password or signature of PayPal's classic API is given: confirming a legacy notification needs none.",
-  "webhook": {"contractVersion": "3", "resendDays": 3},
+  "webhook": {"contractVersion": "3", "headers": ["paypal-transmission-sig"], "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],
   "presents": "redirect",

@@ -8,7 +8,7 @@ namespace Plugins\Square;
  * One answer of Square's API that the plugin reads: its status, its JSON body and the API version
  * Square says it answered under, where it says one. Square answers a
  * refused request with a status of 400 to 404 and a body whose `errors` name why, each with a
- * `category` and a `code`; a declined payment may carry the failed payment beside them.
+ * `category` and a `code`, and a `field` naming the request's field it is about where there is one; a declined payment may carry the failed payment beside them.
  */
 final readonly class SquareAnswer
 {
@@ -67,6 +67,27 @@ final readonly class SquareAnswer
         }
         foreach ($errors as $error) {
             if (is_array($error) && ($error['category'] ?? null) === $category) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether Square answered that something was not found, and named, as the error's `field`, one of
+     * the request's fields given: a not-found that names none of them, or no field at all, is not.
+     *
+     * @param  list<string>  $fields  The request's fields, such as source_id.
+     */
+    public function notFoundOf(array $fields): bool
+    {
+        $errors = $this->body['errors'] ?? null;
+        if (! is_array($errors)) {
+            return false;
+        }
+        foreach ($errors as $error) {
+            if (is_array($error) && ($error['code'] ?? null) === 'NOT_FOUND' && in_array($error['field'] ?? null, $fields, true)) {
                 return true;
             }
         }

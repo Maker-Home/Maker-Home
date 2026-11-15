@@ -34,6 +34,9 @@ final class PayPalHarness
     /** The account's primary email address. */
     public const string ACCOUNT_EMAIL = 'payments@example.org';
 
+    /** The headers its manifest keeps of a call, as the door stores them. */
+    public const array KEPT_HEADERS = ['paypal-transmission-sig'];
+
     /** The address a signed notification names its certificate at. */
     public const string CERTIFICATE_ADDRESS = 'https://api.sandbox.paypal.com/v1/notifications/certs/'.RecordedPayPal::CERTIFICATE_ID;
 
@@ -103,6 +106,7 @@ final class PayPalHarness
             new SignedNoticeProof($api, $this->log),
             new LegacyConfirmation($api),
             $this->clock,
+            $this->log,
         );
     }
 
@@ -225,7 +229,7 @@ final class PayPalHarness
     }
 
     /**
-     * A subscription's payment, as a legacy notification carries it.
+     * A subscription's payment, as a legacy notification of PayPal's sandbox carries it, with `test_ipn`.
      *
      * @param  array<string, string>  $changes  Variables to change or add.
      * @return array<string, string>
@@ -260,6 +264,7 @@ final class PayPalHarness
             'transaction_subject' => 'Monthly dues',
             'payment_gross' => '45.00',
             'ipn_track_id' => 'a2c3d1f0b9e8a',
+            'test_ipn' => '1',
         ], ...$changes];
     }
 

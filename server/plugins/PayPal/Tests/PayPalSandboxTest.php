@@ -45,7 +45,21 @@ use Tests\TestCase;
  * - whether a signed notification sent again carries its first transmission time or a new one, which a
  *   webhook pointed at a listener of the account's own shows;
  * - that a refund's `custom_id` holds 127 characters at most, so a longer reference is sent as its digest;
- * - whether the account may charge a saved account with the payer away, which is not declared.
+ * - whether the account may charge a saved account with the payer away, which is not declared;
+ * - how long PayPal goes on showing an order, a captured one above all: a refund is asked for only while
+ *   an order under its charge shows the capture, and completing an order takes one PayPal no longer
+ *   shows as holding nothing (no case here: it takes days);
+ * - whether a capture tells how much of it was given back, which no source in hand says, so a refund
+ *   never rests on it;
+ * - that `test_ipn` is 1 in every legacy notification of the sandbox and absent from the live system's,
+ *   as the variables reference gives it for the sandbox (no case here: it needs a payer);
+ * - that `recurring_payment_outstanding_payment` and `recurring_payment_outstanding_payment_failed`
+ *   are sent with a `txn_id` and a `payment_status`, by which they are judged, since the variables
+ *   reference read names neither type (no case here: it needs a payer);
+ * - how PayPal writes a legacy notification's `receipt_id`, which the variables reference gives no form
+ *   for, and which is set apart from the card check as PayPal's own id;
+ * - whether a signed notification PayPal sends again keeps its transmission id, which names one whose
+ *   body does not read.
  */
 #[Group('sandbox')]
 final class PayPalSandboxTest extends TestCase
@@ -130,6 +144,7 @@ final class PayPalSandboxTest extends TestCase
             new SignedNoticeProof($api, $log),
             new LegacyConfirmation($api),
             $clock,
+            $log,
         );
     }
 

@@ -38,7 +38,7 @@ final readonly class PaymentRefundRequest
             throw new \InvalidArgumentException('A refund names its reference, its key and its charge in letters, digits and . _ : -.');
         }
         if (! PaymentFields::isCompanyRecordId($chargeCompanyReference)) {
-            throw new \InvalidArgumentException('A refund names the plugin\'s own id for its charge.');
+            throw new \InvalidArgumentException('A refund names the payment company\'s own id for its charge.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0 || $amount->currency !== $charged->currency || $amount->amount > $charged->amount) {
             throw new \InvalidArgumentException('A refund gives back an amount above nothing, in the charge\'s currency, and no more than it took.');

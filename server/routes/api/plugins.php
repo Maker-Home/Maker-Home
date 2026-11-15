@@ -51,7 +51,7 @@ Route::put('/plugins/{pluginId}/state', [ChangePluginState::class, '__invoke'])-
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment),
+    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
 ]);
 Route::post('/plugins/{pluginId}/tests', [TestPlugin::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemPluginManage),

@@ -22,7 +22,7 @@ use Illuminate\Console\Command;
  *     mh plugins waiting
  */
 #[Signature('mh:plugins:waiting')]
-#[Description('Show each plugin in use that is handed to nothing, and each setting that names a plugin not in use, and why')]
+#[Description('Show each plugin in use that is not being used, and each setting that names a plugin not in use, and why')]
 final class WaitingCommand extends Command
 {
     /**
@@ -55,7 +55,7 @@ final class WaitingCommand extends Command
             return self::SUCCESS;
         }
         if ($waiting > 0) {
-            $this->error("{$waiting} plugin(s) in use are handed to nothing until an admin acts on the reason given.");
+            $this->error("{$waiting} plugin(s) in use are not being used until an admin acts on the reason given.");
         }
         if ($stranded !== []) {
             $this->error(count($stranded).' setting(s) send their work to a plugin that cannot take it, so that work has stopped.');

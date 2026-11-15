@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Plugins\PayPal;
 
 use App\Contracts\Capabilities\CallProof;
+use App\Contracts\Capabilities\CompanyIdFields;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
@@ -29,6 +30,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Payments through PayPal (docs/design.md section 8.2, section 8.8, PAY-54, SEC-26, D89): one-time
@@ -40,25 +42,32 @@ use Psr\Clock\ClockInterface;
  * saves the account is a Vault v3 setup token. Either way PayPal is given the checkout's return and cancel
  * addresses with the checkout's `state` added to their query, so the payer comes back to the frontend's
  * two fixed pages with the value that names the checkout (R247), and PayPal adds its own id for an
- * order to it as `token` (its guide to saving an account names none for a setup token). The order's or the
- * token's id is kept in the plugin's store under the reference, with the amount and the saving the
- * checkout was begun with and a digest of its state and its ways back, written while the checkout
- * begins, inside the operation's transaction; nothing else is ever written there, since the other calls
- * are made outside any transaction. A completion is
- * held to all of it: it completes only the checkout begun under its reference, for what it was begun
- * with, named by the id the beginning answered both in the completion and in the payer's query, so the
- * query a payer brings back from another checkout completes nothing. A checkout begun again under the
- * same reference, with the same state and the same ways back, goes on with the same order while PayPal
- * still has it, so a payer who turned back and tries again pays one order. It is given a new one once
- * PayPal has let the first run out, or when it is begun again with another state or way back, since the
- * first order's return carries the first state, which no longer names the checkout (R247); only the
- * order kept last is ever completed, so the first is never captured.
+ * order to it as `token` (its guide to saving an account names none for a setup token). Every order or
+ * token begun under a reference stays on that reference's list in the plugin's store, in the order they
+ * were begun, each with the amount and the saving the checkout was begun with and a digest of its state
+ * and its ways back; a new one is added and never put in an older one's place. The list is written while
+ * the checkout begins, inside the operation's transaction; nothing else is ever written there, since the
+ * other calls are made outside any transaction. A completion is held to the one begun last: it completes
+ * only that, for what it was begun with, named by the id the beginning answered both in the completion
+ * and in the payer's query, so the query a payer brings back from another checkout completes nothing. A
+ * checkout begun again under the same reference, with the same state and the same ways back, goes on
+ * with the last order while PayPal still has it, so a payer who turned back and tries again pays one
+ * order. It is given a new one once PayPal has let the last run out, or when it is begun again with
+ * another state or way back, since the last order's return carries its own state, which no longer names
+ * the checkout (R247). Before anything is begun again every order on the list is read, and a new
+ * beginning is refused while one of them is approved, completed or holds a capture, so a payment the
+ * payer already gave is never taken a second time (R162). Completing the last order first reads every
+ * other order on the list, and where one holds a capture, captured by a completion that was on its way
+ * when the new one was begun, it captures nothing and answers that capture. A read of the charge and a
+ * refund look at every order on the list.
  *
  * Completing reads the order first, and captures it only when it holds no capture (P2-12's rule); the
  * capture carries the completion's idempotency key as `PayPal-Request-Id`, and so do the order's creation,
  * a refund and the saving of an account, so a repeat answers what the first did and moves money once
  * (PAY-16). A charge whose answer was lost is read again by the reference ({@see readCharge()}). A refund
- * likewise looks for itself among the order's refunds before it is asked for. A payment PayPal turned down
+ * likewise looks for itself among the orders' refunds before it is asked for, and is asked for nothing
+ * while no order under the charge can be shown: PayPal is then asked nothing, and an error says so, since
+ * it lasts until an admin acts. A payment PayPal turned down
  * is a failed charge with its reason ({@see PayPalTranslation}), and a refund of more than is left of its
  * capture a failed refund that never works. PayPal failing, over its limit or out of reach is never a
  * failed charge. A call is refused as unavailable only when nothing was sent, or PayPal turned it away
@@ -78,8 +87,14 @@ use Psr\Clock\ClockInterface;
  * No card number, expiry or security code is ever asked for or passed on: the payer types those only on
  * PayPal's pages. No body of a call, no credential, no token and nothing of the payer is ever logged.
  */
-final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
+final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, WebhookReceiver
 {
+    /** The most orders begun under one reference, past which none is begun again. */
+    public const int MOST_BEGUN = 20;
+
+    /** The fewest seconds between two errors about a legacy notification of PayPal's other environment. */
+    public const int ENVIRONMENT_ERROR_EVERY_SECONDS = 3_600;
+
     /** The longest description PayPal shows for a purchase. */
     private const int DESCRIPTION_MAX_LENGTH = 127;
 
@@ -100,6 +115,7 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
      * @param  SignedNoticeProof  $signed  Proves a signed notification.
      * @param  LegacyConfirmation  $legacy  Proves a legacy notification by asking back.
      * @param  ClockInterface  $clock  The time of an answer that names none.
+     * @param  LoggerInterface  $log  The plugin's log.
      */
     public function __construct(
         private PluginContext $context,
@@ -107,6 +123,7 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
         private SignedNoticeProof $signed,
         private LegacyConfirmation $legacy,
         private ClockInterface $clock,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -137,12 +154,16 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     /**
      * Begin a checkout on PayPal's pages: an order for a checkout that charges, a setup token for one
      * that only saves the payer's account. A checkout begun before under the reference goes on with the
-     * same one while PayPal still has it.
+     * last one while PayPal still has it, and none is begun again while one on the list may hold the
+     * payment.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for, with its way back.
      * @return PaymentCheckoutStart|Refusal A refusal with code `malformed` for a checkout with no way back,
-     *                                      or one begun before under the reference otherwise;
-     *                                      `unavailable` when PayPal was not asked, or turned the call away.
+     *                                      one begun before under the reference otherwise, one whose
+     *                                      order begun before is approved, completed or holds a capture,
+     *                                      and one begun too often; `unavailable` when PayPal was not
+     *                                      asked, turned the call away, or did not show an order begun
+     *                                      before.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When an answer is cut off past the size limit, or does not say whether
@@ -164,23 +185,25 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
         if ($kind === 'order' && PayPalValues::amount($request->amount) === null) {
             return self::malformed('PayPal takes this currency in whole units only, and the amount holds a part of one.');
         }
-        $kept = $this->kept($request->reference);
+        $begun = $this->begun($request->reference);
         $requestId = $request->idempotencyKey;
-        if ($kept !== null) {
-            if (! self::beganAs($kept, $request->amount, $request->saveMethod)) {
+        if ($begun !== []) {
+            $last = $begun[array_key_last($begun)];
+            if (! self::beganAs($last, $request->amount, $request->saveMethod)) {
                 return self::malformed('A checkout was begun under this reference for another amount or saving.');
             }
-            if (self::wayBack($request) === $kept['wayBack']) {
-                $open = $this->stillOpen($settings, $kept);
-                if ($open instanceof Refusal) {
-                    return $open;
-                }
-                if ($open) {
-                    return new PaymentCheckoutStart(PaymentPresentation::redirect($kept['address']), $kept['id']);
-                }
+            $open = $this->stillOpen($settings, $begun);
+            if ($open instanceof Refusal) {
+                return $open;
+            }
+            if ($open && self::wayBack($request) === $last['wayBack']) {
+                return new PaymentCheckoutStart(PaymentPresentation::redirect($last['address']), $last['id']);
+            }
+            if (count($begun) >= self::MOST_BEGUN) {
+                return self::malformed('A checkout was begun under this reference as often as the plugin begins one.');
             }
             // Run out, or begun again with another state or way back, whose return the old one cannot carry.
-            $requestId .= ':again:'.$kept['id'];
+            $requestId .= ':again:'.$last['id'];
         }
         $answer = $kind === 'order' ? $this->createOrder($settings, $request, $requestId) : $this->createSetup($settings, $request, $requestId);
         if ($answer instanceof Refusal) {
@@ -191,14 +214,16 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
         if ($id === null || $address === null) {
             throw new PluginNonsense('PayPal\'s answer to a new checkout names no id, or no page of PayPal\'s to send the payer to.');
         }
-        $this->context->store->put(self::key($request->reference), ['kind' => $kind, 'id' => $id, 'address' => $address, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)]);
+        $begun[] = ['kind' => $kind, 'id' => $id, 'address' => $address, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)];
+        $this->context->store->put(self::key($request->reference), ['begun' => $begun]);
 
         return new PaymentCheckoutStart(PaymentPresentation::redirect($address), $id);
     }
 
     /**
-     * Complete a checkout the payer came back from: capture the order once, or keep the account the
-     * payer approved. The order is read first, and an order already captured answers its capture.
+     * Complete a checkout the payer came back from: capture the order begun last once, or keep the
+     * account the payer approved. Every order begun under the reference is read first, and one that
+     * already holds a capture answers its capture.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the query the payer came back with.
      * @return PaymentCheckoutOutcome|Refusal A refusal with code `malformed` for a checkout not begun here,
@@ -220,18 +245,19 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
         if ($refused !== null) {
             return $refused;
         }
-        $kept = $this->kept($completion->reference);
-        if ($kept === null) {
+        $begun = $this->begun($completion->reference);
+        if ($begun === []) {
             return self::malformed('No checkout was begun at PayPal under this reference.');
         }
+        $kept = array_pop($begun);
         if (! self::beganAs($kept, $completion->amount, $completion->saveMethod)) {
             return self::malformed('The checkout was begun for another amount or saving.');
         }
         if ($completion->companyReference !== $kept['id'] || ! self::returnedFrom($kept, $completion->entry)) {
-            return self::malformed('The payer came back from another checkout than the one begun under this reference, or the return names none.');
+            return self::malformed('The payer came back from another checkout than the one begun last under this reference, or the return names none.');
         }
 
-        return $kept['kind'] === 'order' ? $this->completeOrder($settings, $kept['id'], $completion) : $this->completeSetup($settings, $kept['id'], $completion);
+        return $kept['kind'] === 'order' ? $this->completeOrder($settings, $kept['id'], self::orderIds($begun), $completion) : $this->completeSetup($settings, $kept['id'], $completion);
     }
 
     /**
@@ -249,10 +275,12 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
      * Give back all or part of a capture. A refund already made under the reference answers itself.
      *
      * @param  PaymentRefundRequest  $request  The refund.
-     * @return PaymentRefund|Refusal A refusal with code `notFound` for a capture PayPal does not have;
-     *                               `unavailable` when PayPal was not asked, turned the call away, or did
-     *                               not show the order, so that whether the refund was made before cannot
-     *                               be read. A refund PayPal turned down is a failed refund, and one of
+     * @return PaymentRefund|Refusal A refusal with code `notFound` for a capture PayPal does not have, or
+     *                               that no order begun under the charge holds while every one was read;
+     *                               `unavailable` when PayPal was not asked, turned the call away, or
+     *                               no longer shows an order begun under the charge while none it shows
+     *                               holds its capture, so that
+     *                               whether the refund was made before cannot be read. A refund PayPal turned down is a failed refund, and one of
      *                               more than is left of its capture, or of a part of a unit of a currency
      *                               PayPal takes in whole units, never works; a refund asked again answers
      *                               as it now stands at PayPal.
@@ -274,20 +302,37 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
         if ($amount === null) {
             return new PaymentRefund($request->reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
         }
-        $kept = $this->kept($request->chargeReference);
-        if ($kept !== null && $kept['kind'] === 'order') {
-            $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($kept['id']));
+        $orders = self::orderIds($this->begun($request->chargeReference));
+        $shown = false;
+        $unshown = false;
+        foreach ($orders as $orderId) {
+            $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($orderId));
             if ($order instanceof Refusal) {
                 return $order;
             }
-            if (! $order->succeeded() && ! $order->notFound()) {
-                // A refund is asked for only once the order shows none under its reference (R162).
+            if ($order->notFound()) {
+                $unshown = true;
+
+                continue;
+            }
+            if (! $order->succeeded()) {
+                // A refund is asked for only once the orders show none under its reference (R162).
                 return $order->unavailable('reading an order before a refund');
             }
-            $made = $order->succeeded() ? PayPalTranslation::refundOf($order->body, $request->reference) : null;
+            $made = PayPalTranslation::refundOf($order->body, $request->reference);
             if ($made !== null) {
                 return PayPalTranslation::refund($made, $request->reference, $request->amount, $this->clock->now());
             }
+            $shown = $shown || PayPalTranslation::holdsCapture($order->body, $request->chargeCompanyReference);
+        }
+        if ($orders !== [] && ! $shown && ! $unshown) {
+            // Every order begun under the charge was read and none holds that capture: it is another charge's.
+            return new Refusal(RefusalCode::NotFound, 'PayPal has no such payment to give back from.', 'No order begun under the charge holds that capture; nothing was asked of PayPal.');
+        }
+        if ($orders !== [] && ! $shown) {
+            $this->log->error('No PayPal order under a charge shows its capture, so a refund of it was not asked for', ['reference' => $request->chargeReference]);
+
+            return new Refusal(RefusalCode::Unavailable, 'PayPal no longer shows the order the payment was taken under, so whether it was given back before cannot be read.', 'The payment company did not show the order; nothing was asked of it.');
         }
         $answer = $this->api->json($settings, 'POST', '/v2/payments/captures/'.rawurlencode($request->chargeCompanyReference).'/refund', [
             'amount' => $amount,
@@ -336,11 +381,13 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     }
 
     /**
-     * Read a charge by the system's reference: the capture of the order begun under it.
+     * Read a charge by the system's reference: the capture of an order begun under it, every order on
+     * its list read.
      *
      * @param  string  $reference  The system's own id for the charge.
      * @return PaymentCharge|Refusal|null Null when no order under the reference holds a capture; a refusal
-     *                                    with code `unavailable` when PayPal cannot be asked now.
+     *                                    with code `unavailable` when PayPal cannot be asked now, or did
+     *                                    not show an order and none shown holds a capture.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When an answer is cut off past the size limit.
@@ -354,29 +401,32 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
         if ($refused !== null) {
             return $refused;
         }
-        $kept = $this->kept($reference);
-        if ($kept === null || $kept['kind'] !== 'order') {
-            return null;
-        }
-        $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($kept['id']));
-        if ($order instanceof Refusal) {
-            return $order;
-        }
-        if ($order->notFound()) {
-            return null;
-        }
-        if (! $order->succeeded()) {
-            return $order->unavailable('reading an order');
-        }
-        $capture = PayPalTranslation::captureOf($order->body);
+        $begun = $this->begun($reference);
+        $unread = null;
+        foreach (self::orderIds($begun) as $orderId) {
+            $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($orderId));
+            if ($order instanceof Refusal || (! $order->succeeded() && ! $order->notFound())) {
+                $unread ??= $order instanceof Refusal ? $order : $order->unavailable('reading an order');
 
-        return $capture === null ? null : PayPalTranslation::charge($capture, $reference, new Money($kept['amount'], $kept['currency']), $this->clock->now());
+                continue;
+            }
+            $capture = $order->succeeded() ? PayPalTranslation::captureOf($order->body) : null;
+            if ($capture !== null) {
+                return PayPalTranslation::charge($capture, $reference, new Money($begun[0]['amount'], $begun[0]['currency']), $this->clock->now());
+            }
+        }
+
+        // An order not read may hold the capture, so it is never answered as none.
+        return $unread;
     }
 
     /**
-     * Prove a call at the door: a signed notification by its signature, named by PayPal's id for it; a
-     * legacy one is to be asked back, named by the subscription it says it is about, and cannot be proven
-     * now while the settings that confirm it are missing, so PayPal sends it again (R357).
+     * Prove a call at the door: a signed notification by its signature, named by PayPal's id for it, and
+     * one whose signature verified though its body does not read as a notification is proven about
+     * itself, named by its transmission id, and processed to nothing; a legacy one is to be asked back,
+     * named by the subscription it says it is about, and cannot be proven now while the settings that
+     * confirm it are missing, so PayPal sends it again (R357), nor while it says it is of PayPal's other
+     * environment than the one in the settings, which an error then says (R102).
      *
      * @param  IncomingCall  $call  The call as it arrived.
      *
@@ -392,18 +442,36 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
                 return $proven;
             }
             $notice = SignedNotice::read($call->body);
+            if (is_string($notice)) {
+                // PayPal signed it, so it is genuine: refused, it would be counted against PayPal's own address.
+                $transmission = (string) $call->header('PAYPAL-TRANSMISSION-ID');
 
-            return is_string($notice) ? CallProof::refused($notice) : CallProof::proven($notice->recordKey, null, $notice->eventId);
+                return CallProof::proven($transmission, null, $transmission);
+            }
+
+            return CallProof::proven($notice->recordKey, null, $notice->eventId);
         }
-        if (self::isForm($call)) {
+        if (self::isLegacy($call)) {
             $notice = LegacyNotice::read($call->body);
             if (is_string($notice)) {
                 return CallProof::refused($notice);
             }
-            $missing = $this->settings()->legacyRefusal();
+            $settings = $this->settings();
+            $missing = $settings->legacyRefusal();
+            if ($missing !== null) {
+                // Taken while it cannot be confirmed, a genuine message would be answered and never sent again.
+                return new Refusal(RefusalCode::Unavailable, $missing, 'The plugin cannot confirm a legacy notification until its settings are complete.');
+            }
+            if ($settings->environment !== null && $notice->isSandbox() !== ($settings->environment === PayPalSettings::SANDBOX)) {
+                if ($this->context->cache->claim('legacyEnvironmentError', self::ENVIRONMENT_ERROR_EVERY_SECONDS)) {
+                    $this->log->error('A PayPal legacy notification is of PayPal\'s other environment than the one in the settings', ['environment' => $settings->environment]);
+                }
 
-            // Taken while it cannot be confirmed, a genuine message would be answered and never sent again.
-            return $missing === null ? CallProof::askBack($notice->recordKey) : new Refusal(RefusalCode::Unavailable, $missing, 'The plugin cannot confirm a legacy notification until its settings are complete.');
+                // The other environment answers INVALID to a genuine message, which would then be refused for good.
+                return new Refusal(RefusalCode::Unavailable, 'The legacy notification is of PayPal\'s other environment than the one in the settings.', 'The plugin cannot confirm the call now.');
+            }
+
+            return CallProof::askBack($notice->recordKey);
         }
 
         return CallProof::refused('The call is neither a signed notification nor a legacy notification of PayPal\'s.');
@@ -419,7 +487,19 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     #[\Override]
     public function keep(IncomingCall $call): string
     {
-        return KeptNotice::of($call);
+        return KeptNotice::of($call, self::isLegacy($call));
+    }
+
+    /**
+     * The fields of a legacy notification that hold PayPal's own ids for a finished payment: the receipt
+     * id of a payment by card without a PayPal account, which PayPal writes in groups of digits.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function companyIdFields(): array
+    {
+        return ['receipt_id'];
     }
 
     /**
@@ -432,7 +512,7 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     #[\Override]
     public function askBack(IncomingCall $call): CallProof|Refusal
     {
-        if (! self::isForm($call)) {
+        if (! self::isLegacy($call)) {
             return CallProof::refused('Only a legacy notification is proven by asking PayPal back.');
         }
 
@@ -451,7 +531,7 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     #[\Override]
     public function process(IncomingCall $call): ProcessedCall|Refusal
     {
-        if (self::isForm($call)) {
+        if (self::isLegacy($call)) {
             $notice = LegacyNotice::read($call->body);
             if (is_string($notice)) {
                 return new ProcessedCall('The call is not a legacy notification of PayPal\'s, so nothing was done.');
@@ -479,10 +559,12 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     }
 
     /**
-     * Capture an order, once: an order that already holds a capture answers it.
+     * Capture an order, once: an order that already holds a capture answers it, and so does any other
+     * order begun under the reference, which is read first.
      *
      * @param  PayPalSettings  $settings  The settings.
      * @param  string  $orderId  PayPal's id for the order.
+     * @param  list<string>  $others  PayPal's ids for the other orders begun under the reference.
      * @param  PaymentCheckoutCompletion  $completion  The checkout.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
@@ -490,8 +572,23 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
      *                       PayPal took the payment.
      * @throws PluginNonsense When PayPal's answer is not of its documented shape.
      */
-    private function completeOrder(PayPalSettings $settings, string $orderId, PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    private function completeOrder(PayPalSettings $settings, string $orderId, array $others, PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
     {
+        foreach ($others as $otherId) {
+            $other = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($otherId));
+            if ($other instanceof Refusal) {
+                return $other;
+            }
+            if ($other->notFound()) {
+                continue;
+            }
+            if (! $other->succeeded()) {
+                return $other->unavailable('reading an order begun before');
+            }
+            if (PayPalTranslation::captureOf($other->body) !== null) {
+                return $this->outcomeOf($other->body, $completion);
+            }
+        }
         $path = '/v2/checkout/orders/'.rawurlencode($orderId);
         $order = $this->api->json($settings, 'GET', $path);
         if ($order instanceof Refusal) {
@@ -675,26 +772,42 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     }
 
     /**
-     * Whether PayPal still has a checkout begun before, so the payer can go on with it.
+     * Read every checkout begun before under a reference: whether PayPal still has the last, so the payer
+     * can go on with it, or a refusal where one may hold the payment already.
      *
      * @param  PayPalSettings  $settings  The settings.
-     * @param  array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  non-empty-list<array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
+     * @return bool|Refusal Whether the last is still open; a refusal with code `malformed` where one is
+     *                      approved, completed or holds a capture, and `unavailable` where one could not be read.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When an answer is cut off past the size limit.
      */
-    private function stillOpen(PayPalSettings $settings, array $kept): bool|Refusal
+    private function stillOpen(PayPalSettings $settings, array $begun): bool|Refusal
     {
-        $path = $kept['kind'] === 'order' ? '/v2/checkout/orders/' : '/v3/vault/setup-tokens/';
-        $answer = $this->api->json($settings, 'GET', $path.rawurlencode($kept['id']));
-        if ($answer instanceof Refusal) {
-            return $answer;
-        }
-        if ($answer->notFound()) {
-            return false;
+        $open = false;
+        foreach ($begun as $kept) {
+            $path = $kept['kind'] === 'order' ? '/v2/checkout/orders/' : '/v3/vault/setup-tokens/';
+            $answer = $this->api->json($settings, 'GET', $path.rawurlencode($kept['id']));
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            if ($answer->notFound()) {
+                $open = false;
+
+                continue;
+            }
+            if (! $answer->succeeded()) {
+                return $answer->unavailable('reading a checkout');
+            }
+            $status = $answer->body['status'] ?? null;
+            if (in_array($status, ['APPROVED', 'COMPLETED', 'VAULTED'], true) || PayPalTranslation::captureOf($answer->body) !== null) {
+                return self::malformed('A checkout begun under this reference was approved or holds the payment, so no other is begun.');
+            }
+            $open = $status !== 'VOIDED';
         }
 
-        return $answer->succeeded() ? ($answer->body['status'] ?? null) !== 'VOIDED' : $answer->unavailable('reading a checkout');
+        return $open;
     }
 
     /**
@@ -746,21 +859,36 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     }
 
     /**
-     * The checkout kept under a reference, when one is.
+     * The checkouts begun under a reference, in the order they were begun; none when nothing is.
      *
      * @param  string  $reference  The system's own id for the checkout's charge.
-     * @return ?array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}
+     * @return list<array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>
      */
-    private function kept(string $reference): ?array
+    private function begun(string $reference): array
     {
-        $kept = $this->context->store->get(self::key($reference));
-        if (! is_array($kept) || ! in_array($kept['kind'] ?? null, ['order', 'setup'], true) || ! is_string($kept['id'] ?? null)
-            || ! is_string($kept['address'] ?? null) || ! is_int($kept['amount'] ?? null) || ! is_string($kept['currency'] ?? null) || ! is_bool($kept['saveMethod'] ?? null)
-            || ! is_string($kept['wayBack'] ?? null)) {
-            return null;
+        $stored = $this->context->store->get(self::key($reference));
+        $begun = [];
+        foreach (is_array($stored) && is_array($stored['begun'] ?? null) ? $stored['begun'] : [] as $kept) {
+            if (! is_array($kept) || ! in_array($kept['kind'] ?? null, ['order', 'setup'], true) || ! is_string($kept['id'] ?? null)
+                || ! is_string($kept['address'] ?? null) || ! is_int($kept['amount'] ?? null) || ! is_string($kept['currency'] ?? null) || ! is_bool($kept['saveMethod'] ?? null)
+                || ! is_string($kept['wayBack'] ?? null)) {
+                continue;
+            }
+            $begun[] = ['kind' => $kept['kind'], 'id' => $kept['id'], 'address' => $kept['address'], 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
         }
 
-        return ['kind' => $kept['kind'], 'id' => $kept['id'], 'address' => $kept['address'], 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
+        return $begun;
+    }
+
+    /**
+     * PayPal's ids for the orders among checkouts begun.
+     *
+     * @param  list<array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts.
+     * @return list<string>
+     */
+    private static function orderIds(array $begun): array
+    {
+        return array_values(array_map(static fn (array $kept): string => $kept['id'], array_filter($begun, static fn (array $kept): bool => $kept['kind'] === 'order')));
     }
 
     /**
@@ -815,13 +943,16 @@ final readonly class PayPalPayments implements PaymentInterface, WebhookReceiver
     }
 
     /**
-     * Whether a call is form-encoded, as a legacy notification is.
+     * Whether a call is a legacy notification: form-encoded, and not a signed notification, which a call
+     * carrying PayPal's signature always is, whatever its type ({@see SignedNoticeProof::isSigned()}). The
+     * manifest keeps the signature's header, so a call as stored is told apart the same way, and proving,
+     * keeping and processing it never take it for the other kind.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingCall  $call  The call, as it arrived or as stored.
      */
-    private static function isForm(IncomingCall $call): bool
+    private static function isLegacy(IncomingCall $call): bool
     {
-        return str_starts_with(strtolower(trim((string) $call->contentType)), 'application/x-www-form-urlencoded');
+        return ! SignedNoticeProof::isSigned($call) && str_starts_with(strtolower(trim((string) $call->contentType)), 'application/x-www-form-urlencoded');
     }
 
     /**

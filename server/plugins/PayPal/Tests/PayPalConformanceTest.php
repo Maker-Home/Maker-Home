@@ -4,16 +4,24 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
+use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
+use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\ProcessedCall;
+use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PluginManifest;
+use App\Support\Memberships\Money;
 use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalValues;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
@@ -49,12 +57,61 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'PayPal');
 
         $this->assertSame(PayPalPayments::class, $manifest->class);
+        $this->assertSame(PayPalHarness::KEPT_HEADERS, $manifest->webhookHeaders, 'A stored call keeps the header that tells a signed notification from a legacy one.');
         $this->assertSame([...$this->abilities(), WebhookReceiverAbility::AsksBack], $manifest->abilities);
         $this->assertSame(PaymentPresentationKind::Redirect, $manifest->presents);
         $this->assertSame(PayPalPayments::PAYER_HOSTS, $manifest->redirectHosts, 'The guard holds a checkout to the hosts the plugin itself sends the payer to.');
         $this->assertNull($manifest->checkoutScript, 'A plugin that sends the payer away ships no script of its own.');
         $this->assertSame(['Illuminate\\Http\\Client\\Factory', 'Psr\\Clock\\ClockInterface', 'Psr\\Log\\LoggerInterface'], $manifest->services, 'A plugin answers its reports and is given no seam to hand them to.');
         $this->assertNotContains(PaymentAbility::ChargesSavedMethod, $manifest->abilities, 'Charging a saved account with the payer away is to confirm.');
+    }
+
+    /**
+     * Its sample calls are proven, kept without what is never kept, pass the card check and report as said.
+     */
+    public function test_its_sample_calls_are_proven_kept_without_what_is_never_kept_pass_the_card_check_and_report_as_said(): void
+    {
+        $plugin = $this->harness->plugin();
+
+        foreach ($this->sampleCalls() as $index => [$call, $neverKept, $reports]) {
+            $kept = $plugin->keep($call);
+            $stored = new IncomingCall($kept, $call->contentType, array_intersect_key($call->headers, array_flip(PayPalHarness::KEPT_HEADERS)), $call->receivedAt, 'StoredSampleCall'.$index);
+            $proof = $plugin->prove($call);
+            if ($proof instanceof CallProof && $proof->verdict === CallProofVerdict::AskBack) {
+                $proof = $plugin->askBack($stored);
+            }
+            $processed = $plugin->process($stored);
+
+            $this->assertInstanceOf(CallProof::class, $proof, "Sample {$index}.");
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, "Sample {$index}.");
+            $this->assertFalse(KeptCallCardCheck::holds($kept, $call, $plugin), "Sample {$index}: what is kept passes the card check, a receipt id set apart.");
+            foreach ($neverKept as $text) {
+                $this->assertStringContainsString($text, $call->body);
+                $this->assertStringNotContainsString($text, $kept, "Sample {$index}.");
+            }
+            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertCount($reports, $processed->reports, "Sample {$index}.");
+        }
+    }
+
+    /**
+     * Its vault is counted as the suite counts it.
+     */
+    public function test_its_vault_is_counted_as_the_suite_counts_it(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = new PaymentCheckoutRequest('chk-save-counted-0001', 'key-chk-save-counted-0001', new Money(0, 'USD'), true, 'An account to save', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $before = $this->methodsHeld();
+        $this->harness->paypal->approve((string) $start->companyReference);
+
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, 'save-'.$request->reference, $request->amount, true, $request->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->companyReference));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertSame([0, 1], [$before, $this->methodsHeld()]);
+        $this->assertTrue($plugin->removeMethod((string) $saved->savedMethod?->token));
+        $this->assertSame(0, $this->methodsHeld());
     }
 
     /**
@@ -232,13 +289,73 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     }
 
     /**
-     * Its manifest keeps no header.
+     * The other kinds of call it reports, beside a capture's: a refund's signed notification, a saved
+     * account's removal, and a legacy notification of a subscription's payment by card with no PayPal
+     * account, whose receipt id PayPal writes in four groups of four digits. Each comes with the texts of
+     * it that are never kept, and how many reports processing gives of what is kept. A legacy notification
+     * is kept whole, so nothing of it is left out.
+     *
+     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     */
+    #[\Override]
+    protected function sampleCalls(): array
+    {
+        $at = $this->harness->clock->now();
+        $refund = PayPalHarness::signed([
+            'id' => 'WH-7RF12345CD789012E-3FG45678HI901234R',
+            'create_time' => '2027-01-15T09:00:05.000Z',
+            'resource_type' => 'refund',
+            'event_type' => 'PAYMENT.CAPTURE.REFUNDED',
+            'resource' => [
+                'id' => '1JU08902781691411',
+                'amount' => ['currency_code' => 'USD', 'value' => '10.00'],
+                'status' => 'COMPLETED',
+                'note_to_payer' => 'Refund for Sample Member',
+                'custom_id' => 'ref,Ab12Cd34Ef56Gh78',
+                'create_time' => '2027-01-15T09:00:00Z',
+                'update_time' => '2027-01-15T09:00:01Z',
+                'links' => [['href' => 'https://api.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P', 'rel' => 'up', 'method' => 'GET']],
+            ],
+        ], $at->modify('-2 seconds'), $at);
+        $removed = PayPalHarness::signed([
+            'id' => 'WH-7TK12345CD789012E-3FG45678HI901234T',
+            'create_time' => '2027-01-15T10:00:05.000Z',
+            'resource_type' => 'payment_token',
+            'event_type' => 'VAULT.PAYMENT-TOKEN.DELETED',
+            'resource' => [
+                'id' => 'vtokSampleAccountA',
+                'create_time' => '2027-01-15T10:00:00Z',
+                'payment_source' => ['paypal' => ['email_address' => 'saved-payer@example.org']],
+            ],
+        ], $at->modify('-2 seconds'), $at);
+        $legacy = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receipt_id' => '3012-5109-3782-6103']));
+        $this->harness->paypal->sends($legacy);
+
+        return [
+            [$refund, ['Sample Member'], 1],
+            [$removed, ['saved-payer@example.org'], 1],
+            [PayPalHarness::legacy($legacy, $at), [], 1],
+        ];
+    }
+
+    /**
+     * How many saved accounts the recorded company's vault holds now.
+     */
+    #[\Override]
+    protected function methodsHeld(): int
+    {
+        return $this->harness->paypal->methodsHeld();
+    }
+
+    /**
+     * Its manifest keeps the signature's header, by which a signed notification is told from a legacy
+     * one once it is stored.
      *
      * @return list<string>
      */
     #[\Override]
     protected function keptHeaders(): array
     {
-        return [];
+        return PayPalHarness::KEPT_HEADERS;
     }
 }

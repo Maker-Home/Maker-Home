@@ -31,9 +31,9 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The payment plugin of a developer's machine and of the browser stage (docs/design.md INT-5, OPS-6,
- * PAY-1): a payment company that is nowhere but here, held to the same contract as any plugin. Its
- * checkout shows plain test fields of its own, mounted by its own script (`checkout.js` in this folder),
- * whose values choose the outcome: `testOutcome` for the checkout's charge, `laterOutcome` for later
+ * PAY-1): it plays a payment company that is nowhere but here, and is held to the same contract as any
+ * plugin. Its checkout shows plain test fields of its own, mounted by its own script (`checkout.js` in
+ * this folder), whose values choose the outcome: `testOutcome` for the checkout's charge, `laterOutcome` for later
  * charges to the method it saves, each `succeeded`, `pending` or a failure reason, and `refundOutcome`
  * for refunds of the charge, or of later charges to the method, `succeeded`, `pending` or a reason. It
  * holds no card and takes none: an entry that holds what could be a card's number is refused. Nothing
@@ -193,7 +193,12 @@ final readonly class SamplePayments implements PaymentInterface
     #[\Override]
     public function removeMethod(#[\SensitiveParameter] string $token): true
     {
-        $this->context->cache->put('method:'.hash('sha256', $token), 'removed', self::KEEP_SECONDS);
+        $key = 'method:'.hash('sha256', $token);
+        $held = $this->context->cache->get($key);
+        if ($held !== null && $held !== 'removed') {
+            $this->context->cache->put('methodsHeld', (string) max(0, $this->methodsHeld() - 1), self::KEEP_SECONDS);
+        }
+        $this->context->cache->put($key, 'removed', self::KEEP_SECONDS);
 
         return true;
     }
@@ -232,6 +237,14 @@ final readonly class SamplePayments implements PaymentInterface
     public function timesTaken(string $reference): int
     {
         return (int) ($this->context->cache->get('taken:'.$reference) ?? 0);
+    }
+
+    /**
+     * How many of the methods it saved it holds now, none removed, for a test.
+     */
+    public function methodsHeld(): int
+    {
+        return (int) ($this->context->cache->get('methodsHeld') ?? 0);
     }
 
     /**
@@ -357,6 +370,7 @@ final readonly class SamplePayments implements PaymentInterface
         $key = 'method:'.hash('sha256', $token);
         if ($this->context->cache->get($key) === null) {
             $this->context->cache->put($key, json_encode(['later' => $word, 'refunds' => $refundWord], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+            $this->context->cache->put('methodsHeld', (string) ($this->methodsHeld() + 1), self::KEEP_SECONDS);
         }
 
         return new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Sample', '0000', 12, (int) $this->now()->addYears(3)->format('Y'));

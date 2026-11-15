@@ -16,8 +16,8 @@ use App\Support\PublicId;
 
 /**
  * An installed plugin, as its manifest describes it, as the API gives it (docs/design.md INT-2, INT-4,
- * INT-6, INT-9, INT-12, SEC-25, OPS-6), with whether it fits: one that does not is handed to nothing,
- * whatever its state says.
+ * INT-6, INT-9, INT-12, SEC-25, OPS-6), with whether it fits: one that does not is used for nothing,
+ * in any state.
  */
 final readonly class Plugin
 {
@@ -27,8 +27,9 @@ final readonly class Plugin
      * @param  ListedCapability  $capability  The capability it implements.
      * @param  string  $interfaceVersion  The version of the interface it was built for (INT-12).
      * @param  PluginState  $state  Its state.
-     * @param  bool  $fits  Whether the registry hands it out at all. A plugin that does not fit is handed to nothing, whatever its state says: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a developer's machine one that may reach an outside system.
+     * @param  bool  $fits  Whether it is used at all. A plugin that does not fit is used for nothing, in any state: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a development site one that may reach an outside system.
      * @param  ?string  $unfitReason  Why it does not fit, for an admin, saying what to do where there is something to do; null when it fits.
+     * @param  bool  $noDevelopmentMode  Whether it is not used only because this is a development site and its developer gave it no mode for one; it is then used on a real server as its state says.
      * @param  list<string>  $abilities  The optional abilities it declares (INT-4).
      * @param  list<PluginSetting>  $settings  The settings its manifest declares, whether each is set, and no secret.
      * @param  ?string  $leastAuthority  The least authority its key needs at the outside system (INT-6).
@@ -44,6 +45,7 @@ final readonly class Plugin
         public PluginState $state,
         public bool $fits,
         public ?string $unfitReason,
+        public bool $noDevelopmentMode,
         public array $abilities,
         public array $settings,
         public ?string $leastAuthority,
@@ -71,6 +73,7 @@ final readonly class Plugin
             $plugin->state,
             $plugin->unfit === null,
             $plugin->unfit,
+            $plugin->heldOnDevelopment,
             array_map(static fn (PluginAbility $ability): string => (string) $ability->value, $plugin->manifest->abilities),
             array_map(PluginSetting::of(...), $settings),
             $plugin->manifest->leastAuthority,

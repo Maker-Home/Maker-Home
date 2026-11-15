@@ -29,7 +29,7 @@ final class PluginsWaitingCommandTest extends IntegrationsTestCase
         [$exit, $output] = $this->runCommand('mh:plugins:waiting');
 
         $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString($changed->name().' (inUse): Its folder is not the one an admin accepted (version 1.0.0 then, 2.0.0 now)', $output);
+        $this->assertStringContainsString($changed->name().' (inUse): It was updated (version 1.0.0 before, 2.0.0 now), and an admin has not approved the update yet.', $output);
         $this->assertStringNotContainsString($off->name(), $output, 'A plugin that is off waits for nothing.');
     }
 

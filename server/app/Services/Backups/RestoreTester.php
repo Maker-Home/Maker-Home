@@ -46,7 +46,9 @@ use Psr\Log\LoggerInterface;
  * The backup is the newest good one of the database sent to the destination, or the one named. Its file
  * must match the SHA-256 recorded when it was made (or, for one this server has no row of, the one the
  * destination lists), its sealed header must say it holds the database, and it is decrypted as a stream
- * straight into `pg_restore`. In the scratch database the migrations must be there, every table must hold
+ * straight into `pg_restore`. In the scratch database the migrations must be there, every one this code has
+ * among them, or the test stops before it reads a row and says that the backup was made by an earlier
+ * version, which restores and tests it ({@see EarlierVersion}); every table must hold
  * the rows it held in the backup's own snapshot, the audit trail's chain must verify and end where the
  * copy of the trail made with the backup ends, and one value the keyring encrypted must open with the
  * master key. The stored files made with the backup are taken back too and read through: they must hold,
@@ -92,6 +94,7 @@ final readonly class RestoreTester
      * @param  LoggerInterface  $log  The log.
      * @param  StoredFilesBackup  $storedFiles  Reads the stored files of a backup.
      * @param  TemporaryRoom  $room  Whether the temporary folder has room for their archive.
+     * @param  EarlierVersion  $earlier  Whether the restored database was made by an earlier version.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -113,6 +116,7 @@ final readonly class RestoreTester
         private LoggerInterface $log,
         private StoredFilesBackup $storedFiles,
         private TemporaryRoom $room,
+        private EarlierVersion $earlier,
     ) {}
 
     /**
@@ -257,8 +261,9 @@ final readonly class RestoreTester
     }
 
     /**
-     * Check the restored database: its migrations, its rows against the backup's snapshot, its audit
-     * chain against the copy made with it, and a value the keyring encrypted.
+     * Check the restored database: its migrations, first that it lacks none this code has, so that
+     * nothing is read by names an earlier version did not have; its rows against the backup's snapshot,
+     * its audit chain against the copy made with it, and a value the keyring encrypted.
      *
      * @param  Connection  $restored  The scratch database.
      * @param  string  $connectionName  Its connection's name.
@@ -271,6 +276,10 @@ final readonly class RestoreTester
      */
     private function check(Connection $restored, string $connectionName, ?BackupRunRecord $record, Keyring $masterKeys, bool $masterGiven): array
     {
+        $lacking = $this->earlier->lacking($restored);
+        if ($lacking !== []) {
+            throw new BackupFailure('The restored database lacks '.count($lacking).' of the migrations this version of the code has, the first of them '.$lacking[0].', so the backup was made by an earlier version and nothing in it was read. A backup is restored and tested with the version that made it.');
+        }
         $counts = TableCounts::of($restored);
         if (($counts['migrations'] ?? 0) === 0) {
             throw new BackupFailure('The restored database has no record of its migrations.');

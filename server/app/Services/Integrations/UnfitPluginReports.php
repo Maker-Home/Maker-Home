@@ -69,7 +69,7 @@ final readonly class UnfitPluginReports
      */
     public function report(InstalledPlugin $plugin): void
     {
-        $this->reportOnce($plugin->name(), $plugin->id->value, $plugin->state, $plugin->recordId, (string) $plugin->unfit, $plugin->manifestHash, 'A plugin in use is handed to nothing: it does not fit');
+        $this->reportOnce($plugin->name(), $plugin->id->value, $plugin->state, $plugin->recordId, (string) $plugin->unfit, $plugin->manifestHash, 'A plugin in use is not being used');
     }
 
     /**
@@ -80,7 +80,7 @@ final readonly class UnfitPluginReports
      */
     public function reportMissing(MissingPlugin $plugin): void
     {
-        $this->reportOnce($plugin->name, $plugin->id->value, $plugin->state, $plugin->recordId, MissingPlugin::REASON, '', 'A plugin in use is handed to nothing: its folder is not found');
+        $this->reportOnce($plugin->name, $plugin->id->value, $plugin->state, $plugin->recordId, MissingPlugin::REASON, '', 'A plugin in use is not being used: its folder is not found');
     }
 
     /**

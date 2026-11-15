@@ -22,7 +22,8 @@ use Illuminate\Http\Response;
  * The delivery log of the outgoing webhooks (docs/design.md ADM-5, INT-8, OPS-4), by
  * `listWebhookDeliveries`: each delivery with its tries and where it stands, filtered by subscription,
  * state and hook as the operation takes them, a page at a time. The operation asks for a recent fresh
- * proof; without one the person is sent to give it and comes back to this page.
+ * proof; without one the page is drawn under the dialog that confirms it is you, and is opened again
+ * once the proof is given.
  */
 final readonly class ShowWebhookDeliveries
 {

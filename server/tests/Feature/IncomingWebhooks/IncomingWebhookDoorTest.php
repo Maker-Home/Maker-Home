@@ -19,6 +19,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\RateLimits\IpAddress;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\CallbackEvent;
@@ -26,6 +27,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ScriptedPlugin;
+use Tests\Support\StaticSettings;
 
 /**
  * The door of the webhook queue against a caller who proves nothing (docs/design.md SEC-26, OPS-13, INT-9,
@@ -77,6 +79,23 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         }
         $this->assertSame([[], []], [$this->rows($refuses), $this->rows($throws)]);
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$refuses->id->value.'%')->count(), 'No job is pushed for a call not stored.');
+        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $throws->recordId)->pluck('kind')->all(), 'A keep that throws on a proven call is its plugin\'s fault.');
+    }
+
+    public function test_a_call_nobody_proved_whose_keep_throws_is_stored_refused_with_no_body_counted_against_its_address_and_no_fault_of_its_plugin(): void
+    {
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $this->script->misbehave($plugin->name(), 'keep', 'throw');
+        $address = '2001:db8:5:'.bin2hex(random_bytes(2)).'::1';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r', 'id' => 'a-stranger-s', 'unsigned' => true]))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+
+        $rows = $this->rows($plugin);
+        $this->assertSame([['refused', false, null]], array_map(static fn (\stdClass $row): array => [$row->state, (bool) $row->proven, $row->kept_body], $rows), 'It is stored refused, with nothing of its body.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
+        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'A stranger\'s bytes are no fault of the plugin\'s: no error, no alert.');
+        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count());
     }
 
     public function test_a_call_past_the_door_size_is_refused_as_too_large_stored_and_counted_nowhere(): void
@@ -231,6 +250,22 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->travel(IncomingWebhookSettings::DEFAULT_SENDER_ID_KEEP_DAYS)->days();
         $this->app->call([new PurgeIncomingWebhooks, 'handle']);
         $this->assertSame([], $this->rows($plugin), 'Past the days a sender\'s id is kept, its row goes too.');
+    }
+
+    public function test_the_purge_keeps_a_sender_s_id_past_a_setting_below_a_receiver_s_resend_days(): void
+    {
+        $plugin = $this->receiver(['webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'resendDays' => 200]]);
+        $senderId = 'evt-'.$this->ids->next()->value;
+        $this->signed($plugin, ['record' => 'resent-late', 'id' => 'late', 'senderId' => $senderId])->assertStatus(204);
+        $this->workCalls($plugin->id);
+        $settings = new StaticSettings([IncomingWebhookSettings::KEEP_DAYS => IncomingWebhookSettings::DEFAULT_KEEP_DAYS, IncomingWebhookSettings::SENDER_ID_KEEP_DAYS => 1]);
+
+        $this->travel(IncomingWebhookSettings::DEFAULT_KEEP_DAYS + 100)->days();
+        $this->app->call([new PurgeIncomingWebhooks, 'handle'], ['settings' => $settings]);
+
+        $rows = $this->rows($plugin);
+        $this->assertCount(1, $rows, 'The sender may send the call again for 200 days, so its row outlives a setting of one day.');
+        $this->assertSame([$senderId, null], [$rows[0]->sender_call_id, $rows[0]->kept_body]);
     }
 
     public function test_the_days_a_sender_s_id_is_kept_are_held_above_the_longest_any_installed_receiver_says_its_sender_resends(): void

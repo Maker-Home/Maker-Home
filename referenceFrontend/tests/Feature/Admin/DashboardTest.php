@@ -166,7 +166,7 @@ final class DashboardTest extends AdminTestCase
 
         $response = $this->get('/admin')->assertOk();
 
-        $response->assertSeeInOrder(['Faulty mail', '3 recent faults', 'Unfit payments', 'In use, and it does not fit']);
+        $response->assertSeeInOrder(['Faulty mail', '3 recent faults', 'Unfit payments', 'Not used']);
         $response->assertSee('href="http://localhost/admin/plugins/PluginFaults0000000001"', false);
         $response->assertDontSee('Quiet storage')->assertDontSee('Unfit and off');
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
@@ -312,6 +312,7 @@ final class DashboardTest extends AdminTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
+            'noDevelopmentMode' => false,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

@@ -28,7 +28,9 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
 
         $response->assertStatus(200)->assertJsonPath('nextCursor', null)->assertJsonCount(2, 'items')
             ->assertJsonPath('items.0.kind', 'nonsense')->assertJsonPath('items.1.kind', 'threw')
-            ->assertJsonPath('items.0.summary', 'messageTransportInterface.selfTest: A value it answered breaks its contract.')
+            ->assertJsonPath('items.0.action', 'messageTransportInterface.selfTest')
+            ->assertJsonPath('items.0.summary', 'A value it answered breaks its contract.')
+            ->assertJsonPath('items.1.action', 'messageTransportInterface.selfTest')
             ->assertJsonPath('items.0.requestId', $test->headers->get('MH-Request-Id'));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->assertJsonPath('recentFaultCount', 2);

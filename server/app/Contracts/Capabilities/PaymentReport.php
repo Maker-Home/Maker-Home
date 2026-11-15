@@ -14,7 +14,7 @@ use App\Support\Memberships\Money;
 /**
  * What a payment plugin's incoming call reports, in the system's own terms and never as the call's
  * body (docs/design.md INT-16, section 8.2): a charge, a refund, a dispute or a saved method, by the
- * plugin's own id and, where the call carries it, the system's own reference, so the core finds the
+ * payment company's own id and, where the call carries it, the system's own reference, so the core finds the
  * charge by either. A report is a prompt: where the plugin can be asked, the core reads the charge and
  * acts on what it reads; the outcome here is what the call said, for a plugin that cannot be asked. A
  * report can arrive before the charge it names is recorded here, and the core keeps it until it is. A
@@ -29,13 +29,13 @@ final readonly class PaymentReport implements \JsonSerializable
      * @param  PaymentReportKind  $kind  What it is about.
      * @param  string  $companyReference  The payment company's own id for what it is about: the charge, the
      *                                    refund, the dispute, or the saved method's token.
-     * @param  \DateTimeImmutable  $at  When it happened, by the plugin, which orders one report against another.
+     * @param  \DateTimeImmutable  $at  When it happened, by the payment company's time, which orders one report against another.
      * @param  ?string  $reference  The system's own id for the charge or the refund, where the call carries it.
      * @param  ?string  $chargeCompanyReference  For a refund or a dispute, the payment company's own id for its charge.
      * @param  ?PaymentOutcome  $outcome  Where a charge or a refund stands, as the call said; given for those two.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  ?Money  $amount  The amount the call names: charged, given back, or disputed.
-     * @param  ?PaymentSavedMethod  $method  The method as it now is; given for a method the plugin updated.
+     * @param  ?PaymentSavedMethod  $method  The method as it now is; given for a method the payment company updated.
      * @param  ?PaymentDisputeStatus  $disputeStatus  Where a dispute stands; given for a dispute and only then.
      *
      * @throws PluginNonsense When it does not hold what its kind needs, or a value is not of its shape.
@@ -54,7 +54,7 @@ final readonly class PaymentReport implements \JsonSerializable
     ) {
         $aboutMethod = $kind === PaymentReportKind::MethodUpdated || $kind === PaymentReportKind::MethodRemoved;
         if ($aboutMethod ? ! PaymentSavedMethod::isToken($companyReference) : ! PaymentFields::isCompanyRecordId($companyReference)) {
-            throw new PluginNonsense('A report names what it is about by the plugin\'s own id, or a method by its token.');
+            throw new PluginNonsense('A report names what it is about by the payment company\'s own id, or a method by its token.');
         }
         if ($method !== null && $method->token !== $companyReference) {
             throw new PluginNonsense('A report of a method names it by its token.');
@@ -71,7 +71,7 @@ final readonly class PaymentReport implements \JsonSerializable
             throw new PluginNonsense('A report of a refund or a dispute names its charge.');
         }
         if (($kind === PaymentReportKind::MethodUpdated) !== ($method !== null)) {
-            throw new PluginNonsense('A report of a method the plugin updated carries the method as it now is, and no other report does.');
+            throw new PluginNonsense('A report of a method the payment company updated carries the method as it now is, and no other report does.');
         }
         if (($kind === PaymentReportKind::Dispute) !== ($disputeStatus !== null)) {
             throw new PluginNonsense('A report of a dispute says where it stands, opened, won or lost, and no other report does.');

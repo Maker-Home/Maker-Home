@@ -107,8 +107,14 @@ final class FakePaymentCompany
      *                            `throwsWords` (a contract exception whose message holds one, of a charge or its own test) or
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
      *                            database failed under it and it kept going, as a careless plugin might),
-     *                            of a read of a charge, `unavailable` (it cannot be asked now) or,
-     *                            of asking back, `unnamed` (a call proven with no sender's id for it).
+     *                            of a read of a charge, `unavailable` (it cannot be asked now),
+     *                            of asking back, `unnamed` (a call proven with no sender's id for it),
+     *                            of a checkout completed again, `savesAgain` (a method saved anew where
+     *                            the one it saved was removed), of a refund, `byCompanyIdAlone` or
+     *                            `byReferenceAlone` (the charge found by one of its two ids and the
+     *                            other not checked), or of keeping a call, `cardNumber` (a card's number
+     *                            beside what is kept) or `methodCardholder` (a saved card's holder kept
+     *                            beside its hints).
      */
     public array $answersWrong = [];
 
@@ -136,6 +142,9 @@ final class FakePaymentCompany
 
     /** @var list<string> The host of each request its plugin made of it to ask about a call, in order. */
     public array $askedOf = [];
+
+    /** How the next asking back of it fails: true out of reach, false answering 503; null for not at all. */
+    public ?bool $senderFails = null;
 
     /**
      * @param  ?list<PaymentAbility>  $declared  The abilities its plugin has; null for all.
@@ -222,6 +231,22 @@ final class FakePaymentCompany
         }
 
         return $left;
+    }
+
+    /**
+     * The charge or hold it gave an id, whatever reference it is under; null for an id it never gave.
+     *
+     * @param  string  $companyReference  Its own id for the charge.
+     */
+    public function chargeByCompanyReference(string $companyReference): ?PaymentCharge
+    {
+        foreach ($this->charges as $charge) {
+            if ($charge->companyReference === $companyReference) {
+                return $charge;
+            }
+        }
+
+        return null;
     }
 
     /**

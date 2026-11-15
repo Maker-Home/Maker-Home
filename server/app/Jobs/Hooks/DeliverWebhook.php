@@ -28,9 +28,10 @@ final class DeliverWebhook extends QueuedJob
      */
     public function handle(WebhookSender $sender): void
     {
-        $delay = $sender->attempt($this->deliveryId, $this->attempts());
-        if ($delay !== null) {
-            $this->release($delay);
+        $next = $sender->attempt($this->deliveryId, $this->attempts());
+        if ($next !== null) {
+            // The moment the log records, not a count of seconds from now: the try itself takes time.
+            $this->release($next);
         }
     }
 }

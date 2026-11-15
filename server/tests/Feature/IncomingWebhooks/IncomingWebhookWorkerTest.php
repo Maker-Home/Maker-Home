@@ -8,10 +8,10 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
 use App\Services\IncomingWebhooks\IncomingWebhookLocks;
-use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use App\Support\PublicId;
 use App\Support\RateLimits\IpAddress;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -118,6 +118,10 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $this->assertSame(['genuine'], $this->script->processed[$plugin->name()]);
         $rows = $this->rows($plugin);
         $this->assertSame(['refused', false, 'Not proven: The sender did not confirm it.'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->last_error]);
+        $this->assertNull($rows[0]->kept_body, 'A call refused when its sender was asked keeps nothing of its body.');
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        $this->permissions->reach($adminId, $this->publicIdOf($rows[0]));
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$rows[0]->public_id.'/replays', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $this->assertSame(['processed', true], [$rows[1]->state, (bool) $rows[1]->proven]);
         $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'The call refused when its sender was asked back is counted against the address it came from.');
     }
@@ -140,17 +144,26 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $this->assertSame([$senderId, null, $otherId], array_column($rows, 'sender_call_id'), 'The sender\'s id is kept on the arrival that was worked, as the door keeps it.');
     }
 
-    public function test_a_call_marked_processed_is_marked_proven_in_the_same_write_so_no_stop_between_two_leaves_it_waiting(): void
+    public function test_a_second_arrival_proven_by_asking_back_is_marked_proven_only_in_the_write_that_marks_it_processed(): void
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
-        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r10', 'id' => 'again', 'unsigned' => true]))->assertStatus(204);
-        $rows = $this->app->make(IncomingWebhookRows::class);
-        $row = $rows->next((int) $plugin->recordId, $this->recordKey('r10'));
-        $this->assertNotNull($row);
+        $event = (string) json_encode(['record' => 'r10', 'id' => 'again', 'unsigned' => true, 'senderId' => 'EvTWICE'.bin2hex(random_bytes(4))]);
+        $this->sendCall($plugin->id, $event)->assertStatus(204);
+        $this->sendCall($plugin->id, $event)->assertStatus(204);
+        $second = (int) DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->orderByDesc('id')->value('id');
+        $writes = [];
+        DB::listen(static function (QueryExecuted $query) use ($second, &$writes): void {
+            if (str_starts_with($query->sql, 'update "incoming_webhooks"') && end($query->bindings) === $second) {
+                $writes[] = $query->sql;
+            }
+        });
 
-        $rows->markProcessed($row);
+        $this->workCalls($plugin->id);
 
-        $this->assertSame(['processed', true], [$this->rows($plugin)[0]->state, (bool) $this->rows($plugin)[0]->proven]);
+        $this->assertSame(['processed', true], [$this->rows($plugin)[1]->state, (bool) $this->rows($plugin)[1]->proven]);
+        $proving = array_values(array_filter($writes, static fn (string $sql): bool => str_contains($sql, '"proven"')));
+        $this->assertCount(1, $proving, 'One write marks the second arrival proven.');
+        $this->assertStringContainsString('"state"', $proving[0], 'It is the write that marks it processed, so a worker stopped between two writes never leaves it proven and waiting.');
     }
 
     public function test_a_call_proven_by_asking_back_that_names_no_sender_s_id_is_its_plugin_s_fault_and_waits_unworked(): void

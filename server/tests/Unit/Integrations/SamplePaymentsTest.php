@@ -193,6 +193,26 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     }
 
     /**
+     * How many methods it holds, as it counts.
+     */
+    #[\Override]
+    protected function methodsHeld(): int
+    {
+        return (new SamplePayments($this->context, $this->clock))->methodsHeld();
+    }
+
+    /**
+     * It receives no calls, so it gives no sample of one.
+     *
+     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     */
+    #[\Override]
+    protected function sampleCalls(): array
+    {
+        return [];
+    }
+
+    /**
      * It runs no subscription.
      */
     #[\Override]

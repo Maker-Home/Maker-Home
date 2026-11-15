@@ -76,15 +76,21 @@ use Psr\Log\LoggerInterface;
  * ({@see REFUSED_BEFORE_ACTING}). A call that acts and is answered with anything else at 400 to 499 (a
  * proxy's refusal looks like the gateway's), with the gateway's own failure, or with what cannot be read,
  * throws, and the gateway out of reach is a time-out: either way the outcome is not known, and the
- * charge is read again, or asked again under the same id. A card saved for a charge that is declined is
- * deleted again, and a deletion the gateway does not make throws, so the repeat deletes it.
+ * charge is read again, or asked again under the same id. A card saved for a charge that is declined, or
+ * that the gateway refuses before acting, is deleted again, and a deletion the gateway does not make
+ * throws, so the repeat deletes it; a card the gateway declines to save is kept as that decline in the
+ * plugin's own store, so a repeat answers it again. Every transaction read by the system's id is held to
+ * that id by the reference it carries, and a refund to the charge it was asked of. A key refused and a
+ * currency the account does not take last until an admin acts, so they are logged as errors.
  *
  * Its events are signed by nothing, so each is stored unproven and proven by asking the gateway for it by
  * its id, at the one fixed address, with the account's key ({@see askBack()}): the gateway answers only
- * this account's events, and a call that does not say what the gateway says of that event is refused;
- * one that does is proven, whether or not this system made what it is about.
- * What a proven event reports is answered in what processing it returns ({@see GatewayEvent}), for the
- * core to take. The listing of the cards saved in the account is written apart ({@see SavedCards}), and
+ * this account's events, and a call is proven where the gateway holds an event of its id and its type,
+ * whether or not this system made what it is about. Of a call only its event's id and type are kept
+ * ({@see KeptEvent}, R351); processing reads the event from the gateway again and answers what the
+ * gateway's copy reports, never the caller's ({@see GatewayEvent}), for the core to take. A 404 is
+ * believed to say that the gateway has no such thing only when its body is the gateway's own and names
+ * `resource_not_found`; any other is the gateway out of reach, and nothing is read as none from it. The listing of the cards saved in the account is written apart ({@see SavedCards}), and
  * adopting them is not declared until it is proven (MIG-10, MIG-12). No card number, token, key or call
  * body is ever logged.
  */
@@ -92,6 +98,13 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
 {
     /** The gateway's hosted fields, at the version the plugin's script is written for. */
     public const string FIELDS_SCRIPT = 'https://cdn.affinipay.com/hostedfields/1.5.3/fieldGen_1.5.3.js';
+
+    /**
+     * The integrity value the gateway's hosted fields page publishes for that version of the script, which
+     * the digest of the file as the gateway serves it was checked against; the checkout page writes it,
+     * with `crossorigin="anonymous"`, so a browser runs that file and no other.
+     */
+    public const string FIELDS_SCRIPT_INTEGRITY = 'sha384-OInNoiApwwsc6xI2N+o4KHZ522+EmLGDTJFLwDEmuUum73mVEuytiQgy1/xpoEJO';
 
     /** The key of the payer's entry, and of the script's settings, that names the checkout. */
     public const string CHECKOUT_KEY = 'checkout';
@@ -119,6 +132,9 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
 
     /** The codes the reference gives for a call refused before the gateway acts: the key, the data sent, the currency, or a transaction's status. */
     private const array REFUSED_BEFORE_ACTING = ['not_authorized', 'invalid_data', 'unsupported_currency', 'currency_mismatch', 'not_valid_for_transaction_status'];
+
+    /** The codes of a refusal before acting that lasts until an admin corrects the account: a currency it does not take. */
+    private const array CURRENCY_FAULT = ['unsupported_currency', 'currency_mismatch'];
 
     /** How long a checkout runs, and a charge to a card it does not hold is remembered: a day. */
     private const int KEEP_SECONDS = PluginCache::MAX_SECONDS;
@@ -193,21 +209,25 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             'publicKey' => $settings->publicKey,
             'saveMethod' => $request->saveMethod,
             self::CHECKOUT_KEY => $id,
-        ]), $id, $this->clock->now()->modify('+'.self::KEEP_SECONDS.' seconds'));
+        ], [self::FIELDS_SCRIPT => self::FIELDS_SCRIPT_INTEGRITY]), $id, $this->clock->now()->modify('+'.self::KEEP_SECONDS.' seconds'));
     }
 
     /**
      * Complete a checkout it began with the one-time token the hosted fields gave: charge it, save it as
-     * a card and charge the card, or save it alone. A card saved for a charge that fails is deleted again.
+     * a card and charge the card, or save it alone. A card saved for a charge that is declined, or that
+     * the gateway refuses before acting, is deleted again, so nothing of it stands when the call answers.
      * A repeat reads the card by the checkout's reference and the charge by the system's own id first, and
-     * answers what stands; a completion made while another of the same checkout is acting does nothing.
+     * answers what stands, a card the gateway declined to save among it, which the plugin keeps in its own
+     * store; a completion made while another of the same checkout is acting does nothing.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout, and the entry: the token as `token` beside the checkout's id.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When the gateway's answer to what it was asked to do cannot be read, it
      *                       charged in a currency it was not asked to, it saved the card and did not
-     *                       charge it, or it did not delete a card saved for a declined charge.
+     *                       charge it, whether it charged the card saved cannot be read, or it did not
+     *                       delete a card saved for a charge it did not make.
+     * @throws PluginNonsense When what it answers under the system's id is a transaction made under another.
      */
     #[\Override]
     public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
@@ -231,7 +251,6 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             return $charge === null ? self::entryUsed() : ($charge instanceof Refusal ? $charge : new PaymentCheckoutOutcome($charge));
         }
         $card = $this->cardSavedFor($completion->reference, $secretKey);
-        $savedNow = false;
         if ($card === null) {
             $made = $completion->amount->amount === 0 ? null : $this->bySource($completion->reference, $secretKey);
             if ($made instanceof Refusal) {
@@ -241,19 +260,25 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
                 // Charged already, and its card gone since: deleted after a decline, or by its payer.
                 return new PaymentCheckoutOutcome(self::inCurrency(GatewayRecords::charge($made, $completion->reference, $this->clock->now()), $completion->amount));
             }
+            $kept = $this->context->store->get(self::declinedKey($completion->reference));
+            $declined = is_string($kept) ? PaymentFailureReason::tryFrom($kept) : null;
+            if ($declined !== null) {
+                // The gateway declined to save the card the first time, and that is what is answered again.
+                return self::declinedAtSaving($completion, $declined, $this->clock->now());
+            }
             if (! $this->context->cache->claim($claim, self::CLAIM_SECONDS)) {
                 return self::completing();
             }
             $card = $this->saveCard($completion->reference, $token, $secretKey);
-            $savedNow = is_array($card);
+            if ($card instanceof PaymentFailureReason) {
+                $this->context->store->put(self::declinedKey($completion->reference), $card->value);
+            }
         }
         if ($card instanceof Refusal) {
             return $card;
         }
         if ($card instanceof PaymentFailureReason) {
-            return $completion->amount->amount === 0
-                ? new PaymentCheckoutOutcome(null, null, $card)
-                : new PaymentCheckoutOutcome(new PaymentCharge($completion->reference, null, PaymentOutcome::Failed, $card, $completion->amount, $this->clock->now()));
+            return self::declinedAtSaving($completion, $card, $this->clock->now());
         }
         if ($card === false) {
             return self::entryUsed();
@@ -262,13 +287,19 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
         if ($completion->amount->amount === 0) {
             return new PaymentCheckoutOutcome(null, $method);
         }
-        $charge = $this->charge($completion->reference, $method->token, $completion->amount, $completion->description, $secretKey);
-        if ($charge === null || ($charge instanceof Refusal && $savedNow)) {
+        $charge = $this->charge($completion->reference, $method->token, $completion->amount, $completion->description, $secretKey, null, true);
+        if ($charge === null) {
             // The card was saved, so the call did something: its outcome is not known, and a repeat
             // finds the card by the checkout's reference and charges it.
             throw new PluginFailure('The payment gateway saved the card and then did not charge it.');
         }
         if ($charge instanceof Refusal) {
+            // Refused before the gateway acted, so nothing was charged: the card saved for the checkout
+            // is deleted, and the call is unavailable only once nothing of it stands.
+            if ($this->removeMethod($method->token) !== true) {
+                throw new PluginFailure('The payment gateway refused the charge and did not delete the card saved for it.');
+            }
+
             return $charge;
         }
         if ($charge->outcome === PaymentOutcome::Failed) {
@@ -292,6 +323,7 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When the gateway's answer cannot be read, or it charged in a currency it was not asked to.
+     * @throws PluginNonsense When what it answers under the system's id is a transaction made under another.
      */
     #[\Override]
     public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
@@ -314,13 +346,19 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
 
     /**
      * Give back all or part of a charge, once for each of the system's refunds: a refund made already
-     * under its id is answered as it now stands, and one past what is left of the charge fails for good.
+     * under its id is answered as it now stands, and one past what is left of the charge, or of a charge
+     * voided or failed, fails for good. A refusal or a decline is read by the system's id again first, so
+     * a refund whose answer was lost and that a first read missed is answered as it stands, and never as
+     * failed. One whose charge, read by the gateway's id the refund names, was not made under the system's
+     * id for its charge is not found, and the gateway is asked to give back nothing.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
-     * @throws PluginFailure When the gateway's answer cannot be read, or it holds a refund under the
-     *                       system's id that it does not answer when read.
+     * @throws PluginFailure When the gateway's answer cannot be read, it holds a refund under the
+     *                       system's id that it does not answer when read, or whether it gave back cannot
+     *                       be read.
+     * @throws PluginNonsense When what it answers under the system's id is a refund of another charge.
      */
     #[\Override]
     public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal
@@ -332,10 +370,19 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
         $now = $this->clock->now();
         $made = $this->bySource($request->reference, $secretKey);
         if ($made instanceof Refusal || is_array($made)) {
-            return $made instanceof Refusal ? $made : GatewayRecords::refund($made, $request->reference, $now);
+            return $made instanceof Refusal ? $made : self::refundOf($made, $request, $now);
         }
         if (preg_match(self::GATEWAY_ID, $request->chargeCompanyReference) !== 1) {
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge\'s id is not of the gateway\'s form.');
+        }
+        $charge = $this->transaction($request->chargeCompanyReference, $secretKey);
+        if ($charge instanceof Refusal) {
+            return $charge;
+        }
+        $data = is_array($charge) ? ($charge['data'] ?? null) : null;
+        if (($charge['type'] ?? null) !== 'CHARGE' || ! is_array($data) || ($data[GatewayEvent::REFERENCE_KEY] ?? null) !== $request->chargeReference) {
+            // The charge of the id the refund names was not made under the system's id for its charge.
+            return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge of the gateway\'s id the refund names was not made under the system\'s id for it.');
         }
         $answer = $this->api->post('/v1/charges/'.$request->chargeCompanyReference.'/refund', [
             'amount' => $request->amount->amount,
@@ -345,7 +392,7 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
         ], $secretKey);
         $refund = $answer->record();
         if ($answer->succeeded() && $refund !== null) {
-            return GatewayRecords::refund($refund, $request->reference, $now);
+            return self::refundOf($refund, $request, $now);
         }
         if ($answer->hasCode('resource_exists')) {
             $again = $this->bySource($request->reference, $secretKey);
@@ -353,21 +400,21 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
                 throw new PluginFailure('The payment gateway holds a refund under the system\'s id and did not answer it when read, so where it stands is not known.');
             }
 
-            return GatewayRecords::refund($again, $request->reference, $now);
+            return self::refundOf($again, $request, $now);
         }
         if ($answer->hasCode('resource_not_found')) {
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The gateway answered the refund with resource_not_found.');
         }
         if ($answer->hasCode('refund_exceeds_transaction')) {
-            return new PaymentRefund($request->reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $now);
+            // A refund made under this id whose answer was lost exceeds what is left when it is asked again.
+            return $this->refundStanding($request, $secretKey, PaymentFailureReason::NeverWorks);
         }
         $decline = self::declineOf($answer);
         if ($decline !== null) {
-            $kept = $this->bySource($request->reference, $secretKey);
-
-            return is_array($kept)
-                ? GatewayRecords::refund($kept, $request->reference, $now)
-                : new PaymentRefund($request->reference, null, PaymentOutcome::Failed, GatewayRecords::reasonOf($decline), $request->amount, $now);
+            return $this->refundStanding($request, $secretKey, GatewayRecords::reasonOf($decline));
+        }
+        if ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode('not_valid_for_transaction_status')) {
+            return $this->refundOfChargeNotTaken($request, $answer, $secretKey);
         }
 
         return $this->refusedOrUnknown('give the refund', $answer);
@@ -404,6 +451,7 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
      * @param  string  $reference  The system's own id for the charge.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginNonsense When what it answers under the system's id is a transaction made under another.
      */
     #[\Override]
     public function readCharge(string $reference): PaymentCharge|Refusal|null
@@ -428,8 +476,10 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     }
 
     /**
-     * An event proves nothing by itself, so it is stored to be proven by asking the gateway; one that is
-     * no event of the gateway's is refused at the door.
+     * An event proves nothing by itself, so it is stored to be proven by asking the gateway, under the
+     * record it names: a charge's id, or for a refund the charge it gives back from. One whose id, type or
+     * record is not of the gateway's form is refused at the door, so its address is counted for it; nothing
+     * else of its body is read.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
@@ -437,16 +487,20 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     public function prove(IncomingCall $call): CallProof
     {
         $event = GatewayEvent::fromJson($call->body);
+        $record = $event?->recordKey();
+        if (KeptEvent::read($call->body) === null || $record === null || preg_match(self::GATEWAY_ID, $record) !== 1) {
+            return CallProof::refused('It is not an event of the payment gateway.');
+        }
 
-        return $event === null ? CallProof::refused('It is not an event of the payment gateway.') : CallProof::askBack($event->recordKey());
+        return CallProof::askBack($record);
     }
 
     /**
-     * What is kept of a call ({@see KeptEvent}).
+     * What is kept of a call: its event's id and type alone ({@see KeptEvent}).
      *
      * @param  IncomingCall  $call  The call as it arrived.
      *
-     * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
+     * @throws \JsonException Never: an id and a type of their forms are always written.
      */
     #[\Override]
     public function keep(IncomingCall $call): string
@@ -456,72 +510,95 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
 
     /**
      * Prove a stored event by asking the gateway for it by its id (`GET /v1/events/{id}`), which answers
-     * only the account's own: genuine when the gateway has that event and what was kept of the call says
-     * what the same is kept of the gateway's copy, word for word ({@see KeptEvent}), or reports exactly
-     * what it reports. An event about what this system did not
-     * make is genuine as well, and one whose record cannot be reported is genuine when it says what the
-     * copy says. The gateway's id for the event names the call, so a second arrival is taken once.
+     * only the account's own: genuine when the gateway holds an event of that id and that type, whether
+     * or not this system made what it is about, and named by the record the gateway's copy is about. The
+     * gateway's id for the event names the call, so a second arrival is taken once. Only a 404 that is the
+     * gateway's own refuses it; any other answer it cannot be read from leaves it to be asked again.
      *
-     * @param  IncomingCall  $call  The call as it was stored.
+     * @param  IncomingCall  $call  The call as it was stored: its event's id and type.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
-     * @throws PluginNonsense When the gateway answers with something that is not an event.
-     * @throws \JsonException When what is kept of the gateway's copy cannot be written, which a value read from JSON always can.
+     * @throws PluginNonsense When the gateway answers with something that is not that event.
      */
     #[\Override]
     public function askBack(IncomingCall $call): CallProof|Refusal
     {
-        $event = GatewayEvent::fromJson($call->body);
-        if ($event === null) {
+        $kept = KeptEvent::read($call->body);
+        if ($kept === null) {
             return CallProof::refused('It is not an event of the payment gateway.');
         }
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
             return $secretKey;
         }
-        $answer = $this->api->get('/v1/events/'.$event->id, [], $secretKey);
-        if ($answer->status === 404) {
+        $held = $this->event($kept, $secretKey);
+        if ($held === null) {
             return CallProof::refused('The payment gateway has no event under the id it names.');
         }
-        $record = $answer->record();
-        if (! $answer->succeeded() || $record === null) {
-            return $this->unavailable('answer for the event', $answer);
+        if ($held instanceof Refusal) {
+            return $held;
         }
-        $held = GatewayEvent::fromArray($record);
-        if ($held === null || $held->id !== $event->id) {
-            throw new PluginNonsense('The payment gateway answered an event with something that is not that event.');
-        }
-        $heldKept = GatewayEvent::fromJson(KeptEvent::ofRecord($record));
-        if ($heldKept?->sameAs($event) !== true && ! self::reportsAlike($held, $event, $this->clock->now())) {
+        if ($held->type !== $kept->type) {
             return CallProof::refused('It does not say what the payment gateway says of that event.');
         }
 
-        return CallProof::proven($event->recordKey(), null, $event->id);
+        return CallProof::proven($held->recordKey(), null, $held->id);
     }
 
     /**
-     * Answer what a proven event reports, for the core to take.
+     * Answer what a proven event reports, for the core to take: the event is read from the gateway again
+     * by its id, and what is reported is the gateway's copy, never the caller's. A refund is reported only
+     * where the charge it names, read from the gateway, is one the system made (R363). A read that cannot
+     * be made now is unavailable, and the call is tried again.
      *
-     * @param  IncomingCall  $call  The call as it was stored.
+     * @param  IncomingCall  $call  The call as it was stored: its event's id and type.
      *
-     * @throws PluginNonsense When the event carries a record its reference does not describe.
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginNonsense When the gateway answers with something that is not that event, or the event
+     *                        carries a record its reference does not describe.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall
+    public function process(IncomingCall $call): ProcessedCall|Refusal
     {
-        $event = GatewayEvent::fromJson($call->body);
-        $report = $event?->report($this->clock->now());
-        if ($event === null || $report === null) {
+        $kept = KeptEvent::read($call->body);
+        if ($kept === null) {
+            return new ProcessedCall('An event of the payment gateway that reports nothing the core takes.');
+        }
+        $secretKey = $this->secretKey();
+        if ($secretKey instanceof Refusal) {
+            return $secretKey;
+        }
+        $held = $this->event($kept, $secretKey);
+        if (! $held instanceof GatewayEvent) {
+            return $held ?? new Refusal(RefusalCode::Unavailable, 'The payment gateway could not answer for the event now.', 'The gateway has no event under the id of a call it proved.');
+        }
+        if ($held->type !== $kept->type) {
+            throw new PluginNonsense('The payment gateway answered an event it proved with another type.');
+        }
+        $chargeId = $held->refundOf();
+        if ($chargeId !== null) {
+            $charge = $this->transaction($chargeId, $secretKey);
+            if ($charge instanceof Refusal) {
+                return $charge;
+            }
+            if ($charge === null || ! GatewayEvent::isTheSystems($charge)) {
+                return new ProcessedCall("An event {$held->type} about a refund of a charge the system did not make, which reports nothing.");
+            }
+        }
+        $report = $held->report($this->clock->now());
+        if ($report === null) {
             return new ProcessedCall('An event of the payment gateway that reports nothing the core takes.');
         }
 
-        return new ProcessedCall("An event {$event->type} reports a {$report->kind->value}.", [$report]);
+        return new ProcessedCall("An event {$held->type} reports a {$report->kind->value}.", [$report]);
     }
 
     /**
      * The hosts a checkout page allows for the hosted fields: the gateway's script and its frames, and
      * the one host of the gateway's API that the fields call to make the token; the address this server
-     * calls is not one the browser does. The manifest declares the same.
+     * calls is not one the browser does. The manifest declares the same. The hosted fields page names the
+     * script's host alone: the frame host and the connect host are still to confirm, by the browser test
+     * of the checkout page that fails on a frame or a request outside the policy (R359, R365).
      */
     public static function checkoutHosts(): PaymentCheckoutHosts
     {
@@ -540,17 +617,25 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
      * @param  string  $secretKey  The account's secret key.
      * @param  ?string  $claim  The key to claim before it acts, so that a second call of the same checkout
      *                          does nothing while this one acts; null to claim nothing.
+     * @param  bool  $unreadThrows  Whether a first read that cannot be made throws, for a caller whose
+     *                              refusal would delete what it saved: so every refusal it answers is one
+     *                              the gateway gave before acting.
      * @return PaymentCharge|Refusal|null Null when the gateway has no such method, and charged nothing: a
      *                                    token used or run out, or a card deleted or never saved.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When its answer cannot be read, it charged in a currency it was not asked
-     *                       to, or it holds a charge under the id that it does not answer when read.
+     *                       to, it holds a charge under the id that it does not answer when read, or
+     *                       whether a charge stands under the id cannot be read when it must be.
+     * @throws PluginNonsense When what it answers under the system's id is not a charge made under it.
      */
-    private function charge(string $reference, #[\SensitiveParameter] string $method, Money $amount, string $description, #[\SensitiveParameter] string $secretKey, ?string $claim = null): PaymentCharge|Refusal|null
+    private function charge(string $reference, #[\SensitiveParameter] string $method, Money $amount, string $description, #[\SensitiveParameter] string $secretKey, ?string $claim = null, bool $unreadThrows = false): PaymentCharge|Refusal|null
     {
         $now = $this->clock->now();
         $made = $this->bySource($reference, $secretKey);
+        if ($made instanceof Refusal && $unreadThrows) {
+            throw new PluginFailure('The payment gateway could not be read for a charge under the system\'s id, so whether the card saved was charged is not known.');
+        }
         if ($made instanceof Refusal) {
             return $made;
         }
@@ -595,15 +680,41 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             return $this->setupFault('make the charge', $answer);
         }
         if ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode(...self::METHOD_GONE)) {
-            if (! $answer->hasCode('resource_not_found')) {
-                return null;
+            if ($answer->hasCode('resource_not_found')) {
+                $gone = $this->cardGone($method, $secretKey);
+                if ($gone !== true) {
+                    return $gone instanceof Refusal ? $gone : $this->setupFault('make the charge', $answer);
+                }
             }
-            $gone = $this->cardGone($method, $secretKey);
 
-            return $gone === true ? null : ($gone instanceof Refusal ? $gone : $this->setupFault('make the charge', $answer));
+            return $this->madeAfterAll($reference, $amount, $secretKey);
         }
 
         return $this->refusedOrUnknown('make the charge', $answer);
+    }
+
+    /**
+     * What a charge whose method the gateway no longer has stands at: the charge made under the system's
+     * id, where a repeat finds the token used by its own first call, whose answer was lost and which a
+     * first read missed; null when there is none, so nothing was charged.
+     *
+     * @param  string  $reference  The system's own id for the charge.
+     * @param  Money  $amount  What was asked.
+     * @param  string  $secretKey  The account's secret key.
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginFailure When it cannot be read, so whether a charge stands is not known, or the charge
+     *                       is in another currency.
+     * @throws PluginNonsense When what it answers under the system's id is not a charge made under it.
+     */
+    private function madeAfterAll(string $reference, Money $amount, #[\SensitiveParameter] string $secretKey): ?PaymentCharge
+    {
+        $made = $this->bySource($reference, $secretKey);
+        if ($made instanceof Refusal) {
+            throw new PluginFailure('The payment gateway has no method under the one asked and could not be read for a charge under the system\'s id, so whether one was made is not known.');
+        }
+
+        return $made === null ? null : self::inCurrency(GatewayRecords::charge($made, $reference, $this->clock->now()), $amount);
     }
 
     /**
@@ -620,7 +731,7 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     private function cardGone(#[\SensitiveParameter] string $method, #[\SensitiveParameter] string $secretKey): bool|Refusal
     {
         $answer = $this->api->get('/v1/cards/'.$method, [], $secretKey);
-        if ($answer->status === 404 || $answer->hasCode('resource_not_found')) {
+        if (self::notFound($answer)) {
             return true;
         }
 
@@ -628,7 +739,9 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     }
 
     /**
-     * The card saved for a checkout already, under its reference; null when there is none.
+     * The card saved for a checkout already, under its reference; null when there is none. A list that
+     * answers a card under another reference was not filtered, so whether one is saved cannot be told:
+     * that is unavailable, and never none.
      *
      * @param  string  $reference  The system's own id for the checkout's charge, kept as the card's `reference`.
      * @param  string  $secretKey  The account's secret key.
@@ -645,12 +758,15 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             return $this->unavailable('list its cards', $listed);
         }
         $first = $results[0] ?? null;
-        if (is_array($first) && ($first['reference'] ?? null) === $cardReference && GatewayRecords::text($first, 'id') !== null) {
-            /** @var array<string, mixed> $first A JSON object's keys are text. */
-            return $first;
+        if ($first === null) {
+            return null;
+        }
+        if (! is_array($first) || ($first['reference'] ?? null) !== $cardReference || GatewayRecords::text($first, 'id') === null) {
+            return $this->unavailable('list its cards by their reference', $listed);
         }
 
-        return null;
+        /** @var array<string, mixed> $first A JSON object's keys are text. */
+        return $first;
     }
 
     /**
@@ -688,23 +804,156 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     }
 
     /**
-     * The transaction made under a `source_id`; null when there is none.
+     * The transaction made under a `source_id`, held to that id by the system's reference it carries;
+     * null when the gateway answers, in its own words, that there is none.
      *
      * @param  string  $sourceId  The system's own id.
      * @param  string  $secretKey  The account's secret key.
      * @return array<string, mixed>|Refusal|null
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginNonsense When it answers a transaction made under another id.
      */
     private function bySource(string $sourceId, #[\SensitiveParameter] string $secretKey): array|Refusal|null
     {
         $answer = $this->api->get('/v1/transactions/source-id', ['id' => $sourceId], $secretKey);
-        if ($answer->status === 404 || $answer->hasCode('resource_not_found')) {
+        if (self::notFound($answer)) {
             return null;
         }
         $record = $answer->record();
+        if (! $answer->succeeded() || $record === null) {
+            return $this->unavailable('read the transaction', $answer);
+        }
+        $data = $record['data'] ?? null;
+        if (! is_array($data) || ($data[GatewayEvent::REFERENCE_KEY] ?? null) !== $sourceId) {
+            throw new PluginNonsense('The payment gateway answered a read by the system\'s id with a transaction made under another.');
+        }
 
-        return $answer->succeeded() && $record !== null ? $record : $this->unavailable('read the transaction', $answer);
+        return $record;
+    }
+
+    /**
+     * A transaction read by the gateway's own id for it; null when the gateway answers, in its own words,
+     * that there is none, or the id is not of its form.
+     *
+     * @param  string  $id  The gateway's id for it.
+     * @param  string  $secretKey  The account's secret key.
+     * @return array<string, mixed>|Refusal|null
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginNonsense When it answers another transaction.
+     */
+    private function transaction(string $id, #[\SensitiveParameter] string $secretKey): array|Refusal|null
+    {
+        if (preg_match(self::GATEWAY_ID, $id) !== 1) {
+            return null;
+        }
+        $answer = $this->api->get('/v1/transactions/'.$id, [], $secretKey);
+        if (self::notFound($answer)) {
+            return null;
+        }
+        $record = $answer->record();
+        if (! $answer->succeeded() || $record === null) {
+            return $this->unavailable('read the transaction', $answer);
+        }
+        if (($record['id'] ?? null) !== $id) {
+            throw new PluginNonsense('The payment gateway answered a read of a transaction with another.');
+        }
+
+        return $record;
+    }
+
+    /**
+     * An event read from the gateway by the id kept of a call; null when the gateway answers, in its own
+     * words, that it has none.
+     *
+     * @param  KeptEvent  $kept  What was kept of the call.
+     * @param  string  $secretKey  The account's secret key.
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginNonsense When it answers with something that is not that event.
+     */
+    private function event(KeptEvent $kept, #[\SensitiveParameter] string $secretKey): GatewayEvent|Refusal|null
+    {
+        $answer = $this->api->get('/v1/events/'.$kept->id, [], $secretKey);
+        if (self::notFound($answer)) {
+            return null;
+        }
+        $record = $answer->record();
+        if (! $answer->succeeded() || $record === null) {
+            return $this->unavailable('answer for the event', $answer);
+        }
+        $held = GatewayEvent::fromArray($record);
+        if ($held === null || $held->id !== $kept->id) {
+            throw new PluginNonsense('The payment gateway answered an event with something that is not that event.');
+        }
+
+        return $held;
+    }
+
+    /**
+     * A refund the gateway holds under the system's id for it, held to the charge it was asked of.
+     *
+     * @param  array<string, mixed>  $refund  The transaction, as the gateway answers it.
+     * @param  PaymentRefundRequest  $request  The refund asked.
+     * @param  \DateTimeImmutable  $now  The time now.
+     *
+     * @throws PluginNonsense When it is not a refund, or gives back from another charge.
+     */
+    private static function refundOf(array $refund, PaymentRefundRequest $request, \DateTimeImmutable $now): PaymentRefund
+    {
+        if (($refund['type'] ?? null) === 'REFUND' && ($refund['charge_id'] ?? null) !== $request->chargeCompanyReference) {
+            throw new PluginNonsense('The payment gateway answered a refund of another charge under the system\'s id.');
+        }
+
+        return GatewayRecords::refund($refund, $request->reference, $now);
+    }
+
+    /**
+     * A refund the gateway refused or declined, read by the system's id again: the refund made under it,
+     * where one was made and its answer lost; otherwise a failed one, for the reason given.
+     *
+     * @param  PaymentRefundRequest  $request  The refund asked.
+     * @param  string  $secretKey  The account's secret key.
+     * @param  PaymentFailureReason  $reason  Why it failed, when none was made.
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginFailure When it cannot be read, so whether the refund was made is not known.
+     * @throws PluginNonsense When what it answers under the system's id is a refund of another charge.
+     */
+    private function refundStanding(PaymentRefundRequest $request, #[\SensitiveParameter] string $secretKey, PaymentFailureReason $reason): PaymentRefund
+    {
+        $kept = $this->bySource($request->reference, $secretKey);
+        if ($kept instanceof Refusal) {
+            throw new PluginFailure('The payment gateway refused the refund and could not be read for one under the system\'s id, so whether it was given back is not known.');
+        }
+
+        return $kept === null
+            ? new PaymentRefund($request->reference, null, PaymentOutcome::Failed, $reason, $request->amount, $this->clock->now())
+            : self::refundOf($kept, $request, $this->clock->now());
+    }
+
+    /**
+     * A refund the gateway refused for its charge's status, before acting: one of a charge voided or
+     * failed never works; one of a charge that is to be taken still, or that cannot be read now, is
+     * unavailable and is asked again.
+     *
+     * @param  PaymentRefundRequest  $request  The refund asked.
+     * @param  GatewayAnswer  $answer  The gateway's refusal.
+     * @param  string  $secretKey  The account's secret key.
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginFailure When it cannot be read, so whether the refund was made is not known.
+     * @throws PluginNonsense When what it answers is not the charge.
+     */
+    private function refundOfChargeNotTaken(PaymentRefundRequest $request, GatewayAnswer $answer, #[\SensitiveParameter] string $secretKey): PaymentRefund|Refusal
+    {
+        $charge = $this->transaction($request->chargeCompanyReference, $secretKey);
+        if (is_array($charge) && in_array($charge['status'] ?? null, ['VOIDED', 'FAILED'], true)) {
+            return $this->refundStanding($request, $secretKey, PaymentFailureReason::NeverWorks);
+        }
+
+        return $this->unavailable('give the refund', $answer);
     }
 
     /**
@@ -719,14 +968,21 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
 
     /**
      * The refusal of a read the gateway did not answer, or of a call it refused, neither of which did
-     * anything, so what was asked is asked again later.
+     * anything, so what was asked is asked again later: logged at warning, and at error where it lasts
+     * until an admin corrects the account, a key refused or a currency it does not take.
      *
      * @param  string  $what  What the gateway was asked to do.
      * @param  GatewayAnswer  $answer  Its answer.
      */
     private function unavailable(string $what, GatewayAnswer $answer): Refusal
     {
-        $this->log->warning('The payment gateway did not do what it was asked', ['asked' => $what, 'status' => $answer->status, 'code' => $answer->firstCode()]);
+        $context = ['asked' => $what, 'status' => $answer->status, 'code' => $answer->firstCode()];
+        if ($answer->status === 401 || $answer->hasCode(...self::CURRENCY_FAULT)) {
+            // A key refused and a currency the account does not take last until an admin corrects them.
+            $this->log->error('The payment gateway refused a call for the merchant account\'s setup', $context);
+        } else {
+            $this->log->warning('The payment gateway did not do what it was asked', $context);
+        }
 
         return new Refusal(
             RefusalCode::Unavailable,
@@ -847,24 +1103,40 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     }
 
     /**
-     * Whether a call reports exactly what the gateway's copy of its event reports, by what the core would
-     * be told and in the same words; false where either cannot be reported.
+     * Whether an answer is the gateway's own that it has no such thing: a 404 whose body names
+     * `resource_not_found`. A 404 of anything else, an edge or a proxy, says nothing of the gateway.
      *
-     * @param  GatewayEvent  $held  The gateway's copy.
-     * @param  GatewayEvent  $call  The call.
+     * @param  GatewayAnswer  $answer  The answer.
+     */
+    private static function notFound(GatewayAnswer $answer): bool
+    {
+        return $answer->status === 404 && $answer->hasCode('resource_not_found');
+    }
+
+    /**
+     * What a checkout whose card the gateway declined to save answers, the first time and on a repeat: a
+     * failed charge with the reason, or for a checkout that charges nothing the reason alone.
+     *
+     * @param  PaymentCheckoutCompletion  $completion  The checkout.
+     * @param  PaymentFailureReason  $reason  Why the gateway declined.
      * @param  \DateTimeImmutable  $now  The time now.
      */
-    private static function reportsAlike(GatewayEvent $held, GatewayEvent $call, \DateTimeImmutable $now): bool
+    private static function declinedAtSaving(PaymentCheckoutCompletion $completion, PaymentFailureReason $reason, \DateTimeImmutable $now): PaymentCheckoutOutcome
     {
-        try {
-            $says = $call->report($now);
-            $copy = $held->report($now);
-        } catch (PluginNonsense) {
-            return false;
-        }
+        return $completion->amount->amount === 0
+            ? new PaymentCheckoutOutcome(null, null, $reason)
+            : new PaymentCheckoutOutcome(new PaymentCharge($completion->reference, null, PaymentOutcome::Failed, $reason, $completion->amount, $now));
+    }
 
-        return $held->type === $call->type && $held->recordKey() === $call->recordKey()
-            && $copy?->companyReference === $says?->companyReference && $copy?->jsonSerialize() === $says?->jsonSerialize();
+    /**
+     * The key of the plugin's own store under which a checkout whose card the gateway declined to save
+     * keeps the reason, so a repeat answers what the first did.
+     *
+     * @param  string  $reference  The system's own id for the checkout's charge.
+     */
+    private static function declinedKey(string $reference): string
+    {
+        return 'declinedAtSaving:'.hash('sha256', $reference);
     }
 
     /**

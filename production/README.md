@@ -104,7 +104,7 @@ Then fill in each empty value, with `sudoedit /etc/makerhome/<block>.env`. Each 
 | `MH_SESSION_STORE_KEY` in `frontend.env` | `openssl rand -hex 32` |
 | `TUNNEL_TOKEN` in `tunnel.env` | The tunnel's own page in the front's account |
 
-`MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` in `frontend.env` stay empty until step 8. `MH_FRONTEND_ADDRESSES` in `frontend.env` is `https://<the frontend's host name>`, the origin of the address the frontend's sign-in comes back to; where the frontend is served on more than one name, each is listed, separated by commas, and each is the origin of one of the client's return addresses. Copy the certificates and their keys into `/etc/makerhome/certificates` with the four names above, owned by root, mode `0640`.
+`MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` in `frontend.env` stay empty until step 8. `MH_FRONTEND_ADDRESSES` in `frontend.env` is `https://<the frontend's host name>`, the address the frontend states to the server when it signs a person in, and the origin of its client's return address; where the frontend is served on more than one name, each is listed, separated by commas, and each is the origin of one of the client's return addresses. Copy the certificates and their keys into `/etc/makerhome/certificates` with the four names above, owned by root, mode `0640`.
 
 ### 4. The images, the packages, the database and the server
 
@@ -159,7 +159,7 @@ This starts the scheduler, the workers, the frontend and the web server beside t
 ./mh client add --for=<the new admin's person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key --own-sign-in-pages
 ```
 
-The first prints the person's id and their one-time link; a first system admin is made in no other way (OPS-31). The second registers the frontend as a client for that person, with the address its sign-in comes back to and, beside it, the one its fresh proof comes back to (`https://<the frontend's host name>/freshProof/return`), and prints its id and its secret once and, with `--frontend-key`, the frontend's integration key too (API-17). With `--own-sign-in-pages` that key also passes on what people type to sign in, so the frontend can sign people in on its own pages, for this client alone (API-13); the person named holds that by the starting system admin role. Whoever holds the key can try passwords through it, so it is kept as the server's own secrets are. Put the three in `frontend.env` as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then start the frontend again with them:
+The first prints the person's id and their one-time link; a first system admin is made in no other way (OPS-31). The second registers the frontend as a client for that person, with the return address it is registered at, which its sign-in code is asked for and exchanged with, and prints its id and its secret once and, with `--frontend-key`, the frontend's integration key too (API-17). With `--own-sign-in-pages` that key also passes on what people type to sign in, so the frontend can sign people in on its own pages, for this client alone (API-13); the person named holds that by the starting system admin role. Whoever holds the key can try passwords through it, so it is kept as the server's own secrets are. Put the three in `frontend.env` as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then start the frontend again with them:
 
 ```
 docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-frontend

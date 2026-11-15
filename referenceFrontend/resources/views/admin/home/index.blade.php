@@ -137,7 +137,7 @@
                                     $why[] = $plugin->recentFaultCount === 1 ? '1 recent fault' : $plugin->recentFaultCount.' recent faults';
                                 }
                                 if ($plugin->state === PluginState::InUse && ! $plugin->fits) {
-                                    $why[] = 'in use, and it does not fit';
+                                    $why[] = lcfirst(IntegrationWords::notUsed($plugin));
                                 }
                             @endphp
                             <li class="list-group-item" data-testid="plugin-{{ $plugin->id }}">

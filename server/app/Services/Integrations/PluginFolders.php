@@ -105,7 +105,11 @@ final class PluginFolders
 
                     continue;
                 }
-                $byName[$folder] = new FoundPlugin($manifest, self::unfit($manifest), hash('sha256', $text), in_array($root, $this->developmentRoots, true));
+                $unfit = self::unfit($manifest);
+                if ($unfit !== null) {
+                    $this->log->debug('Plugin folder does not fit', ['plugin' => $folder, 'capability' => $manifest->capability->value, 'reason' => $unfit]);
+                }
+                $byName[$folder] = new FoundPlugin($manifest, $unfit, hash('sha256', $text), in_array($root, $this->developmentRoots, true));
             }
         }
         ksort($byName, SORT_STRING);
@@ -145,7 +149,8 @@ final class PluginFolders
     }
 
     /**
-     * Why a manifest does not fit the contracts this server has, or null when it fits.
+     * Why a manifest does not fit the contracts this server has, or null when it fits, in words an admin
+     * reads: the capability's key, a name of code, is left to the log ({@see found()}).
      *
      * @param  PluginManifest  $manifest  The manifest.
      */
@@ -154,37 +159,37 @@ final class PluginFolders
         $capability = $manifest->capability;
         $contract = $capability->contract();
         if ($contract === null) {
-            return "The capability {$capability->value} has no contract in this version of the server.";
+            return 'This version of the server cannot do the kind of work this plugin is for. Update the server to a version that can, or remove the plugin.';
         }
         if ($manifest->contractVersion !== $capability->contractVersion()) {
-            return "It was built for version {$manifest->contractVersion} of the {$capability->value} contract, and this server has version {$capability->contractVersion()}.";
+            return "It was made for another version of this server: it is of version {$manifest->contractVersion} of its kind, and this server takes version {$capability->contractVersion()}. Install the version of the plugin made for this server.";
         }
         if (! class_exists($manifest->class)) {
-            return 'Its class cannot be found.';
+            return 'Its code is not all there. Install the plugin again, or ask its developer for a version that works.';
         }
         if (! is_subclass_of($manifest->class, $contract)) {
-            return "Its class does not implement the {$capability->value} contract.";
+            return 'Its code does not do the work it says it is for. Ask its developer for a version that works with this server.';
         }
         if ($manifest->webhookContractVersion !== null) {
             if ($manifest->webhookContractVersion !== WebhookReceiver::RECEIVER_VERSION) {
-                return "It was built for version {$manifest->webhookContractVersion} of the webhook receiver contract, and this server has version ".WebhookReceiver::RECEIVER_VERSION.'.';
+                return "It was made for another version of this server: it takes calls from its outside system the way version {$manifest->webhookContractVersion} did, and this server takes them the way version ".WebhookReceiver::RECEIVER_VERSION.' does. Install the version of the plugin made for this server.';
             }
             if (! is_subclass_of($manifest->class, WebhookReceiver::class)) {
-                return 'It says it receives calls, and its class does not implement the webhook receiver contract.';
+                return 'It says its outside system sends it calls, and its code cannot take them. Ask its developer for a version that works with this server.';
             }
             if ($manifest->webhookResendDays === null) {
-                return 'It says it receives calls, and does not say, as webhook.resendDays, the longest its sender may send a call again.';
+                return 'It says its outside system sends it calls, and does not say for how many days that system may send a call again. Ask its developer to say it.';
             }
         }
         foreach ($manifest->abilities as $ability) {
             $interface = $ability instanceof PaymentAbility ? $ability->interface() : null;
             if ($interface !== null && ! is_subclass_of($manifest->class, $interface)) {
-                return "It declares {$ability->value}, and its class does not implement that ability's calls.";
+                return "It says it can do something its code cannot ({$ability->value}). Ask its developer for a version that works with this server.";
             }
         }
         foreach ($manifest->services as $service) {
             if (! in_array($service, self::SERVICES, true)) {
-                return "Its manifest names {$service}, which is not a service a plugin may be given.";
+                return "It asks to be given a part of this server that a plugin may not have ({$service}). Ask its developer for a version that works with this server.";
             }
         }
         $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
@@ -236,12 +241,12 @@ final class PluginFolders
         foreach ($constructor->getParameters() as $parameter) {
             $type = $parameter->getType();
             if (! $type instanceof \ReflectionNamedType) {
-                return "{$class} takes \${$parameter->getName()} with a type the registry cannot read.";
+                return "Its code asks for something this server cannot read ({$class}, \${$parameter->getName()}). Ask its developer for a version that works with this server.";
             }
             $name = $type->getName();
             if ($type->isBuiltin()) {
                 if (! $parameter->isDefaultValueAvailable()) {
-                    return "{$class} takes \${$parameter->getName()}, a value with no default, which nothing gives it.";
+                    return "Its code asks for a value nothing here gives it ({$class}, \${$parameter->getName()}). Ask its developer for a version that works with this server.";
                 }
 
                 continue;
@@ -258,7 +263,7 @@ final class PluginFolders
                 continue;
             }
 
-            return "{$class} takes {$name}, which its manifest does not name among the services it takes.";
+            return "Its code asks for a part of this server it does not say it needs ({$class}, {$name}). Ask its developer for a version that works with this server.";
         }
 
         return null;

@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
  * {@see AuditedRecord}, declaring the audit class of every column, and uses
  * {@see HasPublicId}. PHP itself refuses a model that uses this trait without implementing
  * {@see AuditedRecord}: the trait's `auditReferences()` and `auditRecordKind()` carry `#[\Override]`, and
- * with no interface method to replace the class is not declared. Anything that writes the model's table without these three (a mass update through
+ * with no PHP interface method to replace the class is not declared. Anything that writes the model's table without these three (a mass update through
  * its query, `increment()`, `insert()`, `upsert()`, a raw statement) is refused by the write guard.
  */
 trait Audited

@@ -21,8 +21,6 @@ final readonly class ReadWebhookDelivery
      * Read it.
      *
      * @param  WebhookDeliveryRecord  $webhookDeliveryId  The delivery the path named.
-     *
-     * @throws \JsonException When the stored body is not JSON.
      */
     public function __invoke(WebhookDeliveryRecord $webhookDeliveryId): WebhookDelivery
     {

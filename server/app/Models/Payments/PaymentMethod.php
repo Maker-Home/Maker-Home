@@ -22,17 +22,17 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A payment method a payment plugin keeps for a person (docs/design.md PAY-3, PAY-46, INT-13): the
- * plugin's token, kept encrypted under the keyring, and the hints the payment company gave with it, which are
- * all a person sees of it. It stays with the plugin that gave it. It is the person's saved method from
+ * A payment method a payment company keeps for a person (docs/design.md PAY-3, PAY-46, INT-13): the
+ * payment company's token, kept encrypted under the keyring, and the hints the payment company gave with it, which are
+ * all a person sees of it. It stays with the payment company that issued it. It is the person's saved method from
  * the moment it was saved until it ended, and a person has one at a time; a method handed over from
- * another company waits, never saved, until its plugin says it holds it. Its token is a secret: no
+ * another payment company waits, never saved, until its plugin says the payment company holds it. Its token is a secret: no
  * audit entry holds it. Written only through {@see PaymentMethods}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id Whose it is.
- * @property int $plugin_id The plugin that keeps it.
+ * @property int $plugin_id The plugin of the payment company that keeps it.
  * @property string $token The payment company's token, encrypted under the keyring.
  * @property PaymentMethodKind $kind
  * @property ?string $brand

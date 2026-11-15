@@ -44,7 +44,8 @@ use Psr\Log\LoggerInterface;
  * database's, so only then is each file put back at the plugin its record names. A restore therefore
  * writes its own row into the database it restored into, under the batch of the run that made the
  * backup, and putting the files back is refused on a database that neither made the backup nor holds
- * that row, which is a server not yet moved to the restored database. It puts back every whole file the
+ * that row, which is a server not yet moved to the restored database, and on a database that lacks a
+ * migration this code has, before a row of it is read ({@see EarlierVersion}). It puts back every whole file the
  * plugin does not hold whole, changes no record, can be run again, and holds every record's file to its
  * size and SHA-256 at the end.
  */
@@ -67,6 +68,7 @@ final readonly class BackupRestorer
      * @param  LoggerInterface  $log  The log.
      * @param  StoredFilesBackup  $storedFiles  Puts the stored files back.
      * @param  TemporaryRoom  $room  Whether the temporary folder has room for their archive.
+     * @param  EarlierVersion  $earlier  Whether the database the server runs on lacks a migration of this code.
      */
     public function __construct(
         private BackupDestinations $destinations,
@@ -82,6 +84,7 @@ final readonly class BackupRestorer
         private LoggerInterface $log,
         private StoredFilesBackup $storedFiles,
         private TemporaryRoom $room,
+        private EarlierVersion $earlier,
     ) {}
 
     /**
@@ -173,6 +176,10 @@ final readonly class BackupRestorer
         $chosen = null;
         $backup = null;
         try {
+            $lacking = $this->earlier->lacking($this->databases->connection());
+            if ($lacking !== []) {
+                throw new BackupFailure('The database the server runs on lacks '.count($lacking).' of the migrations this version of the code has, the first of them '.$lacking[0].', so this version does not read its records and nothing was put back. A backup made by an earlier version is restored, and its stored files put back, with that version.');
+            }
             $destination = $this->destinations->current();
             $keys = $this->keys->keys();
             foreach ([$destination, $keys] as $answer) {

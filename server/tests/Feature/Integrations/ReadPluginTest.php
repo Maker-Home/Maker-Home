@@ -57,11 +57,11 @@ final class ReadPluginTest extends IntegrationsTestCase
         $handed = $registry->ofCapability(Capability::MessageTransportInterface);
 
         $response->assertStatus(200)->assertJsonPath('state', 'inUse')->assertJsonPath('fits', false);
-        $this->assertStringContainsString('version 1.0.0 then, 2.0.0 now', (string) $response->json('unfitReason'));
+        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $response->json('unfitReason'));
         $this->assertNotContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $handed));
         $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error' && ($entry['context']['plugin'] ?? null) === $plugin->name()));
         $this->assertNotSame([], $errors, 'A plugin in use that is handed to nothing is a fault somebody should look at.');
-        $this->assertStringContainsString('version 1.0.0 then, 2.0.0 now', (string) $errors[0]['context']['reason']);
+        $this->assertStringContainsString('version 1.0.0 before, 2.0.0 now', (string) $errors[0]['context']['reason']);
     }
 
     public function test_a_plugin_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void

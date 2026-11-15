@@ -8,13 +8,13 @@ use App\Support\Payments\HandOverOrdered;
 
 /**
  * What recording saved methods handed over between payment companies did, as the API gives it
- * (docs/design.md PAY-48): how many wait for the receiving plugin to confirm each new token, and which
+ * (docs/design.md PAY-48): how many wait for the receiving payment company to confirm each new token, and which
  * pairs named no saved method. It names no person and carries no token.
  */
 final readonly class PaymentsHandOver
 {
     /**
-     * @param  int  $ordered  The pairs recorded, each waiting until the receiving plugin says it holds the new token, when it becomes the saved method in place of the old.
+     * @param  int  $ordered  The pairs recorded, each waiting until the receiving plugin says its payment company holds the new token, when it becomes the saved method in place of the old.
      * @param  list<int>  $unmatched  The places, from 0, of the pairs whose old token names no saved method at another payment company, or whose new token cannot be a token; nothing was recorded for them.
      */
     public function __construct(

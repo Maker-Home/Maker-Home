@@ -6,16 +6,18 @@ namespace Plugins\AffiniPay\Tests;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Integrations\WebhookReceiverAbility;
 use Illuminate\Http\Client\Request;
 use Plugins\AffiniPay\GatewayApi;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
  * The gateway's events against the webhook receiver's conformance suite (docs/design.md INT-5, INT-9,
- * SEC-26). The gateway signs nothing it posts, so every event is a call to be asked back: a genuine one is
- * an event the gateway keeps, a forged or changed one says other than the gateway's copy, and one the
- * gateway does not confirm is an event it does not have. Processing answers what the event reports and
- * asks and changes nothing.
+ * SEC-26, R351). The gateway signs nothing it posts, so every event is a call to be asked back: a genuine
+ * one is an event the gateway keeps, a forged one names an event it does not have, and a changed one
+ * names it with another type, since its id and its type are all that is kept of a call and all that is
+ * compared. Processing reads the event from the gateway again and answers what its copy reports, and
+ * changes nothing.
  */
 final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
 {
@@ -81,7 +83,8 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * An event the gateway kept, with its amount changed.
+     * An event the gateway kept, with its type changed: of a call only its id and type are kept and read,
+     * so a change to the record it carries changes nothing that is reported.
      *
      * @param  string  $record  The charge's id.
      * @param  string  $callId  The event's id.
@@ -92,7 +95,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     {
         $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', $this->transaction($record, 1800));
 
-        return $this->call([...$event, 'data' => $this->transaction($record, 1)], $at);
+        return $this->call([...$event, 'type' => 'transaction.failed', 'data' => $this->transaction($record, 1)], $at);
     }
 
     /**
@@ -131,15 +134,15 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * What has been asked of the gateway, which processing an event adds nothing to: its reports are in
-     * its answer, and it changes nothing.
+     * What has been asked of the gateway that changes something, which processing an event adds nothing
+     * to: it reads the event again, its reports are in its answer, and it changes nothing.
      *
      * @param  WebhookReceiver  $receiver  The receiver.
      */
     #[\Override]
     protected function effects(WebhookReceiver $receiver): string
     {
-        return (string) count($this->harness->gateway->requests());
+        return (string) count(array_filter($this->harness->gateway->requests(), static fn (Request $request): bool => $request->method() !== 'GET'));
     }
 
     /**
@@ -245,5 +248,39 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     protected function keptHeaders(): array
     {
         return [];
+    }
+
+    /**
+     * Whether its manifest declares that it asks the gateway back, as it does.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        return in_array(WebhookReceiverAbility::AsksBack, AffiniPayHarness::manifest()->abilities, true);
+    }
+
+    /**
+     * Make the gateway fail the next asking back: out of reach, or answering 503.
+     *
+     * @param  bool  $unreachable  True for out of reach; false for an answer of status 503.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $this->harness->gateway->failNext('GET /v1/events/*', $unreachable ? null : 503, 'server_error');
+    }
+
+    /**
+     * The gateway signs nothing, so no call to be asked back carries a signature that does not verify:
+     * none, where the suite's hook answers a call or none.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): null
+    {
+        return null;
     }
 }

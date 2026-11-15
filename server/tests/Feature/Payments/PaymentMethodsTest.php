@@ -33,14 +33,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * The saved methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
  * time for a person, saved where none is, replaced in one step with the old one's removal at its own
- * plugin ordered and carried out by the worker; a plugin that is closing saves nothing new and still
- * charges what it has; a plugin that keeps one is not switched off; methods handed over between
+ * payment company ordered and carried out by the worker; a plugin that is closing saves nothing new and
+ * still charges what it has; a plugin that keeps one is not switched off; methods handed over between
  * companies become the saved ones once the new company says it holds them; a merge leaves the person kept
  * one; and the development plugin's saved method is charged through the worker.
  */
 final class PaymentMethodsTest extends PaymentsTestCase
 {
-    public function test_a_method_is_saved_once_and_replaced_in_one_step_with_the_old_one_removed_at_its_own_plugin(): void
+    public function test_a_method_is_saved_once_and_replaced_in_one_step_with_the_old_one_removed_at_its_own_payment_company(): void
     {
         $first = $this->fakePlugin();
         $second = $this->fakePlugin();
@@ -69,7 +69,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
 
         $this->work();
 
-        $this->assertArrayNotHasKey($old->token, $this->company->methods, 'The old one is removed at its own plugin.');
+        $this->assertArrayNotHasKey($old->token, $this->company->methods, 'The old one is removed at its own payment company.');
         $this->assertSame(PaymentsRemovalState::Done, $this->stored(MethodRemoval::class)->where('payment_method_id', $saved->id)->sole()->state);
         $this->assertSame(1, $this->stored(PaymentMethod::class)->where('person_id', $person->id)->whereNotNull('saved_at')->whereNull('ended_at')->count());
     }

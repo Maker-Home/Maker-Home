@@ -6,9 +6,16 @@ namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
+use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
+use App\Services\IncomingWebhooks\IncomingWebhookReplays;
+use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\PluginAdministration;
+use App\Support\IncomingWebhooks\IncomingWebhookRow;
+use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\ScriptedPlugin;
 
@@ -72,6 +79,26 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $row = $this->rows($plugin)[0];
         $this->assertSame(['refused', null, null], [$row->state, $row->record_key, $row->kept_body]);
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? []);
+    }
+
+    public function test_a_replay_that_meets_a_purge_since_its_call_was_read_leaves_the_call_as_the_purge_left_it(): void
+    {
+        $plugin = $this->receiver();
+        $this->signed($plugin, ['record' => 'raced', 'id' => 'raced', 'senderId' => 'evt-'.$this->ids->next()->value])->assertStatus(204);
+        $this->workCalls($plugin->id);
+        $read = $this->app->make(IncomingWebhookRows::class)->find((string) $this->rows($plugin)[0]->public_id);
+        $this->assertNotNull($read);
+        $this->assertNotNull($read->body);
+        $this->travel(IncomingWebhookSettings::DEFAULT_KEEP_DAYS + 1)->days();
+        $this->app->call([new PurgeIncomingWebhooks, 'handle']);
+
+        $replayed = DB::transaction(fn (): IncomingWebhookRow|Refusal => $this->app->make(IncomingWebhookReplays::class)->replay($read));
+
+        $this->assertInstanceOf(Refusal::class, $replayed);
+        $this->assertSame(RefusalCode::CallNotKept, $replayed->code);
+        $this->assertSame('What was kept of this call was cleared once it was done with, so it cannot be played again.', $replayed->message);
+        $this->assertSame(['processed', null], [$this->rows($plugin)[0]->state, $this->rows($plugin)[0]->kept_body], 'It is not left waiting with no body.');
+        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count());
     }
 
     public function test_another_persons_call_is_not_found_and_an_undeclared_field_is_refused(): void

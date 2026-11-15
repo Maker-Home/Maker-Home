@@ -43,6 +43,9 @@ final class AffiniPayHarness
     /** The log. */
     public readonly MemoryLogger $log;
 
+    /** The plugin's own store, the same for each plugin made here, which a flush of its memory leaves. */
+    public readonly MemoryPluginStore $store;
+
     /**
      * Everything the plugin is given, fresh.
      */
@@ -52,6 +55,7 @@ final class AffiniPayHarness
         $this->gateway = new RecordedGateway($this->clock);
         $this->cache = new MemoryPluginCache($this->clock);
         $this->log = new MemoryLogger;
+        $this->store = new MemoryPluginStore;
     }
 
     /**
@@ -79,7 +83,7 @@ final class AffiniPayHarness
      */
     public function plugin(array $changes = []): AffiniPayPlugin
     {
-        return new AffiniPayPlugin($this->context($changes), new GatewayApi($this->gateway->http), $this->clock, $this->log);
+        return new AffiniPayPlugin($this->context($changes), new GatewayApi($this->gateway->http, $this->log), $this->clock, $this->log);
     }
 
     /**
@@ -109,7 +113,7 @@ final class AffiniPayHarness
      */
     public function savedCards(): SavedCards
     {
-        return new SavedCards($this->context(), new GatewayApi($this->gateway->http));
+        return new SavedCards($this->context(), new GatewayApi($this->gateway->http, $this->log));
     }
 
     /**
@@ -185,6 +189,6 @@ final class AffiniPayHarness
     {
         $settings = array_filter([...self::settings(), ...$changes], static fn (?string $value): bool => $value !== null);
 
-        return new PluginContext('AffiniPay', new PluginSettings($settings), new MemoryPluginStore, $this->cache);
+        return new PluginContext('AffiniPay', new PluginSettings($settings), $this->store, $this->cache);
     }
 }

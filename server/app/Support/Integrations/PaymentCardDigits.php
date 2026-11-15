@@ -21,7 +21,7 @@ namespace App\Support\Integrations;
  * may begin a number against a letter, so a number after a word or inside track data is found, and a
  * group longer than a card's number is tried by its first and its last 12 to 19 digits, so a number with
  * its security code run on, or a digit put before it, is found too. {@see otherText()} reads anything
- * else (a plugin's own ids and tokens, a description, a detail, a setting): a group that starts
+ * else (a payment company's own ids and tokens, a description, a detail, a setting): a group that starts
  * against a letter is part of an id and begins no number, and a group is tried whole.
  *
  * A number is a card's number when it passes the Luhn check and its first digits and its length are
@@ -90,7 +90,7 @@ final readonly class PaymentCardDigits
     }
 
     /**
-     * The reading of any other text: a plugin's own ids and tokens, a description, a detail, a setting.
+     * The reading of any other text: a payment company's own ids and tokens, a description, a detail, a setting.
      */
     public static function otherText(): self
     {

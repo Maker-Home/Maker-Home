@@ -30,12 +30,13 @@ use App\Support\Integrations\PaymentFields;
  * subscription and a digest of its body, since PayPal confirms a message only byte for byte
  * ({@see senderCallId()}).
  *
- * What it reports, in the system's terms:
- * a payment (`subscr_payment`, `recurring_payment`, or a message with no type) that is `Completed` is a
- * payment received; one `Denied`, `Failed`, `Voided` or `Expired`, and `subscr_failed`,
- * `recurring_payment_failed` and `recurring_payment_skipped`, a payment failed; one `Refunded` or
- * `Reversed`, a refund of the payment `parent_txn_id` names; `subscr_cancel`, `subscr_eot`,
- * `recurring_payment_profile_cancel`, `recurring_payment_expired` and
+ * What it reports, in the system's terms. A message that names a payment (`txn_id`) is judged by its
+ * `payment_status`, whatever its type, so a payment of a type the plugin does not list is never lost:
+ * `Completed` is a payment received; `Denied`, `Failed`, `Voided` or `Expired` a payment failed;
+ * `Refunded` or `Reversed` a refund, of the payment `parent_txn_id` names, carrying the refund's own id
+ * so two refunds of one payment are told apart. Otherwise the type says it: `subscr_failed`,
+ * `recurring_payment_failed` and `recurring_payment_skipped` a payment failed; `subscr_cancel`,
+ * `subscr_eot`, `recurring_payment_profile_cancel`, `recurring_payment_expired` and
  * `recurring_payment_suspended_due_to_max_failed_payment` the subscription ended; anything else, other.
  * A payment is named by its id with its status, since an id alone may come more than once. The time is
  * PayPal's own, `payment_date` or `subscr_date` in PayPal's time zone, so a subscription's reports are
@@ -48,9 +49,6 @@ final readonly class LegacyNotice
 
     /** The types that report a payment failed, whatever its status. */
     private const array FAILED = ['subscr_failed', 'recurring_payment_failed', 'recurring_payment_skipped'];
-
-    /** The types of a payment, whose status says what became of it. */
-    private const array PAYMENTS = ['subscr_payment', 'recurring_payment', 'web_accept', 'express_checkout', ''];
 
     /** The statuses of a payment that failed. */
     private const array FAILED_STATUSES = ['Denied', 'Failed', 'Voided', 'Expired'];
@@ -157,6 +155,15 @@ final readonly class LegacyNotice
     }
 
     /**
+     * Whether the message says it comes from PayPal's sandbox: `test_ipn` is 1, as PayPal's variables
+     * reference gives it for a message directed to the sandbox.
+     */
+    public function isSandbox(): bool
+    {
+        return ($this->fields['test_ipn'] ?? null) === '1';
+    }
+
+    /**
      * What the message reports, once PayPal has confirmed it; null for a message about no subscription.
      *
      * @param  \DateTimeImmutable  $receivedAt  When it arrived, for a message that says no time.
@@ -169,17 +176,19 @@ final readonly class LegacyNotice
         }
         $type = $this->fields['txn_type'] ?? '';
         $status = $this->fields['payment_status'] ?? null;
+        $paid = self::idOf($this->fields, 'txn_id') !== null;
         $kind = match (true) {
+            $paid && $status === 'Completed' => SubscriptionReportKind::PaymentReceived,
+            $paid && in_array($status, self::FAILED_STATUSES, true) => SubscriptionReportKind::PaymentFailed,
+            in_array($status, self::REFUNDED_STATUSES, true) => SubscriptionReportKind::Refunded,
             in_array($type, self::ENDED, true) => SubscriptionReportKind::Ended,
             in_array($type, self::FAILED, true) => SubscriptionReportKind::PaymentFailed,
-            in_array($type, self::PAYMENTS, true) && $status === 'Completed' => SubscriptionReportKind::PaymentReceived,
-            in_array($type, self::PAYMENTS, true) && in_array($status, self::FAILED_STATUSES, true) => SubscriptionReportKind::PaymentFailed,
-            in_array($status, self::REFUNDED_STATUSES, true) => SubscriptionReportKind::Refunded,
             default => SubscriptionReportKind::Other,
         };
         $payment = $kind === SubscriptionReportKind::Refunded
             ? (self::idOf($this->fields, 'parent_txn_id') ?? self::idOf($this->fields, 'txn_id'))
             : (self::idOf($this->fields, 'txn_id') ?? ($kind === SubscriptionReportKind::PaymentFailed ? self::idOf($this->fields, 'ipn_track_id') : null));
+        $refund = $kind === SubscriptionReportKind::Refunded && self::idOf($this->fields, 'parent_txn_id') !== null ? self::idOf($this->fields, 'txn_id') : null;
         if ($payment === null && in_array($kind, [SubscriptionReportKind::PaymentReceived, SubscriptionReportKind::PaymentFailed, SubscriptionReportKind::Refunded], true)) {
             $kind = SubscriptionReportKind::Other;
         }
@@ -196,6 +205,7 @@ final readonly class LegacyNotice
                 $gross === null ? null : PayPalValues::decimal($gross, $currency),
                 self::months($this->fields['period3'] ?? null),
                 $payer !== null && filter_var($payer, FILTER_VALIDATE_EMAIL) !== false && PaymentFields::isWords($payer) ? strtolower($payer) : null,
+                $refund,
             );
         } catch (PluginNonsense) {
             return new SubscriptionReport(SubscriptionReportKind::Other, $subscription, $this->time() ?? $receivedAt);
@@ -247,7 +257,7 @@ final readonly class LegacyNotice
     }
 
     /**
-     * A plugin's id among the fields, when it is one.
+     * One of PayPal's ids among the fields, when it is one.
      *
      * @param  array<string, string>  $fields  The fields.
      * @param  string  $name  The field.

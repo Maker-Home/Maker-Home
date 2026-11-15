@@ -13,14 +13,15 @@ use App\Support\Memberships\Money;
  * never as the call's body (docs/design.md section 8.8, PAY-53 to PAY-56, INT-16). The subscription's id
  * at the payment company is the key. The payment company's own time orders one report against another, so an older one
  * never undoes a newer; a payment is named by its id together with its status, since the id alone may
- * come more than once.
+ * come more than once, and a refund also by its own id, since two refunds of one payment carry the same
+ * payment and status.
  */
 final readonly class SubscriptionReport
 {
     /**
      * @param  SubscriptionReportKind  $kind  What happened.
      * @param  string  $subscriptionKey  The payment company's own id for the subscription.
-     * @param  \DateTimeImmutable  $at  When it happened, by the plugin.
+     * @param  \DateTimeImmutable  $at  When it happened, by the payment company's own time.
      * @param  ?string  $paymentReference  The payment company's own id for the payment it is about; given for a
      *                                     payment received, failed or refunded.
      * @param  ?string  $companyStatus  The payment company's own word for the payment's status, which with its
@@ -28,6 +29,9 @@ final readonly class SubscriptionReport
      * @param  ?Money  $amount  The amount the report names, as it was taken: never today's price.
      * @param  ?int  $intervalMonths  How many months the subscription charges for, where the report says.
      * @param  ?string  $payerAddress  The payer's email address at the payment company, where the report carries it.
+     * @param  ?string  $refundReference  The payment company's own id for the refund, for a report of one,
+     *                                    beside the payment it gives back from, so two refunds of one
+     *                                    payment are two reports; null where the company names none.
      *
      * @throws PluginNonsense When it does not hold what its kind needs, or a value is not of its shape.
      */
@@ -40,9 +44,13 @@ final readonly class SubscriptionReport
         public ?Money $amount = null,
         public ?int $intervalMonths = null,
         public ?string $payerAddress = null,
+        public ?string $refundReference = null,
     ) {
         if (! PaymentFields::isCompanyReference($subscriptionKey) || ($paymentReference !== null && ! PaymentFields::isCompanyRecordId($paymentReference))) {
-            throw new PluginNonsense('A subscription\'s report names it, and its payment, by the plugin\'s own ids.');
+            throw new PluginNonsense('A subscription\'s report names it, and its payment, by the payment company\'s own ids.');
+        }
+        if ($refundReference !== null && ($kind !== SubscriptionReportKind::Refunded || ! PaymentFields::isCompanyRecordId($refundReference))) {
+            throw new PluginNonsense('Only a report of a refund names the refund, by the payment company\'s own id.');
         }
         $aboutPayment = in_array($kind, [SubscriptionReportKind::PaymentReceived, SubscriptionReportKind::PaymentFailed, SubscriptionReportKind::Refunded], true);
         if ($aboutPayment && $paymentReference === null) {

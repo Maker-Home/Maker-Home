@@ -43,9 +43,27 @@ final class IntegrationWordsTest extends TestCase
         $this->assertSame('Prints receipts', IntegrationWords::ability(Capability::PaymentInterface, 'printsReceipts'));
     }
 
-    public function test_a_problems_summary_is_split_into_what_it_was_doing_and_its_technical_detail(): void
+    public function test_no_capability_known_or_not_is_shown_with_the_word_interface(): void
     {
-        $this->assertSame(['doing' => 'Charge saved method', 'detail' => 'It stopped with an error.'], IntegrationWords::faultParts('paymentInterface.chargeSavedMethod: It stopped with an error.'));
-        $this->assertSame(['doing' => null, 'detail' => 'The outside system did not answer.'], IntegrationWords::faultParts('The outside system did not answer.'));
+        foreach ([...Capability::cases(), 'calendarInterface', 'doorBellInterface'] as $capability) {
+            $this->assertStringNotContainsString('nterface', IntegrationWords::capability($capability), 'A screen names what a plugin does, never its interface (D204).');
+        }
+        $this->assertSame('Messages', IntegrationWords::capability(Capability::MessageTransportInterface));
+        $this->assertSame('Calendar', IntegrationWords::capability('calendarInterface'));
+        $this->assertSame('Door bell', IntegrationWords::capability('doorBellInterface'));
+    }
+
+    public function test_a_faults_action_reads_as_what_the_plugin_does_and_then_the_call(): void
+    {
+        $this->assertSame('Messages, send', IntegrationWords::action('messageTransportInterface.send'));
+        $this->assertSame('Payments, self test', IntegrationWords::action('paymentInterface.selfTest'));
+        $this->assertSame('Payments, begin checkout', IntegrationWords::action('paymentInterface.beginCheckout'));
+        $this->assertSame('Calendar, publish listing', IntegrationWords::action('calendarInterface.publishListing'));
+        $this->assertSame('Webhook receiver, process', IntegrationWords::action('webhookReceiver.process'));
+        $this->assertSame('Send', IntegrationWords::action('send'));
+        $this->assertSame('Not recorded', IntegrationWords::action(''));
+        foreach (Capability::cases() as $capability) {
+            $this->assertStringNotContainsString('nterface', IntegrationWords::action($capability->value.'.selfTest'));
+        }
     }
 }

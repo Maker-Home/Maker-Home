@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 
 /**
  * What the core asks a payment plugin to charge to a saved method, with the payer away (docs/design.md
- * section 8.2, PAY-16): an amount, under the system's own id for the charge, which the plugin keeps as
+ * section 8.2, PAY-16): an amount, under the system's own id for the charge, which the payment company keeps as
  * its reference, and an idempotency key made from the row the charge serves. A repeat of the same
  * request charges once. No dump, log or JSON of it shows the method's token.
  */

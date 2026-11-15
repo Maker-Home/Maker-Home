@@ -9,7 +9,7 @@ namespace App\Enums\Ledger;
  */
 enum LedgerPaymentMethod: string
 {
-    /** Through a payment plugin, which holds the payment under the system's own reference. */
+    /** Through a payment plugin, whose payment company holds the payment under the system's own reference. */
     case Plugin = 'plugin';
 
     /** In cash, recorded by an admin (PAY-12). */

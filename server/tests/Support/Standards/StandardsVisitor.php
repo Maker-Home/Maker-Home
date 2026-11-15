@@ -155,7 +155,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Each class or enum the file declares that uses a trait: its name, its parent, its interfaces, the
+     * Each class or enum the file declares that uses a trait: its name, its parent, its PHP interfaces, the
      * traits it uses and the methods it declares itself, every name resolved.
      *
      * @return list<array{class: string, parent: ?string, interfaces: list<string>, traits: list<string>, methods: list<string>}>
@@ -242,7 +242,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Enter a class, interface, trait or enum: the policy rule, and its parent for the property rule.
+     * Enter a class, PHP interface, trait or enum: the policy rule, and its parent for the property rule.
      *
      * @param  Node\Stmt\ClassLike  $class  The class.
      */
@@ -258,7 +258,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Keep what the trait rule needs of a class, interface, trait or enum, on the way out, once the walk
+     * Keep what the trait rule needs of a class, PHP interface, trait or enum, on the way out, once the walk
      * has resolved every name inside it: a trait's methods, or the traits a class or enum uses.
      *
      * @param  Node\Stmt\ClassLike  $class  The class.

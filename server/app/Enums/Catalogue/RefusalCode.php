@@ -464,6 +464,22 @@ enum RefusalCode: string
      */
     case PrivateNotPublished = 'privateNotPublished';
 
+    // The plugins part.
+
+    /**
+     * A setting the plugin's manifest marks as needed is not set, so it cannot be put in use: set each
+     * one fields names first (INT-6).
+     */
+    case SettingsNeeded = 'settingsNeeded';
+
+    // The job queue part.
+
+    /**
+     * A failed item cannot be tried again: the work it names is no longer in the code, so it would only
+     * fail again, or its queue is one no worker takes, so it would wait for good (R370). It stays failed.
+     */
+    case NotRunnable = 'notRunnable';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -605,6 +621,10 @@ enum RefusalCode: string
             self::EventIncomplete,
             self::AgeBandUnknown,
             self::PrivateNotPublished => RefusalKind::Rule,
+            // The plugins part.
+            self::SettingsNeeded => RefusalKind::Rule,
+            // The job queue part.
+            self::NotRunnable => RefusalKind::Rule,
         };
     }
 }

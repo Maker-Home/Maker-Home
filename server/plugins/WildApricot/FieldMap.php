@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Plugins\WildApricot;
 
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\Memberships\Standing;
 use App\Support\Imports\ImportFields;
 
 /**
@@ -54,7 +58,9 @@ use App\Support\Imports\ImportFields;
  * Each entry names where a field comes from: a property of the contact as the API gives it, a dotted path
  * into one (`MembershipLevel.Id`), or else one of its field values, by field name or by system code. A
  * list of them is joined with spaces; `equals` makes a yes or no of whether the value is that text;
- * `values` turns the account's values into the import's, and a value it does not name into none;
+ * `values` turns the account's values into the import's, and a value it does not name into none; where
+ * the import's field takes a value of one of its catalogues, each value it turns into must be one the
+ * catalogue holds, or the map is refused, naming it ({@see held()});
  * `matches` gives the value only where the whole of it has the shape stated, and a value of any other
  * shape is not given. A day is taken as its date alone. `people` must say where the name comes from, and
  * `memberships`, where it is given, where the plan does; a contact with no value there holds no
@@ -319,7 +325,7 @@ final readonly class FieldMap
         // The whole text as the account gives it, untrimmed, is held to the shape.
         $text = isset($fields[ImportFields::CARD_LAST_DIGITS]) ? $this->payments[ImportFields::CARD_LAST_DIGITS]->textIn($payment) : null;
         unset($fields[ImportFields::CARD_LAST_DIGITS]);
-        if (($fields[ImportFields::PAYMENT_METHOD] ?? null) === 'plugin' && is_string($text) && preg_match(self::CARD_TEXT, $text, $card) === 1) {
+        if (($fields[ImportFields::PAYMENT_METHOD] ?? null) === LedgerPaymentMethod::Plugin->value && is_string($text) && preg_match(self::CARD_TEXT, $text, $card) === 1) {
             $fields[ImportFields::CARD_LAST_DIGITS] = $card[1];
         }
         $index = 0;
@@ -449,10 +455,40 @@ final readonly class FieldMap
             if ($notes !== []) {
                 return "The field map's {$section} reads ".implode(', ', $notes)." for {$name}, which is an admin's own note at the account and is never shown to the person it is about, so it is never read.";
             }
+            $held = self::held($name);
+            if ($held !== null) {
+                foreach ($source->values ?? [] as $theirs => $ours) {
+                    if (! in_array($ours, $held, true)) {
+                        return "The field map's {$section} turns {$theirs} into the {$name} {$ours}, which the import does not know: it knows ".implode(', ', $held).'.';
+                    }
+                }
+            }
             $sources[$name] = $source;
         }
 
         return $sources;
+    }
+
+    /**
+     * The values the import holds for one of its fields that takes a value of one of its catalogues; null
+     * for a field that takes any. A value the map turns an account's value into for such a field must be
+     * one of them, so a value the catalogue no longer holds, such as one a rename changed, refuses the map
+     * by name before a run reads anything, and never makes every record a problem one at a time.
+     *
+     * @param  string  $name  The import's field.
+     * @return ?list<string>
+     */
+    private static function held(string $name): ?array
+    {
+        $cases = match ($name) {
+            ImportFields::STANDING => Standing::cases(),
+            ImportFields::INVOICE_KIND => LedgerInvoiceKind::cases(),
+            ImportFields::LINE_KIND => InvoiceLineKind::cases(),
+            ImportFields::PAYMENT_METHOD => LedgerPaymentMethod::cases(),
+            default => null,
+        };
+
+        return $cases === null ? null : array_map(static fn (\BackedEnum $case): string => (string) $case->value, $cases);
     }
 
     /**

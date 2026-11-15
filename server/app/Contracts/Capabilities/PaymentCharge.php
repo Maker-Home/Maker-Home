@@ -10,9 +10,9 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A charge as a payment plugin has it (docs/design.md section 8.2), in the system's own terms: it
+ * A charge as a payment plugin gives it (docs/design.md section 8.2), in the system's own terms: it
  * succeeded, is pending, or failed with one of the four reasons. It names the system's own id for the
- * charge, which the plugin kept as its reference, so a charge whose answer was lost is found again by
+ * charge, which the payment company kept as its reference, so a charge whose answer was lost is found again by
  * that id (PAY-16). One that is authorized and not yet taken has succeeded and is not captured; a hold
  * that was let go stays so, released, and is never taken.
  */
@@ -24,7 +24,7 @@ final readonly class PaymentCharge
      * @param  PaymentOutcome  $outcome  Where it stands.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  Money  $amount  What it charged, or asked for.
-     * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the plugin.
+     * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the payment company's time.
      * @param  bool  $captured  Whether the money was taken; false for an authorization not yet captured.
      * @param  ?string  $detail  The payment company's own code or words for its outcome, for an admin; never the payer's details.
      * @param  bool  $released  Whether it is a hold that was let go, taking nothing; only of one held and not captured.
@@ -52,7 +52,7 @@ final readonly class PaymentCharge
             throw new PluginNonsense('A failed charge says why, and only a failed one.');
         }
         if ($outcome === PaymentOutcome::Succeeded && $companyReference === null) {
-            throw new PluginNonsense('A charge that succeeded carries the plugin\'s own id for it.');
+            throw new PluginNonsense('A charge that succeeded carries the payment company\'s own id for it.');
         }
         if (! $captured && $outcome === PaymentOutcome::Failed) {
             throw new PluginNonsense('Only a charge that did not fail can be an authorization not yet captured.');

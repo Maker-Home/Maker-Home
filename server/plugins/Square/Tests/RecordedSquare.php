@@ -8,18 +8,21 @@ use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Plugins\Square\SquareTerms;
-use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
+use Tests\Support\Integrations\MovingClock;
 
 /**
  * Square's API as the vendor's reference documents it, faked in Laravel's HTTP client from its recorded
  * shapes: Payments (create, get, list by the time made or the time changed), Customers (create, delete,
- * bulk retrieve), Cards (create, disable), Refunds (refund, get), Locations (get, list), Orders (batch
- * retrieve) and Payouts (list, entries). Every answer names, in its `Square-Version` header, the version
+ * bulk retrieve, search by reference), Cards (create, list, disable), Refunds (refund, get), Locations
+ * (get, list), Orders (batch retrieve) and Payouts (list, entries). A payment lists the ids of its
+ * refunds in `refund_ids`, and a refund keeps the `reason` it was asked with. Every answer names, in its `Square-Version` header, the version
  * the request asked for. Each call that acts takes an `idempotency_key`: the same key with the same body
  * answers what the first did, and with another body `IDEMPOTENCY_KEY_REUSED`, until it forgets its keys,
  * as Square states no time it keeps one. A single-use token is used once, and again it is
- * `CARD_TOKEN_USED`. A refused card is answered 400 with an error of category `PAYMENT_METHOD_ERROR`
+ * `CARD_TOKEN_USED`. A card on file it does not hold is 404 `NOT_FOUND` naming the field `source_id`, a
+ * customer it does not hold one naming `customer_id`, and a location it does not hold one naming
+ * `location_id`. A refused card is answered 400 with an error of category `PAYMENT_METHOD_ERROR`
  * beside the failed payment, or, told to, with the errors alone, as CreatePayment's own example of an
  * error answers; the failed payment is kept and listed either way. A card on file it does not have, or
  * has disabled, is 404 `NOT_FOUND`. A refund gives back no more than is left of its payment, and one past
@@ -82,6 +85,9 @@ final class RecordedSquare
     /** @var array<string, string> The customers, by id, each with its email address or none. */
     public array $customers = [];
 
+    /** @var array<string, string> The reference each customer was made with, by its id. */
+    private array $customerReferences = [];
+
     /** @var array<string, array<string, mixed>> The payments, by id, in the order they were made. */
     public array $payments = [];
 
@@ -127,9 +133,9 @@ final class RecordedSquare
     /**
      * Fake the client.
      *
-     * @param  ClockInterface  $clock  The time its answers say.
+     * @param  MovingClock  $clock  The time its answers say, which a busy location moves on.
      */
-    public function __construct(private readonly ClockInterface $clock)
+    public function __construct(private readonly MovingClock $clock)
     {
         $this->http = new Factory;
         $this->http->fake(fn (Request $request): mixed => $this->answer($request));
@@ -277,6 +283,21 @@ final class RecordedSquare
     }
 
     /**
+     * Payments the plugin's own application took at the online location under other references, each a
+     * second apart, as a busy location takes them.
+     *
+     * @param  int  $count  How many.
+     * @param  int  $apart  The seconds between two.
+     */
+    public function busy(int $count, int $apart = 1): void
+    {
+        for ($made = 0; $made < $count; $made++) {
+            $this->payment(self::LOCATION, 100, 'COMPLETED', 'busy-'.$this->made, null, null, $this->id('ORD'), self::APPLICATION_ID, 'ECOMMERCE_API');
+            $this->clock->advance($apart);
+        }
+    }
+
+    /**
      * A customer of the seller's directory with an email address, as the register keeps one.
      *
      * @param  string  $email  The address.
@@ -386,6 +407,8 @@ final class RecordedSquare
             $method === 'GET' && $segments[0] === 'payments' && count($segments) === 2 => isset($this->payments[$segments[1]]) ? self::json(['payment' => $this->payments[$segments[1]]]) : self::notFound(),
             $method === 'POST' && $path === 'customers' => $this->keyed($body, fn (): mixed => $this->createCustomer($body)),
             $method === 'POST' && $path === 'customers/bulk-retrieve' => $this->bulkCustomers($body),
+            $method === 'POST' && $path === 'customers/search' => $this->searchCustomers($body),
+            $method === 'GET' && $path === 'cards' => $this->listCards($query),
             $method === 'DELETE' && $segments[0] === 'customers' && count($segments) === 2 => $this->deleteCustomer(rawurldecode($segments[1])),
             $method === 'POST' && $path === 'cards' => $this->keyed($body, fn (): mixed => $this->createCard($body)),
             $method === 'POST' && $segments[0] === 'cards' && count($segments) === 3 && $segments[2] === 'disable' => $this->disable(rawurldecode($segments[1])),
@@ -436,6 +459,9 @@ final class RecordedSquare
         $customer = is_string($body['customer_id'] ?? null) ? $body['customer_id'] : null;
         $reference = is_string($body['reference_id'] ?? null) ? $body['reference_id'] : null;
         $location = is_string($body['location_id'] ?? null) ? $body['location_id'] : self::LOCATION;
+        if (! in_array($location, [self::LOCATION, self::REGISTER_LOCATION], true)) {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.', 'field' => 'location_id']]], 404);
+        }
         if ($reference !== null && strlen($reference) > 40) {
             return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'VALUE_TOO_LONG', 'field' => 'reference_id']]], 400);
         }
@@ -452,8 +478,11 @@ final class RecordedSquare
             $word = str_starts_with($word, 'later_') ? 'ok' : $word;
         } else {
             $card = $this->cards[$source] ?? null;
+            if ($customer !== null && ! isset($this->customers[$customer])) {
+                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.', 'field' => 'customer_id']]], 404);
+            }
             if ($card === null || $card['enabled'] !== true || $card['customer_id'] !== $customer) {
-                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.']]], 404);
+                return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.', 'field' => 'source_id']]], 404);
             }
             $word = $this->later[$source] ?? 'ok';
         }
@@ -494,6 +523,9 @@ final class RecordedSquare
         }
         $id = $this->id('CUST');
         $this->customers[$id] = '';
+        if (is_string($body['reference_id'] ?? null)) {
+            $this->customerReferences[$id] = $body['reference_id'];
+        }
 
         return self::kept(['customer' => ['id' => $id, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now()), 'given_name' => $body['given_name'] ?? null, 'reference_id' => $body['reference_id'] ?? null, 'creation_source' => 'THIRD_PARTY', 'version' => 0]]);
     }
@@ -578,6 +610,7 @@ final class RecordedSquare
         };
         $id = $paymentId.'_'.$this->id('R');
         $this->refunds[$id] = ['id' => $id, 'status' => $status, 'amount_money' => self::money($amount), 'payment_id' => $paymentId, 'order_id' => $payment['order_id'], 'location_id' => $payment['location_id'], 'reason' => $body['reason'] ?? null, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now())];
+        $this->payments[$paymentId]['refund_ids'] = [...(is_array($payment['refund_ids'] ?? null) ? $payment['refund_ids'] : []), $id];
         if ($status !== 'FAILED') {
             $this->refunded[$paymentId] = ($this->refunded[$paymentId] ?? 0) + $amount;
             $this->payments[$paymentId]['refunded_money'] = self::money($this->refunded[$paymentId]);
@@ -659,6 +692,45 @@ final class RecordedSquare
         }
 
         return self::json(['responses' => $responses]);
+    }
+
+    /**
+     * SearchCustomers by `query.filter.reference_id.exact`, which Square compares without regard to case:
+     * the customers that carry the reference, a page at a time.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     */
+    private function searchCustomers(array $body): PromiseInterface
+    {
+        $query = is_array($body['query'] ?? null) ? $body['query'] : [];
+        $filter = is_array($query['filter'] ?? null) ? $query['filter'] : [];
+        $reference = is_array($filter['reference_id'] ?? null) ? ($filter['reference_id']['exact'] ?? null) : null;
+        if (! is_string($reference)) {
+            return self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'BAD_REQUEST', 'field' => 'query.filter']]], 400);
+        }
+        $found = [];
+        foreach ($this->customerReferences as $id => $kept) {
+            if (isset($this->customers[$id]) && strcasecmp($kept, $reference) === 0) {
+                $found[] = ['id' => $id, 'reference_id' => $kept, 'creation_source' => 'THIRD_PARTY'];
+            }
+        }
+        $cursor = is_string($body['cursor'] ?? null) ? ['cursor' => $body['cursor']] : [];
+
+        return $this->paged($found, 'customers', [...$cursor, 'limit' => (string) (is_int($body['limit'] ?? null) ? $body['limit'] : 100)]);
+    }
+
+    /**
+     * ListCards: the enabled cards on file of a customer, of a reference, or both, a page of 25 at a time.
+     *
+     * @param  array<string, string>  $query  The query.
+     */
+    private function listCards(array $query): PromiseInterface
+    {
+        $cards = array_values(array_filter($this->cards, static fn (array $card): bool => ($card['enabled'] === true || ($query['include_disabled'] ?? 'false') === 'true')
+            && (! isset($query['customer_id']) || $card['customer_id'] === $query['customer_id'])
+            && (! isset($query['reference_id']) || ($card['reference_id'] ?? null) === $query['reference_id'])));
+
+        return $this->paged($cards, 'cards', [...$query, 'limit' => '25']);
     }
 
     /**

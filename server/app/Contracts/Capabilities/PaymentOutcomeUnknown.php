@@ -13,14 +13,14 @@ namespace App\Contracts\Capabilities;
  * a plugin never does.
  *
  * A charge or a refund that comes back so stays as it was sent, and is settled only by reading it at the
- * plugin by the system's own id, or by asking again with the same key; a removed method, a hold, a
+ * payment company by the system's own id, or by asking again with the same key; a removed method, a hold, a
  * capture, a release and an ended subscription are asked again the same way. The fault is recorded
  * against the plugin.
  */
 final readonly class PaymentOutcomeUnknown
 {
     /**
-     * @param  string  $action  What the plugin was asked to do, as `paymentPlugin.<call>`.
+     * @param  string  $action  What the plugin was asked to do, as `paymentInterface.<call>`.
      */
     public function __construct(public string $action) {}
 }

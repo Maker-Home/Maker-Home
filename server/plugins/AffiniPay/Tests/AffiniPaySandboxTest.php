@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
+use App\Contracts\Capabilities\CallProof;
+use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentPageRequest;
@@ -11,6 +13,8 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Contracts\Capabilities\ProcessedCall;
+use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -37,10 +41,12 @@ use Tests\TestCase;
  *
  * The cases that call the gateway's API directly prove what {@see RecordedGateway} plays and the
  * reference does not confirm, each skipped while what it needs is not given: a second charge under one
- * `source_id`, a `source_id` nothing was made under, a card and the merchant's card accounts read, and,
- * given a one-time token used once already (`usedTokenId`), a card saved from the reference's declining
- * test card (`declinedCardId`) and an event the account was sent (`eventId`), the answers to each. Where
- * one fails, the recorded gateway is corrected to what it shows.
+ * `source_id`, a second part refund under one, a `source_id` nothing was made under, a card and the
+ * merchant's card accounts read, the list of cards filtered by `reference`, and, given a one-time token
+ * used once already (`usedTokenId`), a card saved from the reference's declining test card
+ * (`declinedCardId`) and an event the account was sent with its type (`eventId`, `eventType`), the
+ * answers to each, among them which refusal a used token under a `source_id` already taken is given
+ * first. Where one fails, the recorded gateway is corrected to what it shows.
  */
 #[Group('sandbox')]
 final class AffiniPaySandboxTest extends TestCase
@@ -110,6 +116,63 @@ final class AffiniPaySandboxTest extends TestCase
     }
 
     /**
+     * A second part refund under one source id is refused as made already and gives back nothing more.
+     */
+    public function test_a_second_part_refund_under_one_source_id_is_refused_as_made_already_and_gives_back_nothing_more(): void
+    {
+        $reference = 'sandbox-refund-twice-'.bin2hex(random_bytes(8));
+        $charged = $this->api()->post('/v1/charges', ['amount' => 200, 'currency' => 'USD', 'method' => $this->sandbox()['savedCardId'], 'auto_capture' => true, 'source_id' => $reference, 'data' => ['systemReference' => $reference]], $this->secretKey());
+        $chargeId = (string) ($charged->record()['id'] ?? '');
+        $this->assertTrue($charged->succeeded(), $charged->describe());
+        $refund = ['amount' => 100, 'currency' => 'USD', 'source_id' => 'refund-'.$reference, 'data' => ['systemReference' => 'refund-'.$reference]];
+
+        $first = $this->api()->post('/v1/charges/'.$chargeId.'/refund', $refund, $this->secretKey());
+        $second = $this->api()->post('/v1/charges/'.$chargeId.'/refund', $refund, $this->secretKey());
+        $read = $this->api()->get('/v1/transactions/source-id', ['id' => 'refund-'.$reference], $this->secretKey());
+        $charge = $this->api()->get('/v1/transactions/'.$chargeId, [], $this->secretKey());
+
+        $this->assertTrue($first->succeeded(), $first->describe());
+        $this->assertSame([409, true], [$second->status, $second->hasCode('resource_exists')], 'A refund keeps its source_id, so a second under one is refused: '.$second->describe());
+        $this->assertSame([$first->record()['id'] ?? null, $chargeId], [$read->record()['id'] ?? null, $read->record()['charge_id'] ?? null], $read->describe());
+        $this->assertSame(100, $charge->record()['amount_refunded'] ?? null, 'The charge was given back once: '.$charge->describe());
+    }
+
+    /**
+     * The list of cards is filtered by reference.
+     */
+    public function test_the_list_of_cards_is_filtered_by_reference(): void
+    {
+        $card = $this->api()->get('/v1/cards/'.$this->sandbox()['savedCardId'], [], $this->secretKey())->record();
+        $reference = is_string($card['reference'] ?? null) ? $card['reference'] : null;
+        if ($reference === null) {
+            $this->markTestSkipped('The card saved in the sandbox carries no reference to filter by.');
+        }
+
+        $found = $this->api()->get('/v1/cards', ['reference' => $reference, 'page' => 1, 'page_size' => 1], $this->secretKey());
+        $none = $this->api()->get('/v1/cards', ['reference' => 'sandbox-no-card-'.bin2hex(random_bytes(8)), 'page' => 1, 'page_size' => 1], $this->secretKey());
+
+        $this->assertSame($reference, $found->body['results'][0]['reference'] ?? null, $found->describe());
+        $this->assertSame([], $none->body['results'] ?? null, 'A reference no card carries lists no card, so the filter is applied: '.$none->describe());
+    }
+
+    /**
+     * A used token under a source id already taken is refused and takes nothing.
+     */
+    public function test_a_used_token_under_a_source_id_already_taken_is_refused_and_takes_nothing(): void
+    {
+        $reference = 'sandbox-used-taken-'.bin2hex(random_bytes(8));
+        $taken = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->sandbox()['savedCardId'], 'auto_capture' => true, 'source_id' => $reference, 'data' => ['systemReference' => $reference]], $this->secretKey());
+        $this->assertTrue($taken->succeeded(), $taken->describe());
+
+        $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
+        $read = $this->plugin()->readCharge($reference);
+
+        $this->assertTrue($answer->hasCode('resource_exists') || $answer->hasCode('no_payment_method'), 'Which refusal is given first is what this case shows: '.$answer->describe());
+        $this->assertInstanceOf(PaymentCharge::class, $read);
+        $this->assertSame($taken->record()['id'] ?? null, $read->companyReference, 'Either way the first charge stands under the id, which the plugin reads again.');
+    }
+
+    /**
      * A source id nothing was made under is not found.
      */
     public function test_a_source_id_nothing_was_made_under_is_not_found(): void
@@ -162,13 +225,28 @@ final class AffiniPaySandboxTest extends TestCase
     }
 
     /**
-     * An event the account was sent is read back by its id.
+     * An event the account was sent is read back by its id with its type, and processing reports from it.
      */
-    public function test_an_event_the_account_was_sent_is_read_back_by_its_id(): void
+    public function test_an_event_the_account_was_sent_is_read_back_by_its_id_with_its_type_and_processing_reports_from_it(): void
     {
-        $answer = $this->api()->get('/v1/events/'.$this->given('eventId'), [], $this->secretKey());
+        $id = $this->given('eventId');
+        $answer = $this->api()->get('/v1/events/'.$id, [], $this->secretKey());
+        $event = GatewayEvent::fromArray($answer->body ?? []);
+        $now = $this->app->make(ClockInterface::class)->now();
+        $stored = new IncomingCall((string) json_encode(['id' => $id, 'type' => $this->given('eventType')]), 'application/json', [], $now);
 
-        $this->assertNotNull(GatewayEvent::fromArray($answer->body ?? []), $answer->describe());
+        $proof = $this->plugin()->askBack($stored);
+        $processed = $this->plugin()->process($stored);
+
+        $this->assertNotNull($event, $answer->describe());
+        $this->assertSame([$id, $this->given('eventType')], [$event->id, $event->type]);
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'Asking back proves the event by its id and its type alone.');
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $own = $event->report($now);
+        if ($own !== null && $event->refundOf() === null) {
+            $this->assertEquals([$own], $processed->reports, 'Processing reports the gateway\'s copy of the event.');
+        }
     }
 
     /**
@@ -243,7 +321,7 @@ final class AffiniPaySandboxTest extends TestCase
         }
 
         $more = [];
-        foreach (['usedTokenId', 'declinedCardId', 'eventId'] as $key) {
+        foreach (['usedTokenId', 'declinedCardId', 'eventId', 'eventType'] as $key) {
             if (is_string($sandbox[$key] ?? null)) {
                 $more[$key] = $sandbox[$key];
             }

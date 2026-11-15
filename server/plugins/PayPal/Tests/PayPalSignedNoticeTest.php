@@ -16,7 +16,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportKind;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
-use Plugins\PayPal\KeptNotice;
+use Plugins\PayPal\SignedNoticeProof;
 
 /**
  * PayPal's signed notifications (docs/design.md SEC-26, INT-9, INT-16, R102, R205): each is proven at the
@@ -107,12 +107,102 @@ final class PayPalSignedNoticeTest extends TestCase
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234L', 'PAYMENT.CAPTURE.PENDING', '2GG279541U471931P', 'PENDING', null);
 
-        $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now, $this->now));
-        $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now->modify('+5 seconds'), $this->now->modify('+5 seconds')));
+        $first = $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now, $this->now));
+        $this->harness->clock->advance(SignedNoticeProof::FETCH_EVERY_SECONDS + 1);
+        $later = $this->harness->clock->now();
+        $second = $this->harness->plugin()->prove(PayPalHarness::signed($event, $later, $later));
 
+        foreach ([$first, $second] as $proof) {
+            $this->assertInstanceOf(CallProof::class, $proof, 'Past the fetch claim, a certificate not kept would be fetched again.');
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        }
         $fetched = $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/');
         $this->assertCount(1, $fetched);
         $this->assertSame(PayPalHarness::CERTIFICATE_ADDRESS, $fetched[0]->url());
+    }
+
+    /**
+     * A certificate is kept for as long as it goes on verifying calls.
+     */
+    public function test_a_certificate_is_kept_for_as_long_as_it_goes_on_verifying_calls(): void
+    {
+        $plugin = $this->harness->plugin();
+        for ($day = 0; $day < 3; $day++) {
+            $at = $this->harness->clock->now();
+            $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI90123'.$day, 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
+
+            $proof = $plugin->prove(PayPalHarness::signed($event, $at, $at));
+
+            $this->assertInstanceOf(CallProof::class, $proof);
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+            $this->harness->clock->advance(SignedNoticeProof::KEPT_SECONDS - 3600);
+        }
+
+        $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'), 'Each call it verifies keeps it another day.');
+    }
+
+    /**
+     * Forged calls naming new certificates never hold the fetch of one that verified before.
+     */
+    public function test_forged_calls_naming_new_certificates_never_hold_the_fetch_of_one_that_verified_before(): void
+    {
+        $plugin = $this->harness->plugin();
+        $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234V', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
+        $before = $plugin->prove(PayPalHarness::signed($event, $this->now, $this->now));
+        $this->assertInstanceOf(CallProof::class, $before);
+        $this->assertSame(CallProofVerdict::Proven, $before->verdict);
+        $this->harness->clock->advance(SignedNoticeProof::KEPT_SECONDS + 3600);
+        $at = $this->harness->clock->now();
+
+        $forged = $plugin->prove(PayPalHarness::signed($event, $at, $at, ['paypal-cert-url' => 'https://api.sandbox.paypal.com/v1/notifications/certs/CERT-00000000-forged09']));
+        $genuine = $plugin->prove(PayPalHarness::signed($event, $at, $at));
+
+        $this->assertInstanceOf(Refusal::class, $forged, 'The forged call took the claim for ids never seen.');
+        $this->assertSame(RefusalCode::Unavailable, $forged->code);
+        $this->assertInstanceOf(CallProof::class, $genuine, 'An id that verified before is fetched under a claim of its own.');
+        $this->assertSame(CallProofVerdict::Proven, $genuine->verdict);
+        $this->assertCount(3, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'));
+    }
+
+    /**
+     * A notification whose signature verified and whose body does not read is proven and processed to nothing.
+     */
+    public function test_a_notification_whose_signature_verified_and_whose_body_does_not_read_is_proven_and_processed_to_nothing(): void
+    {
+        $call = PayPalHarness::signed(['id' => 'NOT-OF-THE-WH-FORM', 'event_type' => 'PAYMENT.CAPTURE.COMPLETED', 'resource' => 'not an object'], $this->now, $this->now);
+        $plugin = $this->harness->plugin();
+
+        $proof = $plugin->prove($call);
+        $processed = $plugin->process($this->stored($call));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $transmission = $call->header('paypal-transmission-id');
+        $this->assertSame([CallProofVerdict::Proven, $transmission, $transmission], [$proof->verdict, $proof->recordKey, $proof->senderCallId], 'PayPal signed it, so it is never counted against PayPal\'s address as forged.');
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertSame([], $processed->reports);
+        $this->assertStringContainsString('nothing was done', $processed->summary);
+    }
+
+    /**
+     * A signed call sent as a form is kept and processed as a signed notification.
+     */
+    public function test_a_signed_call_sent_as_a_form_is_kept_and_processed_as_a_signed_notification(): void
+    {
+        $signed = PayPalHarness::signed(PayPalHarness::withCardAsSent(PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234F', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null)), $this->now, $this->now);
+        $call = new IncomingCall($signed->body, 'application/x-www-form-urlencoded', $signed->headers, $this->now);
+        $plugin = $this->harness->plugin();
+
+        $proof = $plugin->prove($call);
+        $kept = $plugin->keep($call);
+        $processed = $plugin->process($this->stored($call));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        foreach (PayPalHarness::neverKept() as $detail) {
+            $this->assertStringNotContainsString($detail, $kept, 'A call carrying PayPal\'s signature is kept as a signed one, whatever its type.');
+        }
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertCount(1, $processed->reports, 'Processing takes it for the kind proving and keeping took it for.');
     }
 
     /**
@@ -318,12 +408,12 @@ final class PayPalSignedNoticeTest extends TestCase
     }
 
     /**
-     * A call as it is stored: what is kept of its body, its type, and no headers.
+     * A call as it is stored: what is kept of its body, its type, and the headers its manifest keeps.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
     private function stored(IncomingCall $call): IncomingCall
     {
-        return new IncomingCall(KeptNotice::of($call), $call->contentType, [], $call->receivedAt, 'incoming-'.bin2hex(random_bytes(4)));
+        return new IncomingCall($this->harness->plugin()->keep($call), $call->contentType, array_intersect_key($call->headers, array_flip(PayPalHarness::KEPT_HEADERS)), $call->receivedAt, 'incoming-'.bin2hex(random_bytes(4)));
     }
 }

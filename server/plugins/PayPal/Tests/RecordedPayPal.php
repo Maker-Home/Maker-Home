@@ -105,6 +105,9 @@ final class RecordedPayPal
     /** @var list<string> The legacy notifications it sent, byte for byte. */
     private array $sent = [];
 
+    /** How the next legacy confirmation fails: `unreachable`, `unavailable`, or null for none. */
+    private ?string $confirmationFault = null;
+
     /** How many ids it has made. */
     private int $made = 0;
 
@@ -204,6 +207,38 @@ final class RecordedPayPal
     }
 
     /**
+     * PayPal captures an approved order now, by a capture made under another request, such as a
+     * completion that was already on its way when a new checkout was begun.
+     *
+     * @param  string  $id  The order.
+     */
+    public function captureNow(string $id): void
+    {
+        if (isset($this->orders[$id]) && $this->orders[$id]['captures'] === []) {
+            $this->takeCapture($id, $this->endings[$id] ?? ['status' => 'COMPLETED']);
+        }
+    }
+
+    /**
+     * How many saved accounts the vault holds now.
+     */
+    public function methodsHeld(): int
+    {
+        return count($this->vault);
+    }
+
+    /**
+     * The confirmation address fails the next legacy notification sent back to it: out of reach when
+     * true, an answer of status 503 when false.
+     *
+     * @param  bool  $unreachable  Whether it cannot be reached.
+     */
+    public function failNextConfirmation(bool $unreachable): void
+    {
+        $this->confirmationFault = $unreachable ? 'unreachable' : 'unavailable';
+    }
+
+    /**
      * Say how an order's capture ends: a capture status, or an issue PayPal turns it down with.
      *
      * @param  string  $orderId  The order.
@@ -299,6 +334,14 @@ final class RecordedPayPal
             return Factory::failedConnection('Could not resolve host: api-m.sandbox.paypal.com')($request);
         }
         $url = $request->url();
+        if (in_array($url, PayPalSettings::LEGACY_CONFIRMATION, true) && $this->confirmationFault !== null) {
+            $fault = $this->confirmationFault;
+            $this->confirmationFault = null;
+
+            return $fault === 'unreachable'
+                ? Factory::failedConnection('Could not resolve host: ipnpb.sandbox.paypal.com')($request)
+                : Factory::response('Service Unavailable', 503, ['Content-Type' => 'text/html; charset=UTF-8']);
+        }
         if ($url === PayPalSettings::LEGACY_CONFIRMATION[PayPalSettings::SANDBOX]) {
             return $this->confirmed($request);
         }

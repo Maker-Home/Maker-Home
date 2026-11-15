@@ -10,7 +10,7 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A refund as a payment plugin has it (docs/design.md section 8.2), in the system's own terms: it
+ * A refund as a payment plugin gives it (docs/design.md section 8.2), in the system's own terms: it
  * succeeded, is pending, or failed with one of the four reasons, under the system's own id for it.
  */
 final readonly class PaymentRefund
@@ -21,7 +21,7 @@ final readonly class PaymentRefund
      * @param  PaymentOutcome  $outcome  Where it stands.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  Money  $amount  What it gives back.
-     * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the plugin.
+     * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the payment company's time.
      *
      * @throws PluginNonsense When it does not hold what its outcome needs, or a value is not of its shape.
      */
@@ -34,10 +34,10 @@ final readonly class PaymentRefund
         public \DateTimeImmutable $at,
     ) {
         if (! PaymentFields::isReference($reference) || ($companyReference !== null && ! PaymentFields::isCompanyRecordId($companyReference))) {
-            throw new PluginNonsense('A refund names the system\'s own id for it, and the plugin\'s in printable characters.');
+            throw new PluginNonsense('A refund names the system\'s own id for it, and the payment company\'s in printable characters.');
         }
         if (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null) || ($outcome === PaymentOutcome::Succeeded && $companyReference === null)) {
-            throw new PluginNonsense('A failed refund says why, and only a failed one; one that succeeded carries the plugin\'s own id.');
+            throw new PluginNonsense('A failed refund says why, and only a failed one; one that succeeded carries the payment company\'s own id.');
         }
         if (! PaymentFields::isAmount($amount)) {
             throw new PluginNonsense('A refund carries an amount not below nothing.');

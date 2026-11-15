@@ -1,6 +1,6 @@
 // Suspending a person and lifting it (docs/design.md W-13, W-14, SEC-59), on a desktop: each asks a
-// fresh proof on the server's sign-in pages, given with the admin's second factor, and the kept form is
-// sent once the browser is back and Finish is pressed. Read back from the page as it re-rendered.
+// fresh proof in the dialog the frontend draws over the page, given with the admin's second factor,
+// whose one answer sends the kept form. Read back from the page as it re-rendered.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

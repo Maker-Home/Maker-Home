@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Hooks\WebhookDeliveryState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Queues\QueueRecordKind;
+use App\Http\Resources\Hooks\HookDelivery;
+use App\Http\Resources\Hooks\WebhookDelivery;
 use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Hooks\WebhookDeliveries;
+use App\Services\Hooks\WebhookSender;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginSettingValues;
 use App\Services\Integrations\PluginStores;
@@ -27,15 +33,18 @@ use App\Support\Secrets\UnreadableSecret;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\TestCase;
 use Tests\TestRun;
 
 /**
  * The migration that renames what the code called a provider to a plugin
  * (database/migrations/2026_11_14_400000_rename_providers_to_plugins.php), run on a database that holds
- * the old names: a scratch database is made from every migration before it, a row of every kind the
- * migration rewrites is written in the old shape, the migration is run, and each row is read back under
- * the names the code has now. The secrets decrypt under their new key purposes and no longer under the
+ * the old names, in the order an upgrade applies them: a scratch database is made from every migration
+ * before it, a row of every kind the migration rewrites is written in the old shape, the migration is
+ * run, then every migration after it, and each row is read back under the names the code has now. A
+ * webhook delivery's body, which the migration leaves as the old code wrote it, no longer reads: the log
+ * reads the delivery without it, and it is never posted but failed for good. The secrets decrypt under their new key purposes and no longer under the
  * old, the audit trail's chain still holds, the catalog names the old word nowhere but the sign-on
  * library's column, and every table it touches is as a fresh install builds it, which is the run's own
  * database.
@@ -69,10 +78,17 @@ final class RenameToPluginsMigrationTest extends TestCase
             config([$setting => $scratch]);
             DB::purge($connectionName);
 
-            $this->migrate(array_values(array_filter($this->migrationFiles(), static fn (string $file): bool => basename($file) !== self::MIGRATION)));
+            // In the order an upgrade applies them: every migration before the rename, the old rows, the rename, then every one after it.
+            $files = $this->migrationFiles();
+            $this->migrate(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
             $this->assertTrue(DB::getSchemaBuilder()->hasTable('providers'), 'The scratch database holds the old names.');
+            $this->assertFalse(DB::getSchemaBuilder()->hasTable('plugins'), 'Nothing after the rename has run.');
             $old = $this->writeOldRows();
             $this->migrate([database_path('migrations/'.self::MIGRATION)]);
+            $later = array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) > 0));
+            if ($later !== []) {
+                $this->migrate($later);
+            }
 
             $this->assertReadBack($old);
             $this->assertSame([], $this->namesHoldingTheOldWord(), 'The catalog names the old word nowhere but the sign-on library\'s column.');
@@ -133,7 +149,13 @@ final class RenameToPluginsMigrationTest extends TestCase
         $storeSecret = 'store-'.$id();
 
         $apart = '';
-        $this->app->make(MigrationWindow::class)->during(function () use ($id, $keyring, $now, $plugin, $settingSecret, $storeSecret, &$apart): void {
+        $delivery = $id();
+        // A delivery's body as the old code wrote it, which the migration leaves as it was.
+        $oldBody = static fn (string $hookId): string => json_encode([
+            'id' => $hookId, 'name' => 'provider.changed', 'version' => 1, 'happenedAt' => $now->copy()->utc()->format('Y-m-d\\TH:i:s.up'),
+            'ids' => ['providerId' => $plugin], 'changedFields' => [], 'facts' => null,
+        ], JSON_THROW_ON_ERROR);
+        $this->app->make(MigrationWindow::class)->during(function () use ($id, $keyring, $now, $plugin, $settingSecret, $storeSecret, $delivery, $oldBody, &$apart): void {
             $person = DB::table('people')->insertGetId(['public_id' => $id(), 'name' => 'Old Shape', 'created_at' => $now, 'updated_at' => $now]);
             $record = DB::table('providers')->insertGetId(['public_id' => $plugin, 'name' => 'OldShape', 'state' => 'inUse', 'created_at' => $now, 'updated_at' => $now]);
             DB::table('provider_settings')->insert(['public_id' => $id(), 'provider_id' => $record, 'key' => 'token', 'encrypted_value' => $keyring->encrypt(new KeyPurpose('providerSettings', 1), $settingSecret), 'created_at' => $now, 'updated_at' => $now]);
@@ -150,9 +172,10 @@ final class RenameToPluginsMigrationTest extends TestCase
                 DB::table('settings')->insert(['public_id' => $id(), 'name' => $name, 'value' => $value, 'created_at' => $now, 'updated_at' => $now]);
             }
 
-            $outbox = DB::table('hook_outbox')->insertGetId(['public_id' => $id(), 'name' => 'provider.changed', 'version' => 1, 'happened_at' => $now, 'ids' => json_encode(['providerId' => $plugin], JSON_THROW_ON_ERROR), 'changed_fields' => '[]', 'facts' => json_encode(['capability' => 'messageTransport', 'state' => 'off'], JSON_THROW_ON_ERROR), 'created_at' => $now]);
+            $hookId = $id();
+            $outbox = DB::table('hook_outbox')->insertGetId(['public_id' => $hookId, 'name' => 'provider.changed', 'version' => 1, 'happened_at' => $now, 'ids' => json_encode(['providerId' => $plugin], JSON_THROW_ON_ERROR), 'changed_fields' => '[]', 'facts' => json_encode(['capability' => 'messageTransport', 'state' => 'off'], JSON_THROW_ON_ERROR), 'created_at' => $now]);
             $subscription = DB::table('webhook_subscriptions')->insertGetId(['public_id' => $id(), 'address' => 'https://hooks.example.test/old', 'hooks' => json_encode(['provider.changed', 'person.merged'], JSON_THROW_ON_ERROR), 'carries_personal_data' => false, 'created_at' => $now, 'updated_at' => $now]);
-            DB::table('hook_deliveries')->insert(['public_id' => $id(), 'webhook_subscription_id' => $subscription, 'hook_outbox_id' => $outbox, 'hook_name' => 'provider.changed', 'body' => '{}', 'state' => 'waiting', 'attempts' => 0, 'created_at' => $now, 'updated_at' => $now]);
+            DB::table('hook_deliveries')->insert(['public_id' => $delivery, 'webhook_subscription_id' => $subscription, 'hook_outbox_id' => $outbox, 'hook_name' => 'provider.changed', 'body' => $oldBody($hookId), 'state' => 'waiting', 'attempts' => 0, 'created_at' => $now, 'updated_at' => $now]);
 
             DB::table('messages')->insert(['public_id' => $id(), 'person_id' => $person, 'notification_key' => 'board.providerSettingsChanged', 'channel' => 'email', 'address' => 'old.shape@example.test', 'provider_id' => $record, 'provider_message_ref' => 'outside-ref-1', 'state' => 'sent', 'state_changed_at' => $now, 'parameters' => '{}', 'dedupe_key' => $id(), 'test' => false, 'created_at' => $now, 'updated_at' => $now]);
             DB::table('notification_wordings')->insert(['public_id' => $id(), 'notification_key' => 'board.providerSettingsChanged', 'version' => 'short', 'body' => 'Changed.', 'created_at' => $now, 'updated_at' => $now]);
@@ -170,7 +193,7 @@ final class RenameToPluginsMigrationTest extends TestCase
             DB::table('idempotency_keys')->insert(['caller' => 'old', 'operation_id' => 'changeProviderState', 'key' => $id(), 'request_fingerprint' => 'x', 'status' => 200, 'body' => '{"providerId":"x"}', 'created_at' => $now]);
         });
 
-        return ['plugin' => $plugin, 'settingSecret' => $settingSecret, 'storeSecret' => $storeSecret, 'apart' => $apart];
+        return ['plugin' => $plugin, 'settingSecret' => $settingSecret, 'storeSecret' => $storeSecret, 'apart' => $apart, 'delivery' => $delivery];
     }
 
     /**
@@ -211,6 +234,15 @@ final class RenameToPluginsMigrationTest extends TestCase
         $this->assertSame(['pluginId' => $old['plugin']], json_decode((string) $hook->ids, true));
         $this->assertSame(Capability::MessageTransportInterface->value, json_decode((string) $hook->facts, true)['capability'] ?? null);
         $this->assertSame([HookName::PluginChanged->value], DB::table('hook_deliveries')->where('hook_outbox_id', $hook->id)->pluck('hook_name')->all());
+        $kept = $this->app->make(WebhookDeliveries::class)->find($old['delivery']);
+        $this->assertNotNull($kept);
+        $this->assertNull(HookDelivery::readBody($kept->body), 'The body the old code wrote no longer reads as a hook\'s.');
+        $this->assertNull(WebhookDelivery::of($kept, true)->body, 'The log reads the delivery without it.');
+        $calls = new FakeOutboundHttp;
+        $this->app->instance(OutboundHttp::class, $calls);
+        $this->assertNull($this->app->make(WebhookSender::class)->attempt($old['delivery'], 1), 'It is not tried again.');
+        $this->assertSame([], $calls->callsTo('https://hooks.example.test/old'), 'It is never posted.');
+        $this->assertSame([WebhookDeliveryState::Failed, null], [$this->app->make(WebhookDeliveries::class)->find($old['delivery'])?->state, $this->app->make(WebhookDeliveries::class)->find($old['delivery'])?->nextAttemptAt], 'It is failed for good.');
         $this->assertSame([HookName::PluginChanged->value, 'person.merged'], json_decode((string) DB::table('webhook_subscriptions')->where('address', 'https://hooks.example.test/old')->value('hooks'), true));
 
         $message = DB::table('messages')->where('plugin_id', $record->id)->first();

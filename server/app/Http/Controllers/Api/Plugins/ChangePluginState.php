@@ -14,7 +14,8 @@ use App\Support\Refusal;
 /**
  * Enable a plugin, wind it down or switch it off (docs/design.md INT-12, INT-15, SEC-25, R213). Whether
  * it fits is asked only of in use: one built for another version of its interface, changed since an admin
- * accepted it or held back on a developer's machine is refused in use alone. Closing, history only and
+ * accepted it or held back on a developer's machine is refused in use alone, and so is one while a setting
+ * its manifest marks as needed is unset, the refusal naming each. Closing, history only and
  * off are each refused while a setting still sends work to it, such as the transport email or alerts go
  * by, and off is also refused while calls for it still wait to be processed or people's chat accounts are
  * tied at it. A plugin that does not fit is handed to nothing, so none of these is asked of it, but for
@@ -38,7 +39,7 @@ final readonly class ChangePluginState
      *
      * @param  ChangePluginStateRequest  $request  The state.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
-     * @return Plugin|Refusal A refusal with code `interfaceVersionMismatch` or `stillDependedOn`.
+     * @return Plugin|Refusal A refusal with code `interfaceVersionMismatch`, `settingsNeeded` or `stillDependedOn`.
      */
     public function __invoke(ChangePluginStateRequest $request, InstalledPlugin $pluginId): Plugin|Refusal
     {

@@ -12,9 +12,12 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Hooks\OutboundAnswer;
+use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Plugins\SesEmail\AmazonClients;
 use Plugins\SesEmail\KeptNotice;
 use Plugins\SesEmail\NoticeProof;
 use Plugins\SesEmail\SigningCertificates;
@@ -147,6 +150,40 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
         return $this->confirmation($record, $at);
+    }
+
+    /**
+     * A notice whose signature does not verify is refused at the door, so none is to be asked back.
+     *
+     * @param  string  $record  The notice's own id.
+     * @param  string  $callId  Unused.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * Whether its manifest declares that it asks back, as the manifest says.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'SesEmail')->declares(WebhookReceiverAbility::AsksBack);
+    }
+
+    /**
+     * Make Amazon fail the next asking back, out of reach or answering 503: its first request and each
+     * time Amazon's kit tries it again.
+     *
+     * @param  bool  $unreachable  Whether it cannot be reached, as against answering 503.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $this->harness->amazon->failsNext = array_fill(0, AmazonClients::RETRIES + 1, $unreachable);
     }
 
     /**

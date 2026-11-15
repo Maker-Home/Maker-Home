@@ -13,7 +13,8 @@ use App\Contracts\Capabilities\WebhookReceiver;
  * own processing reads and nothing more.
  *
  * A list of what is kept names each field: a name alone (`'id'`) keeps a field whose value is text, a
- * number, true or false, or null, and never one holding an object or a list; a name with a list of its own
+ * finite number, true or false, or null, and never one holding an object or a list, nor a number too
+ * large to be read as one; a name with a list of its own
  * (`'amount' => ['value', 'currency']`) keeps an object and, inside it, what that list names; a name
  * ending in `[]` with a list of its own (`'errors[]' => ['code']`) keeps a list of objects, each by that
  * list. A field named but missing, or holding a value of another kind than named, is left out. A body
@@ -51,7 +52,7 @@ final class KeptFields
         $kept = [];
         foreach ($fields as $key => $field) {
             if (is_int($key)) {
-                if (is_string($field) && array_key_exists($field, $from) && (is_scalar($from[$field]) || $from[$field] === null)) {
+                if (is_string($field) && array_key_exists($field, $from) && self::isBare($from[$field])) {
                     $kept[$field] = $from[$field];
                 }
 
@@ -77,6 +78,17 @@ final class KeptFields
         }
 
         return $kept;
+    }
+
+    /**
+     * Whether a value is one a name alone keeps: text, a finite number, true or false, or null. A number
+     * JSON writes too large for a float is read as infinite, and no JSON can write it again.
+     *
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  A value read from the call's JSON.
+     */
+    private static function isBare(mixed $value): bool
+    {
+        return $value === null || is_string($value) || is_int($value) || is_bool($value) || (is_float($value) && is_finite($value));
     }
 
     /**

@@ -84,7 +84,7 @@ final class StandardsCheckerTest extends TestCase
             PHP));
     }
 
-    public function test_an_untyped_constant_is_found_in_an_interface_a_trait_an_enum_and_an_anonymous_class(): void
+    public function test_an_untyped_constant_is_found_in_a_php_interface_a_trait_an_enum_and_an_anonymous_class(): void
     {
         $this->assertSame(['constantType', 'constantType', 'constantType', 'constantType'], $this->rules('server/app/Support/Sample.php', <<<'PHP'
             <?php
@@ -355,7 +355,7 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $checker->checkSources(['server/app/Models/Concerns/SampleWrites.php' => str_replace('ATTRIBUTE', '', $trait)]));
     }
 
-    public function test_a_trait_method_that_implements_an_interface_of_a_class_using_it_needs_the_override_attribute(): void
+    public function test_a_trait_method_that_implements_a_php_interface_of_a_class_using_it_needs_the_override_attribute(): void
     {
         $this->assertSame(['override'], $this->rules('server/app/Support/Sample.php', <<<'PHP'
             <?php

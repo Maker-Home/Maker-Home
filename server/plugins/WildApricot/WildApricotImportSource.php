@@ -93,7 +93,8 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
 
     /**
      * Ask for a token with the key, which proves the key and names the account, and compare the field
-     * map's names with the account's contact fields, so a name mistyped in the map fails here; it changes
+     * map's names with the account's contact fields, so a name mistyped in the map fails here, as a map
+     * set that does not read does, a value no catalogue of the import holds among them; it changes
      * nothing.
      */
     #[\Override]
@@ -107,9 +108,11 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
         if ($account instanceof Refusal) {
             return new SelfTestOutcome(false, $account->message);
         }
-        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        $text = $this->context->settings->text('fieldMap');
+        $map = FieldMap::read($text);
         if (is_string($map)) {
-            return new SelfTestOutcome(true, "The key was taken for account {$account}. {$map}");
+            // A map not yet set waits for the survey of the account's fields; one set that does not read is a fault to correct.
+            return new SelfTestOutcome($text === null || trim($text) === '', "The key was taken for account {$account}. {$map}");
         }
         $wrong = $this->mapAgainstFields($map, $key, $this->context->settings->integer('accountId'));
         if ($wrong !== null) {

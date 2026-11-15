@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginFailure;
+use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -21,6 +22,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalSettings;
 
 /**
@@ -173,6 +175,114 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $old, 'The order begun first completes nothing now.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
+    }
+
+    /**
+     * A checkout begun again after its order was approved or captured is refused and the capture is still read.
+     */
+    public function test_a_checkout_begun_again_after_its_order_was_approved_or_captured_is_refused_and_the_capture_is_still_read(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout('chk-again-after-paid-0001');
+        $first = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $first);
+        $this->harness->paypal->approve((string) $first->companyReference);
+        $again = new PaymentCheckoutRequest($request->reference, $request->idempotencyKey, $request->amount, false, $request->description, self::RETURN, self::CANCEL, 'Ym8pQ2wNc5Vt7Hd1Ks4J');
+
+        $approved = $plugin->beginCheckout($again);
+        $paid = $plugin->completeCheckout($this->completion($request, $first, ['state' => self::STATE]));
+        $captured = $plugin->beginCheckout($again);
+        $read = $plugin->readCharge($request->reference);
+
+        foreach (['approved' => $approved, 'captured' => $captured] as $case => $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused, "{$case}: a payment the first order may hold is never taken again by a second.");
+            $this->assertSame(RefusalCode::Malformed, $refused->code, $case);
+        }
+        $this->assertCount(1, $this->harness->paypal->orders(), 'No second order is made.');
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
+        $this->assertInstanceOf(PaymentCharge::class, $read, 'The reference that took money is read as the charge it took.');
+        $this->assertSame([PaymentOutcome::Succeeded, $paid->charge?->companyReference], [$read->outcome, $read->companyReference]);
+        $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
+    }
+
+    /**
+     * An order captured after a second was begun is answered and nothing is captured again.
+     */
+    public function test_an_order_captured_after_a_second_was_begun_is_answered_and_nothing_is_captured_again(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout('chk-first-captured-late-0001');
+        $first = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $first);
+        $state = 'Ym8pQ2wNc5Vt7Hd1Ks4J';
+        $again = new PaymentCheckoutRequest($request->reference, $request->idempotencyKey, $request->amount, false, $request->description, self::RETURN, self::CANCEL, $state);
+        $second = $plugin->beginCheckout($again);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $second);
+        $this->harness->paypal->approve((string) $first->companyReference);
+        $this->harness->paypal->captureNow((string) $first->companyReference);
+        $this->harness->paypal->approve((string) $second->companyReference);
+
+        $paid = $plugin->completeCheckout($this->completion($again, $second, ['state' => $state]));
+        $read = $plugin->readCharge($request->reference);
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
+        $this->assertSame(PaymentOutcome::Succeeded, $paid->charge?->outcome, 'It answers the capture the first order holds.');
+        $this->assertSame([], $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$second->companyReference.'/capture'), 'The second order is never captured.');
+        $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
+        $this->assertInstanceOf(PaymentCharge::class, $read);
+        $this->assertSame($paid->charge->companyReference, $read->companyReference, 'Every order begun under the reference is read.');
+    }
+
+    /**
+     * A refund looks at every order begun under the charge and is never asked while none shows it.
+     */
+    public function test_a_refund_looks_at_every_order_begun_under_the_charge_and_is_never_asked_while_none_shows_it(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout('chk-refund-orders-0001');
+        $first = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $first);
+        $this->harness->paypal->letRunOut((string) $first->companyReference);
+        $second = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $second);
+        $this->harness->paypal->approve((string) $second->companyReference);
+        $paid = $plugin->completeCheckout($this->completion($request, $second, ['state' => self::STATE]));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
+        $capture = (string) $paid->charge?->companyReference;
+        $refund = fn (string $reference): PaymentRefundRequest => new PaymentRefundRequest($reference, 'key-'.$reference, $request->reference, $capture, new Money(1000, 'USD'), new Money(2500, 'USD'));
+
+        $given = $plugin->refund($refund('ref-orders-first-0001'));
+        $this->harness->paypal->letRunOut((string) $second->companyReference);
+        $unshown = $plugin->refund($refund('ref-orders-second-0001'));
+
+        $this->assertInstanceOf(PaymentRefund::class, $given, 'An order PayPal let run out holds nothing, so the order that shows the capture is enough.');
+        $this->assertSame(PaymentOutcome::Succeeded, $given->outcome);
+        $this->assertInstanceOf(Refusal::class, $unshown, 'With no order showing the capture, whether it was given back cannot be read (R162).');
+        $this->assertSame(RefusalCode::Unavailable, $unshown->code);
+        $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/payments/captures/'.$capture.'/refund'), 'PayPal is asked for nothing on the request id alone.');
+        $this->assertSame(0, $this->harness->paypal->timesGivenBack('ref-orders-second-0001'));
+        $errors = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
+        $this->assertCount(1, $errors, 'It lasts until an admin acts, so it is logged at error.');
+        $this->assertSame(['reference' => $request->reference], $errors[0]['context']);
+    }
+
+    /**
+     * A checkout begun again as often as the plugin begins one is refused and begins nothing.
+     */
+    public function test_a_checkout_begun_again_as_often_as_the_plugin_begins_one_is_refused_and_begins_nothing(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout('chk-begun-often-0001');
+        $state = static fn (int $index): PaymentCheckoutRequest => new PaymentCheckoutRequest($request->reference, $request->idempotencyKey, $request->amount, false, $request->description, self::RETURN, self::CANCEL, sprintf('Zq3x9KfT2mWbN8vR%04d', $index));
+        for ($index = 0; $index < PayPalPayments::MOST_BEGUN; $index++) {
+            $this->assertInstanceOf(PaymentCheckoutStart::class, $plugin->beginCheckout($state($index)));
+        }
+
+        $refused = $plugin->beginCheckout($state(PayPalPayments::MOST_BEGUN));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::Malformed, $refused->code);
+        $this->assertCount(PayPalPayments::MOST_BEGUN, $this->harness->paypal->orders(), 'No order is put in an older one\'s place, and none is made past the most.');
     }
 
     /**
@@ -682,6 +792,74 @@ final class PayPalCheckoutTest extends TestCase
         $this->expectException(PluginFailure::class);
 
         $plugin->refund(new PaymentRefundRequest('ref-while-failing-0001', 'key-ref-while-failing-0001', 'chk-not-kept-here-0001', (string) $paid->charge?->companyReference, new Money(2500, 'USD'), new Money(2500, 'USD')));
+    }
+
+    /**
+     * A capture or a refund naming an amount that does not read is nonsense and never the amount asked.
+     */
+    public function test_a_capture_or_a_refund_naming_an_amount_that_does_not_read_is_nonsense_and_never_the_amount_asked(): void
+    {
+        $request = $this->checkout('chk-unread-amount-0001');
+        $plugin = $this->harness->plugin();
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $orderId = (string) $start->companyReference;
+        $this->harness->paypal->approve($orderId);
+        $order = static fn (array $amount): string => (string) json_encode(['id' => $orderId, 'status' => 'COMPLETED', 'purchase_units' => [['custom_id' => 'chk-unread-amount-0001', 'payments' => ['captures' => [array_filter(['id' => 'CAPTUREUNREAD0001', 'status' => 'COMPLETED', 'amount' => $amount, 'custom_id' => 'chk-unread-amount-0001'])]]]]]);
+        $this->harness->paypal->answerNext('POST', '#/capture$#', 201, $order(['currency_code' => 'USD', 'value' => '25.0O']));
+        try {
+            $plugin->completeCheckout($this->completion($request, $start, ['state' => self::STATE]));
+            $this->fail('A capture whose amount does not read is never answered as what was asked.');
+        } catch (PluginNonsense) {
+        }
+        $this->harness->paypal->answerNext('POST', '#/capture$#', 201, $order([]));
+        $named = $plugin->completeCheckout($this->completion($request, $start, ['state' => self::STATE]));
+        $this->harness->paypal->answerNext('POST', '#/refund$#', 201, (string) json_encode(['id' => 'REFUNDUNREAD00001', 'status' => 'COMPLETED', 'amount' => ['currency_code' => 'USD', 'value' => 'ten']]));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $named);
+        $this->assertSame(2500, $named->charge?->amount->amount, 'Only a capture that names no amount is taken at the amount asked.');
+        $this->expectException(PluginNonsense::class);
+
+        $plugin->refund(new PaymentRefundRequest('ref-unread-amount-0001', 'key-ref-unread-amount-0001', 'chk-not-kept-here-0002', 'CAPTUREUNREAD0001', new Money(1000, 'USD'), new Money(2500, 'USD')));
+    }
+
+    /**
+     * A forint checkout is sent in whole units and read back in minor units.
+     */
+    public function test_a_forint_checkout_is_sent_in_whole_units_and_read_back_in_minor_units(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = new PaymentCheckoutRequest('chk-forint-whole-0001', 'key-chk-forint-whole-0001', new Money(500000, 'HUF'), false, 'Monthly dues', self::RETURN, self::CANCEL, self::STATE);
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $this->harness->paypal->approve((string) $start->companyReference);
+
+        $paid = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, 'capture-'.$request->reference, $request->amount, false, $request->description, ['token' => (string) $start->companyReference, 'state' => self::STATE], $start->companyReference));
+        $read = $plugin->readCharge($request->reference);
+
+        $created = $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders')[0];
+        $this->assertSame(['currency_code' => 'HUF', 'value' => '5000'], $created->data()['purchase_units'][0]['amount']);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
+        $this->assertSame([500000, 'HUF'], [$paid->charge?->amount->amount, $paid->charge?->amount->currency]);
+        $this->assertInstanceOf(PaymentCharge::class, $read);
+        $this->assertSame(500000, $read->amount->amount);
+    }
+
+    /**
+     * A part of a whole unit is refused for a checkout and fails for good for a refund and asks nobody.
+     */
+    public function test_a_part_of_a_whole_unit_is_refused_for_a_checkout_and_fails_for_good_for_a_refund_and_asks_nobody(): void
+    {
+        $plugin = $this->harness->plugin();
+
+        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('chk-forint-part-0001', 'key-chk-forint-part-0001', new Money(500050, 'HUF'), false, 'Monthly dues', self::RETURN, self::CANCEL, self::STATE));
+        $refund = $plugin->refund(new PaymentRefundRequest('ref-dollar-part-0001', 'key-ref-dollar-part-0001', 'chk-dollar-whole-0001', 'CAPTUREDOLLAR0001', new Money(10050, 'TWD'), new Money(100000, 'TWD')));
+
+        $this->assertInstanceOf(Refusal::class, $begun);
+        $this->assertSame(RefusalCode::Malformed, $begun->code);
+        $this->assertInstanceOf(PaymentRefund::class, $refund);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
+        $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal cannot take is sent to it.');
     }
 
     /**

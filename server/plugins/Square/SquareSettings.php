@@ -19,8 +19,9 @@ use App\Support\Refusal;
  * A setting that is not set, or is not of the form Square gives it, is a refusal that names the setting
  * and never its value. Neither secret is ever shown in a dump.
  *
- * The API version has no default, and none is written in code: it is the version of Square's API this
- * plugin was written to, which its install names, and the plugin calls nothing until it is set. A
+ * The API version has no default, and none is written in code: it is the version Square shows for the
+ * application on its Credentials page, which the plugin's install notes say to set, and the plugin
+ * calls nothing until it is set, nor is it put in use (its manifest marks it as needed). A
  * version is the form Square gives one, four digits, two and two, joined by dashes.
  */
 final readonly class SquareSettings

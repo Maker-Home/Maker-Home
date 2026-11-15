@@ -797,6 +797,30 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
+     * A map that turns card payments into a way of paying the import does not hold, as one saved before
+     * the rename of that way does, reads nothing at the start of a run, makes no call, and fails its own
+     * test, naming the value.
+     */
+    public function test_a_map_value_the_import_does_not_hold_stops_a_run_before_any_call_and_fails_its_own_test(): void
+    {
+        $old = str_replace('"Credit card": "plugin"', '"Credit card": "card"', self::FIELD_MAP);
+        $this->assertNotSame(self::FIELD_MAP, $old);
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => $old]);
+        $why = 'The field map\'s payments turns Credit card into the paymentMethod card, which the import does not know: it knows plugin, cash, check, transfer.';
+
+        foreach ([ImportKind::People, ImportKind::Memberships, ImportKind::Invoices, ImportKind::Payments] as $kind) {
+            $page = $source->read(new ImportRequest($kind));
+
+            $this->assertInstanceOf(Refusal::class, $page);
+            $this->assertSame([RefusalCode::Unavailable, $why], [$page->code, $page->message]);
+        }
+        $this->assertSame([], $this->account->requests(), 'Not a single call is made.');
+        $outcome = $source->selfTest();
+        $this->assertFalse($outcome->passed);
+        $this->assertStringContainsString($why, $outcome->detail);
+    }
+
+    /**
      * A refresh reads only the people it names.
      */
     public function test_a_refresh_reads_only_the_people_it_names(): void

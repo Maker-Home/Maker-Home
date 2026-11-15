@@ -83,7 +83,7 @@ final class QueueFactsTest extends QueuesTestCase
         $transport = $this->transport();
         $summary = 'Sample fault '.$this->ids->next()->value;
         $this->app->make(PluginFaults::class)->record($transport, 'send', PluginFaultKind::TimedOut, $summary);
-        $fault = (string) DB::table('plugin_faults')->where('summary', 'send: '.$summary)->value('public_id');
+        $fault = (string) DB::table('plugin_faults')->where('summary', $summary)->value('public_id');
 
         $now = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
         $this->travel(71)->hours();
@@ -119,7 +119,7 @@ final class QueueFactsTest extends QueuesTestCase
         $summary = 'Sample fault '.$this->ids->next()->value;
 
         $this->app->make(PluginFaults::class)->record($this->transport(), 'send', PluginFaultKind::Threw, $summary);
-        $fault = (string) DB::table('plugin_faults')->where('summary', 'send: '.$summary)->value('public_id');
+        $fault = (string) DB::table('plugin_faults')->where('summary', $summary)->value('public_id');
         $line = $log->entries()[count($log->entries()) - 1] ?? null;
         $this->assertNotNull($line);
         $this->assertSame($fault, $line['context'][PluginFaults::LOGGED_FAULT_ID] ?? null, 'The error line names its fault.');
@@ -172,7 +172,7 @@ final class QueueFactsTest extends QueuesTestCase
         $transport = $this->transport();
         $summary = 'Sample fault '.$this->ids->next()->value;
         $this->app->make(PluginFaults::class)->record($transport, 'send', PluginFaultKind::TimedOut, $summary);
-        $fault = (string) DB::table('plugin_faults')->where('summary', 'send: '.$summary)->value('public_id');
+        $fault = (string) DB::table('plugin_faults')->where('summary', $summary)->value('public_id');
 
         $seen = $this->itemsOf(QueueKey::SystemFaults, $viewer['headers']);
         $hidden = $this->itemsOf(QueueKey::SystemFaults, $blind['headers']);

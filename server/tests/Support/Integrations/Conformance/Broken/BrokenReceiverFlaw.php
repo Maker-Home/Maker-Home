@@ -6,7 +6,8 @@ namespace Tests\Support\Integrations\Conformance\Broken;
 
 /**
  * The ways {@see BrokenWebhookReceiver} is broken on purpose, each a rule of the webhook receiver's
- * conformance suite that it then breaks.
+ * conformance suite that it then breaks; the last two are the ways its suite's subclass,
+ * {@see BrokenReceiverSuite}, is.
  */
 enum BrokenReceiverFlaw: string
 {
@@ -36,4 +37,25 @@ enum BrokenReceiverFlaw: string
 
     /** Processing has its effect again whatever idempotency key it is handed. */
     case ForgetsTheKey = 'forgetsTheKey';
+
+    /** Asked back while its sender cannot be reached or answers with an error, it refuses the call. */
+    case RefusesWhileTheSenderIsDown = 'refusesWhileTheSenderIsDown';
+
+    /** A call to be asked back says its signature verified whenever it carries one, verified or not. */
+    case SaysSignedForAnySignature = 'saysSignedForAnySignature';
+
+    /** Asking back refuses a call whose event was made long before the call arrived. */
+    case AppliesAnAgeRule = 'appliesAnAgeRule';
+
+    /** A refused call's reason holds a card's number. */
+    case ReasonHoldsACard = 'reasonHoldsACard';
+
+    /** A proven call's sender's id holds a card's number. */
+    case SenderIdHoldsACard = 'senderIdHoldsACard';
+
+    /** The subclass gives no call to be asked back, though the receiver asks back. */
+    case GivesNoCallToAskBack = 'givesNoCallToAskBack';
+
+    /** The subclass says the receiver's manifest does not declare asking back, though it proves by asking back. */
+    case DeclaresNoAskingBack = 'declaresNoAskingBack';
 }

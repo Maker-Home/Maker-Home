@@ -28,9 +28,10 @@ use Psr\Log\LoggerInterface;
  * A fault is kept even when the operation or the job it happened in rolls back, through
  * {@see RollbackProofWrites}. Each one is also logged at error, which raises the alert and reaches the
  * system faults queue (LOG-5) once, as the fault, since the line names it ({@see LOGGED_FAULT_ID}), with
- * the plugin's name, the action, the kind and the summary, and never
- * anything the call carried. Faults are purged by age, a setting; the recent ones are those of the last
- * day.
+ * the plugin's name, the action, the kind and the summary, and never anything the call carried. The
+ * action, what the plugin was asked to do, is a name of code and is kept in a field of its own; the
+ * summary holds the words alone (D204). Faults are purged by age, a setting; the recent ones are those
+ * of the last day.
  */
 final readonly class PluginFaults
 {
@@ -66,7 +67,8 @@ final readonly class PluginFaults
      * Record a fault.
      *
      * @param  InstalledPlugin  $plugin  The plugin that faulted.
-     * @param  string  $action  What it was asked to do: its capability and the method.
+     * @param  string  $action  What it was asked to do, as `<capability>.<call>`: a name of code, kept in a
+     *                          field of its own and never written into the summary.
      * @param  PluginFaultKind  $kind  How it faulted.
      * @param  string  $summary  What happened, in words that carry no secret and nothing of a call.
      */
@@ -85,7 +87,8 @@ final readonly class PluginFaults
             'public_id' => $faultId,
             'plugin_id' => $plugin->recordId,
             'kind' => $kind->value,
-            'summary' => mb_substr($action.': '.$summary, 0, 1000),
+            'action' => $action,
+            'summary' => mb_substr($summary, 0, 1000),
             'request_id' => is_string($requestId) ? $requestId : null,
             'occurred_at' => self::stamp($this->now()),
         ];
@@ -99,13 +102,13 @@ final readonly class PluginFaults
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<\stdClass>|Refusal Each row with `public_id`, `kind`, `summary`, `request_id` and
+     * @return Page<\stdClass>|Refusal Each row with `public_id`, `kind`, `action`, `summary`, `request_id` and
      *                                 `occurred_at`; a refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(InstalledPlugin $plugin, PageRequest $page): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::PluginFaults)
-            ->select(['id', 'public_id', 'kind', 'summary', 'request_id', 'occurred_at'])
+            ->select(['id', 'public_id', 'kind', 'action', 'summary', 'request_id', 'occurred_at'])
             ->where('plugin_id', $plugin->recordId ?? 0)
             ->orderByDesc('id');
 

@@ -16,7 +16,7 @@ use App\Support\PublicId;
 final readonly class MissingPlugin
 {
     /** Why it is handed to nothing, for an admin. */
-    public const string REASON = 'Its folder is gone or its manifest cannot be read, so it is handed to nothing: put its folder back as it was.';
+    public const string REASON = 'Its folder is missing or cannot be read, so it is not used. Put its folder back as it was, or install the plugin again.';
 
     /**
      * @param  string  $name  Its name, as its record keeps it.

@@ -64,7 +64,7 @@ final readonly class InstalledPlugin
         if ($this->heldOnDevelopment) {
             return new Refusal(
                 RefusalCode::RealSystemInDevelopment,
-                "The plugin {$this->manifest->name} may reach an outside system, and this is a developer's machine, which runs on fake plugins.",
+                "No dev mode available: the plugin {$this->manifest->name} is not used on this development site.",
                 $this->unfit,
             );
         }
@@ -72,8 +72,8 @@ final readonly class InstalledPlugin
         return new Refusal(
             RefusalCode::InterfaceVersionMismatch,
             $this->updateWaiting
-                ? "The plugin {$this->manifest->name} has changed since an admin accepted it, and cannot be used until an admin gives it its state again."
-                : "The plugin {$this->manifest->name} was built for another version of its interface, and cannot be used until it is updated.",
+                ? "The plugin {$this->manifest->name} was updated, and is not used until an admin approves the update by changing its state."
+                : "The plugin {$this->manifest->name} was built for another version of this server, and cannot be used until it is updated.",
             $this->unfit,
         );
     }

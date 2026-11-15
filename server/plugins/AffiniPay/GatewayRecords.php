@@ -24,7 +24,7 @@ use App\Support\Memberships\Money;
  * A charge that was taken and then voided at the gateway, by an admin in its dashboard, stands as taken,
  * and its void is what was given back of it, in full: a refund of the charge ({@see voidedRefund()}), never
  * a failure, so nothing takes it again. A hold voided was let go. Each code of the reference's list of
- * messages is one reason ({@see reasonOf()}); a code it does not give is a fault of the plugin's, since
+ * messages is one reason ({@see reasonOf()}); a code it does not give is a payment company fault, since
  * nothing is then known of the method. Where a transaction stands is read without the system's
  * reference ({@see standing()}), since the gateway also holds what this system did not make: a refund in
  * the dashboard, another application's charge.
@@ -256,12 +256,12 @@ final class GatewayRecords
      *
      * @param  array<string, mixed>  $transaction  The transaction.
      *
-     * @throws PluginNonsense When it has no whole amount or no currency.
+     * @throws PluginNonsense When it has no whole amount or names no currency, which is never assumed.
      */
     private static function money(array $transaction): Money
     {
         $amount = $transaction['amount'] ?? null;
-        $currency = $transaction['currency'] ?? 'USD';
+        $currency = $transaction['currency'] ?? null;
         if (! is_int($amount) || $amount < 0 || ! is_string($currency) || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
             throw new PluginNonsense('The gateway answered a transaction with no whole amount in a currency.');
         }

@@ -13,7 +13,7 @@ use App\Support\Contract\OutsideTokenInput;
 /**
  * The input of recording saved methods handed over between payment companies (docs/design.md PAY-48): the
  * pairs the two companies gave, each a saved method's old token and its new token at the receiving
- * plugin. Both tokens are credentials at their payment companies, so each is declared a token an outside
+ * payment company. Both tokens are credentials at their payment companies, so each is declared a token an outside
  * system gave: the contract marks it a secret, and it is never logged, kept or repeated back.
  */
 #[OutsideTokenInput('pairs.*.oldToken')]

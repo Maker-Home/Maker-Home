@@ -4,8 +4,15 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
+use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\CallProofVerdict;
+use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Support\Integrations\PluginManifest;
+use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Plugins\PayPal\PayPalSettings;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
@@ -31,6 +38,36 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     {
         parent::setUp();
         $this->harness = new PayPalHarness;
+    }
+
+    /**
+     * Its sender fails the next asking back as the suite asks it to.
+     */
+    public function test_its_sender_fails_the_next_asking_back_as_the_suite_asks_it_to(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $plugin = $this->harness->plugin();
+        $this->assertTrue($this->asksBack());
+
+        $answers = [];
+        foreach ([true, false] as $unreachable) {
+            $call = $this->unsignedCall('I-3XV47BD5TPRA', 'call-failing-'.($unreachable ? 'unreachable' : 'unavailable'), $at);
+            $this->failSender($unreachable);
+            try {
+                $answers[] = $plugin->askBack($call);
+            } catch (PluginTimedOut) {
+                $answers[] = 'timedOut';
+            }
+            $answers[] = $plugin->askBack($call);
+        }
+
+        $this->assertSame('timedOut', $answers[0], 'Out of reach is a time out, which the guard answers as unavailable.');
+        $this->assertInstanceOf(Refusal::class, $answers[2]);
+        $this->assertSame(RefusalCode::Unavailable, $answers[2]->code, 'A 503 is unavailable, never refused.');
+        foreach ([$answers[1], $answers[3]] as $after) {
+            $this->assertInstanceOf(CallProof::class, $after, 'Only the next asking back fails.');
+            $this->assertSame(CallProofVerdict::Proven, $after->verdict);
+        }
     }
 
     /**
@@ -218,6 +255,43 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * Whether its manifest declares that it asks back, read from the manifest.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'PayPal');
+
+        return in_array(WebhookReceiverAbility::AsksBack, $manifest->abilities, true);
+    }
+
+    /**
+     * PayPal's confirmation address fails the next legacy notification sent back to it: out of reach
+     * when true, an answer of status 503 when false.
+     *
+     * @param  bool  $unreachable  Whether it cannot be reached.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $this->harness->paypal->failNextConfirmation($unreachable);
+    }
+
+    /**
+     * PayPal has no call that is signed and still to be asked back, so none whose signature does not
+     * verify.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): null
+    {
+        return null;
+    }
+
+    /**
      * The host of each request made of PayPal.
      *
      * @param  WebhookReceiver  $receiver  The receiver.
@@ -241,13 +315,14 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * Its manifest keeps no header.
+     * Its manifest keeps the signature's header, by which a signed notification is told from a legacy
+     * one once it is stored.
      *
      * @return list<string>
      */
     #[\Override]
     protected function keptHeaders(): array
     {
-        return [];
+        return PayPalHarness::KEPT_HEADERS;
     }
 }

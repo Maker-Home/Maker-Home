@@ -40,9 +40,9 @@
  *    oneoff remove-unreadable-value, given --key-lost=<its version>). Every store of values kept under
  *    the master key is registered with it: settings, the plugins' settings and stores, authenticator
  *    secrets, webhook signing secrets, the token signing pair, the audit trail's kept-apart values, the
- *    kept idempotent answers, the stored files' own keys, the kept incoming calls and the saved payment
- *    methods' tokens. Run the dry run once more: it must list nothing and say that the retired version
- *    can leave. Only a run that ends saying so counts.
+ *    kept idempotent answers, the stored files' own keys, the kept incoming calls, the key their records
+ *    are digested under and the saved payment methods' tokens. Run the dry run once more: it must list
+ *    nothing and say that the retired version can leave. Only a run that ends saying so counts.
  * 4. Take the old key out of MH_ENCRYPTION_KEY_PREVIOUS and make every server process again, as at step
  *    2 (docker compose up -d --force-recreate). Then run the dry run, mh oneoff reencrypt-secrets <new
  *    version>, as the last act of this step: it fails, naming the version, when a value names a master key

@@ -8,6 +8,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Plugins\AffiniPay\AffiniPayPlugin;
 use Plugins\AffiniPay\GatewayApi;
 use Psr\Clock\ClockInterface;
 
@@ -33,13 +34,22 @@ use Psr\Clock\ClockInterface;
  * on its way, before the gateway acts on it ({@see duringNext()}). Nothing leaves the process.
  *
  * What it plays that the reference does not confirm, each to be proven by a case of
- * {@see AffiniPaySandboxTest} once a test account exists: the answer to a one-time token used or run out
- * and to a deleted card (422 `no_payment_method`); a read by `source_id` made just after a write that
- * finds nothing ({@see $sourceReadsMissed}); a declined charge's transaction kept under its `source_id`,
- * and a declined refund's; a refund refused for its charge's status (422 `not_valid_for_transaction_status`)
- * and its amounts (422 `invalid_data`); `test_mode` and `merchant_accounts` on the merchant; a card read by
- * its id (`GET /v1/cards/{id}`); the currency codes; a card's `reference` of at most 64 characters; and
- * every answer at 429.
+ * {@see AffiniPaySandboxTest} once a test account exists, the plugin's list of what is still to confirm
+ * (docs/design.md R365): the answer to a one-time token used or run out and to a deleted card (422
+ * `no_payment_method`); which of `no_payment_method` and `resource_exists` the gateway answers first for a
+ * used token under a `source_id` already taken; a read by `source_id` made just after a write that finds
+ * nothing ({@see $sourceReadsMissed}); a declined charge's transaction kept under its `source_id`, and a
+ * declined refund's; that a refund keeps its `source_id`, so a second refund under one is refused with
+ * `resource_exists` and gives back nothing more; which of `refund_exceeds_transaction` and `resource_exists`
+ * it answers first for a refund asked again; a refund refused for its charge's status (422
+ * `not_valid_for_transaction_status`) and its amounts (422 `invalid_data`); `test_mode` and
+ * `merchant_accounts` on the merchant; a transaction read by its id (`GET /v1/transactions/{id}`) and a
+ * card read by its id (`GET /v1/cards/{id}`); that the list of cards is filtered by `reference`; that an
+ * event is answered by its id with its record as it stood when the event was made, and not as the record
+ * now stands; that every transaction names its `currency`, and the currency codes; a card's `reference` of
+ * at most 64 characters; the frame host of the hosted fields and the host their script calls to make a
+ * token, which the hosted fields page does not name ({@see AffiniPayPlugin::checkoutHosts()}); and every
+ * answer at 429.
  */
 final class RecordedGateway
 {
@@ -71,6 +81,12 @@ final class RecordedGateway
 
     /** How many reads by `source_id` still to answer as finding nothing, as a read made just before the transaction is kept would. */
     public int $sourceReadsMissed = 0;
+
+    /** Whether the list of cards ignores its `reference` filter, listing every card. */
+    public bool $cardFilterIgnored = false;
+
+    /** The currency every transaction made from now on is answered in; an empty text for none named; null for the one asked. */
+    public ?string $currencyAnswered = null;
 
     /** The merchant's card account, the one a charge goes to when it names none. */
     public const string ACCOUNT_ID = 'acct_1aB2cD3e';
@@ -171,6 +187,17 @@ final class RecordedGateway
     public function duringNext(string $route, \Closure $meanwhile): void
     {
         $this->during[$route] = $meanwhile;
+    }
+
+    /**
+     * Answer a read by a `source_id` with another transaction, as a gateway that confused two would.
+     *
+     * @param  string  $sourceId  The `source_id` read.
+     * @param  string  $transactionId  The transaction it is answered with.
+     */
+    public function answerSourceWith(string $sourceId, string $transactionId): void
+    {
+        $this->bySource[$sourceId] = $transactionId;
     }
 
     /**
@@ -533,7 +560,7 @@ final class RecordedGateway
     {
         $cards = array_values(array_filter(
             array_diff_key($this->cards, $this->deleted),
-            static fn (array $card): bool => ! isset($query['reference']) || $card['reference'] === $query['reference'],
+            fn (array $card): bool => $this->cardFilterIgnored || ! isset($query['reference']) || $card['reference'] === $query['reference'],
         ));
         $page = max(1, (int) ($query['page'] ?? 1));
         $size = min(100, max(1, (int) ($query['page_size'] ?? 20)));
@@ -584,6 +611,11 @@ final class RecordedGateway
             'modified' => $this->now(),
             ...$more,
         ];
+        if ($this->currencyAnswered === '') {
+            unset($this->transactions[$id]['currency']);
+        } elseif ($this->currencyAnswered !== null) {
+            $this->transactions[$id]['currency'] = $this->currencyAnswered;
+        }
         if ($sourceId !== null) {
             $this->bySource[$sourceId] = $id;
         }

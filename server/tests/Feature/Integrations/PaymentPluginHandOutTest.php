@@ -99,7 +99,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(Refusal::class, $refusedSubscription);
         $this->assertSame([RefusalCode::Unavailable, RefusalCode::Unavailable], [$refusedPayment->code, $refusedSubscription->code]);
         $taker = $this->plugin($this->placePayments(['services' => [ClockInterface::class, PaymentReports::class]]));
-        $this->assertStringContainsString('not a service a plugin may be given', (string) $taker->unfit, 'A plugin answers its reports, and is never handed the core\'s taker of them.');
+        $this->assertStringContainsString('a part of this server that a plugin may not have', (string) $taker->unfit, 'A plugin answers its reports, and is never handed the core\'s taker of them.');
         $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($taker);
         $this->assertInstanceOf(Refusal::class, $handed);
     }
@@ -341,8 +341,8 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         $this->assertInstanceOf(Refusal::class, $outcome);
         $this->assertSame(RefusalCode::Unavailable, $outcome->code);
-        $summaries = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('summary')->all();
-        $this->assertSame(['paymentInterface.selfTest: '.PaymentPluginWords::HELD_BACK], $summaries, 'A payment company\'s own words never reach the fault record unheld, from its own test either.');
+        $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['action', 'summary'])->map(static fn (object $row): array => (array) $row)->all();
+        $this->assertSame([['action' => 'paymentInterface.selfTest', 'summary' => PaymentPluginWords::HELD_BACK]], $faults, 'A payment company\'s own words never reach the fault record unheld, from its own test either.');
     }
 
     public function test_a_history_only_plugin_refunds_and_reads_and_is_refused_every_other_call_that_acts(): void

@@ -13,9 +13,9 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/suspension`: suspend a person at once, with a reason (docs/design.md
- * MEM-10, suspendPerson). The API asks a fresh proof each time, so the first answer sends the browser to
- * give one, and the form is sent again from the page it comes back to. A person already suspended is
- * refused, in the API's words.
+ * MEM-10, suspendPerson). The API asks a fresh proof each time, so the first answer draws the dialog
+ * that confirms it is you over the person's page, and its one answer sends the kept form again. A person
+ * already suspended is refused, in the API's words.
  */
 final readonly class SuspendPerson
 {

@@ -52,7 +52,7 @@ final class SavedCardsTest extends TestCase
     public function test_a_card_saved_with_no_reference_is_listed_under_a_customer_reference_that_is_not_its_token(): void
     {
         $harness = new AffiniPayHarness;
-        $card = (new GatewayApi($harness->gateway->http))->post('/v1/cards', ['token_id' => $harness->gateway->issueToken()], RecordedGateway::SECRET_KEY)->record();
+        $card = (new GatewayApi($harness->gateway->http, $harness->log))->post('/v1/cards', ['token_id' => $harness->gateway->issueToken()], RecordedGateway::SECRET_KEY)->record();
         $this->assertNotNull($card);
 
         $page = $harness->savedCards()->page(new PaymentPageRequest);

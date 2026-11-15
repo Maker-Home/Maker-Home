@@ -33,6 +33,8 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentReportKind;
+use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -67,8 +69,10 @@ use PHPUnit\Framework\TestCase;
  * key, the same each time, and the headers its manifest keeps.
  *
  * A checkout completed for another amount than it was begun with, or asked to save a method it was begun
- * without, is refused and takes nothing; one completed, its method removed and completed again saves the
- * method no second time. Where the subclass can make its outside system act on a call and give no answer
+ * without, is refused and takes nothing; one completed, its method removed and completed again answers no
+ * method or the one it saved, and saves none at its outside system, as counted there
+ * ({@see methodsHeld()}). A refund that names a charge by another charge's id, or by an id the plugin
+ * never gave, is not found and gives nothing back. Where the subclass can make its outside system act on a call and give no answer
  * ({@see losesNextAnswer()}), a charge, a completed checkout and a refund whose answer never came throw
  * and never answer a refusal, are found by the system's own id, and taken or given back no second time
  * when the same request is sent again.
@@ -76,7 +80,13 @@ use PHPUnit\Framework\TestCase;
  * For one that receives calls, what is kept of a call reporting a charge ({@see WebhookReceiver::keep()})
  * is what asking back and processing are handed, as the system hands them; it holds nothing the card
  * check reads as a card's number and none of the details of a card the subclass says its call carries
- * ({@see neverKept()}), and processing it reports the charge.
+ * ({@see neverKept()}), and processing it reports the charge. The same holds of each other kind of call
+ * the plugin reports ({@see sampleCalls()}), a saved card's among them where it updates saved cards:
+ * what is kept of it holds nothing of a card but the display hints, and processing it gives as many
+ * reports as the subclass says, which hold nothing never kept either.
+ *
+ * A hook that a subclass has not given fails the case that asks for it, in words that name the subclass,
+ * and is never skipped.
  *
  * The subclass says how its payer's entry and its saved methods choose an outcome, and counts what its
  * outside system took, held, took of a hold and gave back, from the recorded answers it plays or from a
@@ -204,6 +214,21 @@ abstract class PaymentInterfaceConformance extends TestCase
         return false;
     }
 
+    /**
+     * The other kinds of call the plugin reports, beside the charge's ({@see chargeCall()}): one of each
+     * kind, a saved card's event among them where it reports one. Each entry is the call as it arrives,
+     * the texts of it that are never kept, and how many reports processing what is kept of it gives.
+     * Empty for a plugin that receives no calls.
+     *
+     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     */
+    abstract protected function sampleCalls(): array;
+
+    /**
+     * How many saved methods its outside system holds now, as {@see timesTaken()} counts charges.
+     */
+    abstract protected function methodsHeld(): int;
+
     public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
     {
         $outcome = $this->plugin()->selfTest();
@@ -301,7 +326,15 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertNotNull($first->savedMethod);
         $token = $first->savedMethod->token;
         $this->assertTrue($plugin->removeMethod($token));
-        $plugin->completeCheckout($completion);
+        $held = $this->methodsHeld();
+
+        $repeat = $plugin->completeCheckout($completion);
+
+        if (! $repeat instanceof Refusal) {
+            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $repeat);
+            $this->assertTrue($repeat->savedMethod === null || $repeat->savedMethod->token === $token, 'A checkout completed again after its method was removed answers no method, or the one it saved, and saves none anew.');
+        }
+        $this->assertSame($held, $this->methodsHeld(), 'A checkout completed again after its method was removed saves no method at its outside system.');
 
         if (! in_array(PaymentAbility::ChargesSavedMethod, $this->abilities(), true)) {
             return;
@@ -453,6 +486,28 @@ abstract class PaymentInterfaceConformance extends TestCase
             $this->assertSame([$whole->reference, PaymentOutcome::Succeeded, self::CHARGED], [$first->reference, $first->outcome, $first->amount->amount]);
             $this->assertSame($first->companyReference, $again->companyReference);
             $this->assertSame(1, $this->timesGivenBack($whole->reference), "A refund {$way} asked twice under one reference gives back once.");
+        }
+    }
+
+    public function test_a_refund_of_a_charge_it_did_not_take_is_not_found_and_gives_nothing_back(): void
+    {
+        $plugin = $this->plugin();
+        $one = $this->charge($plugin, 'byCheckout', $this->reference('refunded-one'), PaymentOutcome::Succeeded);
+        $other = $this->charge($plugin, 'byCheckout', $this->reference('refunded-other'), PaymentOutcome::Succeeded);
+        $this->assertNotNull($other->companyReference);
+        $crossed = $this->reference('refund-crossed');
+        $neverGiven = $this->reference('refund-never-given');
+        $requests = [
+            'another charge\'s id' => new PaymentRefundRequest($crossed, 'key-'.$crossed, $one->reference, $other->companyReference, new Money(self::CHARGED, self::CURRENCY), $one->amount),
+            'an id it never gave' => new PaymentRefundRequest($neverGiven, 'key-'.$neverGiven, $one->reference, 'never-given-'.self::randomPart(random_bytes(8)), new Money(self::CHARGED, self::CURRENCY), $one->amount),
+        ];
+
+        foreach ($requests as $how => $request) {
+            $answer = $plugin->refund($request);
+
+            $this->assertInstanceOf(Refusal::class, $answer, "A refund that names its charge by {$how} is refused: it did not take that charge.");
+            $this->assertSame(RefusalCode::NotFound, $answer->code, "A refund that names its charge by {$how} is not found.");
+            $this->assertSame(0, $this->timesGivenBack($request->reference), "A refund that names its charge by {$how} gives nothing back.");
         }
     }
 
@@ -678,7 +733,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $report = $processed[0]->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
         $this->assertSame([$charge->reference, $charge->companyReference, PaymentOutcome::Succeeded], [$report->reference, $report->companyReference, $report->outcome]);
-        $this->assertSame($charge->at->getTimestamp(), $report->at->getTimestamp(), 'A report carries the plugin\'s own time for the charge, never the call\'s arrival, so reports are ordered as they happened.');
+        $this->assertSame($charge->at->getTimestamp(), $report->at->getTimestamp(), 'A report carries the payment company\'s own time for the charge, never the call\'s arrival, so reports are ordered as they happened.');
         $this->assertNotSame($at->getTimestamp(), $report->at->getTimestamp());
         $this->assertSame([self::CHARGED, self::CURRENCY], [$report->amount?->amount, $report->amount?->currency]);
     }
@@ -712,6 +767,46 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertSame([$charge->reference, $charge->companyReference, PaymentOutcome::Succeeded, self::CHARGED], [$report->reference, $report->companyReference, $report->outcome, $report->amount?->amount], 'What is kept of a call reports the charge.');
     }
 
+    public function test_what_is_kept_of_each_other_kind_of_call_holds_nothing_of_a_card_but_the_hints_and_is_reported(): void
+    {
+        $plugin = $this->plugin();
+        $samples = $this->sampleCalls();
+        if (! $plugin instanceof WebhookReceiver) {
+            $this->assertSame([], $samples, 'A plugin that receives no calls gives no sample of one.');
+
+            return;
+        }
+        $this->assertNotSame([], $samples, 'A plugin that receives calls gives a sample of each other kind of call it reports.');
+        $kinds = [];
+
+        foreach ($samples as $index => [$call, $never, $reports]) {
+            $this->assertSame(CallProofVerdict::Proven, $this->proven($plugin, $call, false)->verdict, "Sample call {$index} is proven.");
+            $kept = $this->kept($plugin, $call);
+
+            $this->assertFalse(KeptCallCardCheck::holds($kept->body, $call, $plugin), "What is kept of sample call {$index} holds what could be a card's number, read as the guard reads it.");
+            foreach ($never as $text) {
+                $this->assertStringContainsString($text, $call->body, "A detail never kept is one sample call {$index} carries.");
+                $this->assertStringNotContainsString($text, $kept->body, "What is kept of sample call {$index} holds a detail of a card that is never kept.");
+            }
+            $processed = $plugin->process($kept);
+            $this->assertInstanceOf(ProcessedCall::class, $processed, "What is kept of sample call {$index} is processed.");
+            $this->assertCount($reports, $processed->reports, "What is kept of sample call {$index} gives the reports the call gives.");
+            foreach ($processed->reports as $report) {
+                if ($report instanceof PaymentReport) {
+                    $kinds[] = $report->kind;
+                }
+                $written = json_encode($report, JSON_THROW_ON_ERROR);
+                $this->assertFalse(PaymentCardDigits::otherText()->holds($written), "A report of sample call {$index} holds what could be a card's number.");
+                foreach ($never as $text) {
+                    $this->assertStringNotContainsString($text, $written, "A report of sample call {$index} holds a detail of a card that is never kept.");
+                }
+            }
+        }
+        if (in_array(PaymentAbility::UpdatesExpiredCards, $this->abilities(), true)) {
+            $this->assertContains(PaymentReportKind::MethodUpdated, $kinds, 'A plugin that updates saved cards gives a sample of a saved card\'s event.');
+        }
+    }
+
     /**
      * A call as the worker hands it once it is stored: what the plugin keeps of it, asked as the door asks
      * it of the call as it arrived, with its type, the headers its manifest keeps, and its row's id as the
@@ -730,20 +825,25 @@ abstract class PaymentInterfaceConformance extends TestCase
     }
 
     /**
-     * What the system finds of a call, by the path the subclass names: the door's answer for a plugin
-     * that proves at the door, which is then never ask back; for one that proves by asking back, the door
-     * answers ask back naming a record, and the answer is that of asking back for the call as it was
-     * stored, which names the same record when it proves the call.
+     * What the system finds of a call, by the path the subclass names for a call reporting a charge: the
+     * door's answer for a plugin that proves at the door, which is then never ask back; for one that
+     * proves by asking back, the door answers ask back naming a record, and the answer is that of asking
+     * back for the call as it was stored, which names the same record when it proves the call. A sample of
+     * another kind of call goes by the path its door answers, since one plugin may prove one kind at the
+     * door and ask back for another, as one that takes both signed calls and unsigned ones of an older
+     * kind does.
      *
      * @param  WebhookReceiver  $receiver  The plugin, receiving.
      * @param  IncomingCall  $call  The call as it arrives.
+     * @param  bool  $ofACharge  True for a call reporting a charge, false for a sample of another kind.
      */
-    private function proven(WebhookReceiver $receiver, IncomingCall $call): CallProof
+    private function proven(WebhookReceiver $receiver, IncomingCall $call, bool $ofACharge = true): CallProof
     {
         $atDoor = $receiver->prove($call);
 
         $this->assertInstanceOf(CallProof::class, $atDoor);
-        if (! $this->provesByAskingBack()) {
+        $byAskingBack = $ofACharge ? $this->provesByAskingBack() : $atDoor->verdict === CallProofVerdict::AskBack;
+        if (! $byAskingBack) {
             $this->assertNotSame(CallProofVerdict::AskBack, $atDoor->verdict, 'A plugin that proves at the door answers proven or refused there.');
 
             return $atDoor;

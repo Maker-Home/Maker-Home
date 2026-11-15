@@ -41,7 +41,7 @@ final class StandInsTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $identifier->identify($key));
     }
 
-    public function test_a_plugin_calling_in_is_nobody_whatever_its_credential_headers_carry(): void
+    public function test_an_outside_system_calling_in_is_nobody_whatever_its_credential_headers_carry(): void
     {
         $identifier = new KeyOnlyCallerIdentifier(new NoIntegrationKeys);
         $call = Request::create('/api/v1/plugins/somePlugin/incomingWebhooks', 'POST');

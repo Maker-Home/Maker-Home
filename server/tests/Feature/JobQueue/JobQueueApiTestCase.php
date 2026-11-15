@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\JobQueue;
 
+use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\JobQueue\QueuedJobFacts;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -38,7 +39,8 @@ abstract class JobQueueApiTestCase extends JobsTestCase
     }
 
     /**
-     * Push a job that fails, and let a worker try it until it has failed for good.
+     * Push a job that fails, and let a worker try it until it has failed for good. The test's worker
+     * serves the queue, so the item can be tried again onto it.
      *
      * @param  string  $queue  The queue.
      * @param  string  $name  How it fails: `fail` throws, `statement` runs a statement the database refuses.
@@ -47,6 +49,7 @@ abstract class JobQueueApiTestCase extends JobsTestCase
      */
     protected function failedItem(string $queue, string $name = 'fail', bool $boundless = false): string
     {
+        $this->serve($queue);
         $id = $this->pushItem($queue, $name, $boundless);
         for ($attempt = 1; $attempt <= QueuePayloads::TRIES; $attempt++) {
             [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $queue, '--once' => true, '--sleep' => 0]);
@@ -60,5 +63,18 @@ abstract class JobQueueApiTestCase extends JobsTestCase
         $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
 
         return $id;
+    }
+
+    /**
+     * Let the test's own worker serve a queue, as the system's workers serve theirs: a failed item is tried
+     * again only onto a queue a worker takes.
+     *
+     * @param  string  $queue  The queue.
+     */
+    protected function serve(string $queue): void
+    {
+        $served = $this->app->make(JobQueueItems::class)->servedQueues;
+        $this->app->when(JobQueueItems::class)->needs('$servedQueues')->give(static fn (): array => array_values(array_unique([...$served, $queue])));
+        $this->app->forgetInstance(JobQueueItems::class);
     }
 }

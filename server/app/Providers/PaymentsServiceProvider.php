@@ -44,7 +44,7 @@ use Illuminate\Support\ServiceProvider;
  * It binds the registries later parts add to: who bills a line's thing elsewhere ({@see BilledElsewhere},
  * to which it adds memberships), what follows a charge's outcome by its origin ({@see ChargeFollowUps}),
  * and what follows a method becoming the saved one ({@see SavedMethodFollowUps}). It resolves `chargeId`
- * and `paymentMethodId`, declares its settings, keeps a plugin that holds a saved method or work not
+ * and `paymentMethodId`, declares its settings, keeps a plugin of a payment company that keeps a saved method, or one that has work not
  * yet settled from being switched off, registers the tokens as a re-encryptable store, and moves a merged
  * person's methods and charges to the person kept.
  */
@@ -85,7 +85,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
         $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
 
-        // A plugin that keeps a saved method, or has a charge, a removal or a hand-over not yet settled,
+        // A plugin of a payment company that keeps a saved method, or one that has a charge, a removal or a hand-over not yet settled,
         // is not switched off under it (INT-15, R150, R213).
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             if ($plugin->manifest->capability !== Capability::PaymentInterface) {

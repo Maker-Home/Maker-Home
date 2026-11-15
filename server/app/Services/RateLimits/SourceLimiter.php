@@ -66,8 +66,8 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimit
 {
-    /** How long a limit's window is, in seconds. */
-    private const int WINDOW_SECONDS = 60;
+    /** How long a limit's window is, in seconds: a count lasts no longer from the moment it was made. */
+    public const int WINDOW_SECONDS = 60;
 
     /** The name the refused credentials are counted under, beside the classes' names. */
     private const string BAD_CREDENTIAL = 'badCredential';

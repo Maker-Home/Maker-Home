@@ -19,7 +19,7 @@ use App\Support\Contract\ClientType;
  *   `Omitted::Field` until it is given; a field of an answer that may be missing is null.
  * - One enum per schema of values and per catalogue a client needs, unless a schema already holds the
  *   catalogue's values.
- * - `ApiTransport`, the interface the frontend implements over Laravel's HTTP client, which adds the
+ * - `ApiTransport`, the PHP interface the frontend implements over Laravel's HTTP client, which adds the
  *   frontend's key, the person's token, the stated address and the request id to each call. A method of
  *   an operation the contract marks `x-firstParty` hands it the marker `MH-First-Party`, and one that is
  *   also key-only, permission `public`, the marker `MH-Key-Only` beside it, so the transport sends the
@@ -985,7 +985,7 @@ final class ClientGenerator
     }
 
     /**
-     * The transport interface.
+     * The transport's PHP interface.
      */
     private function transport(): string
     {

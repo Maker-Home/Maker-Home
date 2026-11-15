@@ -349,13 +349,13 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_one_incoming_webhook_shows_its_message_as_plain_text_and_replays(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['body' => '{"note":"<script>alert(1)</script>"}']));
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'proven' => true, 'body' => '{"note":"<script>alert(1)</script>"}']));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID);
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSee('{&quot;note&quot;:&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;}', false);
+        $response->assertSee('{&quot;note&quot;:&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;}', false)->assertSee('What was kept of the message')->assertSee('data-testid="replayForm"', false);
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replays', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
@@ -365,7 +365,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}']));
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
@@ -373,6 +373,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="refuseForm"', '<summary class="btn btn-outline-danger">Give it up</summary>'], false)->assertSee('action="http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals"', false);
         $response->assertSee('The message is marked rejected and nothing is done with it.')->assertSee('Later messages about the same record are waiting behind this one.');
         $response->assertDontSee('data-bs-toggle="modal"', false);
+        $response->assertDontSee('data-testid="refuseClears"', false);
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
@@ -381,9 +382,41 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals'));
     }
 
-    public function test_giving_up_is_offered_only_on_a_failed_call_and_a_refusal_is_shown_in_its_words(): void
+    public function test_a_call_waiting_for_a_sender_that_could_not_be_asked_can_be_given_up_behind_a_confirm_that_says_it_cannot_be_processed_again(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'waiting', 'attempts' => 5, 'lastError' => 'Not yet proven: the sender could not be reached.', 'body' => '{}', 'mayBeGivenUp' => true]));
+
+        $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
+
+        $response->assertSee('data-testid="refuseForm"', false)->assertSee('data-testid="refuseClears"', false)
+            ->assertSee('What was kept of it is deleted, because nobody has shown it came from its sender')->assertSee('It cannot be processed again.')
+            ->assertDontSee('You can still process it again from this page.');
+    }
+
+    public function test_a_call_of_which_nothing_is_kept_says_why_and_offers_no_replay(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $cleared = self::at('-1 hour');
+        foreach ([
+            'Nothing of this message is kept, because it was rejected. It cannot be processed again.' => self::incoming(),
+            'once it was dealt with, so it cannot be processed again.' => self::incoming(['state' => 'processed', 'proven' => true, 'bodyClearedAt' => $cleared]),
+            'The kept message cannot be read with the keys the server holds now.' => self::incoming(['state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayBeGivenUp' => true]),
+        ] as $words => $call) {
+            $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, $call);
+
+            $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
+
+            $response->assertSee('data-testid="messageNotKept"', false)->assertSee($words)->assertDontSee('data-testid="replayForm"', false)->assertDontSee('The API did not send the message.');
+        }
+        $response->assertSee('data-testid="refuseClears"', false);
+    }
+
+    public function test_giving_up_is_offered_only_where_the_api_says_the_call_can_be_given_up_and_a_refusal_is_shown_in_its_words(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'lastError' => null, 'body' => '{}', 'proven' => true]));
+        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false);
         $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'lastError' => null, 'body' => '{}']));
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false);
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 409, self::refusal('notFailed', 'Only a call that failed can be given up.'));
@@ -396,7 +429,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_giving_up_is_not_offered_to_a_person_who_may_not_replay(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}']));
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
 
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false)->assertDontSee('data-testid="replayForm"', false);
     }
@@ -478,6 +511,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'attempts' => 1,
             'lastError' => 'The signature did not match.',
             'bodyClearedAt' => null,
+            'proven' => false,
+            'mayBeGivenUp' => false,
         ], ...$overrides];
     }
 
@@ -496,6 +531,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
+            'noDevelopmentMode' => false,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

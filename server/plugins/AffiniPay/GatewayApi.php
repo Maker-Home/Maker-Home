@@ -12,6 +12,7 @@ use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The payment gateway's API, as the vendor's reference documents it, and only the calls this plugin
@@ -23,8 +24,11 @@ use Psr\Http\Message\ResponseInterface;
  *
  * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
  * limit and a size limit. A call that cannot reach the gateway in time is a time-out fault, and one whose
- * answer passes the size limit is a failure; the plugin decides what every other answer means. The key
- * is never in a fault or the log.
+ * answer passes the size limit is a failure; the plugin decides what every other answer means. A transfer
+ * that failed is logged at warning with the kind of its failure and its cURL error number alone, so a
+ * certificate that does not verify, which can mean the call was intercepted, is told apart from an
+ * outage in the log, while the fault keeps its fixed words. The key and the address are never in a fault
+ * or the log.
  */
 final readonly class GatewayApi
 {
@@ -38,13 +42,14 @@ final readonly class GatewayApi
     public const int MAXIMUM_BYTES = 2_000_000;
 
     /** What a path looks like: segments of letters, digits, dashes and underscores. */
-    private const string PATH = '#^(/[A-Za-z0-9_-]{1,200})+$#';
+    private const string PATH = '#^(/[A-Za-z0-9_-]{1,200})+\z#';
 
     /**
      * The address and the authorities have defaults, so that the registry gives neither: only a test,
      * which calls a listener of its own, names them.
      *
      * @param  Factory  $http  Laravel's HTTP client.
+     * @param  LoggerInterface  $log  The log, for a transfer that failed.
      * @param  string  $address  The gateway's address; {@see ADDRESS} in use.
      * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null
      *                                for the system's own. A certificate is verified either way.
@@ -52,6 +57,7 @@ final readonly class GatewayApi
      */
     public function __construct(
         private Factory $http,
+        private LoggerInterface $log,
         private string $address = self::ADDRESS,
         private ?string $authorities = null,
         private int $maximumBytes = self::MAXIMUM_BYTES,
@@ -120,9 +126,14 @@ final readonly class GatewayApi
         $tooLarge = new \ArrayObject;
         try {
             $response = $request($this->http->withOptions($this->options($tooLarge))->withBasicAuth($secretKey, '')->acceptJson(), $this->address.$path);
-        } catch (HttpClientException|GuzzleException) {
+        } catch (HttpClientException|GuzzleException $failed) {
             // The library hands back every failed transfer, the size guard's among them, as its own exception.
-            throw count($tooLarge) > 0 ? new PluginFailure('The payment gateway\'s answer was larger than the plugin takes.') : new PluginTimedOut('The payment gateway could not be reached in time.');
+            if (count($tooLarge) > 0) {
+                throw new PluginFailure('The payment gateway\'s answer was larger than the plugin takes.');
+            }
+            $this->log->warning('A transfer to the payment gateway failed', self::failureOf($failed));
+
+            throw new PluginTimedOut('The payment gateway could not be reached in time.');
         }
         $body = $response->body();
         if (strlen($body) > $this->maximumBytes) {
@@ -130,6 +141,29 @@ final readonly class GatewayApi
         }
 
         return GatewayAnswer::of($response->status(), $body);
+    }
+
+    /**
+     * What is logged of a transfer that failed: the kind of the library's failure and the cURL error
+     * number its message begins with, and nothing else of the message, which names the address.
+     *
+     * @param  \Throwable  $failed  What the client threw.
+     * @return array{failure: string, curlError: ?int}
+     */
+    private static function failureOf(\Throwable $failed): array
+    {
+        $cause = $failed;
+        for ($inner = $failed; $inner !== null; $inner = $inner->getPrevious()) {
+            if ($inner instanceof GuzzleException) {
+                $cause = $inner;
+            }
+        }
+        $kind = strrchr('\\'.$cause::class, '\\');
+
+        return [
+            'failure' => substr($kind === false ? $cause::class : $kind, 1),
+            'curlError' => preg_match('/^cURL error (\d{1,4}):/', $cause->getMessage(), $match) === 1 ? (int) $match[1] : null,
+        ];
     }
 
     /**

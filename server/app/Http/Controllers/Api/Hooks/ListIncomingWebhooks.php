@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Hooks;
 use App\Http\Requests\Hooks\ListIncomingWebhooksRequest;
 use App\Http\Resources\Hooks\IncomingWebhook;
 use App\Http\Resources\Hooks\IncomingWebhookList;
+use App\Services\IncomingWebhooks\IncomingWebhookReplays;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use App\Services\Integrations\PluginRecords;
@@ -25,10 +26,12 @@ final readonly class ListIncomingWebhooks
     /**
      * @param  IncomingWebhookRows  $rows  The webhook queue.
      * @param  PluginRecords  $records  The plugins' ids.
+     * @param  IncomingWebhookReplays  $replays  Whether each call can be given up now.
      */
     public function __construct(
         private IncomingWebhookRows $rows,
         private PluginRecords $records,
+        private IncomingWebhookReplays $replays,
     ) {}
 
     /**
@@ -57,7 +60,7 @@ final readonly class ListIncomingWebhooks
         foreach ($page->items as $row) {
             $pluginId = $ids[$row->pluginRecordId] ?? null;
             if ($pluginId !== null) {
-                $items[] = IncomingWebhook::of($row, $pluginId, false);
+                $items[] = IncomingWebhook::of($row, $pluginId, false, $this->replays->mayGiveUp($row));
             }
         }
 

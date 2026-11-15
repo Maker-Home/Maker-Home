@@ -6,7 +6,7 @@ namespace App\Support\Payments;
 
 /**
  * What recording methods handed over between companies did (docs/design.md PAY-48): how many pairs name
- * a saved method and wait for the receiving plugin to confirm it, and the places of the pairs that name
+ * a saved method and wait for the receiving payment company to confirm it, and the places of the pairs that name
  * none.
  */
 final readonly class HandOverOrdered

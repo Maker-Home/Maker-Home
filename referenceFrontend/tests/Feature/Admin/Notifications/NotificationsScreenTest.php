@@ -420,6 +420,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
+            'noDevelopmentMode' => false,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

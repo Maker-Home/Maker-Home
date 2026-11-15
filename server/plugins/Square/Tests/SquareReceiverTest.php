@@ -18,6 +18,8 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentDisputeStatus;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Support\Integrations\PluginManifest;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -119,6 +121,32 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $this->assertSame([PaymentReportKind::Refund, $paid.'_R1', $paid, PaymentOutcome::Succeeded, 500], [$refunded->kind, $refunded->companyReference, $refunded->chargeCompanyReference, $refunded->outcome, $refunded->amount?->amount]);
         $this->assertSame([PaymentReportKind::Dispute, 'DISPUTE1', $paid, 1800, PaymentDisputeStatus::Opened], [$disputed->kind, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
         $this->assertCount(2, $this->harness->square->requestsTo('GET', 'payments/'.$paid), 'Each reads the payment it names once.');
+    }
+
+    /**
+     * A refund whose payment cannot be read now, or is read with no payment in it, waits and reports nothing.
+     */
+    public function test_a_refund_whose_payment_cannot_be_read_now_or_is_read_with_no_payment_in_it_waits_and_reports_nothing(): void
+    {
+        $at = new \DateTimeImmutable('@'.SquareHarness::START);
+        $paid = $this->ownPayment();
+        $refund = ['id' => $paid.'_R1', 'status' => 'COMPLETED', 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'payment_id' => $paid, 'updated_at' => SquareTerms::timeText($at)];
+        $call = SquareHarness::stored(SquareHarness::call(SquareHarness::notification('refund.updated', 'refund', $refund, 'event-refund-waits', $at), $at));
+        $plugin = $this->harness->plugin();
+
+        $this->harness->square->failingOn = ['GET payments/'.$paid];
+        $failed = $plugin->process($call);
+        $this->harness->square->failingOn = [];
+        $this->harness->square->answersBare = ['GET payments/'.$paid];
+        $empty = $plugin->process($call);
+        $later = $plugin->process($call);
+
+        foreach (['a read that failed' => $failed, 'a read with no payment in it' => $empty] as $case => $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer, "After {$case} the call waits, and is never taken as a register sale's.");
+            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        }
+        $this->assertInstanceOf(ProcessedCall::class, $later);
+        $this->assertCount(1, $later->reports, 'Once the payment is read, the refund is reported.');
     }
 
     /**
@@ -519,5 +547,44 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     protected function keptHeaders(): array
     {
         return [];
+    }
+
+    /**
+     * Its manifest declares no asking back, as Square signs every notification. A hook of the suite's,
+     * which the suite declares.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
+
+        return in_array(WebhookReceiverAbility::AsksBack, $manifest->abilities, true);
+    }
+
+    /**
+     * Never called, since it asks nobody back. A hook of the suite's, which the suite declares.
+     *
+     * @param  bool  $unreachable  Whether the sender cannot be reached, or answers 503.
+     *
+     * @throws \LogicException Always: Square is never asked back about a call.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        throw new \LogicException('Square signs every notification, so its sender is never asked back.');
+    }
+
+    /**
+     * It has no call to be asked back, signed badly or not, so none: the suite's hook answers a call or
+     * null, and this one answers null alone. A hook of the suite's, which the suite declares.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): null
+    {
+        return null;
     }
 }

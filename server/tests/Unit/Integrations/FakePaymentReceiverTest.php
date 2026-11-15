@@ -248,4 +248,37 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     {
         return [];
     }
+
+    /**
+     * Its company signs every call, so it never asks back, as a manifest of a plugin over it would say.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Its company is never asked back, so it is never made to fail when asked.
+     *
+     * @param  bool  $unreachable  Unused.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $this->fail('A company that signs its calls is never asked back, so it is never made to fail when asked.');
+    }
+
+    /**
+     * Its company signs every call, and one whose signature does not verify is refused at the door.
+     *
+     * @param  string  $record  The charge's id.
+     * @param  string  $callId  The call's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
 }

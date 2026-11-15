@@ -18,11 +18,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * One stored incoming webhook (docs/design.md OPS-13, INT-9), by `readIncomingWebhook`, with the message
- * as it arrived, shown as plain text: it was written by an outside system, and can hold a payer's
- * address or a reference to a payment method. A replay is offered to a person the API says may replay,
- * and to the same person, on a call that failed, the way to give it up ({@see RefuseIncomingWebhook}).
- * The operation asks for a recent fresh proof.
+ * One stored incoming webhook (docs/design.md OPS-13, INT-9), by `readIncomingWebhook`, with what was kept
+ * of the message, shown as plain text: it was written by an outside system, and can hold a payer's
+ * address or a reference to a payment method. Where nothing of it is kept, the page says why: the call
+ * was refused, what was kept was cleared, or it cannot be read now. A replay is offered to a person the
+ * API says may replay, where something of the call is kept, and to the same person, where the API says
+ * the call can be given up now, the way to give it up ({@see RefuseIncomingWebhook}). The operation asks
+ * for a recent fresh proof.
  */
 final readonly class ShowIncomingWebhook
 {

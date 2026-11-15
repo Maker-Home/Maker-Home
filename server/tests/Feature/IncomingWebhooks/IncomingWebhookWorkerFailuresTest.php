@@ -109,7 +109,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->assertCount(2, $this->waitingErrors($log), 'Once no call waits so, the next outage raises its own error.');
     }
 
-    public function test_a_call_waiting_for_its_sender_given_up_and_replayed_keeps_its_body_and_starts_its_delays_again(): void
+    public function test_a_call_waiting_for_its_sender_replayed_starts_its_delays_again_and_given_up_keeps_nothing_and_is_not_replayed(): void
     {
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
@@ -118,18 +118,25 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->sendCall($plugin->id, $large)->assertStatus(204);
         $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
         $row = $this->rows($plugin)[0];
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $this->publicId((string) $row->public_id));
+        $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$row->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('proven', false)->assertJsonPath('mayBeGivenUp', true)->assertJsonPath('body', $large);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/refusals', headers: $as)->assertStatus(200)->assertJsonPath('state', 'refused');
-        $this->assertSame($large, $this->keptBody($this->rows($plugin)[0]), 'An admin gives it up, and its body is kept for a replay.');
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replays', headers: $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replays', headers: $as)->assertStatus(202)->assertJsonPath('mayBeGivenUp', false);
         $this->workDueCalls($plugin);
-
         $replayed = $this->rows($plugin)[0];
         $this->assertSame(['waiting', 1, IncomingWebhookWorker::ASK_BACK_TRIES + 1], [$replayed->state, (int) $replayed->ask_tries, (int) $replayed->attempts], 'A replay asks as at its arrival: its first try is its first again, and its attempts stay the total.');
         $this->assertSame([CarbonImmutable::parse((string) $replayed->asked_at)->getTimestamp() + IncomingWebhookWorker::ASK_BACK_DELAYS_SECONDS[0]], $this->jobTimes($plugin), 'Its delays start again.');
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/refusals', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
+        $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
+
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/refusals', headers: $as)->assertStatus(200)
+            ->assertJsonPath('state', 'refused')->assertJsonPath('mayBeGivenUp', false);
+        $this->assertNull($this->rows($plugin)[0]->kept_body, 'Nobody vouched for what was kept of it, and a refused call keeps no body.');
+        $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$row->public_id, headers: $as)->assertStatus(200)->assertJsonPath('body', null);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replays', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
     }
 
     public function test_a_plugin_placed_after_the_worker_read_its_folders_is_found_and_its_calls_worked(): void
@@ -146,9 +153,14 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->assertSame(['new'], $this->script->processed[$plugin->name()] ?? []);
     }
 
-    public function test_a_job_for_a_plugin_no_worker_can_find_is_tried_again_later(): void
+    public function test_a_job_for_a_plugin_no_worker_can_find_is_put_back_to_be_tried_again_later(): void
     {
-        $this->assertSame(IncomingWebhookWorker::MISSING_RETRY_SECONDS, $this->app->make(IncomingWebhookWorker::class)->work($this->ids->next()->value, 'r', 0.0, 'a-run'));
+        $job = (new WorkIncomingWebhooks($this->ids->next()->value, 'r'))->withFakeQueueInteractions();
+
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->call([$job, 'handle']));
+
+        $job->assertReleased(IncomingWebhookWorker::MISSING_RETRY_SECONDS);
+        $job->assertNotFailed();
     }
 
     public function test_calls_wait_while_their_plugins_folder_is_not_the_one_accepted_and_go_on_once_an_admin_accepts_it(): void

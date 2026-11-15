@@ -74,13 +74,17 @@ use Psr\Clock\ClockInterface;
  * charge's id at the company) and the charge's reference, outcome, amount and time, and the card it was
  * taken with as a payment company sends it (its first six digits, its last four, a fingerprint, the
  * cardholder's name, a billing address and the result of its security code's check); processing answers
- * that report in what it answers, the same each time, for the core to take once. Of a call it keeps the
- * fields it reads and of the card only its brand and its last four ({@see KEPT}), unless its company
+ * that report in what it answers, the same each time, for the core to take once. It sends two other kinds
+ * of call as well, each naming its kind (`kind`): a refund that moved on ({@see refundCallBody()}), with
+ * the card its charge was taken with, and a saved card it updated by itself ({@see methodCallBody()}),
+ * with the card's display hints beside its holder's name, billing address and fingerprint. Of a call it
+ * keeps the fields it reads and of a card only its brand, its last four and its expiry ({@see KEPT}), unless its company
  * says it keeps calls whole ({@see FakePaymentCompany::$keepsWhole}), which the suite must fail. Over a company
  * that signs nothing ({@see FakePaymentCompany::$signsCalls}), every call that names its charge is to be
  * asked back, and asking back proves it, named by its id, when the company sent a call under that id of
  * which that very body is what is kept, however long ago: such a company sends a call again until it is answered, and a repeat
- * is stopped by its id, not by its age.
+ * is stopped by its id, not by its age. While its company is told its next asking back fails
+ * ({@see FakePaymentCompany::$senderFails}), asking back answers that it cannot tell now.
  *
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
@@ -93,8 +97,14 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     /** How far from its arrival a signature may have been made, in seconds. */
     private const int TOLERANCE_SECONDS = 300;
 
-    /** What it keeps of a call: the fields it reads, and of the card the display hints a saved method may carry. */
-    public const array KEPT = ['id', 'record', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour']];
+    /** What it keeps of a call: the fields it reads, and of a card the display hints a saved method may carry. */
+    public const array KEPT = ['id', 'kind', 'record', 'charge', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour'], 'method' => ['token', 'brand', 'lastFour', 'expMonth', 'expYear']];
+
+    /** The kind a call names that reports a refund. */
+    public const string REFUND_CALL = 'refund';
+
+    /** The kind a call names that reports a saved card it updated. */
+    public const string METHOD_CALL = 'methodUpdated';
 
     /** The card a call carries, as the company sends it: what it keeps of it and what it must never keep. */
     public const array CARD = [
@@ -137,6 +147,58 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
             'currency' => $charge->amount->currency,
             'at' => $charge->at->getTimestamp(),
             'card' => self::CARD,
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The body of a call reporting a refund of a charge that moved on, with the card the charge was
+     * taken with, as the company sends it.
+     *
+     * @param  string  $callId  The call's own id.
+     * @param  PaymentRefund  $refund  The refund it reports, which the company has given an id.
+     * @param  string  $chargeCompanyReference  The company's own id for the charge it gives back from.
+     */
+    public static function refundCallBody(string $callId, PaymentRefund $refund, string $chargeCompanyReference): string
+    {
+        return json_encode([
+            'id' => $callId,
+            'kind' => self::REFUND_CALL,
+            'record' => $refund->companyReference,
+            'charge' => $chargeCompanyReference,
+            'reference' => $refund->reference,
+            'outcome' => FakePaymentCompany::wordFor($refund->outcome, $refund->failureReason),
+            'amount' => $refund->amount->amount,
+            'currency' => $refund->amount->currency,
+            'at' => $refund->at->getTimestamp(),
+            'card' => self::CARD,
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The body of a call reporting a saved card the company updated by itself, as the company sends it:
+     * the card's new display hints beside its holder's name, its billing address and its fingerprint.
+     *
+     * @param  string  $callId  The call's own id.
+     * @param  PaymentSavedMethod  $method  The method as it now is.
+     * @param  \DateTimeImmutable  $at  When the company updated it.
+     */
+    public static function methodCallBody(string $callId, PaymentSavedMethod $method, \DateTimeImmutable $at): string
+    {
+        return json_encode([
+            'id' => $callId,
+            'kind' => self::METHOD_CALL,
+            'record' => $method->token,
+            'at' => $at->getTimestamp(),
+            'method' => [
+                'token' => $method->token,
+                'brand' => $method->brand,
+                'lastFour' => $method->lastFour,
+                'expMonth' => $method->expiryMonth,
+                'expYear' => $method->expiryYear,
+                'cardholder' => self::CARD['cardholder'],
+                'billingAddress' => self::CARD['billingAddress'],
+                'fingerprint' => self::CARD['fingerprint'],
+            ],
         ], JSON_THROW_ON_ERROR);
     }
 
@@ -239,7 +301,12 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         }
         $kept = $this->company->completed[$completion->reference] ?? null;
         if ($kept !== null) {
-            return new PaymentCheckoutOutcome($kept->charge === null ? null : $this->company->charges[$completion->reference] ?? $kept->charge, $kept->savedMethod, $kept->failureReason);
+            $method = $kept->savedMethod;
+            if (($this->company->answersWrong['completeCheckout'] ?? null) === 'savesAgain' && $method !== null && ! isset($this->company->methods[$method->token])) {
+                $method = $this->savedMethodFor(PaymentOutcome::Succeeded->value, $completion->reference.'-again', PaymentOutcome::Succeeded->value);
+            }
+
+            return new PaymentCheckoutOutcome($kept->charge === null ? null : $this->company->charges[$completion->reference] ?? $kept->charge, $method, $kept->failureReason);
         }
         $given = $completion->entry['testOutcome'] ?? null;
         $word = is_string($given) ? $given : '';
@@ -320,17 +387,18 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         if (isset($this->company->refunds[$request->reference])) {
             return $this->company->refunds[$request->reference];
         }
-        $charge = $this->company->charges[$request->chargeReference] ?? null;
-        if ($charge === null || $charge->companyReference !== $request->chargeCompanyReference || $charge->outcome !== PaymentOutcome::Succeeded || ! $charge->captured) {
+        $finds = $this->company->answersWrong['refund'] ?? null;
+        $charge = $finds === 'byCompanyIdAlone' ? $this->company->chargeByCompanyReference($request->chargeCompanyReference) : $this->company->charges[$request->chargeReference] ?? null;
+        if ($charge === null || ($finds !== 'byReferenceAlone' && $charge->companyReference !== $request->chargeCompanyReference) || $charge->outcome !== PaymentOutcome::Succeeded || ! $charge->captured) {
             return new Refusal(RefusalCode::NotFound, 'That charge is not held here.', 'The fake holds no charge it took under that reference and id.');
         }
         $amount = $this->amountFor('refund', $request->amount);
-        $left = $this->company->leftOf($request->chargeReference);
-        $this->company->refundOf[$request->reference] = $request->chargeReference;
+        $left = $this->company->leftOf($charge->reference);
+        $this->company->refundOf[$request->reference] = $charge->reference;
         if ($request->amount->amount > $left) {
             return $this->company->refunds[$request->reference] = new PaymentRefund($request->reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $amount, $this->now());
         }
-        [$outcome, $reason] = FakePaymentCompany::outcomeOf($this->company->refundsEnd[$request->chargeReference] ?? PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
+        [$outcome, $reason] = FakePaymentCompany::outcomeOf($this->company->refundsEnd[$charge->reference] ?? PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
         if ($outcome !== PaymentOutcome::Failed) {
             $this->company->givenBack[$request->reference] = ($this->company->givenBack[$request->reference] ?? 0) + 1;
         }
@@ -588,6 +656,9 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         if (($this->company->answersWrong['keep'] ?? null) === 'cardNumber') {
             return self::keptOf($call->body).' 4111 1111 1111 1111';
         }
+        if (($this->company->answersWrong['keep'] ?? null) === 'methodCardholder') {
+            return KeptFields::ofJson($call->body, [...self::KEPT, 'method' => [...self::KEPT['method'], 'cardholder']]);
+        }
 
         return $this->company->keepsWhole ? $call->body : self::keptOf($call->body);
     }
@@ -595,12 +666,13 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     /**
      * Prove a stored call by asking the company for the call by its id: genuine when what it kept of the
      * call it sent under that id is that very body, whenever it sent it. A company that signs its calls
-     * is never asked back.
+     * is never asked back. While the company is told its next asking back fails, a refusal with code
+     * `unavailable`, and nothing is proven or refused.
      *
      * @param  IncomingCall  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function askBack(IncomingCall $call): CallProof|Refusal
     {
         if ($this->company->signsCalls) {
             return CallProof::refused('This company signs its calls and is never asked back.');
@@ -609,6 +681,12 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         $id = $data['id'] ?? null;
         $record = $data['record'] ?? null;
         $this->company->askedOf[] = FakePaymentCompany::HOST;
+        if ($this->company->senderFails !== null) {
+            $unreachable = $this->company->senderFails;
+            $this->company->senderFails = null;
+
+            return new Refusal(RefusalCode::Unavailable, 'The company cannot be asked now.', $unreachable ? 'The company could not be reached.' : 'The company answered 503.');
+        }
         $sent = is_string($id) ? ($this->company->sentCalls[$id] ?? null) : null;
         if (! is_string($id) || $sent === null || ! is_string($record) || $record === '') {
             return CallProof::refused('The company sent no call under the id it names.');
@@ -632,22 +710,55 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
             return new Refusal(RefusalCode::Unavailable, 'Card 4111 1111 1111 1111 cannot be read now.', 'The company\'s own words.');
         }
         $data = self::data($call);
+        if (($data['kind'] ?? null) === self::METHOD_CALL) {
+            return self::methodReported($data);
+        }
         $chosen = is_string($data['outcome'] ?? null) ? FakePaymentCompany::outcomeOf($data['outcome']) : null;
         $record = $data['record'] ?? null;
         if ($chosen === null || ! is_string($record) || ! is_int($data['at'] ?? null) || ! is_int($data['amount'] ?? null) || ! is_string($data['currency'] ?? null)) {
             return new ProcessedCall('The call reports nothing this system takes.');
         }
         $reference = $data['reference'] ?? null;
+        $refund = ($data['kind'] ?? null) === self::REFUND_CALL;
+        $charge = $data['charge'] ?? null;
+        if ($refund && ! is_string($charge)) {
+            return new ProcessedCall('The call reports nothing this system takes.');
+        }
 
-        return new ProcessedCall('It reports a charge.', [new PaymentReport(
-            PaymentReportKind::Charge,
+        return new ProcessedCall($refund ? 'It reports a refund.' : 'It reports a charge.', [new PaymentReport(
+            $refund ? PaymentReportKind::Refund : PaymentReportKind::Charge,
             $record,
             new \DateTimeImmutable('@'.$data['at']),
             is_string($reference) ? $reference : null,
-            null,
+            $refund ? $charge : null,
             $chosen[0],
             $chosen[1],
             new Money($data['amount'], $data['currency']),
+        )]);
+    }
+
+    /**
+     * What a call reporting a saved card it updated answers: the method as it now is, by its token.
+     *
+     * @param  array<array-key, mixed>  $data  The call's body.
+     */
+    private static function methodReported(array $data): ProcessedCall
+    {
+        $method = is_array($data['method'] ?? null) ? $data['method'] : [];
+        $token = $method['token'] ?? null;
+        $brand = $method['brand'] ?? null;
+        $lastFour = $method['lastFour'] ?? null;
+        $month = $method['expMonth'] ?? null;
+        $year = $method['expYear'] ?? null;
+        if (! is_string($token) || ! is_string($brand) || ! is_string($lastFour) || ! is_int($month) || ! is_int($year) || ! is_int($data['at'] ?? null)) {
+            return new ProcessedCall('The call reports nothing this system takes.');
+        }
+
+        return new ProcessedCall('It reports a saved card it updated.', [new PaymentReport(
+            PaymentReportKind::MethodUpdated,
+            $token,
+            new \DateTimeImmutable('@'.$data['at']),
+            method: new PaymentSavedMethod($token, PaymentMethodKind::Card, $brand, $lastFour, $month, $year),
         )]);
     }
 

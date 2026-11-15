@@ -36,8 +36,8 @@ use Psr\Clock\ClockInterface;
  * Of a call's body only what its receiver keeps is stored ({@see WebhookReceiver::keep()}), encrypted
  * under the master key for this purpose alone ({@see purpose()}), and its size as it arrived. A refused
  * call keeps nothing of its body, whether it was refused at the door or when its sender was asked. The
- * record a call is about is stored by a keyed digest of the plugin's key for it
- * ({@see recordKeyOf()}), never the key itself, which can be a token; a call given a record of its own
+ * record a call is about is stored by a keyed digest of the plugin's key for it, under a secret that
+ * outlives the master key ({@see recordKeyOf()}), never the key itself, which can be a token; a call given a record of its own
  * when it is replayed is named by its own id. A proven call keeps the sender's own id for it where its
  * plugin reads one, unique for the plugin, so a second arrival of it is known; while the migration of
  * that column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body
@@ -60,9 +60,6 @@ final readonly class IncomingWebhookRows
     /** The purpose of the key what is kept of a call's body is encrypted under. */
     public const string PURPOSE_NAME = 'incomingWebhookBodies';
 
-    /** The purpose of the key a record's key is digested under. */
-    public const string RECORD_KEY_PURPOSE_NAME = 'incomingWebhookRecordKeys';
-
     /** The most characters of an error kept on a row. */
     private const int ERROR_MAX_LENGTH = 1000;
 
@@ -73,7 +70,8 @@ final readonly class IncomingWebhookRows
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the log.
      * @param  SenderCallIds  $senderIds  Whether the sender's id is kept yet.
-     * @param  Keyring  $keyring  Encrypts what is kept of a body, and gives the key a record's key is digested under.
+     * @param  Keyring  $keyring  Encrypts what is kept of a body.
+     * @param  IncomingWebhookDigestKey  $digestKey  The key a record's key is digested under.
      */
     public function __construct(
         private WorkingStore $store,
@@ -83,6 +81,7 @@ final readonly class IncomingWebhookRows
         private CursorPager $pager,
         private SenderCallIds $senderIds,
         private Keyring $keyring,
+        private IncomingWebhookDigestKey $digestKey,
     ) {}
 
     /**
@@ -95,15 +94,15 @@ final readonly class IncomingWebhookRows
 
     /**
      * The form a record's key is stored, queued and locked in: a keyed digest of the plugin's key, in
-     * hexadecimal, under a key derived from the master key for this purpose alone. Two calls about one
-     * record have one digest, and nobody who reads the table or a queued job learns the key, which can be
-     * a saved method's token. A change of the master key gives a record a new digest.
+     * hexadecimal, under a secret of its own ({@see IncomingWebhookDigestKey}). Two calls about one record
+     * have one digest, and nobody who reads the table or a queued job learns the key, which can be a saved
+     * method's token. A replacement of the master key leaves every record's digest as it was.
      *
      * @param  string  $pluginKey  The record's key, as the plugin names it.
      */
     public function recordKeyOf(#[\SensitiveParameter] string $pluginKey): string
     {
-        return hash_hmac('sha256', $pluginKey, $this->keyring->derivedKey(new KeyPurpose(self::RECORD_KEY_PURPOSE_NAME, 1)));
+        return hash_hmac('sha256', $pluginKey, $this->digestKey->key());
     }
 
     /**
@@ -307,46 +306,55 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Mark a call refused, when it could not be proven after it was stored: one more attempt, and why.
-     * Nothing of its body is kept from then on, as a call refused at the door keeps nothing.
+     * Mark a call refused, when it could not be proven after it was stored: one more attempt, why, and
+     * the moment, from which the purge ages it, since a call may wait long for its sender. Nothing of its
+     * body is kept from then on, as a call refused at the door keeps nothing.
      *
      * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $reason  Why, in words that carry nothing of it.
      */
     public function markRefused(IncomingWebhookRow $row, string $reason): void
     {
-        $this->update($row, ['state' => IncomingWebhookState::Refused->value, 'attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not proven: '.$reason, 0, self::ERROR_MAX_LENGTH), 'kept_body' => null]);
+        $this->update($row, ['state' => IncomingWebhookState::Refused->value, 'attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not proven: '.$reason, 0, self::ERROR_MAX_LENGTH), 'kept_body' => null, 'processed_at' => $this->stamp()]);
+    }
+
+    /**
+     * A call read again under its row's lock, to be given up, without what is kept of its body: what is
+     * kept is not decrypted, so a call whose kept body no key reads can be given up too. Null when the
+     * call is gone.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     */
+    public function lockedToGiveUp(IncomingWebhookRow $row): ?IncomingWebhookRow
+    {
+        $locked = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::LIST_COLUMNS)->where('id', $row->id)->lockForUpdate()->first();
+
+        return $locked === null ? null : $this->rowOf($locked);
     }
 
     /**
      * Mark a call refused because an admin gave it up, so it holds its record's later calls no more and
-     * is purged by age like any refused call, counted from the moment it was given up (R213). It is a
-     * failed call, or, where the caller says so, a waiting one whose plugin has no address now and so
-     * would never be worked, or a waiting one nobody has proven whose sender could not be asked in the
-     * tries given, which is never refused but by an admin (PAY-55). Its body is kept whole, since it was
-     * stored as a proven call or one to be proven, and a replay needs it; the words that say who gave it
-     * up go before what it last failed with.
+     * is purged by age like any refused call, counted from the moment it was given up (R213); the words
+     * that say who gave it up go before what it last failed with. Whether it may be given up is the
+     * caller's to decide, on the call read under its lock ({@see lockedToGiveUp()}). What was kept of a
+     * call nobody proved, or of one no key reads, is cleared with it; a proven call keeps what was kept
+     * until the purge, so it can be replayed (INT-9, R350).
      *
-     * @param  IncomingWebhookRow  $row  The call.
+     * @param  IncomingWebhookRow  $row  The call, read under its lock.
      * @param  string  $byWhom  Who gave it up, in words that follow "Given up by": "the admin <id>".
-     * @param  bool  $waitingToo  Whether a waiting call may be given up too.
-     * @param  int  $senderTries  The tries after which a waiting call nobody has proven may be given up.
-     * @return bool Whether it was failed, or waiting where that may be given up, and so is given up now.
+     * @param  bool  $clearKept  Whether what was kept of its body is cleared.
      */
-    public function giveUp(IncomingWebhookRow $row, string $byWhom, bool $waitingToo, int $senderTries): bool
+    public function giveUp(IncomingWebhookRow $row, string $byWhom, bool $clearKept): void
     {
         $columns = [
             'state' => IncomingWebhookState::Refused->value,
             'last_error' => mb_substr("Given up by {$byWhom}. ".($row->lastError ?? ''), 0, self::ERROR_MAX_LENGTH),
             'processed_at' => $this->stamp(),
         ];
-
-        return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
-            ->where('id', $row->id)
-            ->where(static fn (Builder $given): Builder => $given->where('state', IncomingWebhookState::Failed->value)
-                ->orWhere(static fn (Builder $waiting): Builder => $waiting->where('state', IncomingWebhookState::Waiting->value)
-                    ->when(! $waitingToo, static fn (Builder $unproven): Builder => $unproven->where('proven', false)->where('ask_tries', '>=', $senderTries))))
-            ->update($columns)) === 1;
+        if ($clearKept) {
+            $columns['kept_body'] = null;
+        }
+        $this->update($row, $columns);
     }
 
     /**
@@ -439,7 +447,8 @@ final readonly class IncomingWebhookRows
 
     /**
      * Purge the calls that are done with, refused or processed, by the age of their last moment: the
-     * moment each was processed or given up, or, for one refused as it was proven, the moment it arrived.
+     * moment each was processed, refused when its sender was asked, or given up; for one refused at the
+     * door, the moment it arrived.
      * So a call that failed long ago and is given up today is kept the days given from today. Past the
      * days a call is kept, a call that names no sender's id is removed, and one that names one has its
      * body and headers cleared and the moment written; past the days a sender's id is kept, that row is
@@ -480,15 +489,19 @@ final readonly class IncomingWebhookRows
      * sender start again, so a replayed call has its delays again, and its attempts stay the total. A call
      * refused at the door named no record, so it is given one of its own.
      *
+     * Only while what was kept of it is still there: a purge that cleared it since the call was read
+     * leaves it as the purge left it.
+     *
      * @param  IncomingWebhookRow  $row  The call.
-     * @return IncomingWebhookRow The call as it now is.
+     * @return ?IncomingWebhookRow The call as it now is; null when nothing of it is kept now.
      */
-    public function requeue(IncomingWebhookRow $row): IncomingWebhookRow
+    public function requeue(IncomingWebhookRow $row): ?IncomingWebhookRow
     {
         $recordKey = $row->recordKey ?? 'call:'.$row->publicId->value;
-        $this->update($row, ['state' => IncomingWebhookState::Waiting->value, 'record_key' => $recordKey, 'ask_tries' => 0, 'asked_at' => null, 'started_by' => null]);
+        $columns = ['state' => IncomingWebhookState::Waiting->value, 'record_key' => $recordKey, 'ask_tries' => 0, 'asked_at' => null, 'started_by' => null];
+        $requeued = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->where('id', $row->id)->whereNotNull('kept_body')->update($columns));
 
-        return $this->copy($row, recordKey: $recordKey, state: IncomingWebhookState::Waiting, askTries: 0, askedAt: null, startedBy: null);
+        return $requeued === 1 ? $this->copy($row, recordKey: $recordKey, state: IncomingWebhookState::Waiting, askTries: 0, askedAt: null, startedBy: null) : null;
     }
 
     /**
@@ -517,6 +530,7 @@ final readonly class IncomingWebhookRows
             $row->id, $row->publicId, $row->pluginRecordId, $recordKey === false ? $row->recordKey : $recordKey, $state ?? $row->state, $row->proven,
             $row->contentType, $row->body, $row->bodyBytes, $row->headers, $attempts ?? $row->attempts, $lastError === false ? $row->lastError : $lastError,
             $row->receivedAt, $row->processedAt, $row->bodyClearedAt, $askTries ?? $row->askTries, $askedAt === false ? $row->askedAt : $askedAt, $startedBy === false ? $row->startedBy : $startedBy,
+            $row->keptUnreadable,
         );
     }
 
@@ -579,16 +593,25 @@ final readonly class IncomingWebhookRows
 
     /**
      * A row as read, with what is kept of its body decrypted; one read for a list has no body and no
-     * headers.
+     * headers. What is kept that does not decrypt with the keys this process holds is read as no body,
+     * and the row says so, so such a call can be read, listed, failed by its job and given up (SEC-64,
+     * INT-15).
      *
      * @param  \stdClass  $row  The columns.
      *
      * @throws \LogicException When a stored id or state is not one this table writes.
-     * @throws UnreadableSecret When what is kept of its body does not decrypt with the keys this process holds.
      */
     private function rowOf(\stdClass $row): IncomingWebhookRow
     {
-        $body = property_exists($row, 'kept_body') && $row->kept_body !== null ? $this->keyring->decrypt(self::purpose(), (string) $row->kept_body) : null;
+        $body = null;
+        $unreadable = false;
+        if (property_exists($row, 'kept_body') && $row->kept_body !== null) {
+            try {
+                $body = $this->keyring->decrypt(self::purpose(), (string) $row->kept_body);
+            } catch (UnreadableSecret) {
+                $unreadable = true;
+            }
+        }
         $headers = [];
         $decoded = property_exists($row, 'headers') && $row->headers !== null ? json_decode((string) $row->headers, true) : null;
         foreach (is_array($decoded) ? $decoded : [] as $name => $value) {
@@ -621,6 +644,7 @@ final readonly class IncomingWebhookRows
             (int) $row->ask_tries,
             $row->asked_at === null ? null : CarbonImmutable::parse((string) $row->asked_at)->utc()->toDateTimeImmutable(),
             $row->started_by === null ? null : (string) $row->started_by,
+            $unreadable,
         );
     }
 

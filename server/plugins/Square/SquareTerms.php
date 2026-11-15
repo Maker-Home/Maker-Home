@@ -25,7 +25,7 @@ use App\Support\Memberships\Money;
  * Every payment is made to complete at once, so one that is only approved has taken nothing yet and is
  * read as pending. Each of Square's codes for a declined card maps to exactly one of the four reasons.
  * A code of the payer's method that is not on the lists is "try again later", which never asks a payer
- * for a new card on a guess; any other failure is the plugin's. A refund Square failed or rejected
+ * for a new card on a guess; any other failure is a payment company fault. A refund Square failed or rejected
  * says no code, and the same refund may be made later, so it is "try again later" too; one of more than
  * is left of its payment never works. A saved method's token is the customer's id and the card's id
  * together, since a card on file is charged only with its customer.
@@ -298,7 +298,7 @@ final class SquareTerms
     }
 
     /**
-     * Why a charge failed, from Square's codes: the first that a list names; the plugin's fault where
+     * Why a charge failed, from Square's codes: the first that a list names; a payment company fault where
      * none is the payer's method's.
      *
      * @param  list<string>  $codes  The codes.

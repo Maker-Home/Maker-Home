@@ -19,6 +19,7 @@ use App\Services\Backups\BackupRestorer;
 use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWork;
 use App\Services\Backups\RestoreTester;
+use App\Services\Database\MigrationCatalogue;
 use App\Services\Files\StoredFiles;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
@@ -53,7 +54,9 @@ use Tests\Support\FixedRandomSource;
  * backup of the database and never rotates out the last whole one; after a lost disk a restore puts each
  * file back at the plugin its record names, what stands at a file's location in its place included, so it
  * opens as it was kept, and holds every record to its size and SHA-256; a restore is refused on a
- * database that is not the backup's; and a removal waits while backup work runs. Each test has a
+ * database that is not the backup's; the restore test and putting files back each stop on a database
+ * short of a migration this code has, saying an earlier version made it; and a removal waits while backup
+ * work runs. Each test has a
  * database of its own, since several leave records whose bytes are gone.
  */
 final class StoredFilesInBackupsTest extends BackupsTestCase
@@ -299,6 +302,43 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $this->assertFileDoesNotExist($this->files.'/'.$file->location, 'Nothing was put back.');
     }
 
+    public function test_a_restore_test_of_a_database_short_of_a_migration_stops_and_says_an_earlier_version_made_it(): void
+    {
+        $person = $this->member();
+        $this->keep(self::PICTURES, $person, self::PNG.random_bytes(1000));
+        $last = $this->shortOfTheLastMigration();
+        $this->travelPastEveryRun();
+        $backup = $this->app->make(BackupMaker::class)->run();
+
+        $test = $this->app->make(RestoreTester::class)->test((string) $backup->name);
+
+        $this->assertSame(BackupOutcome::Succeeded, $backup->outcome, (string) $backup->detail);
+        $this->assertSame(BackupOutcome::Failed, $test->outcome);
+        $this->assertSame("The restored database lacks 1 of the migrations this version of the code has, the first of them {$last}, so the backup was made by an earlier version and nothing in it was read. A backup is restored and tested with the version that made it.", $test->detail);
+        $this->assertSame([], $this->scratchDatabases(), 'The scratch database is dropped.');
+    }
+
+    public function test_putting_files_back_on_a_database_short_of_a_migration_stops_and_says_an_earlier_version_made_it(): void
+    {
+        $person = $this->member();
+        $file = $this->keep(self::PICTURES, $person, self::PNG.random_bytes(1000));
+        $this->travelPastEveryRun();
+        $backup = $this->app->make(BackupMaker::class)->run();
+        $this->assertSame(BackupOutcome::Succeeded, $backup->outcome, (string) $backup->detail);
+        unlink($this->files.'/'.$file->location);
+        $last = $this->shortOfTheLastMigration();
+        $told = false;
+
+        $run = $this->app->make(BackupRestorer::class)->restoreFiles((string) $backup->name, null, static function (EncryptedBackupReader $reader, StoredBackup $stored) use (&$told): void {
+            $told = true;
+        });
+
+        $this->assertSame(BackupOutcome::Failed, $run->outcome);
+        $this->assertSame("The database the server runs on lacks 1 of the migrations this version of the code has, the first of them {$last}, so this version does not read its records and nothing was put back. A backup made by an earlier version is restored, and its stored files put back, with that version.", $run->detail);
+        $this->assertFalse($told, 'It stopped before the backup was opened.');
+        $this->assertFileDoesNotExist($this->files.'/'.$file->location, 'Nothing was put back.');
+    }
+
     public function test_a_backup_restored_into_a_new_database_puts_back_every_file_once_the_server_runs_on_it(): void
     {
         $commit = bin2hex(random_bytes(20));
@@ -359,6 +399,19 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $this->assertSame(CarbonImmutable::now()->getTimestamp() + RemoveKeptFile::HELD_SECONDS, (int) $again->available_at);
         $this->assertStringContainsString('RemoveKeptFile', (string) $again->payload);
         $this->assertFileDoesNotExist($this->files.'/'.$file->location, 'Once the work has ended, it is removed.');
+    }
+
+    /**
+     * Make the test's own database one that an earlier version made, short of the last migration this
+     * code has, as Laravel's record of migrations says, and name that migration.
+     */
+    private function shortOfTheLastMigration(): string
+    {
+        $names = array_keys($this->app->make(MigrationCatalogue::class)->files());
+        $last = (string) end($names);
+        $this->assertSame(1, DB::table('migrations')->where('migration', $last)->delete(), 'The test\'s own database had applied it.');
+
+        return $last;
     }
 
     /**

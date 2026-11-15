@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
@@ -14,12 +15,14 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ScriptedPlugin;
+use Tests\Support\MemoryLogger;
 
 /**
  * The plugin registry (docs/design.md INT-2, INT-4, INT-11, INT-12, INT-15): it lists the plugin
@@ -48,11 +51,42 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $plugin = $this->plugin($name);
         $registry = $this->app->make(PluginRegistry::class);
 
-        $this->assertStringContainsString('version 0 of the messageTransportInterface contract', (string) $plugin->unfit);
+        $this->assertSame('It was made for another version of this server: it is of version 0 of its kind, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $plugin->unfit);
         $this->assertNotContains($name, array_map(static fn (InstalledPlugin $one): string => $one->name(), $registry->ofCapability(Capability::MessageTransportInterface)));
         $refused = $registry->messageTransport($plugin);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::InterfaceVersionMismatch, $refused->code);
+        $this->assertSame("The plugin {$name} was built for another version of this server, and cannot be used until it is updated.", $refused->message);
+        $this->assertSame($plugin->unfit, $refused->devMessage);
+    }
+
+    public function test_the_reason_a_plugin_does_not_fit_is_in_plain_words_and_its_capability_key_is_in_the_log_alone(): void
+    {
+        $oldVersion = $this->placePlugin(['contractVersion' => '0']);
+        $noContract = $this->placePlugin(['capability' => 'eventPublisherInterface', 'abilities' => []]);
+        $notImplemented = $this->placePlugin(['capability' => 'challengeInterface', 'contractVersion' => ChallengeInterface::VERSION, 'abilities' => []]);
+        $log = new MemoryLogger;
+
+        $found = [];
+        foreach ((new PluginFolders([$this->folders->root], $log))->found() as $folder) {
+            $found[$folder->manifest->name] = $folder->unfit;
+        }
+
+        $this->assertSame('It was made for another version of this server: it is of version 0 of its kind, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $found[$oldVersion] ?? null);
+        $this->assertSame('This version of the server cannot do the kind of work this plugin is for. Update the server to a version that can, or remove the plugin.', $found[$noContract] ?? null);
+        $this->assertSame('Its code does not do the work it says it is for. Ask its developer for a version that works with this server.', $found[$notImplemented] ?? null);
+        foreach ($found as $reason) {
+            $this->assertStringNotContainsString('Interface', (string) $reason, 'A reason an admin reads names no capability by its key.');
+        }
+        $logged = [];
+        foreach ($log->entries() as $entry) {
+            if ($entry['message'] === 'Plugin folder does not fit') {
+                $logged[(string) $entry['context']['plugin']] = [$entry['level'], $entry['context']['capability'], $entry['context']['reason']];
+            }
+        }
+        $this->assertSame(['debug', 'messageTransportInterface', $found[$oldVersion]], $logged[$oldVersion] ?? null);
+        $this->assertSame(['debug', 'eventPublisherInterface', $found[$noContract]], $logged[$noContract] ?? null);
+        $this->assertSame(['debug', 'challengeInterface', $found[$notImplemented]], $logged[$notImplemented] ?? null);
     }
 
     public function test_a_plugin_whose_webhook_contract_or_class_does_not_fit_is_refused_with_why(): void
@@ -61,9 +95,9 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $noClass = $this->placePlugin(['class' => 'Plugins\\Nowhere\\Missing']);
         $noContract = $this->placePlugin(['capability' => 'eventPublisherInterface', 'abilities' => []]);
 
-        $this->assertStringContainsString('webhook receiver contract', (string) $this->plugin($oldWebhook)->unfit);
-        $this->assertSame('Its class cannot be found.', $this->plugin($noClass)->unfit);
-        $this->assertStringContainsString('has no contract', (string) $this->plugin($noContract)->unfit);
+        $this->assertStringContainsString('it takes calls from its outside system the way version', (string) $this->plugin($oldWebhook)->unfit);
+        $this->assertSame('Its code is not all there. Install the plugin again, or ask its developer for a version that works.', $this->plugin($noClass)->unfit);
+        $this->assertSame('This version of the server cannot do the kind of work this plugin is for. Update the server to a version that can, or remove the plugin.', $this->plugin($noContract)->unfit);
     }
 
     public function test_a_folder_whose_manifest_cannot_be_read_is_not_listed(): void
@@ -120,7 +154,8 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $fault = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->first();
         $this->assertNotNull($fault, 'The fault outlasts the rollback of the call it happened in.');
         $this->assertSame('threw', $fault->kind);
-        $this->assertSame('messageTransportInterface.send: It threw RuntimeException.', $fault->summary);
+        $this->assertSame('It threw RuntimeException.', $fault->summary, 'The summary holds the words alone.');
+        $this->assertSame('messageTransportInterface.send', $fault->action, 'What it was asked to do is kept in a field of its own.');
         $this->assertSame(1, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count(), 'It is kept once.');
     }
 

@@ -58,6 +58,10 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         $this->assertIsString($job);
 
         $failed = $this->faults();
+        // The test's own worker serves its queue of deliveries, as the system's webhook worker serves its own.
+        $served = $this->app->make(JobQueueItems::class)->servedQueues;
+        $this->app->when(JobQueueItems::class)->needs('$servedQueues')->give(fn (): array => [...$served, $this->deliveryQueue]);
+        $this->app->forgetInstance(JobQueueItems::class);
         $item = $this->app->make(JobQueueItems::class)->find($job);
         $this->assertNotNull($item);
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(JobQueueItems::class)->retry($item)));

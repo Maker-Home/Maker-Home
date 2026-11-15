@@ -13,7 +13,6 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\SubscriptionReportKind;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
-use Plugins\PayPal\KeptNotice;
 use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalSettings;
 
@@ -157,15 +156,72 @@ final class PayPalLegacyNoticeTest extends TestCase
      */
     public function test_a_message_with_no_merchant_id_is_meant_for_the_account_by_its_address(): void
     {
-        $fields = PayPalHarness::subscriptionPayment(['receiver_email' => 'Payments@Example.org']);
-        unset($fields['receiver_id']);
-        $body = PayPalHarness::legacyBody($fields);
-        $this->harness->paypal->sends($body);
+        $byReceiver = PayPalHarness::subscriptionPayment(['receiver_email' => 'Payments@Example.org', 'business' => 'someone-else@example.org']);
+        unset($byReceiver['receiver_id']);
+        $byBusiness = PayPalHarness::subscriptionPayment(['business' => 'PAYMENTS@example.ORG']);
+        unset($byBusiness['receiver_id'], $byBusiness['receiver_email']);
 
-        $proof = $this->harness->plugin()->askBack($this->stored($body));
+        foreach (['receiver_email' => $byReceiver, 'business' => $byBusiness] as $case => $fields) {
+            $body = PayPalHarness::legacyBody($fields);
+            $this->harness->paypal->sends($body);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+            $proof = $this->harness->plugin()->askBack($this->stored($body));
+            $processed = $this->harness->plugin()->process($this->stored($body));
+
+            $this->assertInstanceOf(CallProof::class, $proof, $case);
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, $case);
+            $this->assertInstanceOf(ProcessedCall::class, $processed, $case);
+            $this->assertCount(1, $processed->reports, "{$case}: the address, in any case of letters, says the message is the account's own.");
+            $this->assertSame(SubscriptionReportKind::PaymentReceived, $processed->reports[0]->kind, $case);
+        }
+    }
+
+    /**
+     * A message of paypal's other environment than the settings' cannot be proven now and says so once.
+     */
+    public function test_a_message_of_paypal_s_other_environment_than_the_settings_cannot_be_proven_now_and_says_so_once(): void
+    {
+        $sandbox = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
+        $fields = PayPalHarness::subscriptionPayment();
+        unset($fields['test_ipn']);
+        $live = PayPalHarness::legacyBody($fields);
+        $cases = [
+            'a sandbox message, the settings live' => [PayPalSettings::LIVE, $sandbox],
+            'a live message, the settings sandbox' => [PayPalSettings::SANDBOX, $live],
+        ];
+
+        foreach ($cases as $case => [$environment, $body]) {
+            $harness = new PayPalHarness($this->now);
+            $plugin = $harness->plugin(['environment' => $environment]);
+
+            $answers = [$plugin->prove(PayPalHarness::legacy($body, $this->now)), $plugin->prove(PayPalHarness::legacy($body, $this->now))];
+
+            foreach ($answers as $answer) {
+                $this->assertInstanceOf(Refusal::class, $answer, "{$case}: the other environment would answer INVALID to a genuine message.");
+                $this->assertSame(RefusalCode::Unavailable, $answer->code, "{$case}: so PayPal sends it again.");
+            }
+            $this->assertSame(['A PayPal legacy notification is of PayPal\'s other environment than the one in the settings'], $harness->log->messages('error'), "{$case}: one error, under a claim.");
+            $this->assertSame([], $harness->paypal->requests(), $case);
+        }
+        $same = $this->harness->plugin(['environment' => PayPalSettings::LIVE])->prove(PayPalHarness::legacy($live, $this->now));
+        $this->assertInstanceOf(CallProof::class, $same, 'A live message with the settings live is asked back.');
+        $this->assertSame(CallProofVerdict::AskBack, $same->verdict);
+    }
+
+    /**
+     * Two part refunds of one payment are reported apart.
+     */
+    public function test_two_part_refunds_of_one_payment_are_reported_apart(): void
+    {
+        $refund = static fn (string $id): array => PayPalHarness::subscriptionPayment(['txn_type' => '', 'payment_status' => 'Refunded', 'mc_gross' => '-10.00', 'txn_id' => $id, 'parent_txn_id' => '61E67681CH3238416']);
+
+        $reports = array_map(fn (string $id): mixed => $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody(array_filter($refund($id), static fn (string $value): bool => $value !== ''))))->reports[0] ?? null, ['7MS51296C8217391L', '8NT62307D9328402M']);
+
+        foreach ($reports as $report) {
+            $this->assertInstanceOf(SubscriptionReport::class, $report);
+            $this->assertSame([SubscriptionReportKind::Refunded, '61E67681CH3238416', 'Refunded'], [$report->kind, $report->paymentReference, $report->companyStatus]);
+        }
+        $this->assertSame(['7MS51296C8217391L', '8NT62307D9328402M'], array_map(static fn (mixed $report): ?string => $report instanceof SubscriptionReport ? $report->refundReference : null, $reports), 'Each carries the refund\'s own id, so the second is not taken for the first sent again.');
     }
 
     /**
@@ -226,6 +282,8 @@ final class PayPalLegacyNoticeTest extends TestCase
             'expired' => [['txn_type' => 'subscr_eot', 'txn_id' => '', 'payment_status' => ''], SubscriptionReportKind::Ended, null],
             'refunded' => [['txn_type' => '', 'payment_status' => 'Refunded', 'mc_gross' => '-45.00', 'txn_id' => '7MS51296C8217391L', 'parent_txn_id' => '61E67681CH3238416'], SubscriptionReportKind::Refunded, '61E67681CH3238416'],
             'pending' => [['payment_status' => 'Pending'], SubscriptionReportKind::Other, '61E67681CH3238416'],
+            'outstanding payment' => [['txn_type' => 'recurring_payment_outstanding_payment'], SubscriptionReportKind::PaymentReceived, '61E67681CH3238416'],
+            'outstanding payment failed' => [['txn_type' => 'recurring_payment_outstanding_payment_failed', 'payment_status' => 'Failed'], SubscriptionReportKind::PaymentFailed, '61E67681CH3238416'],
             'signed up' => [['txn_type' => 'subscr_signup', 'txn_id' => '', 'payment_status' => '', 'mc_gross' => '', 'mc_amount3' => '45.00', 'period3' => '1 M'], SubscriptionReportKind::Other, null],
         ];
         foreach ($cases as $name => [$changes, $kind, $payment]) {
@@ -380,6 +438,6 @@ final class PayPalLegacyNoticeTest extends TestCase
     {
         $arrived = new IncomingCall($body, 'application/x-www-form-urlencoded', [], $this->now);
 
-        return new IncomingCall(KeptNotice::of($arrived), $arrived->contentType, [], $this->now, 'incoming-'.bin2hex(random_bytes(4)));
+        return new IncomingCall($this->harness->plugin()->keep($arrived), $arrived->contentType, [], $this->now, 'incoming-'.bin2hex(random_bytes(4)));
     }
 }

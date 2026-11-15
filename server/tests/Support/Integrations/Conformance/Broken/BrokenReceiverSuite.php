@@ -54,7 +54,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     #[\Override]
     protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
-        return $this->sent(['record' => $record, 'id' => $callId], $at);
+        return $this->sent(['record' => $record, 'id' => $callId, 'at' => (string) $at->getTimestamp()], $at);
     }
 
     /**
@@ -71,16 +71,16 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * A call its sender sent, arriving a day after.
+     * A call its sender sent about an event made at a moment, arriving a day after.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
-     * @param  \DateTimeImmutable  $at  When it arrives.
+     * @param  \DateTimeImmutable  $at  When its event was made.
      */
     #[\Override]
     protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
-        return $this->sent(['record' => $record, 'id' => $callId], $at->modify('+1 day'));
+        return $this->sent(['record' => $record, 'id' => $callId, 'at' => (string) $at->getTimestamp()], $at->modify('+1 day'));
     }
 
     /**
@@ -112,31 +112,71 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
     }
 
     /**
-     * Every call carries no proof.
+     * Every call carries no proof; none at all where the subclass is broken so.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
-        return $this->genuineCall($record, $callId, $at);
+        return $this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack ? null : $this->genuineCall($record, $callId, $at);
     }
 
     /**
-     * A call its sender sent and signed.
+     * A call its sender sent and signed; none where the subclass is broken so.
      *
      * @param  string  $record  The record.
      * @param  string  $callId  The call's id.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
     {
+        if ($this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack) {
+            return null;
+        }
         $call = $this->genuineCall($record, $callId, $at);
 
         return new IncomingCall($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, BrokenWebhookReceiver::SECRET)], $at);
+    }
+
+    /**
+     * A call its sender sent, with a signature that is not the HMAC of its body.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $call = $this->genuineCall($record, $callId, $at);
+
+        return new IncomingCall($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, 'a-guessed-secret')], $at);
+    }
+
+    /**
+     * Its receiver asks back, as its manifest would say; where the subclass is broken so, it says it does not.
+     */
+    #[\Override]
+    protected function asksBack(): bool
+    {
+        return $this->flaw !== BrokenReceiverFlaw::DeclaresNoAskingBack;
+    }
+
+    /**
+     * Make its sender fail the next asking back.
+     *
+     * @param  bool  $unreachable  Whether it cannot be reached, as against answering 503.
+     */
+    #[\Override]
+    protected function failSender(bool $unreachable): void
+    {
+        $receiver = $this->receiver();
+        $this->assertInstanceOf(BrokenWebhookReceiver::class, $receiver);
+        $receiver->senderFails = $unreachable;
     }
 
     /**

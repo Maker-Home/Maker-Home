@@ -21,7 +21,8 @@ use Tests\Support\MemoryLogger;
 
 /**
  * The Square plugin as a test drives it: made as the registry makes it, with complete settings unless
- * a test changes them, its memory and its clock its own, and Square's API recorded; and notifications
+ * a test changes them, its store, its memory and its clock its own, the store lasting while the memory
+ * may be lost, and Square's API recorded; and notifications
  * signed as Square signs them.
  */
 final class SquareHarness
@@ -44,6 +45,9 @@ final class SquareHarness
     /** Square's API, recorded. */
     public readonly RecordedSquare $square;
 
+    /** The plugin's own store, which lasts as the core's does. */
+    public readonly MemoryPluginStore $store;
+
     /** The plugin's own memory, which a test may lose. */
     public MemoryPluginCache $cache;
 
@@ -57,6 +61,7 @@ final class SquareHarness
     {
         $this->clock = new MovingClock(new \DateTimeImmutable('@'.self::START));
         $this->square = new RecordedSquare($this->clock);
+        $this->store = new MemoryPluginStore;
         $this->cache = new MemoryPluginCache($this->clock);
         $this->log = new MemoryLogger;
     }
@@ -99,7 +104,7 @@ final class SquareHarness
         $api = new SquareApi($this->square->http);
 
         return new SquarePlugin(
-            new PluginContext('Square', new PluginSettings($settings), new MemoryPluginStore, $this->cache),
+            new PluginContext('Square', new PluginSettings($settings), $this->store, $this->cache),
             $api,
             new NotificationProof,
             new SquareReading($api),
