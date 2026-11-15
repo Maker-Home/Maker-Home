@@ -350,7 +350,9 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
      * voided or failed, fails for good. A refusal or a decline is read by the system's id again first, so
      * a refund whose answer was lost and that a first read missed is answered as it stands, and never as
      * failed. One whose charge, read by the gateway's id the refund names, was not made under the system's
-     * id for its charge is not found, and the gateway is asked to give back nothing.
+     * id for its charge is not found, and the gateway is asked to give back nothing. A charge made before
+     * this system, which an import brought, is found by the gateway's id alone, and only where it carries
+     * none of the system's ids: one made here is given back as a charge of its own.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      *
@@ -380,9 +382,11 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             return $charge;
         }
         $data = is_array($charge) ? ($charge['data'] ?? null) : null;
-        if (($charge['type'] ?? null) !== 'CHARGE' || ! is_array($data) || ($data[GatewayEvent::REFERENCE_KEY] ?? null) !== $request->chargeReference) {
-            // The charge of the id the refund names was not made under the system's id for its charge.
-            return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge of the gateway\'s id the refund names was not made under the system\'s id for it.');
+        $madeUnder = is_array($data) ? ($data[GatewayEvent::REFERENCE_KEY] ?? null) : null;
+        if (($charge['type'] ?? null) !== 'CHARGE' || ($request->chargeMadeElsewhere ? $madeUnder !== null : $madeUnder !== $request->chargeReference)) {
+            // The charge of the id the refund names was not made under the system's id for its charge, or,
+            // for one made before this system, was made by it after all and is given back as its own.
+            return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge of the gateway\'s id the refund names was not made under the system\'s id for it, or one said to be made elsewhere carries one.');
         }
         $answer = $this->api->post('/v1/charges/'.$request->chargeCompanyReference.'/refund', [
             'amount' => $request->amount->amount,

@@ -60,7 +60,8 @@ use Psr\Log\LoggerInterface;
  * call that acts (INT-15, PAY-50); of one that is closing, it refuses what would save a new method
  * (PAY-49). It refuses before the plugin is asked what its manifest does not let it do: a charge to a
  * saved method without {@see PaymentAbility::ChargesSavedMethod}, a part refund without
- * {@see PaymentAbility::RefundsInPart}, a checkout that sends the payer away and gives no way
+ * {@see PaymentAbility::RefundsInPart}, a refund of a charge made elsewhere without
+ * {@see PaymentAbility::RefundsChargesMadeElsewhere}, a checkout that sends the payer away and gives no way
  * back, a payer's entry that {@see PaymentCheckoutCompletion::refusalOfEntry()} refuses, as one that holds
  * what could be a card's number (PAY-1), which it says at warning with the plugin's name and the
  * checkout's reference and never the entry, a reference that is not the system's own and a token that is
@@ -189,8 +190,8 @@ final readonly class GuardedPaymentPlugin
     }
 
     /**
-     * Give back all or part of a charge, guarded, of a plugin that is history only too. Its late answer
-     * is kept.
+     * Give back all or part of a charge, guarded, of a plugin that is history only too: one made
+     * elsewhere only of a plugin that declares it refunds such a charge. Its late answer is kept.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      */
@@ -198,6 +199,9 @@ final readonly class GuardedPaymentPlugin
     {
         if ($request->isPartial() && ! $this->plugin->can(PaymentAbility::RefundsInPart)) {
             return $this->undeclared(PaymentAbility::RefundsInPart);
+        }
+        if ($request->chargeMadeElsewhere && ! $this->plugin->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
+            return $this->undeclared(PaymentAbility::RefundsChargesMadeElsewhere);
         }
 
         /** @var PaymentRefund|PaymentOutcomeUnknown|Refusal */

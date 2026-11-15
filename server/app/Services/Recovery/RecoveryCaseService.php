@@ -114,7 +114,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
 
         $open = $this->reader->openCaseFor($opening->kind, $opening->forId);
         if ($open !== null) {
-            if ($open->payer_person_id !== $payer->id) {
+            if ($this->reader->payerOf($open)->id !== $payer->id) {
                 return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The thing\'s open case is another payer\'s.');
             }
             $this->addLines($open, $owing);
@@ -169,7 +169,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
         $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
         foreach ($lines as $line) {
             $invoice = $invoices->get($line->invoice_id);
-            if (! $invoice instanceof Invoice || $invoice->payer_person_id !== $payer->id || $line->kind !== $opening->kind || $line->for_record !== $opening->forId) {
+            if (! $invoice instanceof Invoice || ! in_array($payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $line->kind !== $opening->kind || $line->for_record !== $opening->forId) {
                 return new Refusal(RefusalCode::NotFound, 'That line is not on file.', 'A line named is not the thing\'s, or not on an invoice the payer pays.');
             }
             if ($invoice->brought_by_import) {

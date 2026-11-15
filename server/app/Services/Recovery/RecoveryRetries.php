@@ -146,7 +146,8 @@ final readonly class RecoveryRetries
     }
 
     /**
-     * Order one retry of a case's lines that still owe, of the payer's own saved method.
+     * Order one retry of a case's lines that still owe, of the saved method of who pays for the case now:
+     * a household's present payer for a case of a household's membership.
      *
      * @param  RecoveryCase  $case  The case.
      * @param  string  $originKey  What the retry is for.
@@ -161,7 +162,8 @@ final readonly class RecoveryRetries
         $lines = $this->reader->linesOf($case);
         $owed = $this->reader->owedOf($lines);
         $owing = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($owed[$line->id] ?? 0) > 0));
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($this->reader->payerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy));
+        // Who pays now, read under the household's lock, so a change of its payer meanwhile waits (D218).
+        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy));
         if ($charge instanceof Charge) {
             $this->log->info('A case was retried', ['recoveryCaseId' => $case->public_id, 'chargeId' => $charge->public_id]);
         }

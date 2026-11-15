@@ -311,7 +311,7 @@ final readonly class Charger
 
     /**
      * The currency of the invoice a line is on, every amount of which is in it (PAY-5), stopping at a line
-     * that is not on an invoice the payer pays.
+     * that is not on an invoice the payer pays now: a household's present payer pays its invoice (D218).
      *
      * @param  InvoiceLine  $line  The line.
      * @param  int  $payerKey  The payer's row key.
@@ -320,8 +320,8 @@ final readonly class Charger
      */
     private function currencyOf(InvoiceLine $line, int $payerKey): string
     {
-        $invoice = Invoice::query()->whereKey($line->invoice_id)->first(['payer_person_id', 'currency']);
-        if ($invoice === null || $invoice->payer_person_id !== $payerKey) {
+        $invoice = Invoice::query()->whereKey($line->invoice_id)->first(['id', 'payer_person_id', 'currency']);
+        if ($invoice === null || $invoice->presentPayerKey() !== $payerKey) {
             throw new \LogicException('A charge pays only lines of invoices its payer pays.');
         }
 

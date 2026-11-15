@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Recovery\RecoveryCaseService;
 use App\Support\Audit\AuditReference;
+use App\Support\Ledger\PresentPayer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $payer_person_id Who pays for the thing.
+ * @property int $payer_person_id Who paid for the thing when it was opened, as written; who pays now is {@see presentPayerKey()}.
  * @property InvoiceLineKind $kind The kind of the thing's lines.
  * @property string $for_record The public id of the thing: the membership, the holding, the donation.
  * @property RecoveryCause $cause Why its lines were not paid, which picks the response.
@@ -102,12 +103,25 @@ final class RecoveryCase extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * The row key of the person it belongs to: its payer.
+     * The row key of the person it belongs to now, whose relationship to the caller the permission
+     * function reads (PRM-15): who pays it now ({@see presentPayerKey()}).
      */
     #[\Override]
     public function personKey(): int
     {
-        return $this->payer_person_id;
+        return $this->presentPayerKey();
+    }
+
+    /**
+     * The row key of who pays it now, by the one rule of {@see PresentPayer}: a household's present
+     * payer for one of a household's membership, the payer it was raised for otherwise. The payer written
+     * on the row is never rewritten (R207, D218).
+     */
+    public function presentPayerKey(): int
+    {
+        $key = self::query()->whereKey($this->id)->selectRaw(PresentPayer::ofCase().' as present_payer')->value('present_payer');
+
+        return is_numeric($key) ? (int) $key : $this->payer_person_id;
     }
 
     /**

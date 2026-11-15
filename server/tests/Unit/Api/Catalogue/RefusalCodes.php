@@ -86,6 +86,7 @@ final class RefusalCodes
         'refundOrderLapsed' => 422,
         'refundNotStuck' => 409,
         'notRefundableHere' => 422,
+        'paidThroughStays' => 422,
         'linkRefused' => 401,
         'versionNotCurrent' => 409,
         'guardianNeeded' => 422,

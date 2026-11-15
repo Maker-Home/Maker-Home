@@ -511,6 +511,39 @@ abstract class PaymentInterfaceConformance extends TestCase
         }
     }
 
+    public function test_a_charge_made_elsewhere_is_given_back_once_by_its_company_s_id_where_it_is_declared(): void
+    {
+        $plugin = $this->plugin();
+        $companyReference = $this->chargeMadeElsewhere(self::CHARGED);
+        if (! in_array(PaymentAbility::RefundsChargesMadeElsewhere, $this->abilities(), true)) {
+            $this->assertNull($companyReference, 'Only a plugin that declares it refunds a charge made elsewhere is given one to refund.');
+
+            return;
+        }
+        $this->assertNotNull($companyReference, 'A plugin that declares it refunds a charge made elsewhere is given one by its test.');
+        $whole = new Money(self::CHARGED, self::CURRENCY);
+        $reference = $this->reference('refund-elsewhere');
+        $request = new PaymentRefundRequest($reference, 'key-'.$reference, $this->reference('import-payment'), $companyReference, $whole, $whole, chargeMadeElsewhere: true);
+
+        $first = $plugin->refund($request);
+        $again = $plugin->refund($request);
+
+        $this->assertInstanceOf(PaymentRefund::class, $first);
+        $this->assertInstanceOf(PaymentRefund::class, $again);
+        $this->assertSame([$reference, PaymentOutcome::Succeeded, self::CHARGED], [$first->reference, $first->outcome, $first->amount->amount]);
+        $this->assertSame($first->companyReference, $again->companyReference);
+        $this->assertSame(1, $this->timesGivenBack($reference), 'A charge made elsewhere asked twice under one reference gives back once.');
+
+        $own = $this->charge($plugin, 'byCheckout', $this->reference('refunded-own'), PaymentOutcome::Succeeded);
+        $this->assertNotNull($own->companyReference);
+        $crossed = $this->reference('refund-own-as-elsewhere');
+        $answer = $plugin->refund(new PaymentRefundRequest($crossed, 'key-'.$crossed, $this->reference('import-payment'), $own->companyReference, $whole, $own->amount, chargeMadeElsewhere: true));
+
+        $this->assertInstanceOf(Refusal::class, $answer, 'A charge made through the system is never given back as one made elsewhere.');
+        $this->assertSame(RefusalCode::NotFound, $answer->code);
+        $this->assertSame(0, $this->timesGivenBack($crossed));
+    }
+
     public function test_a_part_refund_is_made_only_where_it_is_declared(): void
     {
         $plugin = $this->plugin();
@@ -1040,6 +1073,18 @@ abstract class PaymentInterfaceConformance extends TestCase
         $reference = $this->reference('refund-'.$stem);
 
         return new PaymentRefundRequest($reference, 'key-'.$reference, $charge->reference, $charge->companyReference, new Money($amount, self::CURRENCY), $charge->amount);
+    }
+
+    /**
+     * A charge the payment company made before the system, which carries none of the system's ids, taken
+     * whole in the suite's currency: the company's own id for it. Null for a plugin that does not declare
+     * {@see PaymentAbility::RefundsChargesMadeElsewhere}; a plugin that declares it gives one.
+     *
+     * @param  int  $amount  What it took, in minor units.
+     */
+    protected function chargeMadeElsewhere(int $amount): ?string
+    {
+        return null;
     }
 
     /**

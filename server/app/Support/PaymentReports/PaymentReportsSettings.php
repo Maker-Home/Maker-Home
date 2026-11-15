@@ -8,8 +8,9 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of refunds (docs/design.md PAY-10, SEC-59): how long an order to give money back can still
- * be confirmed. A refund sent and not answered is left alone, and reported for an admin, by the payments
+ * The settings of refunds (docs/design.md PAY-10, SEC-59, D217): how long an order to give money back can
+ * still be confirmed, and which payment plugin gives back a payment that each import source brought. A
+ * refund sent and not answered is left alone, and reported for an admin, by the payments
  * part's own settings for a charge, so the two are settled alike.
  */
 final readonly class PaymentReportsSettings
@@ -25,7 +26,17 @@ final readonly class PaymentReportsSettings
     public const int DEFAULT_REFUND_ORDER_DAYS = 7;
 
     /**
-     * The declarations.
+     * The payment plugin whose payment company took the card payments that each import source brought,
+     * kept by the source's name, `{"<source's name>": "<payment plugin's id>"}`. A payment the import
+     * brought that carries the company's own id for its charge is given back through the plugin named for
+     * its source, where that plugin is installed and declares that it refunds a charge made elsewhere; one
+     * of a source the map does not name is refunded where it was made. Empty until someone fills it.
+     */
+    public const string IMPORTED_PAYMENTS_PLUGIN = 'paymentReportsImportedPaymentsPlugin';
+
+    /**
+     * The declarations: the map is an object by source name, empty or not, so it is changed in place by
+     * a patch (OPS-16).
      *
      * @return list<SettingDeclaration>
      */
@@ -33,6 +44,7 @@ final readonly class PaymentReportsSettings
     {
         return [
             new SettingDeclaration(self::REFUND_ORDER_DAYS, SettingType::Integer, self::DEFAULT_REFUND_ORDER_DAYS),
+            new SettingDeclaration(self::IMPORTED_PAYMENTS_PLUGIN, SettingType::Structured, [], keyed: true),
         ];
     }
 }

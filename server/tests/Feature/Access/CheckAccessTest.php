@@ -28,10 +28,10 @@ final class CheckAccessTest extends AccessTestCase
 {
     /**
      * The statements one check of a member's code makes, once its key has called this minute: the API
-     * layer's, the code's one read, the person's read, their standing's reads, the key's row, the record
-     * and its audit entry.
+     * layer's, the code's one read, the person's read, their standing's reads (the terms given back with
+     * the paid-through day moved back among them), the key's row, the record and its audit entry.
      */
-    private const int STATEMENTS_OF_ONE_CHECK = 33;
+    private const int STATEMENTS_OF_ONE_CHECK = 34;
 
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {

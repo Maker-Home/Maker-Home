@@ -1107,6 +1107,20 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * A charge the gateway holds that another system made on the merchant's account, carrying none of the
+     * system's ids, taken whole.
+     *
+     * @param  int  $amount  What it took, in cents.
+     */
+    #[\Override]
+    protected function chargeMadeElsewhere(int $amount): string
+    {
+        $charge = $this->harness->gateway->madeElsewhere('CHARGE', $amount, ['amount_refunded' => 0, 'method' => ['type' => 'card']]);
+
+        return (string) $charge['id'];
+    }
+
+    /**
      * It ends no subscriptions.
      */
     #[\Override]

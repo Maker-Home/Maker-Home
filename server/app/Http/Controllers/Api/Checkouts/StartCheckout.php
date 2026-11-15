@@ -90,7 +90,7 @@ final readonly class StartCheckout
         }
         $payer = $this->ledger->view($invoices[0])->payer;
         foreach ($invoices as $invoice) {
-            if ($invoice->payer_person_id !== $payer->id) {
+            if ($invoice->presentPayerKey() !== $payer->id) {
                 return StandardRefusals::malformed(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
             }
         }

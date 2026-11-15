@@ -50,7 +50,8 @@ use Psr\Log\LoggerInterface;
  * and leaves it as it is, to be sent again; any other, of a refund the company never took, is a refund that
  * can never be made, recorded as failed. A refund that succeeded is recorded on the ledger under the
  * order's id, by the admin who ordered it, split between each line's price and taxes, so a refund recorded
- * twice gives back once; it moves no paid-through day. A refund sent or pending past the payments part's
+ * twice gives back once. It moves no paid-through day itself: an order whose admin answered that the
+ * day moves back is read as such by {@see RefundedTerms} once it succeeded. A refund sent or pending past the payments part's
  * age for a stuck charge is stuck: the settling job reports it at error on each run, and an admin settles it
  * by hand ({@see settleByHand()}) from what the payment company's own records show.
  */
@@ -330,12 +331,19 @@ final readonly class RefundWorker
     }
 
     /**
-     * What the plugin is asked: the refund under the order's own id, and the key made from it.
+     * What the plugin is asked: the refund under the order's own id, and the key made from it. Of a
+     * payment that the import brought, the charge is the one the payment company made before this system,
+     * named by the company's id the order keeps, and what it took is the payment.
      *
      * @param  RefundOrder  $order  The order.
      */
     private function request(RefundOrder $order): PaymentRefundRequest
     {
+        if ($order->charge_id === null) {
+            $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
+
+            return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $payment->public_id, (string) $order->charge_company_reference, new Money($order->amount, $order->currency), new Money($payment->amount, $payment->currency), chargeMadeElsewhere: true);
+        }
         $charge = Charge::query()->whereKey($order->charge_id)->firstOrFail();
 
         return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $charge->public_id, (string) $charge->company_reference, new Money($order->amount, $order->currency), new Money($charge->amount, $charge->currency));

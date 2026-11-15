@@ -15,11 +15,13 @@ final readonly class OrderRefundRequest
      * @param  OrderRefundRequestAmount  $amount  What goes back in all, tax included: at most what is left of the payment to give back, or it is refused with refundTooLarge.
      * @param  string  $reason  Why it goes back, as the admin writes it.
      * @param  list<OrderRefundRequestLines>|Omitted  $lines  What goes back of each line the payment paid, adding up to the amount. Left out, the amount is taken from the lines in the order the payment paid them. Each line is named once, and what goes back of them adds up to the amount.
+     * @param  bool|Omitted  $movesPaidThroughBack  Whether the member's paid-through day moves back once the money went back: the term it gives back no longer counts toward it. Left out, it is no, and nothing moves. A yes is taken only where every line it gives back is a membership term, given back whole, or it is refused with paidThroughStays.
      */
     public function __construct(
         public OrderRefundRequestAmount $amount,
         public string $reason,
         public array|Omitted $lines = Omitted::Field,
+        public bool|Omitted $movesPaidThroughBack = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class OrderRefundRequest
             amount: OrderRefundRequestAmount::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             lines: array_key_exists('lines', $data) ? (array_map(static fn (mixed $item): OrderRefundRequestLines => OrderRefundRequestLines::fromArray(Decode::asObject($item)), Decode::asList($data['lines']))) : Omitted::Field,
+            movesPaidThroughBack: array_key_exists('movesPaidThroughBack', $data) ? (Decode::asBool($data['movesPaidThroughBack'])) : Omitted::Field,
         );
     }
 
@@ -50,6 +53,9 @@ final readonly class OrderRefundRequest
         $fields['reason'] = $this->reason;
         if ($this->lines !== Omitted::Field) {
             $fields['lines'] = array_map(static fn (OrderRefundRequestLines $item): array => $item->toArray(), $this->lines);
+        }
+        if ($this->movesPaidThroughBack !== Omitted::Field) {
+            $fields['movesPaidThroughBack'] = $this->movesPaidThroughBack;
         }
 
         return $fields;

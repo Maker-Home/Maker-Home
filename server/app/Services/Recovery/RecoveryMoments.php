@@ -200,8 +200,9 @@ final readonly class RecoveryMoments
         try {
             $this->notifier->send(RecoveryNotices::FINAL_NOTICE, $payer, $origin);
             $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+            $payerKey = $this->reader->payerOf($case)->id;
             foreach ($household === null ? [] : $this->households->peopleOn($household, $this->days->today()) as $person) {
-                if ($person->id !== $case->payer_person_id) {
+                if ($person->id !== $payerKey) {
                     $this->notifier->send(RecoveryNotices::FINAL_NOTICE_HOUSEHOLD, $this->targets->withoutLink($case, $person, ['endsOn' => $endsOn]), $origin);
                 }
             }

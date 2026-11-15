@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\TermsGivenBack;
 use App\Contracts\People\Households;
 use App\Contracts\People\Suspensions;
 use App\Enums\Memberships\Standing;
@@ -61,6 +62,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  Suspensions  $suspensions  Who was suspended at a moment.
      * @param  PeriodCorrections  $corrections  The day each span now ends.
      * @param  StandingConditions  $conditions  What can hold a person at pending.
+     * @param  TermsGivenBack  $givenBack  The terms whose dues were given back with the day moved back.
      */
     public function __construct(
         private MembershipDays $days,
@@ -68,6 +70,7 @@ final readonly class StandingService implements MembershipStandings
         private Suspensions $suspensions,
         private PeriodCorrections $corrections,
         private StandingConditions $conditions,
+        private TermsGivenBack $givenBack,
     ) {}
 
     /**
@@ -291,7 +294,8 @@ final readonly class StandingService implements MembershipStandings
 
     /**
      * The facts of each of some memberships, by their row keys: their spans, each by its latest
-     * correction, their pauses, their plan's grace days, their end and the day they were canceled.
+     * correction, less a span of each term whose dues were given back with the paid-through day moved
+     * back, once for each such refund (R567), their pauses, their plan's grace days, their end and the day they were canceled.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
@@ -309,8 +313,22 @@ final readonly class StandingService implements MembershipStandings
         /** @var list<int> $periodIds */
         $periodIds = $periods->modelKeys();
         $corrected = $this->corrections->latest($periodIds);
+        $givenBack = [];
+        foreach ($this->givenBack->of($memberships) as $membershipKey => $terms) {
+            foreach ($terms as $term) {
+                $key = $term['startsOn'].'/'.$term['paidThrough'];
+                $givenBack[$membershipKey][$key] = ($givenBack[$membershipKey][$key] ?? 0) + 1;
+            }
+        }
         $spans = [];
         foreach ($periods as $period) {
+            $term = $period->starts_on.'/'.$period->paid_through;
+            if (($givenBack[$period->membership_id][$term] ?? 0) > 0) {
+                // The span a refund gave the term of back no longer counts, the earliest first.
+                $givenBack[$period->membership_id][$term]--;
+
+                continue;
+            }
             $spans[$period->membership_id][] = new PaidSpan($period->starts_on, array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through);
         }
         $pauses = [];

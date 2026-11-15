@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\PaymentReports;
+
+use App\Contracts\Memberships\TermsGivenBack;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Models\Memberships\Membership;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\QueryException;
+
+/**
+ * The terms of memberships given back by a refund whose admin answered that the paid-through day moves
+ * back (docs/design.md PAY-10, D223, R567): the term of each membership line of an order that succeeded
+ * with that answer, read from the orders, their lines and the invoice lines each time it is asked. An
+ * order that is waiting, under way or failed gives back no term, so nothing moves until the money went
+ * back, and nothing is stored of it. The code survives a pending migration (codingStandards, Database
+ * changes): while the column that keeps the answer is not there, no term was given back so, and a read
+ * inside a transaction runs under a savepoint of its own, so the missing column leaves the transaction
+ * around it usable.
+ */
+final readonly class RefundedTerms implements TermsGivenBack
+{
+    /** PostgreSQL's code for a column that does not exist. */
+    private const string UNDEFINED_COLUMN = '42703';
+
+    /**
+     * @param  ConnectionInterface  $database  The read.
+     */
+    public function __construct(private ConnectionInterface $database) {}
+
+    /**
+     * The terms given back of each of some memberships, in one read.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, list<array{startsOn: string, paidThrough: string}>>
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    #[\Override]
+    public function of(array $memberships): array
+    {
+        if ($memberships === []) {
+            return [];
+        }
+        $keys = [];
+        foreach ($memberships as $membership) {
+            $keys[$membership->public_id] = $membership->id;
+        }
+        $read = fn (): array => $this->database->table('refund_orders')
+            ->join('refund_order_lines', 'refund_order_lines.refund_order_id', '=', 'refund_orders.id')
+            ->join('invoice_lines', 'invoice_lines.id', '=', 'refund_order_lines.invoice_line_id')
+            ->where('refund_orders.state', PaymentReportsRefundState::Succeeded->value)
+            ->where('refund_orders.moves_paid_through_back', true)
+            ->where('invoice_lines.kind', InvoiceLineKind::MembershipTerm->value)
+            ->whereIn('invoice_lines.for_record', array_keys($keys))
+            ->whereNotNull('invoice_lines.term_starts_on')
+            ->whereNotNull('invoice_lines.term_ends_on')
+            ->orderBy('refund_order_lines.id')
+            ->get(['invoice_lines.for_record', 'invoice_lines.term_starts_on', 'invoice_lines.term_ends_on'])->all();
+        try {
+            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_COLUMN) {
+                return [];
+            }
+
+            throw $exception;
+        }
+        $terms = [];
+        foreach ($rows as $row) {
+            $key = $keys[(string) $row->for_record] ?? null;
+            if ($key !== null) {
+                $terms[$key][] = ['startsOn' => (string) $row->term_starts_on, 'paidThrough' => (string) $row->term_ends_on];
+            }
+        }
+
+        return $terms;
+    }
+}

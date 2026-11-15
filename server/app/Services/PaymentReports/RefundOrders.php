@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginWork;
+use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
@@ -22,6 +23,8 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Imports\ImportedPaymentDetails;
+use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -31,6 +34,7 @@ use App\Support\Ledger\PaidLineShare;
 use App\Support\Memberships\Money;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\PaymentReports\RefundOrderView;
+use App\Support\PaymentReports\RefundSource;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -46,12 +50,19 @@ use Psr\Log\LoggerInterface;
  * ({@see RefundWorker}), which gives the money back through the plugin that took the payment, even one that
  * is history only, and records the refund on the ledger once it went back.
  *
- * Only a payment a plugin took here, through a charge that succeeded, is given back this way: one recorded
- * by hand or brought by an import is refused with `notRefundableHere`. What may go back of a line is what
+ * A payment a plugin took here, through a charge that succeeded, is given back through that plugin. A
+ * payment that the import brought and that carries the payment company's own id for its charge is given
+ * back through the plugin the setting names for its import source, where that plugin declares that it
+ * refunds a charge made elsewhere (D217); the order keeps the company's id as it was ordered. Any other,
+ * one recorded by hand or brought with no such id or of a source no plugin here gives back for, is
+ * refused with `notRefundableHere`: it is refunded where it was made. What may go back of a line is what
  * the payment paid of it, less what the ledger's refunds and voids gave back of it and what every refund
  * confirmed and not yet settled holds of it, so two orders never give back the same money. A refund of
  * less than the charge took needs the plugin's ability to give part back. An order nobody confirms lapses
- * after the setting's days, worked out from when it was ordered, and nothing is stored. Every write takes
+ * after the setting's days, worked out from when it was ordered, and nothing is stored. Whether the
+ * member's paid-through day moves back is part of the order (D223, R567): a yes is taken only for an order
+ * that gives back the whole of what each line it names charged, every one a term of a membership, and
+ * counts once the money went back ({@see RefundedTerms}). Every write takes
  * the payer's ledger lock, so an order, a confirmation and the recording of a refund never overlap. The
  * same confirmation made twice is answered with the order as it stands, and gives nothing back twice.
  */
@@ -65,9 +76,10 @@ final readonly class RefundOrders
      * @param  NamedLock  $locks  Each payer's ledger lock.
      * @param  LedgerReader  $ledger  What a payment paid of each line.
      * @param  PluginRegistry  $registry  The plugin that took the payment.
+     * @param  ImportedPaymentDetails  $imported  The payment company's id for a payment that the import brought.
      * @param  Dispatcher  $jobs  Pushes the worker's job.
      * @param  PaymentsQueue  $queue  The queue it goes on.
-     * @param  SettingsReader  $settings  How long an order can be confirmed in.
+     * @param  SettingsReader  $settings  How long an order can be confirmed in, and the plugin of each import source's payments.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -76,6 +88,7 @@ final readonly class RefundOrders
         private NamedLock $locks,
         private LedgerReader $ledger,
         private PluginRegistry $registry,
+        private ImportedPaymentDetails $imported,
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
         private SettingsReader $settings,
@@ -167,30 +180,31 @@ final readonly class RefundOrders
      *                                                            id, adding up to the amount; null to spread it.
      * @param  string  $reason  Why.
      * @param  Person  $by  The admin who orders it.
-     * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment no plugin took here,
-     *                             `pluginNotOffered` where its plugin can no longer be asked, `currencyRefused`
-     *                             for another currency, `unknownReference` for a line the payment did not
-     *                             pay, `refundTooLarge` for more than is left of it, or `partRefundNotOffered`
-     *                             for less than its charge took where the plugin gives back only the whole.
+     * @param  bool  $movesPaidThroughBack  Whether the term it gives back no longer counts toward the
+     *                                      paid-through day once the money went back.
+     * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment not taken through a
+     *                             plugin here, `pluginNotOffered` where its plugin can no longer be asked,
+     *                             `currencyRefused` for another currency, `unknownReference` for a line the
+     *                             payment did not pay, `refundTooLarge` for more than is left of it,
+     *                             `partRefundNotOffered` for less than its charge took where the plugin
+     *                             gives back only the whole, or `paidThroughStays` for a yes to moving the
+     *                             paid-through day back on anything but the whole of a term's dues.
      *
      * @throws \LogicException When the amount is not above nothing, or the payment's payer is not on file.
      */
-    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, Person $by): RefundOrder|Refusal
+    public function order(Payment $payment, Money $amount, ?array $lines, string $reason, Person $by, bool $movesPaidThroughBack = false): RefundOrder|Refusal
     {
         if ($amount->amount <= 0) {
             throw new \LogicException('A refund is above nothing.');
         }
 
-        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by): RefundOrder|Refusal {
+        return $this->database->transaction(function () use ($payment, $amount, $lines, $reason, $by, $movesPaidThroughBack): RefundOrder|Refusal {
             $this->lockPayer($payment);
-            $charge = $this->chargeOf($payment);
-            if ($charge === null) {
-                return self::notRefundableHere();
+            $from = $this->sourceOf($payment);
+            if ($from instanceof Refusal) {
+                return $from;
             }
-            $plugin = $this->offered($charge);
-            if ($plugin instanceof Refusal) {
-                return $plugin;
-            }
+            $plugin = $from->plugin;
             if ($amount->currency !== $payment->currency) {
                 return new Refusal(RefusalCode::CurrencyRefused, "A refund of this payment is in {$payment->currency}.", 'A refund is in the currency of the payment it gives back of.', ['amount.currency' => "The payment's currency is {$payment->currency}."]);
             }
@@ -198,15 +212,19 @@ final readonly class RefundOrders
             if ($parts instanceof Refusal) {
                 return $parts;
             }
-            if ($amount->amount < $charge->amount && ! $plugin->can(PaymentAbility::RefundsInPart)) {
-                $whole = LedgerAmounts::words(new Money($charge->amount, $charge->currency));
+            if ($amount->amount < $from->charged->amount && ! $plugin->can(PaymentAbility::RefundsInPart)) {
+                $whole = LedgerAmounts::words($from->charged);
 
                 return new Refusal(RefusalCode::PartRefundNotOffered, "The payment company that took this payment gives back only the whole of it, {$whole}.", 'The plugin does not declare '.PaymentAbility::RefundsInPart->value.' (PAY-10).');
             }
+            if ($movesPaidThroughBack && ! $this->givesBackWholeTerms($parts)) {
+                return new Refusal(RefusalCode::PaidThroughStays, 'The paid-through day moves back only when the whole of a membership term\'s dues is given back. Give back the whole term, or leave the day where it is.', 'A yes to moving the paid-through day back is taken only where every line the refund gives back is a membership term, given back whole (R567).');
+            }
             $order = new RefundOrder([
                 'payment_id' => $payment->id,
-                'charge_id' => $charge->id,
-                'plugin_id' => $charge->plugin_id,
+                'charge_id' => $from->charge?->id,
+                'charge_company_reference' => $from->charge === null ? $from->companyReference : null,
+                'plugin_id' => $from->pluginRecordId,
                 'person_id' => $payment->payer_person_id,
                 'amount' => $amount->amount,
                 'currency' => $amount->currency,
@@ -214,12 +232,13 @@ final readonly class RefundOrders
                 'ordered_by_person_id' => $by->id,
                 'ordered_at' => $this->clock->now(),
                 'state' => PaymentReportsRefundState::AwaitingConfirmation,
+                'moves_paid_through_back' => $movesPaidThroughBack,
             ]);
             $order->save();
             foreach ($parts as $position => [$line, $back]) {
                 (new RefundOrderLine(['refund_order_id' => $order->id, 'invoice_line_id' => $line->id, 'position' => $position, 'amount' => $back]))->save();
             }
-            $this->log->info('Refund ordered, waiting for its confirmation', ['refundOrderId' => $order->public_id, 'paymentId' => $payment->public_id]);
+            $this->log->info('Refund ordered, waiting for its confirmation', ['refundOrderId' => $order->public_id, 'paymentId' => $payment->public_id, 'imported' => $from->charge === null, 'movesPaidThroughBack' => $movesPaidThroughBack]);
 
             return $order;
         });
@@ -396,14 +415,78 @@ final readonly class RefundOrders
     }
 
     /**
-     * The plugin that took a charge, as installed, while it can still be asked to give money back.
+     * Where a refund of a payment goes back through: the charge here that took it, or, for a payment that
+     * the import brought with the payment company's id for its charge, the plugin the setting names for
+     * its source, where that plugin refunds a charge made elsewhere.
      *
-     * @param  Charge  $charge  The charge.
+     * @param  Payment  $payment  The payment.
+     * @return RefundSource|Refusal A refusal with code `notRefundableHere` for a payment not taken through
+     *                              a plugin here, or `pluginNotOffered` where its plugin cannot be asked now.
+     */
+    private function sourceOf(Payment $payment): RefundSource|Refusal
+    {
+        $charge = $this->chargeOf($payment);
+        if ($charge !== null) {
+            $plugin = $this->offered($charge->plugin_id);
+
+            return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $charge->plugin_id, $charge, (string) $charge->company_reference, new Money($charge->amount, $charge->currency));
+        }
+        $companyReference = $payment->brought_by_import ? $this->imported->of($payment)?->company_reference : null;
+        $named = $companyReference === null ? null : $this->importedPaymentsPlugin($payment);
+        if ($companyReference === null || $named === null || $named->recordId === null || ! $named->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
+            return self::notRefundableHere();
+        }
+        $plugin = $this->offered($named->recordId);
+
+        return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $named->recordId, null, $companyReference, new Money($payment->amount, $payment->currency));
+    }
+
+    /**
+     * The payment plugin the setting names for the import source that brought a payment, as installed;
+     * null where the setting names none, or names one not installed.
+     *
+     * @param  Payment  $payment  The payment, brought by the import.
+     */
+    private function importedPaymentsPlugin(Payment $payment): ?InstalledPlugin
+    {
+        // The reference is the import's key of the payment, which holds its source's id between two fixed parts.
+        [$before, $after] = explode("\0", MoneyImport::paymentKey("\0", ''), 2);
+        $rest = str_starts_with($payment->reference, $before) ? substr($payment->reference, strlen($before)) : '';
+        $end = strpos($rest, $after);
+        $sourceId = $end === false ? '' : substr($rest, 0, $end);
+        $source = $sourceId === '' ? null : $this->registry->find($sourceId);
+        $named = $source === null ? null : ($this->settings->structured(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN)[$source->name()] ?? null);
+
+        return is_string($named) ? $this->registry->find($named) : null;
+    }
+
+    /**
+     * Whether an order's parts give back the whole of what each line charged, and every line is a term of
+     * a membership, so the paid-through day may move back (R567).
+     *
+     * @param  list<array{0: InvoiceLine, 1: int}>  $parts  Each line with what goes back of it.
+     */
+    private function givesBackWholeTerms(array $parts): bool
+    {
+        $figures = $this->ledger->figures(array_map(static fn (array $part): int => $part[0]->id, $parts));
+        foreach ($parts as [$line, $back]) {
+            if ($line->kind !== InvoiceLineKind::MembershipTerm || $line->term_starts_on === null || $back !== ($figures[$line->id] ?? null)?->charged()) {
+                return false;
+            }
+        }
+
+        return $parts !== [];
+    }
+
+    /**
+     * The plugin of a record, as installed, while it can still be asked to give money back.
+     *
+     * @param  int  $pluginRecordId  The row key of its record.
      * @return InstalledPlugin|Refusal A refusal with code `pluginNotOffered` where it cannot.
      */
-    private function offered(Charge $charge): InstalledPlugin|Refusal
+    private function offered(int $pluginRecordId): InstalledPlugin|Refusal
     {
-        $publicId = PluginRecord::query()->whereKey($charge->plugin_id)->value('public_id');
+        $publicId = PluginRecord::query()->whereKey($pluginRecordId)->value('public_id');
         $installed = is_string($publicId) ? $this->registry->find($publicId) : null;
         $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, PluginWork::Past);
         if ($installed === null || $handed instanceof Refusal) {
@@ -414,11 +497,11 @@ final readonly class RefundOrders
     }
 
     /**
-     * The refusal of a payment no plugin took here.
+     * The refusal of a payment not taken through a plugin here.
      */
     private static function notRefundableHere(): Refusal
     {
-        return new Refusal(RefusalCode::NotRefundableHere, 'This payment was not taken by a payment company here, so it cannot be given back through one. Give it back the way it was paid.', 'Only a payment a plugin took here, through a charge that succeeded, is refunded through its plugin (PAY-50).');
+        return new Refusal(RefusalCode::NotRefundableHere, 'This payment was not taken through this system, so it is refunded where it was made.', 'Only a payment a plugin took here through a charge that succeeded, or one the import brought with its payment company\'s id and a plugin here that refunds a charge made elsewhere, is refunded through a plugin (PAY-50, D217).');
     }
 
     /**

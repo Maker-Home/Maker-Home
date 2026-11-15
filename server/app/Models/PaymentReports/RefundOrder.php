@@ -30,14 +30,18 @@ use Illuminate\Database\Eloquent\Model;
  * admin who ordered it. Nothing moves until it is confirmed, by a second call that a fresh proof is given
  * for; it is then carried out by a worker as a charge is, under its own public id as the reference the
  * payment company keeps and the key every call about it is made under, so a repeat gives money back once
- * and a lost answer is found by sending it again. What it gives back of each line is its
+ * and a lost answer is found by sending it again. A payment that the import brought has no charge here: its
+ * order keeps instead the payment company's own id for the charge, as it was ordered. Whether the member's
+ * paid-through day moves back is the admin's answer at the order (D223), which counts only once the money
+ * went back. What it gives back of each line is its
  * {@see RefundOrderLine} rows, and once the money went back the ledger's refund under the same reference.
  * Its payer is its payment's. Written only through {@see RefundOrders} and {@see RefundWorker}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $payment_id The payment it gives back of.
- * @property int $charge_id The charge that took that payment.
+ * @property ?int $charge_id The charge that took that payment; null for a payment that the import brought.
+ * @property ?string $charge_company_reference The payment company's own id for the charge of a payment that the import brought; null for one with a charge here.
  * @property int $plugin_id The plugin that took it, which gives it back.
  * @property int $person_id The payer it goes back to: its payment's, moved with it by a merge.
  * @property int $amount In minor units, above nothing.
@@ -54,11 +58,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $company_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed one.
  * @property ?string $detail The payment company's own code or words for its outcome, for an admin.
+ * @property bool $moves_paid_through_back Whether the term it gives back the whole of no longer counts toward the paid-through day once it succeeded.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('refund_orders')]
-#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail'])]
+#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back'])]
 final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -93,6 +98,8 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'company_reference' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
             'detail' => AuditClass::Ordinary,
+            'charge_company_reference' => AuditClass::Ordinary,
+            'moves_paid_through_back' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -147,6 +154,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'sent_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
             'failure_reason' => PaymentFailureReason::class,
+            'moves_paid_through_back' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

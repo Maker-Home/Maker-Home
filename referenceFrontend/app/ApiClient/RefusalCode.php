@@ -85,6 +85,7 @@ enum RefusalCode: string
     case RefundOrderLapsed = 'refundOrderLapsed';
     case RefundNotStuck = 'refundNotStuck';
     case NotRefundableHere = 'notRefundableHere';
+    case PaidThroughStays = 'paidThroughStays';
     case LinkRefused = 'linkRefused';
     case VersionNotCurrent = 'versionNotCurrent';
     case GuardianNeeded = 'guardianNeeded';

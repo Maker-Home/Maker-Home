@@ -33,6 +33,9 @@ enum PaymentAbility: string implements PluginAbility
     /** It refunds part of a charge, as well as the whole of it. */
     case RefundsInPart = 'refundsInPart';
 
+    /** It refunds a charge its payment company made before this system, which an import brought and which the payment company knows only by its own id (PAY-10, D217). */
+    case RefundsChargesMadeElsewhere = 'refundsChargesMadeElsewhere';
+
     /** It takes a payment from a bank account as well as from a card. */
     case BankDebit = 'bankDebit';
 
@@ -72,7 +75,7 @@ enum PaymentAbility: string implements PluginAbility
             self::ReportsSettlements => PaymentSettlementReporter::class,
             self::ReportsOutsidePayments => PaymentOutsideReporter::class,
             self::EndsSubscriptions => PaymentSubscriptionEnder::class,
-            self::ChargesSavedMethod, self::RefundsInPart, self::BankDebit, self::ReportsDisputes, self::UpdatesExpiredCards, self::ReportsSubscriptions => null,
+            self::ChargesSavedMethod, self::RefundsInPart, self::RefundsChargesMadeElsewhere, self::BankDebit, self::ReportsDisputes, self::UpdatesExpiredCards, self::ReportsSubscriptions => null,
         };
     }
 }

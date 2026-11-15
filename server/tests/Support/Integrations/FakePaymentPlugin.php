@@ -373,7 +373,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
 
     /**
      * Give back all or part of a charge it took, once for each reference, and never more than is left of
-     * it; the refund ends as its charge's entry chose.
+     * it; the refund ends as its charge's entry chose. A charge made before the system is found by the
+     * company's own id alone, where it declares it refunds one.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      */
@@ -388,7 +389,13 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
             return $this->company->refunds[$request->reference];
         }
         $finds = $this->company->answersWrong['refund'] ?? null;
-        $charge = $finds === 'byCompanyIdAlone' ? $this->company->chargeByCompanyReference($request->chargeCompanyReference) : $this->company->charges[$request->chargeReference] ?? null;
+        if ($request->chargeMadeElsewhere) {
+            // A charge made before the system is found by the company's own id alone, and only where the company made it so.
+            $elsewhere = $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere) ? $this->company->madeElsewhere[$request->chargeCompanyReference] ?? null : null;
+            $charge = $elsewhere === null ? null : $this->company->charges[$elsewhere];
+        } else {
+            $charge = $finds === 'byCompanyIdAlone' ? $this->company->chargeByCompanyReference($request->chargeCompanyReference) : $this->company->charges[$request->chargeReference] ?? null;
+        }
         if ($charge === null || ($finds !== 'byReferenceAlone' && $charge->companyReference !== $request->chargeCompanyReference) || $charge->outcome !== PaymentOutcome::Succeeded || ! $charge->captured) {
             return new Refusal(RefusalCode::NotFound, 'That charge is not held here.', 'The fake holds no charge it took under that reference and id.');
         }

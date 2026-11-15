@@ -112,6 +112,17 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * A charge its company made before the system, where its company declares it refunds one.
+     *
+     * @param  int  $amount  What it took, in minor units.
+     */
+    #[\Override]
+    protected function chargeMadeElsewhere(int $amount): ?string
+    {
+        return $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere) ? $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000')) : null;
+    }
+
+    /**
      * How its company shows a checkout.
      */
     #[\Override]

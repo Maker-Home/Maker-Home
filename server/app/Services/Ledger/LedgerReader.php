@@ -37,6 +37,7 @@ use App\Support\Ledger\PaidLineShare;
 use App\Support\Ledger\PaidShare;
 use App\Support\Ledger\PayerBalance;
 use App\Support\Ledger\PaymentView;
+use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -225,7 +226,7 @@ final readonly class LedgerReader
     /**
      * An invoice with its lines, what each comes to and what each payment paid of it: what it allocated to
      * the invoice's lines, less what voids of them gave back of it as credit, so the shares add up to what
-     * the invoice answers as paid by payments.
+     * the invoice answers as paid by payments. Its payer is who pays it now ({@see PresentPayer}).
      *
      * @param  Invoice  $invoice  The invoice.
      *
@@ -233,7 +234,7 @@ final readonly class LedgerReader
      */
     public function view(Invoice $invoice): InvoiceView
     {
-        $payer = Person::query()->whereKey($invoice->payer_person_id)->first();
+        $payer = Person::query()->whereKey($invoice->presentPayerKey())->first();
         if ($payer === null) {
             throw new \LogicException('An invoice\'s payer is always on file.');
         }
@@ -307,7 +308,8 @@ final readonly class LedgerReader
     }
 
     /**
-     * What a payer owes, how much of it is past its due day, and what they have in credit.
+     * What a payer owes, how much of it is past its due day, and what they have in credit: of the invoices
+     * they pay now ({@see PresentPayer}), a household's among them.
      *
      * @param  Person  $payer  The payer.
      */
@@ -318,8 +320,8 @@ final readonly class LedgerReader
         $owed = 0;
         $overdue = 0;
         $lines = $this->database->table('invoice_lines')->select('invoice_lines.id')
-            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.payer_person_id', $payer->id);
-        foreach ($this->invoiceFigures($lines)->where('invoices.payer_person_id', $payer->id)->get() as $row) {
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id]);
+        foreach ($this->invoiceFigures($lines)->whereRaw(PresentPayer::ofInvoice().' = ?', [$payer->id])->get() as $row) {
             $owing = (int) $row->owed;
             $owed += $owing;
             if ((string) $row->due_on < $today) {
@@ -436,7 +438,8 @@ final readonly class LedgerReader
 
     /**
      * The query of the invoices a filter keeps, the newest first, with where each stands worked out from
-     * the ledger's rows. Where the filter names a payer, only that payer's lines are added up.
+     * the ledger's rows. Where the filter names a payer, the list holds the invoices that payer pays now
+     * ({@see PresentPayer}), a household's among them, and only their lines are added up.
      *
      * @param  InvoiceFilter  $filter  What to keep the list to.
      * @return Builder<Invoice>
@@ -444,10 +447,10 @@ final readonly class LedgerReader
     private function invoiceList(InvoiceFilter $filter): Builder
     {
         $payerLines = $filter->payer === null ? null : $this->database->table('invoice_lines')->select('invoice_lines.id')
-            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.payer_person_id', $filter->payer->id);
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereRaw(PresentPayer::ofInvoice().' = ?', [$filter->payer->id]);
         $inner = $this->invoiceFigures($payerLines)->select('invoices.*');
         if ($filter->payer !== null) {
-            $inner->where('invoices.payer_person_id', $filter->payer->id);
+            $inner->whereRaw(PresentPayer::ofInvoice().' = ?', [$filter->payer->id]);
         }
         if ($filter->kind !== null) {
             $inner->where('invoices.kind', $filter->kind->value);

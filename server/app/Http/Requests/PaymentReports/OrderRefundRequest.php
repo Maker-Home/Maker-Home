@@ -13,7 +13,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of ordering a refund of a payment (docs/design.md PAY-10): what goes back in all, why, and,
- * where the admin chooses, what goes back of each line the payment paid.
+ * where the admin chooses, what goes back of each line the payment paid, and whether the member's
+ * paid-through day moves back, which is no when it is left out (D223).
  */
 #[Describes('What goes back in all, tax included: at most what is left of the payment to give back, or it is refused with refundTooLarge.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
@@ -22,6 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('What goes back of each line the payment paid, adding up to the amount. Left out, the amount is taken from the lines in the order the payment paid them. Each line is named once, and what goes back of them adds up to the amount.', field: 'lines', checkedBeyondRules: true)]
 #[Describes('A line the payment paid, or it is refused with unknownReference.', field: 'lines.*.lineId')]
 #[Describes('What goes back of it, tax included, a count of minor units above nothing.', field: 'lines.*.amount')]
+#[Describes('Whether the member\'s paid-through day moves back once the money went back: the term it gives back no longer counts toward it. Left out, it is no, and nothing moves. A yes is taken only where every line it gives back is a membership term, given back whole, or it is refused with paidThroughStays.', field: 'movesPaidThroughBack')]
 #[Example(['amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The class was cancelled.'])]
 final class OrderRefundRequest extends ApiRequest
 {
@@ -43,6 +45,7 @@ final class OrderRefundRequest extends ApiRequest
             'lines.*' => ['array'],
             'lines.*.lineId' => ['required', 'string', LedgerFields::ID_PATTERN],
             'lines.*.amount' => ['required', 'integer:strict', 'min:1', 'max:'.LedgerFields::MOST_MINOR_UNITS],
+            'movesPaidThroughBack' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -82,6 +85,14 @@ final class OrderRefundRequest extends ApiRequest
     public function reason(): string
     {
         return (string) $this->validated('reason');
+    }
+
+    /**
+     * Whether the paid-through day moves back: no where it is left out.
+     */
+    public function movesPaidThroughBack(): bool
+    {
+        return $this->validated('movesPaidThroughBack') === true;
     }
 
     /**

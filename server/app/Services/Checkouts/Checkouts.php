@@ -435,7 +435,7 @@ final readonly class Checkouts
         $currency = $this->ledger->currency();
         $lines = [];
         foreach ($beginning->invoices as $invoice) {
-            if ($invoice->payer_person_id !== $beginning->payer->id) {
+            if ($invoice->presentPayerKey() !== $beginning->payer->id) {
                 throw new \LogicException('A checkout pays only invoices its payer pays.');
             }
             if ($invoice->currency !== $currency) {

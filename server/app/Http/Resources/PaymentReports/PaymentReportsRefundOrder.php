@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * An order to give money of a payment back, as the API gives it (docs/design.md PAY-10, SEC-59): the
  * payment, the amount and what goes back of each line, why, and where it stands, from waiting for its
  * confirmation, or lapsed once it waited too long, worked out when it is read, to given back or failed at
- * the payment company. Every field is the payer's money (D187), and who ordered and who confirmed it are
+ * the payment company, and whether the paid-through day moves back with it. Every field is the payer's money (D187), and who ordered and who confirmed it are
  * the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a caller who
  * may see both (R129).
  */
@@ -39,6 +39,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * @param  ?string  $givenBackOn  The day the money went back, in the organization's time zone; null unless it did.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
      * @param  ?PublicId  $refundId  The refund on the ledger; null unless the money went back.
+     * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it.
      * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits.
      */
@@ -56,6 +57,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $givenBackOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PaymentFailureReason $failureReason,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $refundId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $movesPaidThroughBack,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
     ) {}
@@ -84,6 +86,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
             $order->given_back_on,
             $order->failure_reason,
             $view->refundId,
+            $order->moves_paid_through_back,
             $view->orderedBy,
             $view->confirmedBy,
         );

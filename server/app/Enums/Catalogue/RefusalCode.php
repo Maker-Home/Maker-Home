@@ -268,6 +268,9 @@ enum RefusalCode: string
     /** The payment was not taken through a payment plugin here, so it is not given back through one (PAY-10, PAY-50). */
     case NotRefundableHere = 'notRefundableHere';
 
+    /** The paid-through day moves back only with a refund of the whole of a term's dues (PAY-10, R567). */
+    case PaidThroughStays = 'paidThroughStays';
+
     // The sign-in part.
 
     /** The link is unknown, used or run out, or what it was for no longer stands (SEC-32). */
@@ -640,7 +643,8 @@ enum RefusalCode: string
             self::RefundTooLarge,
             self::PartRefundNotOffered,
             self::RefundOrderLapsed,
-            self::NotRefundableHere => RefusalKind::Rule,
+            self::NotRefundableHere,
+            self::PaidThroughStays => RefusalKind::Rule,
             self::RefundNotStuck => RefusalKind::Conflict,
             // The sign-in part.
             self::LinkRefused => RefusalKind::NoCredential,

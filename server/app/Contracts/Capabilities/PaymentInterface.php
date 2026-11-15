@@ -89,13 +89,16 @@ interface PaymentInterface extends PluginInterface
      * Give back all or part of a charge it took, to where it came from. A repeat under the same
      * reference answers the refund as it now stands, pending, succeeded or failed, and gives back once.
      * A refund of more than is left of the charge, after what was given back of it before, is a failed
-     * refund with {@see PaymentFailureReason::NeverWorks}, and gives nothing back.
+     * refund with {@see PaymentFailureReason::NeverWorks}, and gives nothing back. A charge made
+     * elsewhere ({@see PaymentRefundRequest::$chargeMadeElsewhere}) is found by the company's own id alone,
+     * and only by a plugin that declares {@see PaymentAbility::RefundsChargesMadeElsewhere}.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      * @return PaymentRefund|Refusal A refusal with code `malformed` for a part refund from a plugin that
      *                               does not declare {@see PaymentAbility::RefundsInPart};
      *                               `notFound` for a charge it did not take, a hold not captured
-     *                               included; `unavailable` when nothing was done.
+     *                               included, and for a charge said to be made elsewhere that its
+     *                               company did not make so; `unavailable` when nothing was done.
      */
     public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal;
 

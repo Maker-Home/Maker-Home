@@ -5,7 +5,7 @@
   "capability": "paymentInterface",
   "contractVersion": "1",
   "class": "Plugins\\AffiniPay\\AffiniPayPlugin",
-  "abilities": ["chargesSavedMethod", "refundsInPart", "updatesExpiredCards", "asksBack"],
+  "abilities": ["chargesSavedMethod", "refundsInPart", "refundsChargesMadeElsewhere", "updatesExpiredCards", "asksBack"],
   "settings": [
     {"key": "secretKey", "type": "text", "secret": true, "description": "The account's live secret key, from the gateway's dashboard under Developers, API keys. Every call to the gateway is made with it, as its reference says: the key as the user, with no password. A test-mode key works only with a test account."},
     {"key": "publicKey", "type": "text", "secret": false, "description": "The account's public key, from the same page, which starts the hosted card fields on a checkout page. It can only make one-time tokens, and the page reads it."},

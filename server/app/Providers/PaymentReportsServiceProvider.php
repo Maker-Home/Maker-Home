@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Memberships\TermsGivenBack;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
@@ -19,6 +20,7 @@ use App\Services\PaymentReports\DisputesQueue;
 use App\Services\PaymentReports\KeptPaymentReports;
 use App\Services\PaymentReports\PaymentReportsReferenceHolder;
 use App\Services\PaymentReports\PaymentReportTaker;
+use App\Services\PaymentReports\RefundedTerms;
 use App\Services\PaymentReports\RefundOrderPathResolver;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundProofWords;
@@ -42,7 +44,9 @@ use Illuminate\Support\ServiceProvider;
  * ordered and confirmed and carried out by a worker on the queue of calls to a payment company, as a charge
  * is; what payment plugins report, taken inside each incoming call's transaction; and the disputes.
  *
- * It binds its taker of reports in place of the stand-in that takes none ({@see PaymentReports}); declares
+ * It binds its taker of reports in place of the stand-in that takes none ({@see PaymentReports}), and the
+ * reader of the terms given back with the paid-through day moved back, which standing asks
+ * ({@see TermsGivenBack}); declares
  * how long a refund order can be confirmed in; resolves `refundOrderId` and `disputeId`; declares the
  * treasurer's queue of disputes; gives the fresh proof's page the words of a refund order, its amount and
  * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10); keeps a plugin
@@ -64,6 +68,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $this->app->singleton(Disputes::class);
         $this->app->singleton(PaymentReportTaker::class);
         $this->app->singleton(PaymentReports::class, PaymentReportTaker::class);
+        $this->app->singleton(TermsGivenBack::class, RefundedTerms::class);
     }
 
     /**

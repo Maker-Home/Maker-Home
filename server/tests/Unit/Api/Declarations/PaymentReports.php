@@ -26,7 +26,7 @@ final class PaymentReports
             'namesPerson' => true,
             'pathPersonClasses' => ['money', 'name'],
             'idempotencyKey' => true,
-            'refusals' => ['currencyRefused', 'notRefundableHere', 'partRefundNotOffered', 'pluginNotOffered', 'refundTooLarge', 'unknownReference'],
+            'refusals' => ['currencyRefused', 'notRefundableHere', 'paidThroughStays', 'partRefundNotOffered', 'pluginNotOffered', 'refundTooLarge', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

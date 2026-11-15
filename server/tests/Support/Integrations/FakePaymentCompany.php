@@ -16,6 +16,7 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
+use App\Support\Memberships\Money;
 
 /**
  * The payment company behind {@see FakePaymentPlugin}, in memory (docs/design.md INT-5): what it has
@@ -51,6 +52,9 @@ final class FakePaymentCompany
 
     /** @var array<string, PaymentCharge> Every charge and hold it has, by the system's own reference. */
     public array $charges = [];
+
+    /** @var array<string, string> The charges it made before the system, which carry none of the system's ids: each charge's key in {@see}, by the company's own id for it. */
+    public array $madeElsewhere = [];
 
     /** @var array<string, int> How many times it took money, or held it, under each reference. */
     public array $taken = [];
@@ -247,6 +251,24 @@ final class FakePaymentCompany
         }
 
         return null;
+    }
+
+    /**
+     * A charge the company made before the system, as another system had it made: taken whole, known to
+     * the system by the company's own id alone. Answers that id.
+     *
+     * @param  int  $amount  What it took, in minor units.
+     * @param  string  $currency  Its currency.
+     * @param  \DateTimeImmutable  $at  When it was taken.
+     */
+    public function chargedElsewhere(int $amount, string $currency, \DateTimeImmutable $at): string
+    {
+        $companyReference = 'fake-elsewhere-'.bin2hex(random_bytes(8));
+        $key = 'elsewhere:'.$companyReference;
+        $this->charges[$key] = new PaymentCharge($key, $companyReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at);
+        $this->madeElsewhere[$companyReference] = $key;
+
+        return $companyReference;
     }
 
     /**

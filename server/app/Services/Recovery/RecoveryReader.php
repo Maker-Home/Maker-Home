@@ -17,6 +17,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
+use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseLine;
@@ -27,6 +28,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
@@ -102,13 +104,33 @@ final readonly class RecoveryReader
     }
 
     /**
-     * The payer of a case.
+     * Who pays for what a case is about now: the household's present payer for a case of a household's
+     * membership, the payer it was opened for otherwise ({@see PresentPayer}). So the reminders, the
+     * case's link and its retries follow a change of the household's payer, and a link sent to the former
+     * payer no longer goes to whom the case goes to (D218).
      *
      * @param  RecoveryCase  $case  The case.
      */
     public function payerOf(RecoveryCase $case): Person
     {
-        return Person::query()->whereKey($case->payer_person_id)->firstOrFail();
+        return Person::query()->whereKey($case->presentPayerKey())->firstOrFail();
+    }
+
+    /**
+     * Who pays for what a case is about now, read under a shared lock of its household's row, so a change
+     * of the household's payer and a write that relies on who pays never overlap: one waits for the other
+     * to end. Called inside the write's transaction.
+     *
+     * @param  RecoveryCase  $case  The case.
+     */
+    public function lockedPayerOf(RecoveryCase $case): Person
+    {
+        $household = RecoveryCase::query()->whereKey($case->id)->selectRaw(PresentPayer::householdOfCase().' as household_id')->value('household_id');
+        if (is_numeric($household)) {
+            Household::query()->whereKey((int) $household)->sharedLock()->first();
+        }
+
+        return $this->payerOf($case);
     }
 
     /**
@@ -284,7 +306,7 @@ final readonly class RecoveryReader
     }
 
     /**
-     * The cases a person pays for, the newest first.
+     * The cases a person pays for now, a household's among them, the newest first.
      *
      * @param  Person  $payer  The payer.
      * @param  PageRequest  $page  The page asked for.
@@ -293,14 +315,14 @@ final readonly class RecoveryReader
     public function casesOf(Person $payer, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = RecoveryCase::query()->where('payer_person_id', $payer->id)->orderByDesc('id');
+        $query = RecoveryCase::query()->whereRaw(PresentPayer::ofCase().' = ?', [$payer->id])->orderByDesc('id');
 
         /** @var Page<RecoveryCase>|Refusal */
         return $this->pager->page($query, $page);
     }
 
     /**
-     * The cases of a payer that are open now, the oldest first.
+     * The cases a payer pays for now that are open, the oldest first.
      *
      * @param  int  $payerKey  The payer's row key.
      * @return list<RecoveryCase>
@@ -308,7 +330,7 @@ final readonly class RecoveryReader
     public function openCasesOf(int $payerKey): array
     {
         $open = [];
-        foreach (RecoveryCase::query()->where('payer_person_id', $payerKey)->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderBy('id')->get() as $case) {
+        foreach (RecoveryCase::query()->whereRaw(PresentPayer::ofCase().' = ?', [$payerKey])->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderBy('id')->get() as $case) {
             if ($this->standing($case)->isOpen()) {
                 $open[] = $case;
             }
