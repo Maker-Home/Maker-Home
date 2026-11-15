@@ -44,7 +44,7 @@ var UnknownScene = [2]string{"No such scene", "Nothing changed"}
 // reasons are the reasons the access check can give (docs/design.md ACC-3), in the design's order.
 var reasons = []string{
 	"credentialUnknown", "badgeExpired", "badgeReplayed", "enrollmentRevoked", "suspended", "outOfService",
-	"inUse", "noMembership", "membershipPending", "membershipLapsed", "membershipPaused", "outsideHours",
+	"inUse", "noMembership", "membershipPending", "membershipLapsed", "outsideHours",
 	"passNotValidNow", "passNotValidHere", "agreementMissing", "ageLimit", "guardianRequired",
 	"certificationMissing", "certificationExpired", "ruleDenied",
 }
@@ -61,7 +61,6 @@ var labels = map[string]string{
 	"noMembership":         "A person with no membership",
 	"membershipPending":    "A member not joined yet",
 	"membershipLapsed":     "A member whose dues are unpaid",
-	"membershipPaused":     "A member who has paused",
 	"outsideHours":         "A member outside their hours",
 	"passNotValidNow":      "A class pass at the wrong time",
 	"passNotValidHere":     "A class pass at the wrong door",

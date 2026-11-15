@@ -15,7 +15,6 @@ var reasonWords = map[string][2]string{
 	"noMembership":         {"No membership", "Join to use this"},
 	"membershipPending":    {"Not a member yet", "Finish joining"},
 	"membershipLapsed":     {"Dues not paid", "Pay to use this"},
-	"membershipPaused":     {"Membership paused", "Resume to use this"},
 	"outsideHours":         {"Outside your hours", "Check your plan's hours in the portal"},
 	"passNotValidNow":      {"Pass not valid now", "Check your class's time"},
 	"passNotValidHere":     {"Pass not valid here", "Use it at your class's door"},

@@ -46,7 +46,6 @@ var words = map[string][2]string{
 	"noMembership":         {"No membership", "Join to use this"},
 	"membershipPending":    {"Not a member yet", "Finish joining"},
 	"membershipLapsed":     {"Dues not paid", "Pay to use this"},
-	"membershipPaused":     {"Membership paused", "Resume to use this"},
 	"badgeExpired":         {"Code too old", "Show the badge again"},
 	"badgeReplayed":        {"Code already used", "Wait for a new code"},
 	"enrollmentRevoked":    {"Phone not enrolled", "Set it up again"},

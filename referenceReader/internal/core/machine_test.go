@@ -379,6 +379,12 @@ func TestARefusalWithNoWordsShowsTheReadersOwnForItsReasonAndNeverTheCode(t *tes
 	if line1, line2 := b.lines(); line1 != "Not allowed" || line2 != "" {
 		t.Fatalf("an unknown reason showed %q, %q", line1, line2)
 	}
+	b.checker.answer = Answer{Allowed: false, Reason: "membershipPaused", Line1: "Membership paused", Line2: "Resume to use this"}
+	b.after(5 * time.Second)
+	b.scan("mb.v1.old")
+	if line1, line2 := b.lines(); line1 != "Membership paused" || line2 != "Resume to use this" || b.latch.on {
+		t.Fatalf("a reason the reader does not know, sent with its lines by an older server, showed %q, %q", line1, line2)
+	}
 	b.checker.answer = Answer{Allowed: false, Reason: "certificationMissing", Line1: "Not certified", Line2: "Take Laser Basics"}
 	b.after(5 * time.Second)
 	b.scan("mb.v1.two")

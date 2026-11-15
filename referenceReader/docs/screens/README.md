@@ -45,7 +45,6 @@ That rewrites this file too.
 | <img src="card-refuse-noMembership.png" width="200" alt="card-refuse-noMembership"> | `refuse-noMembership`, a person with no membership, scanned in the scene `frontDoor` |
 | <img src="card-refuse-membershipPending.png" width="200" alt="card-refuse-membershipPending"> | `refuse-membershipPending`, a member not joined yet, scanned in the scene `frontDoor` |
 | <img src="card-refuse-membershipLapsed.png" width="200" alt="card-refuse-membershipLapsed"> | `refuse-membershipLapsed`, a member whose dues are unpaid, scanned in the scene `frontDoor` |
-| <img src="card-refuse-membershipPaused.png" width="200" alt="card-refuse-membershipPaused"> | `refuse-membershipPaused`, a member who has paused, scanned in the scene `frontDoor` |
 | <img src="card-refuse-outsideHours.png" width="200" alt="card-refuse-outsideHours"> | `refuse-outsideHours`, a member outside their hours, scanned in the scene `frontDoor` |
 | <img src="card-refuse-passNotValidNow.png" width="200" alt="card-refuse-passNotValidNow"> | `refuse-passNotValidNow`, a class pass at the wrong time, scanned in the scene `frontDoor` |
 | <img src="card-refuse-passNotValidHere.png" width="200" alt="card-refuse-passNotValidHere"> | `refuse-passNotValidHere`, a class pass at the wrong door, scanned in the scene `frontDoor` |
