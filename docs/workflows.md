@@ -979,7 +979,7 @@ A person with no sign-in yet sets one up from a link sent to them: on joining (W
 ### W-108 An action that asks for proof again
 **Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a fresh proof. The two tables in SEC-59 are the list, and they say which of the actions ask each time.
 1. The person starts the action: a member replaces their saved card, or an admin makes a refund.
-2. Where a proof that they gave a little while ago still stands, the action is done at once and nothing is asked. A proof stands for a set time, which starts at fifteen minutes, in the browser and the sign-in session it was given in.
+2. Where a proof that they gave a little while ago still stands, the action is done at once and nothing is asked. A proof stands for a set time, which starts at one hour, in the browser and the sign-in session it was given in.
 3. Otherwise a dialog opens over the page they are on (`design.md` D200). It says in the server's own words what is about to be done: "Refund this amount to this person".
 4. They prove again who they are, once, in the dialog. An admin gives their second factor. A member gives theirs where they have one, and otherwise their password, or asks for a new emailed link and opens it in the same browser.
 5. On a right answer the action is done at once, with no further press. The proof then stands, and covers every other action that asks for one, so a person who does several such things in a row is asked once.
