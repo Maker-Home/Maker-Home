@@ -34,7 +34,8 @@
 #   Composer tool is alone on the third, which reaches the package hosts and nothing of the stack. So the
 #   frontend reaches the API as http://mh-web, as any client does, and neither the frontend nor the tool
 #   ever reaches PHP-FPM's port of the server, which answers anyone who can reach it with the master key
-#   behind it, nor the database.
+#   behind it, nor the database. The search engine's internal network, from compose.yml, joins
+#   mh-server, mh-scheduler and mh-worker to mh-search and to nothing else.
 # - The Composer tool is given no environment block, and writes nothing but the two vendor/ folders: it
 #   installs with Composer's scripts off and runs the one script that matters by name, so no package's
 #   code runs beside a secret or can change the code the services run.
@@ -109,6 +110,7 @@ services:
         env_file: /etc/makerhome/server.env
         networks:
             - server
+            - search
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -169,6 +171,7 @@ services:
         env_file: /etc/makerhome/server.env
         networks:
             - server
+            - search
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -192,6 +195,7 @@ services:
         env_file: /etc/makerhome/server.env
         networks:
             - server
+            - search
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -247,6 +251,15 @@ services:
         volumes:
             - .:/srv/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
+        logging: *journal
+
+    # The search engine, as in compose.yml, no port published, on the search network alone. Its first key
+    # is TYPESENSE_API_KEY in search.env, which no other service reads: the server keeps only the narrow
+    # key it makes from it, encrypted, as the plugin's secret (production/README.md).
+    # Trips a newcomer: its volume is not backed up. An engine that will not start on its old data after
+    # an update has its volume removed, and the server rebuilds its copy from the records.
+    mh-search:
+        env_file: /etc/makerhome/search.env
         logging: *journal
 
     # PostgreSQL 17, its data in the named volume, no port published. The superuser is postgres, its

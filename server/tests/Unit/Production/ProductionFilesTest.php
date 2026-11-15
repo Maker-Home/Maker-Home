@@ -9,6 +9,7 @@ use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Support\Payments\PaymentsQueue;
+use Database\Fixtures\Samples\SearchSamples;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -31,13 +32,16 @@ final class ProductionFilesTest extends TestCase
     /** The server's services, which share one storage volume and get the server's block. */
     private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
 
+    /** The services that ask the search engine, the only ones on its network beside it. */
+    private const array SEARCH_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
+
     /** The services that keep and open stored files, which all see the files volume at one path. */
     private const array FILES_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
 
     public function test_no_template_of_the_environment_holds_a_secret(): void
     {
         $templates = glob(self::root().'/production/environment/*.env.template') ?: [];
-        $this->assertCount(5, $templates);
+        $this->assertCount(6, $templates);
         foreach ($templates as $template) {
             foreach (self::assignments((string) file_get_contents($template)) as $variable => $value) {
                 foreach (self::SECRET_ENDINGS as $ending) {
@@ -198,7 +202,7 @@ final class ProductionFilesTest extends TestCase
         $production = self::services(self::production());
         $expected = ['mh-web' => ['frontend', 'server'], 'mh-frontend' => ['frontend'], Workplace::COMPOSER_SERVICE => ['tools']];
         foreach ([...self::SERVER_SERVICES, 'mh-db'] as $service) {
-            $expected[$service] = ['server'];
+            $expected[$service] = in_array($service, self::SEARCH_SERVICES, true) ? ['server', 'search'] : ['server'];
         }
 
         foreach ($expected as $service => $networks) {
@@ -208,6 +212,52 @@ final class ProductionFilesTest extends TestCase
             }
         }
         $this->assertSame(1, preg_match('/^networks:\n    # .*\n    frontend:\n    # .*\n    server:\n    # .*\n    tools:\n/m', self::production()), 'The production file declares the three networks.');
+    }
+
+    public function test_the_search_engine_is_pinned_publishes_no_port_and_shares_an_internal_network_with_the_servers_three_alone(): void
+    {
+        $files = self::composeFiles();
+        $shared = self::services($files['compose.yml']);
+        $override = self::services($files['compose.override.yml']);
+        $production = self::services($files['production/compose.yml']);
+
+        $this->assertStringContainsString('image: typesense/typesense:30.2'."\n", $shared['mh-search'], 'The image is pinned at one release.');
+        $this->assertSame(['search'], self::networks($shared['mh-search']), 'It is on its own network alone.');
+        $this->assertStringContainsString('- searchData:/data', $shared['mh-search']);
+        $this->assertStringContainsString('mem_limit: 512m', $shared['mh-search']);
+        $this->assertStringNotContainsString('depends_on', $shared['mh-search']);
+        $this->assertSame(1, preg_match('/^    search:\n        internal: true$/m', $files['compose.yml']), 'Its network reaches nothing outside.');
+        $this->assertSame(1, preg_match('/^    # .*\n(?:    # .*\n)*    searchData:$/m', $files['compose.yml']), 'Its volume is declared, with why it is not backed up.');
+        foreach ($files as $name => $text) {
+            $services = self::services($text);
+            if (isset($services['mh-search'])) {
+                $this->assertStringNotContainsString('ports:', $services['mh-search'], "{$name}: the search engine publishes no port.");
+                $this->assertStringNotContainsString('expose:', $services['mh-search'], $name);
+            }
+            foreach ($services as $service => $lines) {
+                if (in_array('search', self::networks($lines), true)) {
+                    $this->assertContains($service, [...self::SEARCH_SERVICES, 'mh-search'], "{$name}: {$service} is not one that asks the search engine.");
+                }
+            }
+        }
+        foreach (self::SEARCH_SERVICES as $service) {
+            $this->assertSame(['default', 'search'], self::networks($override[$service]), "{$service} reaches the engine in development.");
+            $this->assertSame(['server', 'search'], self::networks($production[$service]), "{$service} reaches the engine in production.");
+        }
+        $this->assertSame([], self::networks($override['mh-frontend']), 'The frontend is on the default network alone in development.');
+        $this->assertStringContainsString('env_file: /etc/makerhome/search.env', $production['mh-search'], 'Its first key is from the host alone.');
+        $this->assertStringContainsString('logging: *journal', $production['mh-search']);
+        foreach (self::SERVER_SERVICES as $service) {
+            $this->assertStringNotContainsString('search.env', $production[$service], 'No server service reads the first key.');
+        }
+        $this->assertSame(['TYPESENSE_API_KEY' => ''], self::assignments(self::template('search')), 'The first key, and nothing else, is in the template, with no value.');
+        $this->assertSame('mh-search:8108', self::assignments(self::template('server'))['MH_OWN_SERVICES'], 'The server may call the engine as a service of its own.');
+        $this->assertSame(1, preg_match('/^    MH_OWN_SERVICES: mh-search:8108$/m', $files['compose.override.yml']), 'Development names the engine as production does.');
+        if (preg_match('/^            TYPESENSE_API_KEY: (\S+)$/m', $override['mh-search'], $key) !== 1) {
+            $this->fail('Development gives the engine no first key.');
+        }
+        $this->assertSame(SearchSamples::DEVELOPMENT_KEY, $key[1], 'The samples set the plugin up with the development engine\'s key.');
+        $this->assertSame('http://mh-search:8108', SearchSamples::DEVELOPMENT_ADDRESS);
     }
 
     public function test_the_composer_tool_writes_the_two_vendor_folders_and_nothing_else_of_the_checkout(): void
@@ -490,7 +540,7 @@ final class ProductionFilesTest extends TestCase
     /**
      * One template of the environment's text.
      *
-     * @param  string  $block  Its block: server, frontend, database, web or tunnel.
+     * @param  string  $block  Its block: server, frontend, database, web, tunnel or search.
      */
     private static function template(string $block): string
     {

@@ -41,6 +41,7 @@ final readonly class SampleSetLoader
      * @param  RestSamples  $rest  The rest.
      * @param  CardSamples  $cards  The paying members' saved cards.
      * @param  RegistrationSamples  $registrations  The registrations for events.
+     * @param  SearchSamples  $search  The search engine of a development site, put in use.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -56,8 +57,9 @@ final readonly class SampleSetLoader
         RestSamples $rest,
         CardSamples $cards,
         RegistrationSamples $registrations,
+        SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations];
+        $this->chapters = [$organization, $rooms, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $search];
     }
 
     /**

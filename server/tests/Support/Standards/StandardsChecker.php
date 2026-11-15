@@ -61,7 +61,7 @@ use PhpParser\ParserFactory;
  *   or `public/assets/`, or the server's `database/fixtures/` (P3, INT-4): the names held as hashes in {@see PRODUCT_HASHES},
  *   found as the organization's words are. The core names a capability and never a product, so a
  *   product's name is in its plugin's folder, its settings, the tests and the documents. The list
- *   holds the payment companies' names and those of the chat, email and import products. A name that
+ *   holds the payment companies' names and those of the chat, email, import and search products. A name that
  *   is also an ordinary word, which the code uses as a word in its prose, is held in
  *   {@see PRODUCT_WORD_HASHES} and found only where code could branch on it: a string literal that is
  *   exactly it, a name of PHP's (a class, a namespace's segment, a function, a variable, a property) that
@@ -104,6 +104,7 @@ final class StandardsChecker
         '877c3aec832cd41012590679bdb84ebe25e5ebbd71b6b81722b48b129feb76ae',
         '7d3af7203e8d568a5b08c159c4c7e6f9db92f3c84e87d6625fa7e3854ca365d3',
         '6f237f0c9b6fb74ddec8466117375fe9d57a7b3565f6ce46c44889afb3dfdb66',
+        'd10830188785adeee16b6ba60f7a4a3aa6bfe86d4093d0fcf3457aa5b9bfaddd',
     ];
 
     /**

@@ -39,6 +39,8 @@ x-serverEnvironment: &serverEnvironment
     MH_ENCRYPTION_KEY: "1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     # The backups' own key, a development key only, in the same form; never the master key (OPS-30).
     MH_BACKUP_KEY: "1:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+    # The services of the system's own the server may call, as host:port (SEC-65): the search engine.
+    MH_OWN_SERVICES: mh-search:8108
 
 # The development stage of the one PHP image, built once by mh-server and run by every PHP service.
 x-developmentImage: &developmentImage makerhome/php:development
@@ -117,6 +119,10 @@ services:
         working_dir: /srv/makerhome
         extra_hosts:
             - "host.docker.internal:host-gateway"
+        # The search engine's network beside the stack's own (compose.yml).
+        networks:
+            - default
+            - search
 
     mh-frontend:
         image: *developmentImage
@@ -170,6 +176,10 @@ services:
         volumes:
             - .:/srv/makerhome
             - files:/var/lib/makerhome/files
+        # The search engine's network beside the stack's own (compose.yml).
+        networks:
+            - default
+            - search
 
     mh-worker:
         image: *developmentImage
@@ -179,6 +189,10 @@ services:
             - files:/var/lib/makerhome/files
         extra_hosts:
             - "host.docker.internal:host-gateway"
+        # The search engine's network beside the stack's own (compose.yml).
+        networks:
+            - default
+            - search
 
     mh-webhook-worker:
         image: *developmentImage
@@ -197,6 +211,12 @@ services:
         environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
+
+    # The development engine's first key, a development value only; the samples set the search plugin up
+    # with it (mh db load-samples). No port is published: only the server's services reach the engine.
+    mh-search:
+        environment:
+            TYPESENSE_API_KEY: developmentSearchKeyForDevelopmentOnly
 
     mh-db:
         environment:

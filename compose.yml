@@ -15,6 +15,7 @@
 # runs; all five run the server's artisan.
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
 # PHP-FPM's account does not own the mounted checkout.
+# mh-search is the search engine, which only the server, the scheduler and the worker reach.
 # mh-db is PostgreSQL. mh-playwright and mh-tunnel start only when asked for by their profile, so a plain
 # `docker compose up -d` never starts them; `mh test e2e` runs mh-playwright once for each run.
 # `docker compose logs` shows every service's log.
@@ -256,6 +257,30 @@ services:
             retries: 20
         restart: unless-stopped
 
+    # The search engine: Typesense, which holds a copy of what can be found and answers the server's
+    # searches (docs/design.md ADM-13, D212). The copy is never the record: the server draws every line
+    # from the record itself, and rebuilds the copy whenever it is lost.
+    # Depends on: nothing at start, and nothing depends on it: while it is down, search says it is not
+    # working and every list keeps its own filter.
+    # Trips a newcomer: it publishes no port in any environment and sits on the search network alone,
+    # which is internal: only mh-server, mh-scheduler and mh-worker join it (each in the development file
+    # and in production's), so neither a browser nor the frontend reaches it, and it reaches nothing
+    # outside. Its first key is TYPESENSE_API_KEY, the engine's own name for it; the server calls it at
+    # http://mh-search:8108 with a key of its own (production/README.md). It holds its index in memory, two
+    # to three times the size of the text it searches by its own rule, so it is capped well above what the
+    # system's records need; its documentation asks for two processors. The tag is raised in a commit, and
+    # mh update restarts it.
+    # Production: the same image, its first key from the host's search.env and nowhere else.
+    mh-search:
+        image: typesense/typesense:30.2
+        command: ["--data-dir", "/data"]
+        volumes:
+            - searchData:/data
+        networks:
+            - search
+        mem_limit: 512m
+        restart: unless-stopped
+
     # The browser tests' Playwright. `mh test e2e` runs one container of it for each run, with
     # `docker compose run --rm`, and nothing else starts it: the browserTests profile keeps it out of
     # `docker compose up -d`.
@@ -303,10 +328,17 @@ services:
 networks:
     # The connector's own network, for its outbound connections only: no other service is on it.
     tunnelOutward:
+    # The search engine's network: mh-search and the server's services that ask it, mh-server,
+    # mh-scheduler and mh-worker, and nothing else. Internal, so nothing on it reaches outside.
+    search:
+        internal: true
 
 volumes:
     # PostgreSQL's data.
     databaseData:
+    # The search engine's copy of what can be found. It is not backed up: nothing in it is the record, and
+    # an engine that will not start on it has the volume removed and its copy rebuilt from the records.
+    searchData:
     # Laravel's storage, one volume for each PHP service.
     serverStorage:
     frontendStorage:

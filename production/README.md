@@ -31,10 +31,10 @@ How MakerHome runs on a real host, and how it is installed there from nothing to
 | Where | What |
 |---|---|
 | `/srv/makerhome` | The checkout, owned by the service account, `makerhome`, which runs every container and every `mh` command |
-| `/etc/makerhome/*.env` | The environment, one file for each block: `server.env`, `frontend.env`, `database.env`, `web.env`, `tunnel.env`. The folder is `0750` and each file `0640`, both owned by root with the service account's group, so the service account reads them and nobody else does |
+| `/etc/makerhome/*.env` | The environment, one file for each block: `server.env`, `frontend.env`, `database.env`, `web.env`, `tunnel.env`, `search.env`. The folder is `0750` and each file `0640`, both owned by root with the service account's group, so the service account reads them and nobody else does |
 | `/etc/makerhome/certificates` | `server.crt` and `server.key` for the server's host name, `frontend.crt` and `frontend.key` for the frontend's. One certificate that names both hosts may be both pairs |
 | `/var/lib/makerhome/backups` | The mount point of the backup drive, another disk or a network drive, never the server's own disk (OPS-34) |
-| Docker's volumes | The database's data, the server's storage (shared by its services), the stored files (`files`, at `/var/lib/makerhome/files` in the server, the scheduler and the worker; every backup carries the files its database records, and `mh backup restore-files` puts them back), the frontend's storage and the connector's sockets, in the project `makerhome-production` |
+| Docker's volumes | The database's data, the server's storage (shared by its services), the stored files (`files`, at `/var/lib/makerhome/files` in the server, the scheduler and the worker; every backup carries the files its database records, and `mh backup restore-files` puts them back), the frontend's storage, the connector's sockets and the search engine's copy (`searchData`, which no backup carries, since it is rebuilt from the records), in the project `makerhome-production` |
 | `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and the person its backup was made for; a line closed as abandoned is an update that never finished |
 | `production/updateHistory.lock` | The lock an `mh update` holds while it runs |
 
@@ -90,7 +90,7 @@ Without the drive the mount point holds no marker, and every backup is refused r
 
 ```
 sudo install -d -m 0750 -o root -g makerhome /etc/makerhome /etc/makerhome/certificates
-for block in server frontend database web tunnel; do
+for block in server frontend database web tunnel search; do
     sudo install -m 0640 -o root -g makerhome /srv/makerhome/production/environment/$block.env.template /etc/makerhome/$block.env
 done
 ```
@@ -103,6 +103,7 @@ Then fill in each empty value, with `sudoedit /etc/makerhome/<block>.env`. Each 
 | `MH_DB_PASSWORD` in `server.env`, and `POSTGRES_PASSWORD` in `database.env`, a different one | `openssl rand -hex 24` |
 | `MH_SESSION_STORE_KEY` in `frontend.env` | `openssl rand -hex 32` |
 | `TUNNEL_TOKEN` in `tunnel.env` | The tunnel's own page in the front's account |
+| `TYPESENSE_API_KEY` in `search.env`, the search engine's first key | `openssl rand -hex 32`. It stays in `search.env` alone: the server keeps only the narrow key it makes from it (step 13) |
 
 `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` in `frontend.env` stay empty until step 8. `MH_FRONTEND_ADDRESSES` in `frontend.env` is `https://<the frontend's host name>`, the address the frontend states to the server when it signs a person in, and the origin of its client's return address; where the frontend is served on more than one name, each is listed, separated by commas, and each is the origin of one of the client's return addresses. Copy the certificates and their keys into `/etc/makerhome/certificates` with the four names above, owned by root, mode `0640`.
 
@@ -201,6 +202,18 @@ From here the scheduler makes the nightly backup and tests a restore on its sche
 ### 12. Watching from outside
 
 A stopped scheduler or worker, or a server that does not answer, is seen only from outside (OPS-4, OPS-10). Set up a monitor outside the building, on a service that is not this host, that asks `https://<the server's host name>/api/v1/health` every few minutes through the tunnel and alerts the system admins unless the answer's body is `{"status":"ok"}`. A failing server answers 200 with `{"status":"failing"}`, so a monitor that reads only the status code reads it as up: it must read the body, and alert on no answer too.
+
+### 13. Search
+
+The search engine, `mh-search`, started with every service in step 7. It is on a network of its own with the server, the scheduler and the worker alone, publishes no port, and reaches nothing outside. Check that it runs:
+
+```
+docker compose -f compose.yml -f production/compose.yml ps mh-search
+```
+
+The rest of this step is not built yet: making the server's own key from the engine's first key, switching the search plugin on with its address `http://mh-search:8108`, building the engine's copy of the records, and reading how it stands. Until then search stays off, and every list keeps its own filter. The first key, `TYPESENSE_API_KEY` in `search.env`, is used only to make the server's key, which may make, fill, search and remove the system's own collections and may not make keys, and it is kept nowhere else.
+
+Nothing in the engine is the record, so no backup carries it: an engine that will not start on its old data, after an update, has its volume removed and its copy is rebuilt from the records. While it reads its data back after a restart it answers that it is starting, and a search says it is not working, for a few seconds at this size.
 
 ## Running
 
