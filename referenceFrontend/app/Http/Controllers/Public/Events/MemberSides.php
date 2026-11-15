@@ -19,6 +19,7 @@ use App\ApiClient\QuotePriceRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RegistrationState;
+use App\Http\Controllers\Portal\Agreements\AgreementReturn;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -39,9 +40,10 @@ use Psr\Clock\ClockInterface;
  * - **The amount on the button:** quotePrice, for the seat and for the materials fee where each is more
  *   than nothing, the two totals added, since one invoice holds both lines.
  * - **The saved card:** listPersonPaymentMethods, the one their payments are charged to.
- * - **The waiver:** where the server says an agreement is missing, the agreement `yours.missing` names
- *   by its key, with the number of its current version, which is the one they sign now. A tick is drawn
- *   only where the server names one; otherwise the server's words stand in place of the button.
+ * - **The waiver:** where the server names an agreement still to sign, `yours.toSign`, by its key and the
+ *   number of its current version, which is the one they sign now: the side offers to sign it now, on its
+ *   own page, which comes back here, or to register and sign it later. It never holds the button back, and
+ *   once they have signed the side says nothing of it. Registered, the confirmation reminds them once.
  * - **The charge of the last press:** where the press that registered left its charge still being
  *   settled ({@see ChargeWait}), it is read once: still not settled, the side says so and checks again;
  *   settled, the side says what came of it, registered or the card not charged, and forgets it.
@@ -60,7 +62,7 @@ final readonly class MemberSides
      * @param  PortalPerson  $person  Who is signed in: their id and record.
      * @param  RefusalsForPeople  $refusals  A refusal as the side shows it.
      * @param  IdempotencyKeys  $keys  The key of the side's form.
-     * @param  UrlGenerator  $urls  The waiver's page.
+     * @param  UrlGenerator  $urls  The page that signs the waiver.
      * @param  ClockInterface  $clock  Now, for what canceling now gives back.
      * @param  ChargeWait  $charges  The charge the last press left still being settled.
      */
@@ -106,6 +108,7 @@ final readonly class MemberSides
         if ($yours === null || $terms === null) {
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
         }
+        $toSign = $yours->toSign === null ? null : $this->signing($event->id, $yours->toSign->agreementKey, $yours->toSign->agreementVersionNumber);
         if ($yours->registrationId !== null) {
             $paying = $yours->registrationState === RegistrationState::AwaitingPayment;
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -116,14 +119,11 @@ final readonly class MemberSides
                 givenBack: $paying ? null : TermsWords::givenBack($terms, $now, $paid),
                 registeredLine: self::whenAndWhere($panel),
                 registrationId: $yours->registrationId,
+                toSign: $done === null ? null : $toSign,
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
-        $missing = $yours->missing;
-        $waiver = $event->waiverAsked === true && $missing?->code === RefusalCode::AgreementNeeded->value && $missing->agreementKey !== null && $missing->agreementVersionNumber !== null
-            ? $this->waiver($event->id, $missing->agreementKey, $missing->agreementVersionNumber)
-            : null;
-        if (! $yours->mayRegister && ($yours->missing?->code !== RefusalCode::AgreementNeeded->value || $waiver === null)) {
+        if (! $yours->mayRegister) {
             return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $yours->missing->words ?? self::CANNOT);
         }
         $method = null;
@@ -144,7 +144,7 @@ final readonly class MemberSides
             $button = 'Register and pay '.$amount;
         }
 
-        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, waiver: $waiver, button: $button, who: $this->who());
+        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $this->who(), toSign: $toSign);
     }
 
     /**
@@ -157,16 +157,16 @@ final readonly class MemberSides
      * @param  ?string  $done  What the last press did.
      * @param  ?string  $missing  What keeps the person from registering, in the server's words.
      * @param  ?string  $method  The saved card's row.
-     * @param  ?array{key: string, version: int, href: string}  $waiver  The waiver to tick.
      * @param  ?string  $button  What the button says.
      * @param  list<array{id: string, name: string, own: bool}>  $who  Who may come.
      * @param  ?string  $givenBack  What canceling now gives back.
      * @param  ?string  $registeredLine  When and where, for a person registered.
      * @param  ?string  $registrationId  The person's registration.
+     * @param  ?string  $toSign  The page that signs the waiver still to sign, coming back here; null for none offered.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?array $waiver = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $waiver, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key);
     }
 
     /**
@@ -285,21 +285,16 @@ final readonly class MemberSides
     }
 
     /**
-     * The waiver the server names as missing, by its key and the number of its current version, with the
-     * page of its text.
+     * The page that signs the agreement the server names as still to sign, by its key and the number of
+     * its current version, which comes back to this event's panel once it is signed.
      *
-     * @param  string  $eventId  The event, which the waiver's page leads back to.
+     * @param  string  $eventId  The event, which the page comes back to.
      * @param  string  $key  The agreement's key, as the server names it.
      * @param  int  $version  The number of its current version, the one signed now.
-     * @return array{key: string, version: int, href: string}
      */
-    private function waiver(string $eventId, string $key, int $version): array
+    private function signing(string $eventId, string $key, int $version): string
     {
-        return [
-            'key' => $key,
-            'version' => $version,
-            'href' => $this->urls->route('events.waiver', ['eventId' => $eventId, 'agreementKey' => $key, 'versionNumber' => $version], false),
-        ];
+        return $this->urls->route('portal.agreements.sign', ['agreementKey' => $key, 'versionNumber' => $version, AgreementReturn::EVENT => $eventId], false);
     }
 
     /**

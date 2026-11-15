@@ -12,9 +12,9 @@ use App\Support\EventGround\RegistrationFact;
 /**
  * What events are to one person, as the calendar asks it (docs/design.md EVT-3, EVT-12, POR-8): the
  * registration they hold for each that was not canceled, or else whether the checks of registering would
- * pass for them alone now, and the first that would refuse, with the agreement to sign where that is what
- * is missing. It asks the same checks registering asks, so
- * the calendar and registering never disagree, outside any lock: a seat taken a moment later is refused
+ * pass for them alone now, and the first that would refuse; and, either way, the agreement the event asks
+ * that they have still to sign, which holds nothing back (R574). It asks the same checks registering asks,
+ * so the calendar and registering never disagree, outside any lock: a seat taken a moment later is refused
  * at registering. It writes nothing.
  */
 final readonly class RegistrationFactsReader implements RegistrationFacts
@@ -42,14 +42,14 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         $facts = [];
         foreach ($events as $event) {
             $held = $live[$event->id] ?? null;
+            $toSign = $this->checks->toSign($event, $person);
             if ($held !== null) {
-                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null);
+                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null);
 
                 continue;
             }
-            $refusal = $this->checks->firstRefusal($event, [$person], $person, false);
-            $agreement = $refusal === null ? null : $this->checks->missingAgreement($event, $refusal);
-            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $agreement['key'] ?? null, $agreement['versionNumber'] ?? null);
+            $refusal = $this->checks->firstRefusal($event, [$person], $person);
+            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null);
         }
 
         return $facts;

@@ -25,8 +25,8 @@ use Database\Fixtures\EventFixture;
  * The checks of registering, in their order (docs/design.md EVT-3, EVT-12, AGE-6, AGR-4; proposals N5 and
  * N6 of the plan): the age line is read on the day the event starts, so a person one day too young then is
  * refused and one whose birthday falls before it is not; a person whose age comes with a guardian comes
- * with one registered in the same call, each taking a seat on one invoice; the waiver is current or signed
- * in the call; a member in grace pays the member's price, and a lapsed one is answered as the audience
+ * with one registered in the same call, each taking a seat on one invoice; not having signed the waiver
+ * holds nobody back, nothing is signed by registering, and the old field that signed it is refused; a member in grace pays the member's price, and a lapsed one is answered as the audience
  * rules; nobody registers twice; and each refusal names what is missing.
  */
 final class RegistrationChecksTest extends RegistrationsTestCase
@@ -72,41 +72,37 @@ final class RegistrationChecksTest extends RegistrationsTestCase
     {
         $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(12), true);
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(12);
-        $this->signWaiver($guardian);
 
         $alone = $this->registrations->attempt($event, $child);
         $this->assertInstanceOf(Refusal::class, $alone);
         $this->assertSame('guardianNeeded', $alone->code->value);
 
-        $made = $this->registrations->registered($event, $guardian, [$child], waiver: $this->waiverSigned());
+        $made = $this->registrations->registered($event, $guardian, [$child]);
 
         $this->assertCount(2, $made->registrations);
         $this->assertSame([$guardian->id, $child->id], array_map(static fn (Registration $registration): int => $registration->person_id, $made->registrations));
         $this->assertSame($guardian->id, $made->registrations[1]->registered_by_person_id);
-        $signature = $this->stored(AgreementSignature::class)->where('person_id', $child->id)->sole();
-        $this->assertSame($guardian->id, $signature->guardian_person_id, 'The guardian signs the waiver for the child.');
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$guardian->id, $child->id])->count(), 'Neither has signed, and neither is held back.');
     }
 
-    public function test_the_waiver_is_asked_named_and_then_signed_in_the_call(): void
+    public function test_a_person_who_has_not_signed_the_waiver_registers_and_pays_and_registering_signs_nothing(): void
     {
         $member = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $member);
         $this->savedFake($member, $this->plugin);
         [, $as] = $this->signedIn(person: $member);
-        $event = $this->membersClass();
+        $event = $this->membersClass(price: 2500);
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id], $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'agreementNeeded')
-            ->assertJsonPath('error.message', 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.')
-            ->assertJsonPath('error.fields.waiver', 'Sign it as you register.');
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id, 'waiver' => ['versionNumber' => 2, 'nameAsSigned' => 'Example Person']], $as)
-            ->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
-        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count());
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, 'waiver' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'The old field registers nothing.');
+        $made = $this->callOperation('POST', $path, ['eventId' => $event->public_id], $as)->assertStatus(201)
+            ->assertJsonPath('registrations.0.state', 'awaitingPayment');
+        $this->work();
 
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id, 'waiver' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)->assertStatus(201);
-
-        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count());
+        $this->assertSame(RegistrationState::Confirmed, $this->stored(Registration::class)->where('public_id', $made->json('registrations.0.id'))->sole()->state(), 'The payment confirms it, signed or not.');
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count(), 'Registering signs nothing.');
     }
 
     public function test_an_event_that_asks_a_waiver_nobody_named_takes_no_registration(): void

@@ -11,6 +11,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
+use App\Support\Agreements\AgreementChange;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventInput;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
  * What the calendar answers about registering (docs/design.md EVT-3, EVT-7, EVT-12; proposals N3 and N5 of
  * the plan): every caller is given an event's terms; a signed-in caller is told whether they are registered,
  * whether they may register, and what is missing, in the very code and words registerForEvent then refuses
- * with, so a screen never promises what registering refuses; a visitor is told none of the three; the list
+ * with, so a screen never promises what registering refuses; apart from all three, the waiver they have
+ * still to sign, which holds nothing back (R574); a visitor is told none of it; the list
  * keeps to the caller's own where asked; and createEvent and changeEvent take the terms and the moment
  * registration closes, which registering keeps to.
  */
@@ -50,9 +52,9 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null]);
+            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null]);
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null]);
+            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => null]);
         $this->work();
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registrationState', 'confirmed');
     }
@@ -61,10 +63,6 @@ final class CalendarYoursTest extends RegistrationsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $unsigned = $this->people->withSignIn();
-        $this->fixture->inGoodStanding(holder: $unsigned);
-        $this->savedFake($unsigned, $this->plugin);
-        [, $asUnsigned] = $this->signedIn(person: $unsigned);
         $young = $this->people->withSignIn(15);
         [, $asYoung] = $this->signedIn(person: $young);
         $full = $this->membersClass(seats: 1, price: 0);
@@ -82,42 +80,69 @@ final class CalendarYoursTest extends RegistrationsTestCase
             'registrationNotHere' => [$dropIn, $as],
             'eventCanceled' => [$canceled, $as],
             'registrationClosed' => [$closed, $as],
-            'agreementNeeded' => [$this->membersClass(price: 0), $asUnsigned],
             'ageLineExcludes' => [$adults, $asYoung],
             'guardianNeeded' => [$withGuardian, $asYoung],
         ];
         foreach ($cases as $code => [$event, $headers]) {
-            $person = $headers === $as ? $member : ($headers === $asUnsigned ? $unsigned : $young);
+            $person = $headers === $as ? $member : $young;
             $yours = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->json('yours');
             $this->assertFalse($yours['mayRegister'], $code);
             $this->assertSame($code, $yours['missing']['code']);
             $refused = $this->register($person, $event, $headers);
             $this->assertSame($code, $refused->json('error.code'), $code);
             $this->assertSame($yours['missing']['words'], $refused->json('error.message'), "The calendar's words for {$code} are registering's.");
-            if ($code !== 'agreementNeeded') {
-                $this->assertArrayNotHasKey('agreementKey', $yours['missing'], "Nothing is to be signed for {$code}.");
-                $this->assertArrayNotHasKey('agreementVersionNumber', $yours['missing'], $code);
-            }
+            $this->assertSame(['code', 'words'], array_keys($yours['missing']), "Nothing is to be signed for {$code}.");
         }
     }
 
-    public function test_where_the_waiver_is_missing_the_answer_names_it_by_its_key_and_its_current_version(): void
+    public function test_a_person_who_has_not_signed_may_register_and_is_named_the_waiver_to_sign_before_and_after_until_they_sign(): void
+    {
+        $unsigned = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $unsigned);
+        $this->savedFake($unsigned, $this->plugin);
+        [, $as] = $this->signedIn(person: $unsigned);
+        $event = $this->membersClass(price: 2500);
+        $other = $this->membersClass(price: 0);
+        $read = fn (Event $of): array => (array) $this->callOperation('GET', '/api/v1/events/'.$of->public_id, headers: $as)->assertStatus(200)->json('yours');
+
+        $before = $read($event);
+        $this->assertSame([true, null, ['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 1]], [$before['mayRegister'], $before['missing'], $before['toSign']], 'Not signed holds nothing back, and the waiver is named to sign.');
+        $this->register($unsigned, $event, $as)->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
+        $this->work();
+        $after = $read($event);
+        $this->assertSame(['confirmed', ['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 1]], [$after['registrationState'], $after['toSign']], 'Paid and registered, the waiver is still to sign.');
+        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.');
+        $this->assertSame(2, $read($event)['toSign']['agreementVersionNumber'], 'The version named is the one in effect now.');
+        $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $other->public_id));
+        $this->assertSame($this->waiver->key, $listed[0]['yours']['toSign']['agreementKey'], 'The list names it as the read does.');
+
+        $this->signWaiver($unsigned);
+        $this->assertNull($read($event)['toSign'], 'Signed, nothing is named for the event registered for.');
+        $this->assertNull($read($other)['toSign'], 'One signature counts for every event.');
+    }
+
+    public function test_a_signature_that_has_run_out_is_named_again(): void
     {
         $unsigned = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $unsigned);
         [, $as] = $this->signedIn(person: $unsigned);
-        $event = $this->membersClass(price: 0);
-        $read = fn (): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.missing');
-
-        $missing = $read();
-        $this->assertSame(['agreementNeeded', $this->waiver->key, 1], [$missing['code'], $missing['agreementKey'], $missing['agreementVersionNumber']]);
-        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.');
-        $this->assertSame(2, $read()['agreementVersionNumber'], 'The version named is the one in effect now.');
-        $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?from='.CarbonImmutable::now()->format('Y-m-d').'&until='.CarbonImmutable::now()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id, headers: $as)->json('items'), static fn (array $item): bool => $item['id'] === $event->public_id));
-        $this->assertSame($this->waiver->key, $listed[0]['yours']['missing']['agreementKey'], 'The list names it as the read does.');
-
+        $event = $this->membersClass(price: 0, days: 60);
+        $this->app->make(AgreementBook::class)->change($this->waiver, new AgreementChange(setsLifetime: true, signatureLifetimeDays: 30));
         $this->signWaiver($unsigned);
-        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.missing'), 'Signed, nothing is missing.');
+        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign'));
+
+        $this->travelTo(CarbonImmutable::now()->addDays(31));
+        [, $again] = $this->signedIn(person: $unsigned);
+        $this->assertSame($this->waiver->key, $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->json('yours.toSign.agreementKey'), 'A signature that has run out counts no more.');
+    }
+
+    public function test_an_event_that_asks_no_waiver_names_none_to_sign(): void
+    {
+        $unsigned = $this->people->withSignIn();
+        [, $as] = $this->signedIn(person: $unsigned);
+        $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::Alone]], $this->at(10));
+
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('yours.mayRegister', true)->assertJsonPath('yours.toSign', null);
     }
 
     public function test_the_list_keeps_to_the_callers_own_where_asked_and_a_visitor_has_none(): void

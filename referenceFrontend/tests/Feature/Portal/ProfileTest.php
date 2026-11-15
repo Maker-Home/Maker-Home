@@ -10,8 +10,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The portal's profile (App\Http\Controllers\Portal\Profile): one's own contact details and emergency
  * contact as a page to read, with the form that changes them as a form's own page the profile opens in a
- * modal; a child's guardians; and a guardian keeping each child's details the same way (docs/design.md
- * POR-9, D186, W-87).
+ * modal; a child's guardians; a guardian keeping each child's details the same way (docs/design.md
+ * POR-9, D186, W-87); and one line for each agreement, the liability waiver among them: signed with the
+ * day, or not signed with the link to the page that signs it (AGR-5).
  */
 final class ProfileTest extends PortalTestCase
 {
@@ -281,5 +282,49 @@ final class ProfileTest extends PortalTestCase
         $page->assertSee('This sign-in cannot read your profile.');
         self::assertPortalPage($form, 403);
         $form->assertSee('This sign-in cannot read your profile.');
+    }
+
+    public function test_each_agreement_has_one_line_signed_with_the_day_or_not_signed_with_the_page_that_signs_it(): void
+    {
+        $this->signInReadEveryTime();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([$this->agreementLine('liabilityWaiver', 'Liability waiver', true), $this->agreementLine('toolRules', 'Tool rules', false)]));
+
+        $this->get('/portal/profile')->assertOk()
+            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2">Sign it</a>'], false);
+    }
+
+    public function test_a_waiver_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
+    {
+        $this->signInReadEveryTime();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([$this->agreementLine('liabilityWaiver', 'Liability waiver', false)]));
+
+        $unsigned = (string) $this->get('/portal/profile')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/2">Sign it</a>', $unsigned);
+        $this->assertStringNotContainsString('signed on', $unsigned);
+    }
+
+    public function test_agreements_refused_are_told_in_the_card_in_the_servers_words(): void
+    {
+        $this->signInReadEveryTime();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
+
+        $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Agreements', 'The member system is busy. Try again soon.']);
+    }
+
+    /**
+     * Where the person stands in one agreement, as listPersonAgreements answers it: current by one
+     * signature, or not current with none.
+     *
+     * @param  string  $key  The agreement's key.
+     * @param  string  $name  Its name.
+     * @param  bool  $current  Whether they are current in it.
+     * @return array<string, mixed>
+     */
+    private function agreementLine(string $key, string $name, bool $current): array
+    {
+        $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT];
+
+        return ['personId' => $this->personId, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'signatures' => $current ? [$signature] : []];
     }
 }

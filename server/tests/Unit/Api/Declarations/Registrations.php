@@ -69,7 +69,7 @@ final class Registrations
             'namesPerson' => true,
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => true,
-            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'inChargeElsewhere', 'noSavedMethod', 'notFound', 'pluginNotOffered', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference', 'versionNotCurrent'],
+            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'inChargeElsewhere', 'noSavedMethod', 'notFound', 'pluginNotOffered', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

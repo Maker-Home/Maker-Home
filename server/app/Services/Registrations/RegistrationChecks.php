@@ -33,8 +33,12 @@ use App\Support\Registrations\RegistrationSettings;
  * of the plan), in their order, each refusing in plain words with what is missing and how to get it: that
  * people register for the event here and registration is open; the audience, for an event for members;
  * the age line of each person's band on the day of the first meeting, a person who comes with a guardian
- * coming with one registered in the same call; the waiver, current or signed in the same call; that
- * nobody is registered twice; and the seats. Certifications and an unpaid fee are not checked yet.
+ * coming with one registered in the same call; that the waiver an event asks is set up; that nobody is
+ * registered twice; and the seats. Certifications and an unpaid fee are not checked yet.
+ *
+ * Whether a person has signed the waiver holds no registration back (EVT-12, AGR-5): a person who has not
+ * signed registers, and the waiver is named as still to sign ({@see self::toSign()}), to be signed on a
+ * page of its own then or later and checked when they arrive.
  *
  * It writes nothing. Its answers are relied on only inside the transaction that holds the event's lock,
  * where the seats cannot change under them; the calendar asks them outside one, as a forecast.
@@ -75,12 +79,12 @@ final readonly class RegistrationChecks
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  Who would be registered, the person the call names first.
      * @param  Person  $registrar  Who registers them.
-     * @param  bool  $signsWaiver  Whether the call signs the waiver for whoever is not current in it.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
-     *                  the event; `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
-     *                  `agreementNeeded` naming the person; `alreadyRegistered`; `eventFull`.
+     *                  the event; `audienceExcludes`, `ageLineExcludes` or `guardianNeeded` naming the
+     *                  person; `agreementNeeded` where the event asks a waiver that is not set up;
+     *                  `alreadyRegistered`; `eventFull`.
      */
-    public function firstRefusal(Event $event, array $people, Person $registrar, bool $signsWaiver): ?Refusal
+    public function firstRefusal(Event $event, array $people, Person $registrar): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings);
@@ -100,16 +104,16 @@ final readonly class RegistrationChecks
                 return $refusal;
             }
         }
-        $refusal = $this->waiver($event, $people, $registrar, $signsWaiver);
-        if ($refusal !== null) {
-            return $refusal;
+        $version = $this->waiverVersion($event);
+        if ($version instanceof Refusal) {
+            return $version;
         }
 
         return $this->twiceOrFull($event, $people, $registrar);
     }
 
     /**
-     * The waiver's version a call signs for whoever is not current in it; null where the event asks none.
+     * The current version of the waiver an event asks; null where it asks none.
      *
      * @param  Event  $event  The event.
      * @return AgreementVersion|Refusal|null A refusal with code `agreementNeeded` where the event asks the
@@ -130,23 +134,19 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The agreement a refusal of these checks says is missing, as a screen offers it to be signed
-     * (docs/design.md EVT-3, AGR-4): the waiver's key and the number of its current version, for a
-     * refusal with code `agreementNeeded` where the waiver is set up; null for any other refusal, and
-     * where no agreement is named as the waiver, since then there is nothing to sign. The waiver is the
-     * one agreement these checks ask for.
+     * The agreement a person has still to sign for an event (docs/design.md R574, AGR-5): the waiver's key
+     * and the number of its current version, where the event asks the waiver, it is set up, and the person
+     * is not current in it now; null otherwise. It holds no registration back, and a signature counts for
+     * every event while it is current (AGR-3), so once signed nothing is named for any event.
      *
-     * @param  Event  $event  The event the refusal was for.
-     * @param  Refusal  $refusal  What the checks answered.
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person.
      * @return ?array{key: string, versionNumber: int}
      */
-    public function missingAgreement(Event $event, Refusal $refusal): ?array
+    public function toSign(Event $event, Person $person): ?array
     {
-        if ($refusal->code !== RefusalCode::AgreementNeeded) {
-            return null;
-        }
         $version = $this->waiverVersion($event);
-        if (! $version instanceof AgreementVersion) {
+        if (! $version instanceof AgreementVersion || $this->notCurrent($version, [$person]) === []) {
             return null;
         }
 
@@ -270,35 +270,6 @@ final readonly class RegistrationChecks
             return new Refusal(RefusalCode::GuardianNeeded, $self
                 ? 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'
                 : "At the age of {$person->name} this event is attended with a guardian, who registers them together with themselves.", 'The age line of the band is withGuardian, and no guardian on record is registered in the same call.', self::field($place, 'Comes with a guardian.'));
-        }
-
-        return null;
-    }
-
-    /**
-     * Whether everyone registered is current in the waiver, or signs it in the same call.
-     *
-     * @param  Event  $event  The event.
-     * @param  list<Person>  $people  The people.
-     * @param  Person  $registrar  Who registers them.
-     * @param  bool  $signsWaiver  Whether the call signs it.
-     */
-    private function waiver(Event $event, array $people, Person $registrar, bool $signsWaiver): ?Refusal
-    {
-        $version = $this->waiverVersion($event);
-        if (! $version instanceof AgreementVersion) {
-            return $version;
-        }
-        if ($signsWaiver) {
-            return null;
-        }
-        foreach ($this->notCurrent($version, $people) as $person) {
-            $place = array_search($person, $people, true);
-            $agreement = $this->agreementBook->agreementOf($version);
-
-            return new Refusal(RefusalCode::AgreementNeeded, $person->id === $registrar->id
-                ? "This event asks for the {$agreement->name}, and you have not signed it. Sign it as you register."
-                : "This event asks for the {$agreement->name}, and {$person->name} has not signed it. Sign it for them as you register.", "The person is not current in {$agreement->key}.", ['waiver' => 'Sign it as you register.', ...self::field(is_int($place) ? $place : 0, 'Has not signed the waiver.')]);
         }
 
         return null;

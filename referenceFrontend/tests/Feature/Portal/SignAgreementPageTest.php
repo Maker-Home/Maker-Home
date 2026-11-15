@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Agreements\ShowSignAgreement;
+use App\Http\Controllers\Portal\Agreements\SignAgreement;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The page of its own that signs an agreement, the liability waiver among them (docs/design.md AGR-2,
+ * AGR-5), and its form: the whole text as plain text, the line that says it is signed once and kept on
+ * the profile, and the name typed to sign it; signing comes back to the event's panel it was opened from,
+ * or to the profile; a refusal comes back to the page in the server's words with the name typed; a person
+ * who has signed is told so with the day and offered no form; a newer version opens in its place; and a
+ * visitor is sent to sign in.
+ */
+final class SignAgreementPageTest extends PortalTestCase
+{
+    /** The address of the page for version 3 of the waiver. */
+    private const string PAGE = '/portal/agreements/liabilityWaiver/versions/3';
+
+    public function test_the_page_draws_the_whole_text_and_the_form_and_its_way_back_is_the_event_it_was_opened_from(): void
+    {
+        $this->signInAsMember();
+        $event = A::id('event');
+        $this->scriptText();
+
+        $html = (string) $this->get(self::PAGE.'?event='.$event)->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['href="http://localhost/events/'.$event.'"', 'Back to the event', ShowSignAgreement::PLAIN_TITLE,
+            'You sign it once. It is kept on your profile and counts for every class and event.',
+            'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it at the foot.</p>',
+            'action="http://localhost'.self::PAGE.'/signature"', 'name="event" value="'.$event.'"', 'Your name, as you sign it', 'name="nameAsSigned"', '>Sign</button>']);
+        $this->assertStringNotContainsString('type="checkbox"', $html, 'It is signed by a name typed, never by a tick.');
+        $this->assertStringNotContainsString('<script', $this->part($html, 'agreementSignForm'), 'The form needs no script.');
+    }
+
+    public function test_the_page_takes_the_agreements_name_from_the_persons_list_and_opened_from_the_profile_goes_back_to_it(): void
+    {
+        $this->signInAsMember();
+        $this->scriptText();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(false)]));
+
+        $html = (string) $this->get(self::PAGE.'?event=not-an-event')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['href="http://localhost/portal/profile"', 'Back to your profile', 'Liability waiver']);
+        $this->assertStringNotContainsString('name="event"', $html, 'Only an event\'s id is carried.');
+    }
+
+    public function test_signing_sends_the_name_typed_and_the_version_drawn_once_and_comes_back_to_the_panel_it_was_opened_from(): void
+    {
+        $this->signInAsMember();
+        $event = A::id('event');
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+
+        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), 'nameAsSigned' => 'Sample Member', 'event' => $event])
+            ->assertStatus(303)->assertRedirect('http://localhost/events/'.$event)->assertSessionHas('admin.done', SignAgreement::DONE);
+
+        $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures')[0];
+        $this->assertSame(['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Member'], $call['body']);
+        $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key'], 'A second press carries the same key, so it signs once.');
+    }
+
+    public function test_signing_from_the_profile_comes_back_to_the_profile(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+
+        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), 'nameAsSigned' => 'Sample Member'])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+    }
+
+    public function test_a_refusal_comes_back_to_the_page_in_the_servers_words_with_the_name_typed(): void
+    {
+        $this->signInAsMember();
+        $event = A::id('event');
+        $words = 'A newer version of the waiver has been published. Read and sign that one.';
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
+
+        $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Typed Name', 'event' => $event])
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?event='.$event);
+        $this->scriptText();
+        $html = (string) $this->get(self::PAGE.'?event='.$event)->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['data-testid="agreementSignForm"', e($words), 'value="Typed Name"', '>Sign</button>']);
+    }
+
+    public function test_a_person_who_has_signed_is_told_so_with_the_day_and_offered_no_form(): void
+    {
+        $this->signInAsMember();
+        $this->scriptText();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(true)]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('You signed it on 15 Jan 2030. It is kept on your profile.', $html);
+        $this->assertStringNotContainsString('agreementSignForm', $html);
+    }
+
+    public function test_a_version_no_longer_current_opens_the_current_one_and_one_not_on_file_is_not_found(): void
+    {
+        $this->signInAsMember();
+        $event = A::id('event');
+        $this->scriptText(current: false);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[...self::standing(false), 'currentVersionNumber' => 4]]));
+
+        $this->get(self::PAGE.'?event='.$event)->assertStatus(303)->assertRedirect('http://localhost/portal/agreements/liabilityWaiver/versions/4?event='.$event);
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/9', 404, A::refusal('notFound', 'There is no such version.'));
+        $this->get('/portal/agreements/liabilityWaiver/versions/9')->assertNotFound();
+        $this->get('/portal/agreements/Not-a-key/versions/3')->assertNotFound();
+    }
+
+    public function test_a_visitor_is_sent_to_sign_in_and_nothing_is_signed(): void
+    {
+        $this->get(self::PAGE)->assertRedirect();
+        $this->post(self::PAGE.'/signature', ['nameAsSigned' => 'Sample Member'])->assertRedirect();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures'));
+    }
+
+    /**
+     * Script the text of version 3 of the waiver.
+     *
+     * @param  bool  $current  Whether it is the current version.
+     */
+    private function scriptText(bool $current = true): void
+    {
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
+            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'current' => $current,
+        ]);
+    }
+
+    /**
+     * Where the person stands in the waiver, as listPersonAgreements answers it.
+     *
+     * @param  bool  $current  Whether they are current in it, by one signature.
+     * @return array<string, mixed>
+     */
+    private static function standing(bool $current): array
+    {
+        return ['personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'signatures' => $current ? [self::signature()] : []];
+    }
+
+    /**
+     * A signature of version 3 of the waiver, as the server answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function signature(): array
+    {
+        return ['id' => A::id('signature'), 'personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT];
+    }
+
+    /**
+     * Assert that the parts stand in the page in this order.
+     *
+     * @param  string  $html  The page.
+     * @param  list<string>  $parts  What it holds, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'The page holds, in order: '.$part);
+            $at = $found + strlen($part);
+        }
+    }
+
+    /**
+     * The element of the page that a test id marks, from its opening tag on.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $id  The test id.
+     */
+    private function part(string $html, string $id): string
+    {
+        $start = strpos($html, 'data-testid="'.$id.'"');
+        $this->assertNotFalse($start, 'The page holds '.$id.'.');
+        $end = strpos($html, '</form>', $start);
+
+        return substr($html, $start, $end === false ? null : $end - $start);
+    }
+}

@@ -37,7 +37,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::AgreementNeeded, RefusalCode::VersionNotCurrent, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would register, and charge for the seats, twice (PAY-16).
     RequireIdempotencyKey::class,

@@ -16,14 +16,10 @@ final readonly class CalendarMissing
      *
      * @param  string  $code  The code registering would refuse with now.
      * @param  string  $words  What is missing and how to get it, in plain words.
-     * @param  string|null  $agreementKey  The key of the agreement to sign; left out where what is missing is not an agreement.
-     * @param  int|null  $agreementVersionNumber  The number of that agreement's current version, the one signed; left out where what is missing is not an agreement.
      */
     public function __construct(
         public string $code,
         public string $words,
-        public ?string $agreementKey,
-        public ?int $agreementVersionNumber,
     ) {}
 
     /**
@@ -38,8 +34,6 @@ final readonly class CalendarMissing
         return new self(
             code: Decode::asString(Decode::field($data, 'code')),
             words: Decode::asString(Decode::field($data, 'words')),
-            agreementKey: ($data['agreementKey'] ?? null) === null ? null : Decode::asString($data['agreementKey'] ?? null),
-            agreementVersionNumber: ($data['agreementVersionNumber'] ?? null) === null ? null : Decode::asInt($data['agreementVersionNumber'] ?? null),
         );
     }
 
@@ -53,8 +47,6 @@ final readonly class CalendarMissing
         $fields = [];
         $fields['code'] = $this->code;
         $fields['words'] = $this->words;
-        $fields['agreementKey'] = $this->agreementKey;
-        $fields['agreementVersionNumber'] = $this->agreementVersionNumber;
 
         return $fields;
     }

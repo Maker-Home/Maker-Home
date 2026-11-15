@@ -16,14 +16,16 @@ use App\Support\Api\ShownRefusal;
  * The side is in one of these states:
  *
  * - {@see REGISTER}: the person may register: who is coming where they are a guardian, the saved card as
- *   the chosen row, the tick for the waiver where the server says it is missing, and one button whose
- *   words carry the amount ("Register and pay $160"), or "Register" where there is nothing to pay.
+ *   the chosen row, and one button whose words carry the amount ("Register and pay $160"), or "Register"
+ *   where there is nothing to pay. Where the server names the waiver as still to sign, the side says so
+ *   and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
  * - {@see NO_METHOD}: they may register but there is something to pay and no saved card: one sentence,
  *   and no button.
  * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
  *   place of the button.
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
- *   that says what is given back.
+ *   that says what is given back. Straight after registering without having signed the waiver, the
+ *   confirmation reminds them once, with the way to sign it.
  * - {@see PAYING}: they are registered and the payment is still going through: so, and no cancel.
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
  * - {@see WAITING}: the charge of their last press is still being settled: that it is taking longer than
@@ -64,6 +66,15 @@ final readonly class MemberSide
     /** What the side says where there is something to pay and no saved card. */
     public const string NO_METHOD_WORDS = 'You have no saved card to pay with. Paying with another card is not offered here yet.';
 
+    /** What the side says where the waiver is still to sign. */
+    public const string TO_SIGN_WORDS = 'You have not signed the liability waiver yet.';
+
+    /** What the side says of signing the waiver later. */
+    public const string SIGN_LATER_WORDS = 'You can also register now and sign it later. You need to sign it before the class.';
+
+    /** What the confirmation says where the waiver is still to sign. */
+    public const string REMINDER_WORDS = 'You still need to sign the liability waiver before the class.';
+
     /** What the side says while a payment goes through. */
     public const string PAYING_WORDS = 'Your payment is going through. You are registered once it is.';
 
@@ -75,8 +86,8 @@ final readonly class MemberSide
      * @param  ?string  $missing  What keeps the person from registering, in the server's words; null where nothing does.
      * @param  ?string  $registrationId  The person's registration; null where they hold none.
      * @param  ?string  $method  The saved card, as its row says it ("Visa ending 4242"); null where none is drawn.
-     * @param  ?array{key: string, version: int, href: string}  $waiver  The waiver to tick, with the page
-     *                                                                   of its text; null for no tick.
+     * @param  ?string  $toSign  The page that signs the waiver the server names as still to sign, which
+     *                           comes back to this panel; null where nothing is offered to sign.
      * @param  ?string  $button  What the button says; null where there is no button.
      * @param  list<array{id: string, name: string, own: bool}>  $who  Who may come, where the person is a
      *                                                                 guardian: themselves first, then
@@ -95,7 +106,7 @@ final readonly class MemberSide
         public ?string $missing,
         public ?string $registrationId,
         public ?string $method,
-        public ?array $waiver,
+        public ?string $toSign,
         public ?string $button,
         public array $who,
         public string $closing,

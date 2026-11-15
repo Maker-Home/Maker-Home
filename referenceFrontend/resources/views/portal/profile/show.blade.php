@@ -1,10 +1,12 @@
 {{--
     The person's profile (App\Http\Controllers\Portal\Profile\ShowProfile), a page to read: their contact
     details and emergency contact, their guardians when the record names any, and their children when they
-    are a guardian, as cards that stand side by side on a wide screen. The page's action, Edit your
-    details, opens the form's own page (portal.profile.edit) in a modal over this one, and is that page
-    with script off; it is not offered while the old member system still keeps the details (MIG-25). The
-    sentence that says a change was saved is shown here.
+    are a guardian, and their agreements, the liability waiver among them, each on one line: signed, with
+    the day, or not signed, with a link to the page that signs it ($agreements), as cards that stand side
+    by side on a wide screen. The page's action, Edit your details, opens the form's own page
+    (portal.profile.edit) in a modal over this one, and is that page with script off; it is not offered
+    while the old member system still keeps the details (MIG-25). The sentence that says a change was
+    saved, or that an agreement was signed, is shown here.
 --}}
 @php
     $edit = $person->inChargeElsewhere === true ? null : route('portal.profile.edit');
@@ -20,6 +22,26 @@
     @include('admin.shared.done')
     <x-grid>
         @include('portal.profile.details', ['own' => true])
+        @if ($agreements !== [] || $agreementsRefused !== null)
+            <x-card title="Agreements" id="agreementsTitle" testid="agreements" flush>
+                @if ($agreementsRefused !== null)
+                    <div class="card-body"><x-refusal :refusal="$agreementsRefused" /></div>
+                @else
+                    <div class="list-group list-group-flush">
+                        @foreach ($agreements as $agreement)
+                            <div class="list-group-item" data-testid="agreementLine">
+                                <span class="fw-bold">{{ $agreement['name'] }}:</span>
+                                @if ($agreement['sign'] === null)
+                                    {{ $agreement['signedOn'] === null ? 'signed' : 'signed on '.$agreement['signedOn'] }}
+                                @else
+                                    not signed. <a href="{{ $agreement['sign'] }}">Sign it</a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-card>
+        @endif
         @if (($person->guardians ?? []) !== [])
             <x-card title="Your guardians" id="guardiansTitle" testid="guardians" flush>
                 <div class="list-group list-group-flush">

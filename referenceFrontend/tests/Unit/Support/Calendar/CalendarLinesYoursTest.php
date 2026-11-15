@@ -38,14 +38,14 @@ final class CalendarLinesYoursTest extends TestCase
 
     public function test_where_the_server_says_the_caller_may_register_the_button_reads_register_and_leads(): void
     {
-        $line = self::line(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null]);
+        $line = self::line(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null]);
 
         $this->assertSame([CalendarLines::REGISTER, true, false], [$line->action, $line->actionLeads, $line->mine]);
     }
 
     public function test_where_something_is_missing_the_button_reads_details(): void
     {
-        $line = self::line(['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => ['code' => 'eventFull', 'words' => 'This event is full.']]);
+        $line = self::line(['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => ['code' => 'eventFull', 'words' => 'This event is full.'], 'toSign' => null]);
 
         $this->assertSame([CalendarLines::ACTION, false, false], [$line->action, $line->actionLeads, $line->mine]);
     }
@@ -60,7 +60,7 @@ final class CalendarLinesYoursTest extends TestCase
     public function test_a_registration_confirmed_or_being_paid_marks_the_line_as_the_callers(): void
     {
         foreach (['confirmed', 'awaitingPayment'] as $state) {
-            $line = self::line(['registrationId' => A::id('registration'), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null]);
+            $line = self::line(['registrationId' => A::id('registration'), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null]);
 
             $this->assertTrue($line->mine, $state);
             $this->assertSame(CalendarLines::ACTION, $line->action);

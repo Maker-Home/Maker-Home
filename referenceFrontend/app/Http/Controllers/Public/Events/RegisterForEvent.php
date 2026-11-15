@@ -7,12 +7,10 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Omitted;
-use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RegisterForEventRequest;
-use App\ApiClient\RegisterForEventRequestWaiver;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
 use App\Services\Admin\AdminFeedback;
@@ -29,8 +27,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /events/{eventId}/registrations`: the person signed in registers for an event from its panel
  * (docs/design.md EVT-3, EVT-12, AGE-6, `registerForEvent`), themselves, or, as a guardian, the children
- * they tick, with or without themselves. The waiver is signed in the same call where its box is ticked,
- * with the version the panel drew and the person's name as their record holds it. Where there is something
+ * they tick, with or without themselves. Nothing is signed here: whether they have signed the waiver
+ * holds nothing back, and it is signed on its own page (docs/design.md AGR-5). Where there is something
  * to pay, the server charges their saved card; the frontend sends no amount and no card.
  *
  * The form carries the idempotency key its page drew, so a second press registers once, and a press sent
@@ -72,15 +70,14 @@ final readonly class RegisterForEvent
     /**
      * Register.
      *
-     * @param  Request  $request  The form: its idempotency key, who is coming, and the waiver's tick.
+     * @param  Request  $request  The form: its idempotency key, and who is coming.
      * @param  string  $eventId  The event's id, from the path.
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $token = $this->person->token();
-        $record = $this->person->record();
-        if (! $token instanceof CurrentToken || ! $record instanceof Person) {
+        if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token instanceof Refusal ? $token : PortalRefusals::unreadable(), 'readCurrentToken', MemberSide::REGISTER_FORM, $backTo);
         }
         $coming = $this->coming($request, $token->personId);
@@ -89,13 +86,9 @@ final readonly class RegisterForEvent
         }
         $personId = in_array($token->personId, $coming, true) ? $token->personId : $coming[0];
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
-        $version = FormInput::wholeNumberOf(FormInput::text($request, 'waiverVersion'));
-        $waiver = FormInput::ticked($request, 'waiver') && $version !== null && $version > 0
-            ? new RegisterForEventRequestWaiver($version, $record->name)
-            : Omitted::Field;
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $waiver),
+            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($made instanceof Refusal) {

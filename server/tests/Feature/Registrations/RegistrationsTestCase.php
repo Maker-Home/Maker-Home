@@ -37,7 +37,6 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
-use App\Support\Registrations\WaiverSigning;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -146,14 +145,6 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         $version = $book->currentVersions([$this->waiver])[$this->waiver->id];
         $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->name, AgreementSigningPlace::Portal, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $signed);
-    }
-
-    /**
-     * The waiver signed in a call.
-     */
-    protected function waiverSigned(): WaiverSigning
-    {
-        return new WaiverSigning(1, 'Example Person');
     }
 
     /**

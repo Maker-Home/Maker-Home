@@ -5,11 +5,14 @@
     under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
     - to register: one form, sent once, with who is coming for a guardian, the saved card as the chosen
-      row, the tick for the waiver with the link to its text where the server says it is missing, one
-      wide button whose words carry the amount the server quotes, and the closing line from the terms;
+      row, one wide button whose words carry the amount the server quotes, and the closing line from the
+      terms; where the server names the waiver as still to sign, above the button the offer to sign it
+      now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
+      never a tick;
     - registered: the head reads "You are registered", with when and where, and "Cancel my registration"
       behind a box that says first what is given back; while the payment goes through, that sentence and
-      no cancel;
+      no cancel; straight after registering without having signed, the confirmation reminds them once,
+      with the way to sign it;
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
       needs paying again, with a link that checks again, which assets/checkAgain.js presses by itself
       after a few seconds; with script off the link is pressed by hand;
@@ -28,6 +31,9 @@
 <x-register.side id="eventYoursTitle" :title="$side->registered() ? 'You are registered' : 'Register'" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
     @if ($side->done !== null)
         <div class="alert alert-success" role="status" data-testid="eventDone">{{ $side->done }}</div>
+    @endif
+    @if ($side->registered() && $side->toSign !== null)
+        <x-register.waiver :href="$side->toSign" :sentence="MemberSide::REMINDER_WORDS" :button="false" data-testid="eventWaiverReminder" />
     @endif
     @if ($side->refusal !== null)
         <div data-testid="eventRefused"><x-refusal :refusal="$side->refusal" /></div>
@@ -52,12 +58,8 @@
                 @if ($side->method !== null)
                     <x-choices name="method" id="eventMethod" label="Pay with" stacked :choices="['saved' => $side->method]" value="saved" data-testid="eventMethod" />
                 @endif
-                @if ($side->waiver !== null)
-                    <input type="hidden" name="waiverVersion" value="{{ $side->waiver['version'] }}">
-                    <label class="form-check mb-3" data-testid="eventWaiver">
-                        <input class="form-check-input" type="checkbox" name="waiver" value="1">
-                        <span class="form-check-label">I have read and I sign the <a href="{{ $side->waiver['href'] }}">liability waiver</a>.</span>
-                    </label>
+                @if ($side->toSign !== null)
+                    <x-register.waiver :href="$side->toSign" :sentence="MemberSide::TO_SIGN_WORDS" :after="MemberSide::SIGN_LATER_WORDS" data-testid="eventWaiver" />
                 @endif
                 <button type="submit" class="btn btn-primary w-100" data-testid="eventRegisterButton">{{ $side->button }}</button>
                 <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>

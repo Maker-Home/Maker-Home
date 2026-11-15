@@ -9,9 +9,10 @@ use App\Models\People\Person;
 
 /**
  * A call to register for an event (docs/design.md EVT-3, AGE-6; proposals N4 to N6 of the plan): the event,
- * the person, the children registered along with them, who registers, the waiver signed in the call, and,
- * for an admin's registration, why and whether it is given at no charge. A person's own registration is
- * paid from the saved method of whoever registers; an admin's never charges anyone.
+ * the person, the children registered along with them, who registers, and, for an admin's registration,
+ * why and whether it is given at no charge. A person's own registration is paid from the saved method of
+ * whoever registers; an admin's never charges anyone. Nothing is signed in it: the waiver is signed on its
+ * own (AGR-5).
  */
 final readonly class RegistrationAsk
 {
@@ -20,7 +21,6 @@ final readonly class RegistrationAsk
      * @param  Person  $person  The person the call names.
      * @param  list<Person>  $children  The children registered along with them, each one the registrar is guardian of.
      * @param  Person  $registrar  Who registers: the person, their guardian, or an admin.
-     * @param  ?WaiverSigning  $waiver  The waiver signed in the call; null for none.
      * @param  ?string  $adminReason  Why an admin registers the person; null for a person's own registration.
      * @param  bool  $withoutCharge  Whether an admin gives it at no charge; an admin's otherwise leaves an invoice to pay.
      *
@@ -32,7 +32,6 @@ final readonly class RegistrationAsk
         public Person $person,
         public array $children,
         public Person $registrar,
-        public ?WaiverSigning $waiver = null,
         public ?string $adminReason = null,
         public bool $withoutCharge = false,
     ) {

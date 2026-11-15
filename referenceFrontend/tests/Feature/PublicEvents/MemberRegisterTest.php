@@ -19,11 +19,12 @@ use Tests\Support\CalendarAnswers as C;
 /**
  * The member's side of an event's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
  * the server answers as the third sketch has it: each state for a member signed in (free and priced to
- * register, the waiver to tick, no saved card, each thing the server says is missing, registered,
- * the payment going through, the event full, over or canceled, and nothing said); registering, with the
- * waiver signed and children along, its refusal drawn on the panel in the server's words, and a form
- * sent twice registering once; canceling, with what is given back said before the press and the amount
- * the server gave back said after; and the waiver's own page.
+ * register, the waiver still to sign offered then or later and never as a tick, signed or not asked and
+ * not mentioned, no saved card, each thing the server says is missing, registered, the payment going
+ * through, the event full, over or canceled, and nothing said); registering, which signs nothing, with
+ * children along, the confirmation reminding once of the waiver still to sign, its refusal drawn on the
+ * panel in the server's words, and a form sent twice registering once; and canceling, with what is given
+ * back said before the press and the amount the server gave back said after.
  */
 final class MemberRegisterTest extends PortalTestCase
 {
@@ -44,6 +45,7 @@ final class MemberRegisterTest extends PortalTestCase
             'action="http://localhost/events/'.$this->eventId.'/registrations"', 'name="idempotencyKey" value="', '>Register</button>', 'Cancel up to a day before for a full refund.']);
         $this->assertStringNotContainsString('Card ending', $side);
         $this->assertStringNotContainsString('type="checkbox"', $side);
+        $this->assertStringNotContainsString('waiver', $side, 'An event that asks no waiver says nothing of it.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'));
     }
@@ -79,38 +81,29 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['kind'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
     }
 
-    public function test_where_the_server_names_the_missing_waiver_the_tick_links_to_its_text_and_carries_its_current_version(): void
+    public function test_where_the_server_names_the_waiver_to_sign_the_panel_offers_it_now_or_later_and_the_button_registers_all_the_same(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', 'Sign the form first.', agreement: ['liabilityWaiver', 3])]);
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(true, toSign: ['liabilityWaiver', 3])]);
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['name="waiverVersion" value="3"', 'type="checkbox" name="waiver" value="1"', 'I have read and I sign the <a href="/events/'.$this->eventId.'/waiver/liabilityWaiver/3">liability waiver</a>.', '>Register</button>']);
+        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
+        $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick anywhere.');
+        $this->assertStringNotContainsString('name="waiver', $side, 'The form sends nothing of the waiver.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'The agreement is the one the server names, and no list is searched for it.');
     }
 
-    public function test_where_the_server_says_an_agreement_is_missing_and_names_none_its_words_stand_in_place_of_the_button(): void
-    {
-        $this->signInAsMember();
-        $words = 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.';
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', $words)]);
-
-        $side = $this->side();
-
-        $this->assertStringContainsString('data-testid="eventMissing">'.e($words).'</p>', $side, 'The name inside the words is not read.');
-        $this->assertStringNotContainsString('name="waiver"', $side);
-    }
-
-    public function test_where_the_server_says_the_waiver_is_signed_there_is_no_tick(): void
+    public function test_where_the_server_names_nothing_to_sign_the_panel_says_nothing_of_the_waiver(): void
     {
         $this->signInAsMember();
         $this->scriptEvent(['waiverAsked' => true]);
 
         $side = $this->side();
 
-        $this->assertStringNotContainsString('name="waiver"', $side);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'Nobody is asked which waiver, where none is missing.');
+        $this->assertStringNotContainsString('waiver', $side);
+        $this->assertStringContainsString('>Register</button>', $side);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'Nobody is asked which waiver, where none is to sign.');
     }
 
     public function test_with_something_to_pay_and_no_saved_card_the_side_says_so_and_offers_no_button(): void
@@ -215,7 +208,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('<button', $side);
     }
 
-    public function test_registering_signs_the_waiver_with_the_version_drawn_and_says_on_the_panel_that_they_are_registered(): void
+    public function test_registering_sends_nothing_of_the_waiver_and_the_confirmation_reminds_once_of_the_waiver_still_to_sign(): void
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
@@ -225,10 +218,11 @@ final class MemberRegisterTest extends PortalTestCase
             ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0];
-        $this->assertSame(['eventId' => $this->eventId, 'waiver' => ['versionNumber' => 3, 'nameAsSigned' => 'Sample Member']], $call['body']);
+        $this->assertSame(['eventId' => $this->eventId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
-        $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed')]);
-        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $this->side());
+        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiver', 3])]);
+        $this->assertInOrder($this->side(), ['data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'">Sign it now</a>']);
+        $this->assertStringNotContainsString('eventWaiverReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
 
     public function test_a_charge_still_going_through_is_said_so_once_registered(): void
@@ -239,21 +233,6 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303)
             ->assertSessionHas('admin.done', MemberSide::PAYING_WORDS);
-    }
-
-    public function test_an_unticked_waiver_is_not_sent_and_the_servers_refusal_is_drawn_on_the_panel_with_the_tick(): void
-    {
-        $this->signInAsMember();
-        $this->eventId = A::id('event');
-        $words = 'This event asks for the Liability waiver, and you have not signed it. Sign it as you register.';
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 422, A::refusal('agreementNeeded', $words, ['waiver' => 'Sign it as you register.']));
-
-        $this->from($this->path())->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ef', 16), 'waiverVersion' => '3'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
-
-        $this->assertSame(['eventId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body']);
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, 'agreementNeeded', $words, agreement: ['liabilityWaiver', 3])]);
-        $side = $this->side();
-        $this->assertInOrder($side, ['data-testid="eventRefused"', e($words), 'name="waiver"', '>Register</button>']);
     }
 
     public function test_a_full_class_refused_at_the_press_is_drawn_on_the_panel_in_the_servers_words(): void
@@ -336,19 +315,6 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
     }
 
-    public function test_the_waiver_has_a_page_of_its_own_with_its_text_as_plain_text_and_the_way_back(): void
-    {
-        $this->eventId = A::id('event');
-        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
-            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it.", 'takesEffectAt' => A::MOMENT, 'current' => true,
-        ]);
-
-        $response = $this->get($this->path().'/waiver/liabilityWaiver/3')->assertOk();
-
-        $this->assertInOrder((string) $response->getContent(), ['Back to the event', 'Liability waiver', 'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it.']);
-        $this->get($this->path().'/waiver/Not-a-key/3')->assertNotFound();
-    }
-
     public function test_the_card_row_says_the_brand_or_the_kind_and_the_last_four(): void
     {
         $method = PaymentsSavedMethod::fromArray(self::savedMethod(['brand' => null]));
@@ -390,21 +356,17 @@ final class MemberRegisterTest extends PortalTestCase
      * @param  ?string  $code  What is missing; null for nothing.
      * @param  string  $words  Its words.
      * @param  ?string  $registered  The state of their registration; null for none.
-     * @param  ?array{0: string, 1: int}  $agreement  The agreement the server names as missing, by its key and the number of its current version; null for none.
+     * @param  ?array{0: string, 1: int}  $toSign  The agreement the server names as still to sign, by its key and the number of its current version; null for none.
      * @return array<string, mixed>
      */
-    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $agreement = null): array
+    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $toSign = null): array
     {
-        $missing = ['code' => $code, 'words' => $words];
-        if ($agreement !== null) {
-            $missing += ['agreementKey' => $agreement[0], 'agreementVersionNumber' => $agreement[1]];
-        }
-
         return [
             'registrationId' => $registered === null ? null : A::id('registration'),
             'registrationState' => $registered,
             'mayRegister' => $may,
-            'missing' => $code === null ? null : $missing,
+            'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
+            'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
         ];
     }
 

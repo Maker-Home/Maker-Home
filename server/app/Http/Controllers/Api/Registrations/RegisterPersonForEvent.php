@@ -22,8 +22,9 @@ use App\Support\Registrations\RegistrationAsk;
  * Register a person for an event, as an admin (docs/design.md EVT-3), with a reason kept on the
  * registration: at no charge, which confirms it at once, or with an invoice raised to the person for the
  * seat and the materials, left for them to pay, which confirms it once paid. Nobody's saved method is
- * charged. The checks of registering are the same as a person's own, in the same order, and the person must
- * already be current in the waiver the event asks. It is refused without an `Idempotency-Key` (API-4).
+ * charged. The checks of registering are the same as a person's own, in the same order; whether the person
+ * has signed the waiver holds it back in nothing, as for a person's own (AGR-5). It is refused without an
+ * `Idempotency-Key` (API-4).
  */
 final readonly class RegisterPersonForEvent
 {

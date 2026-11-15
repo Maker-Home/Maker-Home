@@ -22,6 +22,7 @@ use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Calendar\CalendarPlace;
 use App\Http\Resources\Calendar\CalendarPrices;
 use App\Http\Resources\Calendar\CalendarTerms;
+use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
@@ -271,7 +272,8 @@ final readonly class EventAnswers
             $id instanceof PublicId ? $id : null,
             $fact->state,
             $fact->mayRegister,
-            $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message, $fact->agreementKey, $fact->agreementVersionNumber),
+            $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
+            $fact->agreementKey === null || $fact->agreementVersionNumber === null ? null : new CalendarToSign($fact->agreementKey, $fact->agreementVersionNumber),
         );
     }
 
@@ -292,7 +294,7 @@ final readonly class EventAnswers
             $asks[] = new CalendarAsk(EventAskKind::Age, $words);
         }
         if ($set->waiverAsked) {
-            $asks[] = new CalendarAsk(EventAskKind::Waiver, 'You sign the liability waiver first.');
+            $asks[] = new CalendarAsk(EventAskKind::Waiver, 'It asks for the liability waiver, which you sign once and which is kept on your profile.');
         }
 
         return $asks;

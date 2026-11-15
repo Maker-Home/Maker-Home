@@ -18,9 +18,9 @@ use Tests\Feature\Events\EventsTestCase;
 /**
  * The fixture the browser specs of a member registering build with (docs/codingStandards.md, Tests):
  * with the clock moved, each event is after that moment, and readEvent answers each to its member as the
- * panel needs it: the free class may be registered for at no cost, the priced class at the member's price
- * asks the waiver the fixture made, which the setting names, in the server's words, and the class of one
- * seat is full; its member is in good standing; where the development payment plugin is not on the
+ * panel needs it: the free class may be registered for at no cost; the priced class at the member's price
+ * may be registered for, and names to sign the waiver the fixture made, which the setting names; the class
+ * of one seat is full; its member is in good standing; where the development payment plugin is not on the
  * machine, as in this run, the member has no saved card and the fixture says so; and a second call makes
  * a set of its own.
  */
@@ -48,12 +48,11 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
-        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null], $free['yours']);
+        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null], $free['yours']);
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
-        $this->assertFalse($priced['yours']['mayRegister']);
-        $this->assertSame('agreementNeeded', $priced['yours']['missing']['code']);
-        $this->assertStringContainsString('Liability waiver', $priced['yours']['missing']['words'], 'The server names the waiver, which the panel finds among the member\'s agreements.');
+        $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
+        $this->assertSame(['agreementKey' => $made['waiver']->key, 'agreementVersionNumber' => 1], $priced['yours']['toSign'], 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
         $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full'], $full['seats']);
         $this->assertSame('eventFull', $full['yours']['missing']['code']);

@@ -12,7 +12,6 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
-use App\Support\Registrations\WaiverSigning;
 
 /**
  * Registrations for events for tests and samples (docs/codingStandards.md, Tests), built through the
@@ -36,13 +35,12 @@ final readonly class RegistrationFixture
      * @param  Person  $person  Who is registered.
      * @param  list<Person>  $children  Children registered along with them.
      * @param  ?Person  $registrar  Who registers; the person when null.
-     * @param  ?WaiverSigning  $waiver  The waiver signed in the call; null for none.
      *
      * @throws \LogicException When the part refuses it.
      */
-    public function registered(Event $event, Person $person, array $children = [], ?Person $registrar = null, ?WaiverSigning $waiver = null): RegistrationsMade
+    public function registered(Event $event, Person $person, array $children = [], ?Person $registrar = null): RegistrationsMade
     {
-        return self::accepted($this->registrations->register(new RegistrationAsk($event, $person, $children, $registrar ?? $person, $waiver)));
+        return self::accepted($this->registrations->register(new RegistrationAsk($event, $person, $children, $registrar ?? $person)));
     }
 
     /**
@@ -51,11 +49,10 @@ final readonly class RegistrationFixture
      * @param  Event  $event  The event.
      * @param  Person  $person  Who is registered.
      * @param  list<Person>  $children  Children registered along with them.
-     * @param  ?WaiverSigning  $waiver  The waiver signed in the call; null for none.
      */
-    public function attempt(Event $event, Person $person, array $children = [], ?WaiverSigning $waiver = null): RegistrationsMade|Refusal
+    public function attempt(Event $event, Person $person, array $children = []): RegistrationsMade|Refusal
     {
-        return $this->registrations->register(new RegistrationAsk($event, $person, $children, $person, $waiver));
+        return $this->registrations->register(new RegistrationAsk($event, $person, $children, $person));
     }
 
     /**

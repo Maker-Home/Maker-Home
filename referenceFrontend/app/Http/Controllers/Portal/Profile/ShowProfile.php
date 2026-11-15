@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\Person;
+use App\ApiClient\PersonAgreement;
+use App\ApiClient\PersonAgreementList;
+use App\ApiClient\Refusal;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Portal\AgreementDays;
 use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -19,6 +26,10 @@ use Illuminate\Http\Response;
  * and how to reach them (D186, W-87), and a guardian sees their children, each linked to the page where
  * the guardian keeps that child's details. While the import source is in charge of the details they are
  * shown and not offered to change (MIG-25).
+ *
+ * Their agreements, the liability waiver among them, each on one line (AGR-5, `listPersonAgreements`):
+ * signed, with the day of their newest signature, or not signed, with a link to the page that signs it,
+ * which comes back here. Where the list is refused, the card says so in the server's words.
  */
 final readonly class ShowProfile
 {
@@ -27,12 +38,18 @@ final readonly class ShowProfile
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  OrganizationTime  $time  The day a signature was given, in the organization's time.
+     * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
+     * @param  UrlGenerator  $urls  The page that signs an agreement.
      */
     public function __construct(
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
         private Factory $views,
+        private OrganizationTime $time,
+        private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -45,9 +62,30 @@ final readonly class ShowProfile
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', 'Profile');
         }
 
+        $agreements = $this->person->agreements();
+
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
             'faults' => FormFaults::fromSession($this->session),
+            'agreements' => $agreements instanceof PersonAgreementList ? array_map($this->agreementLine(...), $agreements->items) : [],
+            'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
         ])->render());
+    }
+
+    /**
+     * One agreement's line: its name, and the day it was signed or the page that signs it.
+     *
+     * @param  PersonAgreement  $agreement  Where the person stands in it.
+     * @return array{name: string, signedOn: ?string, sign: ?string}
+     */
+    private function agreementLine(PersonAgreement $agreement): array
+    {
+        $signedOn = $agreement->current ? AgreementDays::signedOn($agreement, $this->time->zone()) : null;
+
+        return [
+            'name' => $agreement->name,
+            'signedOn' => $signedOn,
+            'sign' => $agreement->current ? null : $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false),
+        ];
     }
 }

@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\Agreements\Agreements;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
-use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventPriceFor;
@@ -18,7 +16,6 @@ use App\Enums\Ledger\LedgerInvoiceKind;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Registrations\SendRegistrationNotice;
-use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -28,7 +25,6 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Agreements\AgreementBook;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\Ledger;
@@ -36,7 +32,6 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
-use App\Support\Agreements\SignatureToRecord;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
@@ -85,8 +80,6 @@ final readonly class Registrations
      * @param  RegistrationReader  $reader  The registrations as they stand.
      * @param  EventBook  $events  An event's meetings.
      * @param  EventTermsReader  $terms  An event's terms for canceling.
-     * @param  Agreements  $agreements  Records a waiver signed in the call.
-     * @param  AgreementBook  $agreementBook  The waiver's versions.
      * @param  PriceQuotes  $quotes  Prices the lines.
      * @param  Ledger  $ledger  Raises the invoice, and voids its lines when it is undone or canceled.
      * @param  LedgerReader  $ledgerReader  The lines of an invoice, and what each owes.
@@ -103,8 +96,6 @@ final readonly class Registrations
         private RegistrationReader $reader,
         private EventBook $events,
         private EventTermsReader $terms,
-        private Agreements $agreements,
-        private AgreementBook $agreementBook,
         private PriceQuotes $quotes,
         private Ledger $ledger,
         private LedgerReader $ledgerReader,
@@ -124,11 +115,10 @@ final readonly class Registrations
      *
      * @param  RegistrationAsk  $ask  The call.
      * @return RegistrationsMade|Refusal A refusal: what {@see RegistrationChecks::firstRefusal()} refuses, in
-     *                                   its order; `versionNotCurrent` for a waiver's version that is not
-     *                                   the current one; `guardianNeeded` where a signature for a child
-     *                                   needs a guardian on record; what the price quote, the ledger or the
-     *                                   charger refuses, `noSavedMethod` among them. Nothing is written
-     *                                   where it refuses.
+     *                                   its order; what the price quote, the ledger or the charger
+     *                                   refuses, `noSavedMethod` among them. Nothing is written where it
+     *                                   refuses. Whether anyone has signed the waiver holds it back in
+     *                                   nothing: the waiver is signed on its own.
      */
     public function register(RegistrationAsk $ask): RegistrationsMade|Refusal
     {
@@ -288,11 +278,10 @@ final readonly class Registrations
     {
         $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
         $people = $ask->people();
-        $refusal = $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->waiver !== null);
+        $refusal = $this->checks->firstRefusal($event, $people, $ask->registrar);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
-        $this->signWaiver($event, $ask);
         $registrations = [];
         foreach ($people as $person) {
             $for = $this->checks->priceFor($person);
@@ -351,35 +340,6 @@ final readonly class Registrations
         }
 
         return new RegistrationsMade($made, $charge);
-    }
-
-    /**
-     * Record the waiver signed in the call for each person registered who is not current in it: the
-     * registrar signs for themselves, and as guardian for anyone else.
-     *
-     * @param  Event  $event  The event.
-     * @param  RegistrationAsk  $ask  The call.
-     *
-     * @throws RegistrationRefused Where a version is not the current one, or a signature is refused.
-     */
-    private function signWaiver(Event $event, RegistrationAsk $ask): void
-    {
-        $version = $this->checks->waiverVersion($event);
-        if ($ask->waiver === null || ! $version instanceof AgreementVersion) {
-            return;
-        }
-        $agreement = $this->agreementBook->agreementOf($version);
-        $read = $this->agreementBook->findVersion($agreement, $ask->waiver->versionNumber);
-        if ($read === null || $read->id !== $version->id) {
-            throw new RegistrationRefused(new Refusal(RefusalCode::VersionNotCurrent, 'A newer version of the waiver has been published. Read and sign that one.', "Version {$ask->waiver->versionNumber} of {$agreement->key} is not the current one; version {$version->number} is.", ['waiver.versionNumber' => "Version {$version->number} is the current one."]));
-        }
-        foreach ($this->checks->notCurrent($version, $ask->people()) as $person) {
-            $guardian = $person->id === $ask->registrar->id ? null : $ask->registrar;
-            $signed = $this->agreements->record(new SignatureToRecord($version, $person, $ask->waiver->nameAsSigned, AgreementSigningPlace::Portal, $guardian));
-            if ($signed instanceof Refusal) {
-                throw new RegistrationRefused($signed);
-            }
-        }
     }
 
     /**

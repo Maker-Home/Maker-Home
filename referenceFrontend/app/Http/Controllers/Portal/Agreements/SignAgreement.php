@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Agreements;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\ApiClient\SignAgreementRequest;
+use App\Services\Admin\FormOutcome;
+use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /portal/agreements/{agreementKey}/versions/{versionNumber}/signature`: the person signed in signs
+ * an agreement for themselves on its own page (docs/design.md AGR-2, AGR-5, `signAgreement`), with the
+ * name they typed, the version the page drew and the form's idempotency key, so a second press signs once.
+ * The server records where it was signed. Signed, it goes back to where the page was opened from, the
+ * event's panel or the profile, which then shows it signed; refused, back to the page, with the server's
+ * words and the name typed put back.
+ */
+final readonly class SignAgreement
+{
+    /** The form's name on its page, as its refusal names it. */
+    public const string FORM = 'signAgreement';
+
+    /** What the page it goes back to says once it is signed. */
+    public const string DONE = 'Signed. It is kept on your profile.';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Who signs.
+     * @param  FormOutcome  $outcome  Back to where it came from, or to the page.
+     * @param  UrlGenerator  $urls  The page, and the way back.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Sign.
+     *
+     * @param  Request  $request  The form: its idempotency key, the name as signed, and the event to come back to.
+     * @param  string  $agreementKey  The agreement's key, from the path.
+     * @param  string  $versionNumber  The version's number, from the path.
+     */
+    public function __invoke(Request $request, string $agreementKey, string $versionNumber): RedirectResponse
+    {
+        $back = AgreementReturn::of($request);
+        $page = $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreementKey, 'versionNumber' => $versionNumber, ...$back->carried()]);
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $page);
+        }
+        $signed = $this->api->signAgreement(
+            $token->personId,
+            new SignAgreementRequest($agreementKey, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),
+            FormInput::text($request, IdempotencyKeys::FIELD),
+        );
+        if ($signed instanceof Refusal) {
+            return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);
+        }
+
+        return $this->outcome->done($request, $back->address($this->urls), self::DONE);
+    }
+}
