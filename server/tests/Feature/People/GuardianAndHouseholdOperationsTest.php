@@ -20,7 +20,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 {
     public function test_a_guardian_is_put_on_a_child_s_record_and_taken_off(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $guardian = $this->person(40);
         $minor = $this->person(9);
         $path = '/api/v1/people/'.$minor->public_id.'/guardians/'.$guardian->public_id;
@@ -37,7 +37,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_guardian_is_refused_for_one_record_a_young_guardian_and_an_adult_child(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $adult = $this->person(40);
         $teen = $this->person(16);
         $minor = $this->person(9);

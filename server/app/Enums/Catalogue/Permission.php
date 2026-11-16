@@ -908,7 +908,7 @@ enum Permission: string
             self::MessagesChatAccountTie,
             self::SystemWebhookDeliveryReplay,
             self::SystemIncomingWebhookReplay,
-            self::SystemJobRetry => Level::Work,
+            self::SystemJobRetry => Level::Edit,
             self::MembersPersonMerge,
             self::MembersMembershipAssign,
             self::MoneyPlanManage,
@@ -938,12 +938,12 @@ enum Permission: string
             self::MembersAgreementManage => Level::Manage,
             // The membership changes part.
             self::MembersMembershipChange,
-            self::MembersHouseholdManage => Level::Work,
+            self::MembersHouseholdManage => Level::Edit,
             // The joining part.
             self::MembersJoiningOwn => Level::None,
             self::MembersJoiningApprove => Level::Manage,
             // The hand-overs part.
-            self::MembersHandOverStart => Level::Work,
+            self::MembersHandOverStart => Level::Edit,
             self::MembersHandOverUse,
             self::MembersLinkTokenEnd => Level::None,
             // The directory part.
@@ -956,7 +956,7 @@ enum Permission: string
             self::MembersServiceUnitView => Level::View,
             self::MembersServiceHoldingTake => Level::None,
             self::MembersServiceHoldingAssign,
-            self::MembersServiceUnitManage => Level::Work,
+            self::MembersServiceUnitManage => Level::Edit,
             self::MoneyServiceManage => Level::Manage,
             // The ledger part.
             self::MoneyInvoiceList,
@@ -965,13 +965,13 @@ enum Permission: string
             self::MoneyPaymentView => Level::View,
             self::MoneyInvoiceRaise,
             self::MoneyInvoicePay,
-            self::MoneyPaymentRecordOutside => Level::Work,
+            self::MoneyPaymentRecordOutside => Level::Edit,
             self::MoneyInvoiceAdjust,
             self::MoneyCreditPayOut => Level::Manage,
             // The payments part.
             self::MoneyPaymentMethodView => Level::View,
             self::MoneyPaymentMethodChange => Level::None,
-            self::MoneyChargeSettleByHand => Level::Work,
+            self::MoneyChargeSettleByHand => Level::Edit,
             // The billing part.
             self::MoneyAccountView,
             self::MoneyBillingView => Level::View,
@@ -979,12 +979,12 @@ enum Permission: string
             // The recovery part.
             self::MoneyRecoveryList,
             self::MoneyRecoveryView => Level::View,
-            self::MoneyRecoveryWork => Level::Work,
+            self::MoneyRecoveryWork => Level::Edit,
             self::MoneyRecoveryManage => Level::Manage,
             // The payment reports part.
             self::MoneyPaymentRefund => Level::Manage,
             self::MoneyDisputeView => Level::View,
-            self::MoneyDisputeWork => Level::Work,
+            self::MoneyDisputeWork => Level::Edit,
             // The pricing part.
             self::MoneyTaxTableView,
             self::MoneyDiscountCodeView => Level::View,
@@ -999,11 +999,11 @@ enum Permission: string
             self::MoneyHeldPaymentView => Level::View,
             self::MoneyLegacySubscriptionMove => Level::None,
             self::MoneyLegacySubscriptionManage => Level::Manage,
-            self::MoneyHeldPaymentAssign => Level::Work,
+            self::MoneyHeldPaymentAssign => Level::Edit,
             // The read-in part.
             self::MoneyOutsideSaleView,
             self::MoneyReconciliationView => Level::View,
-            self::MoneyReconciliationRun => Level::Work,
+            self::MoneyReconciliationRun => Level::Edit,
             self::MoneyAccountingExport => Level::Manage,
             // The billing switch part.
             self::MoneySwitchView => Level::View,
@@ -1012,16 +1012,16 @@ enum Permission: string
             self::MessagesPreferenceView => Level::View,
             self::MessagesPreferenceChange,
             self::MessagesTextConsentGive => Level::None,
-            self::MessagesTextConsentWithdraw => Level::Work,
+            self::MessagesTextConsentWithdraw => Level::Edit,
             // The mailing lists part.
             self::MessagesSubscriptionOwn => Level::None,
             self::MessagesListView => Level::View,
-            self::MessagesListViewMembers => Level::Work,
+            self::MessagesListViewMembers => Level::Edit,
             self::MessagesListManage => Level::Manage,
             // The blasts part.
             self::MessagesBlastView => Level::View,
             self::MessagesBlastWrite,
-            self::MessagesBlastSend => Level::Work,
+            self::MessagesBlastSend => Level::Edit,
             // The channels part.
             self::MessagesChannelView => Level::View,
             self::MessagesChannelManage => Level::Manage,
@@ -1050,7 +1050,7 @@ enum Permission: string
             // The tools and areas part.
             self::AccessToolView,
             self::AccessAreaView => Level::View,
-            self::AccessOutOfServiceMark => Level::Work,
+            self::AccessOutOfServiceMark => Level::Edit,
             self::AccessToolManage,
             self::AccessAreaManage => Level::Manage,
             // The events part.

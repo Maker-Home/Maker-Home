@@ -13,7 +13,7 @@ use App\Enums\Permissions\CatalogueLevel;
  * What a role's levels and its permissions apart give (docs/design.md PRM-2, PRM-3, PRM-4): the one
  * place a level is turned into the permission keys it includes.
  *
- * A level includes every permission of its area at that level or below it (view, then work, then
+ * A level includes every permission of its area at that level or below it (view, then edit, then
  * manage). The level none includes nothing, and a permission the catalogue puts at none is given by no
  * role: it is reached only through a relationship to the record (PRM-15). A permission that stands apart
  * is given only by a role that carries it by name, whatever the role's levels. Where each permission

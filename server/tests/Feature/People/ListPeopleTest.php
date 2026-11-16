@@ -37,7 +37,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 {
     public function test_a_search_finds_people_by_words_of_their_name_or_their_email_address(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $word = 'Zq'.$this->unknownId();
         $named = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Sample {$word} Reader"));
         $mailed = $this->person();
@@ -65,7 +65,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_the_filters_keep_whom_they_name(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $word = 'Zq'.$this->unknownId();
         $plain = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Plain {$word}"));
         $signsIn = $this->asSomeone(function () use ($word): Person {
@@ -123,7 +123,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_the_plan_and_chat_account_filters_keep_those_they_name_and_leave_out_the_rest(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $word = 'Zq'.$this->unknownId();
         [$onPlan, $onOther, $chatting, $neither] = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}")), ['Ann', 'Ben', 'Cal', 'Dee']);
         $plan = $this->asSomeone(function () use ($onPlan, $onOther): Plan {
@@ -145,7 +145,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_standing_filter_pages_one_at_a_time_across_more_than_one_chunk(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $word = 'Zq'.$this->unknownId();
         $this->asSomeone(function () use ($word): void {
             for ($index = 0; $index < 101; $index++) {

@@ -98,7 +98,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $person = $this->person();
-        $role = $this->role(['events' => 'work']);
+        $role = $this->role(['events' => 'edit']);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id], $this->signedIn($admin))->assertStatus(201);
 
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
@@ -112,7 +112,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $person = $this->person();
         // An area that holds no key yet, so the role gives no permission to list.
-        $role = $this->role(['certifications' => 'work']);
+        $role = $this->role(['certifications' => 'edit']);
         $grant = $this->give($person, $role);
         $other = $this->person();
         $this->give($other, $this->role());

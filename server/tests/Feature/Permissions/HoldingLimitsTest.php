@@ -109,7 +109,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
 
     public function test_a_limited_holding_gives_only_its_limited_permissions_and_never_counts_as_the_role_held(): void
     {
-        $role = $this->role(['messages' => 'work', 'members' => 'view']);
+        $role = $this->role(['messages' => 'edit', 'members' => 'view']);
         $person = $this->person();
         $this->giveLimited($person, $role, $this->lists[0]);
         $caller = $this->callerOf($person);
@@ -130,7 +130,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
 
     public function test_a_system_admin_role_held_with_a_limit_is_no_system_admin(): void
     {
-        $role = $this->role(['messages' => 'work'], [Permission::SystemGlobalAdmin]);
+        $role = $this->role(['messages' => 'edit'], [Permission::SystemGlobalAdmin]);
         $person = $this->person();
         $this->giveLimited($person, $role, $this->lists[0]);
         $this->assertRefused('permissionMissing', $this->answers()->holdsForEveryRecord($this->callerOf($person), Permission::SystemGlobalAdmin));
@@ -147,7 +147,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
 
     public function test_a_holding_of_a_dead_type_is_not_a_holder_of_its_role_nor_a_lasting_system_admin(): void
     {
-        $role = $this->role(['messages' => 'work'], [Permission::SystemGlobalAdmin]);
+        $role = $this->role(['messages' => 'edit'], [Permission::SystemGlobalAdmin]);
         $admin = $this->admin();
         $this->withOnlyAdmin($admin, function () use ($role, $admin): void {
             $person = $this->person();
@@ -380,7 +380,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
      */
     private function sender(): Role
     {
-        return $this->role(['messages' => 'work']);
+        return $this->role(['messages' => 'edit']);
     }
 
     /**

@@ -160,7 +160,7 @@ final class RolesLockTest extends PermissionsTestCase
         $actor = $this->limitedAdmin();
         $role = $this->role(['events' => 'view']);
         $this->crossing(function () use ($role, $actor): void {
-            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'work']), null, $actor));
+            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'edit']), null, $actor));
         });
 
         $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'manage']), null, $actor));
@@ -170,7 +170,7 @@ final class RolesLockTest extends PermissionsTestCase
         $changes = json_decode((string) DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderByDesc('sequence')->value('changes'), true);
         $this->assertIsArray($changes);
         $events = array_values(array_filter($changes, static fn (array $change): bool => $change['field'] === 'eventsLevel'));
-        $this->assertSame([['work', 'manage']], array_map(static fn (array $change): array => [$change['before'], $change['after']], $events), 'The trail\'s before is what was stored.');
+        $this->assertSame([['edit', 'manage']], array_map(static fn (array $change): array => [$change['before'], $change['after']], $events), 'The trail\'s before is what was stored.');
     }
 
     public function test_a_give_to_a_person_merged_meanwhile_writes_nothing(): void
@@ -196,7 +196,7 @@ final class RolesLockTest extends PermissionsTestCase
         $remover = $this->limitedAdmin();
         $person = $this->person();
         $role = $this->role(['events' => 'view']);
-        $grant = $this->give($person, $this->role(['events' => 'work']));
+        $grant = $this->give($person, $this->role(['events' => 'edit']));
         $removedGrant = $this->stored(RoleGrant::class)->where('person_id', $removed->id)->firstOrFail();
         $this->crossing(function () use ($removedGrant, $remover): void {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($removedGrant, $remover));

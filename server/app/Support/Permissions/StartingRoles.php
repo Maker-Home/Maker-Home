@@ -84,17 +84,17 @@ final class StartingRoles
                 Permission::SystemCallerAddressState,
                 Permission::SystemSignInPass,
             ]),
-            self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'work', 'manage', 'none', [
+            self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
             ]),
-            self::role('Membership', 'manage', 'work', 'view', 'view', 'view', 'work', 'view', 'none', [
+            self::role('Membership', 'manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
             ]),
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
-            self::role('Events', 'view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none', []),
+            self::role('Events', 'view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none', []),
             self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
-            self::role('Employee', 'work', 'view', 'work', 'none', 'none', 'none', 'none', 'none', [
+            self::role('Employee', 'edit', 'view', 'edit', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
             ]),
         ];

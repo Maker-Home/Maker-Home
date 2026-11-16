@@ -32,8 +32,8 @@ final class LevelPermissionsTest extends TestCase
 
     public function test_each_level_of_each_area_includes_the_catalogue_s_permissions_at_or_below_it(): void
     {
-        $ladder = ['view' => 1, 'work' => 2, 'manage' => 3];
-        $this->assertSame(['none', 'view', 'work', 'manage'], array_map(static fn (Level $level): string => $level->value, Level::cases()));
+        $ladder = ['view' => 1, 'edit' => 2, 'manage' => 3];
+        $this->assertSame(['none', 'view', 'edit', 'manage'], array_map(static fn (Level $level): string => $level->value, Level::cases()));
         foreach (Area::cases() as $area) {
             foreach (Level::cases() as $level) {
                 $expected = [];
@@ -65,7 +65,7 @@ final class LevelPermissionsTest extends TestCase
         $given = $this->keys(LevelPermissions::givenBy($everything, [Permission::SystemGlobalAdmin, Permission::MembersPersonView]));
 
         foreach (self::$catalogue as $key => $row) {
-            $expected = in_array($row['level'], ['view', 'work', 'manage'], true) || $key === Permission::SystemGlobalAdmin->value;
+            $expected = in_array($row['level'], ['view', 'edit', 'manage'], true) || $key === Permission::SystemGlobalAdmin->value;
             $this->assertSame($expected, in_array($key, $given, true), $key);
         }
         $this->assertSame([], LevelPermissions::givenBy(AreaLevels::everywhere(Level::None), []));

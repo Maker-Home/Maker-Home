@@ -16,7 +16,7 @@ enum Level: string
     case View = 'view';
 
     /** Do the everyday job, and see it (PRM-2). */
-    case Work = 'work';
+    case Edit = 'edit';
 
     /** Change how it runs and take the sensitive actions, and do the everyday job (PRM-2). */
     case Manage = 'manage';

@@ -36,7 +36,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 {
     public function test_create_person_makes_a_record_with_no_sign_in_and_warns_of_whom_it_looks_like(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $existing = $this->person();
         $body = ['name' => $existing->name, 'dateOfBirth' => $existing->date_of_birth, 'email' => null, 'phone' => '+1 555 010 0000',
             'postalAddress' => ['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'],
@@ -54,7 +54,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_a_repeat_of_create_person_with_the_same_idempotency_key_makes_one_record_and_answers_the_first(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $headers = [...$as, 'Idempotency-Key' => 'createPerson-'.$this->ids->next()->value];
         $body = ['name' => 'Sample '.$this->ids->next()->value];
 
@@ -85,7 +85,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_create_person_refuses_an_undeclared_field_a_bad_shape_and_a_member(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $member = $this->signedIn($this->person());
         $before = DB::table('people')->count();
 
@@ -123,7 +123,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
             $other = $this->callOperation('PATCH', '/api/v1/people/'.$subject->public_id, $body, $this->signedIn($caller))->assertStatus(404);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, another person's record answers as one that does not exist.");
         }
-        $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->signedIn($this->staff(Level::Work)))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->signedIn($this->staff(Level::Edit)))->assertStatus(200);
     }
 
     public function test_update_person_details_refuses_an_empty_change_an_undeclared_field_and_a_change_while_the_import_is_in_charge(): void
@@ -158,7 +158,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $own = $this->signedIn($person);
-        $admin = $this->signedIn($this->staff(Level::Work));
+        $admin = $this->signedIn($this->staff(Level::Edit));
         $path = '/api/v1/people/'.$person->public_id;
 
         foreach (['email' => ' ', 'phone' => '', 'emergencyContact' => ['name' => ' ', 'phone' => '+1 555 060 0000']] as $field => $value) {
@@ -172,7 +172,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_a_date_of_birth_after_today_is_refused_and_today_is_taken(): void
     {
-        $admin = $this->signedIn($this->staff(Level::Work));
+        $admin = $this->signedIn($this->staff(Level::Edit));
         $person = $this->person();
         $today = $this->app->make(PersonAges::class)->today();
         $tomorrow = CarbonImmutable::instance($today)->addDay()->format('Y-m-d');
@@ -203,7 +203,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $charged = $this->person();
         $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $own = $this->signedIn($person);
-        $admin = $this->signedIn($this->staff(Level::Work));
+        $admin = $this->signedIn($this->staff(Level::Edit));
         $path = '/api/v1/people/'.$person->public_id;
         $day = $this->fixture->bornYearsAgo(25)->format('Y-m-d');
 

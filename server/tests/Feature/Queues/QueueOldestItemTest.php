@@ -20,7 +20,7 @@ final class QueueOldestItemTest extends QueuesTestCase
     {
         $this->minorWithoutGuardian(14);
         $this->travel(3)->days();
-        $both = $this->signedIn([Area::System->value => Level::Manage, Area::Members->value => Level::Work]);
+        $both = $this->signedIn([Area::System->value => Level::Manage, Area::Members->value => Level::Edit]);
         $this->giveQueue(QueueKey::GuardianMissing, [$both['role']], $both['headers']);
         $this->minorWithoutGuardian(13);
         $worker = $both;

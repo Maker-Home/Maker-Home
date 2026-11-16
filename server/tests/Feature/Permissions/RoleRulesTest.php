@@ -163,14 +163,14 @@ final class RoleRulesTest extends PermissionsTestCase
     public function test_nobody_raises_what_a_role_they_hold_gives_and_lowering_it_is_allowed(): void
     {
         $admin = $this->limitedAdmin();
-        $role = $this->role(['events' => 'work'], [Permission::MembersPersonSuspend]);
+        $role = $this->role(['events' => 'edit'], [Permission::MembersPersonSuspend]);
         $this->give($admin, $role);
-        $notHeld = $this->role(['events' => 'work']);
+        $notHeld = $this->role(['events' => 'edit']);
 
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, $admin)));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend, Permission::SystemGlobalAdmin], $admin)));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['members' => 'view']), null, $admin)), 'A level in another area is a raise too.');
-        $this->assertSame('work', $this->stored(Role::class)->findOrFail($role->id)->events_level);
+        $this->assertSame('edit', $this->stored(Role::class)->findOrFail($role->id)->events_level);
         $this->assertSame(['members.person.suspend'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all());
 
         $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Lowered '.$this->ids->next()->value, $this->levels(['events' => 'view']), [], $admin)));

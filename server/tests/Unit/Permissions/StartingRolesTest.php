@@ -23,12 +23,12 @@ final class StartingRolesTest extends TestCase
     /** PRM-3's table: role, then members, money, events, certifications, access, messages, reports, system. */
     private const array TABLE = [
         'System admin' => ['manage', 'view', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage'],
-        'Board member' => ['manage', 'view', 'view', 'view', 'view', 'work', 'manage', 'none'],
-        'Membership' => ['manage', 'work', 'view', 'view', 'view', 'work', 'view', 'none'],
+        'Board member' => ['manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none'],
+        'Membership' => ['manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none'],
         'Treasurer' => ['view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none'],
-        'Events' => ['view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none'],
+        'Events' => ['view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none'],
         'Communications' => ['view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none'],
-        'Employee' => ['work', 'view', 'work', 'none', 'none', 'none', 'none', 'none'],
+        'Employee' => ['edit', 'view', 'edit', 'none', 'none', 'none', 'none', 'none'],
     ];
 
     public function test_the_levels_are_prm_3_s_table(): void

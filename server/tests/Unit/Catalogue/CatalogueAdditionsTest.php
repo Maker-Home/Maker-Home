@@ -93,11 +93,11 @@ final class CatalogueAdditionsTest extends TestCase
                 $this->assertTrue($permission->relationships() !== [] || $permission->heldInGoodStanding(), "{$permission->value} is at none, so a relationship or good standing gives it.");
             }
         }
-        $this->assertSame(Level::Work, Permission::MoneyInvoicePay->level(), 'An admin who raises an invoice can charge it.');
+        $this->assertSame(Level::Edit, Permission::MoneyInvoicePay->level(), 'An admin who raises an invoice can charge it.');
         $this->assertSame([Relationship::Own, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships(), 'A household\'s payer never charges another person\'s invoice to their saved method.');
     }
 
-    public function test_charging_a_saved_method_is_held_by_the_roles_at_money_work_and_never_by_the_employee_role(): void
+    public function test_charging_a_saved_method_is_held_by_the_roles_at_money_edit_and_never_by_the_employee_role(): void
     {
         $holders = [];
         foreach (StartingRoles::all() as $role) {
@@ -132,7 +132,7 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertTrue(Permission::MoneyAccountingExport->readsPersonalData());
         $this->assertSame(Level::Manage, Permission::MoneyPaymentRefund->level());
         $this->assertTrue(Permission::MoneyPaymentRefund->personOnly());
-        $this->assertSame(Level::Work, Permission::MoneyHeldPaymentAssign->level(), 'Giving a held payment to its member stays at work; refunding it is asked under the refund.');
+        $this->assertSame(Level::Edit, Permission::MoneyHeldPaymentAssign->level(), 'Giving a held payment to its member stays at edit; refunding it is asked under the refund.');
     }
 
     public function test_the_two_new_marks_reach_the_contracts_catalogue_and_good_standing_is_for_a_person_only(): void

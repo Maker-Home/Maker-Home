@@ -18,13 +18,13 @@ final class RolesScreensTest extends AdminScreenTestCase
     public function test_the_roles_are_listed_with_their_levels_and_paged_by_the_apis_cursor(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members' => 'work', 'money' => 'view'], ['members.secondFactor.reset'])], 'theNextPage'));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members' => 'edit', 'money' => 'view'], ['members.secondFactor.reset'])], 'theNextPage'));
 
         $page = $this->get('/admin/roles?cursor=thisPage');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Roles');
-        $page->assertSee('Employee')->assertSeeInOrder(['Employee', 'Work', 'View', 'None']);
+        $page->assertSee('Employee')->assertSeeInOrder(['Employee', 'Edit', 'View', 'None']);
         $page->assertSee('href="http://localhost/admin/roles?cursor=theNextPage"', false);
         $this->assertSame('thisPage', $this->api->callsTo('GET', '/api/v1/roles')[0]['query']['cursor']);
     }
@@ -63,7 +63,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $input = [
             'name' => 'Helpers',
-            'levels' => ['members' => 'view', 'money' => 'none', 'events' => 'work', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'view', 'system' => 'none'],
+            'levels' => ['members' => 'view', 'money' => 'none', 'events' => 'edit', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'view', 'system' => 'none'],
             'permissionsApart' => ['members.secondFactor.reset'],
         ];
 
@@ -100,7 +100,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members' => 'work'], ['members.secondFactor.reset']));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members' => 'edit'], ['members.secondFactor.reset']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', lastUsedAt: '2030-01-10T12:00:00Z')]));
 
@@ -108,7 +108,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('value="Employee"', false)->assertSee('value="members.secondFactor.reset" checked', false);
-        $page->assertSee('name="levels[members]" value="work" checked', false)->assertDontSee('<select', false);
+        $page->assertSee('name="levels[members]" value="edit" checked', false)->assertDontSee('<select', false);
         $page->assertSee('Sample Holder')->assertSee('10 Jan 2030, 12:00 UTC');
         $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Delete the role</summary>', false);
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
@@ -443,7 +443,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members' => 'work'], ['members.secondFactor.reset']));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['members' => 'edit'], ['members.secondFactor.reset']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list([...A::catalogue(), A::permission('system.backup.run', 'system', 'apart', 'Make a backup now.')]));
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([
             A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee'),
@@ -455,7 +455,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
-        $this->assertStringContainsString('<th scope="row">Members</th> <td>Work</td> <td>View <span class="badge bg-warning-lt">Changed</span></td>', $html);
+        $this->assertStringContainsString('<th scope="row">Members</th> <td>Edit</td> <td>View <span class="badge bg-warning-lt">Changed</span></td>', $html);
         $this->assertStringContainsString('<th scope="row">Money</th> <td>None</td> <td>None </td>', $html);
         $this->assertStringContainsString('<td>Employee</td> <td>Front of house <span class="badge bg-warning-lt">Changed</span></td>', $html);
         $page->assertSeeInOrder(['Added:', 'Make a backup now.', 'Taken away:', 'Reset another person'], false);

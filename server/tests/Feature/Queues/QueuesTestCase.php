@@ -200,14 +200,14 @@ abstract class QueuesTestCase extends ApiTestCase
     }
 
     /**
-     * A person who works the queues about people: members at work, which shows a person's name, profile
+     * A person who works the queues about people: members at edit, which shows a person's name, profile
      * and age (R106).
      *
      * @return array{person: Person, role: Role, headers: array<string, string>, session: SignInSession}
      */
     protected function worker(): array
     {
-        return $this->signedIn([Area::Members->value => Level::Work]);
+        return $this->signedIn([Area::Members->value => Level::Edit]);
     }
 
     /**

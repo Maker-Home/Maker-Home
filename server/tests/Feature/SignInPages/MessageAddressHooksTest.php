@@ -64,7 +64,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
 
     public function test_a_person_made_with_an_address_through_the_api_is_sent_one_link(): void
     {
-        $as = $this->signedIn($this->staff(Level::Work));
+        $as = $this->signedIn($this->staff(Level::Edit));
         $typed = 'made-'.Str::lower(Str::random(10)).'@example.org';
 
         $this->callOperation('POST', '/api/v1/people', ['name' => 'Sample Person', 'email' => $typed], $as)->assertStatus(201);

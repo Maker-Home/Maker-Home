@@ -8,6 +8,7 @@ use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\TestCase;
 use Tests\TestRun;
 
@@ -28,6 +29,8 @@ use Tests\TestRun;
  */
 final class RenameKindToTypeMigrationTest extends TestCase
 {
+    use MigratesAnOlderSchema;
+
     /** The migration under test, by its file name. */
     private const string MIGRATION = '2026_11_15_660101_rename_kind_to_type.php';
 
@@ -59,7 +62,7 @@ final class RenameKindToTypeMigrationTest extends TestCase
             DB::purge($connectionName);
 
             $files = $this->migrationFiles();
-            $this->migrate(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
+            $this->migrateAnOlderSchema(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
             $this->assertTrue(DB::getSchemaBuilder()->hasColumn('audit_entries', 'kind'), 'The scratch database holds the old names.');
             $this->assertTrue(DB::getSchemaBuilder()->hasTable('line_kind_tax_classes'));
             $entries = (int) DB::scalar('SELECT count(*) FROM audit_entries');

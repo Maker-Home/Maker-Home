@@ -24,7 +24,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     /** @var array<string, mixed> A role as the form sends it. */
     private const array ROLE = [
         'name' => 'Helpers',
-        'levels' => ['members' => 'view', 'money' => 'none', 'events' => 'work', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'view', 'system' => 'none'],
+        'levels' => ['members' => 'view', 'money' => 'none', 'events' => 'edit', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'view', 'system' => 'none'],
     ];
 
     public function test_a_form_refused_for_the_second_factor_whose_operation_asks_a_reauthentication_asks_the_reauthentication_at_once_and_one_answer_does_both(): void

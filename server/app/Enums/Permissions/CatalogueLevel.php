@@ -17,8 +17,8 @@ enum CatalogueLevel: string
     /** Held by a role at view or above in its area. */
     case View = 'view';
 
-    /** Held by a role at work or above in its area. */
-    case Work = 'work';
+    /** Held by a role at edit or above in its area. */
+    case Edit = 'edit';
 
     /** Held by a role at manage in its area. */
     case Manage = 'manage';
@@ -40,7 +40,7 @@ enum CatalogueLevel: string
             null => self::Apart,
             Level::None => self::None,
             Level::View => self::View,
-            Level::Work => self::Work,
+            Level::Edit => self::Edit,
             Level::Manage => self::Manage,
         };
     }

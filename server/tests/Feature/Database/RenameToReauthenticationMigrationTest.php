@@ -8,6 +8,7 @@ use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\TestCase;
 use Tests\TestRun;
 
@@ -26,6 +27,8 @@ use Tests\TestRun;
  */
 final class RenameToReauthenticationMigrationTest extends TestCase
 {
+    use MigratesAnOlderSchema;
+
     /** The migration under test, by its file name. */
     private const string MIGRATION = '2026_11_15_670101_rename_to_reauthentication.php';
 
@@ -52,7 +55,7 @@ final class RenameToReauthenticationMigrationTest extends TestCase
             DB::purge($connectionName);
 
             $files = $this->migrationFiles();
-            $this->migrate(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
+            $this->migrateAnOlderSchema(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
             $this->assertTrue(DB::getSchemaBuilder()->hasTable('fresh_proofs'), 'The scratch database holds the old names.');
             $this->writeOldRows();
 

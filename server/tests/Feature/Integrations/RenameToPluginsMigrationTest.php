@@ -33,6 +33,7 @@ use App\Support\Secrets\UnreadableSecret;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Database\MigratesAnOlderSchema;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\TestCase;
 use Tests\TestRun;
@@ -55,6 +56,8 @@ use Tests\TestRun;
  */
 final class RenameToPluginsMigrationTest extends TestCase
 {
+    use MigratesAnOlderSchema;
+
     /** The migration under test, by its file name. */
     private const string MIGRATION = '2026_11_14_400000_rename_providers_to_plugins.php';
 
@@ -80,7 +83,7 @@ final class RenameToPluginsMigrationTest extends TestCase
 
             // In the order an upgrade applies them: every migration before the rename, the old rows, the rename, then every one after it.
             $files = $this->migrationFiles();
-            $this->migrate(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
+            $this->migrateAnOlderSchema(array_values(array_filter($files, static fn (string $file): bool => strcmp(basename($file), self::MIGRATION) < 0)));
             $this->assertTrue(DB::getSchemaBuilder()->hasTable('providers'), 'The scratch database holds the old names.');
             $this->assertFalse(DB::getSchemaBuilder()->hasTable('plugins'), 'Nothing after the rename has run.');
             $old = $this->writeOldRows();

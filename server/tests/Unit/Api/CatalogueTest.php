@@ -83,7 +83,7 @@ final class CatalogueTest extends TestCase
             'onlyUnder18' => $entry['onlyUnder18'] ?? false,
         ]);
         $this->assertTrue(Level::Manage->includes(Level::View));
-        $this->assertFalse(Level::View->includes(Level::Work));
+        $this->assertFalse(Level::View->includes(Level::Edit));
     }
 
     public function test_each_visibility_class_is_seen_by_whom_its_table_says(): void

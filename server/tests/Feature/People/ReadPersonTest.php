@@ -75,14 +75,14 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $read = fn (Level $level): array => (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff($level)))->assertStatus(200)->json();
 
         $seen = $read(Level::View);
-        $worked = $read(Level::Work);
+        $atEdit = $read(Level::Edit);
 
         foreach (['name', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
             $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
         }
         $this->assertArrayNotHasKey('dateOfBirth', $seen, 'The date of birth keeps a permission of its own.');
-        $this->assertSame($person->date_of_birth, $worked['dateOfBirth']);
-        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($worked), ['dateOfBirth'])), 'The work level sees no more than the view level but the date of birth.');
+        $this->assertSame($person->date_of_birth, $atEdit['dateOfBirth']);
+        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($atEdit), ['dateOfBirth'])), 'The edit level sees no more than the view level but the date of birth.');
     }
 
     public function test_a_payer_and_another_adult_of_the_household_see_the_account_and_no_more(): void
@@ -133,7 +133,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(17));
         $birthday = CarbonImmutable::createFromFormat('!Y-m-d', (string) $minor->date_of_birth, 'UTC')?->addYears(18)->setTime(12, 0);
         $this->assertInstanceOf(CarbonImmutable::class, $birthday);
-        $staff = $this->staff(Level::Work);
+        $staff = $this->staff(Level::Edit);
 
         $this->travelTo($birthday);
         $admin = $this->signedIn($staff);
@@ -188,7 +188,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     public function test_a_payer_who_sees_more_of_a_household_adult_by_a_role_than_the_household_shows_is_recorded(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->give($payer, $this->role(['members' => Level::Work->value]));
+        $this->give($payer, $this->role(['members' => Level::Edit->value]));
 
         $answer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
 

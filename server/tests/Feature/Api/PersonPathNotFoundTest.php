@@ -267,7 +267,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_raising_an_invoice_to_a_payer_the_caller_may_not_be_given_is_answered_as_for_nobody_and_nothing_is_kept(): void
     {
         $currency = $this->app->make(LedgerReader::class)->currency();
-        $as = $this->person([], [Area::Money->value => Level::Work, Area::Members->value => Level::View]);
+        $as = $this->person([], [Area::Money->value => Level::Edit, Area::Members->value => Level::View]);
         $nameHidden = $this->people->person();
         $moneyHidden = $this->people->person();
         $hiding = $this->hiding();
@@ -391,7 +391,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_the_profile_photo_and_notification_operations_an_admin_calls_about_a_hidden_person_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
         $admin = $this->people->withSignIn();
-        $as = $this->person([], [Area::Members->value => Level::Work, Area::Messages->value => Level::Work], person: $admin);
+        $as = $this->person([], [Area::Members->value => Level::Edit, Area::Messages->value => Level::Edit], person: $admin);
         $hidden = $this->people->person();
         $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [

@@ -34,7 +34,7 @@ test('an admin makes a role in a modal through a reauthentication and sees it li
     await checkAccessibility(page);
     await modal.getByLabel('Name', { exact: true }).fill(name);
     await chooseLevel(modal, 'Members', 'View');
-    await chooseLevel(modal, 'Events', 'Work');
+    await chooseLevel(modal, 'Events', 'Edit');
     await modal.getByRole('button', { name: 'Make the role' }).click();
     await expect(modal).toBeHidden();
     await answerReauthentication(page, admin);
@@ -106,7 +106,7 @@ test('changing a role first shows the change beside the role as stored and who h
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     const holder = (await page.getByTestId('roleHolders').getByRole('link').first().textContent()).trim();
-    await chooseLevel(page.getByTestId('roleForm'), 'Members', 'Work');
+    await chooseLevel(page.getByTestId('roleForm'), 'Members', 'Edit');
     await page.getByTestId('roleForm').getByRole('button', { name: 'Review the change' }).click();
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Save');
@@ -116,14 +116,14 @@ test('changing a role first shows the change beside the role as stored and who h
     await expect(changed).toHaveCount(1);
     await expect(changed).toContainText('Members');
     await expect(changed).toContainText('View');
-    await expect(changed).toContainText('Work');
+    await expect(changed).toContainText('Edit');
     await expect(page.getByTestId('roleChangeReaches').getByRole('listitem')).toHaveText([holder]);
     await page.getByTestId('roleChangeSend').getByRole('button', { name: 'Save the role' }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('done')).toHaveText('The role was changed.');
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
-    await expect(page.getByRole('group', { name: 'Members', exact: true }).getByLabel('Work', { exact: true })).toBeChecked();
+    await expect(page.getByRole('group', { name: 'Members', exact: true }).getByLabel('Edit', { exact: true })).toBeChecked();
 });
 
 test('going back from the review of a change saves nothing', async ({ page, request }) => {

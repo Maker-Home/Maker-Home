@@ -242,13 +242,13 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_the_roles_table_scrolls_in_its_own_box_with_the_role_kept_in_view_and_the_four_pages_share_tabs(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members' => 'work'], ['members.secondFactor.reset'])]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members' => 'edit'], ['members.secondFactor.reset'])]));
 
         $html = (string) $this->get('/admin/roles')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="The roles, which scrolls sideways on a narrow screen">\s*<table class="table table-vcenter mh-table card-table mh-table--scroll"#', $html);
         $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'">Employee</a></th>', $html);
-        $this->assertStringContainsString('<td data-label="Members">Work</td>', $html);
+        $this->assertStringContainsString('<td data-label="Members">Edit</td>', $html);
         $this->assertStringContainsString('<td data-label="Extra permissions">1</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
         $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions">\s*<a href="http://localhost/admin/roles"\s+aria-current="page"\s*>Roles</a>#', $html);

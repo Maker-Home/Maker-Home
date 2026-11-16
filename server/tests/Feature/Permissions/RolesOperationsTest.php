@@ -54,9 +54,9 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $holder = $this->person();
         $viewing = $this->role(['members' => 'view']);
-        $working = $this->role(['members' => 'work']);
+        $editing = $this->role(['members' => 'edit']);
         $this->give($holder, $viewing);
-        $this->give($holder, $working);
+        $this->give($holder, $editing);
         $this->give($this->person(), $this->role(['events' => 'manage']));
 
         // Every page: every system admin other tests left holds the permission too.
@@ -71,14 +71,14 @@ final class RolesOperationsTest extends PermissionsTestCase
         $mine = array_values(array_filter($items, static fn (array $item): bool => $item['person']['id'] === $holder->public_id));
         $this->assertCount(1, $mine);
         $this->assertSame(['id' => $holder->public_id, 'name' => $holder->name], $mine[0]['person']);
-        $this->assertSame([$viewing->public_id, $working->public_id], array_column($mine[0]['roles'], 'id'));
+        $this->assertSame([$viewing->public_id, $editing->public_id], array_column($mine[0]['roles'], 'id'));
         $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_list_roles_pages_the_roles_in_use(): void
     {
         $as = $this->signedIn($this->admin());
-        $role = $this->role(['events' => 'work'], [Permission::MembersPersonSuspend]);
+        $role = $this->role(['events' => 'edit'], [Permission::MembersPersonSuspend]);
 
         // Other classes leave roles behind, so the list is read to its end.
         $all = [];
@@ -91,7 +91,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $found = array_values(array_filter($all, static fn (array $item): bool => $item['id'] === $role->public_id));
 
         $this->assertCount(1, $found);
-        $this->assertSame([...self::NO_LEVELS, 'events' => 'work'], $found[0]['levels']);
+        $this->assertSame([...self::NO_LEVELS, 'events' => 'edit'], $found[0]['levels']);
         $this->assertSame(['members.person.suspend'], $found[0]['permissionsApart']);
         $page = $this->callOperation('GET', '/api/v1/roles?limit=1', headers: $as)->assertStatus(200);
         $this->assertCount(1, (array) $page->json('items'));
@@ -116,7 +116,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertSame('createRole', $asked[1], 'A reauthentication was asked for this operation.');
     }
 
-    public function test_create_role_refuses_a_permission_at_a_level_an_undeclared_field_and_a_missing_reauthentication(): void
+    public function test_create_role_refuses_a_permission_at_a_level_an_unknown_level_an_undeclared_field_and_a_missing_reauthentication(): void
     {
         $as = $this->signedIn($this->admin());
         $before = DB::table('roles')->count();
@@ -127,6 +127,8 @@ final class RolesOperationsTest extends PermissionsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'levels' => ['members' => 'view'], 'permissionsApart' => []], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['levels.money']]]);
+        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'levels' => [...self::NO_LEVELS, 'events' => 'work'], 'permissionsApart' => []], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['levels.events']]]);
         $this->reauthentications->given = false;
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'levels' => self::NO_LEVELS, 'permissionsApart' => []], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -224,7 +226,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $as = $this->signedIn($admin);
-        $held = $this->role(['events' => 'work'], [Permission::MembersPersonSuspend]);
+        $held = $this->role(['events' => 'edit'], [Permission::MembersPersonSuspend]);
         $this->give($admin, $held);
         $systemAdmin = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $systemAdmin);
@@ -235,7 +237,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', $path, ['permissionsApart' => ['members.person.suspend', 'reports.personalData.export']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->assertSame('view', $systemAdmin->fresh()?->money_level);
-        $this->assertSame('work', $held->fresh()?->events_level);
+        $this->assertSame('edit', $held->fresh()?->events_level);
 
         $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $as)
             ->assertStatus(200)->assertJsonPath('levels.events', 'view')->assertJsonPath('permissionsApart', []);
