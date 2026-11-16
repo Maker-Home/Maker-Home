@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Join;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\ApiClient\StartMembershipPurchaseRequest;
+use App\Services\Admin\FormOutcome;
+use App\Services\Purchases\KeptPurchase;
+use App\Services\Purchases\PurchaseSessions;
+use App\Services\SignIn\SignedInSession;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /join/plans/{planId}/purchases`: the press that starts joining on a plan (docs/design.md MEM-4,
+ * D224, `startMembershipPurchase`), sent once under the form's idempotency key. A visitor's details go as
+ * typed ({@see JoinInput}); a person signed in sends nothing and joins as themselves. Nothing is charged
+ * and nothing is made of the person yet: the server opens a purchase, whose secret this browser's session
+ * keeps ({@see PurchaseSessions}), and the browser goes on to the first agreement to sign, or to the
+ * purchase's own page where none is asked. A refusal goes back to the plan's page in the server's words,
+ * with what was typed put back.
+ */
+final readonly class StartJoining
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  SignedInSession  $signedIn  Whether a person is signed in here.
+     * @param  PurchaseSessions  $purchases  The purchases this session started.
+     * @param  FormOutcome  $outcome  Back to the plan's page with a refusal.
+     * @param  UrlGenerator  $urls  The pages.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private SignedInSession $signedIn,
+        private PurchaseSessions $purchases,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Start joining.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $planId  The plan, from the path.
+     */
+    public function __invoke(Request $request, string $planId): RedirectResponse
+    {
+        $onRecord = $this->signedIn->isSignedIn();
+        $started = $this->api->startMembershipPurchase(
+            $planId,
+            $onRecord ? new StartMembershipPurchaseRequest : (new JoinInput($request))->start(),
+            FormInput::text($request, IdempotencyKeys::FIELD),
+        );
+        if ($started instanceof Refusal) {
+            return $this->outcome->refused($request, $started, 'startMembershipPurchase', ShowPlan::FORM, $this->urls->route('join.plan', ['planId' => $planId], false));
+        }
+        $this->purchases->keep(new KeptPurchase($started->purchase->id, $started->secret, $onRecord));
+
+        return new RedirectResponse(JoinSteps::next($this->urls, $started->purchase), 303);
+    }
+}

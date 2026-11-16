@@ -1,0 +1,36 @@
+<?php
+
+/*
+ * Joining online (docs/design.md MEM-4, D224, D243), under /join and open to anyone: the plans, the plan
+ * chosen with the form that starts joining, and the pages of one joining this browser started, each
+ * agreement on a page of its own, the press that goes on to the checkout page and the one that finishes
+ * where nothing is to pay. A person signed in uses the same pages and joins as themselves. No route asks a
+ * sign-in: a joining is reached only through this browser's session, which keeps its secret.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Public\Join\CompleteJoining;
+use App\Http\Controllers\Public\Join\PayForJoining;
+use App\Http\Controllers\Public\Join\ShowJoining;
+use App\Http\Controllers\Public\Join\ShowJoiningAgreement;
+use App\Http\Controllers\Public\Join\ShowPlan;
+use App\Http\Controllers\Public\Join\ShowPlans;
+use App\Http\Controllers\Public\Join\SignJoiningAgreement;
+use App\Http\Controllers\Public\Join\StartJoining;
+use Illuminate\Support\Facades\Route;
+
+$plan = ['planId' => '[A-Za-z0-9]{22}'];
+$purchase = ['purchaseId' => '[A-Za-z0-9]{22}'];
+$agreement = [...$purchase, 'agreementKey' => '[a-z][A-Za-z0-9]{0,39}', 'versionNumber' => '[1-9][0-9]{0,8}'];
+
+Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $agreement): void {
+    Route::get('/', ShowPlans::class);
+    Route::get('/plans/{planId}', ShowPlan::class)->where($plan)->name('.plan');
+    Route::post('/plans/{planId}/purchases', StartJoining::class)->where($plan)->name('.start');
+    Route::get('/purchases/{purchaseId}', ShowJoining::class)->where($purchase)->name('.purchase');
+    Route::get('/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}', ShowJoiningAgreement::class)->where($agreement)->name('.agreement');
+    Route::post('/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}/signature', SignJoiningAgreement::class)->where($agreement)->name('.signature');
+    Route::post('/purchases/{purchaseId}/checkouts', PayForJoining::class)->where($purchase)->name('.checkouts');
+    Route::post('/purchases/{purchaseId}/completion', CompleteJoining::class)->where($purchase)->name('.completion');
+});

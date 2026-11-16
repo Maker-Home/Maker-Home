@@ -1,0 +1,261 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Join;
+
+use App\Http\Controllers\Public\Join\JoinSteps;
+use App\Services\Checkout\CheckoutSessions;
+use Illuminate\Contracts\Session\Session;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The pages of one joining (docs/design.md MEM-4, MEM-5, D243), with the client faked: each agreement on
+ * a page of its own, signed by a name typed, on the purchase for a visitor and on their record for a
+ * person signed in; the purchase's page in each state it can stand in; the press that hands over to the
+ * checkout page and the one that finishes where nothing is to pay; and a joining another browser
+ * started, which is not reached.
+ */
+final class JoinPurchaseTest extends JoinTestCase
+{
+    /** The address of the waiver's page in the joining. */
+    private function agreementPath(): string
+    {
+        return $this->purchasePath().'/agreements/liabilityWaiver/versions/3';
+    }
+
+    public function test_an_agreements_page_draws_the_whole_text_and_a_name_to_type_and_never_a_tick(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(), self::asked('codeOfConduct', false, 'Code of conduct')]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::waiverText());
+
+        $page = $this->get($this->agreementPath());
+
+        $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $html = (string) $page->getContent();
+        $this->assertInOrder($html, ['href="'.$this->purchasePath().'"', 'Back to joining', 'Liability waiver', 'Agreement 1 of 2', 'Read it through',
+            'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it at the foot.</p>',
+            'action="'.$this->agreementPath().'/signature"', 'Your name, as you sign it', 'name="nameAsSigned"', '>Sign</button>']);
+        $this->assertPlainPage($html);
+        $this->assertStringNotContainsString('type="checkbox"', $html, 'It is signed by a name typed, never by a tick.');
+        $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('GET', $this->purchaseApi())[0]['query']['secret'] ?? null, 'The purchase is read with the session\'s secret.');
+        $this->assertStringNotContainsString(self::PURCHASE_SECRET, $html, 'The browser never holds the secret.');
+    }
+
+    public function test_an_agreement_signed_already_goes_on_and_one_not_asked_is_not_found(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+
+        $this->get($this->agreementPath())->assertStatus(303)->assertRedirect($this->purchasePath());
+        $this->get($this->purchasePath().'/agreements/codeOfConduct/versions/3')->assertNotFound();
+    }
+
+    public function test_a_visitor_signs_on_the_purchase_once_and_goes_on_to_pay(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true)]));
+        $key = str_repeat('ef', 16);
+
+        $this->post($this->agreementPath().'/signature', ['idempotencyKey' => $key, 'nameAsSigned' => 'Sample Visitor'])
+            ->assertStatus(303)->assertRedirect($this->purchasePath())->assertSessionHas('admin.done', JoinSteps::SIGNED);
+
+        $call = $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures')[0];
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Visitor'], $call['body']);
+        $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_after_one_agreement_the_next_still_to_sign_is_opened(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true), self::asked('codeOfConduct', false, 'Code of conduct')]));
+
+        $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])
+            ->assertRedirect($this->purchasePath().'/agreements/codeOfConduct/versions/3');
+    }
+
+    public function test_a_person_signed_in_signs_on_their_own_record(): void
+    {
+        $this->signInAsMember();
+        $this->keepPurchase(true);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT]);
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+
+        $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Member'])->assertRedirect($this->purchasePath());
+
+        $this->assertSame(['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Member'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'));
+    }
+
+    public function test_a_refused_signature_comes_back_to_the_page_in_the_servers_words(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, self::waiverText());
+
+        $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])->assertRedirect($this->agreementPath());
+
+        $this->get($this->agreementPath())->assertSeeInOrder(['A newer version of this agreement has taken effect.', 'value="Sample Visitor"'], false);
+    }
+
+    public function test_the_open_purchase_shows_what_is_paid_and_asks_the_agreements_signed_before_any_button(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
+
+        $this->assertInOrder($html, ['Joining', 'Sample monthly plan', 'Sign the agreements', 'Sample monthly plan, first month', '50.00 USD', 'Total', '50.00 USD', 'Finish by',
+            'Liability waiver', 'href="'.$this->agreementPath().'"', 'Read and sign', 'Sign each agreement above first. Then you can pay.']);
+        $this->assertStringNotContainsString('data-testid="joinPayForm"', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'), 'How checkout stands is read only where the page can pay.');
+    }
+
+    public function test_once_signed_the_purchase_has_one_button_that_pays(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+
+        $this->assertPlainPage($html);
+        $this->assertInOrder($html, ['Signed', 'action="'.$this->purchasePath().'/checkouts"', 'You type your card on the next page. It is then saved, and your renewals are charged to it.', 'Pay 50.00 USD</button>']);
+    }
+
+    public function test_while_payments_cannot_be_taken_the_purchase_says_so_and_draws_no_button(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'paused', 'challenge' => null, 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
+
+        $this->get($this->purchasePath())->assertOk()->assertSee('Payments cannot be taken here just now.')->assertDontSee('data-testid="joinPayForm"', false);
+    }
+
+    public function test_the_press_starts_the_purchases_checkout_with_a_plugin_that_saves_the_card_and_hands_over_to_the_checkout_page(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [
+            ['id' => A::id('noSaving'), 'name' => 'Sample payments that save nothing', 'presents' => 'fields', 'savesMethod' => false],
+            ['id' => $this->pluginId, 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
+        ]]);
+        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
+        $key = str_repeat('ab', 16);
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $call = $this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0];
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], $call['body']);
+        $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
+        $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$this->checkoutId] ?? [];
+        $this->assertSame([$this->purchasePath(), JoinSteps::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the purchase.');
+    }
+
+    public function test_a_refused_start_of_the_checkout_comes_back_in_the_servers_words_with_the_way_to_sign_in(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
+
+        $this->get($this->purchasePath())->assertSeeInOrder(['An account with this email address exists already.', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"'], false);
+    }
+
+    public function test_with_nothing_to_pay_one_press_finishes_joining(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
+        $this->api->answer('POST', $this->purchaseApi().'/completion', 200, $this->purchase('completed', [], 0));
+
+        $this->get($this->purchasePath())->assertSeeInOrder(['There is nothing to pay.', 'Finish joining</button>'], false)->assertDontSee('data-testid="joinPayForm"', false);
+        $this->post($this->purchasePath().'/completion', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
+
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/completion')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
+    }
+
+    public function test_once_paid_a_visitor_is_told_they_are_a_member_and_what_comes_next(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)]));
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['You are a member', 'Welcome. Your membership has started', 'What comes next', 'press its link to set your password', 'Come to an orientation', 'access card', 'Member prices', 'See classes and events']);
+        $this->assertStringNotContainsString('Go to your home page', $html);
+    }
+
+    public function test_once_paid_a_person_signed_in_is_led_to_their_home_and_sent_no_set_up_link(): void
+    {
+        $this->signInAsMember();
+        $this->keepPurchase(true);
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed'));
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['You are a member', 'Come to an orientation', 'Go to your home page']);
+        $this->assertStringNotContainsString('set your password', $html);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function ended(): array
+    {
+        return ['run out' => ['expired', 'The time to finish ran out'], 'stopped' => ['canceled', 'This joining was stopped']];
+    }
+
+    #[DataProvider('ended')]
+    public function test_a_purchase_that_ran_out_or_was_stopped_says_nothing_was_charged_and_starts_again(string $state, string $title): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase($state));
+
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder([$title, 'Nothing was charged', 'href="/join/plans/'.$this->planId.'"', 'Start again'], false)
+            ->assertDontSee('data-testid="joinPayForm"', false);
+    }
+
+    public function test_a_purchase_paid_and_not_given_says_the_money_is_kept_in_the_servers_words(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
+
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'We took your payment', 'The plan was withdrawn while the payment went through.', 'Do not pay again.']);
+    }
+
+    public function test_a_joining_this_browser_did_not_start_is_not_reached_and_nothing_is_called(): void
+    {
+        $this->get($this->purchasePath())->assertNotFound()->assertSee('This joining cannot be found here')->assertSee('Start again');
+        $this->get($this->agreementPath())->assertNotFound();
+        $this->post($this->agreementPath().'/signature', ['nameAsSigned' => 'Someone'])->assertNotFound();
+        $this->post($this->purchasePath().'/checkouts')->assertNotFound();
+        $this->post($this->purchasePath().'/completion')->assertNotFound();
+
+        $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/purchases'))));
+    }
+
+    public function test_a_joining_the_server_no_longer_has_is_the_same_page(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 404, A::refusal('notFound', 'There is no such purchase.'));
+
+        $this->get($this->purchasePath())->assertNotFound()->assertSee('This joining cannot be found here');
+    }
+
+    /**
+     * What startPurchaseCheckout answers: the checkout, for the purchase, and its secret.
+     *
+     * @return array<string, mixed>
+     */
+    private function purchaseStarted(): array
+    {
+        return ['checkout' => [...$this->checkout('open', null, self::fields(), true, 5000), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId], 'secret' => self::SECRET];
+    }
+}

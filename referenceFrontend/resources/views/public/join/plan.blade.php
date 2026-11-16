@@ -1,0 +1,83 @@
+{{--
+    The plan chosen and the form that starts joining on it (App\Http\Controllers\Public\Join\ShowPlan), at
+    the reading width: the way back to the plans, the plan's price, then the form. A visitor types the
+    three things asked, and may add the rest now or later on their profile; the inputs are named as
+    startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
+    server finds at fault is marked (portal.shared.field). Above the form a person with an account is
+    offered to sign in and come back here. A person signed in ($signedIn) sees no field: they join as
+    themselves by one press. A refusal is drawn above the form in the server's words; an address on file
+    (accountExists) adds the way to sign in. It is a plain form and works with script off.
+--}}
+@use('App\ApiClient\RefusalCode')
+@use('App\Http\Controllers\Public\Join\JoinInput')
+@use('App\Http\Controllers\Public\Join\JoinSteps')
+@use('App\Support\Admin\IdempotencyKeys')
+@php
+    $refusal = $faults->refusalFor($form);
+    $signInHref = route('signIn.start', ['returnTo' => $returnTo], false);
+    $title = $plan !== null ? $plan->name : 'Join';
+    $priceLine = $plan === null ? '' : implode('. ', array_filter([JoinSteps::price($plan->price->amount, $plan->price->currency, $plan->term), JoinSteps::covers($plan->peopleCovered)]));
+@endphp
+<x-layouts.public :title="$title" width="reading" :sign-in-return-to="$returnTo">
+    <x-page-header :title="$title" :back="route('join', [], false)" back-label="All plans">{{ $priceLine }}</x-page-header>
+    @if ($readRefusal !== null)
+        <x-refusal :refusal="$readRefusal" />
+    @elseif (! $plan->publicCanBuy)
+        <p data-testid="planNotSold">This plan is not sold online. An admin gives it at the desk.</p>
+    @elseif ($plan->needsApproval)
+        <p data-testid="planNeedsApproval">An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.</p>
+    @else
+        @include('public.join.steps', ['at' => 1])
+        @if ($plan->peopleCovered > 1)
+            <p data-testid="planHousehold">You join first, as the one who pays. The others in your household are added afterwards, at the desk.</p>
+        @endif
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" />
+            @if ($refusal->knownCode() === RefusalCode::AccountExists)
+                <div class="mb-3" data-testid="joinSignInWay">
+                    <p>On the sign-in page you can use your password, or have a sign-in link sent to that address. You come back here, and join as yourself.</p>
+                    <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="joinSignIn">Sign in</a>
+                </div>
+            @elseif ($refusal->knownCode() === RefusalCode::AlreadyMember)
+                <p class="mb-3"><a href="{{ route('portal.home', [], false) }}" data-testid="joinHome">Go to your home page</a></p>
+            @endif
+        @endif
+        <form method="post" action="{{ route('join.start', ['planId' => $plan->id], false) }}" class="card" novalidate data-testid="joinForm">
+            <div class="card-body">
+                @csrf
+                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                @if ($signedIn)
+                    <p data-testid="joinAsYourself">You join as yourself, with the details on your profile. Next you sign the agreements, then you pay.</p>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
+                @else
+                    <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
+                    @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your full name', 'autocomplete' => 'name'])
+                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.'])
+                    @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Members are 18 or older. Under 18, come to the desk with a parent or guardian.'])
+                    <fieldset class="mb-3" data-testid="joinMore">
+                        <legend class="form-label">You can add these now, or later on your profile</legend>
+                        @include('portal.shared.field', ['field' => 'phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'tel'])
+                        <fieldset class="mb-3">
+                            <legend class="form-label">Postal address</legend>
+                            @for ($line = 0; $line < JoinInput::ADDRESS_LINES; $line++)
+                                @include('portal.shared.field', ['field' => 'postalAddress.lines.'.$line, 'name' => 'postalAddress[lines]['.$line.']', 'label' => 'Line '.($line + 1), 'autocomplete' => 'address-line'.($line + 1)])
+                            @endfor
+                            @include('portal.shared.field', ['field' => 'postalAddress.city', 'name' => 'postalAddress[city]', 'label' => 'City', 'autocomplete' => 'address-level2'])
+                            @include('portal.shared.field', ['field' => 'postalAddress.region', 'name' => 'postalAddress[region]', 'label' => 'State or region', 'autocomplete' => 'address-level1'])
+                            @include('portal.shared.field', ['field' => 'postalAddress.postalCode', 'name' => 'postalAddress[postalCode]', 'label' => 'Postal code', 'autocomplete' => 'postal-code'])
+                            @include('portal.shared.field', ['field' => 'postalAddress.country', 'name' => 'postalAddress[country]', 'label' => 'Country', 'autocomplete' => 'country', 'hint' => 'The two-letter code, such as US.'])
+                        </fieldset>
+                        <fieldset class="mb-0">
+                            <legend class="form-label">Emergency contact</legend>
+                            @include('portal.shared.field', ['field' => 'emergencyContact.name', 'name' => 'emergencyContact[name]', 'label' => 'Their name'])
+                            @include('portal.shared.field', ['field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Their phone', 'type' => 'tel'])
+                            @include('portal.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Their relationship to you'])
+                        </fieldset>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
+                    <p class="form-hint mt-2 mb-0">Nothing is charged yet. Next you sign the agreements, then you pay.</p>
+                @endif
+            </div>
+        </form>
+    @endif
+</x-layouts.public>

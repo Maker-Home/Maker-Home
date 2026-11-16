@@ -6,6 +6,9 @@
     browser's saved values. Open at the company's own page: a link the payer presses. Pending: a sentence
     and a link that checks again, which public/assets/checkAgain.js follows by itself. Settled: what came
     of it, and the way back; a failure offers another try. Nothing here is the frontend's own card field.
+    A purchase's checkout ($forPurchase) is never drawn paid, since the controller sends the browser back
+    to the purchase's page; refused because of where the purchase stands, it says what to do next beside
+    the way back (CheckoutWords::purchaseNext).
 --}}
 @use('App\Services\Checkout\CheckoutWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -34,8 +37,19 @@
         </x-slot:scripts>
     @endif
     <x-page-header :title="\App\Http\Controllers\Checkout\ShowCheckout::TITLE" :back="$kept->backTo" :back-label="$kept->backLabel" />
-    @if ($faults->refusalFor(\App\Http\Controllers\Checkout\ShowCheckout::FORM) !== null)
-        <x-refusal :refusal="$faults->refusalFor(\App\Http\Controllers\Checkout\ShowCheckout::FORM)" />
+    @php($refused = $faults->refusalFor(\App\Http\Controllers\Checkout\ShowCheckout::FORM))
+    @if ($refused !== null)
+        <x-refusal :refusal="$refused" />
+        @php($next = $forPurchase ? CheckoutWords::purchaseNext($refused->knownCode()) : null)
+        @if ($next !== null)
+            <div class="mb-3" data-testid="checkoutPurchaseNext">
+                <p>{{ $next }}</p>
+                @if ($refused->knownCode() === \App\ApiClient\RefusalCode::AccountExists)
+                    <a class="btn btn-primary" href="{{ route('signIn.start', [], false) }}" data-testid="checkoutSignIn">Sign in</a>
+                @endif
+                <a class="btn mh-btn--soft" href="{{ $kept->backTo }}" data-testid="checkoutPurchaseBack">{{ $kept->backLabel }}</a>
+            </div>
+        @endif
     @endif
     <x-card title="{{ $savesOnly ? 'Save a card' : 'What you pay' }}" id="checkoutTitle" testid="checkout">
         @if ($readRefusal !== null)

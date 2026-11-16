@@ -1,6 +1,6 @@
 {{--
     The public area's layout (docs/design.md section 5.4), in the kit's shell (x-layouts.page): the
-    header with the brand, the public pages along the top, and on the right the way in for a visitor or,
+    header with the brand, the public pages along the top (the calendar, and joining), and on the right the way in for a visitor or,
     for a person signed in, the account menu with their home, their sign-in and security (SEC-2, POR-16)
     and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
     off too.
@@ -33,6 +33,7 @@
     <x-slot:menu>
         <x-menu variant="top" label="Pages" testid="publicNavigation">
             <x-menu.entry :href="route('events')" label="Classes and events" :current="request()->routeIs('events', 'events.*')" />
+            <x-menu.entry :href="route('join')" label="Join" :current="request()->routeIs('join', 'join.*')" />
         </x-menu>
     </x-slot:menu>
     <x-slot:actions>

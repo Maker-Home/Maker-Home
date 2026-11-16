@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Join;
+
+use App\Services\Purchases\KeptPurchase;
+use App\Services\Purchases\PurchaseSessions;
+use Tests\Feature\Checkout\CheckoutTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * What the tests of joining online share: the API faked by route, and the answers of the plans, of a
+ * purchase and of an agreement's version, each as the contract gives it.
+ */
+abstract class JoinTestCase extends CheckoutTestCase
+{
+    /** The secret a purchase of these tests was started with, which no browser holds. */
+    public const string PURCHASE_SECRET = 'aPurchaseSecretOfTheTestsThatNoBrowserHolds01';
+
+    /** The plan joined. */
+    protected string $planId;
+
+    /** The purchase. */
+    protected string $purchaseId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->planId = A::id('plan');
+        $this->purchaseId = A::id('purchase');
+    }
+
+    /**
+     * A plan, as listPlans and readPlan answer it.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    protected function plan(array $fields = []): array
+    {
+        return ['id' => $this->planId, 'name' => 'Sample monthly plan', 'price' => ['amount' => 5000, 'currency' => 'USD'], 'term' => 'monthly',
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true,
+            'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
+    }
+
+    /**
+     * An agreement a purchase asks.
+     *
+     * @param  string  $key  Its key.
+     * @param  bool  $signed  Whether it is signed.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    protected static function asked(string $key = 'liabilityWaiver', bool $signed = false, string $name = 'Liability waiver'): array
+    {
+        return ['agreementKey' => $key, 'versionNumber' => 3, 'name' => $name, 'attendee' => 0, 'required' => true, 'signed' => $signed];
+    }
+
+    /**
+     * A purchase of a membership, as readPurchase and the purchase's writes answer it.
+     *
+     * @param  string  $state  Where it stands.
+     * @param  list<array<string, mixed>>  $agreements  The agreements it asks.
+     * @param  int  $total  What it costs, in cents.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    protected function purchase(string $state = 'open', array $agreements = [], int $total = 5000, array $fields = []): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+
+        return [
+            'id' => $this->purchaseId,
+            'type' => 'membership',
+            'state' => $state,
+            'expiresAt' => A::MOMENT,
+            'subject' => ['type' => 'plan', 'id' => $this->planId, 'name' => 'Sample monthly plan'],
+            'quantity' => 1,
+            'price' => ['lines' => [['type' => 'membershipTerm', 'forId' => $this->planId, 'words' => 'Sample monthly plan, first month', 'listPrice' => $money($total),
+                'adjustments' => [], 'beforeTax' => $money($total), 'taxes' => [], 'total' => $money($total)]], 'beforeTax' => $money($total), 'tax' => $money(0), 'total' => $money($total)],
+            'discountCodeApplied' => false,
+            'savesMethod' => true,
+            'agreements' => $agreements,
+            'checkoutId' => null,
+            'made' => $state === 'completed' ? [['type' => 'membership', 'id' => A::id('membership')]] : [],
+            'unfulfilledReason' => $state === 'unfulfilled' ? 'The plan was withdrawn while the payment went through.' : null,
+            'createdAt' => A::MOMENT,
+            'completedAt' => $state === 'completed' ? A::MOMENT : null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null,
+            ...$fields,
+        ];
+    }
+
+    /**
+     * Keep the purchase in this browser's session, as starting it keeps it.
+     *
+     * @param  bool  $onRecord  Whether it was started by a person signed in.
+     */
+    protected function keepPurchase(bool $onRecord = false): void
+    {
+        $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, $onRecord))->toArray()]]);
+    }
+
+    /**
+     * The purchase's own page.
+     */
+    protected function purchasePath(): string
+    {
+        return '/join/purchases/'.$this->purchaseId;
+    }
+
+    /**
+     * The purchase, as the API's path names it.
+     */
+    protected function purchaseApi(): string
+    {
+        return '/api/v1/purchases/'.$this->purchaseId;
+    }
+
+    /**
+     * Version 3 of the waiver, as readAgreementVersion answers it.
+     *
+     * @return array<string, mixed>
+     */
+    protected static function waiverText(): array
+    {
+        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'current' => true];
+    }
+
+    /**
+     * Assert that the parts stand in the page in this order.
+     *
+     * @param  string  $html  The page.
+     * @param  list<string>  $parts  What it holds, in order.
+     */
+    protected function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'The page holds, in order: '.$part);
+            $at = $found + strlen($part);
+        }
+    }
+
+    /**
+     * The element of the page that a test id marks, from its opening tag to the end of the form in it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $id  The test id.
+     */
+    protected function part(string $html, string $id): string
+    {
+        $start = strpos($html, 'data-testid="'.$id.'"');
+        $this->assertNotFalse($start, 'The page holds '.$id.'.');
+        $end = strpos($html, '</form>', $start);
+
+        return substr($html, $start, $end === false ? null : $end - $start);
+    }
+
+    /**
+     * Assert that a page of joining keeps the rules of every page: nothing kept along the way, no style
+     * attribute or element, no inline script, and the forgery token in every form it sends.
+     *
+     * @param  string  $html  The page.
+     */
+    protected function assertPlainPage(string $html): void
+    {
+        $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+        $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        preg_match_all('/<form\b[^>]*method="post"[^>]*>(.*?)<\/form>/is', $html, $forms);
+        foreach ($forms[1] as $form) {
+            $this->assertStringContainsString('name="_token"', $form, 'Every form carries the forgery token.');
+        }
+    }
+}

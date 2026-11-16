@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Join;
+
+use App\ApiClient\EmergencyContactInput;
+use App\ApiClient\Omitted;
+use App\ApiClient\PostalAddressInput;
+use App\ApiClient\StartMembershipPurchaseRequest;
+use Illuminate\Http\Request;
+
+/**
+ * A visitor's joining form as `startMembershipPurchase` takes it (docs/design.md MEM-4): the name, the
+ * email address and the date of birth, which it asks, and the phone, the postal address and the
+ * emergency contact, which it takes when given. The inputs are named as the operation names its fields
+ * (`postalAddress[city]`), so a field the API finds at fault is marked on its input. The three asked are
+ * sent as typed, empty or not, so the API says what is missing; a part it only takes is left out when
+ * left empty. Nothing is checked here that the API checks.
+ */
+final readonly class JoinInput
+{
+    /** How many lines a postal address takes at most, as the contract allows. */
+    public const int ADDRESS_LINES = 3;
+
+    /**
+     * @param  Request  $request  The form's request.
+     */
+    public function __construct(private Request $request) {}
+
+    /**
+     * What the form asks the API for: every part, as typed.
+     */
+    public function start(): StartMembershipPurchaseRequest
+    {
+        $phone = $this->text('phone');
+
+        return new StartMembershipPurchaseRequest(
+            name: $this->text('name'),
+            email: $this->text('email'),
+            phone: $phone === '' ? Omitted::Field : $phone,
+            postalAddress: $this->postalAddress() ?? Omitted::Field,
+            emergencyContact: $this->emergencyContact() ?? Omitted::Field,
+            dateOfBirth: $this->text('dateOfBirth'),
+        );
+    }
+
+    /**
+     * A text field as it was typed.
+     *
+     * @param  string  $field  The field, in dot notation (`postalAddress.city`).
+     * @return string Empty when it was not sent or is not text.
+     */
+    private function text(string $field): string
+    {
+        $value = $this->request->input($field);
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * The postal address.
+     *
+     * @return ?PostalAddressInput Null when every part of it was left empty.
+     */
+    private function postalAddress(): ?PostalAddressInput
+    {
+        $lines = [];
+        for ($line = 0; $line < self::ADDRESS_LINES; $line++) {
+            $text = $this->text('postalAddress.lines.'.$line);
+            if ($text !== '') {
+                $lines[] = $text;
+            }
+        }
+        $parts = [$this->text('postalAddress.city'), $this->text('postalAddress.region'), $this->text('postalAddress.postalCode'), $this->text('postalAddress.country')];
+        if ($lines === [] && implode('', $parts) === '') {
+            return null;
+        }
+
+        return new PostalAddressInput($lines, ...$parts);
+    }
+
+    /**
+     * The emergency contact.
+     *
+     * @return ?EmergencyContactInput Null when every part of it was left empty.
+     */
+    private function emergencyContact(): ?EmergencyContactInput
+    {
+        $name = $this->text('emergencyContact.name');
+        $phone = $this->text('emergencyContact.phone');
+        $relationship = $this->text('emergencyContact.relationship');
+        if ($name === '' && $phone === '' && $relationship === '') {
+            return null;
+        }
+
+        return new EmergencyContactInput($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
+    }
+}

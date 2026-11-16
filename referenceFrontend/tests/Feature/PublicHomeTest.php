@@ -48,7 +48,7 @@ final class PublicHomeTest extends TestCase
         $response->assertSee('data-testid="membersCard"', false);
         $response->assertSee('Members take classes at the member price.');
         $response->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/signIn" data-testid="membersSignIn">Sign in</a>', false);
-        $response->assertDontSee('See membership');
+        $response->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/join" data-testid="membersJoin">See membership</a>', false);
         $response->assertDontSee('Hear about new classes');
         $response->assertSee('<a class="btn btn-primary" href="http://localhost/signIn" data-testid="signInLink">Sign in</a>', false);
         $response->assertDontSee('returnTo', false);
@@ -63,13 +63,13 @@ final class PublicHomeTest extends TestCase
         $this->assertCount(3, $this->api->calls, 'Nothing else is asked.');
     }
 
-    public function test_the_menu_offers_the_calendar_along_the_top_and_opens_on_a_phone_without_script(): void
+    public function test_the_menu_offers_the_calendar_and_joining_along_the_top_and_opens_on_a_phone_without_script(): void
     {
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
 
         $html = (string) $this->get('/')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<nav class="mh-menu mh-menu--top" id="menu"\s+data-testid="publicNavigation"\s+aria-label="Pages">\s*<a class="nav-link" href="http://localhost/events"\s*><span class="nav-link-title">Classes and events</span></a>\s*</nav>#', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-menu mh-menu--top" id="menu"\s+data-testid="publicNavigation"\s+aria-label="Pages">\s*<a class="nav-link" href="http://localhost/events"\s*><span class="nav-link-title">Classes and events</span></a>\s*<a class="nav-link" href="http://localhost/join"\s*><span class="nav-link-title">Join</span></a>\s*</nav>#', $html);
         $this->assertStringNotContainsString('aria-current="page"', $html, 'No entry is the home, which the brand leads to.');
         $this->assertStringContainsString('<a class="mh-menu-button" href="#menu" aria-label="Show the menu">', $html);
         $this->assertStringContainsString('<a class="mh-header__brand" href="http://localhost"', $html);

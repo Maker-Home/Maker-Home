@@ -119,6 +119,7 @@ final readonly class ShowHome
             'told' => $told,
             'standing' => is_array($memberships) ? ($ended ? StandingWords::ENDED : StandingWords::sentence($told)) : null,
             'planName' => $told?->plan->name ?? ($ended ? $person->plan?->name : null),
+            'mayJoin' => is_array($memberships) && $told === null,
             'paidThrough' => self::dayInWords($told !== null ? $told->paidThrough : ($ended ? $person->paidThrough : null)),
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,

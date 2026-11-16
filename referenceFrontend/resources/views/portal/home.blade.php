@@ -10,7 +10,8 @@
 
     The membership card carries the name and the sentence for the portal's own script, which keeps them on
     the phone for the offline page, with the moment they were read (POR-3); it carries them only when both
-    were read. $paidThrough is the last day paid for, in words. $emailToConfirm is the address for messages
+    were read. $paidThrough is the last day paid for, in words. $mayJoin is whether no membership of theirs
+    is still to end, so the card offers to join, as themselves (App\Http\Controllers\Public\Join\ShowPlans). $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in. $balance is null where there is nothing owed,
     overdue or in credit. $waiting is null for a person with no role, or the fullest queues given to them.
@@ -47,6 +48,9 @@
                             @if ($paidThrough !== null)
                                 <p class="mb-0 text-secondary" data-testid="paidThrough">Paid through {{ $paidThrough }}</p>
                             @endif
+                        @endif
+                        @if ($mayJoin)
+                            <a class="btn btn-primary mt-3" href="{{ route('join') }}" data-testid="standingJoin">Become a member</a>
                         @endif
                     </div>
                 </section>

@@ -1,0 +1,145 @@
+// Joining online (docs/design.md MEM-4, MEM-5, D224, D243), with the development payment plugin, whose
+// fields are plain test fields that choose the outcome. The joiningScreens fixture makes a plan the public
+// can buy and the agreement that holds memberships. A visitor goes from the public home to Join, chooses
+// the plan, gives their details, signs the agreement on its own page by typing their name, pays at the
+// checkout page and is told they are a member; the record is read back through the server. An address on
+// file stops the form before any payment and offers to sign in. A decline offers another try. A person
+// signed in joins as themselves from their home. Each page is opened at 360 pixels wide too, with the
+// accessibility check.
+
+import { PASSWORD, signIn } from '../../admin/adminSession.js';
+import { runFixture } from '../../helpers/fixtures.js';
+import { openPage } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+
+/**
+ * A unique address for one run of one spec.
+ *
+ * @param {string} word What the address is for.
+ * @returns {string} The address.
+ */
+function freshAddress(word) {
+    return `${word}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.org`;
+}
+
+/**
+ * A date of birth this many years ago, as a date field takes it.
+ *
+ * @param {number} years How many years ago.
+ * @returns {string} The day.
+ */
+function yearsAgo(years) {
+    const day = new Date();
+    day.setUTCFullYear(day.getUTCFullYear() - years);
+    return day.toISOString().slice(0, 10);
+}
+
+/**
+ * Choose the fixture's plan from the public home, and give a visitor's details.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {{ planName: string }} made What the fixture made.
+ * @param {string} email The address typed.
+ * @param {number} age How old the visitor is.
+ */
+async function startAsVisitor(page, made, email, age = 34) {
+    await openPage(page, '/');
+    await page.getByTestId('publicNavigation').getByRole('link', { name: 'Join' }).click();
+    await expect(page.getByTestId('plans')).toBeVisible();
+    await page.getByRole('link', { name: `Choose ${made.planName}` }).click();
+    await openPage(page, new URL(page.url()).pathname);
+    await page.getByLabel('Your full name').fill('Sample Visitor');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Date of birth').fill(yearsAgo(age));
+    await page.getByTestId('joinContinue').click();
+}
+
+/**
+ * Sign the agreement on its own page, then go on to pay.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ */
+async function signAndGoToPay(page) {
+    await expect(page.getByTestId('joinAgreementPage')).toBeVisible();
+    await openPage(page, new URL(page.url()).pathname);
+    await page.getByLabel('Your name, as you sign it').fill('Sample Visitor');
+    await page.getByTestId('agreementSignButton').click();
+    await expect(page.getByTestId('joinPayButton')).toBeVisible();
+    await openPage(page, new URL(page.url()).pathname);
+    await page.getByTestId('joinPayButton').click();
+    await expect(page.getByLabel('Test outcome')).toBeVisible();
+}
+
+test('a visitor joins from the public home and is told they are a member', async ({ page, request }) => {
+    const made = await runFixture(request, 'joiningScreens', 'plan');
+    const email = freshAddress('joiner');
+
+    await startAsVisitor(page, made, email);
+    await signAndGoToPay(page);
+    await page.getByLabel('Test outcome').selectOption('succeeded');
+    await page.getByTestId('checkoutPay').click();
+
+    await expect(page.getByTestId('joinDone')).toContainText('Your membership has started');
+    await expect(page.getByTestId('joinSetUpLink')).toBeVisible();
+    expect(new URL(page.url()).pathname).toMatch(/^\/join\/purchases\/[A-Za-z0-9]{22}$/);
+    await openPage(page, new URL(page.url()).pathname);
+    const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
+    expect(member.standing).toBe('good');
+});
+
+test('an address on file stops the form before any payment and offers to sign in', async ({ page, request }) => {
+    const made = await runFixture(request, 'joiningScreens', 'plan');
+    const taken = await runFixture(request, 'joiningScreens', 'personWithSignIn', { password: PASSWORD });
+
+    await startAsVisitor(page, made, taken.address);
+
+    await expect(page.getByTestId('refusal')).toContainText('An account with this email address exists already');
+    await expect(page.getByTestId('joinSignIn')).toBeVisible();
+    await expect(page.getByTestId('joinAgreementPage')).toHaveCount(0);
+});
+
+test('a visitor under 18 is told to come with a guardian', async ({ page, request }) => {
+    const made = await runFixture(request, 'joiningScreens', 'plan');
+
+    await startAsVisitor(page, made, freshAddress('young'), 12);
+
+    await expect(page.getByTestId('refusal')).toContainText('guardian');
+    await expect(page.getByTestId('joinForm')).toBeVisible();
+});
+
+test('a decline says why and offers another try, and the visitor is not a member', async ({ page, request }) => {
+    const made = await runFixture(request, 'joiningScreens', 'plan');
+    const email = freshAddress('declined');
+
+    await startAsVisitor(page, made, email);
+    await signAndGoToPay(page);
+    await page.getByLabel('Test outcome').selectOption('neverWorks');
+    await page.getByTestId('checkoutPay').click();
+
+    await expect(page.getByTestId('checkoutFailed')).toContainText('will not work for this payment');
+    await expect(page.getByTestId('checkoutRetry')).toBeVisible();
+    const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
+    expect(member.standing).toBeNull();
+});
+
+test('a person signed in with no membership joins as themselves from their home', async ({ page, request }) => {
+    await runFixture(request, 'joiningScreens', 'plan');
+    const person = await runFixture(request, 'joiningScreens', 'personWithSignIn', { password: PASSWORD });
+    await signIn(page, person, '/portal');
+
+    await page.getByTestId('standingJoin').click();
+    await page.getByTestId('planChoose').first().click();
+    await expect(page.getByTestId('joinAsYourself')).toBeVisible();
+    await expect(page.getByLabel('Email address')).toHaveCount(0);
+    await page.getByTestId('joinContinue').click();
+    await page.getByLabel('Your name, as you sign it').fill('Sample Person');
+    await page.getByTestId('agreementSignButton').click();
+    await page.getByTestId('joinPayButton').click();
+    await page.getByLabel('Test outcome').selectOption('succeeded');
+    await page.getByTestId('checkoutPay').click();
+
+    await expect(page.getByTestId('joinDone')).toBeVisible();
+    await expect(page.getByTestId('joinYourHome')).toBeVisible();
+    await page.getByTestId('joinYourHome').click();
+    await expect(page.getByTestId('standingWords')).toContainText('good standing');
+});

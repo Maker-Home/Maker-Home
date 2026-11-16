@@ -53,6 +53,25 @@ final class CheckoutWords
     }
 
     /**
+     * What to do next where a purchase's checkout was refused because of where the purchase stands, said
+     * under the API's own sentence, beside the way back to the purchase's page; null for a refusal the
+     * API's sentence says all of, or that is not about the purchase.
+     *
+     * @param  ?RefusalCode  $code  The refusal's code; null for one this frontend does not know.
+     */
+    public static function purchaseNext(?RefusalCode $code): ?string
+    {
+        return match ($code) {
+            RefusalCode::PurchaseExpired => 'Nothing was charged. Go back to start again.',
+            RefusalCode::AgreementNeeded => 'Nothing was charged. Go back to read and sign it, then pay.',
+            RefusalCode::AccountExists => 'Nothing was charged. Sign in, then join as yourself from your home page.',
+            RefusalCode::AlreadyMember, RefusalCode::StillDependedOn => 'Nothing was charged.',
+            RefusalCode::PaymentUnderWay => 'Do not pay again. Wait a few minutes, then go back and look.',
+            default => null,
+        };
+    }
+
+    /**
      * Whether a checkout is still waiting on the payment company: its entry is in, and it is not settled.
      *
      * @param  CheckoutsCheckout  $checkout  The checkout as it was read.

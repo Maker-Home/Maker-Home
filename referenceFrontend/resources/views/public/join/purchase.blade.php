@@ -1,0 +1,122 @@
+{{--
+    The page of one joining (App\Http\Controllers\Public\Join\ShowJoining), at the reading width, drawn by
+    where the purchase stands. Open: the steps, a refusal of the last press in the server's words (an
+    address on file adds the way to sign in), what is paid line by line with the total, by when to finish,
+    each agreement signed or with the way to its page, and once all are signed the one button that pays
+    or finishes; while payments cannot be taken it says so instead. Completed: a member now, and what
+    comes next. Expired or canceled: nothing was charged, and the way to start again. Unfulfilled: the
+    payment was taken and the membership could not be started, in the server's words. Every press is a
+    plain form and works with script off.
+--}}
+@use('App\ApiClient\PurchaseState')
+@use('App\ApiClient\RefusalCode')
+@use('App\Http\Controllers\Public\Join\JoinSteps')
+@use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\MoneyAmount')
+@php
+    $state = $purchase?->state;
+    $refusal = $faults->refusalFor($form);
+    $total = $purchase?->price->total;
+    $planPage = $purchase !== null ? route('join.plan', ['planId' => $purchase->subject->id], false) : route('join', [], false);
+    $title = match ($state) {
+        PurchaseState::Completed => 'You are a member',
+        PurchaseState::Expired => 'The time to finish ran out',
+        PurchaseState::Canceled => 'This joining was stopped',
+        PurchaseState::Unfulfilled => 'Your membership could not be started',
+        default => 'Joining',
+    };
+@endphp
+<x-layouts.public :title="$title" width="reading">
+    <x-page-header :title="$title">{{ $purchase?->subject->name }}</x-page-header>
+    @if ($readRefusal !== null)
+        <x-refusal :refusal="$readRefusal" />
+    @elseif ($state === PurchaseState::Completed)
+        <div class="alert alert-success" role="status" data-testid="joinDone">Welcome. Your membership has started, and your receipt is on its way to your email.</div>
+        <x-card title="What comes next" id="joinNextTitle" testid="joinNext">
+            <ol class="mb-0">
+                @unless ($onRecord)
+                    <li data-testid="joinSetUpLink">Open the email we sent to the address you gave, and press its link to set your password. Then you can sign in.</li>
+                @endunless
+                <li>Come to an orientation. Your ID is checked there and you are given your access card. Until then the doors and machines do not open for you.</li>
+                <li>Member prices and members-only classes are yours now.</li>
+            </ol>
+            <div class="btn-list mt-3">
+                <a class="btn btn-primary" href="{{ route('events', [], false) }}" data-testid="joinEvents">See classes and events</a>
+                @if ($onRecord)
+                    <a class="btn mh-btn--soft" href="{{ route('portal.home', [], false) }}" data-testid="joinYourHome">Go to your home page</a>
+                @endif
+            </div>
+        </x-card>
+    @elseif ($state === PurchaseState::Expired || $state === PurchaseState::Canceled)
+        <x-card title="Nothing was charged" id="joinEndedTitle" testid="joinEnded">
+            <p>{{ $state === PurchaseState::Expired ? 'Joining has to be finished in time, and this one was not. Start again, and it takes only a few minutes.' : 'This joining was stopped before it was paid. You can start again.' }}</p>
+            <a class="btn btn-primary" href="{{ $planPage }}" data-testid="joinStartAgain">Start again</a>
+        </x-card>
+    @elseif ($state === PurchaseState::Unfulfilled)
+        <x-card title="Your payment is safe" id="joinUnfulfilledTitle" testid="joinUnfulfilled">
+            <p>We took your payment, but your membership could not be started. {{ $purchase->unfulfilledReason }}</p>
+            <p class="mb-0">The money is kept for you, and we have sent you a message about it. An admin will be in touch. Do not pay again.</p>
+        </x-card>
+    @else
+        @include('public.join.steps', ['at' => $ready ? 3 : 2])
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" />
+            @if ($refusal->knownCode() === RefusalCode::AccountExists)
+                <div class="mb-3" data-testid="joinSignInWay">
+                    <p>On the sign-in page you can use your password, or have a sign-in link sent to that address. You come back to the plan, and join as yourself.</p>
+                    <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => $planPage], false) }}" data-testid="joinSignIn">Sign in</a>
+                </div>
+            @elseif ($refusal->knownCode() === RefusalCode::PurchaseExpired)
+                <p class="mb-3"><a class="btn btn-primary" href="{{ $planPage }}" data-testid="joinStartAgain">Start again</a></p>
+            @endif
+        @endif
+        <x-card title="What you pay" id="joinPriceTitle" testid="joinPrice">
+            <ul class="list-unstyled mb-2" data-testid="joinLines">
+                @foreach ($purchase->price->lines as $line)
+                    <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ MoneyAmount::shown($line->total->amount, $line->total->currency) }}</span></li>
+                @endforeach
+            </ul>
+            <p class="fw-bold d-flex justify-content-between mb-2"><span>Total</span><span data-testid="joinTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
+            <p class="text-secondary mb-0" data-testid="joinFinishBy">Finish by <x-moment :at="$purchase->expiresAt" />. After that, you start again.</p>
+        </x-card>
+        @if ($purchase->agreements !== [])
+            <x-card title="Agreements to sign" id="joinAgreementsTitle" testid="joinAgreements" flush>
+                <ul class="list-group list-group-flush">
+                    @foreach ($purchase->agreements as $agreement)
+                        <li class="list-group-item d-flex justify-content-between align-items-center" data-testid="joinAgreement">
+                            <span>{{ $agreement->name }}</span>
+                            @if ($agreement->signed)
+                                <span class="badge bg-success-lt" data-testid="joinAgreementSigned">Signed</span>
+                            @else
+                                <a class="btn btn-sm btn-primary" href="{{ route('join.agreement', ['purchaseId' => $purchase->id, 'agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->versionNumber], false) }}" data-testid="joinAgreementRead">Read and sign</a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </x-card>
+        @endif
+        <x-card title="{{ $total->amount > 0 ? 'Pay' : 'Finish' }}" id="joinPayTitle" testid="joinPay">
+            @if (! $ready)
+                <p class="mb-0" data-testid="joinSignFirst">Sign each agreement above first. Then you can pay.</p>
+            @elseif ($total->amount === 0)
+                <form method="post" action="{{ route('join.completion', ['purchaseId' => $purchase->id], false) }}" data-testid="joinFinishForm">
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                    <p>There is nothing to pay.</p>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="joinFinish">Finish joining</button>
+                </form>
+            @elseif ($guardRefusal !== null)
+                <x-refusal :refusal="$guardRefusal" />
+            @elseif ($guardWords !== null)
+                <p class="mb-0" data-testid="joinGuard">{{ $guardWords }}</p>
+            @else
+                <form method="post" action="{{ route('join.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="joinPayForm">
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                    <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
+                    <button type="submit" class="btn btn-primary w-100" data-testid="joinPayButton">Pay {{ MoneyAmount::shown($total->amount, $total->currency) }}</button>
+                </form>
+            @endif
+        </x-card>
+    @endif
+</x-layouts.public>

@@ -105,6 +105,20 @@ final class HomeTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSee('You have no membership.')->assertDontSee('has ended')->assertDontSee('Plan:');
     }
 
+    public function test_a_person_with_no_membership_or_one_ended_is_offered_to_join_as_themselves(): void
+    {
+        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
+
+        $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Become a member</a>', false);
+    }
+
+    public function test_a_member_whose_membership_has_not_ended_is_not_offered_to_join(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('lapsed')]);
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="standingJoin"', false);
+    }
+
     public function test_a_refused_record_is_shown_in_the_apis_words_and_nothing_is_kept(): void
     {
         $this->signInHolding([]);

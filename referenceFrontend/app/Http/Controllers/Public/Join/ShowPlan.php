@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Join;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\SignIn\SignedInSession;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `GET /join/plans/{planId}`: the plan chosen and the form that starts joining on it (docs/design.md
+ * MEM-4, D224, `readPlan`). A visitor gives what `startMembershipPurchase` asks, their name, email address
+ * and date of birth, and may add their phone, postal address and emergency contact; a way to sign in
+ * stands above the form for a person who has an account. A person signed in gives nothing: they join as
+ * themselves, with what is on their record, by one press. A refusal of the form is drawn above it in the
+ * server's words, with each field at fault marked and what was typed put back; an address on file offers
+ * the way to sign in and come back here. A plan that needs an admin's approval, or that the public cannot
+ * buy, says so and draws no form. A plan the server does not give the caller is the not-found page.
+ */
+final readonly class ShowPlan
+{
+    /** The name of the page's form, as its refusal names it. */
+    public const string FORM = 'join';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  SignedInSession  $signedIn  Whether a person is signed in here.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  IdempotencyKeys  $keys  The key the form sends once.
+     * @param  Session  $session  What the last press left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private SignedInSession $signedIn,
+        private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, for the key of a form refused.
+     * @param  string  $planId  The plan's id.
+     *
+     * @throws NotFoundHttpException When the server gives the caller no such plan.
+     */
+    public function __invoke(Request $request, string $planId): Response
+    {
+        $plan = $this->api->readPlan($planId);
+        $refusal = $plan instanceof Refusal ? $this->refusals->forPerson($plan, 'readPlan') : null;
+        if ($refusal?->knownCode() === RefusalCode::NotFound) {
+            throw new NotFoundHttpException;
+        }
+
+        return new Response($this->views->make('public.join.plan', [
+            'plan' => $plan instanceof Refusal ? null : $plan,
+            'readRefusal' => $refusal,
+            'signedIn' => $this->signedIn->isSignedIn(),
+            'faults' => FormFaults::fromSession($this->session),
+            'form' => self::FORM,
+            'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'returnTo' => $request->getPathInfo(),
+        ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+    }
+}

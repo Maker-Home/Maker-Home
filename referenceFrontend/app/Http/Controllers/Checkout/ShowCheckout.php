@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Checkout;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CheckoutPurpose;
 use App\ApiClient\CheckoutsCheckout;
 use App\ApiClient\CheckoutsScript;
 use App\ApiClient\CheckoutsState;
@@ -16,12 +17,14 @@ use App\Services\Checkout\CheckoutPageHosts;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
 use App\Services\Checkout\KeptCheckout;
+use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
@@ -41,6 +44,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * - **Succeeded, failed or dropped:** what came of it, in plain words, before the person moves on. A
  *   failure offers another try, which begins it again at its plugin. Once a checkout started from a pay
  *   link has succeeded, the link's token is dropped, its one thing done.
+ * - **A purchase's checkout, paid:** the browser goes straight back to the purchase's own page, which
+ *   says what was bought and what comes next ({@see PurchaseCheckouts}). Dropped,
+ *   or refused because of where the purchase stands, the page offers the same way back.
  *
  * A checkout this browser's session did not start is not found, whatever id the address names.
  */
@@ -91,7 +97,7 @@ final readonly class ShowCheckout
      *
      * @throws NotFoundHttpException When this session did not start the checkout.
      */
-    public function __invoke(Request $request, string $checkoutId): Response
+    public function __invoke(Request $request, string $checkoutId): Response|RedirectResponse
     {
         $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
         $read = $this->wait->checkout($this->api, $kept);
@@ -104,6 +110,9 @@ final readonly class ShowCheckout
         }
         if ($read instanceof CheckoutsCheckout && $read->state === CheckoutsState::Succeeded) {
             $this->dropLink($kept);
+            if ($read->purpose === CheckoutPurpose::Purchase) {
+                return new RedirectResponse($kept->backTo, 303);
+            }
         }
 
         return new Response($this->views->make('checkout.show', [
@@ -116,6 +125,7 @@ final readonly class ShowCheckout
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'checkAgainSeconds' => self::CHECK_AGAIN_SECONDS,
+            'forPurchase' => $read instanceof CheckoutsCheckout && $read->purpose === CheckoutPurpose::Purchase,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 
