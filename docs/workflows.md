@@ -26,9 +26,11 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-11 | Canceling and leaving | Member, admins |
 | W-12 | A lapsed member comes back | Former member |
 | W-13 | Admins assign a membership without charge | Admins |
+| W-124 | An admin ends a membership | Admins |
 | W-14 | Suspending and reinstating a person | Board |
 | W-15 | Recording an outside payment, and refunding | Treasurer |
 | W-16 | A chargeback arrives | Treasurer |
+| W-123 | The treasurer decides a payment that could not be applied | Treasurer |
 | W-17 | Month end | Treasurer |
 | W-90 | A member moves to another payment company | Member |
 | W-91 | The hackerspace changes payment company | Treasurer, system admin, members |
@@ -169,11 +171,11 @@ A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
 
-Steps 1 to 4 are built, on the server and on the join pages, and the last page says that the access card comes at orientation (`design.md` MEM-4, R632). Not built yet: the offer of orientation sessions in step 5, a plan that needs an admin's approval, which is not sold online, and joining at the desk, where an admin hands the screen to the person (W-76).
+Steps 1 to 4 are built, on the server and on the join pages, and the last page says that the access card comes at orientation (`design.md` MEM-4, R632). Not built yet: the offer of orientation sessions in step 5, and joining at the desk, where an admin hands the screen to the person (W-76). Approval of a plan is not built, since no plan of the hackerspace needs it: a person is a member as soon as they have paid, and the orientation is for access (MEM-5).
 
 **Ends with:** a member in good standing who does not yet have access, and a seat at orientation.
-**Goes wrong:** the payment is declined (they try again at the same checkout; nothing is created twice, and nothing of them is on record); the form is filled in and left (nothing of them is on record, and what they typed is purged a day after the join runs out); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form stops before payment, says that an account exists and offers to sign them in, and they join as themselves, MEM-4); they are under 18 (the form says to come with a parent or guardian, and they join at the desk); they already hold a membership (the form says so, and one whose membership has lapsed has no way back online yet, W-12).
-**Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** questions 8 and 94.
+**Goes wrong:** the payment is declined (they try again at the same checkout; nothing is created twice, and nothing of them is on record); the form is filled in and left (nothing of them is on record, and what they typed is purged a day after the join runs out); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form stops before payment, says that an account exists and offers to sign them in, and they join as themselves, MEM-4); they are under 18 (the form says to come with a parent or guardian, and they join at the desk); they already hold a membership that is pending, good or in grace (the form says so; one whose membership has lapsed or ended joins again, W-12).
+**Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
 **Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
@@ -187,20 +189,24 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 8. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
-**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
+**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
 **Needs:** MEM-5, MEM-6, MEM-18, SEC-35, CERT-3, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
-1. The payer enters the person's name and that person's own email address. Two people cannot sign in with one address. The plan's limit on people is checked.
-2. The person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107).
-3. Signed in, they sign their own agreements.
-4. They take the tour and orientation like anyone else (W-1, W-3) and get their own card.
-5. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. Only the payer changes the payment method, or adds and takes off a person.
+1. The payer's own membership has started already, when it was paid. The payer enters the person's first name, last name, that person's own email address and their age group. Two people cannot sign in with one address. The plan's limit on people is checked.
+2. A child is on the plan as soon as the payer adds them. Another adult is sent an invitation, and is on the plan once they accept. A person is held to what they were added or invited as.
+3. Either way the person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107), so that a child too can have the badge on their own phone.
+4. Signed in, they sign their own agreements.
+5. An adult who pays for a membership of their own has it ended as they take their place. That step asks whether what is left of what they paid for it is refunded or kept as a credit. The unused part is worked out by the day.
+6. They take the tour and orientation like anyone else (W-1, W-3) and get their own card. A child who has not set up their own sign-in is given no card: they come in with their parent, by the parent's card. Once they have set it up they are a member like any other, with orientation, then their card and their badge, and each door's and each tool's line for their age says where a guardian must be present (W-87).
+7. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. Only the payer changes the payment method, or adds and takes off a person.
+
+Adding a person to a plan is not built yet, and neither is the invitation or the end of a person's own membership as they take a place (`design.md` MEM-2).
 
 **Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
 **Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until it is, they see of the account what a person under 18 sees, PRM-15).
-**Needs:** MEM-2, MEM-3, MEM-20, AGR-5, SEC-16, SEC-32, API-13, PRM-15.
+**Needs:** MEM-2, MEM-3, MEM-20, AGR-5, ACC-18, PAY-38, SEC-16, SEC-32, API-13, PRM-15.
 
 ### W-87 A member under 18, and turning 16 or 18
 **Who:** a child and their guardian. **Starts when:** a person under 18 has an account.
@@ -212,8 +218,8 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 6. On the birthday the new band's rules apply by themselves. At 18 the member is asked to sign the waiver for themselves, and the guardian's reach into their record ends.
 
 **Ends with:** limits that follow the member's age without anyone editing a record.
-**Goes wrong:** no guardian on record (the member sits in the membership role's "Guardian missing" queue and in the age report, and is refused where a guardian is required); the date of birth was entered wrong (corrected by an admin, with the change audited); a young child has no email address of their own (they are on record with no sign-in, and the guardian acts for them).
-**Needs:** AGE-1 to AGE-10, PRM-13, PRM-15, AGR-8, ACC-2, SEC-6, MEM-2, MEM-20.
+**Goes wrong:** no guardian on record (the member sits in the membership role's "Guardian missing" queue and in the age report, and is refused where a guardian is required); the date of birth was entered wrong (corrected by an admin, with the change audited); a young child has no email address of their own (they are on record with no sign-in, and the guardian acts for them; on a plan they are given no access card, and come in with their parent, by the parent's card, ACC-18).
+**Needs:** AGE-1 to AGE-10, PRM-13, PRM-15, AGR-8, ACC-2, ACC-18, SEC-6, MEM-2, MEM-20.
 
 ### W-5 A renewal succeeds
 **Who:** the system. **Starts when:** a membership's renewal falls due.
@@ -225,7 +231,7 @@ A legacy PayPal subscriber's payment is W-101.
 
 **Ends with:** nothing for anyone to do.
 **Goes wrong:** the payment company never answers a charge that was sent (it is never charged again; past a set age since it was first sent it is reported as a fault on every run, and an admin settles it by hand, with a reauthentication, W-108: they state what the payment company's own records show, taken, with its reference and the day, or not taken, PAY-16).
-A term that falls due is invoiced on its due day whatever the plan's grace, and only up to the day the membership ends. A term that was refunded whole with the paid-through day moved back, or voided whole, is not charged again: the renewal is held, and the run leaves the membership out, until an admin resumes it or the membership ends (PAY-7, PAY-10). No screen shows a held renewal or resumes it yet.
+A term that falls due is invoiced on its due day whatever the plan's grace, and only up to the day the membership ends. A term that was refunded whole with the paid-through day moved back, or voided whole, is not charged again: the renewal is held, and the run leaves the membership out, until an admin resumes it or the membership ends (PAY-7, PAY-10). The admin's membership page says that renewal is on hold and why, and resumes it (W-124).
 
 **Needs:** PAY-5, PAY-6, PAY-7, PAY-10, PAY-13, PAY-16.
 
@@ -250,7 +256,7 @@ Replacing a saved card any other way asks for a reauthentication, and is W-8. Th
 ### W-7 A renewal fails and is never fixed
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
 1. Before the end, the member gets a final notice. On a Family plan every person on it is told.
-2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
+2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. What is left of the unpaid term's bill is dropped: the invoice stays on the ledger and is voided by an entry of its own, which is not built yet (PAY-29). While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 3. The member's services stop renewing.
 4. The member is removed from the members' channel automatically, and told (W-60).
 5. The "Leaving" queue shows what the person still holds: a tote, registrations.
@@ -274,16 +280,16 @@ A renewal that has already failed is W-6: the card entered from its link is save
 **Needs:** PAY-3, PAY-9, PAY-20, PAY-36, SEC-33, SEC-59, API-18.
 
 ### W-122 Paying with a card that is not saved
-**Who:** a payer. **Starts when:** they press Pay on their Payments page, on the page that a pay link opens, or at the end of joining.
+**Who:** a payer. **Starts when:** they press Pay on their Payments page, on the page that a pay link opens, at the end of joining, or on an event's panel, for a seat.
 1. The page they are on starts a checkout and sends them to the checkout page. That page is reached only from the browser that started it.
 2. The checkout page shows the payment company's own fields, or leads to the payment company's page. The card is typed there, and never reaches the member system.
 3. They press Pay. The page waits for the charge and checks again by itself, and never goes on as if a charge had succeeded while it is still pending.
 4. The page says what came of it: paid, declined with the reason in plain words and a way to try again, or still waiting, with the words that nothing needs paying again.
-5. From there they go back to where they came from. A join that is paid goes straight back to its own last page, which says what was bought and what comes next.
+5. From there they go back to where they came from. A join that is paid goes straight back to its own last page, which says what was bought and what comes next, and a seat that is paid goes back to the event, which says that they are registered.
 
 A member's invoice paid with the saved card needs none of this: it is charged from the Payments page, which waits for the charge the same way. All of it is built, and its browser tests are written and not run (`design.md` R630, R631). No real payment has been taken through any payment plugin, not even in a sandbox.
 
-**Goes wrong:** the card is declined (the same checkout is tried again); card after card is tried (W-69); the payment company asks a check of the payer (the page says so and offers no button, since no challenge plugin is built); the invoice's term is of a membership that has lapsed or of a service that has ended (it is refused when the checkout is completed, PAY-25); the payment is received and what it was for can no longer be given (the money is kept as a credit awaiting a decision and the payer is told, and nothing decides such a credit yet, PAY-24).
+**Goes wrong:** the card is declined (the same checkout is tried again); card after card is tried (W-69); the payment company asks a check of the payer (the page says so and offers no button, since no challenge plugin is built); the invoice's term is of a membership that has lapsed or of a service that has ended (it is refused when the checkout is completed, PAY-25); the payment is received and what it was for can no longer be given (the money is kept as a credit awaiting a decision, the payer is told, and the treasurer refunds it or releases it, W-123).
 **Needs:** PAY-2, PAY-9, PAY-16, PAY-24, PAY-25, SEC-12, SEC-18, SEC-32.
 
 ### W-9 Changing plan
@@ -306,26 +312,42 @@ A membership cannot be paused (`design.md` D241).
 3. On the last paid day, standing becomes **ended**, and they are removed from the members' channel automatically (W-60). While Wild Apricot is still used, their membership there is ended the same day (MIG-42).
 4. The "Leaving" queue lists what is left: storage to empty, the card, registrations.
 
+The member's own cancel in the portal and the "Leaving" queue are not built yet. An admin ending a membership is built, and is W-124.
+
 **Ends with:** a clean departure and a person record that keeps its history.
 **Needs:** MEM-9, MEM-19, SVC-8, QUE-3, SLK-4.
 
 ### W-12 A lapsed member comes back
 **Who:** a former member. **Starts when:** they tap the link in a come-back message or sign in.
-1. They see their old plan and what is owed to restart.
-2. They pay. From the link, the payment card they enter pays what is owed and becomes their saved card in the same step, as in W-6. Standing is **good**.
+1. They see the plans and what a new term costs. They are not asked for the term they were shut out of: what is left of that bill is dropped, voided on the ledger by an entry of its own (PAY-29).
+2. They pay. The new term starts that day, and that day becomes their billing day. From the link, the payment card they enter pays what is owed and becomes their saved card in the same step, as in W-6. Standing is **good**.
 3. Certifications that have not expired count again, orientation included. Their access card works again if it was not replaced. While Wild Apricot is still used, their membership there is made active again, at no charge, so the card system accepts their card (MIG-42).
 
-A term of a membership that has lapsed is no longer payable: coming back is a new term that starts that day (PAY-29). Not built yet: the way back online. Joining refuses a person whose membership has lapsed and not ended, as a member already, so until it is built such a member has no way back by themselves.
+A term of a membership that has lapsed is no longer payable: coming back is a new term that starts that day (PAY-29). The way back online is built: a member whose membership has lapsed or ended signs in and joins again on the join pages, as anyone joins (W-2), and the lapsed membership is left as it was. A member in grace is told that they hold a membership already, and pays what is overdue (W-6). Not built yet: the void of what is left of the old bill.
 
-**Needs:** PAY-24, PAY-29, MEM-6, CERT-6, SEC-32, MIG-42. **Open:** question 92.
+**Needs:** PAY-24, PAY-29, MEM-4, MEM-6, CERT-6, SEC-32, MIG-42.
 
 ### W-13 Admins assign a membership without charge
 **Who:** admins with the permission. **Starts when:** the board grants a sponsored or volunteer membership.
 1. Admins pick the person and the plan, give the reason and an end date if there is one.
 2. The membership starts without an invoice. The other start conditions still apply.
-3. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason. A wrong one is ended and assigned again (proposed, MEM-11).
+3. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason (W-124). A wrong one is ended and assigned again (MEM-11).
 
 **Needs:** MEM-11, MEM-5.
+
+### W-124 An admin ends a membership
+**Who:** an admin who may assign memberships. **Starts when:** a membership has to stop: an assigned one before its end date or one assigned by mistake, or a paid one that the hackerspace ends.
+1. The admin opens the membership's page and chooses End membership. It is offered for any membership that has not ended and that the import source is not in charge of.
+2. They give the reason, which only admins read, and a last day where it is not to end at once. An end only moves earlier: a last day after the end that the membership already has is refused.
+3. They reauthenticate (W-108). The membership ends after its last day, and its end is announced once.
+4. Ending moves no money, and the box says that it refunds nothing. Where money is to go back, the refund is an act of its own (W-15).
+5. Nothing renews after the end. Where renewal was on hold because the last term was refunded or voided, the page says so, and offers Resume renewal to an admin who may run billing, with End membership beside it. An end ends the hold with the membership.
+
+This is built, on the server and on the admin's membership page, and its browser test is written and not run (`design.md` MEM-9). Not built yet: telling the people on the plan that it has ended, and the list of what the person still holds (W-11).
+
+**Ends with:** a membership with a last day and a reason, and nothing more charged for it.
+**Goes wrong:** the import source is still in charge of the membership (refused: it is ended there, MIG-25); the membership has ended already (an end at once is answered with the membership as it stands, and a named day is refused); the person wants to come back later (they join again, W-12).
+**Needs:** MEM-9, MEM-11, MEM-19, PAY-7, PAY-10, PAY-28, SEC-59, MIG-25.
 
 ### W-14 Suspending and reinstating a person
 **Who:** a board member. **Starts when:** the board decides to suspend.
@@ -340,12 +362,13 @@ A term of a membership that has lapsed is no longer payable: coming back is a ne
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.
 1. For cash or a check: open the invoice, record the payment with a note. The paid-through date moves as for any payment.
-2. For a refund: open the payment and choose the amount. A refund asks for a reauthentication (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. For a refund of the whole of a term's dues, the form asks whether the member's paid-through day moves back, and left as it is offered the day does not move. With a yes the membership's renewal is held from then on: the schedule does not charge that term again until an admin resumes it or the membership ends. Where the membership should also stop, it is ended as a second act (PAY-10).
-3. To correct an invoice: open it and adjust the line, with a reauthentication (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5).
+2. For a refund: open the payment and choose the amount. A refund asks for a reauthentication (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. For a refund of the whole of a term's dues, the form asks whether the member's paid-through day moves back, and left as it is offered the day does not move. With a yes the membership's renewal is held from then on: the schedule does not charge that term again until an admin resumes it or the membership ends. Where the membership should also stop, it is ended as a second act (PAY-10, W-124).
+3. To correct an invoice: open it and adjust the line, with a reauthentication (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back as a credit to whoever paid it (PAY-5).
+4. For money that went back outside the system and that no report brought, as cash handed back or a refund made in the payment company's own pages: open the payment and record the refund by hand, with the amount, the day it went back and the reason, with a reauthentication (W-108). What the payment left as credit is taken first, then what it paid of its lines. So a payment made outside that was recorded twice by mistake is undone, with no credit left to spend (PAY-10).
 
-**Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age since it was first sent it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back, PAY-10); a line is voided while a refund of it is under way (the money goes back twice: refusing such a void is not built yet, PAY-10).
+**Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age since it was first sent it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back, PAY-10); a line is voided while a refund of it is under way (the void is refused until the refund is settled, PAY-10); the payment's dispute is open or lost (the refund is refused, W-16).
 
-The refund, its confirmation and settling it by hand are built on the server, and no screen orders a refund or resumes a held renewal yet.
+The refund, its confirmation, settling it by hand and recording a refund made outside are built on the server, and no screen orders or records a refund yet. A held renewal is resumed on the membership's page (W-124).
 **Needs:** PAY-10, PAY-12, PAY-5, PAY-16, MIG-23, SEC-2, SEC-59.
 
 ### W-16 A chargeback arrives
@@ -355,8 +378,21 @@ The refund, its confirmation and settling it by hand are built on the server, an
 3. The outcome arrives by webhook, which is proven genuine before anything is done. Where the payment company allows it, the server reads the charge's state from the payment company and records what it reads.
 
 **Ends with:** nothing done to the member automatically.
-**Goes wrong:** the dispute is lost (the money has gone back, and the ledger does not say so yet: recording a lost dispute as a refund is not built yet, PAY-11).
-**Needs:** PAY-11, QUE-3, INT-9, INT-16, SEC-26.
+**Goes wrong:** the dispute is lost (the money has gone back, and the ledger says so: on the first report that it is lost, a refund that names the dispute is recorded, PAY-11); the bank took the money back and no report came (the treasurer records the refund by hand and names the dispute, W-15); someone orders a refund of a payment whose dispute is open or lost (refused, PAY-11).
+**Needs:** PAY-10, PAY-11, QUE-3, INT-9, INT-16, SEC-26.
+
+### W-123 The treasurer decides a payment that could not be applied
+**Who:** the treasurer. **Starts when:** a payment was received and could be applied to nothing: what follows a paid line failed, a line owed less than its charge, or a purchase was paid and what it bought could not be given.
+1. What could not be applied is kept on the payer's account, as a credit awaiting a decision. It can be neither spent nor paid out. A buyer whose purchase could not be given is told in one message that the money is kept and that an admin will be in touch.
+2. The payment appears in the "Payments with no member" queue, about its payer, and stays there until it is decided.
+3. The treasurer decides. To give back the money of a payment that paid for nothing, they order a refund of it, whole or in part, and confirm it with a reauthentication (W-108): it goes back to where it came from, out of that credit. To keep it, they release the credit, with a reason and a reauthentication, and the next invoice that the payer owes spends it.
+4. The payment leaves the queue once nothing of it awaits a decision.
+
+Both ways are built on the server. No screen offers either yet: the queue's page lists the payment (`design.md` R644).
+
+**Ends with:** the money back where it came from, or a credit that the payer can spend, and a row on the ledger for each.
+**Goes wrong:** a refund of the credit is still under way (a release is refused until it is settled); a credit was released and is then to go back (an order no longer refunds it, and it is paid out as any credit is, PAY-41); the payment paid a line and left the credit beside it (an order gives back of the line alone, so the credit is released).
+**Needs:** PAY-24, PAY-10, PAY-41, QUE-3, SEC-59.
 
 ### W-17 Month end
 **Who:** the treasurer.
@@ -718,7 +754,7 @@ A private use of a room is W-54. The first slice of events builds steps 1 to 6, 
 
 On the reference frontend the event opens as a panel over the calendar. Registering, the wait for a charge, a card that was not charged, signing the waiver and canceling all stay in that panel, and the calendar under it is not loaded again (`design.md` section 5.4).
 
-A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). That is built on the server, and no screen offers it yet (EVT-3).
+A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). On the member's panel the saved card and another card are two rows, and another card leads to the checkout page and back to the event (W-122). That is built (EVT-3).
 
 **Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts).
 **Needs:** EVT-2, EVT-3, EVT-5, EVT-12.
@@ -726,14 +762,14 @@ A member with no saved card, or who wants to use another, pays for the seat as a
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
 2. They give a name and email. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, or later. Where the event asks the waiver they also give an emergency contact. A registration is one named person. A parent registers a child with themselves or alone: each child is named, takes a seat, and is signed for by the parent, who is put on record as the child's guardian. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
-3. A seat is held while they pay in the payment company's fields: for ten minutes, as the setting starts, and for as long as a payment is still going through. Nothing of them is on record until the payment succeeds. Where nothing is owed, the registration is completed with no payment.
+3. A seat is held while they pay in the payment company's fields: for ten minutes, as the setting starts, and for as long as a payment is still going through. Nothing of them is on record until the payment succeeds. Where nothing is owed, the registration is completed with no payment. The panel says that the seat is held and until when, lists each waiver with whom it is for, and offers to let the seat go. They pay at the checkout page and come back to the event, registered (W-122).
 4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed to register, and registering has put them on record as a nonmember.
-5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. Where no record signs in with that address, it becomes their sign-in address. Where one does, their new record is joined to it. From now on they sign in with a link sent to that address, with no password, and see their registrations and the waiver they signed.
+5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. Where no record signs in with that address, it becomes their sign-in address. Where one does, their new record is joined to it, and that record takes what they typed: a date of birth and an emergency contact where it had none, the children, and the signature on the waiver. The page names nobody, and says the same sentence either way. From now on they sign in with a link sent to that address, with no password, and see their registrations and the waiver they signed.
 6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
 
-**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts).
+**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts); they mistype their email address (the confirmation goes to whoever reads that mailbox, and its link shows the name of the person registered and cancels the registration, EVT-4).
 
-Steps 2 to 5 are built on the server, as a purchase (`design.md` EVT-4, R623, R624). Not built yet: the screens on which a nonmember registers, the pages that the confirmation's two links open, the code of step 6, and guests.
+Steps 1 to 5 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, R623, R624, R651, R652). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Not built yet: the code of step 6, and guests.
 
 **Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
 
@@ -763,7 +799,7 @@ The first slice of events states what an event asks and checks none of it for a 
 3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47).
 4. Once the event has started, the page says that it is too late to cancel and offers no Cancel. An admin who manages events cancels a registration at any time.
 
-Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built on the server, for a registration that a nonmember's purchase made, and the page it opens is not built yet. The waitlist, the roster and the count as a no-show are not built yet.
+Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation is built, for a registration that a nonmember's purchase made, with the page it opens: that page shows the registration, and cancels it behind a box that first says what is given back, or says that it is too late (`design.md` R652). The waitlist, the roster and the count as a no-show are not built yet.
 
 **Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything); the payment for the registration is still going through (the page offers no Cancel meanwhile, and a cancel sent all the same is refused until the payment company has answered).
 **Needs:** EVT-7, EVT-6, EVT-21, SEC-32, SEC-36. **Open:** question 27.
