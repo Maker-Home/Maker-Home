@@ -12,6 +12,7 @@ use App\Support\Refusal;
 use GuzzleHttp\Exception\ConnectTimeoutException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
 use GuzzleHttp\Exception\ResponseTimeoutException;
+use GuzzleHttp\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
@@ -36,12 +37,15 @@ use Psr\Http\Message\ResponseInterface;
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
  * type: 40 a minute for the list of contacts, 400 a minute for the rest. Every call verifies the
- * certificate, follows no redirect, and gives up past a size limit and past the time one call of the
+ * certificate, follows no redirect, asks for its answer compressed (gzip), which the account gives at a
+ * tenth of the size, and gives up past a size limit, held both to the bytes that come and to what they
+ * unpack to, and past the time one call of the
  * plugin has: a budget of {@see BUDGET_SECONDS}, begun where a read and the plugin's own test begin
  * ({@see begin()}), of which each request is given what is left, waits included, so the first request
  * of a call has the same room as the last. A request the account does not answer in that time, or one
  * the budget has no time left for, is the plugin's own timeout ({@see PluginTimedOut}), which names
- * what was asked for and carries nothing of the answer. An answer that the
+ * what was asked for and carries nothing of the answer. The requests of one call of the plugin go by one
+ * connection where the account keeps it open, so only the first sets one up. An answer that the
  * account is over its limit, that the key is refused, or that is anything but what the documentation
  * gives, is a refusal with code `unavailable` that says which, and carries nothing of the answer's body.
  */
@@ -86,8 +90,17 @@ final class AccountApi
      */
     public const int BUDGET_SECONDS = IntegrationSettings::DEFAULT_CALL_SECONDS - self::BUDGET_MARGIN_SECONDS;
 
-    /** The largest answer taken. */
+    /** The largest answer taken, both as it comes and once unpacked. */
     public const int MAXIMUM_BYTES = 20_000_000;
+
+    /** The one compression asked for, as the account names it. */
+    public const string COMPRESSION = 'gzip';
+
+    /**
+     * How many bytes of a compressed answer are unpacked at a time: a step unpacks to at most about a
+     * thousand times its size, so no more than the limit and a megabyte is ever held.
+     */
+    private const int UNPACK_STEP_BYTES = 1024;
 
     /** @var array<string, float> When the last request of each type was made, in seconds. */
     private array $lastRequestAt = [];
@@ -106,6 +119,12 @@ final class AccountApi
 
     /** When the budget of the call in hand runs out, in seconds; null before one is begun. */
     private ?float $budgetEndsAt = null;
+
+    /**
+     * What sends the requests of the call in hand, kept from one request to the next so they share one
+     * connection; null before a call is begun, when each request sets up its own.
+     */
+    private ?\Closure $handler = null;
 
     /**
      * The addresses, the authorities and the size limit have defaults, so that the registry gives none of
@@ -132,11 +151,22 @@ final class AccountApi
 
     /**
      * Begin the budget of one call of the plugin: every request from now on is given what is left of
-     * {@see BUDGET_SECONDS}. Before any budget is begun, each request is given the whole of it.
+     * {@see BUDGET_SECONDS}, and goes by the connection the call's first request set up. Before any budget
+     * is begun, each request is given the whole of it and sets up its own connection.
      */
     public function begin(): void
     {
         $this->budgetEndsAt = $this->now() + self::BUDGET_SECONDS;
+        // A new call has a sender of its own, so a connection is never kept from one call to the next.
+        $this->handler = \Closure::fromCallable(Utils::chooseHandler());
+    }
+
+    /**
+     * The seconds since the call in hand was begun; 0 before one is begun.
+     */
+    public function secondsTaken(): float
+    {
+        return $this->budgetEndsAt === null ? 0.0 : max(0.0, $this->now() - ($this->budgetEndsAt - self::BUDGET_SECONDS));
     }
 
     /**
@@ -567,7 +597,11 @@ final class AccountApi
 
     /**
      * A request with the care every call out takes: the certificate verified, no redirect, HTTPS only,
-     * the size limit, and the time it is given, to connect and to answer whole.
+     * the size limit on the bytes that come, and the time it is given, to connect and to answer whole. It
+     * asks for its answer compressed and leaves it as it came, so that {@see answerOf()} unpacks it under
+     * the same limit. Inside a call, it goes by the call's own sender, and so by its connection; each
+     * request sets every option again, and a connection is only taken up again for the same host and
+     * the same certificate checks.
      *
      * @param  float  $seconds  The time it is given: what is left of the budget.
      */
@@ -580,9 +614,10 @@ final class AccountApi
             }
         };
 
-        return $this->http->withOptions([
+        $pending = $this->http->withOptions([
             'verify' => $this->authorities ?? true,
             'allow_redirects' => false,
+            'decode_content' => false,
             'timeout' => $seconds,
             'connect_timeout' => $seconds,
             'protocols' => ['https'],
@@ -593,7 +628,9 @@ final class AccountApi
             'progress' => static function (int|float $downloadTotal, int|float $downloaded) use ($guard): void {
                 $guard($downloadTotal, $downloaded);
             },
-        ])->acceptJson();
+        ])->acceptJson()->withHeaders(['Accept-Encoding' => self::COMPRESSION]);
+
+        return $this->handler === null ? $pending : $pending->setHandler($this->handler);
     }
 
     /**
@@ -631,7 +668,8 @@ final class AccountApi
     }
 
     /**
-     * The body of an answer, when it is a whole answer of JSON within the size limit.
+     * The body of an answer, when it is a whole answer of JSON within the size limit, unpacked first where
+     * the account compressed it: the limit holds for what it unpacks to, which is never held past it.
      *
      * @param  Response  $response  The answer.
      * @param  string  $what  What was asked for, for the message.
@@ -650,6 +688,15 @@ final class AccountApi
             return self::refused("The account answered {$what} with status {$status}.");
         }
         $body = $response->body();
+        $encoding = strtolower(trim($response->header('Content-Encoding')));
+        if ($encoding === self::COMPRESSION) {
+            $body = $this->unpacked($body);
+            if ($body === null) {
+                return self::refused("The account's answer for {$what} was compressed and could not be unpacked.");
+            }
+        } elseif ($encoding !== '' && $encoding !== 'identity') {
+            return self::refused("The account's answer for {$what} was compressed in a way the plugin does not ask for.");
+        }
         if (strlen($body) > $this->maximumBytes) {
             return self::refused("The account's answer for {$what} was larger than the plugin takes.");
         }
@@ -660,6 +707,35 @@ final class AccountApi
         }
 
         return is_array($decoded) ? $decoded : self::refused("The account's answer for {$what} is not what its documentation gives.");
+    }
+
+    /**
+     * A compressed answer unpacked a step at a time, stopped as soon as it passes the size limit, so a
+     * small answer that would unpack into a huge one is never held whole.
+     *
+     * @param  string  $packed  The answer as it came.
+     * @return ?string What it unpacks to; one byte past the limit where it unpacks to more, which the caller
+     *                 refuses as too large; null where it is not whole compressed data.
+     */
+    private function unpacked(string $packed): ?string
+    {
+        $inflate = inflate_init(ZLIB_ENCODING_GZIP);
+        if ($inflate === false) {
+            return null;
+        }
+        $unpacked = '';
+        for ($at = 0; $at < strlen($packed); $at += self::UNPACK_STEP_BYTES) {
+            $step = @inflate_add($inflate, substr($packed, $at, self::UNPACK_STEP_BYTES), ZLIB_SYNC_FLUSH);
+            if ($step === false) {
+                return null;
+            }
+            $unpacked .= $step;
+            if (strlen($unpacked) > $this->maximumBytes) {
+                return substr($unpacked, 0, $this->maximumBytes + 1);
+            }
+        }
+
+        return inflate_get_status($inflate) === ZLIB_STREAM_END ? $unpacked : null;
     }
 
     /**

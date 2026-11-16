@@ -27,7 +27,9 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportOutlines;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\ImportTimeLimit;
 use App\Support\Imports\ReadPause;
+use App\Support\Imports\RunOutOfTime;
 use App\Support\Imports\SourceRefused;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
@@ -70,7 +72,13 @@ use Psr\Log\LoggerInterface;
  *
  * The pages of a type are read to their end however many there are: a source that gives a cursor it gave
  * before in the same read is endless, and the run fails. A page the source refuses as unavailable is asked
- * for again, after a wait, up to {@see UNAVAILABLE_TRIES} times, before the run fails. A refresh of one person is the same run, kept to the records of that person and their
+ * for again, after a wait, up to {@see UNAVAILABLE_TRIES} times, before the run fails. Before each page,
+ * and before each wait to ask again, the run checks that one more call to its source, at the most one call
+ * to a plugin may take, still ends inside the run's time limit, counted from when its worker began it: the
+ * queue stops a worker at that limit wherever it is, and a run stopped so never records how it ended.
+ * Where it would not, the run stops there and fails with a sentence that says it ran out of time, the type
+ * it was reading and how many of each type it had read ({@see ImportTimeLimit}); nothing is placed yet, so
+ * it changes nothing. A refresh of one person is the same run, kept to the records of that person and their
  * memberships, every record of the source linked to them included, and of the memberships of the person
  * who pays for their household, whose records its membership's dates come from (R87); it asks the source
  * for those people alone, by their ids.
@@ -157,6 +165,7 @@ final readonly class ImportEngine
      */
     public function run(string $runId): ?ImportRunRecord
     {
+        $began = $this->clock->now();
         $run = $this->runs->find($runId);
         if ($run === null) {
             $this->log->warning('An import run to work is gone', ['importRunId' => $runId]);
@@ -172,7 +181,7 @@ final readonly class ImportEngine
         try {
             $running = $this->runs->markRunning($run);
 
-            return $running === null ? null : $this->actors->actingAs($this->actorFor($running), fn (): ImportRunRecord => $this->work($running));
+            return $running === null ? null : $this->actors->actingAs($this->actorFor($running), fn (): ImportRunRecord => $this->work($running, $began));
         } finally {
             $this->locks->releaseSession($lock);
         }
@@ -195,6 +204,7 @@ final readonly class ImportEngine
         if ($plugin->recordId === null) {
             return ImportRuns::notASource();
         }
+        $began = $this->clock->now();
         $lock = ImportRuns::RUN_LOCK.$plugin->recordId;
         if (! $this->locks->takeForSession($lock, 0.0)) {
             return ImportRuns::inProgress($plugin);
@@ -202,7 +212,7 @@ final readonly class ImportEngine
         try {
             $run = $this->runs->start($plugin, $dryRun, $person, $startedBy, false);
 
-            return $run instanceof Refusal ? $run : $this->actors->actingAs($this->actorFor($run), fn (): ImportRunRecord => $this->work($run));
+            return $run instanceof Refusal ? $run : $this->actors->actingAs($this->actorFor($run), fn (): ImportRunRecord => $this->work($run, $began));
         } finally {
             $this->locks->releaseSession($lock);
         }
@@ -212,8 +222,9 @@ final readonly class ImportEngine
      * Work a running run, as the import, under its source's run lock.
      *
      * @param  ImportRunRecord  $run  The run.
+     * @param  \DateTimeImmutable  $began  When its worker began it, from which its time limit counts.
      */
-    private function work(ImportRunRecord $run): ImportRunRecord
+    private function work(ImportRunRecord $run, \DateTimeImmutable $began): ImportRunRecord
     {
         $tally = new ImportTally;
         $plugin = $this->runs->pluginOf($run);
@@ -227,7 +238,8 @@ final readonly class ImportEngine
         $comparison = [];
         $failure = null;
         try {
-            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines] = $this->read($run, $plugin, $plugin->recordId, $source);
+            $time = new ImportTimeLimit($this->clock, $began, $this->runs->runSeconds(), $this->runs->callSeconds());
+            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines] = $this->read($run, $plugin, $plugin->recordId, $source, $time);
             if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
@@ -238,6 +250,9 @@ final readonly class ImportEngine
             } else {
                 $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $tally);
             }
+        } catch (RunOutOfTime $late) {
+            $failure = $late->getMessage();
+            $this->log->warning('An import run timed out', ['importRunId' => $run->publicId->value]);
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
             $this->log->warning('An import run failed: its source refused a read', ['importRunId' => $run->publicId->value, 'code' => $refused->refusal->code->value]);
@@ -262,11 +277,13 @@ final readonly class ImportEngine
      * @param  InstalledPlugin  $plugin  Its source, as installed.
      * @param  int  $pluginId  Its source's plugin record.
      * @param  ImportSourceInterface  $source  Its source, guarded.
+     * @param  ImportTimeLimit  $time  The run's time limit.
      * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
+     * @throws RunOutOfTime When the run comes near its time limit.
      */
-    private function read(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source): array
+    private function read(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, ImportTimeLimit $time): array
     {
         $started = $this->clock->now();
         $only = null;
@@ -282,16 +299,16 @@ final readonly class ImportEngine
         $people = [];
         if ($plugin->can(ImportType::People->ability())) {
             $mine = $only === null ? null : array_fill_keys($only, true);
-            $people = array_values(array_filter($this->every($source, ImportType::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
+            $people = array_values(array_filter($this->every($time, $source, ImportType::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
         }
         $memberships = [];
         if ($plugin->can(ImportType::Memberships->ability())) {
             $holders = $wanted === null ? null : array_fill_keys($wanted, true);
-            $memberships = array_values(array_filter($this->every($source, ImportType::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
+            $memberships = array_values(array_filter($this->every($time, $source, ImportType::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
 
         if ($only === null && $plugin->can(ImportSourceAbility::ReadsOutlines) && $this->documents->ready()) {
-            [$invoices, $payments, $outlines] = $this->readByOutlines($plugin, $pluginId, $source, $memberships, $started);
+            [$invoices, $payments, $outlines] = $this->readByOutlines($plugin, $pluginId, $source, $memberships, $started, $time);
 
             return [null, $people, $memberships, $invoices, $payments, true, $outlines];
         }
@@ -299,10 +316,10 @@ final readonly class ImportEngine
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
         $payers = $only === null ? null : array_fill_keys($only, true);
         $ofPayers = static fn (ImportedRecord $record): bool => $payers === null || isset($payers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
-        $invoices = $plugin->can(ImportType::Invoices->ability()) ? array_values(array_filter($this->every($source, ImportType::Invoices, $only), $ofPayers)) : null;
+        $invoices = $plugin->can(ImportType::Invoices->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Invoices, $only), $ofPayers)) : null;
         $since = $only === null && $plugin->can(ImportSourceAbility::ReadsChangesSince) ? $this->runs->paymentsPlacedSince($pluginId) : null;
         $since = $since?->modify(self::CHANGED_SINCE_MARGIN);
-        $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($source, ImportType::Payments, $only, $since), $ofPayers)) : null;
+        $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Payments, $only, $since), $ofPayers)) : null;
 
         return [$only, $people, $memberships, $invoices, $payments, $since === null, null];
     }
@@ -320,17 +337,19 @@ final readonly class ImportEngine
      * @param  ImportSourceInterface  $source  The source, guarded.
      * @param  list<ImportedRecord>  $memberships  The memberships read, whose holders in force come first.
      * @param  \DateTimeImmutable  $started  When the run began to read.
+     * @param  ImportTimeLimit  $time  The run's time limit.
      * @return array{0: ?list<ImportedRecord>, 1: ?list<ImportedRecord>, 2: ImportOutlines}
      *
      * @throws SourceRefused When the source refuses a read.
+     * @throws RunOutOfTime When the run comes near its time limit.
      */
-    private function readByOutlines(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, array $memberships, \DateTimeImmutable $started): array
+    private function readByOutlines(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, array $memberships, \DateTimeImmutable $started, ImportTimeLimit $time): array
     {
         $readsInvoices = $plugin->can(ImportType::Invoices->ability());
         $readsPayments = $plugin->can(ImportType::Payments->ability());
         $outlines = [
-            ImportType::Invoices->value => $readsInvoices ? $this->every($source, ImportType::Invoices, null, null, true) : [],
-            ImportType::Payments->value => $readsPayments ? $this->every($source, ImportType::Payments, null, null, true) : [],
+            ImportType::Invoices->value => $readsInvoices ? $this->every($time, $source, ImportType::Invoices, null, null, true) : [],
+            ImportType::Payments->value => $readsPayments ? $this->every($time, $source, ImportType::Payments, null, null, true) : [],
         ];
         $kept = $this->documents->keptOf($pluginId);
         $waiting = [];
@@ -375,8 +394,8 @@ final readonly class ImportEngine
             $mine = array_fill_keys($chunk, true);
             $ofGroup = static fn (ImportedRecord $record): bool => isset($mine[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
             $read = [
-                ImportType::Invoices->value => $readsInvoices ? array_filter($this->every($source, ImportType::Invoices, $chunk), $ofGroup) : [],
-                ImportType::Payments->value => $readsPayments ? array_filter($this->every($source, ImportType::Payments, $chunk), $ofGroup) : [],
+                ImportType::Invoices->value => $readsInvoices ? array_filter($this->every($time, $source, ImportType::Invoices, $chunk), $ofGroup) : [],
+                ImportType::Payments->value => $readsPayments ? array_filter($this->every($time, $source, ImportType::Payments, $chunk), $ofGroup) : [],
             ];
             foreach ($read[ImportType::Invoices->value] as $record) {
                 $invoices[$record->outsideId] = $record;
@@ -492,7 +511,9 @@ final readonly class ImportEngine
      * records change during the read. A cursor the source gave before in the same read goes nowhere new,
      * so the read is endless and fails. A page refused as unavailable is asked for again, after a wait that
      * grows with each try, up to {@see UNAVAILABLE_TRIES} times; any other refusal fails the read at once.
+     * Before each page and each wait, the run's time limit is checked.
      *
+     * @param  ImportTimeLimit  $time  The run's time limit, which counts what is read.
      * @param  ImportSourceInterface  $source  The source, guarded.
      * @param  ImportType  $type  The type.
      * @param  ?list<string>  $onlyPeople  The source's ids of the only people wanted; null for every record.
@@ -501,16 +522,19 @@ final readonly class ImportEngine
      * @return list<ImportedRecord>
      *
      * @throws SourceRefused When the source refuses a read, or gives a cursor it gave before.
+     * @throws RunOutOfTime When the run comes near its time limit.
      */
-    private function every(ImportSourceInterface $source, ImportType $type, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null, bool $outline = false): array
+    private function every(ImportTimeLimit $time, ImportSourceInterface $source, ImportType $type, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null, bool $outline = false): array
     {
         $records = [];
         $cursor = null;
         $given = [];
         do {
             $request = new ImportRequest($type, $cursor, $changedSince, self::PAGE, $onlyPeople, $outline);
+            $time->stopIfNearlyUp($type);
             $page = $source->read($request);
             for ($try = 1; $page instanceof Refusal && $page->code === RefusalCode::Unavailable && $try <= self::UNAVAILABLE_TRIES; $try++) {
+                $time->stopIfNearlyUp($type, self::UNAVAILABLE_WAIT_SECONDS * $try);
                 $this->log->warning('An import source could not answer a read; it is asked again', ['type' => $type->value, 'try' => $try]);
                 $this->pause->wait(self::UNAVAILABLE_WAIT_SECONDS * $try);
                 $page = $source->read($request);
@@ -518,11 +542,14 @@ final readonly class ImportEngine
             if ($page instanceof Refusal) {
                 throw new SourceRefused($page);
             }
+            $ids = [];
             foreach ($page->records as $record) {
                 if ($record->type === $type) {
                     $records[$record->outsideId] ??= $record;
+                    $ids[] = $record->outsideId;
                 }
             }
+            $time->counted($type, $ids);
             $cursor = $page->nextCursor;
             if ($cursor !== null) {
                 $print = hash('sha256', $cursor);

@@ -844,7 +844,15 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     public function test_a_page_that_times_out_is_asked_again_at_half_the_size_and_the_read_goes_on(): void
     {
         $this->holdMany(40);
-        $this->account->timesOut = fn (Request $request, float $seconds): bool => $this->askedFor($request) > 10;
+        // A page of more than 10 does not answer in time, and a smaller one takes one and a half seconds a contact: too slow to grow.
+        $this->account->timesOut = function (Request $request, float $seconds): bool {
+            if ($this->askedFor($request) > 10) {
+                return true;
+            }
+            $this->clock->advance($this->askedFor($request) * 1_500_000);
+
+            return false;
+        };
         $store = new MemoryPluginStore;
         $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
         $this->assertSame('25 to begin with, since none have been read yet', $this->factOf($source, 'Contacts read at a time'));
@@ -865,6 +873,70 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame(array_map(strval(...), [...range(101, 100 + self::CONTACTS), ...range(1001, 1040)]), $read, 'Every contact is read, once, in the order of their ids.');
         $this->assertSame([25, 12, 6, 6, 6, 6, 6, 6, 6, 3], array_map($this->askedFor(...), $this->contactPages()), 'The page of 25 and then of 12 ran out of time; the rest went on at 6.');
         $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->factOf($source, 'Contacts read at a time'));
+    }
+
+    /**
+     * After a slow minute has taken the page down to one contact, pages that answer quickly grow it back,
+     * doubling after each three quick pages in a row, up to the size it began with; its page says it went
+     * down and came back.
+     */
+    public function test_the_page_size_grows_back_after_a_slow_minute(): void
+    {
+        $this->holdMany(150);
+        $slow = true;
+        $answeredAtOne = 0;
+        $this->account->timesOut = function (Request $request, float $seconds) use (&$slow, &$answeredAtOne): bool {
+            $asked = $this->askedFor($request);
+            if ($asked === 0) {
+                return false;
+            }
+            if ($slow && $asked > 1) {
+                return true;
+            }
+            if ($slow && ++$answeredAtOne === 2) {
+                // The slow minute is over after two pages of one contact.
+                $slow = false;
+            }
+
+            return false;
+        };
+        $store = new MemoryPluginStore;
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
+
+        $read = $this->readContactsToTheEnd($source);
+
+        $this->assertSame(array_map(strval(...), [...range(101, 100 + self::CONTACTS), ...range(1001, 1150)]), $read, 'Every contact is read, once, in the order of their ids.');
+        $this->assertSame(
+            [25, 12, 6, 3, 1, 1, 1, 2, 2, 2, 4, 4, 4, 8, 8, 8, 16, 16, 16, 25, 25, 12],
+            array_map($this->askedFor(...), $this->contactPages()),
+            'Down to one while the account was slow, then doubled after each three quick pages, up to 25.',
+        );
+        $this->assertSame('25 in the last read; reduced to 1 earlier in the read because the account responded slowly', $this->factOf($source, 'Contacts read at a time'));
+    }
+
+    /**
+     * A page that answers, but slowly, counts against growing: the size stays where it answered.
+     */
+    public function test_a_page_that_answers_slowly_does_not_grow_the_size(): void
+    {
+        $this->holdMany(60);
+        $this->account->timesOut = function (Request $request, float $seconds): bool {
+            $asked = $this->askedFor($request);
+            if ($asked > 6) {
+                return true;
+            }
+            // Just past a quarter of the call's time, for every page that answers.
+            $this->clock->advance($asked === 0 ? 0 : (int) (WildApricotImportSource::QUICK_SECONDS * 1_000_000) + 1);
+
+            return false;
+        };
+        $source = $this->source();
+
+        $this->readContactsToTheEnd($source);
+
+        $sizes = array_map($this->askedFor(...), $this->contactPages());
+        $this->assertSame([25, 12, 6], array_slice($sizes, 0, 3));
+        $this->assertSame([6], array_values(array_unique(array_slice($sizes, 2, -1))), 'Every later page asks for 6, none for more.');
     }
 
     /**
@@ -1038,6 +1110,28 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         for ($id = 1001; $id <= 1000 + $count; $id++) {
             $this->account->hold(RecordedAccount::contact($id, "Many{$id}", $this->clock->now()));
         }
+    }
+
+    /**
+     * The ids of the people read, to the end of the contacts, a call at a time.
+     *
+     * @param  ImportSourceInterface  $source  The source.
+     * @return list<string>
+     */
+    private function readContactsToTheEnd(ImportSourceInterface $source): array
+    {
+        $read = [];
+        $cursor = null;
+        $calls = 0;
+        do {
+            $page = $source->read(new ImportRequest(ImportType::People, $cursor));
+            $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message : '');
+            $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
+            $cursor = $page->nextCursor;
+            $calls++;
+        } while ($cursor !== null && $calls < 200);
+
+        return $read;
     }
 
     /**

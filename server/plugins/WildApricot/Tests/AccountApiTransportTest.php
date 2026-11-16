@@ -137,6 +137,56 @@ final class AccountApiTransportTest extends TestCase
     }
 
     /**
+     * Every request asks for its answer compressed, and a compressed answer is read through the real handler.
+     */
+    public function test_every_request_asks_for_a_compressed_answer_and_one_is_read_through_the_real_handler(): void
+    {
+        $listener = $this->listen(self::$trusted, 'gzipBody', self::ANSWER);
+
+        $ids = $this->api($listener)->contactIds('transport-key', null);
+
+        $this->assertSame([3, 4], $ids);
+        $requests = $listener->requests();
+        $this->assertCount(2, $requests, 'One token and the ids.');
+        foreach ($requests as $request) {
+            $this->assertSame(AccountApi::COMPRESSION, $request['headers']['accept-encoding'] ?? null);
+        }
+    }
+
+    /**
+     * A small compressed answer that unpacks past the size limit is refused through the real handler.
+     */
+    public function test_a_compressed_answer_that_unpacks_past_the_size_limit_is_refused_through_the_real_handler(): void
+    {
+        $limit = 5_000;
+        $body = '{"access_token":"'.str_repeat('a', 20 * $limit).'"}';
+        $this->assertLessThan($limit, strlen((string) gzencode($body)), 'What comes is well inside the limit.');
+        $listener = $this->listen(self::$trusted, 'gzipBody', $body);
+
+        $answer = $this->api($listener, $limit)->account('transport-key');
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('The account\'s answer for the token was larger than the plugin takes.', $answer->message);
+    }
+
+    /**
+     * The requests of one call of the plugin go by one connection, and the next call sets up its own.
+     */
+    public function test_the_requests_of_one_call_go_by_one_connection_and_the_next_call_by_its_own(): void
+    {
+        $listener = $this->listen(self::$trusted, 'keepAlive', self::ANSWER);
+        $api = $this->api($listener);
+
+        $api->begin();
+        $this->assertSame([3, 4], $api->contactIds('transport-key', null));
+        $this->assertIsArray($api->contactsById('transport-key', null, [3]));
+        $api->begin();
+        $this->assertIsArray($api->contactsById('transport-key', null, [3]));
+
+        $this->assertSame([1, 1, 1, 2], array_column($listener->requests(), 'connection'), 'A token, the ids and a page by one connection; the next call by a new one.');
+    }
+
+    /**
      * Start a listener the test stops.
      *
      * @param  array{authority: string, authorityKey: string, cert: string, key: string}  $certificate  Its certificate.

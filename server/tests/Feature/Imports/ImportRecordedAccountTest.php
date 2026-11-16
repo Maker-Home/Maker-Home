@@ -182,7 +182,8 @@ final class ImportRecordedAccountTest extends ImportsTestCase
     public function test_an_account_larger_than_one_run_is_brought_over_several_whole_payer_by_whole_payer_and_a_run_with_nothing_new_asks_for_the_lists_alone(): void
     {
         $source = $this->accountSource(self::SLOW_SECONDS);
-        $this->settings->set(ImportSettings::RUN_SECONDS, ImportSettings::LEAST_RUN_SECONDS);
+        // Long enough for every page of one group of payers to start inside the run's limit, less one call's room; short enough that a group passes the run's share.
+        $this->settings->set(ImportSettings::RUN_SECONDS, 5 * ImportSettings::LEAST_RUN_SECONDS);
         $date = (new \DateTimeImmutable($this->day(-5)))->format('Y-m-d\T00:00:00');
         for ($n = 1; $n <= self::PAYERS; $n++) {
             $contact = $this->base + $n;
@@ -200,7 +201,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         do {
             $run = $this->importFrom($source);
             $runs++;
-            $this->assertSame(ImportRunState::Finished, $run->state);
+            $this->assertSame(ImportRunState::Finished, $run->state, (string) $run->failure);
             $now = $this->broughtPayers($source);
             $this->assertNotSame($brought, $now, 'Every run brings some.');
             $this->assertSame([], array_values(array_diff($brought, $now)), 'Nothing brought before is lost.');

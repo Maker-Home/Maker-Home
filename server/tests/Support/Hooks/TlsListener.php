@@ -8,12 +8,15 @@ namespace Tests\Support\Hooks;
  * A listener of a test's own for calls out over HTTPS: a child PHP process bound to a free port on the
  * loopback address, answering every connection in the way the test chose, with a certificate for a host
  * name, issued by an authority the test makes and may trust. Each request it reads is written to its
- * output as one line of JSON (the request line, the headers and the body), which {@see requests()} reads.
+ * output as one line of JSON (the request line, the headers, the body and the number of the connection
+ * it came by, from 1), which {@see requests()} reads.
  *
  * The ways it answers: `accept` (202, empty), `redirect` (302 to itself, then 200), `large` (200 with a
  * declared length past any small limit), `largeError` (the same at 500), `largeUnsized` (200, chunked,
- * no declared length), `silent` (reads the request and never answers) and `body` (200 with the body the
- * test gave, as JSON). Its files are in the run's
+ * no declared length), `silent` (reads the request and never answers), `body` (200 with the body the
+ * test gave, as JSON), `gzipBody` (the same, compressed, with `Content-Encoding: gzip`, whatever the
+ * request asked for) and `keepAlive` (the same as `body`, keeping the connection open for the next
+ * request until the caller closes it or is idle for a few seconds). Its files are in the run's
  * own temp directory, and its port is the one the system gave it: nothing is shared by name.
  */
 final class TlsListener
@@ -32,18 +35,22 @@ final class TlsListener
         $port = (int) substr($name, strrpos($name, ':') + 1);
         fwrite(STDOUT, $port."\n");
         $seen = 0;
+        $connections = 0;
         while (true) {
             $connection = @stream_socket_accept($server, -1);
             if ($connection === false) { continue; }
+            $connections++;
+            if ($mode === 'keepAlive') { stream_set_timeout($connection, 3); }
+            do {
             $head = '';
             while (! str_contains($head, "\r\n\r\n")) { $line = fgets($connection); if ($line === false) { break; } $head .= $line; }
-            if (trim($head) === '') { @fclose($connection); continue; }
+            if (trim($head) === '') { break; }
             $length = preg_match('/^content-length:\s*(\d+)/mi', $head, $match) === 1 ? (int) $match[1] : 0;
             $body = $length > 0 ? (string) stream_get_contents($connection, $length) : '';
             $lines = explode("\r\n", trim($head));
             $headers = [];
             foreach (array_slice($lines, 1) as $header) { [$field, $value] = array_pad(explode(':', $header, 2), 2, ''); $headers[strtolower(trim($field))] = trim($value); }
-            fwrite(STDOUT, json_encode(['line' => $lines[0], 'headers' => $headers, 'body' => $body])."\n");
+            fwrite(STDOUT, json_encode(['line' => $lines[0], 'headers' => $headers, 'body' => $body, 'connection' => $connections])."\n");
             $seen++;
             $large = str_repeat('x', 8192);
             $answer = match (true) {
@@ -53,10 +60,13 @@ final class TlsListener
                 $mode === 'largeUnsized' => "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".dechex(8192)."\r\n".$large."\r\n0\r\n\r\n",
                 $mode === 'silent' => null,
                 $mode === 'body' => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ".strlen($given)."\r\nConnection: close\r\n\r\n".$given,
+                $mode === 'gzipBody' => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Encoding: gzip\r\nContent-Length: ".strlen((string) gzencode($given))."\r\nConnection: close\r\n\r\n".gzencode($given),
+                $mode === 'keepAlive' => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ".strlen($given)."\r\n\r\n".$given,
                 $mode === 'redirect' => "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
                 default => "HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
             };
             if ($answer === null) { while (! feof($connection) && @fread($connection, 1024) !== false) { } } else { @fwrite($connection, $answer); }
+            } while ($mode === 'keepAlive' && ! feof($connection));
             @fclose($connection);
         }
         PHP;
@@ -160,7 +170,7 @@ final class TlsListener
     /**
      * The requests it has read so far, in order.
      *
-     * @return list<array{line: string, headers: array<string, string>, body: string}>
+     * @return list<array{line: string, headers: array<string, string>, body: string, connection: int}>
      */
     public function requests(): array
     {
@@ -168,10 +178,10 @@ final class TlsListener
         $requests = [];
         foreach (explode("\n", $this->pending) as $line) {
             $request = json_decode($line, true);
-            if (is_array($request) && is_string($request['line'] ?? null) && is_array($request['headers'] ?? null) && is_string($request['body'] ?? null)) {
+            if (is_array($request) && is_string($request['line'] ?? null) && is_array($request['headers'] ?? null) && is_string($request['body'] ?? null) && is_int($request['connection'] ?? null)) {
                 /** @var array<string, string> $headers */
                 $headers = $request['headers'];
-                $requests[] = ['line' => $request['line'], 'headers' => $headers, 'body' => $request['body']];
+                $requests[] = ['line' => $request['line'], 'headers' => $headers, 'body' => $request['body'], 'connection' => $request['connection']];
             }
         }
 

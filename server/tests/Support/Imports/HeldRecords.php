@@ -18,8 +18,9 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
  * plugin the registry makes afresh for each hand-out reads the same records. A source can be told to
  * refuse every read, as an outside system that cannot answer does, to refuse from one read on, as one
  * that stops answering part way, to refuse some reads alone, as one busy for a moment, to throw, as one
- * that breaks, to give one page for ever, as one whose pages never end, or to take time over each read
- * of invoices or payments in full, as one whose documents are each asked for by id. Every request a
+ * that breaks, to give one page for ever, as one whose pages never end, to take time over each read
+ * of invoices or payments in full, as one whose documents are each asked for by id, or to take time over
+ * every read, as one on a slow connection. Every request a
  * source is asked is kept, with whether a transaction was open on the test's connection when it was.
  */
 final class HeldRecords
@@ -47,6 +48,9 @@ final class HeldRecords
 
     /** @var array<string, int> The seconds the clock moves at each read of invoices or payments in full, by plugin name. */
     private array $slow = [];
+
+    /** @var array<string, int> The seconds the clock moves at every read, by plugin name. */
+    private array $slowEvery = [];
 
     /** @var array<string, list<array{0: ImportRequest, 1: int}>> Every request each source was asked, with the transaction level then, by plugin name. */
     private array $requests = [];
@@ -125,6 +129,17 @@ final class HeldRecords
     }
 
     /**
+     * Make a plugin take time over every read, as one on a slow connection.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  int  $seconds  How far the clock moves at each read.
+     */
+    public function slowReads(string $plugin, int $seconds): void
+    {
+        $this->slowEvery[$plugin] = $seconds;
+    }
+
+    /**
      * Every request a plugin was asked, in order, with the transaction level open on the test's connection
      * when it was.
      *
@@ -177,6 +192,9 @@ final class HeldRecords
     public function answerInstead(string $plugin, ImportRequest $request): ImportPage|Refusal|null
     {
         $this->requests[$plugin][] = [$request, DB::transactionLevel()];
+        if (isset($this->slowEvery[$plugin])) {
+            Carbon::setTestNow(Carbon::now()->addSeconds($this->slowEvery[$plugin]));
+        }
         if (isset($this->slow[$plugin]) && ! $request->outline && in_array($request->type, [ImportType::Invoices, ImportType::Payments], true)) {
             Carbon::setTestNow(Carbon::now()->addSeconds($this->slow[$plugin]));
         }

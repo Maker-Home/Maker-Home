@@ -214,6 +214,24 @@ final class AccountApiTest extends TestCase
     }
 
     /**
+     * The API with a token answered and then one answer queued, through the HTTP library's own handler of
+     * a queued answer.
+     *
+     * @param  Response  $answer  The answer after the token.
+     */
+    private function queued(Response $answer): AccountApi
+    {
+        $handler = new MockHandler([
+            new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(['access_token' => 'token', 'expires_in' => 1800, 'Permissions' => [['AccountId' => 7]]])),
+            $answer,
+        ]);
+        $http = new Factory;
+        $http->globalMiddleware(static fn (callable $next): callable => $handler);
+
+        return new AccountApi($http, $this->clock, $this->pause);
+    }
+
+    /**
      * An answer that says it is larger than the plugin takes is refused as the plugin's own fault,
      * when its headers arrive, through the HTTP library's own handler of a queued answer, which calls the headers callback as a
      * transport does.
@@ -231,6 +249,70 @@ final class AccountApiTest extends TestCase
         $this->expectException(PluginFailure::class);
         $this->expectExceptionMessage('The account\'s answer was larger than the plugin takes.');
         $api->contactIds(RecordedAccount::KEY, null);
+    }
+
+    /**
+     * Every request asks for its answer compressed.
+     */
+    public function test_every_request_asks_for_its_answer_compressed(): void
+    {
+        $this->api->contactIds(RecordedAccount::KEY, null);
+        $this->api->utcOffsetMinutes(RecordedAccount::KEY, null);
+
+        $requests = $this->account->requests();
+        $this->assertCount(3, $requests, 'A token, the ids and the account.');
+        foreach ($requests as $request) {
+            $this->assertSame([AccountApi::COMPRESSION], $request->header('Accept-Encoding'));
+        }
+    }
+
+    /**
+     * A compressed answer is read as what it unpacks to; one compressed otherwise, or not whole, is refused.
+     */
+    public function test_a_compressed_answer_is_read_and_one_that_cannot_be_unpacked_is_refused(): void
+    {
+        $packed = (string) gzencode('{"ContactIdentifiers": [3, 4]}');
+        $cases = [
+            [['Content-Encoding' => 'gzip'], $packed, [3, 4]],
+            [['Content-Encoding' => 'gzip'], substr($packed, 0, -6), 'The account\'s answer for the list of contact ids was compressed and could not be unpacked.'],
+            [['Content-Encoding' => 'gzip'], '{"ContactIdentifiers": [3, 4]}', 'The account\'s answer for the list of contact ids was compressed and could not be unpacked.'],
+            [['Content-Encoding' => 'br'], $packed, 'The account\'s answer for the list of contact ids was compressed in a way the plugin does not ask for.'],
+        ];
+        foreach ($cases as [$headers, $body, $expected]) {
+            $answer = $this->queued(new Response(200, ['Content-Type' => 'application/json', ...$headers], $body))->contactIds(RecordedAccount::KEY, null);
+
+            if (is_array($expected)) {
+                $this->assertSame($expected, $answer);
+            } else {
+                $this->assertInstanceOf(Refusal::class, $answer);
+                $this->assertSame($expected, $answer->message);
+            }
+        }
+    }
+
+    /**
+     * A small compressed answer that unpacks past the size limit is refused, and is never held whole.
+     */
+    public function test_a_small_answer_that_unpacks_past_the_size_limit_is_refused_and_never_held_whole(): void
+    {
+        $deflate = deflate_init(ZLIB_ENCODING_GZIP, ['level' => 9]);
+        $this->assertNotFalse($deflate);
+        $block = str_repeat(' ', 1_000_000);
+        $packed = '';
+        for ($megabyte = 0; $megabyte < 10 * AccountApi::MAXIMUM_BYTES / 1_000_000; $megabyte++) {
+            $packed .= deflate_add($deflate, $block, ZLIB_NO_FLUSH);
+        }
+        $packed .= deflate_add($deflate, '', ZLIB_FINISH);
+        $this->assertLessThan(AccountApi::MAXIMUM_BYTES / 20, strlen($packed), 'What comes is a small part of the limit.');
+        $api = $this->queued(new Response(200, ['Content-Type' => 'application/json', 'Content-Encoding' => 'gzip'], $packed));
+        $before = memory_get_usage();
+        memory_reset_peak_usage();
+
+        $answer = $api->contactIds(RecordedAccount::KEY, null);
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('The account\'s answer for the list of contact ids was larger than the plugin takes.', $answer->message);
+        $this->assertLessThan(4 * AccountApi::MAXIMUM_BYTES, memory_get_peak_usage() - $before, 'What it unpacks to, ten times the limit, is never held whole.');
     }
 
     /**

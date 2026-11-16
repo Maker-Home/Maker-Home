@@ -39,7 +39,11 @@ use App\Support\Refusal;
  * one plugin call has (INT-11), and each cursor carries the ids still to read and how many a page reads,
  * so a contact added or removed meanwhile shifts no other. A page the account does not answer in time is
  * asked for again at half its size, in the next call, down to one contact; the read then goes on at the
- * size that answered, which the plugin keeps to show on its page. One contact that still does not answer
+ * size that answered. After {@see QUICK_PAGES_TO_GROW} pages in a row that each answered inside
+ * {@see QUICK_SECONDS}, a quarter of the call's time, the size doubles, up to the size it began with: a
+ * page twice the size of one that took a quarter is expected inside half, so a slow minute does not leave
+ * the rest of the read at one contact a call. The plugin keeps the size of the last page that answered,
+ * and the least since the ids were read, to show on its page. One contact that still does not answer
  * gives the read up, with the sizes it tried. A refresh names its people, and only those contacts are
  * read, by id.
  *
@@ -79,6 +83,18 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
 
     /** Where the plugin keeps the size of page of contacts it last settled on, to show on its page. */
     private const string SETTLED_SIZE = 'contactPageSize';
+
+    /** Where the plugin keeps the least size of page of contacts that answered since their ids were last read, to show on its page. */
+    private const string LEAST_SIZE = 'contactPageSizeLeast';
+
+    /**
+     * The most seconds a call of a page of contacts may take, its token and its wait included, to count
+     * towards a larger page: a quarter of the time one call has.
+     */
+    public const float QUICK_SECONDS = AccountApi::BUDGET_SECONDS / 4;
+
+    /** How many pages in a row inside {@see QUICK_SECONDS} double the size of the next page, up to {@see PAGE_SIZE}. */
+    public const int QUICK_PAGES_TO_GROW = 3;
 
     /** The front of the cursor of the page that reads the id of every contact, with the count to hold them to. */
     private const string COUNTED_CURSOR = 'contacts-counted:';
@@ -150,7 +166,8 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
      * What it can say of itself from its settings and its own store, with no call to the account: which
      * account it reads, whether its key is saved, which is read-only only as it was made at the account,
      * whether its field map is set, without which it reads nothing, and how many contacts a page read in
-     * full in the last read, which is fewer than it begins with where the account was slow.
+     * full in the last read, which is fewer than it begins with where the account was slow, and the least it
+     * went down to in the same read of the contacts where that was fewer.
      *
      * @return list<PluginFact>
      */
@@ -161,6 +178,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         $keySaved = $this->context->settings->text('apiKey') !== null;
         $map = $this->context->settings->text('fieldMap');
         $settled = $this->context->store->get(self::SETTLED_SIZE);
+        $least = $this->context->store->get(self::LEAST_SIZE);
 
         return [
             new PluginFact('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
@@ -170,9 +188,12 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             $map === null || trim($map) === ''
                 ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, FactTone::Warning)
                 : new PluginFact('Field map', 'Set'),
-            is_int($settled)
-                ? new PluginFact('Contacts read at a time', $settled === self::PAGE_SIZE ? "{$settled} in the last read" : "{$settled} in the last read, since the account was slow to answer more at once", null, $settled === self::PAGE_SIZE ? null : FactTone::Warning)
-                : new PluginFact('Contacts read at a time', self::PAGE_SIZE.' to begin with, since none have been read yet'),
+            match (true) {
+                ! is_int($settled) => new PluginFact('Contacts read at a time', self::PAGE_SIZE.' to begin with, since none have been read yet'),
+                is_int($least) && $least < $settled => new PluginFact('Contacts read at a time', "{$settled} in the last read; reduced to {$least} earlier in the read because the account responded slowly", null, FactTone::Warning),
+                $settled === self::PAGE_SIZE => new PluginFact('Contacts read at a time', "{$settled} in the last read"),
+                default => new PluginFact('Contacts read at a time', "{$settled} in the last read, since the account was slow to answer more at once", null, FactTone::Warning),
+            },
         ];
     }
 
@@ -215,12 +236,13 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         $recount = null;
         $size = self::PAGE_SIZE;
         $tried = [];
+        $quick = 0;
         if ($request->cursor !== null) {
             $counted = self::countedIn(self::COUNTED_CURSOR, $request->cursor);
             $recount = self::countedIn(self::RECOUNT_CURSOR, $request->cursor);
             $paged = $counted === null && $recount === null ? self::pagedIn($request->cursor) : null;
             if ($paged !== null) {
-                [$size, $tried, $remaining] = $paged;
+                [$size, $tried, $remaining, $quick] = $paged;
             }
             if ($counted === null && $recount === null && $remaining === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
@@ -277,7 +299,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             }
 
             // The same contacts are asked for again in the next call, at half as many as were asked.
-            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried));
+            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried, 0));
         }
         if ($contacts instanceof Refusal) {
             return $contacts;
@@ -285,7 +307,18 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         if ($this->context->store->get(self::SETTLED_SIZE) !== $top) {
             $this->context->store->put(self::SETTLED_SIZE, $top);
         }
+        $least = $this->context->store->get(self::LEAST_SIZE);
+        if (! is_int($least) || $top < $least) {
+            $this->context->store->put(self::LEAST_SIZE, $top);
+        }
         $rest = array_slice($remaining, $top);
+        // A page smaller than it began with that answered quickly counts towards a larger one; a slow one starts the count again.
+        $quick = $top < self::PAGE_SIZE && $this->api->secondsTaken() < self::QUICK_SECONDS ? $quick + 1 : 0;
+        $next = $top;
+        if ($quick >= self::QUICK_PAGES_TO_GROW) {
+            $next = min(self::PAGE_SIZE, $top * 2);
+            $quick = 0;
+        }
 
         $records = [];
         foreach ($contacts as $contact) {
@@ -306,7 +339,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             }
         }
 
-        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $top, []));
+        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $next, [], $quick));
     }
 
     /**
@@ -335,8 +368,10 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             return new ImportPage([], self::RECOUNT_CURSOR.'0:'.($reads + 1));
         }
         sort($ids);
+        // A new read of the contacts: the least size its pages answered at is counted again from here.
+        $this->context->store->forget(self::LEAST_SIZE);
 
-        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, []));
+        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, [], 0));
     }
 
     /**
@@ -604,40 +639,44 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     }
 
     /**
-     * The cursor of the ids still to read, with how many the next page reads and the sizes that did not
-     * answer in time since the last page that did: the ids packed, since it holds every one of them.
+     * The cursor of the ids still to read, with how many the next page reads, the sizes that did not
+     * answer in time since the last page that did, and how many pages in a row answered quickly: the ids
+     * packed, since it holds every one of them.
      *
      * @param  string  $front  The front of a cursor of its type.
      * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
      * @param  int  $size  How many the next page reads, 1 to {@see AccountApi::PAGE_MAXIMUM}.
      * @param  list<int>  $tried  The sizes that did not answer in time, largest first; empty after a page that answered.
+     * @param  int  $quick  How many pages in a row answered inside {@see QUICK_SECONDS}, below {@see QUICK_PAGES_TO_GROW}.
      */
-    private static function cursorOf(string $front, array $ids, int $size, array $tried): string
+    private static function cursorOf(string $front, array $ids, int $size, array $tried, int $quick): string
     {
         $packed = gzdeflate(implode(',', $ids), 9);
 
-        return $front.$size.':'.implode('.', $tried).':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
+        return $front.$size.':'.implode('.', $tried).':'.$quick.':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
     }
 
     /**
      * What a cursor of contacts this source gave carries: how many the next page reads, the sizes that did
-     * not answer in time, and the ids still to read; null for a cursor it did not give.
+     * not answer in time, the ids still to read, and how many pages in a row answered quickly, which a
+     * cursor given before it was counted does not carry; null for a cursor it did not give.
      *
      * @param  string  $cursor  The cursor.
-     * @return ?array{0: int, 1: list<int>, 2: list<int>}
+     * @return ?array{0: int, 1: list<int>, 2: list<int>, 3: int}
      */
     private static function pagedIn(string $cursor): ?array
     {
-        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
+        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):(?:(\d):)?([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
             return null;
         }
         $size = (int) $match[1];
-        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM) {
+        $quick = (int) $match[3];
+        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM || $quick >= self::QUICK_PAGES_TO_GROW) {
             return null;
         }
-        $ids = self::idsIn($match[3]);
+        $ids = self::idsIn($match[4]);
 
-        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids];
+        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids, $quick];
     }
 
     /**

@@ -74,14 +74,17 @@ final readonly class ImportSourcePage implements PluginPageSource
     #[\Override]
     public function facts(InstalledPlugin $plugin): array
     {
-        $last = $plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId);
+        $current = $plugin->recordId === null ? null : $this->runs->currentRun($plugin->recordId);
+        // A whole run nobody works any more reads as the failed run it is, before the next start records it so.
+        $stopped = $current !== null && $current->state === ImportRunState::Failed && $current->personId === null ? $current : null;
+        $last = $stopped ?? ($plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId));
         $finished = $last?->state === ImportRunState::Finished ? $last : ($plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId, true));
         $facts = [match (true) {
             $last === null => new PluginFact('Last run', 'None yet'),
             $last->state === ImportRunState::Failed => new PluginFact('Last run', 'Failed', $last->finishedAt, FactTone::Fault),
             default => new PluginFact('Last run', $last->dryRun ? 'Finished, as a trial that changed nothing' : 'Finished', $last->finishedAt, FactTone::Good),
         }];
-        $facts[] = $plugin->recordId !== null && $this->runs->waitingOrRunning($plugin->recordId)
+        $facts[] = $current !== null && $current->state !== ImportRunState::Failed
             ? new PluginFact('Now', 'A run is waiting or running')
             : new PluginFact('Now', 'No run is waiting or running');
         if ($finished !== null) {

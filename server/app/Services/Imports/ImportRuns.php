@@ -32,6 +32,7 @@ use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -403,6 +404,15 @@ final readonly class ImportRuns
     }
 
     /**
+     * The most seconds one call to a plugin may take, from the setting the plugins' guard holds each call
+     * to: what a run keeps back from its time limit for the call it is about to make.
+     */
+    public function callSeconds(): int
+    {
+        return max(1, $this->settings->integer(IntegrationSettings::CALL_SECONDS));
+    }
+
+    /**
      * The import source a run reads, as installed now; null when it is no longer installed.
      *
      * @param  ImportRunRecord  $run  The run.
@@ -524,14 +534,17 @@ final readonly class ImportRuns
     }
 
     /**
-     * Whether a run of a source waits or runs, as the table says now; unlike {@see underWay()} it fails
-     * no run nobody works, and writes nothing.
+     * The run of a source that waits or runs as stored, as it reads now ({@see asNow()}): one nobody works
+     * reads as failed. Unlike {@see underWay()} it fails no run and writes nothing. Null where none is
+     * stored as waiting or running.
      *
      * @param  int  $pluginId  The source's plugin record.
      */
-    public function waitingOrRunning(int $pluginId): bool
+    public function currentRun(int $pluginId): ?ImportRunRecord
     {
-        return $this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists();
+        $row = $this->rows()->where('plugin_id', $pluginId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->orderByDesc('id')->first();
+
+        return $row === null ? null : $this->asNow(self::record($row));
     }
 
     /**
