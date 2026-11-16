@@ -98,6 +98,24 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertHeldAsRebuilt(SearchGroup::People, $kept->public_id);
     }
 
+    public function test_a_phone_number_a_person_removes_is_no_longer_held_once_the_queue_is_drained(): void
+    {
+        [$person, $own] = $this->signedIn();
+        $phone = '+1813555'.random_int(1000, 9999);
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => $phone], $own)->assertStatus(200);
+        $this->drain();
+        $this->assertSame($phone, $this->held(SearchGroup::People, $person->public_id)?->fields['phone'] ?? null, 'The number is held while the person has it.');
+
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => null], $own)->assertStatus(200);
+        $this->assertGreaterThan(0, $this->waiting(), 'Removing the number pushed the job, though the row that held it is gone.');
+        $this->drain();
+
+        $held = $this->held(SearchGroup::People, $person->public_id);
+        $this->assertNotNull($held);
+        $this->assertArrayNotHasKey('phone', $held->fields, 'The number removed is held no longer.');
+        $this->assertHeldAsRebuilt(SearchGroup::People, $person->public_id);
+    }
+
     public function test_a_change_through_the_api_leaves_the_document_a_rebuild_would(): void
     {
         [$person, $own] = $this->signedIn();

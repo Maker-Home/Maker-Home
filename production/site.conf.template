@@ -67,7 +67,7 @@ server {
         fastcgi_param SCRIPT_NAME /index.php;
         fastcgi_param MH_LISTENER $listener;
         fastcgi_param HTTP_PROXY "";
-        fastcgi_pass mh-server:9000;
+        fastcgi_pass unix:/run/mhServer/fpm.sock;
     }
 }
 

@@ -27,10 +27,15 @@ use Psr\Http\Message\ResponseInterface;
  * must be one no global address is, and the call goes to the first of them and to no other, pinned in the
  * client, so a name pointed elsewhere between the check and the call is not followed. A redirect is never
  * followed: it is refused. The certificate of an https address is verified, and nothing here turns that
- * off.
+ * off. Connecting is held to {@see CONNECT_SECONDS}, well under any call's limit: a service of the
+ * system's own is on the host's own network, where a connection is made in milliseconds, so one that
+ * takes longer is a service that is not there, and the caller is told at once.
  */
 final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
 {
+    /** The seconds connecting may take, whatever the call's own limit. */
+    public const float CONNECT_SECONDS = 0.5;
+
     /** @var list<array{host: string, port: ?int}> The services, as the environment names them. */
     private array $services;
 
@@ -134,7 +139,7 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
             'allow_redirects' => false,
             'protocols' => [$target['scheme']],
             'timeout' => $timeoutSeconds,
-            'connect_timeout' => $timeoutSeconds,
+            'connect_timeout' => min((float) $timeoutSeconds, self::CONNECT_SECONDS),
             'curl' => $curl,
             'on_headers' => static function (ResponseInterface $response) use ($guard): void {
                 $length = $response->getHeaderLine('Content-Length');

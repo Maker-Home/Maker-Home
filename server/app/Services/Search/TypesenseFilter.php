@@ -12,8 +12,9 @@ use App\Support\Search\SearchCondition;
  * `field:=value`, `field:=[value, value]`, `field:>number` or `field:<number`, joined by `&&`. The field's
  * name is the core's plain lowerCamelCase name. A text is written inside backticks, the engine's mark of a
  * literal, so a comma, a bracket, `&&` or `||` inside it is part of the value and says nothing; the
- * engine's documentation gives no way to write a backtick inside one, so a text that holds a backtick is
- * not written at all, and the ask that holds it fails alone. A whole number and yes or no are written as
+ * engine's documentation gives no way to write a backtick inside one, and the engine reads a backslash
+ * before the closing backtick as an escape, which would run the literal on over the next values; so a
+ * text that holds a backtick or a backslash is not written at all, and the ask that holds it fails alone. A whole number and yes or no are written as
  * PHP writes them, which holds nothing but digits, a minus sign, `true` or `false`.
  *
  * The words typed never pass through here: they travel in the ask's own field.
@@ -86,7 +87,8 @@ final class TypesenseFilter
     }
 
     /**
-     * One value, written; null for a text that holds the literal's mark.
+     * One value, written; null for a text that holds the literal's mark, or a backslash, which the engine
+     * reads before the closing mark as an escape, so the literal would run on over the next values.
      *
      * @param  string|int|bool  $value  The value.
      */
@@ -98,7 +100,7 @@ final class TypesenseFilter
         if (is_int($value)) {
             return (string) $value;
         }
-        if (str_contains($value, self::LITERAL)) {
+        if (str_contains($value, self::LITERAL) || str_contains($value, '\\')) {
             return null;
         }
 

@@ -143,7 +143,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         }
     }
 
-    public function test_an_admin_who_may_not_see_a_payer_gets_no_line_of_theirs_and_does_of_one_they_see(): void
+    public function test_an_admin_whom_the_lists_refuse_for_want_of_every_payers_name_finds_no_invoice_or_payment_and_the_engine_is_not_asked(): void
     {
         [$self, $admin] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView]);
         $hidden = $this->people->person();
@@ -154,10 +154,14 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         $this->rebuilt(SearchGroup::Invoices);
         $this->rebuilt(SearchGroup::Payments);
 
-        $this->assertSame([$own->public_id], array_column($this->linesOf(SearchGroup::Invoices, $own->public_id, $admin), 'id'), 'The admin\'s own invoice.');
-        $this->assertSame([$ownPaid->public_id], array_column($this->linesOf(SearchGroup::Payments, $ownPaid->reference, $admin), 'id'), 'The admin\'s own payment.');
+        $this->callOperation('GET', '/api/v1/invoices', null, $admin)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/payments', null, $admin)->assertStatus(403);
+        $this->assertFindsNothing(SearchGroup::Invoices, $own->public_id, $admin, 'Not even the admin\'s own invoice: the list refuses them, so search asks nothing.');
+        $this->assertFindsNothing(SearchGroup::Payments, $ownPaid->reference, $admin, 'Nor their own payment.');
         $this->assertFindsNothing(SearchGroup::Invoices, $other->public_id, $admin, 'No line of a payer the admin may not see, by the id whole.');
         $this->assertFindsNothing(SearchGroup::Payments, $otherPaid->reference, $admin, 'No line of a payer the admin may not see, by the reference.');
+        $this->assertSourceRefuses(SearchGroup::Invoices, $self, $own->public_id, 'The engine is asked nothing for a caller the invoices\' list refuses, so no count of the dropped can be read');
+        $this->assertSourceRefuses(SearchGroup::Payments, $self, $ownPaid->public_id, 'Nor for one the payments\' list refuses');
     }
 
     public function test_a_write_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void

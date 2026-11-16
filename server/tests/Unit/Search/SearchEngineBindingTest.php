@@ -6,19 +6,23 @@ namespace Tests\Unit\Search;
 
 use App\Contracts\OwnServiceHttp;
 use App\Contracts\Search\SearchEngine;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\HttpMethod;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\NoSearchEngine;
+use App\Support\Integrations\OwnServiceAnswer;
 use App\Support\Refusal;
 use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchEngineConfiguration;
 use App\Support\Search\SearchField;
+use App\Support\Search\SearchSettings;
 use App\Support\Search\SearchWeight;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Search\RecordedTypesense;
+use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
 /**
@@ -42,6 +46,11 @@ final class SearchEngineBindingTest extends TestCase
         parent::setUp();
         $this->http = new RecordedTypesense;
         $this->app->instance(OwnServiceHttp::class, $this->http);
+        $this->app->instance(SettingsReader::class, new StaticSettings([
+            SearchSettings::FIND_SECONDS => SearchSettings::DEFAULT_FIND_SECONDS,
+            SearchSettings::FAILURES_BEFORE_PAUSE => SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE,
+            SearchSettings::PAUSE_SECONDS => SearchSettings::DEFAULT_PAUSE_SECONDS,
+        ]));
     }
 
     public function test_a_host_and_a_key_give_the_guarded_engine_set_up_and_called_at_that_host_and_port_with_that_key(): void
@@ -56,6 +65,20 @@ final class SearchEngineBindingTest extends TestCase
         $this->assertTrue($engine->answers());
         $this->assertSame(['http://engine.test:9100/health', 'http://engine.test:9100/collections/mh_selfTest'], array_column($this->http->calls, 'address'));
         $this->assertSame(self::KEY, $this->http->calls[1]['headers']['X-TYPESENSE-API-KEY']);
+    }
+
+    public function test_the_bound_engine_shares_one_circuit_breaker_so_a_hundred_searches_of_an_engine_that_hangs_call_it_the_first_few_times(): void
+    {
+        $this->http->answer(HttpMethod::Post, '/multi_search', new OwnServiceAnswer(null, 'noAnswer'));
+        $collection = new SearchCollection('binding', [SearchField::searchedText('name')]);
+
+        foreach (range(1, 100) as $ignored) {
+            $answer = $this->bound('engine.test', '9100', self::KEY)->find([new SearchAsk($collection, 'lathe', [new SearchWeight('name')], [], 5)]);
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        }
+
+        $this->assertCount(SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE, $this->http->calls, 'An engine bound afresh for each search, as each process binds its own, still counts to the one breaker the processes share.');
     }
 
     public function test_the_port_is_8108_where_it_is_unset(): void

@@ -40,6 +40,12 @@ enum BrokenSearchFlaw: string
     /** One ask that fails fails every ask. */
     case OneFailureFailsAll = 'oneFailureFailsAll';
 
+    /** Words that are all exclusions are answered with every document held. */
+    case ExclusionsFindEverything = 'exclusionsFindEverything';
+
+    /** A text condition that holds a backslash drops the conditions after it. */
+    case BackslashLoosens = 'backslashLoosens';
+
     /** Whether there are more is always no. */
     case NeverMore = 'neverMore';
 }

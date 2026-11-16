@@ -43,8 +43,9 @@ use App\Support\Search\SearchWritten;
  * and it finds with one multi-search, the words of each ask in the body of the call, apart from its
  * conditions ({@see TypesenseFilter}), every word needed, a word's beginning found, and typing mistakes
  * forgiven only in a field that says so, so never in an id. From a hit it takes the id and the words
- * that matched, and nothing else; it never answers the engine's count. Words that hold no letter or
- * digit find nothing, so no ask becomes the engine's ask for everything.
+ * that matched, and nothing else; it never answers the engine's count. The minus the engine reads before
+ * a word as an exclusion is taken off, since words that are only exclusions the engine answers as its ask
+ * for everything; and words that hold no letter or digit find nothing, so no ask becomes that ask.
  *
  * A refusal or a fault carries no key and nothing a document holds.
  */
@@ -78,11 +79,13 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * @param  SearchEngineConfiguration  $configuration  Where the engine is, and its key.
      * @param  OwnServiceHttp  $http  The one way to the engine.
      * @param  SettingsReader  $settings  How long one search may take.
+     * @param  SearchCircuitBreaker  $breaker  Whether the engine is asked at all while it does not answer.
      */
     public function __construct(
         private SearchEngineConfiguration $configuration,
         private OwnServiceHttp $http,
         private SettingsReader $settings,
+        private SearchCircuitBreaker $breaker,
     ) {}
 
     /**
@@ -364,20 +367,21 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     }
 
     /**
-     * One ask as a search of the multi-search; found empty for words that hold no letter or digit; a
-     * refusal for conditions that cannot be written safely.
+     * One ask as a search of the multi-search, with the minus taken off the front of each word; found
+     * empty for words that hold no letter or digit; a refusal for conditions that cannot be written safely.
      *
      * @param  SearchAsk  $ask  The ask.
      * @return array<string, string|int|bool>|SearchFound|Refusal
      */
     private static function search(SearchAsk $ask): array|SearchFound|Refusal
     {
-        if (preg_match('/[\p{L}\p{N}]/u', $ask->words) !== 1) {
+        $words = self::withoutExclusions($ask->words);
+        if (preg_match('/[\p{L}\p{N}]/u', $words) !== 1) {
             return new SearchFound([], false);
         }
         $filter = TypesenseFilter::of($ask->conditions);
         if ($filter === null) {
-            return self::askFailed('A condition holds a text with a backtick, which the engine\'s filter cannot hold.');
+            return self::askFailed('A condition holds a text with a backtick or a backslash, which the engine\'s filter cannot hold.');
         }
         $fields = [];
         $weights = [];
@@ -389,7 +393,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         }
         $search = [
             'collection' => self::name($ask->collection),
-            'q' => $ask->words,
+            'q' => $words,
             'query_by' => implode(',', $fields),
             'query_by_weights' => implode(',', $weights),
             'num_typos' => implode(',', $typos),
@@ -406,6 +410,18 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         }
 
         return $search;
+    }
+
+    /**
+     * The words with the minus taken off the front of each, so no word is an exclusion: the engine reads a
+     * word that begins with one as a word to leave out, and words that are all such as its ask for
+     * everything.
+     *
+     * @param  string  $words  The words typed.
+     */
+    private static function withoutExclusions(string $words): string
+    {
+        return (string) preg_replace('/(^|\s)-+/u', '$1', $words);
     }
 
     /**
@@ -467,7 +483,9 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     }
 
     /**
-     * One call to the engine; a refusal where it could not be made or gave no whole answer.
+     * One call to the engine; a refusal where it could not be made or gave no whole answer. While the
+     * engine does not answer, the circuit breaker answers in its place, at once, and no call is made; a
+     * call left without a whole answer is counted to it, and one answered clears the count.
      *
      * @param  HttpMethod  $method  The method.
      * @param  string  $path  The path, with its query.
@@ -483,12 +501,21 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         if ($body !== null) {
             $headers['Content-Type'] = $type;
         }
+        if (! $this->breaker->allows()) {
+            return self::paused();
+        }
         $answer = $this->http->send($method, $this->configuration->address().$path, $headers, $body, $seconds);
         if ($answer instanceof Refusal) {
             return $answer;
         }
+        if ($answer->status === null) {
+            $this->breaker->failed();
 
-        return $answer->status === null ? self::notReached() : $answer;
+            return self::notReached();
+        }
+        $this->breaker->answered();
+
+        return $answer;
     }
 
     /**
@@ -540,6 +567,14 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     private static function notAnswering(string $why): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, $why, 'The search engine does not answer as it should.');
+    }
+
+    /**
+     * The refusal of a call not made, since the engine has not answered the calls before it.
+     */
+    private static function paused(): Refusal
+    {
+        return new Refusal(RefusalCode::Unavailable, 'Search is not working right now.', 'The search engine did not answer the calls before this one, so search pauses before asking it again.');
     }
 
     /**

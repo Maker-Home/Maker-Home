@@ -1,6 +1,11 @@
 // Search as a person types (docs/design.md D212), in two places, each an enhancement of a plain form
 // that sends its words to the area's results page, so with script off Enter opens that page.
 //
+// The words typed are sent in the body of a POST to the results page's own address, with the forgery
+// secret the page's sign-out form carries, so no address the browser keeps, and no line of a log that
+// writes addresses, holds them. Only the plain form, sent with Enter or with script off, opens the page
+// by an address that holds the words, which a person may keep or share.
+//
 // The box in the header (form[data-mh-search]). After a pause and from two characters, it fetches the
 // results page from the frontend, reads the answer as a document, takes the element marked
 // data-mh-search-results and moves its nodes under the box, into the element marked
@@ -16,7 +21,7 @@
 //
 // The results page's own form (form[data-mh-search-page]), at every width. As a person types in it,
 // after the same pause and from two characters, it fetches the page for the words, puts the results in
-// place of the page's own, and sets the address to the one asked for.
+// place of the page's own, and sets the address to the page's for the words, once the person stops.
 //
 // "/" pressed outside a field puts the focus in the header's box, or in the page's field where the box
 // is not shown. A newer word typed drops the answer to an older one. It keeps nothing and talks to no
@@ -45,25 +50,31 @@
      *
      * @param {HTMLFormElement} form The form whose action is the results page.
      * @returns {(words: string) => Promise<{results: HTMLElement, address: string}|null>} Resolves to
-     *     the page's results and the address asked, or to null where the answer was dropped for newer
+     *     the page's results and the page's own address for the words, or to null where the answer was dropped for newer
      *     words, was not a page of the frontend's, or the frontend could not be reached.
      */
     const asker = (form) => {
         /** The fetch under way, which a newer word drops. */
         let asking = null;
         return async (words) => {
-            const address = new URL(form.action, window.location.href);
-            if (address.origin !== window.location.origin) {
+            const action = new URL(form.action, window.location.href);
+            if (action.origin !== window.location.origin) {
                 return null;
             }
+            const address = new URL(action.href);
             address.searchParams.set('search', words);
+            const body = new URLSearchParams({ search: words });
+            const secret = document.querySelector('input[name="_token"]');
+            if (secret instanceof HTMLInputElement && secret.value !== '') {
+                body.set('_token', secret.value);
+            }
             if (asking) {
                 asking.abort();
             }
             const mine = new AbortController();
             asking = mine;
             try {
-                const answer = await fetch(address.href, { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: mine.signal });
+                const answer = await fetch(action.href, { method: 'POST', body, headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: mine.signal });
                 if (!(answer.headers.get('Content-Type') || '').startsWith('text/html')) {
                     return null;
                 }

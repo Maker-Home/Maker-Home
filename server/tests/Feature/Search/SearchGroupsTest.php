@@ -171,6 +171,32 @@ final class SearchGroupsTest extends SearchTestCase
         $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
+    public function test_a_page_the_check_has_emptied_reads_on_before_it_answers_that_there_is_no_more(): void
+    {
+        [, $member] = $this->signedIn();
+        foreach (range(1, 10) as $n) {
+            $this->eventsSource->write(sprintf('evtAaa%02d', $n), 'Lathe night', published: false);
+        }
+        $this->eventsSource->write('evtZed1', 'Lathe night');
+        $this->eventsSource->write('evtZed2', 'Lathe night');
+        $this->rebuilt();
+        foreach (range(1, 10) as $n) {
+            $this->engine->plant('testEvents', new SearchDocument(sprintf('evtAaa%02d', $n), ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
+        }
+
+        $first = $this->search('lathe', $member, ['groups' => 'events', 'lineLimit' => 1])->assertStatus(200);
+        $one = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 1])->assertStatus(200);
+
+        $this->assertSame(['evtZed1'], array_column((array) $first->json('items.0.lines.items'), 'id'), 'Ten drafts the engine ranks first hide no line behind them.');
+        $this->assertIsString($first->json('items.0.lines.nextCursor'), 'A further line passed the check, so there is a cursor.');
+        $this->assertSame(['evtZed1'], array_column((array) $one->json('items'), 'id'));
+        $cursor = $one->json('nextCursor');
+        $this->assertIsString($cursor);
+        $rest = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 1, 'cursor' => $cursor])->assertStatus(200);
+        $this->assertSame(['evtZed2'], array_column((array) $rest->json('items'), 'id'));
+        $this->assertNull($rest->json('nextCursor'));
+    }
+
     public function test_one_group_s_lines_reach_the_best_250_and_no_further(): void
     {
         [, $member] = $this->signedIn();

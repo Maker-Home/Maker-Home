@@ -37,19 +37,23 @@ const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title>
 
 /**
  * Answer the results page with the three groups wherever a script fetches it, for the whole test, and
- * let a page the browser opens reach the stage.
+ * let a page the browser opens reach the stage. The script asks by POST, with the words in the body and
+ * none in the address, which a fetch that breaks it fails.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @returns {Promise<string[]>} The words of each fetch answered, as they come.
  */
 async function answerThreeGroups(page) {
     const asked = [];
-    await page.route(/\/admin\/search\?/, async (route) => {
+    await page.route(/\/admin\/search(\?|$)/, async (route) => {
         if (route.request().resourceType() !== 'fetch') {
             await route.fallback();
             return;
         }
-        asked.push(new URL(route.request().url()).searchParams.get('search'));
+        const request = route.request();
+        const body = new URLSearchParams(request.postData() || '');
+        const inAddress = new URL(request.url()).searchParams.get('search');
+        asked.push(request.method() === 'POST' && inAddress === null ? body.get('search') : `not by a body: ${request.method()} ${inAddress}`);
         await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: THREE_GROUPS });
     });
     return asked;

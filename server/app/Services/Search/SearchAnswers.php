@@ -15,6 +15,7 @@ use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCursors;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchGroupPage;
+use App\Support\Search\SearchLine;
 use App\Support\Search\SearchLinePage;
 use App\Support\Search\SearchSources;
 use Psr\Log\LoggerInterface;
@@ -31,8 +32,9 @@ use Psr\Log\LoggerInterface;
  * makes no line. So a document that is stale or wrong shows nothing.
  *
  * It answers no count. A group asks the engine for its page and {@see LOOKAHEAD} more, and gives a cursor
- * only where one of those further documents passed the same check, so a cursor always leads to a line. No
- * search reaches past the {@see DEEPEST}th document of the engine's order. Every group's first page is one
+ * only where one of those further documents passed the same check, so a cursor always leads to a line.
+ * Where the check leaves a page short and the engine holds more, the page reads on before it says there
+ * is no more. No search reaches past the {@see DEEPEST}th document of the engine's order. Every group's first page is one
  * call to the engine, held to the search's own limit, and one batched read for each group that found
  * something: those are its largest cost.
  *
@@ -46,6 +48,9 @@ final readonly class SearchAnswers
 
     /** The deepest place in the engine's order a search reaches: no line is given past it. */
     public const int DEEPEST = SearchAsk::MOST_OFFSET;
+
+    /** How many documents each further window asks for where a page reads on past documents the check dropped. */
+    public const int READ_ON = 50;
 
     /** What a person reads while the engine cannot answer. */
     public const string NOT_WORKING = 'Search is not working right now. Every list still has its own filter.';
@@ -172,7 +177,10 @@ final readonly class SearchAnswers
 
     /**
      * A page of lines from what one ask found: the final check, then the cursor where a further line
-     * passed it.
+     * passed it. Where the check leaves no more lines than the limit and the engine says it holds more,
+     * the page reads on, a window of {@see READ_ON} at a time, to the {@see DEEPEST}th document, before
+     * it answers that there is no more: so documents the check drops never hide a line behind them, and
+     * the number of lines a page gives says nothing of how many were dropped.
      *
      * @param  Caller  $caller  Who searches.
      * @param  SearchSource  $source  The group's source.
@@ -183,26 +191,64 @@ final readonly class SearchAnswers
      */
     private function page(Caller $caller, SearchSource $source, string $words, SearchFound $found, int $offset, int $limit): SearchLinePage
     {
-        if ($found->hits === []) {
-            return new SearchLinePage([], null);
-        }
-        $places = array_flip($found->ids());
         $given = [];
-        foreach ($source->lines($caller, $found->hits) as $line) {
-            // A line is only ever of a document found, once, in the order found.
-            $place = $places[$line->id] ?? null;
-            if ($place === null || isset($given[$line->id]) || ($given !== [] && $place <= $places[array_key_last($given)])) {
-                continue;
+        $start = $offset;
+        while (true) {
+            $last = $given === [] ? -1 : $given[array_key_last($given)][1];
+            foreach ($this->checked($caller, $source, $found, $start) as [$line, $place]) {
+                // A line is only ever of a document found, once, in the order found.
+                if (! isset($given[$line->id]) && $place > $last) {
+                    $given[$line->id] = [$line, $place];
+                    $last = $place;
+                }
             }
-            $given[$line->id] = $line;
+            $next = $start + count($found->hits);
+            if (count($given) > $limit || ! $found->more || $found->hits === [] || $next >= self::DEEPEST) {
+                break;
+            }
+            $ask = $source->ask($caller, $words, min(self::READ_ON, self::DEEPEST - $next), $next);
+            $more = $ask === null ? null : $this->engine->find([$ask]);
+            $one = is_array($more) ? $more[0] : null;
+            if (! $one instanceof SearchFound) {
+                break;
+            }
+            $found = $one;
+            $start = $next;
         }
         $lines = array_values($given);
         if (count($lines) <= $limit) {
-            return new SearchLinePage($lines, null);
+            return new SearchLinePage(array_map(static fn (array $one): SearchLine => $one[0], $lines), null);
         }
         $lines = array_slice($lines, 0, $limit);
-        $next = $offset + $places[$lines[$limit - 1]->id] + 1;
+        $next = $lines[$limit - 1][1] + 1;
 
-        return new SearchLinePage($lines, $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null);
+        return new SearchLinePage(array_map(static fn (array $one): SearchLine => $one[0], $lines), $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null);
+    }
+
+    /**
+     * The lines of what one ask found that pass the final check, each with its place in the engine's order.
+     *
+     * @param  Caller  $caller  Who searches.
+     * @param  SearchSource  $source  The group's source.
+     * @param  SearchFound  $found  What the engine found.
+     * @param  int  $start  The place in the engine's order of its first document.
+     * @return list<array{SearchLine, int}>
+     */
+    private function checked(Caller $caller, SearchSource $source, SearchFound $found, int $start): array
+    {
+        if ($found->hits === []) {
+            return [];
+        }
+        $places = array_flip($found->ids());
+        $checked = [];
+        foreach ($source->lines($caller, $found->hits) as $line) {
+            $place = $places[$line->id] ?? null;
+            if ($place !== null) {
+                $checked[] = [$line, $start + $place];
+            }
+        }
+        usort($checked, static fn (array $one, array $other): int => $one[1] <=> $other[1]);
+
+        return $checked;
     }
 }

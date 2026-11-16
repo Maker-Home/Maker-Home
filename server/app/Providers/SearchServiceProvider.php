@@ -14,6 +14,7 @@ use App\Jobs\Search\CatchUpSearch;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\KeepSearchCurrent;
 use App\Services\Search\NoSearchEngine;
+use App\Services\Search\SearchCircuitBreaker;
 use App\Services\Search\SearchGroupPathResolver;
 use App\Services\Search\TypesenseSearchEngine;
 use App\Support\Api\PathRecords;
@@ -54,13 +55,14 @@ final class SearchServiceProvider extends ServiceProvider
                 return new NoSearchEngine((string) SearchEngineConfiguration::missingVariable($hostname, $port, $key));
             }
 
-            return new GuardedSearchEngine(new TypesenseSearchEngine($configuration, $app->make(OwnServiceHttp::class), $app->make(SettingsReader::class)), $app->make(LoggerInterface::class));
+            return new GuardedSearchEngine(new TypesenseSearchEngine($configuration, $app->make(OwnServiceHttp::class), $app->make(SettingsReader::class), $app->make(SearchCircuitBreaker::class)), $app->make(LoggerInterface::class));
         });
         $this->app->singleton(SearchQueue::class, static fn (): SearchQueue => new SearchQueue);
     }
 
     /**
-     * Declare the settings: the limit on one search. Resolve a group a path names; listen to changed records; schedule the
+     * Declare the settings: the limit on one search, and when search pauses before asking an engine
+     * that does not answer. Resolve a group a path names; listen to changed records; schedule the
      * catch-up hourly.
      */
     public function boot(): void
@@ -71,6 +73,8 @@ final class SearchServiceProvider extends ServiceProvider
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(SearchSettings::FIND_SECONDS, SettingChecks::between(1, SearchSettings::MOST_FIND_SECONDS));
+        $checks->add(SearchSettings::FAILURES_BEFORE_PAUSE, SettingChecks::between(1, SearchSettings::MOST_FAILURES_BEFORE_PAUSE));
+        $checks->add(SearchSettings::PAUSE_SECONDS, SettingChecks::between(SearchSettings::LEAST_PAUSE_SECONDS, SearchSettings::MOST_PAUSE_SECONDS));
 
         $this->app->make(PathRecords::class)->register('searchGroupKey', fn (): PathRecordResolver => $this->app->make(SearchGroupPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('searchGroupKey', 'The key of a group of search.', enum: SearchGroup::class);

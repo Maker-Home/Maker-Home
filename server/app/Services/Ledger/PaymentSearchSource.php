@@ -230,12 +230,15 @@ final readonly class PaymentSearchSource implements SearchSource
     }
 
     /**
-     * Whether the caller may list payments.
+     * Whether the caller may list payments, as the list itself answers it: the permission for every record,
+     * and the sight of the money and the name of every payer ({@see PayerSight::forEveryone()}). A caller
+     * the list refuses is asked nothing, so no count of what the check drops can be read from a page.
      *
      * @param  Caller  $caller  Who asked.
      */
     private function mayList(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentList) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentList) === true
+            && $this->sight->forEveryone($caller) === true;
     }
 }

@@ -26,8 +26,9 @@ use PHPUnit\Framework\TestCase;
  * whose value is not of its field's type is refused and named, and the others are written; removing an id
  * not held is no failure; what is held is listed whole, in the byte order of its ids, a page at a time, each
  * with the digest written with it; a word typed finds a document that holds it or a word it begins; no
- * words loosen a condition, whatever marks an engine reads as a filter they hold, and every kind of
- * condition holds as it says; an ask answers ids of its own collection alone; and an ask that fails fails
+ * words loosen a condition, whatever marks an engine reads as a filter they hold, words that only exclude
+ * are no ask for everything, a backslash in a text condition loosens none, and every kind of condition
+ * holds as it says; an ask answers ids of its own collection alone; and an ask that fails fails
  * alone. It names the words that matched, and says whether it answers without throwing.
  *
  * Every collection is a fresh one, so an engine that keeps what earlier tests wrote still passes, and no
@@ -213,6 +214,44 @@ abstract class SearchEngineConformance extends TestCase
             $found = $this->found($engine, $this->ask($collection, $words, [SearchCondition::equals('published', true)]));
 
             $this->assertNotContains('hidden', $this->ids($found), 'No words loosen a condition: '.json_encode($words, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function test_words_that_only_exclude_find_nothing_the_words_themselves_would_not(): void
+    {
+        $engine = $this->engine();
+        $collection = $this->fitted($engine);
+        $this->assertWritten($engine->write($collection, [
+            $this->document('drill', ['title' => 'Drill press']),
+            $this->document('saw', ['title' => 'Band saw']),
+        ]));
+
+        $this->assertSame([], $this->ids($this->found($engine, $this->ask($collection, '-zz'))), 'Words that only exclude are no ask for everything.');
+        $this->assertNotContains('saw', $this->ids($this->found($engine, $this->ask($collection, '-drill'))), 'A word with a minus before it finds no document the word does not.');
+        $this->assertNotContains('drill', $this->ids($this->found($engine, $this->ask($collection, '-saw -band'))), 'Nor do several.');
+    }
+
+    public function test_a_text_condition_that_holds_a_backslash_loosens_no_condition(): void
+    {
+        $engine = $this->engine();
+        $collection = $this->fitted($engine);
+        $this->assertWritten($engine->write($collection, [
+            $this->document('shown', ['title' => 'Clamp', 'audience' => ['members'], 'published' => true]),
+            $this->document('hidden', ['title' => 'Clamp', 'audience' => ['members'], 'published' => false]),
+        ]));
+
+        foreach ([
+            [SearchCondition::oneOf('audience', ['outside\\', 'members']), SearchCondition::equals('published', true)],
+            [SearchCondition::equals('audience', 'members\\'), SearchCondition::equals('published', true)],
+            [SearchCondition::oneOf('audience', ['a\\', 'b\\\\', 'members']), SearchCondition::equals('published', true)],
+        ] as $conditions) {
+            $answers = $engine->find([$this->ask($collection, 'clamp', $conditions)]);
+
+            $this->assertIsArray($answers, 'A condition the engine cannot hold fails its ask alone.');
+            $answer = $answers[0];
+            if ($answer instanceof SearchFound) {
+                $this->assertNotContains('hidden', $this->ids($answer), 'A backslash in a text loosens no condition.');
+            }
         }
     }
 

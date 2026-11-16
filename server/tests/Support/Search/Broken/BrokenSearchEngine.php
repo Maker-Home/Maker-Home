@@ -16,6 +16,7 @@ use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
+use App\Support\Search\SearchHit;
 use App\Support\Search\SearchWritten;
 use Tests\Support\Search\FakeSearchEngine;
 use Tests\Support\Search\FakeSearchEngineState;
@@ -179,6 +180,20 @@ final class BrokenSearchEngine implements SearchEngine
         if ($this->flaw === BrokenSearchFlaw::AboveIsAtLeast) {
             $conditions = array_map(static fn (SearchCondition $condition): SearchCondition => $condition->kind === SearchConditionKind::Above && is_int($condition->value)
                 ? SearchCondition::above($condition->field, $condition->value - 1) : $condition, $conditions);
+        }
+        if ($this->flaw === BrokenSearchFlaw::BackslashLoosens) {
+            foreach ($conditions as $place => $condition) {
+                if (array_filter(is_array($condition->value) ? $condition->value : [$condition->value], static fn (string|int|bool $value): bool => is_string($value) && str_contains($value, '\\')) !== []) {
+                    $conditions = array_slice($conditions, 0, $place + 1);
+
+                    break;
+                }
+            }
+        }
+        if ($this->flaw === BrokenSearchFlaw::ExclusionsFindEverything && preg_match('/^\s*(-\S+\s*)+$/', $ask->words) === 1) {
+            $ids = array_map(strval(...), array_keys($this->engine->documents($ask->collection->name)));
+
+            return new SearchFound(array_map(static fn (string $id): SearchHit => new SearchHit($id), array_slice($ids, 0, $ask->limit)), count($ids) > $ask->limit);
         }
         $asked = new SearchAsk($this->asFitted($ask->collection), $ask->words, $ask->weights, $conditions, $ask->limit, $ask->offset);
         $answer = $this->inner->find([$asked])[0];

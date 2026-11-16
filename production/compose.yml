@@ -33,9 +33,10 @@
 #   server alone; the web server, the server's services and the database share the second; and the
 #   Composer tool is alone on the third, which reaches the package hosts and nothing of the stack. So the
 #   frontend reaches the API as http://mh-web, as any client does, and neither the frontend nor the tool
-#   ever reaches PHP-FPM's port of the server, which answers anyone who can reach it with the master key
-#   behind it, nor the database. The search engine's internal network, from compose.yml, joins
-#   mh-server, mh-scheduler and mh-worker to mh-search and to nothing else.
+#   ever reaches the database. The server's PHP-FPM, which answers anyone who reaches it with the master
+#   key behind it, listens on no port at all: on a unix socket in a volume mh-web alone shares, from
+#   compose.yml. The search engine's internal network, from compose.yml, joins mh-server, mh-scheduler
+#   and mh-worker to mh-search and to nothing else, and nothing on it listens for PHP.
 # - The Composer tool is given no environment block, and writes nothing but the two vendor/ folders: it
 #   installs with Composer's scripts off and runs the one script that matters by name, so no package's
 #   code runs beside a secret or can change the code the services run.

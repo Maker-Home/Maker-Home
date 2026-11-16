@@ -376,7 +376,7 @@ final readonly class PersonRecordService implements PersonRecords
             if ($current === null) {
                 return false;
             }
-            $this->retire($current);
+            $this->retire($person, $current);
 
             return true;
         }
@@ -398,7 +398,7 @@ final readonly class PersonRecordService implements PersonRecords
         }
         if ($same !== null) {
             if ($current !== null) {
-                $this->retire($current);
+                $this->retire($person, $current);
             }
             $same->for_messages = true;
             $same->save();
@@ -412,7 +412,7 @@ final readonly class PersonRecordService implements PersonRecords
             return true;
         }
         if ($current !== null) {
-            $this->retire($current);
+            $this->retire($person, $current);
         }
         (new ContactPoint([
             'person_id' => $person->id,
@@ -429,11 +429,13 @@ final readonly class PersonRecordService implements PersonRecords
 
     /**
      * Stop sending messages to a point: a sign-in address stays, as one no longer for messages; any
-     * other point is removed.
+     * other point is removed, and the person is marked changed with it, since a removed point names its
+     * person no longer and what follows a change (the search copy among it) must still hear of the person.
      *
+     * @param  Person  $person  Whose point it is.
      * @param  ContactPoint  $point  The point messages go to now.
      */
-    private function retire(ContactPoint $point): void
+    private function retire(Person $person, ContactPoint $point): void
     {
         if ($point->for_sign_in) {
             $point->for_messages = false;
@@ -442,6 +444,7 @@ final readonly class PersonRecordService implements PersonRecords
             return;
         }
         $point->delete();
+        $person->touch();
     }
 
     /**

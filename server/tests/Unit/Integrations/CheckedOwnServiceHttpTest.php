@@ -129,7 +129,7 @@ final class CheckedOwnServiceHttpTest extends TestCase
         $this->assertFalse($options['allow_redirects']);
         $this->assertTrue($options['verify']);
         $this->assertSame(['http'], $options['protocols']);
-        $this->assertSame([3, 3], [$options['timeout'], $options['connect_timeout']]);
+        $this->assertSame([3, 0.5], [$options['timeout'], $options['connect_timeout']], 'Connecting is held to well under a second, whatever the call may take.');
         $this->assertIsArray($options['curl']);
         $this->assertSame(['mh-search:8108:192.0.2.1'], $options['curl'][CURLOPT_RESOLVE]);
         $this->assertIsCallable($options['progress']);

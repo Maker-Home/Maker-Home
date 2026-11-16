@@ -37,7 +37,8 @@ services:
     # The web server. Serves the API and the sign-in pages on the back end's host name and the reference
     # frontend on its own (D138), over HTTP and HTTPS, and gives the tunnel's connector a listener of its
     # own that nothing else can reach (OPS-28).
-    # Depends on: mh-server and mh-frontend, which it hands PHP requests to by name.
+    # Depends on: mh-server, which it hands the server's PHP requests to through the unix socket in the
+    # serverSocket volume, and mh-frontend, which it hands the frontend's to by name.
     # Trips a newcomer: in development each app has an HTTPS port of its own,
     # https://frontend.localhost:8191 and https://server.localhost:8192 (or https://<address>:8191 and
     # :8192 with MH_DEV_ADDRESS set, dev/README.md); over HTTP on 8190 a host name the site file does not
@@ -51,6 +52,8 @@ services:
             - mh-frontend
         volumes:
             - tunnelSockets:/run/mhTunnel
+            # The server's PHP-FPM socket, shared with mh-server alone.
+            - serverSocket:/run/mhServer
             # Removes the sockets an unclean stop left behind, so nginx can bind them again.
             - ./dev/clearTunnelSockets.sh:/docker-entrypoint.d/04-clearTunnelSockets.sh:ro
             # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
@@ -66,6 +69,9 @@ services:
     # Trips a newcomer: it is where mh runs artisan and the tests on a machine whose PHP has no PostgreSQL
     # driver, as the developer's own account, so what they write into the checkout stays theirs. Its
     # entrypoint installs server/vendor/ on a fresh checkout before PHP-FPM starts.
+    # PHP-FPM listens on a unix socket in the serverSocket volume, which mh-web alone shares, and on no
+    # port (dev/phpFpmServer.conf): so nothing on a network it joins, the search engine's among them, can
+    # speak to it.
     # Production: PHP-FPM from the base stage, the checkout mounted read only, the environment from the
     # host's /etc/makerhome, run as the account that owns the checkout (production/phpEntrypoint.sh).
     mh-server:
@@ -79,6 +85,8 @@ services:
         environment: *laravelStorage
         volumes:
             - serverStorage:/var/lib/makerhome/storage
+            # PHP-FPM's socket, shared with mh-web alone.
+            - serverSocket:/run/mhServer
             - backups:/var/lib/makerhome/backups
             - files:/var/lib/makerhome/files
             # A request's body and its uploaded files are written here, in memory, never on a disk
@@ -271,7 +279,9 @@ services:
     # in the server's environment block (production/README.md). It holds its index in memory, two
     # to three times the size of the text it searches by its own rule, so it is capped well above what the
     # system's records need; its documentation asks for two processors. The tag is raised in a commit, and
-    # mh update restarts it.
+    # mh update restarts it. Its root file system is read only and it holds no capability, so code that
+    # ran in it could write only its data volume and its small /tmp. It runs as the image's own account,
+    # root, since the image names no other and a new volume belongs to root.
     # Production: the same image, its key from the host's search.env, and the server's copy of it from
     # server.env.
     mh-search:
@@ -281,6 +291,13 @@ services:
             - searchData:/data
         networks:
             - search
+        read_only: true
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        tmpfs:
+            - /tmp:size=16m
         mem_limit: 512m
         restart: unless-stopped
 
@@ -352,6 +369,9 @@ volumes:
     importWorkerStorage:
     # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
     tunnelSockets:
+    # The unix socket of the server's PHP-FPM, shared by mh-web and mh-server alone, so no network carries
+    # a request to the server's PHP.
+    serverSocket:
     # Where the backups go: the folder backup destination's folder (OPS-34), at /var/lib/makerhome/backups
     # in mh-server (the mh backup commands), mh-scheduler (the nightly backup and the weekly restore test)
     # and mh-worker, the one path all three see. The folder is used only when it holds the marker file

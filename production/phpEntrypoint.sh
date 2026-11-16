@@ -54,6 +54,14 @@ if [ -d "$files" ]; then
     chmod 0700 "$files"
 fi
 
+# The server's PHP-FPM socket's folder (the serverSocket volume, compose.yml), where PHP-FPM, run as the
+# account, makes its socket; a new volume is owned by root. mh-web's nginx reaches it through the folder.
+socket=/run/mhServer
+if [ -d "$socket" ]; then
+    chown "$owner" "$socket"
+    chmod 0755 "$socket"
+fi
+
 chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2" || true
 
 for argument in "$@"; do

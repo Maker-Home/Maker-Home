@@ -8,6 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\HttpMethod;
 use App\Enums\Search\SearchFieldType;
 use App\Enums\Search\SearchFitOutcome;
+use App\Services\Search\SearchCircuitBreaker;
 use App\Services\Search\TypesenseSearchEngine;
 use App\Support\Integrations\OwnServiceAnswer;
 use App\Support\Refusal;
@@ -22,7 +23,9 @@ use App\Support\Search\SearchHeld;
 use App\Support\Search\SearchSettings;
 use App\Support\Search\SearchWeight;
 use App\Support\Search\SearchWritten;
+use Illuminate\Support\Carbon;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Search\MemoryCircuitBreaker;
 use Tests\Support\Search\RecordedTypesense;
 use Tests\Support\Search\SearchEngineConformance;
 use Tests\Support\StaticSettings;
@@ -47,6 +50,9 @@ final class TypesenseSearchEngineTest extends TestCase
     /** The settings, with the search's own time limit. */
     private StaticSettings $settings;
 
+    /** The circuit breaker, one for the test, as the server's workers share one. */
+    private SearchCircuitBreaker $breaker;
+
     /**
      * A fresh recorded engine.
      */
@@ -55,7 +61,12 @@ final class TypesenseSearchEngineTest extends TestCase
     {
         parent::setUp();
         $this->engine = new RecordedTypesense;
-        $this->settings = new StaticSettings([SearchSettings::FIND_SECONDS => SearchSettings::DEFAULT_FIND_SECONDS]);
+        $this->settings = new StaticSettings([
+            SearchSettings::FIND_SECONDS => SearchSettings::DEFAULT_FIND_SECONDS,
+            SearchSettings::FAILURES_BEFORE_PAUSE => SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE,
+            SearchSettings::PAUSE_SECONDS => SearchSettings::DEFAULT_PAUSE_SECONDS,
+        ]);
+        $this->breaker = MemoryCircuitBreaker::make($this->settings);
     }
 
     /**
@@ -148,7 +159,7 @@ final class TypesenseSearchEngineTest extends TestCase
         $this->assertCount(count(SearchEngineConformance::FILTER_MARKS), $searches, 'An ask whose value holds a backtick is never sent.');
         foreach ($searches as $index => $search) {
             $this->assertSame('published:=true', $search['filter_by'], 'Words never change the filter: '.SearchEngineConformance::FILTER_MARKS[$index]);
-            $this->assertSame(SearchEngineConformance::FILTER_MARKS[$index], $search['q']);
+            $this->assertSame((string) preg_replace('/(^|\s)-+/u', '$1', SearchEngineConformance::FILTER_MARKS[$index]), $search['q'], 'The words travel as typed, but for the minus before a word.');
         }
     }
 
@@ -200,6 +211,44 @@ final class TypesenseSearchEngineTest extends TestCase
             $this->assertFalse($answer->more);
         }
         $this->assertSame([], $this->engine->calls, 'The engine is not asked.');
+    }
+
+    /**
+     * The minus before a word is taken off, so words that only exclude never become the ask for everything.
+     */
+    public function test_the_minus_before_a_word_is_taken_off_so_words_that_only_exclude_never_become_the_ask_for_everything(): void
+    {
+        $collection = self::collection();
+        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+
+        $nothing = $this->engine()->find([self::ask($collection, '- -- ---')]);
+        $this->engine()->find([self::ask($collection, '-zz')]);
+        $this->engine()->find([self::ask($collection, '--laser -cutter x-ray')]);
+
+        $this->assertIsArray($nothing);
+        $this->assertInstanceOf(SearchFound::class, $nothing[0]);
+        $this->assertSame([], $nothing[0]->hits, 'Minus marks alone find nothing, and are not sent.');
+        $this->assertSame(['zz', 'laser cutter x-ray'], array_column($this->searches(), 'q'), 'No word sent begins with the minus; one inside a word stays.');
+    }
+
+    /**
+     * A text condition that holds a backslash is never sent, and its ask fails alone.
+     */
+    public function test_a_text_condition_that_holds_a_backslash_is_never_sent_and_its_ask_fails_alone(): void
+    {
+        $collection = self::collection();
+        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+
+        $answers = $this->engine()->find([
+            self::ask($collection, 'kept', [SearchCondition::oneOf('audience', ['outside\\', 'members']), SearchCondition::equals('published', true)]),
+            self::ask($collection, 'kept', [SearchCondition::equals('published', true)]),
+        ]);
+
+        $this->assertIsArray($answers);
+        $this->assertInstanceOf(Refusal::class, $answers[0], 'The ask whose text holds a backslash fails.');
+        $this->assertInstanceOf(SearchFound::class, $answers[1], 'The other is answered.');
+        $this->assertCount(1, $this->searches(), 'Only the other is sent.');
+        $this->assertStringNotContainsString('\\', (string) json_encode($this->searches()), 'No backslash reaches the engine.');
     }
 
     /**
@@ -392,6 +441,81 @@ final class TypesenseSearchEngineTest extends TestCase
     }
 
     /**
+     * A hundred searches against an engine that hangs hold a worker for the first few alone, and the rest are answered at once.
+     */
+    public function test_a_hundred_searches_against_an_engine_that_hangs_call_it_only_the_first_few_times(): void
+    {
+        $collection = self::collection();
+        $this->engine->answer(HttpMethod::Post, '/multi_search', new OwnServiceAnswer(null, 'noAnswer'));
+        $engine = $this->engine();
+
+        $answers = [];
+        foreach (range(1, 100) as $ignored) {
+            $answers[] = $engine->find([self::ask($collection, 'lathe')]);
+        }
+
+        $this->assertCount(SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE, $this->engine->calls, 'Only the first few searches wait on the engine.');
+        foreach ($answers as $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame([RefusalCode::Unavailable, 'Search is not working right now.'], [$answer->code, $answer->message]);
+        }
+    }
+
+    /**
+     * After the pause one search alone tries the engine again: a failure pauses again, an answer lets every search through.
+     */
+    public function test_after_the_pause_one_search_alone_tries_the_engine_and_its_answer_decides(): void
+    {
+        $collection = self::collection();
+        $now = Carbon::now();
+        Carbon::setTestNow($now);
+        $this->engine->answer(HttpMethod::Post, '/multi_search', new OwnServiceAnswer(null, 'noAnswer'));
+        $engine = $this->engine();
+        $search = static fn (): mixed => $engine->find([self::ask($collection, 'lathe')]);
+        try {
+            foreach (range(1, 5) as $ignored) {
+                $search();
+            }
+            $this->assertCount(3, $this->engine->calls);
+
+            Carbon::setTestNow($now->copy()->addSeconds(SearchSettings::DEFAULT_PAUSE_SECONDS + 1));
+            foreach (range(1, 5) as $ignored) {
+                $search();
+            }
+            $this->assertCount(4, $this->engine->calls, 'Once the pause ends, one search tries the engine, and the others wait for it.');
+
+            Carbon::setTestNow($now->copy()->addSeconds(2 * SearchSettings::DEFAULT_PAUSE_SECONDS + 2));
+            $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+            $tried = $search();
+            $after = [$search(), $search()];
+
+            $this->assertIsArray($tried, 'The trial is answered.');
+            $this->assertCount(7, $this->engine->calls, 'Once the engine answers, every search asks it again.');
+            foreach ($after as $answer) {
+                $this->assertIsArray($answer, 'Every search after it asks the engine.');
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    /**
+     * An engine that answers, even with an error, is no failure of the breaker's.
+     */
+    public function test_an_engine_that_answers_with_an_error_does_not_pause_search(): void
+    {
+        $collection = self::collection();
+        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(503, ['message' => 'Not Ready or Lagging']));
+        $engine = $this->engine();
+
+        foreach (range(1, 10) as $ignored) {
+            $engine->find([self::ask($collection, 'lathe')]);
+        }
+
+        $this->assertCount(10, $this->engine->calls, 'An engine that answers is asked every time.');
+    }
+
+    /**
      * It answers when the engine is up and takes the key, and says why not otherwise.
      */
     public function test_it_answers_when_the_engine_is_up_and_takes_the_key_and_says_why_not_otherwise(): void
@@ -435,7 +559,7 @@ final class TypesenseSearchEngineTest extends TestCase
         $configuration ??= SearchEngineConfiguration::fromValues((string) parse_url(RecordedTypesense::ADDRESS, PHP_URL_HOST), (int) parse_url(RecordedTypesense::ADDRESS, PHP_URL_PORT), self::KEY);
         $this->assertInstanceOf(SearchEngineConfiguration::class, $configuration);
 
-        return new TypesenseSearchEngine($configuration, $this->engine, $this->settings);
+        return new TypesenseSearchEngine($configuration, $this->engine, $this->settings, $this->breaker);
     }
 
     /**

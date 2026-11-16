@@ -11,6 +11,7 @@ use App\Enums\SearchArea;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Search\GoToEntries;
+use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use App\Support\Search\ResultsGroup;
 use App\Support\Search\TypedWords;
@@ -21,7 +22,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Router;
 
 /**
- * `GET /admin/search` and `GET /portal/search`: the results page of the search box (docs/design.md
+ * `GET /admin/search` and `GET /portal/search`, and the same by POST: the results page of the search box (docs/design.md
  * D212, listSearchGroups). It holds the box at full width, and under it the groups that have lines,
  * under their headings in the server's fixed order, each cut to its own limit with past lines last
  * ({@see ResultsGroup}), each line a link to its record's own page in the same area where the frontend
@@ -30,7 +31,9 @@ use Illuminate\Routing\Router;
  * not. The member's area asks for the member's groups alone and adds a line to the directory, where the
  * frontend has a directory page.
  *
- * The box's script fetches this very page as a person types and shows its results under the box. With
+ * The box's script asks for this very page as a person types, by POST, with the words in the body and the
+ * forgery secret beside them, so no address the browser keeps holds them, and shows its results under the
+ * box; a GET reads the words from the address, which a person may keep or share. With
  * nothing typed nothing is asked; with too little typed the page says so and asks nothing. A refusal is
  * drawn in the page in the server's words, so "not set up" and "not working" each say what is so, and
  * every other part of the page works ({@see statusOf()}).
@@ -60,13 +63,13 @@ final readonly class ShowSearchResults
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the words in its query.
+     * @param  Request  $request  The request, with the words in its query, or in its body for a POST.
      * @param  string  $searchArea  The area, a value of {@see SearchArea}, which the route gives.
      */
     public function __invoke(Request $request, string $searchArea): Response
     {
         $area = SearchArea::from($searchArea);
-        $words = TypedWords::from($request);
+        $words = $request->isMethod('POST') ? new TypedWords(trim(FormInput::text($request, TypedWords::FIELD))) : TypedWords::from($request);
         $found = null;
         $refusal = null;
         if ($words->askable()) {

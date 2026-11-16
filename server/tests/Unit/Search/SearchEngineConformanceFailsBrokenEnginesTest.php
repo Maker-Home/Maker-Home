@@ -29,6 +29,8 @@ final class SearchEngineConformanceFailsBrokenEnginesTest extends TestCase
         'test_what_is_held_is_listed_whole_in_the_byte_order_of_its_ids_a_page_at_a_time_with_its_digest',
         'test_a_word_typed_finds_a_document_that_holds_it_or_a_word_it_begins_and_no_other',
         'test_no_words_loosen_a_condition_whatever_marks_they_hold',
+        'test_words_that_only_exclude_find_nothing_the_words_themselves_would_not',
+        'test_a_text_condition_that_holds_a_backslash_loosens_no_condition',
         'test_every_kind_of_condition_holds_as_it_says',
         'test_an_ask_answers_ids_of_its_own_collection_alone',
         'test_an_ask_that_fails_fails_alone',
@@ -54,6 +56,8 @@ final class SearchEngineConformanceFailsBrokenEnginesTest extends TestCase
             'read above as at least' => [BrokenSearchFlaw::AboveIsAtLeast, 'test_every_kind_of_condition_holds_as_it_says', 'Above is greater than, not equal.'],
             'answered from every collection' => [BrokenSearchFlaw::AnswersEveryCollection, 'test_an_ask_answers_ids_of_its_own_collection_alone', 'An ask answers ids of its own collection alone.'],
             'failed every ask for one' => [BrokenSearchFlaw::OneFailureFailsAll, 'test_an_ask_that_fails_fails_alone', 'One ask that fails does not fail them all.'],
+            'answered every document for exclusions alone' => [BrokenSearchFlaw::ExclusionsFindEverything, 'test_words_that_only_exclude_find_nothing_the_words_themselves_would_not', 'Words that only exclude are no ask for everything.'],
+            'let a backslash drop a condition' => [BrokenSearchFlaw::BackslashLoosens, 'test_a_text_condition_that_holds_a_backslash_loosens_no_condition', 'A backslash in a text loosens no condition.'],
             'never said there were more' => [BrokenSearchFlaw::NeverMore, 'test_an_ask_answers_its_limit_from_its_place_and_says_whether_there_are_more', 'There are more beyond the first two.'],
         ];
     }

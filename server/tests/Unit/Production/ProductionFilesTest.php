@@ -266,6 +266,55 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame([TypesenseLiveEngineTest::HOSTNAME, TypesenseLiveEngineTest::PORT, TypesenseLiveEngineTest::KEY], ['mh-search', 8108, $key[1]], 'The test against the development engine calls it as the development server does.');
     }
 
+    public function test_the_servers_php_listens_on_a_socket_the_web_server_alone_shares_and_on_no_port(): void
+    {
+        $files = self::composeFiles();
+        $pool = (string) file_get_contents(self::root().'/dev/phpFpmServer.conf');
+
+        preg_match_all('/^listen = (.+)$/m', $pool, $listens);
+        $this->assertSame(['/run/mhServer/fpm.sock'], $listens[1], 'PHP-FPM of the server listens on its socket, once, and on no port.');
+        foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
+            $text = (string) file_get_contents(self::root().'/'.$site);
+            $this->assertSame(1, preg_match_all('#fastcgi_pass unix:/run/mhServer/fpm\.sock;#', $text), "{$site} hands the server's PHP to the socket.");
+            $this->assertStringNotContainsString('mh-server:9000', $text, $site);
+        }
+        foreach ($files as $name => $text) {
+            $this->assertDoesNotMatchRegularExpression('/\b9000\b/', $text, "{$name}: no service names PHP-FPM's port.");
+            foreach (self::services($text) as $service => $lines) {
+                if (str_contains($lines, 'serverSocket:')) {
+                    $this->assertContains($service, ['mh-server', 'mh-web'], "{$name}: {$service} is given the server's PHP socket.");
+                }
+                if (in_array('search', self::networks($lines), true) && $service !== 'mh-search') {
+                    $this->assertContains($service, self::SEARCH_SERVICES, "{$name}: {$service} is on the engine's network.");
+                }
+            }
+        }
+        $shared = self::services($files['compose.yml']);
+        foreach (['mh-server', 'mh-web'] as $service) {
+            $this->assertStringContainsString('            - serverSocket:/run/mhServer'."\n", $shared[$service], "{$service} shares the socket's volume at one path.");
+        }
+        $this->assertSame(1, preg_match('/^    # .*\n(?:    # .*\n)*    serverSocket:$/m', $files['compose.yml']), 'The socket\'s volume is declared, with why.');
+        $this->assertStringContainsString('socket=/run/mhServer', (string) file_get_contents(self::root().'/production/phpEntrypoint.sh'), 'In production the socket\'s folder is the account\'s, which PHP-FPM runs as.');
+    }
+
+    public function test_the_search_engine_runs_with_a_read_only_root_no_capability_and_no_gain_of_privilege(): void
+    {
+        $engine = self::services(self::shared())['mh-search'];
+
+        $this->assertStringContainsString("        read_only: true\n", $engine);
+        $this->assertStringContainsString("        cap_drop:\n            - ALL\n", $engine);
+        $this->assertStringContainsString("        security_opt:\n            - no-new-privileges:true\n", $engine);
+        $this->assertStringContainsString("        tmpfs:\n            - /tmp:size=16m\n", $engine, 'Its one writable place beside its data is a small /tmp in memory.');
+        foreach (self::composeFiles() as $name => $text) {
+            $services = self::services($text);
+            if (isset($services['mh-search'])) {
+                $this->assertStringNotContainsString('read_only: false', $services['mh-search'], $name);
+                $this->assertStringNotContainsString('cap_add', $services['mh-search'], $name);
+                $this->assertStringNotContainsString('privileged', $services['mh-search'], $name);
+            }
+        }
+    }
+
     public function test_the_composer_tool_writes_the_two_vendor_folders_and_nothing_else_of_the_checkout(): void
     {
         $tool = self::services(self::production())[Workplace::COMPOSER_SERVICE];

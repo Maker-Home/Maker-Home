@@ -12,6 +12,7 @@ use App\Support\Search\SearchEngineConfiguration;
 use App\Support\Search\SearchSettings;
 use Illuminate\Http\Client\Factory;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Search\MemoryCircuitBreaker;
 use Tests\Support\Search\SearchEngineConformance;
 use Tests\Support\StaticSettings;
 
@@ -52,10 +53,17 @@ final class TypesenseLiveEngineTest extends SearchEngineConformance
         $configuration = SearchEngineConfiguration::fromValues(self::HOSTNAME, self::PORT, self::KEY);
         $this->assertInstanceOf(SearchEngineConfiguration::class, $configuration);
 
+        $settings = new StaticSettings([
+            SearchSettings::FIND_SECONDS => SearchSettings::DEFAULT_FIND_SECONDS,
+            SearchSettings::FAILURES_BEFORE_PAUSE => SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE,
+            SearchSettings::PAUSE_SECONDS => SearchSettings::DEFAULT_PAUSE_SECONDS,
+        ]);
+
         return new TypesenseSearchEngine(
             $configuration,
             new CheckedOwnServiceHttp(new Factory, new SystemHostResolver, [$configuration->ownService()]),
-            new StaticSettings([SearchSettings::FIND_SECONDS => SearchSettings::DEFAULT_FIND_SECONDS]),
+            $settings,
+            MemoryCircuitBreaker::make($settings),
         );
     }
 }

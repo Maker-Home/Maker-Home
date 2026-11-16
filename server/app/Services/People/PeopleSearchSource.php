@@ -95,7 +95,8 @@ final readonly class PeopleSearchSource implements SearchSource
 
     /**
      * The person a changed person is, or whose contact point changed. A contact point already removed
-     * names nobody any more, and its person's document is put right by the catch-up.
+     * names nobody any more: the people part marks its person changed as it removes one, so the person's
+     * document is written again all the same.
      *
      * @param  ChangedRecord  $record  The record.
      * @return list<string>
