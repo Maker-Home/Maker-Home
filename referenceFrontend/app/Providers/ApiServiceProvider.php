@@ -7,12 +7,15 @@ namespace App\Providers;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\Enums\EnvironmentName;
+use App\Services\Admin\KeptFields;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
+use App\Services\Api\KeptApiCalls;
 use App\Services\Api\RecordingApiTransport;
 use App\Services\Api\RequestDeadline;
 use App\Support\FrontendWiring;
+use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Log\Context\Repository;
 use Illuminate\Support\ServiceProvider;
@@ -25,16 +28,25 @@ use Psr\Clock\ClockInterface;
  * request's deadline and gives a write the whole wait config/frontend.php sets for it. On a development
  * site alone the client reaches the transport through {@see RecordingApiTransport}, which writes each
  * call to the request's {@see ApiCallLog} for the development bar (D236, R571); elsewhere nothing records.
+ * What the bar opens of a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds
+ * config/frontend.php sets (D275, R665).
  */
 final class ApiServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the client, the transport, the caller-address function and the request's deadline.
+     * Bind the client, the transport, the caller-address function, the request's deadline, and the
+     * development bar's log and kept calls.
      */
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(ApiCallLog::class);
+        $this->app->singleton(ApiCallLog::class, static fn (): ApiCallLog => new ApiCallLog(self::number('frontend.dev_bar_body_most_bytes')));
+        $this->app->bind(KeptApiCalls::class, static fn (Application $app): KeptApiCalls => new KeptApiCalls(
+            new KeptFields($app->make(Encrypter::class), $app->make(ClockInterface::class), self::text('session.kept_api_calls')),
+            $app->make(ClockInterface::class),
+            self::number('frontend.dev_bar_calls_kept'),
+            self::number('frontend.dev_bar_minutes_kept'),
+        ));
         $this->app->bind(ApiClient::class, static function (Application $app): ApiClient {
             $transport = $app->make(ApiTransport::class);
 
@@ -67,5 +79,33 @@ final class ApiServiceProvider extends ServiceProvider
         $seconds = config($key);
 
         return is_int($seconds) ? $seconds : throw new \LogicException("The configuration holds no number of seconds at {$key}.");
+    }
+
+    /**
+     * A whole number the frontend's configuration sets.
+     *
+     * @param  string  $key  Its configuration key.
+     *
+     * @throws \LogicException When the configuration does not hold a whole number there.
+     */
+    private static function number(string $key): int
+    {
+        $number = config($key);
+
+        return is_int($number) ? $number : throw new \LogicException("The configuration holds no whole number at {$key}.");
+    }
+
+    /**
+     * A text the frontend's configuration sets.
+     *
+     * @param  string  $key  Its configuration key.
+     *
+     * @throws \LogicException When the configuration does not hold a text there.
+     */
+    private static function text(string $key): string
+    {
+        $text = config($key);
+
+        return is_string($text) ? $text : throw new \LogicException("The configuration holds no text at {$key}.");
     }
 }

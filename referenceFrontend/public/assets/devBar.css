@@ -33,7 +33,8 @@
     border-bottom: 1px solid var(--tblr-border-color);
 }
 
-.mh-devbar__call > * {
+.mh-devbar__call > *,
+.mh-devbar__open > * {
     margin-right: 0.75rem;
 }
 
@@ -108,4 +109,108 @@ body.mh-devbar-on {
     .mh-devbar--live .mh-devbar__list {
         transition: none;
     }
+}
+
+/*
+ * A call opened from the bar (resources/views/devBar/call.blade.php; D275, R665), as a page of its own
+ * or in the modal: Request and Response, each with its line, its headers as a list and its body. A long
+ * value wraps; a body scrolls within its box. The Copy button is drawn hidden and shown by
+ * assets/devBar.js, so with script off there is none.
+ */
+
+.mh-devcall.mh-modal-page {
+    max-width: none;
+}
+
+.mh-devcall__part + .mh-devcall__part {
+    margin-top: 1.5rem;
+}
+
+.mh-devcall__heading {
+    margin: 0.5rem 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+}
+
+.mh-devcall__part--failed .mh-devcall__line {
+    color: var(--tblr-danger);
+}
+
+.mh-devcall__line code,
+.mh-devcall__headers dd,
+.mh-devcall__text {
+    overflow-wrap: anywhere;
+}
+
+.mh-devcall__subheading {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.mh-devcall__headers {
+    margin: 0;
+    font-size: 0.8125rem;
+}
+
+.mh-devcall__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+}
+
+.mh-devcall__header dt {
+    font-weight: 600;
+}
+
+.mh-devcall__header dt::after {
+    content: ":";
+}
+
+.mh-devcall__header dd {
+    margin: 0;
+    font-family: var(--tblr-font-monospace);
+}
+
+.mh-devcall__none,
+.mh-devcall__fact,
+.mh-devcall__note {
+    margin: 0 0 0.25rem;
+    color: var(--tblr-secondary-color);
+    font-size: 0.8125rem;
+}
+
+.mh-devcall__body {
+    position: relative;
+}
+
+.mh-devcall__text {
+    max-height: 24rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-size: 0.8125rem;
+    background: var(--tblr-bg-surface-secondary);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 4px;
+}
+
+.mh-devcall__copy {
+    display: none;
+    margin-bottom: 0.25rem;
+}
+
+.mh-devbar-script .mh-devcall__copy {
+    display: inline-block;
+}
+
+.mh-devbar__open {
+    color: inherit;
+    text-decoration: none;
+}
+
+.mh-devbar__open:hover .mh-devbar__path,
+.mh-devbar__open:focus-visible .mh-devbar__path {
+    text-decoration: underline;
 }

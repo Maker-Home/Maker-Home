@@ -8,7 +8,8 @@ namespace App\Support\Api;
  * One call a page made to the API, as the development bar shows it (docs/design.md D236, R571): the
  * operation, the method and path, the status, a refusal's code, the time it took and the server's id for
  * it. It holds nothing secret and no body: the path's own ids, the query's names without their values,
- * and no header's value but the server's request id.
+ * and no header's value but the server's request id. Where the call can be opened (D275, R665), it holds
+ * the id it is kept under for the session that made it, and nothing more of it.
  */
 final readonly class ApiCallRecord
 {
@@ -23,6 +24,8 @@ final readonly class ApiCallRecord
      * @param  ?string  $requestId  The server's id for the call, which its log lines carry; null where the
      *                              answer gave none (a call the frontend did not make, or answered itself).
      * @param  bool  $beforeRedirect  Whether it was made by the request that sent the browser to this page.
+     * @param  ?string  $keptId  The id the call is kept under, to be opened (App\Services\Api\KeptApiCalls);
+     *                           null where it is not kept.
      */
     public function __construct(
         public string $operation,
@@ -34,7 +37,19 @@ final readonly class ApiCallRecord
         public int $milliseconds,
         public ?string $requestId,
         public bool $beforeRedirect = false,
+        public ?string $keptId = null,
     ) {}
+
+    /**
+     * The same record, kept under an id.
+     *
+     * @param  string  $keptId  The id it is kept under.
+     */
+    public function keptAs(string $keptId): self
+    {
+        return new self($this->operation, $this->method, $this->path, $this->queryNames, $this->status, $this->refusalCode,
+            $this->milliseconds, $this->requestId, $this->beforeRedirect, $keptId);
+    }
 
     /**
      * Whether the call was refused or failed.
@@ -47,7 +62,7 @@ final readonly class ApiCallRecord
     /**
      * The record as plain values, to keep in the session for the next page.
      *
-     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string}
+     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string}
      */
     public function toArray(): array
     {
@@ -60,6 +75,7 @@ final readonly class ApiCallRecord
             'refusalCode' => $this->refusalCode,
             'milliseconds' => $this->milliseconds,
             'requestId' => $this->requestId,
+            'keptId' => $this->keptId,
         ];
     }
 
@@ -78,6 +94,7 @@ final readonly class ApiCallRecord
         }
         $code = $kept['refusalCode'] ?? null;
         $requestId = $kept['requestId'] ?? null;
+        $keptId = $kept['keptId'] ?? null;
 
         return new self(
             $kept['operation'],
@@ -89,6 +106,7 @@ final readonly class ApiCallRecord
             $kept['milliseconds'],
             is_string($requestId) ? $requestId : null,
             true,
+            is_string($keptId) ? $keptId : null,
         );
     }
 }

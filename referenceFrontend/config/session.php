@@ -46,6 +46,8 @@ return [
     'files' => storage_path('framework/sessions'),
     // The fields of a form kept while its reauthentication waits, each with a life of its own (App\Services\Admin\KeptFields).
     'kept_forms' => storage_path('framework/keptForms'),
+    // The calls a development site keeps for the development bar to open, each with a life of its own, in the same manner (App\Services\Api\KeptApiCalls).
+    'kept_api_calls' => storage_path('framework/keptApiCalls'),
     'connection' => null,
     'table' => null,
     'store' => null,

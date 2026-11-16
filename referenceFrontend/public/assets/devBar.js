@@ -4,7 +4,50 @@
 // closes the list, and the page is given room for the strip so it covers nothing. Whether the list is
 // open is kept in the browser, as one word and nothing else, for the next page. It loads nothing and
 // talks to nothing.
+//
+// A call of the list opens in the modal (assets/modal.js) or as a page of its own
+// (resources/views/devBar/call.blade.php; D275, R665). Each body there has a Copy button, which the page
+// draws hidden: this script shows it, by a class on the root element, and copies the body's text when it
+// is pressed, in the modal or on the page. It reads the text from the page as it is drawn, never markup.
 'use strict';
+
+(() => {
+    /** How long a Copy button says it copied, in milliseconds. */
+    const SAID = 2000;
+
+    document.documentElement.classList.add('mh-devbar-script');
+
+    /**
+     * Put a text on the clipboard, where the browser allows it.
+     *
+     * @param {string} text
+     * @returns {Promise<boolean>} Whether it was copied.
+     */
+    const copy = async (text) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    document.addEventListener('click', async (event) => {
+        const button = event.target instanceof Element ? event.target.closest('[data-mh-devbar-copy]') : null;
+        if (!(button instanceof HTMLButtonElement)) {
+            return;
+        }
+        const body = document.getElementById(button.getAttribute('data-mh-devbar-copy') || '');
+        if (!body) {
+            return;
+        }
+        const copied = await copy(body.textContent || '');
+        button.textContent = copied ? 'Copied' : 'Not copied';
+        window.setTimeout(() => {
+            button.textContent = 'Copy';
+        }, SAID);
+    });
+})();
 
 (() => {
     /** The key the choice to keep the bar open is kept under. */

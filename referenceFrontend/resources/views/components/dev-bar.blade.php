@@ -6,6 +6,11 @@
     server's id for the call, which its log lines carry. The path shows its own ids and a query its names
     alone; no header, token, key or body is ever here.
 
+    Where the call is kept for this browser's session (D275, R665), its line is a link to the page that
+    opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole, masked. With
+    script off the link opens that page; with script (assets/modal.js) the page is shown in the modal,
+    over this one. The link carries the call's id and nothing else.
+
     With script off it is a plain list at the foot of the page. With script (assets/devBar.js, with
     assets/devBar.css) it is a thin strip fixed to the foot of the window, closed until it is opened, that
     says how many calls the page made and how long they took together, marked when one was refused or
@@ -34,11 +39,17 @@
             <ol class="mh-devbar__calls">
                 @foreach ($calls as $call)
                     <li @class(['mh-devbar__call', 'mh-devbar__call--failed' => $call->failed()]) data-testid="devBarCall">
+                        @if ($call->keptId !== null)
+                            <a class="mh-devbar__open" href="{{ route('devBar.call', ['callId' => $call->keptId]) }}" data-mh-modal data-testid="devBarCallOpen">
+                        @endif
                         <span class="mh-devbar__operation">{{ $call->operation === '' ? 'Operation not known' : $call->operation }}</span>
                         <code class="mh-devbar__path">{{ $call->method }} {{ $call->path }}@if ($call->queryNames !== [])?{{ implode('&', $call->queryNames) }}@endif</code>
                         <span class="mh-devbar__fact">Answer {{ $call->status }}@if ($call->refusalCode !== null), refused: <code>{{ $call->refusalCode }}</code>@endif</span>
                         <span class="mh-devbar__fact">{{ $call->milliseconds }} ms</span>
                         <span class="mh-devbar__fact">Request id @if ($call->requestId !== null)<code>{{ $call->requestId }}</code>@else none given @endif</span>
+                        @if ($call->keptId !== null)
+                            </a>
+                        @endif
                         @if ($call->beforeRedirect)
                             <span class="mh-devbar__note">Made before the page that sent you here</span>
                         @endif

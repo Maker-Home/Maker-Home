@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\OperationReauthentications;
 use App\Http\Middleware\TraceRequest;
+use App\Support\Api\ApiCallMasking;
 use App\Support\Api\ApiCallRecord;
 use Illuminate\Http\Client\Response;
 
@@ -21,6 +22,11 @@ use Illuminate\Http\Client\Response;
  * id for the call from the answer's `MH-Request-Id`. No header that was sent is read. The operation's id
  * is the name of the client's method that made the call, read from the stack without its arguments, and
  * kept only where the contract has an operation of that name.
+ *
+ * Where the request keeps calls to be opened (D275, R665), it also writes what the bar opens of the call:
+ * the request and the response whole, each masked so that no credential is kept ({@see ApiCallMasking}).
+ * The headers of the request are those that went out, as the answer's record of its transfer gives
+ * them, and where the answer has none (one the frontend made itself) the operation's own.
  */
 final readonly class RecordingApiTransport implements ApiTransport
 {
@@ -49,8 +55,9 @@ final readonly class RecordingApiTransport implements ApiTransport
         $answer = $this->inner->send($method, $path, $query, $body, $headers);
         $milliseconds = intdiv(hrtime(true) - $started, 1_000_000);
         $requestId = $answer->header(TraceRequest::HEADER);
+        $operation = self::operation();
         $this->log->record(new ApiCallRecord(
-            self::operation(),
+            $operation,
             $method,
             $path,
             array_map(strval(...), array_keys($query)),
@@ -58,7 +65,9 @@ final readonly class RecordingApiTransport implements ApiTransport
             self::refusalCode($answer),
             $milliseconds,
             $requestId === '' ? null : $requestId,
-        ));
+        ), $this->log->keeping()
+            ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $answer, $milliseconds, $this->log->bodyMostBytes())
+            : null);
 
         return $answer;
     }

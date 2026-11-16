@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Api;
 
 use App\Http\Middleware\CarryApiCalls;
+use App\Support\Api\ApiCallDetail;
+use App\Support\Api\ApiCallMasking;
 use App\Support\Api\ApiCallRecord;
 
 /**
@@ -12,9 +14,22 @@ use App\Support\Api\ApiCallRecord;
  * D236, R571). It is one for the application and is begun again by each request
  * ({@see CarryApiCalls}), with the calls of the request that redirected to it.
  * Only the recording transport writes here, and only on a development site.
+ *
+ * A request that runs in a browser's session begins it keeping: each call it makes is then given an id
+ * that cannot be guessed, and what the bar opens of it ({@see ApiCallDetail}) is held here until the
+ * request ends, when {@see CarryApiCalls} keeps it for the session (D275, R665).
  */
 final class ApiCallLog
 {
+    /** The length of a kept call's id, in random bytes. */
+    private const int ID_BYTES = 16;
+
+    /** Whether this request keeps what the bar opens of each call. */
+    private bool $keeping = false;
+
+    /** @var array<string, ApiCallDetail> What the bar opens of each call this request made, by its id. */
+    private array $details = [];
+
     /** @var list<ApiCallRecord> The calls of the request before, which sent the browser here. */
     private array $carried = [];
 
@@ -22,24 +37,65 @@ final class ApiCallLog
     private array $made = [];
 
     /**
+     * @param  int  $bodyMostBytes  The bound on a body that is kept, in bytes (config/frontend.php).
+     */
+    public function __construct(private readonly int $bodyMostBytes = ApiCallMasking::BODY_MOST_BYTES) {}
+
+    /**
      * Begin a request: forget what the last one made, and keep the calls of the one that redirected here.
      *
      * @param  list<ApiCallRecord>  $carried  The calls of the request before.
+     * @param  bool  $keeping  Whether the request keeps what the bar opens of each call: true where it
+     *                         runs in a browser's session.
      */
-    public function begin(array $carried): void
+    public function begin(array $carried, bool $keeping = false): void
     {
         $this->carried = $carried;
         $this->made = [];
+        $this->details = [];
+        $this->keeping = $keeping;
     }
 
     /**
-     * Add one call this request made.
+     * Add one call this request made, with what the bar opens of it where the request keeps that.
      *
      * @param  ApiCallRecord  $call  The call.
+     * @param  ?ApiCallDetail  $detail  What the bar opens of it; null where it is not made.
      */
-    public function record(ApiCallRecord $call): void
+    public function record(ApiCallRecord $call, ?ApiCallDetail $detail = null): void
     {
+        if ($this->keeping && $detail !== null) {
+            $id = bin2hex(random_bytes(self::ID_BYTES));
+            $this->details[$id] = $detail;
+            $call = $call->keptAs($id);
+        }
         $this->made[] = $call;
+    }
+
+    /**
+     * Whether this request keeps what the bar opens of each call.
+     */
+    public function keeping(): bool
+    {
+        return $this->keeping;
+    }
+
+    /**
+     * The bound on a body that is kept, in bytes.
+     */
+    public function bodyMostBytes(): int
+    {
+        return $this->bodyMostBytes;
+    }
+
+    /**
+     * What the bar opens of each call this request made, by the id it is kept under.
+     *
+     * @return array<string, ApiCallDetail>
+     */
+    public function kept(): array
+    {
+        return $this->details;
     }
 
     /**

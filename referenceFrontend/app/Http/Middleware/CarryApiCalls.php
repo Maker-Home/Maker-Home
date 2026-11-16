@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\EnvironmentName;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\KeptApiCalls;
 use App\Support\Api\ApiCallRecord;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,11 @@ use Symfony\Component\HttpFoundation\Response;
  * on a development site alone. A request that answers with a redirect, as a form's post does, keeps the
  * calls it made in the session for the one page the browser lands on next, which shows them before its
  * own and takes them out, so they are shown once and kept no longer. On any other site it does nothing.
+ *
+ * It also keeps what the bar opens of each call the request made, for the browser's session alone
+ * (D275, R665, {@see KeptApiCalls}), so a line of the bar, carried or not, opens its call. A request
+ * that signed the browser out has emptied the session: the calls the session kept before it are
+ * forgotten then, and only the request's own are kept, for the session that follows.
  */
 final readonly class CarryApiCalls
 {
@@ -26,14 +32,17 @@ final readonly class CarryApiCalls
     /**
      * @param  EnvironmentName  $environment  Where the frontend runs.
      * @param  ApiCallLog  $log  The request's calls.
+     * @param  KeptApiCalls  $kept  The calls kept for the session to be opened.
      */
     public function __construct(
         private EnvironmentName $environment,
         private ApiCallLog $log,
+        private KeptApiCalls $kept,
     ) {}
 
     /**
-     * Begin the list with what the request before kept, and keep this one's where it redirects.
+     * Begin the list with what the request before kept, keep this one's where it redirects, and keep
+     * what the bar opens of each of its calls for the session.
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
@@ -52,8 +61,13 @@ final readonly class CarryApiCalls
                 $carried[] = $record;
             }
         }
-        $this->log->begin($carried);
+        $keptBefore = array_keys($this->kept->listed($session));
+        $this->log->begin($carried, true);
         $response = $next($request);
+        if ($keptBefore !== [] && ! $session->has(KeptApiCalls::SESSION_KEY)) {
+            $this->kept->forget($keptBefore);
+        }
+        $this->kept->keep($session, $this->log->kept());
         if ($response instanceof RedirectResponse && $this->log->made() !== []) {
             $session->put(self::SESSION_KEY, array_map(static fn (ApiCallRecord $call): array => $call->toArray(), $this->log->made()));
         }

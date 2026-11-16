@@ -33,6 +33,11 @@
  * the API (any method but GET) waits as long, for the same reason: it is never cut off by the deadline,
  * it is made only while the request has its whole wait left, and one sent and not answered is said to
  * have perhaps gone through, never to be tried again (App\Services\Api\HttpApiTransport).
+ *
+ * Three numbers bound what a development site keeps of its calls to the API for the development bar to
+ * open (docs/design.md D275, R665; App\Services\Api\KeptApiCalls), and are wiring too: the most bytes of
+ * a body that are kept, the most calls kept for one browser's session, the oldest dropped first, and the
+ * minutes each is kept. A site that is not a development site keeps nothing, whatever they say.
  */
 
 declare(strict_types=1);
@@ -56,4 +61,7 @@ return [
     'request_deadline_seconds' => 50,
     'token_address_wait_seconds' => 35,
     'write_wait_seconds' => 35,
+    'dev_bar_body_most_bytes' => 262_144,
+    'dev_bar_calls_kept' => 100,
+    'dev_bar_minutes_kept' => 30,
 ];
