@@ -12,6 +12,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\AgreementTick;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,10 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/agreements/{agreementKey}/versions/{versionNumber}/signature`: the person signed in signs
- * an agreement for themselves on its own page (docs/design.md AGR-2, AGR-5, `signAgreement`), with the
- * name they typed, the version the page drew and the form's idempotency key, so a second press signs once.
+ * an agreement for themselves on its own page (docs/design.md AGR-2, AGR-5, D282, `signAgreement`), with
+ * the full name they typed, the version the page drew and the form's idempotency key, so a second press
+ * signs once. The box that says they agree must be ticked: without it nothing is sent, and the page says
+ * so ({@see AgreementTick}).
  * The server records where it was signed. Signed, it goes back to where the page was opened from, the
  * event's panel or the profile, which then shows it signed; refused, back to the page, with the server's
  * words and the name typed put back.
@@ -49,7 +52,7 @@ final readonly class SignAgreement
     /**
      * Sign.
      *
-     * @param  Request  $request  The form: its idempotency key, the name as signed, and the event to come back to.
+     * @param  Request  $request  The form: its idempotency key, the tick box, the name as signed, and the event to come back to.
      * @param  string  $agreementKey  The agreement's key, from the path.
      * @param  string  $versionNumber  The version's number, from the path.
      */
@@ -57,6 +60,9 @@ final readonly class SignAgreement
     {
         $back = AgreementReturn::of($request);
         $page = $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreementKey, 'versionNumber' => $versionNumber, ...$back->carried()]);
+        if (! AgreementTick::isTicked($request)) {
+            return $this->outcome->refused($request, AgreementTick::refusal(), 'signAgreement', self::FORM, $page);
+        }
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $page);

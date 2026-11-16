@@ -66,7 +66,7 @@
             <form method="post" action="/signIn/security/link">
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="change" value="signInAddress">
-                <p><button type="submit">Email me a link instead of my password</button></p>
+                <p><button type="submit">Email me a link to change my sign-in address</button></p>
             </form>
         @endif
     </section>

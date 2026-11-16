@@ -2,8 +2,8 @@
     The page of its own that signs an agreement, the liability waiver among them
     (App\Http\Controllers\Portal\Agreements\ShowSignAgreement), at the reading width: the way back to where
     it was opened from, one line that says it is signed once and kept on the profile, the whole text as
-    plain text, one paragraph a line ($paragraphs), and at its foot the form: the name typed as it is
-    signed and one button. It is a plain form, so it works with script off. Where the person has signed it
+    plain text, one paragraph a line ($paragraphs), and at its foot the form: the required tick box "I have
+    read this and I agree.", the full name typed as it is signed, and one button (docs/design.md D282). It is a plain form, so it works with script off. Where the person has signed it
     already ($signedOn), it says so with the day and draws no form. A refusal of the form is drawn above
     the name, in the server's words, with the name typed put back. The page is one element marked
     data-mh-modal-body, so that, opened from an event's panel over the calendar, public/assets/modal.js
@@ -41,7 +41,8 @@
                     @if ($refusal !== null)
                         <x-refusal :refusal="$refusal" />
                     @endif
-                    @include('portal.shared.field', ['field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Your name, as you sign it', 'autocomplete' => 'name', 'hint' => 'Typing your name and pressing Sign is your signature.'])
+                    @include('portal.shared.agreeBox')
+                    @include('portal.shared.field', ['field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Full name', 'autocomplete' => 'name', 'hint' => 'Typing your full name and pressing Sign is your signature.'])
                     <button type="submit" class="btn btn-primary w-100" data-testid="agreementSignButton">Sign</button>
                 </div>
             </form>

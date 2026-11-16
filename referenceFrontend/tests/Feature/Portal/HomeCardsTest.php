@@ -183,6 +183,45 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')), 'The list of agreements is not called.');
     }
 
+    public function test_each_agreement_left_to_sign_leads_to_its_signing_page_which_comes_back_home(): void
+    {
+        $this->signInAsMember(self::agreementsIncluded([
+            [...self::agreementAnswer('liabilityWaiver', 'the liability waiver', false), 'currentVersionNumber' => 4],
+            self::agreementAnswer('codeOfConduct', 'the code of conduct', false),
+        ]));
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertSeeInOrder([
+            'You have not signed the current version of the liability waiver.', 'href="http://localhost/portal/agreements/liabilityWaiver/versions/4?from=home"', 'Sign now',
+            'You have not signed the current version of the code of conduct.', 'href="http://localhost/portal/agreements/codeOfConduct/versions/', '?from=home"', 'Sign now',
+        ], false);
+    }
+
+    public function test_a_member_who_holds_only_what_their_standing_gives_is_told_of_no_role_and_shown_no_switch(): void
+    {
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersDirectorySearch->value]);
+
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('You hold a role', $html);
+        $this->assertStringNotContainsString('data-testid="areaSwitch', $html);
+        $this->assertStringNotContainsString('data-testid="adminCard"', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'), 'Nothing of the admin side is asked for.');
+    }
+
+    public function test_a_person_who_holds_a_role_beside_what_their_standing_gives_is_told_of_it_and_shown_the_switch(): void
+    {
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonList->value, PermissionKey::MembersDirectorySearch->value]);
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
+
+        $this->assertStringContainsString('You hold a role, and a role works only once you sign in with a second factor.', $html);
+        $this->assertStringContainsString('data-testid="areaSwitch"', $html);
+        $this->assertStringContainsString('data-testid="areaSwitchInMenu"', $html);
+    }
+
     public function test_agreements_offered_and_not_given_are_told_in_the_card(): void
     {
         $this->signInAsMember(self::agreementsNotGiven());

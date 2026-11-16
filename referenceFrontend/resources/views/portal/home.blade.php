@@ -16,12 +16,14 @@
     (App\Http\Controllers\Public\Join\ShowPlans). $mayManage leads to Manage membership for one that has not
     ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
-    $agreementsDue the agreements they are not current in. $balance is null where there is nothing owed,
+    $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
+    back to the home. $balance is null where there is nothing owed,
     overdue or in credit. $waiting is null for a person with no role, or how many of the queues given to them hold something,
     for the Admin card.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\Http\Controllers\Portal\Agreements\AgreementReturn')
 @use('App\Http\Controllers\Portal\Home\ShowHome')
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
 @use('App\Http\Controllers\Portal\Membership\ShowMembership')
@@ -114,7 +116,8 @@
                         @endif
                         @foreach ($agreementsDue as $agreement)
                             <li class="list-group-item" data-testid="agreementDue">
-                                <p class="mb-0">You have not signed the current version of {{ $agreement->name }}.</p>
+                                <p class="mb-2">You have not signed the current version of {{ $agreement->name }}.</p>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME]) }}" data-testid="agreementDueSign">Sign now</a>
                             </li>
                         @endforeach
                     </ul>

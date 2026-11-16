@@ -52,6 +52,18 @@ final class ClientGeneratorTest extends TestCase
         }
     }
 
+    public function test_a_catalogue_mark_a_client_reads_is_a_method_of_the_catalogues_enum(): void
+    {
+        $files = $this->app->make(ContractFiles::class);
+        $contract = ContractFiles::read($files->contractPath());
+        $contract['x-catalogues']['permissions'] = ['sample.one.read' => ['heldInGoodStanding' => true], 'sample.two.read' => [], 'sample.three.read' => ['heldInGoodStanding' => false]];
+
+        $enum = $this->app->make(ClientGenerator::class)->files($contract)['PermissionKey.php'];
+
+        $this->assertStringContainsString("    public function heldInGoodStanding(): bool\n    {\n        return match (\$this) {\n            self::SampleOneRead => true,\n            default => false,\n        };\n    }\n}\n", $enum, 'Only a row that carries the mark answers true; a row without it reads as not having it.');
+        $this->assertNotFalse(token_get_all($enum, TOKEN_PARSE));
+    }
+
     public function test_a_client_is_written_from_a_contract_the_code_generates(): void
     {
         $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame())));

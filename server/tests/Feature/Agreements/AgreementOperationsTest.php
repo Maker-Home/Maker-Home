@@ -109,6 +109,23 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertSame(2, $this->currentOf($agreement)->number);
     }
 
+    public function test_a_text_is_stored_with_line_feeds_however_its_lines_were_ended_and_nothing_else_of_it_changes(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $agreement = $this->agreement();
+        $first = $this->currentOf($agreement);
+        $key = 'pasted'.bin2hex(random_bytes(4));
+
+        $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => "One paragraph.\r\n\r\nAnother,\ron a line.\n  Indented.\t"], $as)
+            ->assertStatus(201)->assertJsonPath('text', "One paragraph.\n\nAnother,\non a line.\n  Indented.\t");
+        $this->callOperation('POST', '/api/v1/agreements', ['key' => $key, 'name' => 'Pasted', 'text' => "First.\r\nSecond."], $as)->assertStatus(201);
+
+        $this->assertSame("One paragraph.\n\nAnother,\non a line.\n  Indented.\t", $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->where('number', 2)->value('text'));
+        $made = $this->stored(Agreement::class)->where('key', $key)->sole();
+        $this->assertSame("First.\nSecond.", $this->stored(AgreementVersion::class)->where('agreement_id', $made->id)->where('number', 1)->value('text'), 'The first version is stored the same way.');
+        $this->assertSame('The first text.', $this->stored(AgreementVersion::class)->whereKey($first->id)->value('text'), 'A text already stored is left as it is.');
+    }
+
     public function test_a_change_sets_what_is_sent_and_never_the_key_or_the_text(): void
     {
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);

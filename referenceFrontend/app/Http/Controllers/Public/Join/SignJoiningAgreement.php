@@ -16,6 +16,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\AgreementTick;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,8 +24,9 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /join/purchases/{purchaseId}/agreements/{agreementKey}/versions/{versionNumber}/signature`: the
- * person signs one agreement of a joining with the name they typed (docs/design.md D243, AGR-2), sent once
- * under the form's idempotency key. A visitor signs on the purchase (`signPurchaseAgreement`), and the
+ * person signs one agreement of a joining with the full name they typed (docs/design.md D243, D282, AGR-2),
+ * sent once under the form's idempotency key. The box that says they agree must be ticked: without it
+ * nothing is sent, and the page says so ({@see AgreementTick}). A visitor signs on the purchase (`signPurchaseAgreement`), and the
  * signature becomes theirs when the payment makes them. A person who was signed in when they started
  * signs on their own record (`signAgreement`), which the purchase then reads. Signed, the browser goes on
  * to the next agreement, or to the purchase's own page to pay; refused, back to the agreement's page in
@@ -54,7 +56,7 @@ final readonly class SignJoiningAgreement
     /**
      * Sign.
      *
-     * @param  Request  $request  The form: its idempotency key and the name as signed.
+     * @param  Request  $request  The form: its idempotency key, the tick box and the name as signed.
      * @param  string  $purchaseId  The purchase's id.
      * @param  string  $agreementKey  The agreement's key.
      * @param  string  $versionNumber  The version's number.
@@ -66,6 +68,9 @@ final readonly class SignJoiningAgreement
             return $this->joining->notHere();
         }
         $page = $this->urls->route('join.agreement', ['purchaseId' => $purchaseId, 'agreementKey' => $agreementKey, 'versionNumber' => $versionNumber], false);
+        if (! AgreementTick::isTicked($request)) {
+            return $this->outcome->refused($request, AgreementTick::refusal(), $kept->onRecord ? 'signAgreement' : 'signPurchaseAgreement', self::FORM, $page);
+        }
         $signed = $kept->onRecord ? $this->signOnRecord($request, $agreementKey, (int) $versionNumber) : $this->api->signPurchaseAgreement(
             $purchaseId,
             new SignPurchaseAgreementRequest($kept->secret, $agreementKey, (int) $versionNumber, FormInput::text($request, 'nameAsSigned')),

@@ -286,7 +286,9 @@ final readonly class AgreementBook
     }
 
     /**
-     * Save a version under the agreement's lock and announce it.
+     * Save a version under the agreement's lock and announce it. Its text is kept as it was sent, with
+     * each line ending a line feed: a browser's form sends a carriage return and a line feed, and a
+     * text pasted from elsewhere may end its lines with a carriage return alone.
      *
      * @param  Agreement  $agreement  The agreement, locked or new in this transaction.
      * @param  string  $text  The exact text.
@@ -297,12 +299,23 @@ final readonly class AgreementBook
         $version = new AgreementVersion([
             'agreement_id' => $agreement->id,
             'number' => $number,
-            'text' => $text,
+            'text' => self::withLineFeeds($text),
             'takes_effect_at' => $this->days->now(),
         ]);
         $version->save();
         $this->hooks->announce(HookName::AgreementVersionPublished, ['agreementKey' => $agreement->key, 'versionNumber' => $number]);
 
         return $version;
+    }
+
+    /**
+     * A text with each line ending, a carriage return and a line feed or a carriage return alone, made a
+     * line feed. Nothing else in it changes.
+     *
+     * @param  string  $text  The text.
+     */
+    private static function withLineFeeds(string $text): string
+    {
+        return str_replace(["\r\n", "\r"], "\n", $text);
     }
 }

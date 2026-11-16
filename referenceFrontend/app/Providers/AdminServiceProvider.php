@@ -50,8 +50,8 @@ final class AdminServiceProvider extends ServiceProvider
 
     /**
      * Give the admin layout the menu the person is offered, in its groups with the one that holds the page
-     * open; whether to draw the switch, which is drawn only for a person the API says holds a permission,
-     * so has something on both sides (POR-16); and the person's name and sign-in address for the account
+     * open; whether to draw the switch, which is drawn only for a person the API says holds a permission
+     * a role gives, beyond what their standing gives, so has something on both sides (POR-16); and the person's name and sign-in address for the account
      * menu, as the read of who is calling answers them (R580), or none where it does not.
      */
     public function boot(): void
@@ -63,7 +63,7 @@ final class AdminServiceProvider extends ServiceProvider
                     static fn (PermissionKey $permission): bool => $person->holds($permission),
                     app(Router::class)->currentRouteName(),
                 ),
-                'showsSwitch' => $person->permissions() !== [],
+                'showsSwitch' => $person->holdsRolePermission(),
                 'accountName' => $person->name(),
                 'accountAddress' => $person->signInAddress(),
             ]);

@@ -284,6 +284,16 @@ final class HomeTest extends AdminTestCase
         $this->assertStringNotContainsString('data-testid="areaSwitch', $html, 'With nothing on the admin side, there is no switch.');
     }
 
+    public function test_a_member_who_holds_only_what_their_standing_gives_is_shown_no_switch(): void
+    {
+        $this->holding(PermissionKey::MembersDirectorySearch);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $html = (string) $this->get('/admin')->getContent();
+
+        $this->assertStringNotContainsString('data-testid="areaSwitch', $html, 'Searching the directory is held by standing, not given by a role.');
+    }
+
     public function test_the_menu_of_a_person_offered_many_screens_is_in_groups_with_the_homes_group_open(): void
     {
         $this->holding(

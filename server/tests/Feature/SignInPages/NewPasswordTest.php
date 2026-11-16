@@ -104,4 +104,38 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->travel(7201)->seconds();
         $this->assertNull($this->app->make(SignInLinks::class)->opened(self::secretOf($later->address)), 'A set-up link runs out at its setting.');
     }
+
+    public function test_a_set_up_link_opened_by_a_browser_a_client_sent_to_sign_in_goes_back_to_the_client_once_the_password_is_set(): void
+    {
+        $person = $this->people->withSignIn();
+        $client = $this->callers->client();
+        $authorize = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client['client']->public_id,
+            'redirect_uri' => $client['returnAddress'],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-'.Str::random(16),
+            'scope' => 'everything',
+        ]);
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', $authorize)));
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
+        $this->follow($this->browse('GET', self::linkPath($issued->address)))->assertStatus(200);
+
+        $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
+
+        $this->assertSame('/oauth/authorize', parse_url($this->pathOf($set), PHP_URL_PATH), 'The browser goes back to the authorization address the client sent it to.');
+    }
+
+    public function test_a_set_up_link_with_no_client_to_go_back_to_signs_the_browser_in_on_the_security_page(): void
+    {
+        $person = $this->people->withSignIn();
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
+        $this->follow($this->browse('GET', self::linkPath($issued->address)))->assertStatus(200);
+
+        $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
+
+        $this->assertSame('/signIn/security', $this->pathOf($set));
+        $this->assertCount(1, $this->openSessionsOf($person));
+    }
 }

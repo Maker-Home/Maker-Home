@@ -10,6 +10,7 @@ use App\Http\Controllers\Portal\Registrations\Cancellations;
 use App\Http\Controllers\Public\Events\ChargeOutcome;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Portal\AgreementTick;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -147,7 +148,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false,
         ]);
-        $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiver/versions/3/signature', ['nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
+        $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiver/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
 
         $this->scriptEvent(null);
         $panel = $this->panel($modal);

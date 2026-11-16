@@ -47,12 +47,14 @@ use Psr\Log\LoggerInterface;
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
  * - **To finish:** an address for messages not yet confirmed, with the way to send its link again
  *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
- *   (SEC-2); an agreement the person is not current in (`listPersonAgreements`). Not drawn when nothing is
+ *   (SEC-2); an agreement the person is not
+ *   current in (`listPersonAgreements`), with the way to its signing page, which comes back here. Not drawn when nothing is
  *   left.
  * - **What you owe:** owed, overdue and in credit, as the person's record carries them (`readPerson`).
  *   Not drawn when all are nothing.
  * - **Your children:** each child the person is a guardian of, leading to the child's page.
- * - **Admin:** for a person the API says holds any permission, how many of the queues given to a role
+ * - **Admin:** for a person the API says holds a permission a role gives, beyond what their standing
+ *   gives, how many of the queues given to a role
  *   they hold have something waiting (`listQueues`), as one link to the admin's home (QUE-1).
  * - The cards later packages add (App\Support\Portal\PortalSlots).
  *
@@ -71,7 +73,7 @@ final readonly class ShowHome
     /**
      * @param  ApiClient  $api  The API, for the queues.
      * @param  PortalPerson  $person  Who is signed in: their record, memberships, balance and agreements.
-     * @param  CurrentPerson  $access  Whether the API says the person holds any permission.
+     * @param  CurrentPerson  $access  Whether the API says the person holds a permission a role gives.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
      * @param  IdempotencyKeys  $keys  The idempotency key of the form that sends the link again.
      * @param  Session  $session  What the last form left.
@@ -110,7 +112,7 @@ final readonly class ShowHome
         $ended = $told === null && $person?->standing === Standing::Ended;
         $agreements = $person !== null ? $this->person->agreements() : null;
         $balance = $person !== null ? $this->person->balance() : null;
-        $admin = $person !== null && $this->access->permissions() !== [];
+        $admin = $person !== null && $this->access->holdsRolePermission();
 
         return new Response($this->views->make('portal.home', [
             'person' => $person,
@@ -139,10 +141,10 @@ final readonly class ShowHome
 
     /**
      * How many of the queues given to a role the person holds have something waiting, for a person the
-     * API says holds a permission. A person whose roles give no queue is told that nothing needs
+     * API says holds a permission a role gives. A person whose roles give no queue is told that nothing needs
      * attention; any other refusal is told in the API's words in the card.
      *
-     * @param  bool  $admin  Whether the API says the person holds any permission.
+     * @param  bool  $admin  Whether the API says the person holds a permission a role gives.
      * @return array{waiting: ?int, waitingRefused: ?ShownRefusal} `waiting` is null where the card is not
      *                                                             drawn.
      */

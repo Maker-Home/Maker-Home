@@ -54,6 +54,15 @@ final class ClientGenerator
         'refusalCodes' => 'RefusalCode',
     ];
 
+    /**
+     * The marks of a catalogue's rows that a client reads, each a method of the catalogue's enum that
+     * answers whether a value's row carries it (R190, R283): a screen then tells a permission held by
+     * standing alone from one a role gives.
+     */
+    private const array MARKS = [
+        'permissions' => ['heldInGoodStanding'],
+    ];
+
     /** The names the client's own files take. */
     private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
 
@@ -482,7 +491,32 @@ final class ClientGenerator
             }
             $values = array_is_list($catalogue) ? $catalogue : array_map('strval', array_keys($catalogue));
             $this->enumType($class, $values, "The values of x-catalogues.{$key}.", 'the catalogue '.$key);
+            foreach (array_is_list($catalogue) ? [] : self::MARKS[$key] ?? [] as $mark) {
+                $this->files[$class] = substr($this->files[$class], 0, -2).$this->markMethod($key, $catalogue, $mark)."}\n";
+            }
         }
+    }
+
+    /**
+     * The method of a catalogue's enum that answers whether a value's row carries one mark. A row
+     * without the mark reads as not having it (R283).
+     *
+     * @param  string  $key  The catalogue's key.
+     * @param  array<mixed>  $catalogue  Its rows, by value.
+     * @param  string  $mark  The mark.
+     */
+    private function markMethod(string $key, array $catalogue, string $mark): string
+    {
+        $arms = [];
+        foreach ($catalogue as $value => $row) {
+            if (is_array($row) && ($row[$mark] ?? false) === true) {
+                $arms[] = '            self::'.$this->caseName((string) $value).' => true,';
+            }
+        }
+        $arms[] = '            default => false,';
+
+        return "\n    /**\n     * Whether its row of x-catalogues.{$key} carries the mark {$mark}.\n     */\n"
+            ."    public function {$mark}(): bool\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
     }
 
     /**

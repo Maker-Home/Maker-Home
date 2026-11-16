@@ -3,7 +3,8 @@
     script, no style attribute and no <style> element, which loads nothing from another host. It shows the
     kit's dark theme in the kit's centred card, as the reference frontend shows it; its two stylesheets,
     the kit's and public/assets/signIn.css, are the server's own copies, each address carrying the file's
-    modification time so a changed file is fetched again. The organization's name, from its settings, heads
+    modification time so a changed file is fetched again. Its icon, public/assets/icon.svg, is the server's
+    copy of the reference frontend's, so a browser asks for no other. The organization's name, from its settings, heads
     the card and ends the title (OPS-9); no page writes it in. Every value is written with {{ }},
     which escapes it. A page gives its title and its content; what went wrong with a form, and a word
     the page it came from left, are shown above the content.
@@ -13,6 +14,7 @@
     foreach (['assets/vendor/tabler/tabler.min.css', 'assets/signIn.css'] as $stylesheet) {
         $stylesheets[] = '/'.$stylesheet.'?v='.(int) filemtime(public_path($stylesheet));
     }
+    $icon = '/assets/icon.svg?v='.(int) filemtime(public_path('assets/icon.svg'));
 @endphp
 <!doctype html>
 <html lang="en" data-bs-theme="dark">
@@ -24,6 +26,7 @@
     @foreach ($stylesheets as $stylesheet)
         <link rel="stylesheet" href="{{ $stylesheet }}">
     @endforeach
+    <link rel="icon" type="image/svg+xml" href="{{ $icon }}">
 </head>
 <body class="mh-sign-in d-flex flex-column">
 <div class="page page-center">

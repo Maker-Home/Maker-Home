@@ -149,7 +149,9 @@ final class SecurityLinkTest extends SignInPagesTestCase
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));
 
-        $this->browse('GET', '/signIn/security')->assertStatus(200)->assertSee('Email me a link instead of my password');
+        $page = $this->browse('GET', '/signIn/security')->assertStatus(200);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'Email me a link instead of my password'), 'The password\'s way is offered once.');
+        $page->assertSeeInOrder(['Change your sign-in address', 'Email me a link to change my sign-in address']);
         $this->pressSecurityLink($person, 'password');
         $this->browse('POST', '/signIn/security/password', ['password' => 'proven by my mailbox', 'passwordAgain' => 'proven by my mailbox']);
 

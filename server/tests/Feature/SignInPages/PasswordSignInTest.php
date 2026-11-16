@@ -407,7 +407,9 @@ final class PasswordSignInTest extends SignInPagesTestCase
             $this->assertStringNotContainsStringIgnoringCase('<style', $body, $page);
             $this->assertStringContainsString('<html lang="en" data-bs-theme="dark">', $body, $page.' shows the kit\'s dark theme.');
             $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/tabler/tabler\.min\.css\?v=\d+">#', $body, $page);
+            $this->assertMatchesRegularExpression('#<link rel="icon" type="image/svg\+xml" href="/assets/icon\.svg\?v=\d+">#', $body, $page.' names its own icon, so a browser asks for no other.');
         }
+        $this->assertStringStartsWith('<svg ', (string) file_get_contents(public_path('assets/icon.svg')), 'The icon it names is there.');
     }
 
     public function test_over_the_limit_a_person_sees_a_page_with_the_time_to_wait(): void

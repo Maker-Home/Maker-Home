@@ -47,6 +47,17 @@ final class CurrentPersonTest extends TestCase
         $this->assertSame(['/api/v1/tokens/current'], array_column($transport->calls, 'path'));
     }
 
+    public function test_only_a_permission_beyond_what_standing_gives_counts_as_one_a_role_gives(): void
+    {
+        $member = $this->holding([PermissionKey::MembersDirectorySearch->value]);
+        $admin = $this->holding([PermissionKey::MembersDirectorySearch->value, PermissionKey::SystemQueueWork->value]);
+        $nobody = $this->holding([]);
+
+        $this->assertFalse($member->holdsRolePermission(), 'Searching the directory is held by standing alone.');
+        $this->assertTrue($admin->holdsRolePermission());
+        $this->assertFalse($nobody->holdsRolePermission());
+    }
+
     public function test_a_refusal_or_an_answer_that_cannot_be_read_holds_nothing(): void
     {
         $refused = new CurrentPerson(new ApiClient(new FakeApiTransport([[401, (string) json_encode(A::refusal('noCredential'))]])), $this->session(signedIn: true), new MemoryLogger);
@@ -57,6 +68,18 @@ final class CurrentPersonTest extends TestCase
         $this->assertSame([], $refused->permissions());
         $this->assertSame([], $unreadable->permissions());
         $this->assertTrue($log->has('warning', 'The token in use could not be read'));
+    }
+
+    /**
+     * A person signed in who holds these permissions, as the read of who is calling answers them.
+     *
+     * @param  list<string>  $permissions  The permission keys.
+     */
+    private function holding(array $permissions): CurrentPerson
+    {
+        $answer = A::currentToken(A::id('signedIn'), A::id('session'), $permissions, 'Sample Member', 'sample.member@example.org');
+
+        return new CurrentPerson(new ApiClient(new FakeApiTransport([[200, (string) json_encode($answer)]])), $this->session(signedIn: true), new MemoryLogger);
     }
 
     /**

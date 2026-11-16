@@ -181,4 +181,15 @@ enum PermissionKey: string
     case SystemSearchManage = 'system.search.manage';
     case MembersActivityView = 'members.activity.view';
     case AccessRecordView = 'access.record.view';
+
+    /**
+     * Whether its row of x-catalogues.permissions carries the mark heldInGoodStanding.
+     */
+    public function heldInGoodStanding(): bool
+    {
+        return match ($this) {
+            self::MembersDirectorySearch => true,
+            default => false,
+        };
+    }
 }

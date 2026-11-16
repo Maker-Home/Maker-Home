@@ -6,12 +6,14 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Agreements\ShowSignAgreement;
 use App\Http\Controllers\Portal\Agreements\SignAgreement;
+use App\Support\Portal\AgreementTick;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The page of its own that signs an agreement, the liability waiver among them (docs/design.md AGR-2,
  * AGR-5), and its form: the whole text as plain text, the line that says it is signed once and kept on
- * the profile, and the name typed to sign it; signing comes back to the event's panel it was opened from,
+ * the profile, and the box ticked and the full name typed to sign it, the box required by the page and by
+ * the form's handling; signing comes back to the event's panel it was opened from,
  * or to the profile; a refusal comes back to the page in the server's words with the name typed; a person
  * who has signed is told so with the day and offered no form; a newer version opens in its place; and a
  * visitor is sent to sign in.
@@ -32,8 +34,9 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->assertInOrder($html, ['href="http://localhost/events/'.$event.'"', 'Back to the event', ShowSignAgreement::PLAIN_TITLE,
             'You sign it once. It is kept on your profile and counts for every class and event.',
             'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'Sign it at the foot.</p>',
-            'action="http://localhost'.self::PAGE.'/signature"', 'name="event" value="'.$event.'"', 'Your name, as you sign it', 'name="nameAsSigned"', '>Sign</button>']);
-        $this->assertStringNotContainsString('type="checkbox"', $html, 'It is signed by a name typed, never by a tick.');
+            'action="http://localhost'.self::PAGE.'/signature"', 'name="event" value="'.$event.'"',
+            'type="checkbox"', 'name="agreed" value="1" required', 'I have read this and I agree.', 'Full name', 'name="nameAsSigned"', '>Sign</button>']);
+        $this->assertStringNotContainsString('Your name, as you sign it', $html);
         $this->assertStringNotContainsString('<script', $this->part($html, 'agreementSignForm'), 'The form needs no script.');
     }
 
@@ -55,7 +58,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $event = A::id('event');
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
 
-        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), 'nameAsSigned' => 'Sample Member', 'event' => $event])
+        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $event])
             ->assertStatus(303)->assertRedirect('http://localhost/events/'.$event)->assertSessionHas('admin.done', SignAgreement::DONE);
 
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures')[0];
@@ -68,8 +71,22 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
 
-        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), 'nameAsSigned' => 'Sample Member'])
+        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+    }
+
+    public function test_opened_from_the_home_it_goes_back_there_and_signing_comes_back_home(): void
+    {
+        $this->signInAsMember();
+        $this->scriptText();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(false)]));
+
+        $html = (string) $this->get(self::PAGE.'?from=home')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['href="http://localhost/portal"', 'Back to home', 'data-testid="agreementSignForm"', 'name="from" value="home"', '>Sign</button>']);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+        $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'])
+            ->assertStatus(303)->assertRedirect('http://localhost/portal')->assertSessionHas('admin.done', SignAgreement::DONE);
     }
 
     public function test_a_refusal_comes_back_to_the_page_in_the_servers_words_with_the_name_typed(): void
@@ -79,12 +96,26 @@ final class SignAgreementPageTest extends PortalTestCase
         $words = 'A newer version of the waiver has been published. Read and sign that one.';
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
 
-        $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Typed Name', 'event' => $event])
+        $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Typed Name', 'event' => $event])
             ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?event='.$event);
         $this->scriptText();
         $html = (string) $this->get(self::PAGE.'?event='.$event)->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['data-testid="agreementSignForm"', e($words), 'value="Typed Name"', '>Sign</button>']);
+        $this->assertInOrder($html, ['data-testid="agreementSignForm"', e($words), 'checked', 'value="Typed Name"', '>Sign</button>']);
+    }
+
+    public function test_a_form_sent_without_the_box_ticked_signs_nothing_and_comes_back_with_the_name_typed(): void
+    {
+        $this->signInAsMember();
+        $event = A::id('event');
+
+        $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Typed Name', 'event' => $event])
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?event='.$event);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures'), 'Nothing is signed without the box ticked.');
+        $this->scriptText();
+        $html = (string) $this->get(self::PAGE.'?event='.$event)->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['data-testid="agreementSignForm"', AgreementTick::NOT_TICKED, 'is-invalid', 'aria-invalid="true"', 'Tick this box to sign.', 'value="Typed Name"', '>Sign</button>']);
     }
 
     public function test_a_person_who_has_signed_is_told_so_with_the_day_and_offered_no_form(): void
