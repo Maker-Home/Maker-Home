@@ -6,14 +6,19 @@ namespace App\Services\Billing;
 
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Payments\PaymentsDropReason;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Payments\Charger;
 use App\Support\Payments\ChargeFollowUps;
+use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
@@ -23,37 +28,111 @@ use Psr\Log\LoggerInterface;
  * the reason the charge failed; when there was nothing to charge, because the payer has no saved method
  * that can be charged now, each thing invoiced gets one with that cause. It is the follow-up of the
  * renewal's charges ({@see ChargeFollowUps}), told in the transaction that records the outcome: a charge
- * that succeeded opens none, nor one dropped, since nothing was taken and nothing failed. Opening only
- * records, through {@see RecoveryCases}; where the cases cannot be opened now the refusal is logged and
- * the outcome stands.
+ * that succeeded opens none. One dropped unsent because its method ended or a line owes less is ordered
+ * again once, at once, for what still owes, on the payer's saved method now, so a payer with a good card
+ * is sent no message of a failure; where it cannot be, each thing gets a case as with no saved method.
+ * One dropped for any other reason opens none and is not ordered again: past its life, billed elsewhere,
+ * its term ended, or given way to the payer's own payment. Opening only records, through
+ * {@see RecoveryCases}; where the cases cannot be opened now the refusal is logged and the outcome stands.
  */
 final readonly class RenewalCases
 {
+    /** What is added to the origin key of a renewal's charge ordered again, so it is ordered again once. */
+    public const string AGAIN = ':again';
+
+    /** Why a dropped renewal's charge is ordered again: nothing failed, and the lines still owe. */
+    private const array ORDERED_AGAIN = [PaymentsDropReason::MethodEnded->value, PaymentsDropReason::OwesLess->value];
+
     /**
      * @param  RecoveryCases  $cases  Opens each case.
+     * @param  Charger  $charger  Orders a dropped charge again.
+     * @param  LedgerReader  $ledger  What each line still owes.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private RecoveryCases $cases,
+        private Charger $charger,
+        private LedgerReader $ledger,
         private LoggerInterface $log,
     ) {}
 
     /**
-     * What follows a renewal's charge settled: a case for each thing on it, where it failed.
+     * What follows a renewal's charge settled: a case for each thing on it, where it failed; where it was
+     * dropped unsent because its method ended or a line owes less, the order made again.
      *
      * @param  Charge  $charge  The charge, succeeded, failed or dropped.
      */
     public function told(Charge $charge): void
     {
-        if ($charge->origin !== PaymentsChargeOrigin::Renewal || $charge->state !== PaymentsChargeState::Failed || $charge->failure_reason === null) {
+        if ($charge->origin !== PaymentsChargeOrigin::Renewal) {
             return;
         }
-        $lines = array_values(InvoiceLine::query()->whereIn('id', ChargeLine::query()->where('charge_id', $charge->id)->select('invoice_line_id'))->orderBy('id')->get()->all());
-        $payer = Person::query()->whereKey($charge->person_id)->first();
-        if ($payer === null) {
-            throw new \LogicException('A charge\'s payer is always on file.');
+        if ($charge->state === PaymentsChargeState::Dropped && in_array($charge->detail, self::ORDERED_AGAIN, true)) {
+            $this->orderAgain($charge);
+
+            return;
         }
-        $this->open($payer, $lines, RecoveryCause::ofFailure($charge->failure_reason), $charge->public_id);
+        if ($charge->state !== PaymentsChargeState::Failed || $charge->failure_reason === null) {
+            return;
+        }
+        $this->open($this->payerOf($charge), $this->linesOf($charge), RecoveryCause::ofFailure($charge->failure_reason), $charge->public_id);
+    }
+
+    /**
+     * Order a renewal's charge dropped unsent again, once, at once, for what its lines still owe, on the
+     * payer's saved method now, under its origin key with {@see AGAIN} added. One ordered again already is
+     * not ordered a third time; nothing owed ends it; any other refusal, and one ordered again that was
+     * dropped too, opens a case for each thing as with no saved method.
+     *
+     * @param  Charge  $charge  The charge, dropped because its method ended or a line owes less.
+     */
+    private function orderAgain(Charge $charge): void
+    {
+        $payer = $this->payerOf($charge);
+        $owed = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $this->linesOf($charge)));
+        $owing = array_values(array_filter($this->linesOf($charge), static fn (InvoiceLine $line): bool => isset($owed[$line->id]) && $owed[$line->id]->owed() > 0));
+        if ($owing === []) {
+            return;
+        }
+        $key = (string) $charge->origin_key;
+        if (str_ends_with($key, self::AGAIN)) {
+            $this->noSavedMethod($payer, $owing);
+
+            return;
+        }
+        $again = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $owing, PaymentsChargeOrigin::Renewal, $charge->description, false, $key.self::AGAIN));
+        if ($again instanceof Charge) {
+            $this->log->info('A renewal\'s charge dropped unsent was ordered again', ['chargeId' => $charge->public_id, 'againId' => $again->public_id]);
+
+            return;
+        }
+        if ($again->code === RefusalCode::NothingOwed) {
+            return;
+        }
+        $this->noSavedMethod($payer, $owing);
+    }
+
+    /**
+     * The lines a charge pays, in their order.
+     *
+     * @param  Charge  $charge  The charge.
+     * @return list<InvoiceLine>
+     */
+    private function linesOf(Charge $charge): array
+    {
+        return array_values(InvoiceLine::query()->whereIn('id', ChargeLine::query()->where('charge_id', $charge->id)->select('invoice_line_id'))->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Who a charge is of.
+     *
+     * @param  Charge  $charge  The charge.
+     *
+     * @throws \LogicException When its payer is not on file, which a payer never leaves.
+     */
+    private function payerOf(Charge $charge): Person
+    {
+        return Person::query()->whereKey($charge->person_id)->first() ?? throw new \LogicException('A charge\'s payer is always on file.');
     }
 
     /**

@@ -52,7 +52,7 @@ use Psr\Log\LoggerInterface;
  * order's id, by the admin who ordered it, split between each line's price and taxes, so a refund recorded
  * twice gives back once. It moves no paid-through day itself: an order whose admin answered that the
  * day moves back is read as such by {@see RefundedTerms} once it succeeded. A refund sent or pending past the payments part's
- * age for a stuck charge is stuck: the settling job reports it at error on each run, and an admin settles it
+ * age for a stuck charge since it was first sent is stuck: the settling job reports it at error on each run, and an admin settles it
  * by hand ({@see settleByHand()}) from what the payment company's own records show.
  */
 final readonly class RefundWorker
@@ -132,8 +132,9 @@ final readonly class RefundWorker
     }
 
     /**
-     * Whether a refund is stuck: sent or pending, and last sent longer ago than the payments part's age for
-     * a stuck charge, so an admin is alerted and may settle it by hand.
+     * Whether a refund is stuck: sent or pending, and first sent longer ago than the payments part's age
+     * for a stuck charge, so an admin is alerted and may settle it by hand. Sending it again never makes
+     * it younger (PAY-16).
      *
      * @param  RefundOrder  $order  The order.
      */
@@ -142,7 +143,7 @@ final readonly class RefundWorker
         if ($order->state !== PaymentReportsRefundState::Sending && $order->state !== PaymentReportsRefundState::Pending) {
             return false;
         }
-        $since = $order->sent_at ?? $order->confirmed_at ?? $order->ordered_at;
+        $since = $order->first_sent_at ?? $order->sent_at ?? $order->confirmed_at ?? $order->ordered_at;
 
         return $since->addSeconds($this->settings->integer(PaymentsSettings::STUCK_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
     }
@@ -207,6 +208,7 @@ final readonly class RefundWorker
             $fresh->fill([
                 'state' => $fresh->state === PaymentReportsRefundState::Ordered ? PaymentReportsRefundState::Sending : $fresh->state,
                 'sent_at' => $this->clock->now(),
+                'first_sent_at' => $fresh->first_sent_at ?? $this->clock->now(),
             ]);
             $fresh->save();
 

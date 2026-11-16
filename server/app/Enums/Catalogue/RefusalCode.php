@@ -598,6 +598,9 @@ enum RefusalCode: string
     /** The time to pay for this purchase has run out, so it is not paid or completed now. Start again (PAY-2). */
     case PurchaseExpired = 'purchaseExpired';
 
+    /** What this is for has ended, a membership lapsed or a service expired, so it is not paid now. Come back with a new term (PAY-29). */
+    case TermEnded = 'termEnded';
+
     /** This purchase has something to pay, so it is completed by paying it at a checkout (PAY-2). */
     case PaymentNeeded = 'paymentNeeded';
 
@@ -795,6 +798,8 @@ enum RefusalCode: string
             // The joining part.
             self::AccountExists,
             self::AlreadyMember => RefusalType::Conflict,
+            // The money fixes to billing.
+            self::TermEnded => RefusalType::Conflict,
         };
     }
 }

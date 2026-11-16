@@ -6952,6 +6952,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Let a membership renew again whose last term was refunded whole or voided whole.
+     *
+     * `DELETE /api/v1/memberships/{membershipId}/renewalHold`, permission money.billing.run.
+     *
+     * @param  string  $membershipId  The membership's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function resumeRenewal(string $membershipId): Membership|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/renewalHold', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read one payer's account.
      *
      * `GET /api/v1/people/{personId}/account`, permission money.account.view.

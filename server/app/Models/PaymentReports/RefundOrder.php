@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $confirmed_by_person_id The admin who confirmed it; null while it waits.
  * @property ?CarbonImmutable $confirmed_at
  * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
+ * @property ?CarbonImmutable $first_sent_at When it was first sent to the plugin, never written again, which it is stuck counted from.
  * @property ?CarbonImmutable $settled_at When it came to stand where it does for good.
  * @property ?string $given_back_on The day the money went back, `Y-m-d` in the organization's time zone; only of one that succeeded.
  * @property ?string $company_reference The payment company's own id for it.
@@ -63,7 +64,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('refund_orders')]
-#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back'])]
+#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back'])]
 final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -93,6 +94,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'confirmed_by_person_id' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
+            'first_sent_at' => AuditClass::Ordinary,
             'settled_at' => AuditClass::Ordinary,
             'given_back_on' => AuditClass::Ordinary,
             'company_reference' => AuditClass::Ordinary,
@@ -152,6 +154,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'confirmed_by_person_id' => 'integer',
             'confirmed_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
+            'first_sent_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
             'failure_reason' => PaymentFailureReason::class,
             'moves_paid_through_back' => 'boolean',

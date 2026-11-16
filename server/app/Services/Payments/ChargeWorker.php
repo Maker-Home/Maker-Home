@@ -27,6 +27,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
+use App\Services\Billing\EndedTerms;
 use App\Services\Checkouts\CheckoutEntries;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
@@ -54,11 +55,12 @@ use Psr\Log\LoggerInterface;
  *
  * An order is dropped unsent where it was made with the payer there and its life has passed. Otherwise it
  * is read again in the short transaction that commits `sending`, under the payer's lock: an order whose
- * method has ended since, a line of which owes less than the charge's part of it, or a line now billed
- * elsewhere is dropped unsent and its follow-up told, so nothing is sent that the order would no longer
- * make. The plugin is called outside any transaction, under the charge's own id as its reference and an
- * idempotency key made from it, and the answer is recorded in a second transaction. An answer the guard
- * kept after its time limit is an answer like any other. An outcome that is not known leaves the charge
+ * method has ended since, a line of which owes less than the charge's part of it, a line now billed
+ * elsewhere, or a line of a term whose membership or service has ended since is dropped unsent and its
+ * follow-up told, so nothing is sent that the order would no longer make. The plugin is called outside
+ * any transaction, under the charge's own id as its reference and an idempotency key made from it, and
+ * the answer is recorded in a second transaction. An answer the guard kept after its time limit is an
+ * answer like any other. An outcome that is not known leaves the charge
  * in `sending`, and once the setting's time has passed since it was sent it is settled through the guarded
  * plugin's {@see GuardedPaymentPlugin::settleCharge()}, which reads the charge at the payment company by
  * the system's own id: a charge found is recorded as it stands; none found means none was made, and the
@@ -80,7 +82,7 @@ use Psr\Log\LoggerInterface;
  * told in the same transaction ({@see ChargeFollowUps}); of a charge that succeeded, under a savepoint, so
  * a follow-up that throws never undoes a payment received (decision 11).
  *
- * A charge left in `sending` or `pending` past the setting's age since it was sent is stuck: the settling
+ * A charge left in `sending` or `pending` past the setting's age since it was first sent is stuck: the settling
  * job reports it at error on each run, and an admin settles it by hand ({@see settleByHand()}) from what
  * the payment company's own records show.
  *
@@ -116,6 +118,7 @@ final readonly class ChargeWorker
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  PaymentMethods  $methods  The tokens.
      * @param  Charger  $charger  Whether a line is billed elsewhere, asked again before a send.
+     * @param  EndedTerms  $endedTerms  Whether what a line's term is for has ended, asked again before a send.
      * @param  Ledger  $ledger  Records a charge that succeeded.
      * @param  LedgerReader  $reader  What each line still owes.
      * @param  HookAnnouncer  $hooks  Announces a failed charge.
@@ -135,6 +138,7 @@ final readonly class ChargeWorker
         private PluginRegistry $registry,
         private PaymentMethods $methods,
         private Charger $charger,
+        private EndedTerms $endedTerms,
         private Ledger $ledger,
         private LedgerReader $reader,
         private HookAnnouncer $hooks,
@@ -203,8 +207,8 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Whether a charge is stuck: sent or pending, and last sent longer ago than the setting, so an admin
-     * is alerted and may settle it by hand.
+     * Whether a charge is stuck: sent or pending, and first sent longer ago than the setting, so an admin
+     * is alerted and may settle it by hand. Sending it again never makes it younger (PAY-16).
      *
      * @param  Charge  $charge  The charge.
      */
@@ -213,7 +217,7 @@ final readonly class ChargeWorker
         if ($charge->state !== PaymentsChargeState::Sending && $charge->state !== PaymentsChargeState::Pending) {
             return false;
         }
-        $since = $charge->sent_at ?? $charge->ordered_at;
+        $since = $charge->first_sent_at ?? $charge->sent_at ?? $charge->ordered_at;
 
         return $since->addSeconds($this->settings->integer(PaymentsSettings::STUCK_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
     }
@@ -296,7 +300,7 @@ final readonly class ChargeWorker
 
                 return false;
             }
-            $fresh->fill(['state' => PaymentsChargeState::Sending, 'sent_at' => $this->clock->now()]);
+            $fresh->fill(['state' => PaymentsChargeState::Sending, 'sent_at' => $this->clock->now(), 'first_sent_at' => $fresh->first_sent_at ?? $this->clock->now()]);
             $fresh->save();
 
             return true;
@@ -396,7 +400,7 @@ final readonly class ChargeWorker
 
                 return false;
             }
-            $fresh->fill(['sent_at' => $this->clock->now()]);
+            $fresh->fill(['sent_at' => $this->clock->now(), 'first_sent_at' => $fresh->first_sent_at ?? $this->clock->now()]);
             $fresh->save();
 
             return true;
@@ -428,6 +432,9 @@ final readonly class ChargeWorker
             if ($this->charger->isBilledElsewhere($line)) {
                 return PaymentsDropReason::BilledElsewhere;
             }
+        }
+        if ($this->endedTerms->firstEnded(array_map(static fn (array $part): InvoiceLine => $part[1], $parts)) !== null) {
+            return PaymentsDropReason::TermEnded;
         }
         $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
         foreach ($parts as [$part, $line]) {

@@ -112,6 +112,31 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->assertSame([$admin->public_id, 'settleRefundByHand'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
+    public function test_a_refund_answered_pending_every_ten_minutes_for_a_day_is_stuck_from_its_first_send_and_settled_by_hand(): void
+    {
+        $paid = $this->paid([1800], refunds: 'pending');
+        $order = $this->confirmed($paid['payment'], 700);
+        $this->work();
+        $firstSent = $this->fresh($order)->sent_at;
+        $this->assertNotNull($firstSent);
+        $worker = $this->app->make(RefundWorker::class);
+
+        for ($minutes = 10; $minutes <= 25 * 60; $minutes += 10) {
+            $this->travelTo($firstSent->addMinutes($minutes));
+            $this->settleRefunds();
+            $this->work();
+        }
+
+        $pending = $this->fresh($order);
+        $this->assertSame(PaymentReportsRefundState::Pending, $pending->state);
+        $this->assertGreaterThan($firstSent, $pending->sent_at, 'It was sent again all day.');
+        $this->assertTrue($worker->isStuck($pending), 'Sending it again never makes it younger.');
+        $settled = DB::transaction(fn (): RefundOrder|Refusal => $worker->settleByHand($pending, 'fake-re-found-by-hand', $this->ledgerRows->day(0)));
+        $this->assertInstanceOf(RefundOrder::class, $settled);
+        $this->assertSame(PaymentReportsRefundState::Succeeded, $settled->state);
+        $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
+    }
+
     public function test_a_stuck_refund_not_given_back_fails_and_a_settling_rolled_back_leaves_nothing(): void
     {
         $paid = $this->paid([1800], refunds: 'pending');

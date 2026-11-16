@@ -33,6 +33,7 @@ use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
+use App\Support\Seams\RenewalHolds;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -87,6 +88,7 @@ final readonly class MembershipService implements Memberships
      * @param  CursorPager  $pager  Pages and seals cursors.
      * @param  PeriodCorrections  $corrections  The day each span now ends, while its table is there.
      * @param  MembershipImportFreshness  $freshness  When the import source last brought a membership.
+     * @param  RenewalHolds  $holds  Why the billing schedule does not renew a membership by itself.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -99,6 +101,7 @@ final readonly class MembershipService implements Memberships
         private CursorPager $pager,
         private PeriodCorrections $corrections,
         private MembershipImportFreshness $freshness,
+        private RenewalHolds $holds,
     ) {}
 
     /**
@@ -384,6 +387,7 @@ final readonly class MembershipService implements Memberships
             return [];
         }
         $now = $this->days->now();
+        $today = $this->days->today();
         $facts = $this->standings->factsOf($memberships);
         $standings = $this->standings->standingsAt($memberships, $now);
         $brought = $this->freshness->lastBroughtAt($memberships);
@@ -417,10 +421,23 @@ final readonly class MembershipService implements Memberships
                 $facts[$membership->id],
                 $standings[$membership->id],
                 $brought[$membership->id] ?? null,
+                $this->renews($membership, $standings[$membership->id]) ? $this->holds->heldFor($membership, $today) : [],
             );
         }
 
         return $views;
+    }
+
+    /**
+     * Whether the billing schedule renews a membership by itself, so that a hold on its renewal is asked:
+     * billed here, neither assigned nor canceled, and not ended.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  Standing  $standing  Its standing now.
+     */
+    private function renews(Membership $membership, Standing $standing): bool
+    {
+        return $membership->billed_by === MembershipBiller::Here && $membership->assignment_type === null && $membership->canceled_at === null && $standing !== Standing::Ended;
     }
 
     /**

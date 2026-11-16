@@ -26,6 +26,7 @@ final readonly class Membership
      * @param  MembershipAssignment|null  $assignment  Why it was assigned without charge, where it was.
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
+     * @param  list<RenewalHoldReason|string>|null  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      */
@@ -42,6 +43,7 @@ final readonly class Membership
         public ?MembershipAssignment $assignment,
         public bool $inChargeElsewhere,
         public ?\DateTimeImmutable $lastBroughtAt,
+        public ?array $renewalHoldReasons,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
     ) {}
@@ -68,6 +70,7 @@ final readonly class Membership
             assignment: (Decode::field($data, 'assignment')) === null ? null : MembershipAssignment::fromArray(Decode::asObject(Decode::field($data, 'assignment'))),
             inChargeElsewhere: Decode::asBool(Decode::field($data, 'inChargeElsewhere')),
             lastBroughtAt: (Decode::field($data, 'lastBroughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastBroughtAt')),
+            renewalHoldReasons: ($data['renewalHoldReasons'] ?? null) === null ? null : array_map(static fn (mixed $item): RenewalHoldReason|string => Decode::caseOrValue(RenewalHoldReason::class, Decode::asString($item)), Decode::asList($data['renewalHoldReasons'] ?? null)),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
         );
@@ -93,6 +96,7 @@ final readonly class Membership
         $fields['assignment'] = $this->assignment === null ? null : $this->assignment->toArray();
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['lastBroughtAt'] = $this->lastBroughtAt === null ? null : Decode::moment($this->lastBroughtAt);
+        $fields['renewalHoldReasons'] = $this->renewalHoldReasons === null ? null : array_map(static fn (RenewalHoldReason|string $item): string => ($item instanceof RenewalHoldReason ? $item->value : $item), $this->renewalHoldReasons);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
 

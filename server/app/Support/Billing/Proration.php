@@ -105,6 +105,36 @@ final readonly class Proration
     }
 
     /**
+     * The part of a term from one day to another, charged (PAY-33, MEM-9): a term that its membership's
+     * end falls inside, billed up to that end. Rounded down.
+     *
+     * @param  Term  $term  The term, of the thing's own length.
+     * @param  string  $fromDay  The first day charged for, `Y-m-d`: a day of the term.
+     * @param  string  $lastDay  The last day charged for, `Y-m-d`: a day of the term on or after the first.
+     * @param  Money  $price  The price of a whole term.
+     *
+     * @throws \LogicException When a day is outside the term, the last is before the first, the price is
+     *                         below nothing, or a product is too large to count.
+     */
+    public static function partTermThrough(Term $term, string $fromDay, string $lastDay, Money $price): ProratedLine
+    {
+        if ($lastDay < $fromDay || $lastDay > $term->lastDay) {
+            throw new \LogicException("{$fromDay} to {$lastDay} is not a span of the term from {$term->firstDay} to {$term->lastDay}.");
+        }
+        self::notBelowNothing($price);
+        $days = $term->daysLeftFrom($fromDay) - $term->daysLeftFrom(Term::addDays($lastDay, 1));
+
+        return new ProratedLine(
+            new Money(self::divide(self::multiply($price->amount, $days), $term->days, false), $price->currency),
+            $price,
+            $term->days,
+            $days,
+            $fromDay,
+            $lastDay,
+        );
+    }
+
+    /**
      * The part of a paid term from a day to its end, given back: a service ended part way through.
      * Rounded up.
      *

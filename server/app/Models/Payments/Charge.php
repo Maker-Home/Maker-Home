@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $ordered_by_person_id The admin who ordered it for the payer; null where the payer or the system did.
  * @property CarbonImmutable $ordered_at
  * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
+ * @property ?CarbonImmutable $first_sent_at When it was first sent to the plugin, never written again, which it is stuck counted from.
  * @property ?CarbonImmutable $settled_at When it came to stand where it does for good.
  * @property ?string $company_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed charge.
@@ -55,7 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('charges')]
-#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'settled_at', 'company_reference', 'failure_reason', 'detail'])]
+#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'first_sent_at', 'settled_at', 'company_reference', 'failure_reason', 'detail'])]
 final class Charge extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -86,6 +87,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'ordered_by_person_id' => AuditClass::Ordinary,
             'ordered_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
+            'first_sent_at' => AuditClass::Ordinary,
             'settled_at' => AuditClass::Ordinary,
             'company_reference' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
@@ -140,6 +142,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'ordered_by_person_id' => 'integer',
             'ordered_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
+            'first_sent_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
             'failure_reason' => PaymentFailureReason::class,
             'created_at' => 'immutable_datetime',

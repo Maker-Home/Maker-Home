@@ -29,8 +29,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class MembershipOperationsTest extends MembershipsTestCase
 {
-    /** The fields of a membership, in their order. */
+    /** The fields of a membership as a caller who is not an admin is given it, in their order. */
     private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'createdAt', 'updatedAt'];
+
+    /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
+    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_membership_without_charge_and_it_is_good_from_today(): void
     {
@@ -48,7 +51,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(self::FIELDS, array_keys((array) $response->json()));
+        $this->assertSame(self::ADMIN_FIELDS, array_keys((array) $response->json()));
         $response->assertJsonPath('person.id', $holder->public_id)->assertJsonPath('person.name', $holder->name)
             ->assertJsonPath('plan.id', $plan->public_id)->assertJsonPath('standing', 'good')
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $this->fixture->day(60))

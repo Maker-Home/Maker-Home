@@ -8,6 +8,7 @@ use App\Contracts\Memberships\TermsGivenBack;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Memberships\Membership;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 
@@ -78,5 +79,48 @@ final readonly class RefundedTerms implements TermsGivenBack
         }
 
         return $terms;
+    }
+
+    /**
+     * When each of some lines of a membership's term was last given back so: the moment the latest order
+     * that succeeded with that answer and gave back of the line came to stand, read as {@see of()} reads,
+     * so a hold on a renewal can count only what was given back after a moment (PAY-6, R567).
+     *
+     * @param  list<int>  $lineKeys  The lines' row keys.
+     * @return array<int, CarbonImmutable> By the lines' row keys; a line never given back so is left out.
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    public function givenBackAt(array $lineKeys): array
+    {
+        if ($lineKeys === []) {
+            return [];
+        }
+        $read = fn (): array => $this->database->table('refund_orders')
+            ->join('refund_order_lines', 'refund_order_lines.refund_order_id', '=', 'refund_orders.id')
+            ->where('refund_orders.state', PaymentReportsRefundState::Succeeded->value)
+            ->where('refund_orders.moves_paid_through_back', true)
+            ->whereIn('refund_order_lines.invoice_line_id', $lineKeys)
+            ->whereNotNull('refund_orders.settled_at')
+            ->get(['refund_order_lines.invoice_line_id', 'refund_orders.settled_at'])->all();
+        try {
+            $rows = $this->database->transactionLevel() > 0 ? $this->database->transaction($read) : $read();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_COLUMN) {
+                return [];
+            }
+
+            throw $exception;
+        }
+        $at = [];
+        foreach ($rows as $row) {
+            $settled = CarbonImmutable::parse((string) $row->settled_at);
+            $line = (int) $row->invoice_line_id;
+            if (! isset($at[$line]) || $settled > $at[$line]) {
+                $at[$line] = $settled;
+            }
+        }
+
+        return $at;
     }
 }

@@ -8,14 +8,17 @@ use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Payments\PaymentsDropReason;
 use App\Jobs\Payments\CarryOutCharge;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
+use App\Services\Billing\EndedTerms;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Payments\BilledElsewhere;
+use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Payments\EntryChargeOrder;
 use App\Support\Payments\PaymentsQueue;
@@ -40,7 +43,8 @@ use Psr\Log\LoggerInterface;
  * ({@see isBilledElsewhere()}). The same order made twice is one charge: an order whose origin key was
  * ordered before answers that charge, and an order of a line that a charge not yet settled is already
  * paying answers that charge, so a double press, a retried job and two admins at once never charge a line
- * twice. Every order takes the payer's lock for its transaction, and reads the payer's row under a shared
+ * twice; but an order of a saved method made without the payer and not yet sent gives way to the payer's
+ * own payment, and is dropped as replaced. Every order takes the payer's lock for its transaction, and reads the payer's row under a shared
  * lock, as the ledger's writes do, so an order and a merge of its payer never overlap: one that meets a
  * merge waits for it and is refused (MEM-14).
  *
@@ -56,9 +60,11 @@ final readonly class Charger
      * @param  NamedLock  $locks  Each payer's lock.
      * @param  LedgerReader  $ledger  What each line owes, and the currency.
      * @param  BilledElsewhere  $billedElsewhere  Who bills what each line is for.
+     * @param  EndedTerms  $endedTerms  Whether what each line's term is for has ended.
      * @param  PaymentMethods  $methods  The payer's saved method.
      * @param  Dispatcher  $jobs  Pushes the job that carries the charge out.
      * @param  PaymentsQueue  $queue  The queue it goes on.
+     * @param  ChargeFollowUps  $followUps  Told of an order that gave way to its payer's own payment.
      * @param  ClockInterface  $clock  When it is ordered.
      * @param  LoggerInterface  $log  The log.
      */
@@ -67,9 +73,11 @@ final readonly class Charger
         private NamedLock $locks,
         private LedgerReader $ledger,
         private BilledElsewhere $billedElsewhere,
+        private EndedTerms $endedTerms,
         private PaymentMethods $methods,
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
+        private ChargeFollowUps $followUps,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -83,7 +91,8 @@ final readonly class Charger
      * @return Charge|Refusal A refusal with code `currencyRefused` for a line of an invoice in another
      *                        currency than the organization charges in now; `inChargeElsewhere` for a
      *                        line of something another system bills, or of an invoice an import brought
-     *                        that its source still bills; `nothingOwed` where the lines owe nothing;
+     *                        that its source still bills; `termEnded` for a line of a term whose
+     *                        membership or service has ended; `nothingOwed` where the lines owe nothing;
      *                        `noSavedMethod` for a payer with no saved method; `pluginNotOffered` where the
      *                        method's plugin charges nothing now; `notFound` for a payer merged into another
      *                        person while the order was on its way, whose rows were moved. An order made
@@ -102,7 +111,7 @@ final readonly class Charger
         if ($refused !== null) {
             return $refused;
         }
-        $open = $this->openChargeOf($order->lines);
+        $open = $this->openChargeOf($order->lines, $order->payerPresent);
         if ($open !== null) {
             return $open;
         }
@@ -151,8 +160,8 @@ final readonly class Charger
      * answers. The payer is always there, so an order never sent is dropped past its life.
      *
      * @param  EntryChargeOrder  $order  The order.
-     * @return Charge|Refusal A refusal with code `currencyRefused`, `inChargeElsewhere` or `notFound` as
-     *                        for an order of a saved method; `nothingOwed` where a line owes less than its
+     * @return Charge|Refusal A refusal with code `currencyRefused`, `inChargeElsewhere`, `termEnded` or
+     *                        `notFound` as for an order of a saved method; `nothingOwed` where a line owes less than its
      *                        part now; `pluginNotOffered` where the checkout's plugin takes no new
      *                        payment now. An order made before answers its charge; one of a line another
      *                        open charge pays answers that charge.
@@ -171,7 +180,7 @@ final readonly class Charger
         if ($refused !== null) {
             return $refused;
         }
-        $open = $this->openChargeOf($lines);
+        $open = $this->openChargeOf($lines, true);
         if ($open !== null) {
             return $open;
         }
@@ -303,7 +312,8 @@ final readonly class Charger
 
     /**
      * The refusal of lines that are never charged here: of an invoice in another currency than the
-     * organization charges in now, or billed elsewhere; none for lines that may be charged.
+     * organization charges in now, billed elsewhere, or of a term whose thing has ended
+     * ({@see EndedTerms}); none for lines that may be charged.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      * @param  Person  $payer  The payer.
@@ -322,8 +332,20 @@ final readonly class Charger
                 return new Refusal(RefusalCode::InChargeElsewhere, 'This is billed by another system, so it is not charged here.', 'A line for something another system bills is never charged here (MIG-14).');
             }
         }
+        if ($this->endedTerms->firstEnded($lines) !== null) {
+            return self::termEnded();
+        }
 
         return null;
+    }
+
+    /**
+     * The refusal of a line whose term is for something that has ended: a membership lapsed or ended, a
+     * service expired or ended, so the term is not paid (PAY-29). A payment recorded by hand answers it too.
+     */
+    public static function termEnded(): Refusal
+    {
+        return new Refusal(RefusalCode::TermEnded, 'What this was for has ended, so it is not paid now. To come back, start a new term.', 'A line of a term whose membership lapsed or ended, or whose service expired or ended, is never paid (PAY-29).');
     }
 
     /**
@@ -345,18 +367,32 @@ final readonly class Charger
     }
 
     /**
-     * The charge not yet settled that pays one of the lines; null for none.
+     * The charge not yet settled that pays one of the lines; null for none. Where the payer is there, an
+     * order of a saved method made without them and not yet sent gives way to their own payment: it is
+     * dropped as replaced, under its row's lock, and its follow-up told, so a renewal waiting on its
+     * payment company never blocks the payer for days.
      *
      * @param  list<InvoiceLine>  $lines  The lines.
+     * @param  bool  $payerPresent  Whether the payer is there, paying themselves.
      */
-    private function openChargeOf(array $lines): ?Charge
+    private function openChargeOf(array $lines, bool $payerPresent): ?Charge
     {
         $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
+        do {
+            $open = Charge::query()
+                ->whereIn('state', [PaymentsChargeState::Ordered->value, PaymentsChargeState::Sending->value, PaymentsChargeState::Pending->value])
+                ->whereIn('id', ChargeLine::query()->whereIn('invoice_line_id', $keys)->select('charge_id'))
+                ->orderBy('id')->lockForUpdate()->first();
+            $givesWay = $open !== null && $payerPresent && ! $open->payer_present && $open->payment_method_id !== null && $open->state === PaymentsChargeState::Ordered;
+            if ($givesWay) {
+                $open->fill(['state' => PaymentsChargeState::Dropped, 'detail' => PaymentsDropReason::Replaced->value, 'settled_at' => $this->clock->now()]);
+                $open->save();
+                $this->followUps->tell($open);
+                $this->log->info('Charge dropped unsent', ['chargeId' => $open->public_id, 'reason' => PaymentsDropReason::Replaced->value]);
+            }
+        } while ($givesWay);
 
-        return Charge::query()
-            ->whereIn('state', [PaymentsChargeState::Ordered->value, PaymentsChargeState::Sending->value, PaymentsChargeState::Pending->value])
-            ->whereIn('id', ChargeLine::query()->whereIn('invoice_line_id', $keys)->select('charge_id'))
-            ->orderBy('id')->first();
+        return $open;
     }
 
     /**

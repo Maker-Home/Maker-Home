@@ -317,6 +317,7 @@ final class OperationReauthentications
         'listBillingRuns' => Reauthentication::None,
         'setRenewalByInvoice' => Reauthentication::None,
         'clearRenewalByInvoice' => Reauthentication::None,
+        'resumeRenewal' => Reauthentication::Recent,
         'readAccount' => Reauthentication::None,
         'chargeAccountNow' => Reauthentication::Recent,
         'listUpcomingRenewals' => Reauthentication::None,

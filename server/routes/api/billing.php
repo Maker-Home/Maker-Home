@@ -3,7 +3,8 @@
 /*
  * The operations of the billing tag (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27, D197): one payer's
  * account, the renewals expected and what each billing run did, an account billed now for what is due
- * today, and a membership that renews by invoice. Loaded under /api/v1 in the api group.
+ * today, a membership that renews by invoice, and a renewal resumed that a term given back held. Loaded
+ * under /api/v1 in the api group.
  *
  * chargeAccountNow charges a saved method by a hand that is not its payer's, so beside its own permission
  * the operation asks every caller for the permission to charge a saved method for every record, which no
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\Billing\ClearRenewalByInvoice;
 use App\Http\Controllers\Api\Billing\ListBillingRuns;
 use App\Http\Controllers\Api\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Api\Billing\ReadAccount;
+use App\Http\Controllers\Api\Billing\ResumeRenewal;
 use App\Http\Controllers\Api\Billing\SetRenewalByInvoice;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -57,7 +59,7 @@ Route::post('/people/{personId}/dueCharges', [ChargeAccountNow::class, '__invoke
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PriceUnavailable, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::PluginNotOffered),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PriceUnavailable, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::PluginNotOffered, RefusalCode::TermEnded),
     KeepIdempotency::class,
     // A repeat sent without a key could charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -73,5 +75,11 @@ Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInv
     CheckPermission::using(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyBillingRun),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);

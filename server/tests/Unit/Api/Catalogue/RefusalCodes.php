@@ -173,5 +173,7 @@ final class RefusalCodes
         // The joining part.
         'accountExists' => 409,
         'alreadyMember' => 409,
+        // The money fixes to billing.
+        'termEnded' => 409,
     ];
 }

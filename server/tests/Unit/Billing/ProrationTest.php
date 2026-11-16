@@ -177,6 +177,23 @@ final class ProrationTest extends TestCase
         $this->assertSame(1, Proration::partTerm($term, $term->firstDay, $this->money(1))->amount->amount);
     }
 
+    public function test_the_part_of_a_term_up_to_a_day_inside_it_is_charged_rounded_down(): void
+    {
+        $term = $this->term();
+
+        $this->assertSame(3000, Proration::partTermThrough($term, $term->firstDay, $term->lastDay, $this->money(3000))->amount->amount, 'The whole term, the whole price.');
+        $part = Proration::partTermThrough($term, $term->firstDay, Term::addDays($term->firstDay, 6), $this->money(1000));
+        $this->assertSame([233, 7, 30, $term->firstDay, Term::addDays($term->firstDay, 6)], [$part->amount->amount, $part->days, $part->termDays, $part->firstDay, $part->lastDay], '1000 * 7 / 30 is 233.33.');
+        $this->assertSame(1, Proration::partTermThrough($term, $term->firstDay, $term->firstDay, $this->money(30))->days, 'One day, its first and its last.');
+        foreach ([[$term->lastDay, $term->firstDay], [$term->firstDay, $term->nextBillingDay()]] as [$first, $last]) {
+            try {
+                Proration::partTermThrough($term, $first, $last, $this->money(3000));
+                $this->fail("{$first} to {$last} was priced.");
+            } catch (\LogicException) {
+            }
+        }
+    }
+
     public function test_the_part_of_a_term_not_used_is_rounded_up(): void
     {
         $term = $this->term();

@@ -17,6 +17,7 @@ use App\Support\Payments\ChargeOrder;
 use App\Support\Recovery\RecoveryRetryKeys;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -48,6 +49,8 @@ final readonly class RecoveryRetries
      * @param  RecoveryReader  $reader  Where each case stands, and its lines.
      * @param  Charger  $charger  Orders the charge.
      * @param  RecoveryMoments  $moments  Announces a case recovered.
+     * @param  RecoveryAnnouncements  $announcements  The claim that a retry day of a case was asked.
+     * @param  ClockInterface  $clock  When a day is asked.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -55,6 +58,8 @@ final readonly class RecoveryRetries
         private RecoveryReader $reader,
         private Charger $charger,
         private RecoveryMoments $moments,
+        private RecoveryAnnouncements $announcements,
+        private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
 
@@ -80,7 +85,9 @@ final readonly class RecoveryRetries
     /**
      * Order each retry the schedule owes now: of each case that is open, held by no admin, whose latest
      * failure may work later, with no charge under way, the latest retry day that has come and was not
-     * tried. Each in a transaction of its own, so one that fails leaves the rest.
+     * tried. Each day of a case is asked once, by a claim made in the transaction that orders it, so a day
+     * the charger refuses is not asked again every hour. Each in a transaction of its own, so one that
+     * fails leaves the rest.
      *
      * @return int How many retries were ordered.
      */
@@ -97,7 +104,16 @@ final readonly class RecoveryRetries
                 if ($day === null || ! $this->reader->retriedBySchedule($case, $charges) || $this->reader->hasChargeUnderWay($charges) || ! $this->reader->isFollowedUp($case)) {
                     continue;
                 }
-                $charge = $this->database->transaction(fn (): Charge|Refusal => $this->order($case, RecoveryRetryKeys::onDay($case->public_id, $day), null));
+                $moment = RecoveryAnnouncements::RETRY_ASKED.$day;
+                if ($this->announcements->was($case->public_id, $moment)) {
+                    continue;
+                }
+                $charge = $this->database->transaction(fn (): Charge|Refusal|null => $this->announcements->claim($case->public_id, $moment, $this->clock->now())
+                    ? $this->order($case, RecoveryRetryKeys::onDay($case->public_id, $day), null)
+                    : null);
+                if ($charge === null) {
+                    continue;
+                }
                 if ($charge instanceof Charge) {
                     $ordered++;
                 } else {

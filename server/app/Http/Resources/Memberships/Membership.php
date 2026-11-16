@@ -7,6 +7,7 @@ namespace App\Http\Resources\Memberships;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\Standing;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
@@ -21,7 +22,7 @@ use App\Support\PublicId;
  * its standing from them, its plan's grace period and its holder's suspensions, when it is
  * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every
  * field is that person's account; of its assignment, the reason and who assigned it are the
- * admin class (SEC-10).
+ * admin class (SEC-10), and so is why its renewal is held (PAY-6).
  */
 final readonly class Membership implements PersonRecordAnswer
 {
@@ -38,6 +39,7 @@ final readonly class Membership implements PersonRecordAnswer
      * @param  ?MembershipAssignment  $assignment  Why it was assigned without charge, where it was.
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
      * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
+     * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      */
@@ -54,6 +56,8 @@ final readonly class Membership implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipAssignment $assignment,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $inChargeElsewhere,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $lastBroughtAt,
+        /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends. */
+        #[Visibility(VisibilityClass::Admin)] public array $renewalHoldReasons,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
     ) {}
@@ -84,6 +88,7 @@ final readonly class Membership implements PersonRecordAnswer
             $assignment,
             $membership->isInChargeElsewhere(),
             $view->lastBroughtAt,
+            $view->renewalHoldReasons,
             $membership->created_at,
             $membership->updated_at,
         );

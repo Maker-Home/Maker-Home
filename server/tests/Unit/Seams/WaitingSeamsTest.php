@@ -169,9 +169,27 @@ final class WaitingSeamsTest extends TestCase
             'No source of things to bill answers the type of line serviceTerm, so the schedule never bills it.',
             'No source of things to bill answers the type of line donation, so the schedule never bills it.',
         ], $this->whole(dueItems: $sources)->waiting());
+        $holds = new RenewalHolds;
+        $holds->add(RenewalHoldReason::TermRefunded, static fn (): RenewalHold => new class implements RenewalHold
+        {
+            /**
+             * Holds nothing.
+             *
+             * @param  Membership  $membership  The membership.
+             * @param  string  $onDay  The day.
+             */
+            #[\Override]
+            public function reason(Membership $membership, string $onDay): ?string
+            {
+                return null;
+            }
+        });
         $this->assertSame(
-            ['No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.'],
-            $this->whole(holds: new RenewalHolds)->waiting(),
+            [
+                'No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.',
+                'No hold is registered for the reason termVoided, so the schedule renews a membership it should hold.',
+            ],
+            $this->whole(holds: $holds)->waiting(),
         );
     }
 

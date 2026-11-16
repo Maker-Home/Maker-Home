@@ -38,7 +38,7 @@ final class Payments
             'namesPerson' => true,
             'pathPersonClasses' => ['money', 'name'],
             'idempotencyKey' => true,
-            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'noSavedMethod', 'nothingOwed', 'pluginNotOffered', 'reauthenticationNeeded'],
+            'refusals' => ['currencyRefused', 'inChargeElsewhere', 'noSavedMethod', 'nothingOwed', 'pluginNotOffered', 'reauthenticationNeeded', 'termEnded'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],

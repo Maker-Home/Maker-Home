@@ -17,4 +17,10 @@ enum RenewalHoldReason: string
 {
     /** A subscription a payment company still runs for the membership, until the member moves it (PAY-59, MIG-14). */
     case LegacySubscription = 'legacySubscription';
+
+    /** Its last term was refunded whole with the paid-through day moved back, until an admin resumes it or the membership ends (PAY-10, R567). */
+    case TermRefunded = 'termRefunded';
+
+    /** Its last term was voided whole, until an admin resumes it or the membership ends (PAY-6). */
+    case TermVoided = 'termVoided';
 }

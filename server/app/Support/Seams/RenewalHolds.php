@@ -62,11 +62,35 @@ final class RenewalHolds
      */
     public function reasonsFor(Membership $membership, string $onDay): array
     {
+        return array_values($this->holding($membership, $onDay));
+    }
+
+    /**
+     * Which reasons hold a membership on a day, in the order the holds were registered.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
+     * @return list<RenewalHoldReason> Empty where nothing holds it.
+     */
+    public function heldFor(Membership $membership, string $onDay): array
+    {
+        return array_map(static fn (string $reason): RenewalHoldReason => RenewalHoldReason::from($reason), array_keys($this->holding($membership, $onDay)));
+    }
+
+    /**
+     * Each reason that holds a membership on a day, with its words.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
+     * @return array<string, string> The words, by the reason's value.
+     */
+    private function holding(Membership $membership, string $onDay): array
+    {
         $reasons = [];
         foreach ($this->makers as $key => $make) {
             $reason = ($this->made[$key] ??= $make())->reason($membership, $onDay);
             if ($reason !== null) {
-                $reasons[] = $reason;
+                $reasons[$key] = $reason;
             }
         }
 

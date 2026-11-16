@@ -41,16 +41,23 @@ use Illuminate\Database\Eloquent\Builder;
  * It leaves out, as never due: a membership another biller bills, one an admin assigned without charge
  * (MEM-11, which nothing bills, so nothing holds a reduced amount: question 78), one canceled (MEM-9,
  * which runs to the end of what is paid and is charged no more), one whose end falls before its next
- * term, one with no last day paid for, and one that is neither good nor in grace now: lapsed, ended or
- * not yet started, which a member comes back from by joining again (PAY-29). It leaves out, as due and
- * held, each with its reason for the billing run: one under a renewal hold ({@see RenewalHolds}), and one whose last term raised here is still unpaid, which is not invoiced again
- * until that term is paid or the membership ends. A line of an invoice an import brought never holds a
- * renewal back. It reads everything when asked and writes nothing.
+ * term, one with no last day paid for, and one that is neither good nor in grace now and whose term does
+ * not start on the day asked: lapsed, ended or not yet started, which a member comes back from by joining
+ * again (PAY-29). A term is billed on the day it falls due whatever the plan's grace, so a plan with no
+ * grace renews. It leaves out, as due and held, each with its reason for the billing run: one under a
+ * renewal hold ({@see RenewalHolds}); one whose last term raised here is still unpaid, which is not
+ * invoiced again until that term is paid or the membership ends; and one that lapsed before its term was
+ * invoiced, written once under the day that term fell due. A line of an invoice an import brought never
+ * holds a renewal back. A term that its membership's end falls inside is billed up to that end. It reads
+ * everything when asked and writes nothing.
  */
 final readonly class MembershipDueItems implements DueItemSource
 {
     /** The standings in which a membership's next term is billed; in any other it is not due. */
     private const array BILLED_IN = [Standing::Good, Standing::Grace];
+
+    /** Why a term is left out that was not invoiced before its membership lapsed. */
+    private const string LAPSED_FIRST = 'Its membership lapsed before this term was invoiced, so it is not invoiced.';
 
     /**
      * @param  MembershipStandings  $standings  Each membership's facts and own standing.
@@ -152,18 +159,19 @@ final readonly class MembershipDueItems implements DueItemSource
 
     /**
      * The memberships whose term is due on a day and that are held, each with its payer and why, for the
-     * billing run to say what it left out.
+     * billing run to say what it left out: under the day asked, or, for a term not invoiced before its
+     * membership lapsed, once, under the day it fell due.
      *
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the memberships asked about.
-     * @return list<array{membership: Membership, payer: Person, why: string}>
+     * @return list<array{membership: Membership, payer: Person, why: string, writtenOn: string, once: bool}>
      */
     public function heldOn(string $onDay, MembershipBiller $biller): array
     {
         $held = [];
         foreach ($this->evaluate($onDay, $biller, null) as $due) {
             if ($due['heldBecause'] !== null) {
-                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'why' => $due['heldBecause']];
+                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'why' => $due['heldBecause'], 'writtenOn' => $due['lapsedFirst'] ? $due['from'] : $onDay, 'once' => $due['lapsedFirst']];
             }
         }
 
@@ -226,12 +234,14 @@ final readonly class MembershipDueItems implements DueItemSource
 
     /**
      * The memberships billed by a biller whose next term is due on or before a day, each with its payer,
-     * the first day of that term, and why it is held, or null where it is billed.
+     * the first day of that term, and why it is held, or null where it is billed: one whose own standing is
+     * good or grace, or whose term starts on that day whatever the plan's grace, is billed; one that lapsed
+     * with that term never invoiced is held, and said to have lapsed first.
      *
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills them.
      * @param  ?string  $payerPersonId  Only those of this payer; null for every payer.
-     * @return list<array{membership: Membership, payer: Person, from: string, heldBecause: ?string}>
+     * @return list<array{membership: Membership, payer: Person, from: string, heldBecause: ?string, lapsedFirst: bool}>
      */
     private function evaluate(string $onDay, MembershipBiller $biller, ?string $payerPersonId): array
     {
@@ -258,12 +268,25 @@ final readonly class MembershipDueItems implements DueItemSource
         $evaluated = [];
         foreach ($due as $one) {
             $standing = $standings[$one['membership']->id];
-            if (in_array($standing, self::BILLED_IN, true)) {
-                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay)];
+            if (in_array($standing, self::BILLED_IN, true) || $one['from'] === $onDay) {
+                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay), 'lapsedFirst' => false];
+            } elseif ($standing === Standing::Lapsed && ! $this->termRaised($one['membership'], $one['from'])) {
+                $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true];
             }
         }
 
         return $evaluated;
+    }
+
+    /**
+     * Whether a line was raised for a membership's term that starts on a day, on any invoice.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $startsOn  The term's first day, `Y-m-d`.
+     */
+    private function termRaised(Membership $membership, string $startsOn): bool
+    {
+        return InvoiceLine::query()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->where('term_starts_on', $startsOn)->exists();
     }
 
     /**
@@ -348,7 +371,8 @@ final readonly class MembershipDueItems implements DueItemSource
 
     /**
      * The thing to bill for a membership's next term: a whole term where it starts on its account's
-     * billing day, and otherwise the days up to that day, priced by the day (PAY-33, PAY-43).
+     * billing day, and otherwise the days up to that day, priced by the day (PAY-33, PAY-43); where the
+     * membership's end falls inside the term, only the days up to that end, priced by the day (MEM-9).
      *
      * @param  Membership  $membership  The membership.
      * @param  string  $from  The term's first day, `Y-m-d`.
@@ -358,20 +382,20 @@ final readonly class MembershipDueItems implements DueItemSource
         $plan = $this->planFor($membership, $from);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($from);
         $price = $plan->price();
-        if ($billingDay->isOn($from)) {
-            $term = new Term($billingDay, $plan->term, $from);
-            $amount = $price;
-        } else {
-            $term = new Term($billingDay, $plan->term, $billingDay->onOrBefore($from));
-            $amount = Proration::partTerm($term, $from, $price)->amount;
-        }
+        $term = new Term($billingDay, $plan->term, $billingDay->isOn($from) ? $from : $billingDay->onOrBefore($from));
+        $lastDay = $membership->ends_on !== null && $membership->ends_on < $term->lastDay ? $membership->ends_on : $term->lastDay;
+        $amount = match (true) {
+            $lastDay !== $term->lastDay => Proration::partTermThrough($term, $from, $lastDay, $price)->amount,
+            $billingDay->isOn($from) => $price,
+            default => Proration::partTerm($term, $from, $price)->amount,
+        };
 
         return new DueItem(
             InvoiceLineType::MembershipTerm,
             $membership->public_id,
-            "{$plan->name} membership, {$from} to {$term->lastDay}",
+            "{$plan->name} membership, {$from} to {$lastDay}",
             $amount,
-            new LineTerm($from, $term->lastDay),
+            new LineTerm($from, $lastDay),
         );
     }
 

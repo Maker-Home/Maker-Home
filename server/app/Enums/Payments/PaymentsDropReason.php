@@ -26,4 +26,10 @@ enum PaymentsDropReason: string
 
     /** The purchase it pays was completed or canceled before it was sent, so it pays nothing now. */
     case PurchaseClosed = 'purchaseClosed';
+
+    /** What a line it pays is for ended before it was sent: a membership lapsed or a service expired, so the term is not paid (PAY-29). */
+    case TermEnded = 'termEnded';
+
+    /** It was not yet sent when its payer paid the same lines themselves, so it gave way to that payment. */
+    case Replaced = 'replaced';
 }

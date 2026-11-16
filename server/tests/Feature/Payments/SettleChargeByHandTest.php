@@ -63,6 +63,35 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertNotSame($charge->id, $again->id, 'Its lines are free.');
     }
 
+    public function test_a_charge_whose_send_is_never_answered_and_never_found_is_stuck_from_its_first_send_and_settled_as_not_taken(): void
+    {
+        $plugin = $this->fakePlugin();
+        $payer = $this->people->person();
+        $this->savedFake($payer, $plugin);
+        $invoice = $this->ledgerRows->invoice($payer, [1800]);
+        $charge = $this->payments->charge($invoice);
+        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'throw');
+        $this->work();
+        $firstSent = $this->stored(Charge::class)->whereKey($charge->id)->sole()->sent_at;
+        $this->assertNotNull($firstSent);
+
+        for ($minutes = 11; $minutes <= 25 * 60; $minutes += 11) {
+            $this->travelTo($firstSent->addMinutes($minutes));
+            $this->settle();
+            $this->work();
+        }
+
+        $sending = $this->stored(Charge::class)->whereKey($charge->id)->sole();
+        $this->assertSame(PaymentsChargeState::Sending, $sending->state);
+        $this->assertGreaterThan($firstSent, $sending->sent_at, 'It was sent again all day.');
+        $this->assertTrue($this->app->make(ChargeWorker::class)->isStuck($sending), 'Sending it again never makes it younger.');
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $this->reauthentications->given = true;
+        $this->callOperation('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'failed');
+        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'none');
+        $this->assertNotSame($charge->id, $this->payments->charge($invoice)->id, 'Its lines are free.');
+    }
+
     public function test_a_settling_by_hand_rolled_back_leaves_no_payment_no_job_and_no_hook(): void
     {
         [$charge, $invoice] = $this->stuckCharge();

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Billing\RenewalHold;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
@@ -18,6 +20,8 @@ use App\Services\Billing\BillingSchedule;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Billing\MembershipTermPaid;
 use App\Services\Billing\RenewalCases;
+use App\Services\Billing\RenewalResumptions;
+use App\Services\Billing\ReversedTermHold;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Billing\BillingSettings;
@@ -26,6 +30,7 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\DueItemSources;
+use App\Support\Seams\RenewalHolds;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
@@ -65,6 +70,12 @@ final class BillingServiceProvider extends ServiceProvider
         $people = $this->app->make(PersonReferenceHolders::class);
         $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingDays::class));
         $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingRunRows::class));
+        $people->register(fn (): PersonReferenceHolder => $this->app->make(RenewalResumptions::class));
+
+        $holds = $this->app->make(RenewalHolds::class);
+        foreach ([RenewalHoldReason::TermRefunded, RenewalHoldReason::TermVoided] as $reason) {
+            $holds->add($reason, fn (): RenewalHold => $this->app->make(ReversedTermHold::class, ['holdsFor' => $reason]));
+        }
 
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
