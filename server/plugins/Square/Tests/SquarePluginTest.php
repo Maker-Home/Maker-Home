@@ -671,9 +671,21 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $this->assertStringStartsWith('Full authority over the seller\'s whole Square account.', (string) $manifest->leastAuthority);
         $this->assertSame(['web.squarecdn.com', 'sandbox.web.squarecdn.com'], $manifest->checkoutHosts->styleHosts);
-        $this->assertSame(['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net'], $manifest->checkoutHosts->fontHosts);
+        $this->assertSame(['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net', 'cash-f.squarecdn.com'], $manifest->checkoutHosts->fontHosts);
         $this->assertSame(['web.squarecdn.com'], $start->presentation->hosts->styleHosts);
         $this->assertTrue($start->presentation->hosts->within($manifest->checkoutHosts));
+        $sandbox = $this->harness->plugin(['sandbox' => true, 'applicationId' => 'sandbox-sq0idb-RecordedApplication01'])->beginCheckout($this->checkout($this->reference('styled-sandbox'), 2500));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $sandbox);
+        $fonts = ['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net', 'cash-f.squarecdn.com'];
+        foreach (['web.squarecdn.com' => [$start, 'pci-connect.squareup.com'], 'sandbox.web.squarecdn.com' => [$sandbox, 'pci-connect.squareupsandbox.com']] as $form => [$begun, $pci]) {
+            $hosts = $begun->presentation->hosts;
+            $this->assertSame(
+                [[$form], [$form], [$form, $pci, 'o160250.ingest.sentry.io'], [$form], [$form], $fonts],
+                [$hosts->scriptHosts, $hosts->frameHosts, $hosts->connectHosts, $hosts->imageHosts, $hosts->styleHosts, $hosts->fontHosts],
+                'Each host Square\'s guide to a page\'s policy lists, under its own directive, with the pictures and the typeface its fields were seen to load.',
+            );
+            $this->assertTrue($hosts->within($manifest->checkoutHosts));
+        }
         $this->assertFalse((new PaymentCheckoutHosts(fontHosts: ['fonts.elsewhere.example']))->within($manifest->checkoutHosts), 'A font host the manifest does not name is never allowed.');
     }
 

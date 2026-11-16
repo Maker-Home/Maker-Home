@@ -90,8 +90,14 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
     /** The sandbox's payment form. */
     public const string SANDBOX_FORM_SCRIPT = 'https://sandbox.web.squarecdn.com/v1/square.js';
 
-    /** Where the fonts of Square's card fields load from, as Square's guide to a page's policy lists them. */
-    private const array FONT_HOSTS = ['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net'];
+    /**
+     * Where the fonts of Square's card fields load from: the two Square's guide to a page's policy lists,
+     * and the one its fields were seen to load their typeface from in a browser.
+     */
+    private const array FONT_HOSTS = ['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net', 'cash-f.squarecdn.com'];
+
+    /** Where Square's card fields report their own errors, as Square's guide to a page's policy lists it. */
+    private const string ERROR_REPORT_HOST = 'o160250.ingest.sentry.io';
 
     /** How long a payment's id is remembered under the system's reference, in seconds. */
     private const int REMEMBER_SECONDS = PluginCache::MAX_SECONDS;
@@ -217,7 +223,9 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         $checkout = self::checkoutId($request->reference, $request->amount, $request->saveMethod, $settings);
         $sandbox = $settings->sandbox;
         $formHost = $sandbox ? 'sandbox.web.squarecdn.com' : 'web.squarecdn.com';
-        $hosts = new PaymentCheckoutHosts([$formHost], [$formHost], [$formHost, $sandbox ? 'pci-connect.squareupsandbox.com' : 'pci-connect.squareup.com'], [], [$formHost], self::FONT_HOSTS);
+        // As Square's guide to a page's policy lists them, with the form's host for its pictures too, which
+        // its fields were seen to load in a browser (an icon of the card field).
+        $hosts = new PaymentCheckoutHosts([$formHost], [$formHost], [$formHost, $sandbox ? 'pci-connect.squareupsandbox.com' : 'pci-connect.squareup.com', self::ERROR_REPORT_HOST], [$formHost], [$formHost], self::FONT_HOSTS);
         $intent = $request->amount->amount === 0 ? 'STORE' : ($request->saveMethod ? 'CHARGE_AND_STORE' : 'CHARGE');
 
         return new PaymentCheckoutStart(PaymentPresentation::fields([$sandbox ? self::SANDBOX_FORM_SCRIPT : self::FORM_SCRIPT], $hosts, [

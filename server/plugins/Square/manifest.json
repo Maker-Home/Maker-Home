@@ -25,8 +25,8 @@
   "checkoutScript": "checkout.js",
   "scriptHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com"],
   "frameHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com"],
-  "connectHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com", "pci-connect.squareup.com", "pci-connect.squareupsandbox.com"],
-  "imageHosts": [],
+  "connectHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com", "pci-connect.squareup.com", "pci-connect.squareupsandbox.com", "o160250.ingest.sentry.io"],
+  "imageHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com"],
   "styleHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com"],
-  "fontHosts": ["square-fonts-production-f.squarecdn.com", "d1g145x70srn7h.cloudfront.net"]
+  "fontHosts": ["square-fonts-production-f.squarecdn.com", "d1g145x70srn7h.cloudfront.net", "cash-f.squarecdn.com"]
 }
