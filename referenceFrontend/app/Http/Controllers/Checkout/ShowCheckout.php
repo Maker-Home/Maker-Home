@@ -144,6 +144,6 @@ final readonly class ShowCheckout
         if ($token !== null) {
             $this->linkApi->client($token)->endLinkSession();
         }
-        $this->links->forget($kept->linkRecordId);
+        $this->links->forget($kept->linkRecordId, SinglePurposeLinkType::PayOverdue->value);
     }
 }

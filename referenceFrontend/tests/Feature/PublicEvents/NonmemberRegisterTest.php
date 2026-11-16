@@ -265,7 +265,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
         $this->scriptPurchase(['state' => 'completed', 'price' => self::price(0)]);
         $side = $this->side();
-        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::DONE_TITLE.'</h2>', 'You are registered.', NonmemberSide::DONE_WORDS]);
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::DONE_TITLE.'</h2>', 'You are registered.', 'Open the email we sent to visitor@example.org. '.NonmemberSide::DONE_WORDS]);
         $this->assertStringNotContainsString('<form', $side);
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'Said once, then forgotten.');
         $this->assertStringContainsString('name="email"', $this->side(), 'The page draws the form again.');
@@ -338,6 +338,19 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures'));
+    }
+
+    public function test_a_buyer_under_18_is_told_a_parent_or_guardian_signs_the_waiver_and_is_offered_no_signing(): void
+    {
+        $this->scriptEvent(['waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->hold(0);
+        $this->scriptPurchase(['agreements' => [self::agreement(0, false, true)], 'price' => self::price(0)]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, [e(NonmemberSide::GUARDIAN_SIGNS_WORDS), '>'.NonmemberSide::FINISH.'</button>']);
+        $this->assertStringNotContainsString('Sign it now', $side);
+        $this->assertStringNotContainsString(e(NonmemberSide::SIGN_LATER_WORDS), $side);
     }
 
     public function test_an_agreement_that_must_be_signed_holds_the_button_back_until_it_is(): void
@@ -533,11 +546,12 @@ final class NonmemberRegisterTest extends PortalTestCase
      *
      * @param  int  $attendee  Who signs it.
      * @param  bool  $signed  Whether it is signed.
+     * @param  bool  $guardianSigns  Whether a parent or guardian signs it for the attendee.
      * @return array<string, mixed>
      */
-    private static function agreement(int $attendee, bool $signed = false): array
+    private static function agreement(int $attendee, bool $signed = false, bool $guardianSigns = false): array
     {
-        return ['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'name' => 'Liability waiver', 'attendee' => $attendee, 'required' => false, 'signed' => $signed];
+        return ['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'name' => 'Liability waiver', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => $guardianSigns];
     }
 
     /**

@@ -3,7 +3,8 @@
 // can buy and the agreement that holds memberships. A visitor goes from the public home to Join, chooses
 // the plan, gives their details, signs the agreement on its own page by typing their name, pays at the
 // checkout page and is told they are a member; the record is read back through the server. An address on
-// file stops the form before any payment and offers to sign in. A decline offers another try. A person
+// file stops the form before any payment and offers to sign in. A decline offers another try. Choosing
+// another plan lets the joining go and goes back to the plans. A person
 // signed in joins as themselves from their home. Each page is opened at 360 pixels wide too, with the
 // accessibility check.
 
@@ -80,7 +81,7 @@ test('a visitor joins from the public home and is told they are a member', async
     await page.getByTestId('checkoutPay').click();
 
     await expect(page.getByTestId('joinDone')).toContainText('Your membership has started');
-    await expect(page.getByTestId('joinSetUpLink')).toBeVisible();
+    await expect(page.getByTestId('joinSetUpLink')).toContainText(`Open the email we sent to ${email}`);
     expect(new URL(page.url()).pathname).toMatch(/^\/join\/purchases\/[A-Za-z0-9]{22}$/);
     await openPage(page, new URL(page.url()).pathname);
     const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
@@ -142,4 +143,20 @@ test('a person signed in with no membership joins as themselves from their home'
     await expect(page.getByTestId('joinYourHome')).toBeVisible();
     await page.getByTestId('joinYourHome').click();
     await expect(page.getByTestId('standingWords')).toContainText('good standing');
+});
+
+test('choosing another plan lets the joining go and goes back to the plans', async ({ page, request }) => {
+    const made = await runFixture(request, 'joiningScreens', 'plan');
+    const email = freshAddress('another');
+
+    await startAsVisitor(page, made, email);
+    await expect(page.getByTestId('joinAgreementPage')).toBeVisible();
+    await page.getByLabel('Your name, as you sign it').fill('Sample Visitor');
+    await page.getByTestId('agreementSignButton').click();
+    await page.getByTestId('joinChooseAnother').click();
+
+    await expect(page).toHaveURL(/\/join$/);
+    await expect(page.getByTestId('plans')).toBeVisible();
+    const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
+    expect(member.standing).toBeNull();
 });

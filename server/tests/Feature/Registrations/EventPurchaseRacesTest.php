@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Models\Ledger\Invoice;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
+use App\Models\Registrations\Registration;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
+use Tests\Support\Registrations\ConcurrentFreeCompletion;
+use Tests\Support\Registrations\ConcurrentRegistration;
 
 /**
  * Seats bought together (docs/design.md EVT-6, SEC-13): each purchase is opened in a process of its own,
@@ -37,6 +41,25 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->assertSame(['eventFull', 'held'], $sorted);
         $held = $this->stored(EventPurchase::class)->where('event_id', $event->id)->sole();
         $this->assertSame(1, $this->stored(Purchase::class)->whereKey($held->purchase_id)->sole()->quantity, 'One purchase holds the one seat.');
+    }
+
+    public function test_a_member_completing_their_own_purchase_while_registering_another_way_ends_with_one_registration(): void
+    {
+        $event = $this->openClass(seats: 1, nonmember: 0, member: 0);
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $started = $this->buy($event, [], $as)->assertStatus(201);
+        $id = (string) $started->json('purchase.id');
+        $gate = 'test.gate:registerAndComplete-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
+            ConcurrentFreeCompletion::command($id, self::CURRENCY, $gate),
+        ]);
+
+        $this->assertContains($answers, [['registered', 'purchaseExpired'], ['alreadyRegistered', 'completed']]);
+        $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count(), 'One registration.');
+        $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count(), 'Nothing is owed or left as a credit.');
     }
 
     /**

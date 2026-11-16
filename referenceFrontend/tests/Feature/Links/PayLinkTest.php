@@ -78,7 +78,7 @@ final class PayLinkTest extends CheckoutTestCase
      */
     private function holdToken(): void
     {
-        $this->withSession([LinkTokens::SESSION => [$this->caseId => ['token' => self::LINK_TOKEN, 'type' => 'payOverdue', 'expiresAt' => time() + 900]]]);
+        $this->withSession([LinkTokens::SESSION => ['payOverdue '.$this->caseId => ['token' => self::LINK_TOKEN, 'type' => 'payOverdue', 'recordId' => $this->caseId, 'expiresAt' => time() + 900]]]);
     }
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
@@ -197,7 +197,7 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_once_its_checkout_is_paid_the_links_session_is_ended_and_its_token_forgotten(): void
     {
         $this->withSession([
-            LinkTokens::SESSION => [$this->caseId => ['token' => self::LINK_TOKEN, 'type' => 'payOverdue', 'expiresAt' => time() + 900]],
+            LinkTokens::SESSION => ['payOverdue '.$this->caseId => ['token' => self::LINK_TOKEN, 'type' => 'payOverdue', 'recordId' => $this->caseId, 'expiresAt' => time() + 900]],
         ]);
         $this->keepCheckout(self::fields(), null, $this->caseId);
         $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('succeeded'));

@@ -322,7 +322,7 @@ final readonly class Purchases
             $signed = $asked->attendee === 0 && $facts->buyer !== null
                 ? $this->agreements->isCurrent($facts->buyer, $agreement, $now)
                 : self::keptFor($facts->details, $agreement->key, $asked->attendee) !== null;
-            $states[] = new PurchaseAgreementState($agreement->key, $asked->version->number, $agreement->name, $asked->attendee, $asked->required, $signed);
+            $states[] = new PurchaseAgreementState($agreement->key, $asked->version->number, $agreement->name, $asked->attendee, $asked->required, $signed, $asked->guardianSigns);
         }
 
         return $states;
@@ -339,7 +339,8 @@ final readonly class Purchases
      * @param  int  $attendee  For whom: 0 for the buyer.
      * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for a purchase no longer open;
      *                              `malformed` for an agreement it does not ask for that attendee, or one a
-     *                              buyer on record signs on their own record; `versionNotCurrent` for a
+     *                              buyer on record signs on their own record; `guardianNeeded` for one a
+     *                              parent or guardian signs; `versionNotCurrent` for a
      *                              version that is not the current one.
      */
     public function sign(Purchase $purchase, string $agreementKey, int $versionNumber, string $nameAsSigned, int $attendee): PurchaseView|Refusal
@@ -360,6 +361,9 @@ final readonly class Purchases
         }
         if ($asked === null || $facts->details === null) {
             return StandardRefusals::malformed(['agreementKey' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
+        }
+        if ($asked->guardianSigns) {
+            return new Refusal(RefusalCode::GuardianNeeded, 'A parent or guardian signs the waiver for a person under 18. You are registered all the same.', 'The attendee is under 18 and the buyer is not their guardian, so a guardian on record signs it.');
         }
         if ($asked->version->number !== $versionNumber) {
             return new Refusal(

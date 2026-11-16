@@ -91,6 +91,9 @@ final readonly class NonmemberSide
     /** What the side says once the seats are let go by a press. */
     public const string LET_GO = 'Your seat was let go.';
 
+    /** What an agreement's row says where a parent or guardian signs it for the buyer, who is under 18. */
+    public const string GUARDIAN_SIGNS_WORDS = 'A parent or guardian signs the waiver for you. Bring one when you come.';
+
     /** What the held step says of the agreements asked. */
     public const string TO_SIGN_WORDS = 'This class asks each person coming to sign the liability waiver. Sign it now, on its own page, or later.';
 
@@ -101,7 +104,7 @@ final readonly class NonmemberSide
     public const string MUST_SIGN_WORDS = 'Sign each one above to go on.';
 
     /** What the side says once registered. */
-    public const string DONE_WORDS = 'We sent you an email. It has a link to manage your registration, and a button that confirms your email address so you can sign in later.';
+    public const string DONE_WORDS = 'It has a link to manage your registration, and a button that confirms your email address so you can sign in later.';
 
     /** What the side says where it was paid and could not be given, where the server gives no words. */
     public const string UNFULFILLED_WORDS = 'Your payment was taken, but your registration could not be made. An admin will be in touch about your money.';
@@ -127,9 +130,10 @@ final readonly class NonmemberSide
      * @param  ?string  $purchaseId  The purchase held; null in the form.
      * @param  int  $seats  How many seats are held.
      * @param  ?string  $heldUntil  Until when the seats are held, as a time of day; null where none are.
-     * @param  list<array{label: string, href: string, signed: bool, required: bool}>  $agreements  Each agreement asked, for whom, and its page.
+     * @param  list<array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool}>  $agreements  Each agreement asked, for whom, its page, and whether a parent or guardian signs it in the buyer's place.
      * @param  ?string  $total  The total to pay, in words; null where none is held.
      * @param  ?string  $reason  Where it could not be given, the server's words.
+     * @param  ?string  $email  Where it is done, the email address typed, which the confirmation went to; null for none kept.
      */
     public function __construct(
         public string $state,
@@ -149,7 +153,17 @@ final readonly class NonmemberSide
         public array $agreements = [],
         public ?string $total = null,
         public ?string $reason = null,
+        public ?string $email = null,
     ) {}
+
+    /**
+     * Where the confirmation went, as the step that says they are registered says it: the address typed,
+     * or their email address where none is kept.
+     */
+    public function doneWords(): string
+    {
+        return 'Open the email we sent to '.($this->email ?? 'your email address').'. '.self::DONE_WORDS;
+    }
 
     /**
      * The side's title.
@@ -178,12 +192,12 @@ final readonly class NonmemberSide
     }
 
     /**
-     * Whether any agreement asked is still to sign.
+     * Whether any agreement asked is still for this person to sign: one a parent or guardian signs is not.
      */
     public function toSign(): bool
     {
         foreach ($this->agreements as $agreement) {
-            if (! $agreement['signed']) {
+            if (! $agreement['signed'] && ! $agreement['guardianSigns']) {
                 return true;
             }
         }

@@ -60,7 +60,7 @@ final class LinkTokensTest extends TestCase
         for ($count = 0; $count <= LinkTokens::MOST; $count++) {
             $this->tokens->keep(self::exchanged('case'.$count));
         }
-        $this->tokens->forget('case1');
+        $this->tokens->forget('case1', 'payOverdue');
 
         $this->assertNull($this->tokens->tokenFor('case0', 'payOverdue', self::NOW));
         $this->assertNull($this->tokens->tokenFor('case1', 'payOverdue', self::NOW));
@@ -70,6 +70,28 @@ final class LinkTokensTest extends TestCase
     public function test_what_is_not_of_the_form_is_no_token(): void
     {
         $this->session->put(LinkTokens::SESSION, ['caseOne' => ['token' => 5, 'type' => 'payOverdue', 'expiresAt' => self::NOW + 9]]);
+
+        $this->assertNull($this->tokens->tokenFor('caseOne', 'payOverdue', self::NOW));
+    }
+
+    public function test_two_links_of_one_record_are_each_kept_in_either_order(): void
+    {
+        foreach ([[SinglePurposeLinkType::ManageRegistration, SinglePurposeLinkType::ConfirmRegistrationAddress], [SinglePurposeLinkType::ConfirmRegistrationAddress, SinglePurposeLinkType::ManageRegistration]] as [$first, $second]) {
+            $this->session->flush();
+            $this->tokens->keep(new ExchangedLinkToken('first', (new \DateTimeImmutable('@'.self::NOW))->modify('+600 seconds'), $first, 'registrationOne'));
+            $this->tokens->keep(new ExchangedLinkToken('second', (new \DateTimeImmutable('@'.self::NOW))->modify('+600 seconds'), $second, 'registrationOne'));
+
+            $this->assertSame('first', $this->tokens->tokenFor('registrationOne', $first->value, self::NOW));
+            $this->assertSame('second', $this->tokens->tokenFor('registrationOne', $second->value, self::NOW));
+            $this->tokens->forget('registrationOne', $first->value);
+            $this->assertNull($this->tokens->tokenFor('registrationOne', $first->value, self::NOW));
+            $this->assertSame('second', $this->tokens->tokenFor('registrationOne', $second->value, self::NOW), 'Forgetting one keeps the other.');
+        }
+    }
+
+    public function test_an_entry_kept_by_its_record_alone_is_no_token(): void
+    {
+        $this->session->put(LinkTokens::SESSION, ['caseOne' => ['token' => 'old', 'type' => 'payOverdue', 'expiresAt' => self::NOW + 9]]);
 
         $this->assertNull($this->tokens->tokenFor('caseOne', 'payOverdue', self::NOW));
     }

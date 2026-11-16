@@ -100,7 +100,7 @@ final readonly class NonmemberSides
             PurchaseState::Open => $purchase->expiresAt > $now
                 ? $this->heldStep($request, $event, $purchase, $kept['children'], $closing, $refusal, $faults->done)
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
-            PurchaseState::Completed => $this->ended($event, new NonmemberSide(NonmemberSide::DONE, $closing, null, null)),
+            PurchaseState::Completed => $this->ended($event, new NonmemberSide(NonmemberSide::DONE, $closing, null, null, email: $kept['email'])),
             PurchaseState::Unfulfilled => $this->ended($event, new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, reason: $purchase->unfulfilledReason)),
             PurchaseState::Expired => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, NonmemberSide::RAN_OUT)),
             default => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done)),
@@ -174,6 +174,7 @@ final readonly class NonmemberSides
                 ], false),
                 'signed' => $agreement->signed,
                 'required' => $agreement->required,
+                'guardianSigns' => $agreement->guardianSigns,
             ], $purchase->agreements),
             total: $total->amount > 0 ? MoneyAmount::spoken($total->amount, $total->currency) : 'Free',
         );

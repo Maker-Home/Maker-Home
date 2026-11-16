@@ -10,7 +10,8 @@
       line after. Script hides what the choice of who is coming does not fit (assets/formFits.js); with
       script off every field shows. Where an earlier hold ran out, one sentence above the form says so;
     - the held seats: the title says the seat is held, with until when under it, and the total on the
-      right; each agreement asked, for whom, signed or with "Sign it now", which opens its own page in the
+      right; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
+      parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
       panel's window (never a tick), and that it can be signed later; then "Pay" with the amount, or
       "Finish registering" where there is nothing to pay; and "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
@@ -101,10 +102,13 @@
                 <ul class="list-unstyled mb-2">
                     @foreach ($side->agreements as $agreement)
                         <li class="d-flex justify-content-between align-items-center gap-2 mb-2" data-testid="eventPurchaseAgreement">
-                            <span>{{ $agreement['label'] }}</span>
-                            @if ($agreement['signed'])
+                            @if ($agreement['guardianSigns'] && ! $agreement['signed'])
+                                <span data-testid="eventPurchaseAgreementGuardian">{{ NonmemberSide::GUARDIAN_SIGNS_WORDS }}</span>
+                            @elseif ($agreement['signed'])
+                                <span>{{ $agreement['label'] }}</span>
                                 <span class="badge bg-green-lt" data-testid="eventPurchaseAgreementSigned">Signed</span>
                             @else
+                                <span>{{ $agreement['label'] }}</span>
                                 <a class="btn btn-sm mh-btn--soft" href="{{ $agreement['href'] }}" data-mh-modal>Sign it now</a>
                             @endif
                         </li>
@@ -147,7 +151,7 @@
         <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
     @elseif ($side->state === NonmemberSide::DONE)
         <div class="alert alert-success" role="status" data-testid="eventNonmemberRegistered">{{ \App\Http\Controllers\Public\Events\RegisterForEvent::DONE }}</div>
-        <p class="mb-0" data-testid="eventNonmemberEmail">{{ NonmemberSide::DONE_WORDS }}</p>
+        <p class="mb-0" data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
     @else
         <p class="mb-0" data-testid="eventNonmemberUnfulfilled">{{ $side->reason ?? NonmemberSide::UNFULFILLED_WORDS }}</p>
     @endif

@@ -97,9 +97,10 @@ final readonly class StartEventPurchase
         if ($children === [] && in_array($who, [self::ME_AND_CHILDREN, self::CHILDREN], true)) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
+        $email = trim(FormInput::text($request, 'email'));
         $started = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             name: FormInput::text($request, 'name'),
-            email: trim(FormInput::text($request, 'email')),
+            email: $email,
             dateOfBirth: FormInput::filled($request, 'dateOfBirth') ?? Omitted::Field,
             emergencyContact: self::emergencyContact($request),
             attends: $who === self::CHILDREN ? false : Omitted::Field,
@@ -109,7 +110,7 @@ final readonly class StartEventPurchase
             return $this->outcome->refused($request, $started, 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $purchase = $started->purchase;
-        $this->held->keep($eventId, $purchase->id, $started->secret, count($children));
+        $this->held->keep($eventId, $purchase->id, $started->secret, count($children), $email);
         if (! self::finishesAtOnce($purchase)) {
             return new RedirectResponse($backTo, 303);
         }

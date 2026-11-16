@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Registrations;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
@@ -30,9 +29,9 @@ use Psr\Clock\ClockInterface;
  * (docs/design.md EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
  * with the link's token (`readEventRegistration`), never with the token of whoever is signed in through
  * this browser: the event, who is registered, how it stands and what was paid; and when and where, from
- * the event as anyone may read it (`readEvent`). Where it may still be canceled, "Cancel my
- * registration" opens a box that first says what is given back, by the event's terms. Once the event has
- * started, or is over or canceled, it says so and offers no cancel. Where this browser holds no token for
+ * the event as anyone may read it (`readEvent`). Where the registration says it may still be canceled,
+ * "Cancel my registration" opens a box that first says what is given back, by the event's terms. Once the
+ * time it may be canceled until has passed, it says so and offers no cancel. Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
  */
 final readonly class ShowManagedRegistration
@@ -94,29 +93,27 @@ final readonly class ShowManagedRegistration
             'paid' => $registration->price !== null && $registration->price->amount > 0 ? MoneyAmount::spoken($registration->price->amount, $registration->price->currency) : null,
             'when' => $panel === null ? [] : self::whenAndWhere($panel),
             'notice' => $panel?->notice,
-            'cancel' => self::cancel($registration, $event, $now),
+            'cancel' => self::cancel($registration, $now),
             'givenBack' => $event?->terms === null ? null : TermsWords::givenBack($event->terms, $now, $registration->price !== null && $registration->price->amount > 0),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ]);
     }
 
     /**
-     * What may be done about the registration now: cancel it; nothing, since the event has started; or
-     * nothing to say, for one canceled, still being paid, or whose event is over or canceled.
+     * What may be done about the registration now, as the server says: cancel it; nothing, since its first
+     * meeting has started; or nothing to say, for one canceled.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ?CalendarEvent  $event  Its event as anyone may read it; null where it could not be read.
      * @param  \DateTimeImmutable  $now  Now.
      * @return string One of `cancel`, `tooLate` and `none`.
      */
-    private static function cancel(Registration $registration, ?CalendarEvent $event, \DateTimeImmutable $now): string
+    private static function cancel(Registration $registration, \DateTimeImmutable $now): string
     {
-        if ($registration->state !== RegistrationState::Confirmed || $event === null || $event->cancellation !== null || $event->over === true) {
-            return 'none';
+        if ($registration->mayCancel) {
+            return 'cancel';
         }
-        $starts = array_map(static fn (CalendarMeeting $meeting): \DateTimeImmutable => $meeting->startsAt, $event->meetings);
 
-        return $starts !== [] && min($starts) <= $now ? 'tooLate' : 'cancel';
+        return $registration->state !== RegistrationState::Canceled && $registration->mayCancelUntil !== null && $registration->mayCancelUntil <= $now ? 'tooLate' : 'none';
     }
 
     /**

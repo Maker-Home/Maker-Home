@@ -26,9 +26,17 @@ final class NonmemberSideTest extends TestCase
         $this->assertSame('You are registered', (new NonmemberSide(NonmemberSide::DONE, '', null, null))->title());
     }
 
+    public function test_an_agreement_a_guardian_signs_is_not_the_buyers_to_sign(): void
+    {
+        $side = new NonmemberSide(NonmemberSide::HELD, '', null, null, agreements: [['label' => 'Liability waiver, for you', 'href' => '/sign', 'signed' => false, 'required' => false, 'guardianSigns' => true]]);
+
+        $this->assertFalse($side->toSign());
+        $this->assertFalse($side->mustSign());
+    }
+
     public function test_only_an_agreement_that_must_be_signed_and_is_not_holds_the_button_back(): void
     {
-        $agreement = static fn (bool $required, bool $signed): array => ['label' => 'Liability waiver, for you', 'href' => '/sign', 'signed' => $signed, 'required' => $required];
+        $agreement = static fn (bool $required, bool $signed): array => ['label' => 'Liability waiver, for you', 'href' => '/sign', 'signed' => $signed, 'required' => $required, 'guardianSigns' => false];
 
         $later = new NonmemberSide(NonmemberSide::HELD, '', null, null, agreements: [$agreement(false, false)]);
         $must = new NonmemberSide(NonmemberSide::HELD, '', null, null, agreements: [$agreement(true, false), $agreement(false, true)]);
@@ -49,14 +57,21 @@ final class NonmemberSideTest extends TestCase
         $this->assertSame('for your second child', NonmemberSides::forWhom(2, 3));
     }
 
+    public function test_the_done_step_names_the_address_typed_or_your_email_address(): void
+    {
+        $this->assertSame('Open the email we sent to visitor@example.org. '.NonmemberSide::DONE_WORDS, (new NonmemberSide(NonmemberSide::DONE, '', null, null, email: 'visitor@example.org'))->doneWords());
+        $this->assertSame('Open the email we sent to your email address. '.NonmemberSide::DONE_WORDS, (new NonmemberSide(NonmemberSide::DONE, '', null, null))->doneWords());
+    }
+
     public function test_held_seats_are_kept_by_event_found_only_by_the_id_kept_and_forgotten(): void
     {
         $held = new HeldPurchases(new Store('test', new ArraySessionHandler(10)));
 
-        $held->keep('eventOne', 'purchaseOne', 'secretOne', 1);
-        $held->keep('eventTwo', 'purchaseTwo', 'secretTwo', 0);
+        $held->keep('eventOne', 'purchaseOne', 'secretOne', 1, 'visitor@example.org');
+        $held->keep('eventTwo', 'purchaseTwo', 'secretTwo', 0, null);
 
-        $this->assertSame(['purchaseId' => 'purchaseOne', 'secret' => 'secretOne', 'children' => 1], $held->find('eventOne'));
+        $this->assertSame(['purchaseId' => 'purchaseOne', 'secret' => 'secretOne', 'children' => 1, 'email' => 'visitor@example.org'], $held->find('eventOne'));
+        $this->assertNull($held->find('eventTwo')['email'] ?? null);
         $this->assertSame('secretTwo', $held->secretOf('eventTwo', 'purchaseTwo'));
         $this->assertNull($held->secretOf('eventTwo', 'purchaseOne'), 'Another purchase\'s id finds nothing.');
         $held->forget('eventOne');
@@ -68,7 +83,7 @@ final class NonmemberSideTest extends TestCase
     {
         $held = new HeldPurchases(new Store('test', new ArraySessionHandler(10)));
         for ($event = 0; $event <= HeldPurchases::MOST; $event++) {
-            $held->keep('event'.$event, 'purchase'.$event, 'secret'.$event, 0);
+            $held->keep('event'.$event, 'purchase'.$event, 'secret'.$event, 0, null);
         }
 
         $this->assertNull($held->find('event0'));

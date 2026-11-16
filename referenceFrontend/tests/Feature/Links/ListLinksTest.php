@@ -57,7 +57,7 @@ final class ListLinksTest extends AdminScreenTestCase
      */
     private function holdToken(string $recordId, string $type, int $expiresIn = 900): void
     {
-        $this->withSession([LinkTokens::SESSION => [$recordId => ['token' => self::LINK_TOKEN, 'type' => $type, 'expiresAt' => time() + $expiresIn]]]);
+        $this->withSession([LinkTokens::SESSION => [$type.' '.$recordId => ['token' => self::LINK_TOKEN, 'type' => $type, 'recordId' => $recordId, 'expiresAt' => time() + $expiresIn]]]);
     }
 
     /**
@@ -125,7 +125,7 @@ final class ListLinksTest extends AdminScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/listSubscriptionConfirmations'));
         $this->get('/lists/confirmations/'.$this->requestId)->assertSeeText('You are subscribed to Sample news. Thank you.')->assertDontSee('Confirm my sign-up');
-        $this->assertArrayNotHasKey($this->requestId, (array) session(LinkTokens::SESSION), 'The link\'s work is done, so its token is dropped.');
+        $this->assertSame([], (array) session(LinkTokens::SESSION), 'The link\'s work is done, so its token is dropped.');
     }
 
     public function test_a_press_the_server_refuses_shows_its_words(): void

@@ -107,14 +107,14 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::MANAGE_PATH));
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)
-            ->assertJsonPath('id', $mine->public_id)->assertJsonPath('state', 'confirmed')->assertJsonPath('registeredBy', null)
+            ->assertJsonPath('id', $mine->public_id)->assertJsonPath('state', 'confirmed')->assertJsonPath('registeredBy', null)->assertJsonPath('mayCancel', true)
             ->assertHeader('Cache-Control', 'no-store');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(404);
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $token)->assertStatus(403);
 
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
-            ->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
+            ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('registration.mayCancel', false);
 
         $this->assertNull($this->stored(Registration::class)->whereKey($other->id)->sole()->canceled_at);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('state', 'canceled');

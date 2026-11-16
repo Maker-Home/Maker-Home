@@ -182,6 +182,46 @@ final readonly class EventPurchases
     }
 
     /**
+     * Let go each open purchase of seats at an event that would seat a person about to be registered
+     * another way (docs/design.md EVT-6): its buyer on record where the buyer attends, or a child on record
+     * it names. Inside the registering transaction, under the event's lock, each such purchase locked in
+     * turn as placing locks them, so a checkout begun for one is then refused as run out.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  list<Person>  $people  The people being registered.
+     * @return ?Refusal `paymentUnderWay` while a charge for one is not settled, and nothing is let go;
+     *                  null once each is canceled.
+     */
+    public function letGoSeatsOf(Event $event, array $people): ?Refusal
+    {
+        $keys = array_map(static fn (Person $person): int => $person->id, $people);
+        $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
+        $open = $this->purchases->openNow()
+            ->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
+            ->where('event_purchases.event_id', $event->id)
+            ->whereNotNull('purchases.buyer_person_id')
+            ->orderBy('purchases.id')->select('purchases.*')->get()->all();
+        $seating = [];
+        foreach ($open as $purchase) {
+            $details = self::detailsOf($this->purchases->facts($purchase)->typed());
+            if (($details->attends && in_array($purchase->buyer_person_id, $keys, true)) || array_intersect($details->childIds, $ids) !== []) {
+                $seating[] = $this->purchases->locked($purchase);
+            }
+        }
+        foreach ($seating as $purchase) {
+            if ($this->purchases->chargeUnderWay($purchase)) {
+                return new Refusal(RefusalCode::PaymentUnderWay, 'A payment for a seat at this event is still going through. Wait for it to finish.', 'A charge for an open purchase of seats for a person registered is not settled.');
+            }
+        }
+        foreach ($seating as $purchase) {
+            $this->purchases->endAsCanceled($purchase);
+            $this->log->info('An open purchase of seats was let go, as its people registered another way', ['purchaseId' => $purchase->public_id, 'eventId' => $event->public_id]);
+        }
+
+        return null;
+    }
+
+    /**
      * The details kept of a purchase of seats.
      *
      * @param  array<string, mixed>  $typed  What the purchases part kept as the type's own.

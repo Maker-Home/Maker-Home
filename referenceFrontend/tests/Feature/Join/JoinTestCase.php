@@ -55,7 +55,7 @@ abstract class JoinTestCase extends CheckoutTestCase
      */
     protected static function asked(string $key = 'liabilityWaiver', bool $signed = false, string $name = 'Liability waiver'): array
     {
-        return ['agreementKey' => $key, 'versionNumber' => 3, 'name' => $name, 'attendee' => 0, 'required' => true, 'signed' => $signed];
+        return ['agreementKey' => $key, 'versionNumber' => 3, 'name' => $name, 'attendee' => 0, 'required' => true, 'signed' => $signed, 'guardianSigns' => false];
     }
 
     /**
@@ -97,10 +97,11 @@ abstract class JoinTestCase extends CheckoutTestCase
      * Keep the purchase in this browser's session, as starting it keeps it.
      *
      * @param  bool  $onRecord  Whether it was started by a person signed in.
+     * @param  ?string  $email  The email address typed; null for none.
      */
-    protected function keepPurchase(bool $onRecord = false): void
+    protected function keepPurchase(bool $onRecord = false, ?string $email = null): void
     {
-        $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, $onRecord))->toArray()]]);
+        $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, $onRecord, $email))->toArray()]]);
     }
 
     /**

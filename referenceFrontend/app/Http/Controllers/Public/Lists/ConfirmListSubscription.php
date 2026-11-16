@@ -58,13 +58,13 @@ final readonly class ConfirmListSubscription
             $shown = $this->refusals->forPerson($confirmed, 'confirmListSubscription');
             if ($shown->knownCode() === RefusalCode::NoCredential) {
                 // The token stopped: the sign-up ran out, or it is confirmed already.
-                $this->tokens->forget($requestId);
+                $this->tokens->forget($requestId, SinglePurposeLinkType::ConfirmSubscription->value);
             }
             $this->feedback->refused($shown, ShowListConfirmation::FORM);
 
             return $page;
         }
-        $this->tokens->forget($requestId);
+        $this->tokens->forget($requestId, SinglePurposeLinkType::ConfirmSubscription->value);
         $this->feedback->done('You are subscribed to '.$confirmed->name.'. Thank you.');
 
         return $page;

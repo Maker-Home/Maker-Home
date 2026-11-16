@@ -33,7 +33,7 @@ final class Purchases
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['purchaseExpired', 'versionNotCurrent'],
+            'refusals' => ['guardianNeeded', 'purchaseExpired', 'versionNotCurrent'],
         ],
         'completePurchase' => [
             'permission' => 'public',

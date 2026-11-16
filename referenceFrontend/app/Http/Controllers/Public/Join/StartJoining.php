@@ -52,15 +52,16 @@ final readonly class StartJoining
     public function __invoke(Request $request, string $planId): RedirectResponse
     {
         $onRecord = $this->signedIn->isSignedIn();
+        $asked = $onRecord ? new StartMembershipPurchaseRequest : (new JoinInput($request))->start();
         $started = $this->api->startMembershipPurchase(
             $planId,
-            $onRecord ? new StartMembershipPurchaseRequest : (new JoinInput($request))->start(),
+            $asked,
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'startMembershipPurchase', ShowPlan::FORM, $this->urls->route('join.plan', ['planId' => $planId], false));
         }
-        $this->purchases->keep(new KeptPurchase($started->purchase->id, $started->secret, $onRecord));
+        $this->purchases->keep(new KeptPurchase($started->purchase->id, $started->secret, $onRecord, $onRecord || ! is_string($asked->email) ? null : $asked->email));
 
         return new RedirectResponse(JoinSteps::next($this->urls, $started->purchase), 303);
     }

@@ -49,7 +49,7 @@ final class RegistrationLinkTokenTest extends TestCase
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
                     'id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample class', 'person' => A::personSummary('visitor', 'Sample Visitor'),
                     'registeredBy' => null, 'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => null, 'withoutCharge' => false,
-                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null]),
+                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => null]),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/addressConfirmation') => Http::response(null, 204),
                 str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('event', 'Sample class', new \DateTimeImmutable('+7 days'))),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),

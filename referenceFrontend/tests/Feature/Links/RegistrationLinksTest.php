@@ -67,6 +67,37 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'), 'Opening the link does nothing more.');
     }
 
+    /**
+     * @return array<string, array{0: list<string>}>
+     */
+    public static function orders(): array
+    {
+        return [
+            'manage first' => [['manageRegistration', 'confirmRegistrationAddress']],
+            'confirm first' => [['confirmRegistrationAddress', 'manageRegistration']],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $types  The links' types, in the order they are opened.
+     */
+    #[DataProvider('orders')]
+    public function test_both_links_of_one_registration_open_in_either_order(array $types): void
+    {
+        $landings = ['manageRegistration' => '/registrations/manage', 'confirmRegistrationAddress' => '/registrations/confirmAddress'];
+        foreach ($types as $type) {
+            $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged($type));
+        }
+        foreach ($types as $type) {
+            $this->get($landings[$type].'?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Location', $type === 'manageRegistration' ? '/registrations/'.$this->registrationId : '/registrations/'.$this->registrationId.'/addressConfirmation');
+        }
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
+        $this->scriptEvent();
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('You are registered.')->assertDontSee('Open that link again');
+        $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Confirm my email address</button>', false)->assertDontSee('Press that button again.');
+    }
+
     public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_page_that_says_it_does_not_work(): void
     {
         $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('confirmRegistrationAddress'));
@@ -130,10 +161,21 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_once_the_event_has_started_the_page_says_it_is_too_late_and_offers_no_cancel(): void
     {
         $this->holdToken('manageRegistration');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
-        $this->scriptEvent(CarbonImmutable::now('UTC')->subHour());
+        $started = CarbonImmutable::now('UTC')->subHour();
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed', $started->format('Y-m-d\TH:i:s\Z')));
+        $this->scriptEvent($started);
 
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee(ShowManagedRegistration::TOO_LATE)->assertDontSee('Cancel my registration</summary>', false);
+    }
+
+    public function test_the_page_offers_no_cancel_where_the_server_says_it_may_not_be_canceled(): void
+    {
+        $this->holdToken('manageRegistration');
+        $registration = [...$this->registration('confirmed'), 'mayCancel' => false];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $registration);
+        $this->scriptEvent();
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertDontSee('Cancel my registration</summary>', false)->assertDontSee(ShowManagedRegistration::TOO_LATE);
     }
 
     public function test_with_no_token_the_registrations_page_says_to_open_the_link_again_and_calls_nothing(): void
@@ -209,7 +251,7 @@ final class RegistrationLinksTest extends PortalTestCase
      */
     private function holdToken(string $type): void
     {
-        $this->withSession([LinkTokens::SESSION => [$this->registrationId => ['token' => self::LINK_TOKEN, 'type' => $type, 'expiresAt' => time() + 900]]]);
+        $this->withSession([LinkTokens::SESSION => [$type.' '.$this->registrationId => ['token' => self::LINK_TOKEN, 'type' => $type, 'recordId' => $this->registrationId, 'expiresAt' => time() + 900]]]);
     }
 
     /**
@@ -227,9 +269,10 @@ final class RegistrationLinksTest extends PortalTestCase
      * The registration as the link's read answers it: who registered it left out.
      *
      * @param  string  $state  Its state.
+     * @param  ?string  $mayCancelUntil  When its first meeting starts, as the server gives it; null for none.
      * @return array<string, mixed>
      */
-    private function registration(string $state): array
+    private function registration(string $state, ?string $mayCancelUntil = null): array
     {
         return [
             'id' => $this->registrationId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
@@ -237,6 +280,8 @@ final class RegistrationLinksTest extends PortalTestCase
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
+            'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
+            'mayCancelUntil' => $mayCancelUntil,
         ];
     }
 }

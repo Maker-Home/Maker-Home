@@ -3,7 +3,8 @@
     where the purchase stands. Open: the steps, a refusal of the last press in the server's words (an
     address on file adds the way to sign in), what is paid line by line with the total, by when to finish,
     each agreement signed or with the way to its page, and once all are signed the one button that pays
-    or finishes; while payments cannot be taken it says so instead. Completed: a member now, and what
+    or finishes; while payments cannot be taken it says so instead; then "Choose another plan", which
+    lets this joining go and goes back to the plans. Completed: a member now, and what
     comes next. Expired or canceled: nothing was charged, and the way to start again. Unfulfilled: the
     payment was taken and the membership could not be started, in the server's words. Every press is a
     plain form and works with script off.
@@ -35,7 +36,7 @@
         <x-card title="What comes next" id="joinNextTitle" testid="joinNext">
             <ol class="mb-0">
                 @unless ($onRecord)
-                    <li data-testid="joinSetUpLink">Open the email we sent to the address you gave, and press its link to set your password. Then you can sign in.</li>
+                    <li data-testid="joinSetUpLink">Open the email we sent to {{ $email ?? 'your email address' }}, and press its link to set your password. Then you can sign in.</li>
                 @endunless
                 <li>Come to an orientation. Your ID is checked there and you are given your access card. Until then the doors and machines do not open for you.</li>
                 <li>Member prices and members-only classes are yours now.</li>
@@ -118,5 +119,9 @@
                 </form>
             @endif
         </x-card>
+        <form method="post" action="{{ route('join.cancellation', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinChooseAnotherForm">
+            @csrf
+            <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinChooseAnother">Choose another plan</button>
+        </form>
     @endif
 </x-layouts.public>

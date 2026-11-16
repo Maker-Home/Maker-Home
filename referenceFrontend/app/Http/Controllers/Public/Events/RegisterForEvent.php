@@ -144,7 +144,7 @@ final readonly class RegisterForEvent
         if ($purchase instanceof Refusal) {
             return $this->outcome->refused($request, $purchase, 'startEventPurchase', MemberSide::REGISTER_FORM, $backTo);
         }
-        $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds));
+        $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
         $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, $page, $checkoutKey);
         if (! is_string($started)) {
             return $this->outcome->refused($request, $started, 'startPurchaseCheckout', MemberSide::REGISTER_FORM, $backTo);

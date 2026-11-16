@@ -16,7 +16,10 @@ use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\EventGround\EventTermsReader;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
@@ -27,7 +30,7 @@ use App\Support\Registrations\RegistrationsMade;
 
 /**
  * The answers of the registrations part (docs/design.md EVT-3, EVT-7, POR-8, ADM-1): a registration with
- * its event and people, what a call to register made with its charge, a cancel with what it gives back, and
+ * its event and people and whether it may be canceled now, by the rule the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and
  * who is registered for an event with their waiver.
  */
 final readonly class RegistrationAnswers
@@ -36,11 +39,17 @@ final readonly class RegistrationAnswers
      * @param  RegistrationChecks  $checks  Who is current in an event's waiver.
      * @param  PaymentsReader  $payments  The charge a call ordered.
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
+     * @param  EventBook  $events  Each event's meetings.
+     * @param  EventTermsReader  $terms  Each event's terms, which say until when a person cancels.
+     * @param  MembershipDays  $days  Now.
      */
     public function __construct(
         private RegistrationChecks $checks,
         private PaymentsReader $payments,
         private EventRules $rules,
+        private EventBook $events,
+        private EventTermsReader $terms,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -59,10 +68,16 @@ final readonly class RegistrationAnswers
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id');
         $people = $this->people($registrations);
         $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events->all())));
+        $meetings = $this->events->meetingsOf(array_values($events->all()));
+        $terms = [];
+        foreach ($events as $key => $event) {
+            $terms[$key] = $this->terms->termsOf($event, $meetings[$key] ?? []);
+        }
+        $now = $this->days->now();
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $withRegistrar): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $withRegistrar, $terms, $now): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -88,6 +103,8 @@ final readonly class RegistrationAnswers
                 $registration->confirmed_at,
                 $registration->canceled_at,
                 $registration->cancel_reason,
+                $registration->canceled_at === null && $terms[$event->id]->personMayCancelAt($now),
+                $terms[$event->id]->startsAt,
             );
         }, $registrations);
     }

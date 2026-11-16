@@ -26,9 +26,10 @@ use Illuminate\Http\Response;
  * - **Open:** what is paid, line by line with the total, by when it must be finished, each agreement it
  *   asks, signed or with the way to its own page, and once all are signed one button that goes on to the
  *   checkout page, or, where nothing is to pay, one that finishes it. While payments cannot be taken, or
- *   ask a check this site cannot show, it says so and draws no button.
+ *   ask a check this site cannot show, it says so and draws no button. "Choose another plan" lets this
+ *   joining go and goes back to the plans ({@see CancelJoining}).
  * - **Completed:** that they are a member now, that a link to set up their sign-in was sent where they
- *   were not signed in, and what comes next: orientation, where the access card is given.
+ *   were not signed in, to the address they typed, and what comes next: orientation, where the access card is given.
  * - **Expired or canceled:** that nothing was charged, and the way to start again on the same plan.
  * - **Unfulfilled:** that the payment was taken and the membership could not be started, in the server's
  *   words, and that the money is kept and an admin will be in touch.
@@ -77,6 +78,7 @@ final readonly class ShowJoining
             'purchase' => $purchase instanceof Purchase ? $purchase : null,
             'readRefusal' => $purchase instanceof Purchase ? null : $purchase,
             'onRecord' => $kept->onRecord,
+            'email' => $kept->email,
             'ready' => $ready,
             'guardWords' => match (true) {
                 ! $guard instanceof CheckoutState => null,

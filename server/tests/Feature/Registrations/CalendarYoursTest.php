@@ -81,6 +81,44 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
     }
 
+    public function test_a_registration_read_says_whether_it_may_be_canceled_as_yours_does_and_until_when(): void
+    {
+        $member = $this->member();
+        $startsAt = CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable();
+        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(0), 4), $startsAt);
+        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $this->work();
+        $read = function () use ($member, $event, $registration): array {
+            [, $as] = $this->signedIn(person: $member);
+            $yours = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.mayCancel');
+            $own = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200);
+
+            return [$own->json('mayCancel'), $yours, $own->json('mayCancelUntil')];
+        };
+
+        [$mayCancel, $yours, $until] = $read();
+        $this->assertTrue($mayCancel, 'Before the first meeting starts.');
+        $this->assertSame($yours, $mayCancel, 'The same as the event\'s read says.');
+        $this->assertEquals($startsAt, new \DateTimeImmutable((string) $until), 'Until the first meeting starts.');
+        $this->travelTo(CarbonImmutable::now()->addHours(31));
+        [$mayCancel, $yours] = $read();
+        $this->assertFalse($mayCancel, 'Once the first meeting has started.');
+        $this->assertSame($yours, $mayCancel);
+    }
+
+    public function test_a_canceled_registration_may_not_be_canceled(): void
+    {
+        $member = $this->member();
+        $event = $this->events->membersClass($this->ground->room(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours(30)->startOfHour()->toDateTimeImmutable());
+        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $this->work();
+        [, $as] = $this->signedIn(person: $member);
+
+        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(200)
+            ->assertJsonPath('registration.mayCancel', false);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonPath('mayCancel', false);
+    }
+
     public function test_what_is_missing_is_what_registering_then_refuses_with_in_the_same_words(): void
     {
         $member = $this->member();

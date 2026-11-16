@@ -100,8 +100,9 @@ final readonly class EventPurchaseType implements PurchaseType
 
     /**
      * The waiver, where the event asks it and it is set up, once for each attendee who would not be
-     * current, none of them required: whether it is signed holds nothing back (EVT-12). A buyer typed who is
-     * under 18 signs nothing for themselves, since a guardian signs for them (AGR-8).
+     * current, none of them required: whether it is signed holds nothing back (EVT-12). A buyer under 18
+     * is named, marked that a guardian on record signs it for them, so the purchase takes no signature for
+     * it (AGR-8, AGE-8).
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      * @return list<AskedAgreement>
@@ -116,8 +117,8 @@ final readonly class EventPurchaseType implements PurchaseType
         $details = self::details($purchase);
         $asked = [];
         foreach ($this->onRecord($purchase, $details) as $attendee => $person) {
-            if ($person === null ? $this->signsForThemselves($attendee, $details) : $this->checks->notCurrent($version, [$person]) !== []) {
-                $asked[] = new AskedAgreement($version, $attendee, false);
+            if ($person === null || $this->checks->notCurrent($version, [$person]) !== []) {
+                $asked[] = new AskedAgreement($version, $attendee, false, $attendee === 0 && $this->buyerUnder18($person, $details));
             }
         }
 
@@ -275,19 +276,18 @@ final readonly class EventPurchaseType implements PurchaseType
     }
 
     /**
-     * Whether an attendee typed signs the waiver at registering: each child, by the buyer as guardian, and
-     * the buyer where they are not known to be under 18.
+     * Whether the buyer is known to be under 18: by their record, or by the date of birth they typed.
      *
-     * @param  int  $attendee  The attendee.
+     * @param  ?Person  $buyer  The buyer on record; null for one typed.
      * @param  EventPurchaseDetails  $details  The purchase's details.
      */
-    private function signsForThemselves(int $attendee, EventPurchaseDetails $details): bool
+    private function buyerUnder18(?Person $buyer, EventPurchaseDetails $details): bool
     {
-        if ($attendee !== 0 || $details->dateOfBirth === null) {
-            return true;
+        if ($buyer !== null) {
+            return $this->ages->isKnownUnder18($buyer);
         }
 
-        return ! $this->ages->isKnownUnder18(new Person(['name' => 'Buyer', 'date_of_birth' => $details->dateOfBirth->format('Y-m-d')]));
+        return $details->dateOfBirth !== null && $this->ages->isKnownUnder18(new Person(['name' => 'Buyer', 'date_of_birth' => $details->dateOfBirth->format('Y-m-d')]));
     }
 
     /**

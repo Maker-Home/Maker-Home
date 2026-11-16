@@ -218,6 +218,19 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertCount(1, $this->peopleAt($body['email']));
     }
 
+    public function test_choosing_another_plan_cancels_the_joining_and_leaves_the_email_free_to_join_again(): void
+    {
+        $plan = $this->fixture->plan();
+        $body = $this->visitor();
+        [$id, $secret] = $this->joined($plan, $body);
+
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/cancellation', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+
+        $this->assertSame(PurchaseState::Canceled, $this->app->make(Purchases::class)->stateOf($this->purchase($id)));
+        $this->callOperation('GET', '/api/v1/purchases/'.$id.'?secret='.rawurlencode($secret))->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->joined($this->fixture->plan(), $body);
+    }
+
     public function test_the_input_is_held_to_what_the_operation_declares(): void
     {
         $plan = $this->fixture->plan();

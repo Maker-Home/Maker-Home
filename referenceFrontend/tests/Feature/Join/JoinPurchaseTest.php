@@ -183,13 +183,36 @@ final class JoinPurchaseTest extends JoinTestCase
 
     public function test_once_paid_a_visitor_is_told_they_are_a_member_and_what_comes_next(): void
     {
-        $this->keepPurchase();
+        $this->keepPurchase(email: 'visitor@example.org');
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)]));
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['You are a member', 'Welcome. Your membership has started', 'What comes next', 'press its link to set your password', 'Come to an orientation', 'access card', 'Member prices', 'See classes and events']);
+        $this->assertInOrder($html, ['You are a member', 'Welcome. Your membership has started', 'What comes next', 'Open the email we sent to visitor@example.org, and press its link to set your password', 'Come to an orientation', 'access card', 'Member prices', 'See classes and events']);
         $this->assertStringNotContainsString('Go to your home page', $html);
+    }
+
+    public function test_choose_another_plan_lets_the_joining_go_and_goes_to_the_plans(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
+        $this->api->answer('POST', $this->purchaseApi().'/cancellation', 200, $this->purchase('canceled', [], 0));
+
+        $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['action="/join/purchases/'.$this->purchaseId.'/cancellation"', 'Choose another plan</button>'], false);
+        $this->post($this->purchasePath().'/cancellation')->assertStatus(303)->assertRedirect('/join');
+
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancellation')[0]['body']);
+    }
+
+    public function test_a_refused_choice_of_another_plan_comes_back_in_the_servers_words(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('POST', $this->purchaseApi().'/cancellation', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
+
+        $this->post($this->purchasePath().'/cancellation')->assertRedirect($this->purchasePath());
+
+        $this->get($this->purchasePath())->assertOk()->assertSee('The payment for this is still going through. Wait for it to finish.');
     }
 
     public function test_once_paid_a_person_signed_in_is_led_to_their_home_and_sent_no_set_up_link(): void

@@ -112,6 +112,7 @@ final class JoinStartTest extends JoinTestCase
         $kept = $this->app->make(Session::class)->get(PurchaseSessions::SESSION);
         $this->assertSame(self::PURCHASE_SECRET, $kept[$this->purchaseId]['secret'] ?? null, 'The secret is kept in the session.');
         $this->assertFalse($kept[$this->purchaseId]['onRecord']);
+        $this->assertSame('visitor@example.org', $kept[$this->purchaseId]['email'] ?? null, 'The address typed is kept beside the secret.');
     }
 
     public function test_where_no_agreement_is_asked_the_press_goes_on_to_the_purchases_page(): void

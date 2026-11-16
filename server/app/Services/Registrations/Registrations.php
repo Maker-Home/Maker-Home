@@ -59,7 +59,9 @@ use Psr\Log\LoggerInterface;
  * invoice is raised and the charge of the registrar's saved method ordered in the same transaction, so of
  * two people wanting the last seat one holds it and the other is refused before any invoice. The ledger's
  * and the charger's payer lock come after, the order every path keeps. One registration for a person and
- * an event that is not canceled is held by the database as well. Registering with nothing to pay confirms
+ * an event that is not canceled is held by the database as well. Before the checks, each open purchase of
+ * seats there that would seat a person registered is canceled, after the event and in the order placing
+ * locks them, or the call is refused while a charge for one is not settled. Registering with nothing to pay confirms
  * at once; otherwise the payment of every line of a registration confirms it. A charge that fails or is
  * dropped cancels the registrations it was for, frees their seats and voids their lines, and the person
  * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
@@ -80,6 +82,7 @@ final readonly class Registrations
      * @param  RegistrationReader  $reader  The registrations as they stand.
      * @param  EventBook  $events  An event's meetings.
      * @param  EventTermsReader  $terms  An event's terms for canceling.
+     * @param  EventPurchases  $purchases  Lets go the open purchases of seats of the people registered.
      * @param  PriceQuotes  $quotes  Prices the lines.
      * @param  Ledger  $ledger  Raises the invoice, and voids its lines when it is undone or canceled.
      * @param  LedgerReader  $ledgerReader  The lines of an invoice, and what each owes.
@@ -96,6 +99,7 @@ final readonly class Registrations
         private RegistrationReader $reader,
         private EventBook $events,
         private EventTermsReader $terms,
+        private EventPurchases $purchases,
         private PriceQuotes $quotes,
         private Ledger $ledger,
         private LedgerReader $ledgerReader,
@@ -115,7 +119,9 @@ final readonly class Registrations
      *
      * @param  RegistrationAsk  $ask  The call.
      * @return RegistrationsMade|Refusal A refusal: what {@see RegistrationChecks::firstRefusal()} refuses, in
-     *                                   its order; what the price quote, the ledger or the charger
+     *                                   its order, after `paymentUnderWay` while a charge for an
+     *                                   open purchase of seats for one of the people is not settled;
+     *                                   what the price quote, the ledger or the charger
      *                                   refuses, `noSavedMethod` among them. Nothing is written where it
      *                                   refuses. Whether anyone has signed the waiver holds it back in
      *                                   nothing: the waiver is signed on its own.
@@ -346,7 +352,7 @@ final readonly class Registrations
     {
         $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
         $people = $ask->people();
-        $refusal = $this->checks->firstRefusal($event, $people, $ask->registrar);
+        $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }

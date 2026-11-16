@@ -16,7 +16,7 @@ use App\Support\PublicId;
 
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
- * person and who registered them, where it stands, the price the seat was given and whether as a member's
+ * person and who registered them, where it stands, whether it may be canceled now and until when, the price the seat was given and whether as a member's
  * or a nonmember's, the invoice it is on, and its moments. It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, and who registered them only to one who may see that person.
@@ -39,6 +39,9 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $confirmedAt  When nothing was left to pay for it; null while something is.
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, which freed its seat; null while it stands.
      * @param  ?string  $cancelReason  Why it was canceled, in plain words; null while it stands.
+     * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not
+     *                           canceled and its first meeting has not started.
+     * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -56,6 +59,8 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $confirmedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $cancelReason,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $mayCancel,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $mayCancelUntil,
     ) {}
 
     /**
