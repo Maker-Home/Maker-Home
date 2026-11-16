@@ -1,18 +1,19 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
-    attached or placed, by name, each with its kind and where it is in words; its heartbeat, from whether
+    attached or placed, by name, each with its type and where it is in words; its heartbeat, from whether
     it is set up and when it was last heard, marked Overdue where it has gone quiet ($now is the moment
-    seen from); what the program in it says it is; what it shows; and the demonstration it is in, with its
-    title where the reference reader knows the name and when it ends, and a sentence that it lets nobody
-    in until it ends.
+    seen from); its version, the name and version of the program in it, or that none is reported yet;
+    what it shows; and the demonstration it is in, with its title where the reference reader knows the
+    name and when it ends, and a sentence that it lets nobody in until it ends.
 
     Where $mayManage says the API lets the person manage hardware, Add hardware leads, and each piece that
     is not retired offers to change what it shows and to start or end a demonstration, each a form that
     opens in a modal, and Cut off and Retire, each an "are you sure" box. Set up is offered only where the
-    server takes it, for a piece not set up or cut off; a piece that works says in one sentence that it is
-    cut off first to be set up again. Moving a piece is not built yet, and the page says so in one
-    sentence. The card is marked to be read again every $readAgain seconds (readAgain.js); with script off
-    a person reads the page again. $more says pieces were left unread. On a phone the table's rows stack.
+    server takes it, for a piece not set up or cut off; a piece that works says nothing of setting up, and
+    where Set up is sent for one all the same, the server's refusal says to cut it off first. Moving a
+    piece is not built yet, and the page says so in one sentence. The card is marked to be read again
+    every $readAgain seconds (readAgain.js); with script off a person reads the page again. $more says
+    pieces were left unread. On a phone the table's rows stack.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -39,7 +40,7 @@
                     Nothing is attached or placed yet. Add a reader, then scan its set-up code at the reader.
                 </x-empty>
             @else
-                <x-table label="Hardware" :headings="['Name', 'Kind', 'Where', 'Heartbeat', 'Says it is', 'Shows', 'Demonstration']" :actions="$mayManage">
+                <x-table label="Hardware" :headings="['Name', 'Type', 'Where', 'Heartbeat', 'Version', 'Screen', 'Demonstration']" :actions="$mayManage">
                     @foreach ($hardware as $piece)
                         @php($working = $piece->state === HardwareState::Working)
                         @php($retired = $piece->state === HardwareState::Retired)
@@ -57,8 +58,8 @@
                                     <div class="form-hint" data-testid="hardwareCodeWaits">A set-up code works until {{ $moments->show($piece->setUpEndsAt) }}.</div>
                                 @endif
                             </td>
-                            <td data-testid="hardwareSaysItIs">{{ $piece->saysItIs === null ? 'Nothing yet' : trim($piece->saysItIs->name.' '.($piece->saysItIs->version ?? '')) }}</td>
-                            <td data-testid="hardwareShows">{{ $piece->screen->layout === '' ? 'Its own words' : $piece->screen->layout }}</td>
+                            <td data-testid="hardwareSaysItIs">{{ $piece->saysItIs === null ? 'Not reported yet' : trim($piece->saysItIs->name.' '.($piece->saysItIs->version ?? '')) }}</td>
+                            <td data-testid="hardwareShows">{{ $piece->screen->layout === '' ? 'Default' : $piece->screen->layout }}</td>
                             <td data-testid="hardwareDemonstration">
                                 @if ($piece->demonstration === null)
                                     None
@@ -77,8 +78,6 @@
                                                 <button type="submit" class="btn btn-sm btn-primary" data-testid="setUpHardware">Set up</button>
                                             </form>
                                             <div class="form-hint">Scan the code at the reader, or type it on its set-up page. It works once, for ten minutes.</div>
-                                        @else
-                                            <p class="form-hint mb-1" data-testid="hardwareWorkingNote">{{ HardwareWords::WORKING_NOT_SET_UP }}</p>
                                         @endif
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="changeScreen">Change what it shows</a>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Change the demonstration' }}</a>

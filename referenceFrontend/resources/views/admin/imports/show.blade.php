@@ -97,7 +97,7 @@
             @elseif ($unplaced === [])
                 <div class="card-body"><x-empty testid="noUnplaced">Nothing needs a look. Every record was matched.</x-empty></div>
             @else
-                <x-table label="The records that need a look" :headings="['Reference', 'Kind', 'Why', 'What to do']" actions data-testid="unplaced">
+                <x-table label="The records that need a look" :headings="['Reference', 'Type', 'Why', 'What to do']" actions data-testid="unplaced">
                     @foreach ($unplaced as $record)
                         <tr>
                             <td><code>{{ $record->sourceReference }}</code></td>

@@ -34,7 +34,7 @@
             <div class="form-hint">No invoice is made for an assigned membership. The plan's other conditions for starting still apply.</div>
         </div>
         <fieldset class="mb-3">
-            <legend class="form-label required">What kind</legend>
+            <legend class="form-label required">Type</legend>
             @foreach (AssignmentKind::cases() as $kind)
                 <label class="form-check">
                     <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor('assign', 'kind') !== null]) type="radio" name="kind" value="{{ $kind->value }}" required @checked(old('kind') === $kind->value)>

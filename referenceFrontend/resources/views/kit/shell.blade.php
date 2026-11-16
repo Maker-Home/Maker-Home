@@ -32,7 +32,7 @@
                 </x-menu.group>
                 <x-menu.group label="Set up">
                     <x-menu.entry :href="$here" label="Roles" />
-                    <x-menu.entry :href="$here" label="Queues" />
+                    <x-menu.entry :href="$here" label="Needs attention" />
                     <x-menu.entry :href="$here" label="Settings" />
                 </x-menu.group>
                 <x-menu.group label="Connections">

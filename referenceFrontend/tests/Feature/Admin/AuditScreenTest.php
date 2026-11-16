@@ -206,6 +206,7 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
         $this->get('/admin/audit')->assertOk()->assertDontSee('name="recordId"', false)->assertDontSee('name="requestId"', false)->assertSee('name="recordKind"', false);
+        $this->get('/admin/audit')->assertOk()->assertSee('Entry type')->assertSee('Record type')->assertDontSee('Kind of');
         $this->get('/admin/audit?requestId=Request0000000000000000001')->assertOk()->assertSee('id="audit-requestId" name="requestId" value="Request0000000000000000001"', false);
     }
 

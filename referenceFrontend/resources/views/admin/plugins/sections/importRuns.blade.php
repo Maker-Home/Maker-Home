@@ -45,7 +45,7 @@
             </x-empty>
         </div>
     @else
-        <x-table label="The runs" :headings="['Started', 'Kind', 'Status', 'Finished', 'What it did', 'Not matched']" data-testid="runs">
+        <x-table label="The runs" :headings="['Started', 'Type', 'Status', 'Finished', 'What it did', 'Not matched']" data-testid="runs">
             @foreach ($runs as $run)
                 <tr data-testid="run">
                     <td><a href="{{ route('admin.plugins.runs.show', ['pluginId' => $plugin->id, 'importRunId' => $run->id]) }}">@if ($run->startedAt !== null)<x-moment :at="$run->startedAt" />@else Not started yet @endif</a></td>

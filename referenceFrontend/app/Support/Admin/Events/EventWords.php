@@ -75,16 +75,16 @@ final class EventWords
     }
 
     /**
-     * How a person comes to an event.
+     * An event's registration, as the event form's choices say it.
      *
      * @param  EventRegistration|string  $registration  How the API says a person comes.
      */
     public static function registration(EventRegistration|string $registration): string
     {
         return match ($registration) {
-            EventRegistration::Here => 'People register here',
-            EventRegistration::None => 'People just come: no sign-up needed',
-            EventRegistration::Elsewhere => 'People sign up elsewhere',
+            EventRegistration::Here => 'Required: people register here',
+            EventRegistration::None => 'Not needed: just show up',
+            EventRegistration::Elsewhere => 'On another site: sign-up is elsewhere',
             default => Words::of($registration),
         };
     }

@@ -301,7 +301,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueWork);
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
-        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertDontSee('<span class="nav-link-title">Queues</span>', false);
+        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertDontSee('<span class="nav-link-title">Needs attention</span>', false);
     }
 
     public function test_every_queues_settings_are_listed_from_the_catalogue_for_a_holder_who_works_none(): void
@@ -318,7 +318,7 @@ final class QueuesTest extends AdminTestCase
 
         $page->assertDontSee('/admin/queues/disputes/settings', false)->assertDontSee('There is no such queue.');
 
-        $page->assertSee('<span class="nav-link-title">Queues</span>', false);
+        $page->assertSee('<span class="nav-link-title">Needs attention</span>', false);
         $page->assertSee('href="http://localhost/admin/queues/goneQuiet">Gone quiet</a>', false)->assertSee('goneQuiet/settings" data-mh-modal="">Settings', false)->assertSee('Handled by 1 role')->assertSee('Sends nothing to chat');
         $page->assertSee('Give your second factor again.')
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
@@ -339,7 +339,7 @@ final class QueuesTest extends AdminTestCase
         $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
             ->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
-            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
+            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
 
         $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
         $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
@@ -365,7 +365,7 @@ final class QueuesTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
         $page->assertSee('You do not have permission to see the roles, so you cannot choose them here.');
         $page->assertSee('data-mh-modal-refusal', false);
-        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose what the queue sends to chat.']);
+        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose what the list sends to chat.']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 
@@ -374,7 +374,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueWork);
         $this->api->answer('GET', '/api/v1/queues/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change queues.'));
 
-        $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertDontSee('<span class="nav-link-title">Queues</span>', false);
+        $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertDontSee('<span class="nav-link-title">Needs attention</span>', false);
         $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
     }
 

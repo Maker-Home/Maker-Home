@@ -21,6 +21,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/rateLimitHits', 200, A::list([A::rateLimitHit('signIn', '203.0.113.0/64')]));
 
         $page = $this->get('/admin/limits?rateLimitClass=signIn');
+        $page->assertSee('aria-label="Show by limit type"', false)->assertDontSee('kind of limit');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Limits and blocks');

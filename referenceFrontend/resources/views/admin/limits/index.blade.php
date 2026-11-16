@@ -18,7 +18,7 @@
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
         </x-slot:actions>
     </x-page-header>
-    <x-chips label="Show by the kind of limit" :chips="$chips" class="mb-3" data-testid="limitFilters" />
+    <x-chips label="Show by limit type" :chips="$chips" class="mb-3" data-testid="limitFilters" />
     <section class="card" aria-labelledby="hitsTitle" data-testid="rateLimitHits">
         <div class="card-header"><h2 class="card-title" id="hitsTitle">Over a limit now</h2></div>
         @if ($hits->items === [])

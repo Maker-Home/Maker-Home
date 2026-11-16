@@ -28,6 +28,8 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Make the event');
         $page->assertSee('Room one')->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
+        $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.', 'On another site: sign-up is elsewhere', 'Say where in the event&#039;s text.'], false);
+        $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
         $page->assertSee('name="waiverAsked" value="1" checked', false)->assertSee('name="place[kind]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
         $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can come</legend>', false)->assertSee('name="note"', false);
         $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);

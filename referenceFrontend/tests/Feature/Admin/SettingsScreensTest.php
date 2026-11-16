@@ -116,6 +116,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
 
         $response = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
+        $response->assertSee('<dt class="col-sm-4">Type of value</dt>', false)->assertDontSee('Kind of value');
 
         $response->assertSee('type="number"', false)->assertSee('value="600"', false)->assertSee('name="type" value="integer"', false);
         $response->assertSee('A whole number')->assertSee('<h1 class="page-title">Sign in token seconds</h1>', false)->assertSee('In seconds.');

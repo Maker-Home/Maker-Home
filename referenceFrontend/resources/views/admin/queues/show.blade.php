@@ -25,10 +25,10 @@
     $gone = $answeredItem !== null && ! in_array($answeredItem, $onPage, true) ? $faults->refusalFor((string) $faults->form) : null;
 @endphp
 <x-layouts.admin :title="Words::of($queue)">
-    <x-page-header :title="Words::of($queue)" :back="route('admin.home')" back-label="Your queues">
+    <x-page-header :title="Words::of($queue)" :back="route('admin.home')" back-label="Needs attention">
         @if ($mayManage)
             <x-slot:actions>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal>Queue settings</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal>List settings</a>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -43,7 +43,7 @@
     @endif
 
     @if ($items->items === [])
-        <div class="card"><x-empty testid="emptyQueue">Nothing is in this queue now.</x-empty></div>
+        <div class="card"><x-empty testid="emptyQueue">Nothing is in this list now.</x-empty></div>
     @else
         <x-grid data-testid="queueItems">
             @foreach ($items->items as $item)
@@ -150,7 +150,7 @@
     @endif
     @if ($items->items !== [] || $cursor !== null)
         <div class="card mt-3">
-            <x-admin.pager footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the queue" />
+            <x-admin.pager footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
         </div>
     @endif
 </x-layouts.admin>

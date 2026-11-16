@@ -44,10 +44,13 @@ final class HardwareScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Hardware');
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardware')[0]['query']);
         $page->assertSee('Everything attached or placed here: readers, tablets, stations and screens.');
-        $page->assertSeeInOrder(['Front door', 'Reader', 'Nowhere yet', 'Heard 8 seconds ago', 'makerhome-reader 1.4.0', 'welcome', 'None', 'This hardware is working. Cut it off first to set it up again.', 'Cut off']);
+        $page->assertSeeInOrder(['Name', 'Type', 'Where', 'Heartbeat', 'Version', 'Screen', 'Demonstration']);
+        $page->assertDontSee('Kind')->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words');
+        $page->assertSeeInOrder(['Front door', 'Reader', 'Nowhere yet', 'Heard 8 seconds ago', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Cut off']);
+        $page->assertDontSee('Cut it off first')->assertDontSee('set it up again');
         $page->assertSeeInOrder(['Laser 1', 'Not heard since 6 minutes ago', 'Overdue', 'In a demonstration', 'Laser cutter, until', 'It lets nobody in until the demonstration ends.']);
         $page->assertSeeInOrder(['New reader', 'Not set up', 'A set-up code works until', 'Set up']);
-        $page->assertSeeInOrder(['Old door', 'Cut off', 'Nothing yet', 'Set up']);
+        $page->assertSeeInOrder(['Old door', 'Cut off', 'Not reported yet', 'Default', 'Set up']);
         $page->assertSeeInOrder(['Gone reader', 'Retired']);
         $page->assertSee('data-mh-read-again="5"', false)->assertSee('/assets/readAgain.js', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal', false);
@@ -103,6 +106,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/hardware/new');
         self::assertAdminPage($form);
         $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
+        $form->assertSee('<legend class="form-label required">Type</legend>', false)->assertDontSee('Kind');
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
         $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'endsAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
 
@@ -123,7 +127,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
 
-        $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'kind' => 'lamp']), '/admin/hardware/new', 'Choose what kind of hardware it is.');
+        $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'kind' => 'lamp']), '/admin/hardware/new', 'Choose what type of hardware it is.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware'));
     }
 
@@ -138,6 +142,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $working = A::id('front');
         $this->api->answer('POST', '/api/v1/hardware/'.$working.'/setUps', 422, A::refusal('hardwareWorking', 'This hardware is working. Cut it off first to set it up again.'));
         $this->from('/admin/hardware')->post('/admin/hardware/'.$working.'/setUps')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        $this->get('/admin/hardware')->assertSee('This hardware is working. Cut it off first to set it up again.');
     }
 
     public function test_cutting_off_and_retiring_say_what_was_done(): void

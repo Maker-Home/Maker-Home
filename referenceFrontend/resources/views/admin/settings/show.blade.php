@@ -158,7 +158,7 @@
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Last changed</dt>
                     <dd class="col-sm-8"><x-moment :at="$setting->updatedAt" /></dd>
-                    <dt class="col-sm-4">Kind of value</dt>
+                    <dt class="col-sm-4">Type of value</dt>
                     <dd class="col-sm-8" data-testid="settingType">{{ match ($type) { SettingType::Text => 'Text', SettingType::Integer => 'A whole number', SettingType::Boolean => 'On or off', SettingType::Structured => 'A list, or a set of named values' } }}</dd>
                     <dt class="col-sm-4">Technical details</dt>
                     <dd class="col-sm-8 mb-0">Key: <code>{{ $settingKey }}</code></dd>

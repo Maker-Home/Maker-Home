@@ -5,7 +5,8 @@
     categories as boxes that can each be ticked, who can come (<x-who-can-come>) and the waiver. A class
     states none of those, since they are its course's: on a class's form they are drawn read only, from the
     course, with a link to the course where they are changed ($class, the class as the API answered it).
-    Then what is the event's own: whether it is a private use of a room, how a person comes, and, where
+    Then what is the event's own: whether it is a private use of a room, its registration (required here,
+    not needed, or on another site, each a radio button with a short line where it needs one), and, where
     people register here, its prices and its seats; and a note for this one event. A field left empty is
     sent as no value, so the server fills it.
 
@@ -15,7 +16,7 @@
     offered even where they were retired since; $courseLeftLabel, where not null, is what the course's
     empty choice says (the event started from is kept); $courseFixed, where true, draws the course as words,
     since a published event's course does not change; $group who can come as a general event's page drew it,
-    or null for a new event; $kind what kind the event drawn for or started from is (EventInput::KIND), or
+    or null for a new event; $kind what type the event drawn for or started from is (EventInput::KIND), or
     empty; $privateOffered whether private is offered, which it is not on a published event; $fromLabel,
     where not null, says under each choice that one left unchosen is the event's it starts from; $currency
     the organization's currency, in which prices are typed, or null where it could not be read.
@@ -57,10 +58,10 @@
     }
     $noCourse = EventInput::NO_COURSE;
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
-    $registrationWords = [
-        EventRegistration::Here->value => 'Registers here',
-        EventRegistration::None->value => 'Just comes',
-        EventRegistration::Elsewhere->value => 'Signs up elsewhere',
+    $registrationChoices = [
+        EventRegistration::Here->value => ['Required: people register here', null],
+        EventRegistration::None->value => ['Not needed: just show up', 'It is free.'],
+        EventRegistration::Elsewhere->value => ['On another site: sign-up is elsewhere', 'Say where in the event\'s text.'],
     ];
     $isClass = $class !== null;
 @endphp
@@ -161,22 +162,30 @@
     </div>
 @endif
 
-<div class="mb-3">
-    <x-choices name="registration" id="{{ $form }}-registration" label="How a person comes" :value="$now('registration')" :choices="$registrationWords" />
+<fieldset class="mb-3" data-testid="registrationChoices">
+    <legend class="form-label">Registration</legend>
+    @foreach ($registrationChoices as $choiceValue => [$choiceLabel, $choiceLine])
+        <label class="form-check" for="{{ $form }}-registration-{{ $loop->index }}">
+            <input class="form-check-input" type="radio" id="{{ $form }}-registration-{{ $loop->index }}" name="registration" value="{{ $choiceValue }}" @checked($choiceValue === $now('registration'))>
+            <span class="form-check-label">{{ $choiceLabel }}</span>
+            @if ($choiceLine !== null)
+                <span class="form-hint d-block mt-0">{{ $choiceLine }}</span>
+            @endif
+        </label>
+    @endforeach
     @if ($fault('registration') !== null)
         <div class="invalid-feedback d-block">{{ $fault('registration') }}</div>
     @endif
-    <div class="form-hint">
-        Just comes: nobody signs up, and it is free. Signs up elsewhere: for an event run by others, whose text says how.
-        {{ $fromLabel }}
-    </div>
-</div>
+    @if ($fromLabel !== null)
+        <div class="form-hint">{{ $fromLabel }}</div>
+    @endif
+</fieldset>
 
 <fieldset class="mb-3" data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="pricesAndSeats">
     <legend class="form-label">Prices and seats, where people register here</legend>
     <p class="form-hint mt-0">
         Each before tax{{ $currency !== null ? ', in '.$currency : '' }}. Give zero where it is free. Left empty, it is the course's{{ $fromLabel !== null ? ', or the price of the event it starts from' : '' }}.
-        Where people just come or sign up elsewhere, none is sent. An event for members takes no nonmember's price.
+        Where registration is not needed or is on another site, none is sent. An event for members takes no nonmember's price.
     </p>
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.member', 'name' => 'prices[member]', 'label' => 'A member\'s price', 'value' => $values['prices.member'] ?? '', 'autocomplete' => 'off'])
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])

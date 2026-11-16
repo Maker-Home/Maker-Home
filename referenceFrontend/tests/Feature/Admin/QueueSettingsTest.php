@@ -40,7 +40,8 @@ final class QueueSettingsTest extends AdminTestCase
 
         $page = $this->get('/admin/queues')->assertOk();
 
-        $page->assertSee('<span class="nav-link-title">Queues</span>', false);
+        $page->assertSee('<span class="nav-link-title">Needs attention</span>', false)->assertSee('<title>Needs attention', false);
+        $page->assertSee('Who sees each list, and what it sends to chat')->assertDontSee('Queue settings')->assertDontSee('Who handles each queue');
         foreach (self::queueKeys() as $key) {
             if ($key !== self::UNDECLARED) {
                 $page->assertSee('href="http://localhost/admin/queues/'.$key.'/settings"', false);
@@ -73,7 +74,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/securityEvents/settings')->assertOk();
 
-        $page->assertSee('This queue sends to chat in a way this page does not know.')->assertDontSee('<code>weeklyDigest</code>', false);
+        $page->assertSee('This list sends to chat in a way this page does not know.')->assertDontSee('<code>weeklyDigest</code>', false);
         $content = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="drawn\[mode\]" value="weeklyDigest"#', $content);
         $this->assertDoesNotMatchRegularExpression('#name="mode" value="\w+"\s+required\s+checked#', $content);
@@ -86,7 +87,7 @@ final class QueueSettingsTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
 
         $this->get('/admin/queues/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/queues/securityEvents/settings"', false)
-            ->assertDontSee('<span class="nav-link-title">Queues</span>', false);
+            ->assertDontSee('<span class="nav-link-title">Needs attention</span>', false);
     }
 
     public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void
@@ -123,7 +124,7 @@ final class QueueSettingsTest extends AdminTestCase
                 ['pluginId' => '', 'place' => ''],
                 ['pluginId' => self::PLUGIN, 'place' => 'second place'],
             ],
-        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
+        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
 
         $this->assertSame([
             'roleIds' => [self::BOARD, self::HELPERS],
@@ -152,7 +153,7 @@ final class QueueSettingsTest extends AdminTestCase
         self::assertNothingInline($confirm);
 
         $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
-            ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The queue\'s settings were saved.');
+            ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
     }

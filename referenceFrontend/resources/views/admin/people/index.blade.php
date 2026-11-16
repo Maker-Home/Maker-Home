@@ -19,13 +19,13 @@
     $kept = array_diff_key($filters, ['cursor' => true]);
     $yesNo = ['suspended' => 'Suspended', 'hasSignIn' => 'Can sign in', 'hasChatAccount' => 'Has a chat account'];
     $with = static fn (string $name, ?string $value): string => route('admin.people.index', array_filter([...$kept, $name => $value], static fn (?string $word): bool => $word !== null));
-    $standingChips = [['label' => 'Every standing', 'href' => $with('standing', null), 'current' => ! isset($filters['standing'])]];
+    $standingChips = [['label' => 'Any standing', 'href' => $with('standing', null), 'current' => ! isset($filters['standing'])]];
     foreach (Standing::cases() as $standing) {
         $standingChips[] = ['label' => MembershipWords::standing($standing), 'href' => $with('standing', $standing->value), 'current' => ($filters['standing'] ?? null) === $standing->value];
     }
     $planChips = [];
     if ($plans !== []) {
-        $planChips[] = ['label' => 'Every plan', 'href' => $with('planId', null), 'current' => ! isset($filters['planId'])];
+        $planChips[] = ['label' => 'Any plan', 'href' => $with('planId', null), 'current' => ! isset($filters['planId'])];
         foreach ($plans as $plan) {
             $planChips[] = ['label' => $plan->name, 'href' => $with('planId', $plan->id), 'current' => ($filters['planId'] ?? null) === $plan->id];
         }

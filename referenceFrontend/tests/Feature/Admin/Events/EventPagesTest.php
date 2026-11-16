@@ -26,7 +26,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Safety class one')->assertSee('A class of Sample course')->assertSee('Draft')->assertSee('Room one');
-        $page->assertSee('Held for a meeting')->assertSee('Private: only admins see it')->assertSee('People just come: no sign-up needed');
+        $page->assertSee('Held for a meeting')->assertSee('Private: only admins see it')->assertSee('Not needed: just show up')->assertDontSee('How a person comes')->assertDontSee('People just come');
         $page->assertSee('Its run ends on '.(new \DateTimeImmutable(substr(self::at('+60 days'), 0, 10)))->format('l j F Y'));
         $page->assertSee(self::shown(self::at('+2 days')));
         $page->assertSee('href="http://localhost/admin/events/new" data-mh-modal', false);
@@ -115,7 +115,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $page->assertDontSee('data-testid="publishBox"', false)->assertSee('>Times and place</a>', false)->assertSee('data-testid="cancelBox"', false)->assertSee('>Repeat</a>', false);
-        $page->assertSee('Private: only admins see it');
+        $page->assertSee('Private: only admins see it')->assertSeeInOrder(['<dt>Registration</dt>', 'Not needed: just show up'], false)->assertDontSee('How a person comes');
     }
 
     public function test_a_canceled_event_shows_why_and_offers_nothing(): void

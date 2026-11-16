@@ -92,12 +92,14 @@ final class PeopleTest extends AdminTestCase
 
         $chip = static fn (string $query, string $label, bool $chosen = false): string => '<a class="mh-chip" href="http://localhost/admin/people'.$query.'" '.($chosen ? ' aria-current="true" ' : '').'>'.$label.'</a>';
         $this->assertMatchesRegularExpression('#<nav class="mh-chips mb-2" data-testid="standingChips" aria-label="Standing">#', $page);
-        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01', 'Every standing'), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01', 'Any standing'), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Lapsed', true), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=grace', 'Payment late (grace period)'), $page);
         $this->assertMatchesRegularExpression('#<nav class="mh-chips mb-2" data-testid="planChips" aria-label="Plan">#', $page);
-        $this->assertStringContainsString($chip('?search=ada&amp;standing=lapsed', 'Every plan'), $page);
+        $this->assertStringContainsString($chip('?search=ada&amp;standing=lapsed', 'Any plan'), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Sample plan', true), $page);
+        $this->assertStringNotContainsString('Every standing', $page);
+        $this->assertStringNotContainsString('Every plan', $page);
         $this->assertMatchesRegularExpression('#<nav class="mh-chips" data-testid="sortChips" aria-label="Order">#', $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed', 'Default order', true), $page);
         $this->assertStringContainsString($chip('?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;standing=lapsed&amp;sort=-createdAt', 'Newest record first'), $page);

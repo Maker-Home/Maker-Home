@@ -121,7 +121,7 @@
                 @elseif ($waiting === [])
                     <x-empty testid="nothingWaiting">Nothing is waiting.</x-empty>
                 @else
-                    <x-tiles label="The fullest of your queues">
+                    <x-tiles label="The fullest of your lists">
                         @foreach ($waiting as $queue)
                             @php $key = $queue->key instanceof \BackedEnum ? (string) $queue->key->value : $queue->key; @endphp
                             <x-tile :href="$queue->key instanceof \App\ApiClient\QueueKey ? route('admin.queues.show', ['queueKey' => $key]) : route('admin.home')"

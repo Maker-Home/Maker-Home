@@ -17,9 +17,9 @@
     @include('admin.jobs.tabs')
     <x-admin-notices :done="$done" :refusal="$refusal" />
     <x-chips label="Which tasks" :chips="$chips" class="mb-3" />
-    <x-filters :action="route('admin.jobs.queue')" id="queueFilters" :active="($filters['kind'] ?? '') !== '' ? 1 : 0" label="Find a kind of task">
+    <x-filters :action="route('admin.jobs.queue')" id="queueFilters" :active="($filters['kind'] ?? '') !== '' ? 1 : 0" label="Find a task type">
         <div>
-            <label class="form-label" for="filterKind">Kind of task</label>
+            <label class="form-label" for="filterKind">Task type</label>
             <input type="text" @class(['form-control', 'is-invalid' => $listRefusal?->concerns('kind')]) id="filterKind" name="kind" value="{{ $filters['kind'] ?? '' }}" spellcheck="false">
         </div>
         @if ($stateNow !== '')

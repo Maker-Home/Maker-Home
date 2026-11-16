@@ -97,7 +97,7 @@
                         <dt>Course</dt>
                         <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is and who can come are set there.</dd>
                     @endif
-                    <dt>How a person comes</dt>
+                    <dt>Registration</dt>
                     <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>
                     <dt>Seats</dt>
                     <dd data-testid="seats">{{ EventWords::seats($event) }}</dd>

@@ -15,9 +15,6 @@ use App\ApiClient\HardwareState;
  */
 final readonly class HardwareWords
 {
-    /** What a person is told where a piece that works is to be set up again. */
-    public const string WORKING_NOT_SET_UP = 'This hardware is working. Cut it off first to set it up again.';
-
     /**
      * A kind in words.
      *

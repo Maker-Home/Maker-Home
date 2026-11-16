@@ -24,7 +24,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await expect(page).toHaveURL(/\/admin\/events$/);
     // A class is sent none of its course's facts: its name, text, categories and who can come are the course's.
     await form.getByLabel('Course').selectOption(ground.course.publicId);
-    await form.getByLabel('Registers here').check();
+    await form.getByLabel('Required: people register here').check();
     await form.getByLabel('A room').check();
     await form.getByLabel('Room', { exact: true }).selectOption(ground.room.publicId);
     await form.getByLabel('Starts').fill(typedTime(3, '18:00'));

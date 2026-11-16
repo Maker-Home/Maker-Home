@@ -271,6 +271,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 202, self::queueItem('waiting'));
 
         $response = $this->get('/admin/jobs/queue?state=failed&kind=hook.deliver')->assertOk();
+        $response->assertSee('>Task type</label>', false)->assertSee('Find a task type')->assertDontSee('ind of task');
 
         $this->assertSame(['state' => 'failed', 'kind' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
         $response->assertSee('The address answered 500.')->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000001"', false);

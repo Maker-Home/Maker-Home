@@ -60,7 +60,7 @@
         </div>
     @else
         <div class="card">
-            <x-table label="Events" :headings="['Event', 'First meets', 'Where', 'Where it stands', 'Who it is for', 'How a person comes']" data-testid="events">
+            <x-table label="Events" :headings="['Event', 'First meets', 'Where', 'Where it stands', 'Who it is for', 'Registration']" data-testid="events">
                 @foreach ($events->items as $managed)
                     @php($event = $managed->event)
                     <tr data-testid="eventRow">

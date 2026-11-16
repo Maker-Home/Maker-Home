@@ -46,7 +46,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::People, $groups['Plans'], 'The plans stand beside the people.');
         $this->assertSame(AdminMenuGroup::MessagesAndPages, $groups['Notifications']);
         $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Audit trail']);
-        $this->assertSame(AdminMenuGroup::SetUp, $groups['Queues']);
+        $this->assertSame(AdminMenuGroup::SetUp, $groups['Needs attention']);
         $this->assertSame(AdminMenuGroup::Connections, $groups['Plugins']);
         $this->assertArrayNotHasKey('Imports', $groups, 'The imports stand on their plugin\'s page.');
         $this->assertSame(AdminMenuGroup::System, $groups['Limits and blocks']);

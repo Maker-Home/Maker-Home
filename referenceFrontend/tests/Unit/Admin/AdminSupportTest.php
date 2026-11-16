@@ -119,6 +119,10 @@ final class AdminSupportTest extends TestCase
         $this->assertSame('Chat direct message', Words::of('chatDirectMessage'));
         $this->assertSame('Grace', Words::of(Standing::Grace));
         $this->assertSame('Paid through', Words::of('-paidThrough'));
+        $this->assertSame('Line type', Words::of('lineKind'));
+        $this->assertSame('Id type seen', Words::of('idKindSeen'));
+        $this->assertSame('Hardware types', Words::of('hardwareKinds'));
+        $this->assertSame('Kindness', Words::of('kindness'));
     }
 
     public function test_a_person_form_sends_an_empty_part_as_none_and_keeps_what_was_typed(): void

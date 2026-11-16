@@ -160,6 +160,7 @@ final class MembershipsTest extends AdminTestCase
 
         $form->assertSee('For To Assign')->assertSee('Sample plan')->assertSee('value="scholarship"', false);
         $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/memberships" data-testid="assignForm">', false)->assertDontSee('name="personId"', false);
+        $form->assertSee('<legend class="form-label required">Type</legend>', false)->assertDontSee('What kind');
         self::assertEveryFormCarriesTheToken($form);
         self::assertNothingInline($form);
         $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
@@ -317,7 +318,7 @@ final class MembershipsTest extends AdminTestCase
 
         $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'kind' => 'gift', 'reason' => 'x'])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new')
-            ->assertSessionHas('admin.refusal.fields.kind', 'Choose what kind of membership it is.');
+            ->assertSessionHas('admin.refusal.fields.kind', 'Choose what type of membership it is.');
         $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertNotFound()->assertSee('That was not found.');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/memberships'));

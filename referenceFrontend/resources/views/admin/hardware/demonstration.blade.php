@@ -34,7 +34,7 @@
                 <span class="form-check-label">Another demonstration</span>
             </label>
             <div class="mt-2" data-mh-shown-when="choice:{{ $another }}">
-                <label class="form-label" for="demonstrationName">Its name</label>
+                <label class="form-label" for="demonstrationName">Name</label>
                 <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="demonstrationName" name="otherName" value="{{ $otherName }}" maxlength="32" aria-describedby="demonstrationNameHint demonstrationNameError">
                 <div class="form-hint" id="demonstrationNameHint">The name the reader knows it by: a letter, then letters and digits, with no spaces. The choices above are the ones the reader that comes with this system knows. Another reader may know others.</div>
             </div>

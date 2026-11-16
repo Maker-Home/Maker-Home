@@ -32,7 +32,7 @@ final class QueuesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Queues', 'admin.queues.index', self::MENU_POSITION, PermissionKey::SystemQueueManage))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Needs attention', 'admin.queues.index', self::MENU_POSITION, PermissionKey::SystemQueueManage))->in(AdminMenuGroup::SetUp));
         });
     }
 

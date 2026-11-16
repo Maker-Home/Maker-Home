@@ -26,7 +26,7 @@
             <x-admin.field-error field="name" id="hardwareNameError" />
         </div>
         <fieldset class="mb-3" @if ($refused?->concerns('kind')) aria-describedby="hardwareKindError" @endif>
-            <legend class="form-label required">Kind</legend>
+            <legend class="form-label required">Type</legend>
             @foreach ($kinds as $kind)
                 <label class="form-check">
                     <input class="form-check-input" type="radio" name="kind" value="{{ $kind->value }}" @checked($chosen === $kind->value)>

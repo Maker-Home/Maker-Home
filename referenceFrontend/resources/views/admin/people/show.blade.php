@@ -410,7 +410,7 @@
                             @csrf
                             <input type="hidden" name="idempotencyKey" value="{{ $signInKey }}">
                             @include('admin.shared.field', ['form' => 'signInAddress', 'field' => 'newAddress', 'name' => 'newAddress', 'label' => 'New sign-in email', 'type' => 'email', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
-                            @include('admin.shared.field', ['form' => 'signInAddress', 'field' => 'idKindSeen', 'name' => 'idKindSeen', 'label' => 'Kind of photo ID checked', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Such as a driver license or a passport.', 'value' => ''])
+                            @include('admin.shared.field', ['form' => 'signInAddress', 'field' => 'idKindSeen', 'name' => 'idKindSeen', 'label' => 'Type of photo ID checked', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Such as a driver license or a passport.', 'value' => ''])
                             <button type="submit" class="btn btn-primary">{{ $person->signInAddress === null && $person->secondFactorSetUp !== null ? 'Set up their sign-in' : 'Change the sign-in email' }}</button>
                         </form>
                     </x-card>

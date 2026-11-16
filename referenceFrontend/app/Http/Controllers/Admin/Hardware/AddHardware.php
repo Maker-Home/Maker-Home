@@ -54,7 +54,7 @@ final readonly class AddHardware
         $backTo = $this->urls->route('admin.hardware.new');
         $kind = HardwareKind::tryFrom(FormInput::text($request, 'kind'));
         if ($kind === null) {
-            $this->feedback->refused(new ShownRefusal('malformed', 'Nothing was added: choose what kind of hardware it is.', ['kind' => 'Choose what kind of hardware it is.']), self::FORM);
+            $this->feedback->refused(new ShownRefusal('malformed', 'Nothing was added: choose what type of hardware it is.', ['kind' => 'Choose what type of hardware it is.']), self::FORM);
             $request->flashExcept(['_token']);
 
             return new RedirectResponse($backTo, 303);

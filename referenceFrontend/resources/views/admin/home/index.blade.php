@@ -30,12 +30,12 @@
         @if ($refusal !== null)
             <div class="card-body"><x-refusal :refusal="$refusal" /></div>
         @elseif ($queues === null)
-            <x-empty testid="noQueues">No queue is given to a role you hold. The other admin screens are in the menu.</x-empty>
+            <x-empty testid="noQueues">No list that needs attention is given to a role you hold. The other admin screens are in the menu.</x-empty>
         @elseif ($queues->items === [] && $cursor === null)
-            <x-empty testid="noQueues">No queue is given to a role you hold.</x-empty>
+            <x-empty testid="noQueues">No list that needs attention is given to a role you hold.</x-empty>
         @else
             <div class="card-body">
-                <x-tiles label="Your queues" data-testid="queues">
+                <x-tiles label="Needs attention" data-testid="queues">
                     @foreach ($queues->items as $queue)
                         @php $key = $queue->key instanceof \BackedEnum ? (string) $queue->key->value : $queue->key; @endphp
                         @if ($queue->key instanceof QueueKey)
@@ -52,7 +52,7 @@
                     @endforeach
                 </x-tiles>
             </div>
-            <x-admin.pager footer :first="$cursor !== null ? route('admin.home') : null" :next="$queues->nextCursor !== null ? route('admin.home', ['cursor' => $queues->nextCursor]) : null" label="Pages of the queues" />
+            <x-admin.pager footer :first="$cursor !== null ? route('admin.home') : null" :next="$queues->nextCursor !== null ? route('admin.home', ['cursor' => $queues->nextCursor]) : null" label="Pages of the lists" />
         @endif
     </section>
 

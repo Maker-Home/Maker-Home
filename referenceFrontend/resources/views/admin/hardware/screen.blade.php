@@ -20,7 +20,7 @@
         <div class="mb-3">
             <label class="form-label" for="screenLayout">Screen</label>
             <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('layout')]) id="screenLayout" name="layout" value="{{ old('layout', $hardware->screen->layout) }}" maxlength="32" aria-describedby="screenLayoutHint screenLayoutError">
-            <div class="form-hint" id="screenLayoutHint">The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's own words.</div>
+            <div class="form-hint" id="screenLayoutHint">The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's default screen.</div>
             <x-admin.field-error field="layout" id="screenLayoutError" />
         </div>
         <fieldset class="mb-3" @if ($refused?->concerns('values')) aria-describedby="screenLinesError" @endif>

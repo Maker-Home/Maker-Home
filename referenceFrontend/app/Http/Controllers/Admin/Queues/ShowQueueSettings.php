@@ -70,7 +70,7 @@ final readonly class ShowQueueSettings
     {
         $queue = $this->api->readQueue($this->forms->queue($queueKey));
         if ($queue instanceof Refusal) {
-            return $this->pages->refusedPage($queue, 'readQueue', 'Queue settings');
+            return $this->pages->refusedPage($queue, 'readQueue', 'List settings');
         }
 
         return new Response($this->views->make('admin.queues.settings', [

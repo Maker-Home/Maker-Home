@@ -25,6 +25,7 @@ final class HomeTest extends AdminTestCase
         $response = $this->get('/admin')->assertOk();
 
         $response->assertSeeInOrder(['Guardian missing', '3', 'System faults', '0']);
+        $response->assertSee('aria-label="Needs attention"', false)->assertDontSee('Your queues');
         $response->assertSee('href="http://localhost/admin/queues/guardianMissing"', false);
         $response->assertHeader('Cache-Control', 'no-store, private');
         self::assertNothingInline($response);
@@ -50,7 +51,7 @@ final class HomeTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/queues', 403, self::refusal('permissionMissing', 'You may not do that.'));
 
-        $this->get('/admin')->assertOk()->assertSee('data-testid="noQueues"', false);
+        $this->get('/admin')->assertOk()->assertSee('data-testid="noQueues"', false)->assertSee('No list that needs attention is given to a role you hold.')->assertDontSee('No queue');
         $this->get('/admin')->assertOk()->assertSee('data-testid="noQueues"', false)->assertDontSee('You may not do that.');
     }
 
@@ -114,7 +115,7 @@ final class HomeTest extends AdminTestCase
         AdminScreenTestCase::assertMenuEntryIn($response, 'People', 'People');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plans', 'People');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Roles', 'Set up');
-        AdminScreenTestCase::assertMenuEntryIn($response, 'Queues', 'Set up');
+        AdminScreenTestCase::assertMenuEntryIn($response, 'Needs attention', 'Set up');
         AdminScreenTestCase::assertMenuEntryIn($response, 'Audit trail', null);
         AdminScreenTestCase::assertMenuEntryIn($response, 'Plugins', 'Connections');
         AdminScreenTestCase::assertMenuGroup($response, 'Connections', false);

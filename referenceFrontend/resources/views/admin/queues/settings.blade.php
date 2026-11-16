@@ -89,7 +89,7 @@
         <fieldset class="mb-3">
             <legend class="form-label required">What it sends to chat</legend>
             @if (PostingMode::tryFrom($drawnMode) === null)
-                <p data-testid="unknownMode">This queue sends to chat in a way this page does not know. Saving replaces it with your choice below.</p>
+                <p data-testid="unknownMode">This list sends to chat in a way this page does not know. Saving replaces it with your choice below.</p>
             @endif
             @foreach (PostingMode::cases() as $case)
                 <label class="form-check">

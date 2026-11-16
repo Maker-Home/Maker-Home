@@ -43,7 +43,7 @@ test('a sign-in address is given after a photo ID is checked, through a fresh pr
     await openPage(page, `/admin/people/${person.publicId}`);
     const form = page.getByTestId('signInAddressForm');
     await form.getByLabel('New sign-in email').fill(`${name.toLowerCase()}@example.org`);
-    await form.getByLabel('Kind of photo ID checked').fill('Driver license');
+    await form.getByLabel('Type of photo ID checked').fill('Driver license');
     await form.getByRole('button', { name: 'Set up their sign-in' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();

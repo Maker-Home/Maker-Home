@@ -131,7 +131,7 @@
         'methodRemoval' => 'Removal of a saved payment method',
         'chargeLine' => 'Line of a charge',
         'discountRedemption' => 'Use of a discount code',
-        'lineKindTaxClass' => 'Tax class of a kind of charge',
+        'lineKindTaxClass' => 'Tax class of a charge type',
         'tax' => 'Tax rate',
         'service' => 'Extra service',
         'serviceTerm' => 'Term of an extra service',
@@ -146,10 +146,10 @@
         'untiedChatAccount' => 'Unlinked chat account',
         'doNotSendAddress' => 'Address we must not send to',
         'textConsent' => 'Consent to text messages',
-        'queueRole' => 'Role that handles a queue',
-        'queueSharedPlace' => 'Chat channel of a queue',
-        'queueItemNote' => 'Note on a queue item',
-        'queueItemTake' => 'Queue item taken by an admin',
+        'queueRole' => 'Role that sees a needs-attention list',
+        'queueSharedPlace' => 'Chat channel of a needs-attention list',
+        'queueItemNote' => 'Note on a needs-attention item',
+        'queueItemTake' => 'Needs-attention item taken by an admin',
         'scheduledJob' => 'Scheduled task',
         'blockedAddress' => 'Blocked IP address',
         'reportSchedule' => 'Scheduled report',
@@ -163,7 +163,7 @@
         'actorPersonId' => ['Done by', 'text'],
         'integrationKeyId' => ['Done with the integration key', 'text'],
         'aboutPersonId' => ['About', 'text'],
-        'recordKind' => ['Kind of record', 'text'],
+        'recordKind' => ['Record type', 'text'],
         'recordId' => ['Record id', 'text'],
         'settingKey' => ['Setting', 'text'],
         'operationId' => ['Action', 'text'],
@@ -192,7 +192,7 @@
                 @endif
             </div>
         @endforeach
-        <x-choices name="kind" id="audit-kind" label="Kind of entry" :choices="$kindChoices" :value="$filters['kind'] ?? ''" />
+        <x-choices name="kind" id="audit-kind" label="Entry type" :choices="$kindChoices" :value="$filters['kind'] ?? ''" />
         <p class="form-hint mb-0" data-testid="auditTimes">Times are in the organization's own time zone.</p>
     </x-filters>
 
@@ -208,7 +208,7 @@
                 @endif
             </x-empty>
         @else
-            <x-table label="Audit entries" :headings="['When', 'Kind', 'Who', 'What', 'Changes', 'IP address']">
+            <x-table label="Audit entries" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'IP address']">
                 @foreach ($entries as $entry)
                     @php
                         $actor = $actorWords($entry->actor->kind);

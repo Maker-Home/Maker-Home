@@ -60,7 +60,7 @@ final readonly class ShowQueue
         $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
         $items = $this->api->listQueueItems($queue, $takenFilter === null ? null : self::TAKEN[$takenFilter], $cursor);
         if ($items instanceof Refusal) {
-            return $this->pages->refusedPage($items, 'listQueueItems', 'Queue');
+            return $this->pages->refusedPage($items, 'listQueueItems', 'Needs attention');
         }
 
         $links = [];

@@ -49,7 +49,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame(['newAddress' => 'given@example.org', 'idKindSeen' => 'Driver license'], $calls[1]['body']);
         $this->assertSame($key, $calls[0]['headers']['Idempotency-Key']);
         $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the proof carries the same key.');
-        $page->assertSee('data-testid="signInAddressForm"', false)->assertSee('Kind of photo ID checked')->assertSee('Set up their sign-in');
+        $page->assertSee('data-testid="signInAddressForm"', false)->assertSee('Type of photo ID checked')->assertSee('Set up their sign-in');
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));

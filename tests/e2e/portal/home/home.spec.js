@@ -76,7 +76,7 @@ test('an admin sees what waits for them and goes from it to the admin home', asy
     await openPortalPage(page, '/portal');
     const waiting = page.getByTestId('waitingForYou');
     await expect(waiting).toBeVisible();
-    await expect(waiting.getByTestId('nothingWaiting').or(waiting.getByRole('list', { name: 'The fullest of your queues' }))).toBeVisible();
+    await expect(waiting.getByTestId('nothingWaiting').or(waiting.getByRole('list', { name: 'The fullest of your lists' }))).toBeVisible();
     await waiting.getByRole('link', { name: 'Admin home' }).click();
 
     await expect(page).toHaveURL(`${stage.frontendUrl}/admin`);
