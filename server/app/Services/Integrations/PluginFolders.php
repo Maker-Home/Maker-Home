@@ -13,6 +13,7 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PluginSettingType;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Integrations\FoundPlugin;
 use App\Support\Integrations\ManifestRefused;
@@ -226,6 +227,9 @@ final class PluginFolders
         if (in_array(TextReplies::class, $manifest->services, true)
             && ($capability !== Capability::MessageTransportInterface || ! in_array(MessageTransportAbility::CarriesText, $manifest->abilities, true))) {
             return 'Its manifest names the taker of text replies, which only a message transport that carries text is given.';
+        }
+        if ($manifest->devModeSetting !== null && $manifest->setting($manifest->devModeSetting)?->type !== PluginSettingType::Boolean) {
+            return 'It says it has a dev mode, and the setting it names for it is not one of its own yes-or-no settings. Ask its developer for a version that works with this server.';
         }
         $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
 

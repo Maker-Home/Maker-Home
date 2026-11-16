@@ -21,6 +21,10 @@ use App\Support\Secrets\Keyring;
  * keyring under its own purpose, and a value once stored encrypted is encrypted on every later write,
  * even when a newer manifest no longer calls it a secret. The views an admin reads never carry a secret's
  * value; only the plugin is handed it, decrypted, in its {@see PluginSettings}.
+ *
+ * Where the site decides a plugin's dev mode setting ({@see InstalledPlugin::$devModeValue}), that setting
+ * reads as the site decides, for the plugin and for an admin alike, whatever is stored, and an admin's view
+ * of it marks it as one that cannot be changed here (D278).
  */
 final readonly class PluginSettingValues
 {
@@ -55,6 +59,9 @@ final readonly class PluginSettingValues
                 $values[$key] = $this->valueOf($row);
             }
         }
+        if ($plugin->devModeValue !== null && $plugin->manifest->devModeSetting !== null) {
+            $values[$plugin->manifest->devModeSetting] = $plugin->devModeValue;
+        }
 
         return new PluginSettings($values);
     }
@@ -72,13 +79,19 @@ final readonly class PluginSettingValues
         foreach ($plugin->manifest->settings as $setting) {
             $row = $stored[$setting->key] ?? null;
             $secret = $setting->secret || $row?->encrypted_value !== null;
+            $decided = $plugin->devModeValue !== null && $setting->key === $plugin->manifest->devModeSetting;
             $views[] = new PluginSettingView(
                 $setting->key,
                 $setting->type,
                 $setting->description,
                 $secret,
-                $row !== null,
-                $row === null || $secret ? null : $this->valueOf($row),
+                $decided || $row !== null,
+                match (true) {
+                    $decided => $plugin->devModeValue,
+                    $row === null || $secret => null,
+                    default => $this->valueOf($row),
+                },
+                ! $decided,
             );
         }
 

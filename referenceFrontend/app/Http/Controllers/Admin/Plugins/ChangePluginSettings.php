@@ -90,7 +90,8 @@ final readonly class ChangePluginSettings
     /**
      * The settings to send: each one the person changed from what the page drew, as the type its manifest
      * declares. The plugin as it stands gives which settings there are, their types and which are
-     * secrets, and what a field is compared with only where the form drew it no value.
+     * secrets, and what a field is compared with only where the form drew it no value. A setting the site
+     * decides, which the form does not offer, is never sent.
      *
      * @param  Plugin  $plugin  The plugin as it stands.
      * @param  array<string, string>  $typed  What was typed or chosen, by key.
@@ -102,6 +103,9 @@ final readonly class ChangePluginSettings
     {
         $changes = [];
         foreach (PluginPage::settings($plugin)->settings ?? [] as $setting) {
+            if (! $setting->changeable) {
+                continue;
+            }
             $text = $typed[$setting->key] ?? null;
             $type = self::fieldType($setting);
             if ($setting->secret) {

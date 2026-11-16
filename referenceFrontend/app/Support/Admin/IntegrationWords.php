@@ -208,6 +208,36 @@ final readonly class IntegrationWords
     }
 
     /**
+     * How this site uses a plugin that fits, in short, for the list of plugins: "Dev mode" for one a
+     * development site uses with its company's test account alone, "Allowed on this machine" for one this
+     * development machine was allowed on purpose to use with the real system, and null for any other.
+     *
+     * @param  PluginSettings  $plugin  The settings section of the plugin.
+     */
+    public static function siteUse(PluginSettings $plugin): ?string
+    {
+        return match (true) {
+            $plugin->allowedOnThisMachine => 'Allowed on this machine',
+            $plugin->devMode => 'Dev mode',
+            default => null,
+        };
+    }
+
+    /**
+     * The same, as one plain sentence for the plugin's own page; null for a plugin used as on any site.
+     *
+     * @param  PluginSettings  $plugin  The settings section of the plugin.
+     */
+    public static function siteUseSentence(PluginSettings $plugin): ?string
+    {
+        return match (true) {
+            $plugin->allowedOnThisMachine => 'Allowed on this machine: it reaches the real system from this machine, and was allowed here on purpose.',
+            $plugin->devMode => 'Dev mode: on this development site it uses the company\'s test account.',
+            default => null,
+        };
+    }
+
+    /**
      * The badge class of a plugin's state.
      *
      * @param  PluginState|string  $state  The state.

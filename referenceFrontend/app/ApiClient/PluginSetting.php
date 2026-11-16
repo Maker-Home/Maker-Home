@@ -20,6 +20,7 @@ final readonly class PluginSetting
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $isSet  Whether it has a value.
      * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again.
+     * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode where the site decides it, on and not to be turned off on a development site, off and not to be turned on in production. A screen does not offer it.
      */
     public function __construct(
         public string $key,
@@ -28,6 +29,7 @@ final readonly class PluginSetting
         public bool $secret,
         public bool $isSet,
         public string|int|float|bool|null $value,
+        public bool $changeable,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ final readonly class PluginSetting
             secret: Decode::asBool(Decode::field($data, 'secret')),
             isSet: Decode::asBool(Decode::field($data, 'isSet')),
             value: (Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value')),
+            changeable: Decode::asBool(Decode::field($data, 'changeable')),
         );
     }
 
@@ -63,6 +66,7 @@ final readonly class PluginSetting
         $fields['secret'] = $this->secret;
         $fields['isSet'] = $this->isSet;
         $fields['value'] = $this->value;
+        $fields['changeable'] = $this->changeable;
 
         return $fields;
     }

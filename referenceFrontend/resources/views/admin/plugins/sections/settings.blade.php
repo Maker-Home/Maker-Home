@@ -10,11 +10,14 @@
     holds keys, so it is never opened in a modal.
 --}}
 @php
+    use App\ApiClient\PluginSetting;
     use App\ApiClient\PluginSettingType;
     use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\Words;
     $abilities = array_values(array_filter(array_map(static fn (string $ability): ?string => IntegrationWords::ability($plugin->capability, $ability), $settings->abilities)));
+    // A setting the site decides, such as a plugin's dev mode, is not an admin's to set, so it is not offered.
+    $changeable = array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));
 @endphp
 <x-split>
     <x-slot:side>
@@ -22,6 +25,10 @@
             <dl class="mb-0" data-testid="manifest">
                 <dt>Status</dt>
                 <dd>{{ IntegrationWords::pluginState($settings->state) }}@if (! $settings->fits), but not used here @endif</dd>
+                @if (IntegrationWords::siteUseSentence($settings) !== null)
+                    <dt>On this site</dt>
+                    <dd data-testid="pluginSiteUseSentence">{{ IntegrationWords::siteUseSentence($settings) }}</dd>
+                @endif
                 <dt>Used for</dt>
                 <dd>{{ IntegrationWords::capability($plugin->capability) }}</dd>
                 <dt>What it can do</dt>
@@ -47,13 +54,13 @@
     </x-slot:side>
 
     <x-card title="Settings and keys" id="settingsTitle">
-        @if ($settings->settings === [])
+        @if ($changeable === [])
             <p class="mb-0">This plugin has no settings.</p>
         @elseif ($mayChangeSettings)
             <form method="post" action="{{ route('admin.plugins.settings', ['pluginId' => $plugin->id]) }}" data-testid="settingsForm" novalidate>
                 @csrf
                 @method('PUT')
-                @foreach ($settings->settings as $setting)
+                @foreach ($changeable as $setting)
                     @php
                         $fieldId = 'setting'.$loop->index;
                         $fieldName = 'settings.'.$setting->key;
@@ -94,7 +101,7 @@
             </form>
         @else
             <dl class="mb-0" data-testid="settingsList">
-                @foreach ($settings->settings as $setting)
+                @foreach ($changeable as $setting)
                     <dt>{{ Words::of($setting->key) }}</dt>
                     <dd @class(['mb-0' => $loop->last])>{{ $setting->secret ? ($setting->isSet ? 'saved, hidden' : 'not set') : ($setting->isSet ? ChangePluginSettings::shown($setting->value) : 'not set') }}<div class="text-secondary">{{ $setting->description }}</div></dd>
                 @endforeach

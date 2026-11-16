@@ -330,7 +330,7 @@ final class DashboardTest extends AdminTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
-            'noDevelopmentMode' => false,
+            'noDevelopmentMode' => false, 'devMode' => false, 'allowedOnThisMachine' => false,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

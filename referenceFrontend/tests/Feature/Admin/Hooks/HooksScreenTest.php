@@ -532,7 +532,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
-            'noDevelopmentMode' => false,
+            'noDevelopmentMode' => false, 'devMode' => false, 'allowedOnThisMachine' => false,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

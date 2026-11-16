@@ -21,6 +21,7 @@ final readonly class PluginSetting
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $isSet  Whether it has a value.
      * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again.
+     * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode where the site decides it, on and not to be turned off on a development site, off and not to be turned on in production. A screen does not offer it.
      */
     public function __construct(
         public string $key,
@@ -29,6 +30,7 @@ final readonly class PluginSetting
         public bool $secret,
         public bool $isSet,
         public string|int|float|bool|null $value,
+        public bool $changeable,
     ) {}
 
     /**
@@ -38,6 +40,6 @@ final readonly class PluginSetting
      */
     public static function of(PluginSettingView $view): self
     {
-        return new self($view->key, $view->type, $view->description, $view->secret, $view->isSet, $view->secret ? null : $view->value);
+        return new self($view->key, $view->type, $view->description, $view->secret, $view->isSet, $view->secret ? null : $view->value, $view->changeable);
     }
 }

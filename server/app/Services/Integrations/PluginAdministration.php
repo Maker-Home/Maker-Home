@@ -90,7 +90,9 @@ final readonly class PluginAdministration
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  array<string, string|int|float|bool|null>  $values  The values, by key.
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code `malformed` for a
-     *                                 key its manifest does not declare or a value of another type,
+     *                                 key its manifest does not declare, a value of another type, or
+     *                                 its dev mode setting saved the other way from what the site
+     *                                 decides (on in development, off in production),
      *                                 `addressRefused` for an address that may not be called,
      *                                 `unavailable` when another first change of it is being made.
      */
@@ -103,6 +105,11 @@ final readonly class PluginAdministration
                 $problems['settings.'.$key] = 'The plugin declares no such setting.';
             } elseif ($value !== null && ! $setting->type->accepts($value)) {
                 $problems['settings.'.$key] = "This setting is of the type {$setting->type->value}.";
+            } elseif ($value !== null && $plugin->devModeValue !== null && $key === $plugin->manifest->devModeSetting && $value !== $plugin->devModeValue) {
+                // D278: where the site runs decides the dev mode, never an admin.
+                $problems['settings.'.$key] = $plugin->devModeValue
+                    ? 'On this development site the plugin always uses its company\'s test account, so this stays on.'
+                    : 'On this site the plugin never uses its company\'s test account, so this stays off.';
             }
         }
         if ($problems !== []) {

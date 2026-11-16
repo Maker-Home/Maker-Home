@@ -71,6 +71,18 @@ MH_DEV_SECOND_ADDRESS=192.0.2.1
 
 The site then answers at both addresses, the certificate covers both, and you can sign in at either. Links to the server's own pages use the first. `MH_DEV_SECOND_ADDRESS` works only beside `MH_DEV_ADDRESS`: set alone, the web server does not start and the commands say why. Every address you publish makes the sample admin's known password reachable from that network.
 
+## Plugins that reach the outside
+
+A development site uses no plugin that reaches a real outside system. One that has a dev mode is the exception: here it reaches only its company's test account, such as a payment company's sandbox. Put the test account's keys in its settings, switch it on, and its page says "Dev mode". You cannot turn the mode off here, and a real server never uses it.
+
+One machine can be allowed a plugin with no test account on purpose, such as the import of the real member records. Name it in `.env`, the same file as `MH_DEV_ADDRESS`, then run `docker compose up -d`:
+
+```
+MH_DEV_LIVE_PLUGINS=WildApricot        Plugin names, separated by commas
+```
+
+That plugin then reaches the real system from this machine, its page says "Allowed on this machine", and the log says so each time the site starts. A name that is no plugin is ignored, and the log says that too. `.env` is never committed, so no other machine gets the exception. A site with real records on it must not switch on any plugin that sends a message to a person. When you are done, delete the line and run `docker compose up -d` again.
+
 ## The files
 
 | File | What it is |

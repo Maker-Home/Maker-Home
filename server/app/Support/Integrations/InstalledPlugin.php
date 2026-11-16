@@ -15,7 +15,8 @@ use App\Support\Refusal;
  * state an admin gave it, and whether it fits the contracts this server has. A plugin that does not
  * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
  * whose folder has changed since an admin last accepted it (SEC-25): giving it a state again accepts it.
- * So is one that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there.
+ * So is one that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there,
+ * unless its manifest names a dev mode, or that machine's own environment allows it by name (D278, D279).
  */
 final readonly class InstalledPlugin
 {
@@ -30,6 +31,13 @@ final readonly class InstalledPlugin
      *                               since an admin accepted it.
      * @param  bool  $heldOnDevelopment  Whether it does not fit because it may reach an outside system and
      *                                   this is a developer's machine.
+     * @param  ?bool  $devModeValue  The value where the site decides its dev mode setting, whatever is
+     *                               stored: true on a development site, which runs it in its dev mode,
+     *                               false on a production site, which never does; null where an admin
+     *                               decides it as any other setting, in a test run, for a plugin with no
+     *                               dev mode, and for one that machine's environment allows by name.
+     * @param  bool  $allowedOnThisMachine  Whether this development site's own environment allows it by
+     *                                      name to reach its real outside system (D279, R676).
      */
     public function __construct(
         public PluginManifest $manifest,
@@ -40,6 +48,8 @@ final readonly class InstalledPlugin
         public string $manifestHash = '',
         public bool $updateWaiting = false,
         public bool $heldOnDevelopment = false,
+        public ?bool $devModeValue = null,
+        public bool $allowedOnThisMachine = false,
     ) {}
 
     /**
@@ -48,6 +58,14 @@ final readonly class InstalledPlugin
     public function name(): string
     {
         return $this->manifest->name;
+    }
+
+    /**
+     * Whether this site runs it in its dev mode, reaching only its company's test account (D278).
+     */
+    public function devMode(): bool
+    {
+        return $this->devModeValue === true;
     }
 
     /**
@@ -115,6 +133,6 @@ final readonly class InstalledPlugin
     {
         $waiting = $this->updateWaiting && ! $accepted;
 
-        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting, $this->heldOnDevelopment);
+        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting, $this->heldOnDevelopment, $this->devModeValue, $this->allowedOnThisMachine);
     }
 }

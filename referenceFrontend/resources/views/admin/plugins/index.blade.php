@@ -47,6 +47,9 @@
                                 <span class="text-secondary">—</span>
                             @elseif ($settings->fits)
                                 <span class="badge {{ IntegrationWords::pluginStateBadge($settings->state) }}">{{ IntegrationWords::pluginState($settings->state) }}</span>
+                                @if (IntegrationWords::siteUse($settings) !== null)
+                                    <span class="badge bg-info-lt" data-testid="pluginSiteUse">{{ IntegrationWords::siteUse($settings) }}</span>
+                                @endif
                             @else
                                 <span class="badge bg-danger-lt" data-testid="pluginUnfit" title="{{ $settings->unfitReason }}">{{ IntegrationWords::notUsed($settings) }}</span>
                             @endif

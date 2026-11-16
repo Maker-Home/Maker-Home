@@ -20,6 +20,7 @@
   "webhook": {"contractVersion": "3", "headers": [], "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],
+  "devModeSetting": "sandbox",
   "presents": "fields",
   "checkoutScript": "checkout.js",
   "scriptHosts": ["web.squarecdn.com", "sandbox.web.squarecdn.com"],

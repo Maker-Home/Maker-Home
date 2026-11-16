@@ -19,6 +19,8 @@ final readonly class PluginSettingView
      * @param  bool  $secret  Whether it is a secret, by its manifest or because it was stored encrypted.
      * @param  bool  $isSet  Whether it has a value.
      * @param  string|int|float|bool|null  $value  Its value; always null for a secret.
+     * @param  bool  $changeable  Whether an admin may change it here; false for a dev mode setting that the
+     *                            site decides.
      */
     public function __construct(
         public string $key,
@@ -27,5 +29,6 @@ final readonly class PluginSettingView
         public bool $secret,
         public bool $isSet,
         public string|int|float|bool|null $value,
+        public bool $changeable = true,
     ) {}
 }

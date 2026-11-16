@@ -27,6 +27,9 @@
         @if ($settings !== null)
             @if ($settings->fits)
                 <span class="badge {{ IntegrationWords::pluginStateBadge($settings->state) }}" data-testid="pluginState">{{ IntegrationWords::pluginState($settings->state) }}</span>
+                @if (IntegrationWords::siteUse($settings) !== null)
+                    <span class="badge bg-info-lt" data-testid="pluginSiteUse">{{ IntegrationWords::siteUse($settings) }}</span>
+                @endif
             @else
                 <span class="badge bg-danger-lt" data-testid="pluginUnfit">{{ IntegrationWords::notUsed($settings, true) }}</span>
             @endif

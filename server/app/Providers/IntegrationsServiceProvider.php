@@ -29,6 +29,7 @@ use App\Services\Integrations\PluginSearchSource;
 use App\Services\Integrations\PluginSecrets;
 use App\Support\Api\PathRecords;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Dev\DevLivePlugins;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\RefusingDeliveryReports;
@@ -42,6 +43,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Client\Factory;
@@ -108,6 +110,13 @@ final class IntegrationsServiceProvider extends ServiceProvider
             return new PluginFolders([$app->basePath('plugins'), ...$development], $app->make(LoggerInterface::class), $development);
         });
         $this->app->singleton(PluginRegistry::class);
+        // The plugins this one development machine is allowed to use with their real outside systems,
+        // which the configuration gives on a development site alone (D279).
+        $this->app->singleton(DevLivePlugins::class, static function (Application $app): DevLivePlugins {
+            $names = $app->make(ConfigRepository::class)->get('app.development.live_plugins');
+
+            return new DevLivePlugins(is_array($names) ? array_values(array_filter($names, is_string(...))) : []);
+        });
         $this->app->singleton(PluginClaims::class, static function (Application $app): PluginClaims {
             if (config('cache.default') !== 'database') {
                 $store = $app->make(CacheRepository::class)->getStore();
@@ -173,6 +182,14 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('pluginSecrets', fn (): PluginSecrets => $this->app->make(PluginSecrets::class));
         });
+
+        // The scheduler starts with the site, once, so its start is when the log is told which plugins this
+        // machine is allowed to use with their real outside systems (R676).
+        if ($this->app instanceof \Illuminate\Foundation\Application && $this->app->runningConsoleCommand('schedule:work')) {
+            $this->app->booted(function (): void {
+                $this->app->make(PluginRegistry::class)->warnOfMachineExceptions();
+            });
+        }
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgePluginFaults::class)->daily();

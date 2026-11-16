@@ -39,10 +39,10 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertSame([MessageTransportInterface::VERSION, 'inUse', ['carriesEmail', 'reportsFacts'], 'A key that can only send.', [], 0],
             [$section['interfaceVersion'], $section['state'], $section['abilities'], $section['leastAuthority'], $section['listensTo'], $section['recentFaultCount']]);
         $this->assertSame([
-            ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null],
-            ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk'],
-            ['key' => 'endpoint', 'type' => 'address', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null],
-            ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true],
+            ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk', 'changeable' => true],
+            ['key' => 'endpoint', 'type' => 'address', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
         ], $section['settings']);
         $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $section['incomingWebhookAddress']);
         $tiny = $items->firstWhere('name', 'TinyEcho');

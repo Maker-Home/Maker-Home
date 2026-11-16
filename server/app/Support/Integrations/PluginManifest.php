@@ -30,7 +30,8 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "services": ["Psr\\Clock\\ClockInterface"],
  *       "webhook": {"contractVersion": "1", "headers": ["x-event-type"], "resendDays": 3},
  *       "listensTo": [],
- *       "local": false
+ *       "local": false,
+ *       "devModeSetting": null
  *     }
  *
  * A payment plugin's manifest also says how its checkout is shown (docs/design.md section 8.2, PAY-2,
@@ -55,7 +56,11 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * registry compares it with what their constructors ask for and with the services a plugin may take
  * at all. `local`, false when it is left out, says the plugin reaches nothing beyond this machine
  * whatever library it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and
- * the registry still holds one that names a way out. Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its
+ * the registry still holds one that names a way out. `devModeSetting`, left out or null for a plugin that
+ * has none, names the key of one of its own yes-or-no settings: the one that, on, confines every call to
+ * its outside company's test account, such as a payment company's sandbox (OPS-6, D278, R675). Where the
+ * site runs decides that setting and an admin does not ({@see InstalledPlugin::$devModeValue}); whether it
+ * names a yes-or-no setting of its own is a question the registry asks. Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its
  * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
  * a key; a payment plugin's that does not say how it presents, or whose script or hosts are not of
  * their shape; one with a secret setting that states no least authority (INT-6); one that keeps a header that
@@ -91,6 +96,7 @@ final readonly class PluginManifest
      * @param  PaymentCheckoutHosts  $checkoutHosts  The outside hosts a checkout page must allow for it.
      * @param  list<string>  $redirectHosts  The hosts of the pages a payment plugin that sends the payer away may send them to.
      * @param  ?int  $webhookResendDays  The longest, in days, its sender may send a call again; null where it says none.
+     * @param  ?string  $devModeSetting  The key of the setting that confines it to its company's test account; null where it has none.
      */
     public function __construct(
         public string $name,
@@ -111,6 +117,7 @@ final readonly class PluginManifest
         public PaymentCheckoutHosts $checkoutHosts = new PaymentCheckoutHosts,
         public array $redirectHosts = [],
         public ?int $webhookResendDays = null,
+        public ?string $devModeSetting = null,
     ) {}
 
     /**
@@ -167,6 +174,10 @@ final readonly class PluginManifest
             throw new ManifestRefused("The manifest of {$folder} listens to hooks, and nothing yet hands a hook to a plugin.");
         }
         [$presents, $checkoutScript, $checkoutHosts, $redirectHosts] = self::checkout($data, $capability, $folder);
+        $devModeSetting = $data['devModeSetting'] ?? null;
+        if ($devModeSetting !== null && (! is_string($devModeSetting) || trim($devModeSetting) === '')) {
+            throw new ManifestRefused("The manifest of {$folder} names the setting of its dev mode as something other than a setting's key.");
+        }
 
         return new self(
             $name,
@@ -187,6 +198,7 @@ final readonly class PluginManifest
             $checkoutHosts,
             $redirectHosts,
             $resendDays,
+            $devModeSetting,
         );
     }
 

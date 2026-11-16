@@ -83,6 +83,7 @@
 declare(strict_types=1);
 
 use App\Enums\EnvironmentName;
+use App\Support\Dev\DevLivePlugins;
 use App\Support\Search\SearchEngineConfiguration;
 use App\Support\Secrets\FrameworkKeys;
 use Illuminate\Support\Facades\Facade;
@@ -97,6 +98,9 @@ $retiredMasterKeys = is_string($retiredMasterKeys) ? $retiredMasterKeys : null;
 $operatorHost = env('MH_OPERATOR_HOST');
 $operatorAccount = env('MH_OPERATOR_ACCOUNT');
 $secondDevelopmentAddress = env('MH_DEV_SECOND_ADDRESS');
+// Read only on a development site: a test run and production never read it (App\Support\Dev\DevLivePlugins).
+$devLivePlugins = $environment === EnvironmentName::Local ? env('MH_DEV_LIVE_PLUGINS') : null;
+$devLivePlugins = DevLivePlugins::namesFrom($environment, is_string($devLivePlugins) ? $devLivePlugins : null);
 $searchEngine = SearchEngineConfiguration::fromValues(env('MH_SEARCH_HOSTNAME'), env('MH_SEARCH_PORT'), env('MH_SEARCH_KEY'));
 
 return [
@@ -125,9 +129,12 @@ return [
     ],
     // A development site's second address (dev/README.md), which compose.override.yml gives the server's
     // container alone; the first is the host of the server's own address. Never set in production
-    // (App\Support\Dev\DevelopmentSite).
+    // (App\Support\Dev\DevelopmentSite). The plugins this one machine is allowed to use with their real
+    // outside systems, from MH_DEV_LIVE_PLUGINS, which compose.override.yml gives each of the server's
+    // containers that reads plugins; empty everywhere else.
     'development' => [
         'second_address' => is_string($secondDevelopmentAddress) ? $secondDevelopmentAddress : null,
+        'live_plugins' => $devLivePlugins,
     ],
     // The services of the system's own arrangement that the server may reach (docs/design.md SEC-65): its
     // search engine, as host:port from the same variables as config/search.php, or nothing where search
