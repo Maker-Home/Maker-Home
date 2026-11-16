@@ -29,7 +29,10 @@ The last column gives the requirement, decision, section or question in `design.
 | One record per person, member or nonmember, with full history | Launch | WA | MEM-1 |
 | Plans with price, term, people covered and what they include | Launch | WA | MEM-3 |
 | Family plans: several people, one payer, each with their own card and vote | Launch | WA | MEM-2 |
-| Joining online with payment and agreements | Launch | WA | MEM-4 |
+| Joining online with payment and agreements. Each agreement is signed on a page of its own, and nothing of the person is made until the payment succeeds | Launch | WA | MEM-4, R617 |
+| A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4, D224 |
+| A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4, R628 |
+| An admin joins a person at the desk, on a screen handed to them, where the person signs and pays by their own hand | Launch | Useful | MEM-4, ADM-10, R629 |
 | A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5, D44 |
 | Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 |
 | What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 |
@@ -57,6 +60,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | Versioned agreements with the exact signed text kept | Launch | Asked | AGR-1, AGR-2 |
+| An admin lists the agreements, adds one, changes one, publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, R633 |
 | Who has signed, and which version; a signature expires only where the agreement is set to | Launch | Asked | AGR-3 |
 | Required by default for classes, events, membership and access | Launch | Asked | AGR-4 |
 | Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 |
@@ -83,6 +87,8 @@ The last column gives the requirement, decision, section or question in `design.
 |---|---|---|---|
 | No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 |
 | Payment plugins: AffiniPay, PayPal and Square | Launch | Asked | PAY-4, section 8.2 |
+| One checkout page for every payment with a card that is not saved: the payment company's own fields, the wait for the charge, and what came of it | Launch | Useful | PAY-2, PAY-16, R630 |
+| A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | R617 to R621 |
 | Legacy PayPal subscriptions: each payment PayPal reports is recorded against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 |
 | A legacy PayPal subscriber can move to a saved card when they choose | Launch | Asked | PAY-59 |
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 |
@@ -96,6 +102,7 @@ The last column gives the requirement, decision, section or question in `design.
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 |
 | The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 |
 | Refunds, outside payments, one-off charges | Launch | WA | PAY-10, PAY-12, PAY-19, D197 |
+| A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, R636 |
 | Plan changes prorated to the day, with the figures shown before confirming | Launch | Asked | PAY-38 to PAY-44 |
 | Disputes recorded and queued | Launch | Safe | PAY-11 |
 | Reconciliation against the payment companies' payouts | Launch | Hand | PAY-14 |
@@ -184,6 +191,8 @@ The last column gives the requirement, decision, section or question in `design.
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 |
 | A QR code in the confirmation that grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
 | A person who is not a member registers and pays with a name and an email address, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5, D214 |
+| A parent with no account registers a child, with themselves or alone, and is put on record as the child's guardian | Launch | Useful | EVT-4, AGE-8 |
+| A member pays for a class with a card that is not saved, at the member's price | Launch | Useful | EVT-3, R524 |
 | An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4, D215 |
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12, D216 |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 |
@@ -397,7 +406,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 |
 | Members switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
-| Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | WA | MIG-4, MEM-21 |
+| Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check. An admin sees where each person stands in claiming, and counts a run of invitations before sending it | Launch | WA | MIG-4, MEM-21, R633 |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 |
@@ -420,9 +429,9 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-The foundation, phase 1, is built and its last fixes are being made. Phase 2 is being built, with the first slice of events beside it (D207). Of phase 2 these parts are built, on the server: the record of what is charged, owed and paid, prices with sales tax and discount codes, the keeping of files, the connections to three payment companies, the permissions the phase needs, agreements and signing them, charging a saved card, extra services, the import of invoices and payments, notification choices with sequences and texts, the guard on checkout, single-purpose links, the profile and the directory, pages and their files, and the reports engine. The last six have no screen yet. On the website, a person signs in on its own pages, and confirming it is you is one dialog.
+The foundation, phase 1, is built and its last fixes are being made. Phase 2 is being built, with the first slice of events beside it (D207). Of phase 2 these parts are built, on the server: the record of what is charged, owed and paid, prices with sales tax and discount codes, the keeping of files, the connections to three payment companies, the permissions the phase needs, agreements and signing them, charging a saved card, extra services, the import of invoices and payments, notification choices with sequences and texts, the guard on checkout, single-purpose links, the profile and the directory, pages and their files, and the reports engine. The last six have no screen yet. Seven more parts are built on the server as well: checkout, the billing schedule with renewals, the recovery of failed payments, refunds and disputes, the holding of storage, mailing lists, and claiming a record. On them stand the three things a person could not do before: pay with a card that is not saved, join online, and register and pay for a class without being a member. The last of these is built on the server alone, and its screens are not built yet. On the website, a person signs in on its own pages, and confirming it is you is one dialog. A card that is not saved pays at one checkout page, a member has a Payments page, a visitor joins on the join pages, and an admin sees where claiming stands and keeps the agreements.
 
-Nothing has taken money. None of the three payment plugins has taken a payment at a real account or in a sandbox, and nothing takes a payment from a card that is not already saved. No text leaves the system either: the plugin that sends texts is not built, and nothing confirms a phone number yet. Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
+Nothing has taken money. No real payment has been taken through any of the three payment plugins, not at a real account and not in a sandbox. An independent review has read the money side. The fixes to the faults it found in billing and in the recovery of failed payments are built, and its other fixes are not built yet. Also not built yet: a plan that needs an admin's approval, an admin joining a person at the desk, guests, a discount code on a purchase, and the way out for a payment that was received and could be applied to nothing. No text leaves the system either: the plugin that sends texts is not built, and nothing confirms a phone number yet. Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
 
 Two small tests come before the work that leans on their answers. The foundation did not wait for them, and moving the billing does:
 
@@ -441,7 +450,7 @@ The phases, in the order decided (D151):
 
 Two slices are built ahead of their phases:
 
-- **The first slice of events** is being built beside phase 2, so that the calendar on the landing page shows real events. It builds rooms, categories, courses and events for admins, the public list of events and the page of one event. A member's registration, a nonmember's registration with its checkout, and the waitlist follow as phase 2's checkout lands (D207).
+- **The first slice of events** is being built beside phase 2, so that the calendar on the landing page shows real events. It builds rooms, categories, courses and events for admins, the public list of events and the page of one event. A member's registration follows and is built. A nonmember's registration with its checkout is built on the server, and its screens are not built yet. The waitlist is not built yet (D207).
 - **A first slice of access** is built. An admin makes a printed code for a person, and the reference reader on a bench scans it, asks the real server and acts on a real answer, which is worked out from that person's standing (D209).
 - **A second slice of access** is decided, and its first two parts are built. In the first, hardware is one thing with types, the reader is the first, and the system makes a piece's key as it is set up. A piece is online, offline, revoked, not set up or retired, and its key works only from the building's own network. Hardware talks with the server by plain requests alone. In the second, shops, tools and areas are records: a shop steward keeps their own shop alone, a piece of hardware is located at a tool or an area, and a tool or an area is taken out of service with a reason that its reader shows. Not built yet: the who's-here screen that shows who is in the building (D248 to D258, D260).
 
@@ -476,6 +485,9 @@ The decisions made so far are listed in `design.md` section 19, and the open que
 - Whether the system may text the code that confirms a phone number. Until it may, nobody can be texted (question 80).
 - Whether visitors see on the public calendar that a members-only class exists (question 81).
 - How far back a member's past standing must be right, since Wild Apricot keeps no record of past lapses (question 82).
+- Whether the unpaid bill of a membership that lapsed is dropped when the member comes back (question 92).
+- Whether the Membership and Events roles may charge any member's saved card, and up to what amount (question 93).
+- Whether a plan that needs an admin's approval takes the first payment when the person applies (question 94).
 - Which extra services are offered besides storage, and whether each is billed by the month or the year.
 - Which admin roles exist, and what each may do.
 - Whether MakerHome gets a registered name of its own for its web addresses.
