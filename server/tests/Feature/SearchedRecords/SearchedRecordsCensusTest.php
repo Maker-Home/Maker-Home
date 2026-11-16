@@ -44,8 +44,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The census of the sources of money, pages and the system's own records (docs/design.md ADM-13, P6,
- * SEC-10): each is added by its own part, each collection declares exactly its fields, and of a person a
- * document carries the name and nothing else, and only where a payer is searched; no document holds an
+ * SEC-10, D264): each is added by its own part, each collection declares exactly its fields, no document
+ * carries anything of a person, an invoice's and a payment's not even the payer's name, and none holds an
  * admin's reason or note, a card's digits, a key's text or fingerprint, or a client's secret; and a page
  * of lines is read in a set number of statements, however many lines it holds.
  */
@@ -53,8 +53,8 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
 {
     /** Each source's class and the fields its collection declares, by its group. */
     private const array DECLARED = [
-        'invoices' => [InvoiceSearchSource::class, ['invoiceId', 'lines', 'payer']],
-        'payments' => [PaymentSearchSource::class, ['reference', 'companyReference', 'payer']],
+        'invoices' => [InvoiceSearchSource::class, ['invoiceId']],
+        'payments' => [PaymentSearchSource::class, ['reference', 'companyReference']],
         'pages' => [PageSearchSource::class, ['title', 'body', 'retired', 'audience']],
         'plans' => [PlanSearchSource::class, ['name']],
         'roles' => [RoleSearchSource::class, ['name']],
@@ -73,7 +73,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         }
     }
 
-    public function test_of_a_person_a_document_carries_the_name_alone_and_no_document_holds_a_reason_a_note_a_card_s_digits_or_a_secret(): void
+    public function test_no_document_carries_anything_of_a_person_or_holds_a_reason_a_note_a_card_s_digits_or_a_secret(): void
     {
         $person = $this->people->personWithEveryDetail();
         $records = $this->app->make(PersonRecords::class);
@@ -110,8 +110,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             foreach ([...$details, ...$secrets] as $value) {
                 $this->assertStringNotContainsString(mb_strtolower($value), $text, "A document of {$group->value} holds nothing but what is searched.");
             }
-            $payer = in_array($group, [SearchGroup::Invoices, SearchGroup::Payments], true);
-            $this->assertSame($payer, str_contains($text, mb_strtolower($person->name)), "Of a person, only a payer's name is in a document of {$group->value}.");
+            $this->assertStringNotContainsString(mb_strtolower($person->name), $text, "No document of {$group->value} carries anything of a person.");
         }
     }
 

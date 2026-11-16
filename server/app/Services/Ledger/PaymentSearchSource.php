@@ -29,11 +29,11 @@ use App\Support\Search\SearchWeight;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Payments, for search (docs/design.md ADM-13, ADM-14, PAY-5, SEC-10): found by the system's own
- * reference for each, by the payment company's own id for it (the charge's it came through, or what an
- * import brought of it), and by the name of who paid. A document holds those three and nothing else: no
- * admin's note, no amount, no card's digits and no token, and of the payer only the name. It follows its payer: a change of the payer's name, or a
- * merge that moves the payment, writes it again.
+ * Payments, for search (docs/design.md ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the system's own
+ * reference for each and by the payment company's own id for it (the charge's it came through, or what an
+ * import brought of it), and by nothing else, since a name finds the person, whose page leads to their
+ * money. A document holds those two alone: nothing of a person, no admin's note, no amount, no card's
+ * digits and no token.
  *
  * Only a caller who may list payments asks, as the list asks. Each line is read from the ledger as the
  * list reads it, and is drawn only for a payer whose name and money the caller sees, as the permission
@@ -42,6 +42,9 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class PaymentSearchSource implements SearchSource
 {
+    /** How a line writes a day, as the line of an event does. */
+    private const string DAY = 'D j M Y';
+
     /**
      * @param  LedgerReader  $reader  Reads the payments as their list does.
      * @param  PayerSight  $sight  Whether the caller sees each payer.
@@ -63,7 +66,7 @@ final readonly class PaymentSearchSource implements SearchSource
     }
 
     /**
-     * The two references, matched whole and with no mistake forgiven, and the payer's name.
+     * The two references, matched whole and with no mistake forgiven.
      */
     #[\Override]
     public function collection(): SearchCollection
@@ -71,24 +74,23 @@ final readonly class PaymentSearchSource implements SearchSource
         return new SearchCollection('payments', [
             SearchField::searchedText('reference', false),
             SearchField::searchedText('companyReference', false),
-            SearchField::searchedText('payer'),
         ]);
     }
 
     /**
-     * A payment; a person, whose name a document copies; and a charge and what an import brought of a
-     * payment, either of which holds the payment company's own id.
+     * A payment; and a charge and what an import brought of a payment, either of which holds the payment
+     * company's own id.
      *
      * @return list<string>
      */
     #[\Override]
     public function watches(): array
     {
-        return [(new Payment)->auditRecordKind(), (new Person)->auditRecordKind(), (new Charge)->auditRecordKind(), (new ImportedPaymentDetail)->auditRecordKind()];
+        return [(new Payment)->auditRecordKind(), (new Charge)->auditRecordKind(), (new ImportedPaymentDetail)->auditRecordKind()];
     }
 
     /**
-     * The payment itself; every payment a person paid; the payment a charge came to; the payment an
+     * The payment itself; the payment a charge came to; the payment an
      * import's detail is of.
      *
      * @param  ChangedRecord  $record  The record.
@@ -99,7 +101,6 @@ final readonly class PaymentSearchSource implements SearchSource
     {
         return match ($record->kind) {
             (new Payment)->auditRecordKind() => [$record->publicId],
-            (new Person)->auditRecordKind() => $this->idsOf(Payment::query()->whereIn('payer_person_id', Person::query()->where('public_id', $record->publicId)->select('id'))),
             (new Charge)->auditRecordKind() => $this->idsOf(Payment::query()->where('reference', $record->publicId)),
             (new ImportedPaymentDetail)->auditRecordKind() => $this->idsOf(Payment::query()->whereIn('id', ImportedPaymentDetail::query()->where('public_id', $record->publicId)->select('payment_id'))),
             default => [],
@@ -125,8 +126,8 @@ final readonly class PaymentSearchSource implements SearchSource
     }
 
     /**
-     * Each payment's reference, the payment company's own id for it where the charge it came through or
-     * its import gave one, and the payer's name.
+     * Each payment's reference, and the payment company's own id for it where the charge it came through
+     * or its import gave one.
      *
      * @param  list<string>  $ids  The ids.
      * @return list<SearchDocument>
@@ -137,21 +138,16 @@ final readonly class PaymentSearchSource implements SearchSource
         if ($ids === []) {
             return [];
         }
-        $payments = Payment::query()->whereIn('public_id', $ids)->orderBy('id')->get(['id', 'public_id', 'reference', 'payer_person_id'])->all();
+        $payments = Payment::query()->whereIn('public_id', $ids)->orderBy('id')->get(['id', 'public_id', 'reference'])->all();
         $references = array_map(static fn (Payment $payment): string => $payment->reference, $payments);
         $charged = Charge::query()->whereIn('public_id', $references)->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
         $brought = ImportedPaymentDetail::query()->whereIn('payment_id', array_map(static fn (Payment $payment): int => $payment->id, $payments))->whereNotNull('company_reference')->pluck('company_reference', 'payment_id')->all();
-        $names = Person::query()->whereIn('id', array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))->pluck('name', 'id')->all();
         $documents = [];
         foreach ($payments as $payment) {
             $fields = ['reference' => $payment->reference];
             $companyReference = $charged[$payment->reference] ?? $brought[$payment->id] ?? null;
             if (is_string($companyReference)) {
                 $fields['companyReference'] = $companyReference;
-            }
-            $name = $names[$payment->payer_person_id] ?? null;
-            if (is_string($name)) {
-                $fields['payer'] = $name;
             }
             $documents[] = new SearchDocument($payment->public_id, $fields);
         }
@@ -160,7 +156,7 @@ final readonly class PaymentSearchSource implements SearchSource
     }
 
     /**
-     * The references and the payer's name, for a caller who may list payments.
+     * The references, for a caller who may list payments.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words.
@@ -174,7 +170,7 @@ final readonly class PaymentSearchSource implements SearchSource
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('reference', 3), new SearchWeight('companyReference', 3), new SearchWeight('payer', 2)], [], $limit, $offset);
+        return new SearchAsk($this->collection(), $words, [new SearchWeight('reference'), new SearchWeight('companyReference')], [], $limit, $offset);
     }
 
     /**
@@ -200,8 +196,8 @@ final readonly class PaymentSearchSource implements SearchSource
                 continue;
             }
             $payment = $summary->payment;
-            $detail = LedgerAmounts::words(new Money($payment->amount, $payment->currency)).', received on '.$payment->received_on.', '.self::how($payment->method);
-            $lines[] = new SearchLine($hit->id, MarkedText::marking($summary->payer->name, $hit->matched['payer'] ?? []), new MarkedText($detail), $summary->refundedWhole());
+            $detail = LedgerAmounts::words(new Money($payment->amount, $payment->currency)).', received on '.(new \DateTimeImmutable($payment->received_on))->format(self::DAY).', '.self::how($payment->method);
+            $lines[] = new SearchLine($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->refundedWhole());
         }
 
         return $lines;

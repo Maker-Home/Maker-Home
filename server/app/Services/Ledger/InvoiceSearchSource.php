@@ -8,19 +8,14 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Ledger\InvoiceLineKind;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Models\Ledger\Invoice;
-use App\Models\Ledger\InvoiceLine;
-use App\Models\Memberships\Membership;
-use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Ledger\InvoiceSummary;
 use App\Support\Ledger\LedgerAmounts;
-use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\Money;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchAsk;
@@ -30,14 +25,12 @@ use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
 use App\Support\Search\SearchLine;
 use App\Support\Search\SearchWeight;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Invoices, for search (docs/design.md ADM-13, ADM-14, PAY-5, SEC-10): found by the id whole, by what
- * their lines say and by the name of who pays each now. A document holds those three and nothing else: no
- * admin's reason, no figure, since what an invoice comes to and what is owed are worked out from the
- * ledger's rows when a line is drawn (P6), and of its payer only the name. It follows its payer: a change
- * of the payer's name, a merge that moves the invoice, or a household's new payer writes it again.
+ * Invoices, for search (docs/design.md ADM-13, ADM-14, PAY-5, SEC-10, D264): found by the id given whole
+ * and by nothing else, since a name finds the person, whose page leads to their money. A document holds
+ * the id alone: nothing of a person, no words of a line, no admin's reason and no figure, since what an
+ * invoice comes to and what is owed are worked out from the ledger's rows when a line is drawn (P6).
  *
  * Only a caller who may list invoices asks, as the list asks. Each line is read from the ledger as the
  * list reads it, and is drawn only for a payer whose name and money the caller sees, as the permission
@@ -46,8 +39,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class InvoiceSearchSource implements SearchSource
 {
-    /** The kinds of line that are for a membership, whose household's payer pays them now ({@see PresentPayer}). */
-    private const array MEMBERSHIP_KINDS = [InvoiceLineKind::MembershipTerm, InvoiceLineKind::PlanChangeCredit, InvoiceLineKind::PlanChangeCharge];
+    /** How a line writes a day, as the line of an event does. */
+    private const string DAY = 'D j M Y';
 
     /**
      * @param  LedgerReader  $reader  Reads the invoices as their list does.
@@ -72,53 +65,35 @@ final readonly class InvoiceSearchSource implements SearchSource
     }
 
     /**
-     * The id, matched whole and with no mistake forgiven, what the lines say, and the payer's name.
+     * The id, matched whole and with no mistake forgiven.
      */
     #[\Override]
     public function collection(): SearchCollection
     {
-        return new SearchCollection('invoices', [
-            SearchField::searchedText('invoiceId', false),
-            SearchField::searchedText('lines'),
-            SearchField::searchedText('payer'),
-        ]);
+        return new SearchCollection('invoices', [SearchField::searchedText('invoiceId', false)]);
     }
 
     /**
-     * An invoice and its lines; a person, whose name a document copies; and a household and a
-     * membership, which say who pays a household's invoice now.
+     * An invoice, whose id is all a document holds.
      *
      * @return list<string>
      */
     #[\Override]
     public function watches(): array
     {
-        return [(new Invoice)->auditRecordKind(), (new InvoiceLine)->auditRecordKind(), (new Person)->auditRecordKind(), (new Household)->auditRecordKind(), (new Membership)->auditRecordKind()];
+        return [(new Invoice)->auditRecordKind()];
     }
 
     /**
-     * The invoice itself; a line's invoice; every invoice a person was raised for or pays as a
-     * household's payer; every invoice of a household's memberships; and every invoice of a membership.
+     * The invoice itself.
      *
-     * @param  ChangedRecord  $record  The record.
+     * @param  ChangedRecord  $record  An invoice.
      * @return list<string>
      */
     #[\Override]
     public function fedBy(ChangedRecord $record): array
     {
-        $person = Person::query()->where('public_id', $record->publicId)->select('id');
-
-        return match ($record->kind) {
-            (new Invoice)->auditRecordKind() => [$record->publicId],
-            (new InvoiceLine)->auditRecordKind() => $this->idsOf(Invoice::query()->whereIn('id', InvoiceLine::query()->where('public_id', $record->publicId)->select('invoice_id'))),
-            (new Person)->auditRecordKind() => array_values(array_unique([
-                ...$this->idsOf(Invoice::query()->whereIn('payer_person_id', $person)),
-                ...$this->ofMemberships(Membership::query()->whereIn('household_id', Household::query()->whereIn('payer_person_id', $person)->select('id'))),
-            ])),
-            (new Household)->auditRecordKind() => $this->ofMemberships(Membership::query()->whereIn('household_id', Household::query()->where('public_id', $record->publicId)->select('id'))),
-            (new Membership)->auditRecordKind() => $this->ofMemberships(Membership::query()->where('public_id', $record->publicId)),
-            default => [],
-        };
+        return [$record->publicId];
     }
 
     /**
@@ -140,7 +115,7 @@ final readonly class InvoiceSearchSource implements SearchSource
     }
 
     /**
-     * Each invoice's id, what its lines say in their order, and the name of who pays it now.
+     * Each invoice's id.
      *
      * @param  list<string>  $ids  The ids.
      * @return list<SearchDocument>
@@ -151,27 +126,15 @@ final readonly class InvoiceSearchSource implements SearchSource
         if ($ids === []) {
             return [];
         }
-        $invoices = Invoice::query()->whereIn('public_id', $ids)->select(['id', 'public_id'])->selectRaw(PresentPayer::ofInvoice().' as present_payer')->orderBy('id')->get()->all();
-        $words = [];
-        foreach (InvoiceLine::query()->whereIn('invoice_id', array_map(static fn (Invoice $invoice): int => $invoice->id, $invoices))->orderBy('position')->get(['invoice_id', 'words']) as $line) {
-            $words[$line->invoice_id][] = $line->words;
-        }
-        $names = Person::query()->whereIn('id', array_map(static fn (Invoice $invoice): int => (int) $invoice->getAttribute('present_payer'), $invoices))->pluck('name', 'id')->all();
-        $documents = [];
-        foreach ($invoices as $invoice) {
-            $fields = ['invoiceId' => $invoice->public_id, 'lines' => implode("\n", $words[$invoice->id] ?? [])];
-            $name = $names[(int) $invoice->getAttribute('present_payer')] ?? null;
-            if (is_string($name)) {
-                $fields['payer'] = $name;
-            }
-            $documents[] = new SearchDocument($invoice->public_id, $fields);
-        }
 
-        return $documents;
+        return array_values(array_map(
+            static fn (string $id): SearchDocument => new SearchDocument($id, ['invoiceId' => $id]),
+            array_map(strval(...), Invoice::query()->whereIn('public_id', $ids)->orderBy('id')->pluck('public_id')->all()),
+        ));
     }
 
     /**
-     * The id, the lines and the payer's name, for a caller who may list invoices.
+     * The id, for a caller who may list invoices.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words.
@@ -185,7 +148,7 @@ final readonly class InvoiceSearchSource implements SearchSource
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('invoiceId', 3), new SearchWeight('payer', 2), new SearchWeight('lines')], [], $limit, $offset);
+        return new SearchAsk($this->collection(), $words, [new SearchWeight('invoiceId')], [], $limit, $offset);
     }
 
     /**
@@ -211,36 +174,11 @@ final readonly class InvoiceSearchSource implements SearchSource
                 continue;
             }
             $detail = LedgerAmounts::words(new Money($summary->total, $summary->currency)).', '
-                .LedgerAmounts::words(new Money($summary->owed, $summary->currency)).' owed, raised on '.$this->days->dayOf($summary->raisedAt);
-            $lines[] = new SearchLine($hit->id, MarkedText::marking($summary->payer->name, $hit->matched['payer'] ?? []), new MarkedText($detail), $summary->state === LedgerInvoiceState::Void);
+                .LedgerAmounts::words(new Money($summary->owed, $summary->currency)).' owed, raised on '.(new \DateTimeImmutable($this->days->dayOf($summary->raisedAt)))->format(self::DAY);
+            $lines[] = new SearchLine($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->state === LedgerInvoiceState::Void);
         }
 
         return $lines;
-    }
-
-    /**
-     * The ids of the invoices a query keeps.
-     *
-     * @param  Builder<Invoice>  $invoices  The query.
-     * @return list<string>
-     */
-    private function idsOf(Builder $invoices): array
-    {
-        return array_values(array_map(strval(...), $invoices->pluck('public_id')->all()));
-    }
-
-    /**
-     * The ids of the invoices that hold a line for one of some memberships, which a household's payer
-     * pays now.
-     *
-     * @param  Builder<Membership>  $memberships  The memberships.
-     * @return list<string>
-     */
-    private function ofMemberships(Builder $memberships): array
-    {
-        $kinds = array_map(static fn (InvoiceLineKind $kind): string => $kind->value, self::MEMBERSHIP_KINDS);
-
-        return $this->idsOf(Invoice::query()->whereIn('id', InvoiceLine::query()->whereIn('kind', $kinds)->whereIn('for_record', $memberships->select('public_id'))->select('invoice_id')));
     }
 
     /**
