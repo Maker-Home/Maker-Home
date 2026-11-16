@@ -134,13 +134,13 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-100 | A member writes an app against the API (*Later*) | Member, system admin |
 | W-106 | The treasurer sets what is taxed | Treasurer |
 | **Leaving Wild Apricot** | | |
-| W-77 | Proving the saved cards can be used | Treasurer, two or three members |
+| W-77 | Proving the saved cards can be used (*Withdrawn*) | |
 | W-85 | Taking an inventory of what is in Wild Apricot | System admin |
 | W-104 | Confirming the PayPal fields and replacing the legacy program | System admin, treasurer |
 | W-71 | An import run and its comparison | System admin |
 | W-72 | Members claim their records | Member |
-| W-78 | Shadow billing, then switching members in groups | Treasurer, system admin |
-| W-73 | A saved card that cannot be taken over | Member, membership |
+| W-78 | Asking for a card, shadow billing, then switching in groups | Treasurer, membership, system admin |
+| W-73 | A member gives a card again | Member, membership |
 | W-74 | The last group, and the end of billing in Wild Apricot | Board, system admin |
 | W-86 | Handing a membership back to Wild Apricot | Treasurer |
 | W-75 | Shutting Wild Apricot down | System admin |
@@ -166,7 +166,7 @@ A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 **Who:** a visitor. **Starts when:** they open the join page.
 1. They pick a plan from those that are joined online, and give a name, an email address and a date of birth. They may give a phone number, a postal address and an emergency contact. A person who is signed in gives nothing, and joins as themselves.
 2. They sign the member agreement and the waiver, unless already current: each on a page of its own that shows the whole text, by typing their name.
-3. They pay at the checkout page, through the payment company's fields (W-122). Where more than one payment company is on offer, AffiniPay is offered first, as the setting starts. The method is saved as a token for renewals.
+3. They pay at the checkout page, through the payment company's fields (W-122). Where more than one payment company is on offer, the one that the setting names is offered first (PAY-4). The method is saved as a token for renewals.
 4. Nothing of them is on record until the payment succeeds. From that moment they are a member in good standing, and what membership gives is theirs at once (MEM-5). A link sent to the address they gave sets up their sign-in (W-107), and the receipt and a welcome follow it. While Wild Apricot is still used, they are added there as a member, unbilled (MIG-42).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
@@ -365,11 +365,12 @@ This is built, on the server and on the admin's membership page, and its browser
 2. For a refund: open the payment and choose the amount. A refund asks for a reauthentication (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. For a refund of the whole of a term's dues, the form asks whether the member's paid-through day moves back, and left as it is offered the day does not move. With a yes the membership's renewal is held from then on: the schedule does not charge that term again until an admin resumes it or the membership ends. Where the membership should also stop, it is ended as a second act (PAY-10, W-124).
 3. To correct an invoice: open it and adjust the line, with a reauthentication (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back as a credit to whoever paid it (PAY-5).
 4. For money that went back outside the system and that no report brought, as cash handed back or a refund made in the payment company's own pages: open the payment and record the refund by hand, with the amount, the day it went back and the reason, with a reauthentication (W-108). What the payment left as credit is taken first, then what it paid of its lines. So a payment made outside that was recorded twice by mistake is undone, with no credit left to spend (PAY-10).
+5. For a payment that Wild Apricot took: the import brings it with no id of the payment company's for its charge, since Wild Apricot gives none. The treasurer finds the charge on AffiniPay's own dashboard, by Wild Apricot's invoice number, and gives its id with the refund, with a reauthentication (W-108). The plugin reads that charge first, and gives nothing back unless it is a charge of the payment's amount and currency. The money then goes back through AffiniPay's plugin, which is kept for this and takes no payment (PAY-10, PAY-50).
 
-**Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age since it was first sent it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back, PAY-10); a line is voided while a refund of it is under way (the void is refused until the refund is settled, PAY-10); the payment's dispute is open or lost (the refund is refused, W-16).
+**Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age since it was first sent it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back, PAY-10); a line is voided while a refund of it is under way (the void is refused until the refund is settled, PAY-10); the payment's dispute is open or lost (the refund is refused, W-16); the id given for a payment that Wild Apricot took is one that another payment carries (it is refused), or names a charge of another amount (nothing is given back).
 
-The refund, its confirmation, settling it by hand and recording a refund made outside are built on the server, and no screen orders or records a refund yet. A held renewal is resumed on the membership's page (W-124).
-**Needs:** PAY-10, PAY-12, PAY-5, PAY-16, MIG-23, SEC-2, SEC-59.
+The refund, its confirmation, settling it by hand and recording a refund made outside are built on the server, and no screen orders or records a refund yet. A held renewal is resumed on the membership's page (W-124). Step 5 is proposed, and not built: no payment that Wild Apricot took can be refunded here yet, and none is until AffiniPay's answers on refunds are in and one refund is proven (MIG-11).
+**Needs:** PAY-10, PAY-12, PAY-5, PAY-16, PAY-50, MIG-11, MIG-23, SEC-2, SEC-59.
 
 ### W-16 A chargeback arrives
 **Who:** the treasurer. **Starts when:** the payment company reports a dispute.
@@ -1449,7 +1450,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 3. The comparison shows the counts and totals on both sides, and every record that could not be placed (MIG-3). It counts as memberships the records that the source has in force. The records that the source keeps switched off are a line of their own, and none of them may still stand good or in grace here. What the source says it gave back of its payments is one more line, against none here, since no refund is brought yet.
 4. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
 5. A real account is too large to read in full in one run. So each run reads the contacts whole and the outlines of the invoices and payments whole, and reads in full only what is new here or changed at the source, the people whose membership is in force first. The first bring of an account takes several runs, and the comparison says how many documents are still to bring.
-6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept for matching the saved cards (W-78).
+6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept to name who is asked for a card and to hold the switch (W-78).
 7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the Meetup ids, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them (MIG-6).
 
 Steps 2, 3 and 5 as they stand here, and what the import keeps of the source's word, are ruled from the check of the import against the real account. They are not yet built (MIG-2, MIG-3).
@@ -1468,20 +1469,8 @@ Claiming is built, on the server's sign-in pages: the link, the page on which th
 **Goes wrong:** two people share the address on file (only one of them can claim with it, and the other gives an address of their own); the address is dead or shared, or the person never claims (they keep their record, and an admin gives them a sign-in at the door after checking a photo ID, W-110); the person has not been seen for longer than a set time (no link is sent, since the address may now be someone else's, and they claim at the door).
 **Needs:** MIG-4, MIG-24, MEM-20, MEM-21, API-13, NTF-9, AGR-5, MSG-10.
 
-### W-77 Proving the saved cards can be used
-**Who:** the treasurer, whoever writes the script, and two or three members who agree. **Starts when:** before any payment work begins.
-1. Reading only: with the hackerspace's own AffiniPay credentials, list the saved payment methods and recurring charges on the account. The read also says how many of each there are, whether recent renewals carry a schedule's id, whether a recent renewal's card is among the saved cards, and where the account sends its event notifications. Nothing is changed.
-2. Check that the ones Wild Apricot created are in the list, and whether AffiniPay holds a schedule for each member or Wild Apricot starts each charge.
-3. A member on automatic renewal agrees to a test. A small amount is authorized on their saved card, not captured, and voided. No money moves.
-4. One real charge is taken on that card and refunded. The member reports what their statement shows.
-5. In parallel, AffiniPay's support is asked the written questions of MIG-11. Among them: whether the account holds saved cards that its own login does not show, what revoking Wild Apricot's authorization does to them, and whether one charge can be made from a past charge.
-6. The result is written up and accepted by the treasurer and a second board member. It picks the path: adopt the cards where they are, have them reassigned, take each member over from the charge of their last renewal, or ask members to re-enter them.
-
-Found so far, from one renewal read on AffiniPay's dashboard, and to confirm for every member: Wild Apricot starts each renewal itself, from a card that it holds, and no schedule at AffiniPay stands behind it. The account's card vault, as the hackerspace's own login shows it, lists no card (`design.md` section 16.1).
-
-**Ends with:** a known answer in place of "should work", before anything is built on it.
-**Goes wrong:** step 1 shows nothing (the cards may be held by Wild Apricot's own connection and not at AffiniPay at all; this is the question for AffiniPay, and so is whether a member can then be taken over from a past charge); step 3 is refused (the same). Each step is run only if the one before succeeded, and nothing in Wild Apricot is touched.
-**Needs:** MIG-10, MIG-11, MIG-12, MIG-20. **Open:** questions 43 and 46.
+### W-77 Proving the saved cards can be used (*Withdrawn*)
+Withdrawn (D276). AffiniPay cannot charge the cards that members saved through Wild Apricot without it, so no card is taken over and nothing is left to prove. Each member who renews by card gives a card again (W-73). What is still asked of AffiniPay, in writing, is about refunds alone (MIG-11).
 
 ### W-85 Taking an inventory of what is in Wild Apricot
 **Who:** a system admin with a read-only Wild Apricot API key. **Starts when:** before the importer is built; it shapes what the importer has to bring.
@@ -1494,7 +1483,7 @@ Found so far, from one renewal read on AffiniPay's dashboard, and to confirm for
 The inventory has been run, and its result is in the design (MIG-21). It changed the plan in four places. A contact is a member only while their membership is switched on, and a full read of the account does not fit in one run (W-71). Wild Apricot records on each member whether they renew automatically (W-78). And it holds no payment from the legacy program (W-104). It found no tax on the invoices it read, which is to confirm (MIG-40).
 
 **Ends with:** the importer's scope set from what is really there.
-**Needs:** MIG-21, MIG-2, MIG-13, MIG-20, MIG-40.
+**Needs:** MIG-21, MIG-2, MIG-20, MIG-40.
 
 ### W-104 Confirming the PayPal fields and replacing the legacy program
 **Who:** a system admin and the treasurer. **Starts when:** the account inventory is run.
@@ -1509,34 +1498,41 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 **Goes wrong:** members with PayPal payments and no value in the field (they are matched by email today, and each is given their id from their next notification); a subscription at PayPal that belongs to nobody (explained before the switch); a difference during the comparison (the switch waits).
 **Needs:** MIG-33 to MIG-39, MIG-21, PAY-53 to PAY-55. **Open:** question 83.
 
-### W-78 Shadow billing, then switching members in groups
-**Who:** the treasurer and a system admin. **Starts when:** the cards are proven (W-77) and billing is built.
-1. Every member on automatic renewal is matched to exactly one saved card (MIG-13). The list of those members comes from the import, which brings what Wild Apricot records on each member (W-71).
-2. The match is exact where it can be. Each renewal's charge at AffiniPay carries Wild Apricot's own id for the member and its invoice number, so a charge names its member. Where a charge carries neither, the match falls back to the card's last digits and to the amount and day of its recent charges, and is accepted only when exactly one member fits.
-3. Anything unmatched on either side is explained by a person. Members who pay by invoice, cash or check are listed as a group of their own. Legacy PayPal subscribers are W-104.
-4. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained.
-5. The first group, admins, is switched. In one step each membership's biller changes, its renewal in Wild Apricot is stopped, and any schedule at AffiniPay is canceled. No schedule was found behind the one renewal read so far, which is to confirm for every member (question 43).
-6. Their first charges are watched. Then a small group, then everyone else, each watched before the next.
-7. Each member is told before their group: nothing to do, and the charge on their statement looks the same.
+### W-78 Asking for a card, shadow billing, then switching in groups
+**Who:** the treasurer, the membership role and a system admin. **Starts when:** billing is built, the payment company is chosen and its plugin is in use.
+1. The list of the move shows every membership that Wild Apricot bills: how it renews there, the day it is paid through, and where it stands in the move. Who renews automatically comes from the import, which brings what Wild Apricot records on each member (W-71).
+2. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained. Members are asked for a card meanwhile.
+3. The first group, admins, is told what is coming and is then asked for a card. Asked: the payer of each membership that renews automatically, a household's payer once. Not asked: a payer who already holds a card here that can be charged, a member who pays by invoice, cash or check, and a legacy PayPal subscriber (W-104). Each gives a card by the link in the message (W-73).
+4. The group is told again before it is switched: the day, the card that will be charged, and what their statement will show.
+5. An admin switches each membership, one at a time, with a reauthentication (W-108). The member's record is refreshed from Wild Apricot first. The switch is refused while Wild Apricot still renews the membership automatically, so its renewal there is stopped first. It is refused as well while the payer has no card here that can be charged. The step writes the biller and the billing day, which is the day after the last day paid in Wild Apricot.
+6. The group's first charges are watched daily. Then a small group is asked and switched, then everyone else, each watched before the next. Members who pay by invoice, cash or check are switched as a group of their own, with no card.
+7. A member who has saved no card stays billed by Wild Apricot, which goes on charging the card that it holds, until the last group (W-74).
+
+The request for a card is built. The link, the list of the move and the switch are not built yet. Who is asked, the switch and the list are proposed (MIG-5, MIG-14, MIG-16).
 
 **Ends with:** every membership billed by exactly one system at every moment.
-**Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a saved card fits nobody, as a recurring donation's or a departed member's (it is marked as unused, and never guessed at).
-**Needs:** MIG-2, MIG-13 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, PAY-14. **Open:** question 43.
+**Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); Wild Apricot takes a payment for a membership that is already switched (it is listed the same day and given back through AffiniPay's plugin, W-15); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a member gives no card (W-73); a schedule at a payment company stands behind a renewal (it is canceled in the switch; none was found behind the one renewal read so far, which is to confirm for every member, question 43).
+**Needs:** MIG-2, MIG-5, MIG-14 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, MIG-29, PAY-14, PAY-49, PAY-51, SEC-59. **Open:** questions 43 and 95.
 
-### W-73 A saved card that cannot be taken over
-1. The member is asked to enter a card, by the same widening sequence as a failed payment (W-6). The message carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
-2. On that page they save a card in the payment company's fields. No method was saved before, so no reauthentication is asked (PAY-9). They are told that a card was saved.
-3. Until they do, their membership stays billed by Wild Apricot, or is handled by the membership role if Wild Apricot is about to be shut down. Meanwhile they are an item of the "Payments to recover" queue.
+### W-73 A member gives a card again
+**Who:** a member who renews by card, and the membership role. **Starts when:** their group is asked (W-78).
+1. The member gets a message: their card cannot be moved from Wild Apricot, nothing is charged now, and their dues, their renewal day and their access card do not change. It comes by the same widening sequence as a failed payment (W-6). It carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
+2. The page shows nothing of their account. On one press it shows the payment company's fields, or leads to the payment company's page, and they save a card there. No method was saved before, so no reauthentication is asked (PAY-9). The page says that the card is saved and that nothing was charged, and a message tells them that a card was saved.
+3. Until they do, their membership stays billed by Wild Apricot, which goes on charging the card that it holds. Meanwhile they are an item of the "Payments to recover" queue, and the membership role follows through.
+4. A member who has still saved no card when the last group is switched is told, and is switched with no card (W-74). Their next renewal raises an invoice and opens a case, and the card they enter from its link pays the term and becomes the saved one (W-6).
 
-**Needs:** MIG-5, PAY-9, PAY-23, PAY-26, PAY-49, SEC-32, QUE-3.
+The request and its sequence are built. The link is not built yet: until it is, the message leads to the Payments page, where the member signs in.
+
+**Goes wrong:** someone else holds the message (they can put a card on that member's account, which is accepted: the page shows nothing of the account, and the member is told when a card is saved); the link has run out (the member saves a card on their Payments page, signed in); card after card is tried through one link (the tries are counted against the link, W-69).
+**Needs:** MIG-5, MIG-7, MIG-19, PAY-8, PAY-9, PAY-20, PAY-23, PAY-24, PAY-26, PAY-49, SEC-12, SEC-32, QUE-3.
 
 ### W-74 The last group, and the end of billing in Wild Apricot
 1. A last import of memberships runs and its comparison is clean (W-71). The import goes on for what is still in Wild Apricot, such as events.
-2. The last memberships are switched (W-78). No membership has Wild Apricot as its biller.
-3. A full cycle runs clean, watched daily. Yearly members are told ahead of their first renewal here.
-4. Wild Apricot's authorization on the AffiniPay account is revoked later still: only after AffiniPay's written answer, and only once nothing in Wild Apricot takes a payment through it, which means after events have moved too (MIG-18).
+2. The last memberships are switched (W-78). The last group is the members who saved no card: each is told, and is switched by name, with a reason. No membership has Wild Apricot as its biller.
+3. A full cycle runs clean, watched daily. A member with no saved card, and a yearly member, are told ahead of their first renewal here.
+4. Wild Apricot's authorization on the AffiniPay account is revoked later still: only after AffiniPay's written answer on whether a charge that Wild Apricot made can still be given back afterwards, and only once nothing in Wild Apricot takes a payment through it, which means after events have moved too (MIG-18).
 
-**Needs:** MIG-7, MIG-14, MIG-17, MIG-18, MIG-20, PAY-6. **Open:** question 39.
+**Needs:** MIG-7, MIG-11, MIG-14, MIG-17, MIG-18, MIG-20, PAY-6, PAY-20. **Open:** question 39.
 
 ### W-86 Handing a membership back to Wild Apricot
 **Who:** the treasurer. **Starts when:** something is wrong with a switched membership that cannot be put right quickly.
@@ -1545,7 +1541,7 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 3. The member is told only if something they see changes.
 
 **Ends with:** the membership billed by exactly one system, as before the switch.
-**Goes wrong:** Wild Apricot's authorization at AffiniPay has already been revoked (there is no way back; the member is asked for a card instead, W-73).
+**Goes wrong:** Wild Apricot's authorization at AffiniPay has already been revoked (there is no way back, and what is wrong is put right here); Wild Apricot no longer holds the member's card, since its renewal there was stopped (whether it does is to confirm, MIG-16: if it does not, a membership handed back is not charged there by itself).
 **Needs:** MIG-14, MIG-16, MIG-18.
 
 ### W-75 Shutting Wild Apricot down

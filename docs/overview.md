@@ -89,7 +89,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 |
-| Payment plugins: AffiniPay, PayPal and Square | Launch | Asked | PAY-4, section 8.2 |
+| Payment plugins: Square and PayPal. AffiniPay is kept to refund past payments | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 |
 | One checkout page for every payment with a card that is not saved: the payment company's own fields, the wait for the charge, and what came of it | Launch | Useful | PAY-2, PAY-16, R630 |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | R617 to R621 |
 | Legacy PayPal subscriptions: each payment PayPal reports is recorded against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 |
@@ -395,23 +395,22 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Meetup id, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2, D193 |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6, D179 |
 | A person comes across as a member only while Wild Apricot has their membership switched on. Wild Apricot keeps no record of past lapses, so the import claims no membership for the days before its first run. How far back a member's past standing must be right is not decided | Launch | Safe | MIG-2, MEM-17, question 82 |
-| An early proof that the saved cards can be used | First | Asked | MIG-10 |
 | A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 |
 | An import announces nothing to members | Launch | Safe | MIG-22 |
 | Imported history is kept and never acted on | Launch | Safe | MIG-23 |
 | Existing members are not treated as new on the first day | Launch | Safe | MIG-24 |
 | One system in charge of each type of record while both run | Launch | Safe | MIG-25 |
-| Cards matched to members exactly, by the member's id that each renewal's charge carries, and by last digits, amount and day where a charge carries none | Launch | Safe | MIG-13 |
 | Storage moved by a count of the racks, with one biller per unit | Launch | Hand | MIG-28 |
 | Every door rehearsed before it changes over | Launch | Safe | MIG-32 |
 | Members told, and admins shown, before each stage | Launch | Safe | MIG-31 |
 | A written result accepted by two people at the end of each stage | Launch | Safe | MIG-20 |
 | Opt-outs and consent to texts brought across before the first blast | Launch | Safe | MSG-11 |
-| Saved cards taken over, so that nobody re-enters a card: where they are, through an application of the hackerspace's own, or from each member's last renewal, whichever the proof shows to work. If none does, each member enters a card once | Launch | Asked | MIG-5, MIG-12 |
+| Each member gives a card again, once, by a link that needs no sign-in | Launch | Asked | MIG-5 |
+| A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, D217, D276 |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 |
-| Members switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
+| Members asked for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
 | Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check. An admin sees where each person stands in claiming, and counts a run of invitations before sending it | Launch | WA | MIG-4, MEM-21, R633 |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 |
@@ -440,10 +439,9 @@ The foundation, phase 1, is built and its last fixes are being made. Phase 2 is 
 
 Nothing has taken money. No real payment has been taken through any of the three payment plugins, not at a real account and not in a sandbox. An independent review has read the money side. The fixes to the faults it found in billing, in the recovery of failed payments and in the ledger are built, and its other fixes are not built yet. A second independent review has read buying before there is an account, which is joining and a nonmember's class. Its answer is that no real payment is to be taken yet. The fixes to what it found are being designed, and no real payment is taken until they are built and read again (`threatReview.md` section 22). Also not built yet: an admin joining a person at the desk, guests, a discount code on a purchase, a member's own cancel on the member page, adding a person to a family plan, and the dropping of a lapsed term's bill. No text leaves the system either: the plugin that sends texts is not built, and nothing confirms a phone number yet. Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
 
-Two small tests come before the work that leans on their answers. The foundation did not wait for them, and moving the billing does:
+One small test came before the work that leans on its answer. **What is in Wild Apricot?** Run, reading only, and its result is in `design.md` section 16.2. It counted what is there and confirmed the fields the import brings, the one that ties a member to their PayPal subscription among them. It found no sales tax on the newest invoices. The treasurer still confirms on Wild Apricot's own tax screen whether any tax is set up.
 
-1. **Can the saved cards be used?** Still to be run. Wild Apricot charges members' cards through AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can charge them, so that nobody has to enter a card again. One renewal has been read on AffiniPay's dashboard: Wild Apricot started it itself, from a card that it holds, and the account's own list of saved cards shows none. So where the cards are held is the first thing to settle, and it is to confirm for every member.
-2. **What is in Wild Apricot?** Run, reading only, and its result is in `design.md` section 16.2. It counted what is there and confirmed the fields the import brings, the one that ties a member to their PayPal subscription among them. It found no sales tax on the newest invoices. The treasurer still confirms on Wild Apricot's own tax screen whether any tax is set up.
+No test of the saved cards is run. AffiniPay cannot charge the cards that members saved through Wild Apricot without Wild Apricot, so no card is taken over and each member gives a card again (D276, section 4).
 
 The phases, in the order decided (D151):
 
@@ -471,6 +469,8 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 - Each membership is billed by one system at a time, so nobody can be charged twice.
 - Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
 - Billing moves first. Members are switched in groups, the admins first, and each group is watched.
+- Each member who renews by card is asked to give a card again, and stays billed by Wild Apricot until they do. Nothing is charged when they give it.
+- AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged. Another payment company takes payments from here on, and which one is not chosen yet.
 - While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot.
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
 - Members who pay through a PayPal subscription go on paying exactly as they do.
@@ -478,7 +478,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 
 What could go wrong, and the answer to each:
 
-- **The saved cards cannot be taken over.** The first test, and AffiniPay's written answers, find out before anything is built that leans on the cards. There are three ways to take them over: where they are, through an application of the hackerspace's own, or from each member's last renewal, which is to confirm. If none works, each member is asked to enter a card once.
+- **Members do not give a card again.** Each is asked by the same messages as for a failed payment, with a link that needs no sign-in, and the membership role follows up. Until a member gives one, Wild Apricot goes on charging the card that it holds. A member who has given none when the last group moves is switched with no card, and their next renewal is recovered as a failed payment is.
 - **A member is charged twice, or not at all, during the switch.** One system bills each membership, the month of comparison comes first, and the first groups are small.
 - **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
 - **Everything depends on one server in the building.** It has a battery, it is backed up every night, and restoring from a backup is tested. Whether a copy of the backup is kept away from the building depends on how the backup folder is set up.
@@ -488,6 +488,7 @@ What could go wrong, and the answer to each:
 The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The whole draft, decisions included, is for review. The open questions that shape the most:
 
 - Who builds it, who looks after it, and on what budget.
+- Which payment company takes payments from here on: Square or PayPal most likely. It is chosen once the rates of each and the way each keeps a saved card have been compared (question 95).
 - Whether members on a PayPal subscription are asked to move to a saved card, and when.
 - Whether the system may text the code that confirms a phone number. Until it may, nobody can be texted (question 80).
 - Whether visitors see on the public calendar that a members-only class exists (question 81).
@@ -509,7 +510,7 @@ The files below are in the `docs/` folder, next to this one.
 | The move off Wild Apricot, stage by stage | `migrationPlan.md` |
 | How the code is to be written and tested | `codingStandards.md` |
 | What is protected, from whom, how, and what is left | `threatReview.md` |
-| The two tests that come first | The `proofOfConceptsToTestFirst/` folder |
+| The test that came first | The `proofOfConceptsToTestFirst/` folder |
 
 ---
 
@@ -522,10 +523,10 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Wild Apricot does | What happens to it |
 |---|---|
 | Contact and member database | Replaced: MEM-1 |
-| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6. Wild Apricot records on each member whether they renew automatically, and the import brings that, to match the cards (MIG-13) |
+| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6. Wild Apricot records on each member whether they renew automatically, and the import brings that, to name who is asked for a card (MIG-5) |
 | Family bundles | Replaced: MEM-2. A bundle becomes a household on a family plan, and its coordinator the payer (D194) |
 | Online join form and onboarding paperwork | Replaced: MEM-4, section 7.1 |
-| Card payments and saved cards | Replaced: section 8. Wild Apricot starts each renewal itself, from a card that it holds. Taking the cards over, so that nobody re-enters one, is proven first: section 16.1 |
+| Card payments and saved cards | Replaced: section 8. Wild Apricot starts each renewal itself, from a card that it holds. That card is not taken over: each member who renews by card gives a card again, once (MIG-5, section 16.1) |
 | Invoices, payment records, receipts | Replaced: PAY-5, PAY-13 |
 | Discount codes | Replaced: PAY-17 |
 | Donation page | Replaced: PAY-18 |
@@ -566,7 +567,7 @@ Ids, sections and questions are those of `design.md`.
 | Square | Storage fees, the store, donations | Becomes one of the payment companies. The store stays in Square, and what is taken there is read into the member system's ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
 | PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment company for one-time payments. |
 | The legacy PayPal program | Receives PayPal's notifications and keeps each member current in Wild Apricot. It records no payment there: only the member's last paid day moves | Replaced by the member system, which records each payment (PAY-54). |
-| AffiniPay | The payment company Wild Apricot charges members' cards through, in an account the hackerspace owns. Wild Apricot starts each renewal itself, from a card that it holds | Stays, as the first payment company. Taking the cards over is proven first, and the ways to do it are in section 16.1 (MIG-12). |
+| AffiniPay | The payment company Wild Apricot charges members' cards through, in an account the hackerspace owns. Wild Apricot starts each renewal itself, from a card that it holds | Kept, to refund past payments. It cannot charge those cards without Wild Apricot, so it takes no new payment (D276, PAY-50). |
 | QuickBooks Online | The treasurer's books | Stays. It gets a plain file export at launch and a direct export after (PAY-15). |
 | Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and an admin posts it, because the group's standard plan gives a program no way in (EVT-38). |
 | Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
@@ -614,7 +615,7 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 
 - **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key. Many different programs are meant to connect, and the website is only the first example of one. So the description of the API that they all build against is written from what the code declares, with nothing guessed, and a check stops any change that would break a program already using it.
 - **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
-- **A plugin for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack, and Twilio for texts), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each outside system is connected by a separate part, called a plugin, that can be added or swapped without changing the rest.
+- **A plugin for everything outside.** Payments (Square and PayPal, with AffiniPay kept to refund past payments), messages (Amazon SES for email, then Slack, and Twilio for texts), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each outside system is connected by a separate part, called a plugin, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
 - **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows. The server runs MakerHome in containers, which are packaged copies of each part that run the same on any machine, and a developer's machine runs the same ones. That is the one supported way to run it (D196).
 - **One address for the website, and one place that checks a sign-in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its own sign-in page. A person signs in on the website itself, which passes what they type to the server: the server checks it, and the website keeps none of it. Any other program sends the person to the server's sign-in page and never sees the password. Either way the program receives the person's sign-in by OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
