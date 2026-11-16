@@ -144,7 +144,7 @@ The last column gives the requirement, decision, section or question in `design.
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | D205, ACC-8 |
 | A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: a printed code that an admin makes for a person and revokes, the answer worked out from that person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | D209, ACC-1, ACC-4, ACC-8, ACC-13, INT-14 |
-| A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then the who's-here screen, then the live connection | Launch | Asked | D256, section 10.8 |
+| A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then the who's-here screen | Launch | Asked | D256, section 10.8 |
 | One reader guarding several tools | Launch | Useful | ACC-20 |
 | Rotating badge on the phone, made offline | Launch | Asked | ACC-5 |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 |
@@ -159,7 +159,8 @@ The last column gives the requirement, decision, section or question in `design.
 | The shop steward sets up the tools and areas of their own shop, and adds and cuts off their hardware; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 |
 | A piece of hardware's key is made for it by the system, as it is added and set up with a code that works once. Nobody registers an app or makes a key by hand for hardware | Launch | Asked | HW-3, HW-4, D250 |
 | One Hardware page for all of it, with the heartbeat of each piece seen. A tool's page and an area's page show the hardware placed there | Launch | Asked | ADM-16, D249 |
-| Hardware heard in two ways, read as one heartbeat: a live connection that it holds, and a plain call made every so often | Launch | Asked | HW-7, HW-8, D255 |
+| Hardware talks with the server by plain requests alone. Its heartbeat is a call made every so often, and each answer carries what the server wants of it | Launch | Asked | HW-7, D260 |
+| A connection that hardware holds open, as a second and optional way to hear the server at once | Future | Asked | HW-8, D260, `design.md` section 22.6 |
 | What a piece of hardware shows while it waits, typed by an admin; and a demonstration, in which a reader plays by itself and lets nobody in | Launch | Asked | HW-9, D240 |
 | A who's-here screen: a safety roster of everyone in the building, each by name with no exception, so that in an emergency it is known who is inside. Only the screen and an admin with the permission read it, never a member's own token | Launch | Asked | HW-10, D252, D253, D254 |
 | Room kept for a tool's power lock-out, a usage sensor and hardware that only reports | Later | Asked | HW-2, D251 |
@@ -437,7 +438,7 @@ Two slices are built ahead of their phases:
 
 - **The first slice of events** is being built beside phase 2, so that the calendar on the landing page shows real events. It builds rooms, categories, courses and events for admins, the public list of events and the page of one event. A member's registration, a nonmember's registration with its checkout, and the waitlist follow as phase 2's checkout lands (D207).
 - **A first slice of access** is decided and not yet built. An admin makes a printed code for a person, and the reference reader on a bench scans it, asks the real server and acts on a real answer, which is worked out from that person's standing (D209).
-- **A second slice of access** is decided and not built yet. Hardware becomes one thing with kinds, and the system makes its key. Tools and areas become records. A who's-here screen shows who is in the building, and hardware can hold a live connection (D248 to D258).
+- **A second slice of access** is decided and not built yet. Hardware becomes one thing with kinds, and the system makes its key. Tools and areas become records. A who's-here screen shows who is in the building. Hardware talks with the server by plain requests alone (D248 to D258, D260).
 
 The rest of each phase keeps its place, and the order of the move off Wild Apricot does not change. Nothing changes at the hackerspace's doors until phase 4.
 

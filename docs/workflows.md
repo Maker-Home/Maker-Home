@@ -536,7 +536,7 @@ The first slice of access answers the reasons that come from a person's standing
 3. On the Hardware page they add the reader, with a fresh proof (W-108): its kind, its name and where it is placed. Nothing else is chosen. A reader's shape is fixed by its kind, and so is how often it is expected to be heard.
 4. The page shows a set-up code once, as text and as a QR code. It works once, and for ten minutes.
 5. They hold the code up to the reader's own scanner. The reader hands the code in and is given its key, which no person sees.
-6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its place, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat. A reader that can do so holds a live connection as well.
+6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its place, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat.
 7. The Hardware page shows the reader as working, with its heartbeat and with the name and version of the program that its calls state. System admins see the new key in their daily summary.
 8. A test scan with an admin's badge confirms the relay acts.
 
