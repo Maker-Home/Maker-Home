@@ -176,16 +176,55 @@ final class RecordedSlack
         }
         $deactivated = $email === self::DEACTIVATED_EMAIL;
 
+        $id = $deactivated ? 'U0456GONEXX' : self::ACCOUNT;
+        $image = static fn (int $size): string => "https://avatars.slack-edge.com/sample/abcdef0123456789_{$size}.png";
+
         return self::json(['ok' => true, 'user' => [
-            'id' => $deactivated ? 'U0456GONEXX' : self::ACCOUNT,
-            'team_id' => 'T0123ABCDE',
-            'name' => 'member',
-            'deleted' => $deactivated,
-            'real_name' => 'Sample Member',
-            'profile' => ['email' => $email, 'display_name' => 'member', 'real_name' => 'Sample Member'],
-            'is_admin' => false,
+            'id' => $id,
+            'name' => 'sample.member',
             'is_bot' => false,
             'updated' => 1800000000,
+            'is_app_user' => false,
+            'team_id' => 'T0123ABCDE',
+            'deleted' => $deactivated,
+            'color' => '9f69e7',
+            'is_email_confirmed' => true,
+            'real_name' => 'Sample Member',
+            'tz' => 'America/New_York',
+            'tz_label' => 'Eastern Standard Time',
+            'tz_offset' => -18000,
+            'is_admin' => false,
+            'is_owner' => false,
+            'is_primary_owner' => false,
+            'is_restricted' => false,
+            'is_ultra_restricted' => false,
+            'enterprise_user' => ['id' => $id, 'enterprise_id' => 'E0123ABCDE', 'enterprise_name' => 'Example Organization', 'is_admin' => false, 'is_owner' => false, 'is_primary_owner' => false, 'teams' => ['T0123ABCDE']],
+            'who_can_share_contact_card' => 'EVERYONE',
+            'profile' => [
+                'real_name' => 'Sample Member',
+                'display_name' => '',
+                'avatar_hash' => 'g0123456789a',
+                'real_name_normalized' => 'Sample Member',
+                'display_name_normalized' => '',
+                'image_24' => $image(24),
+                'image_32' => $image(32),
+                'image_48' => $image(48),
+                'image_72' => $image(72),
+                'image_192' => $image(192),
+                'image_512' => $image(512),
+                'first_name' => 'Sample',
+                'last_name' => 'Member',
+                'team' => 'T0123ABCDE',
+                'email' => $email,
+                'title' => '',
+                'phone' => '',
+                'skype' => '',
+                'status_text' => '',
+                'status_text_canonical' => '',
+                'status_emoji' => '',
+                'status_emoji_display_info' => [],
+                'status_expiration' => 0,
+            ],
         ]]);
     }
 
