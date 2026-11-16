@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Registrations;
+
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\Refusal;
+use App\ApiClient\Registration;
+use App\ApiClient\RegistrationState;
+use App\ApiClient\SinglePurposeLinkType;
+use App\Http\Controllers\Public\Events\EventPanel;
+use App\Http\Controllers\Public\Events\TermsWords;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Links\LinkApi;
+use App\Services\Links\LinkTokens;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\MoneyAmount;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
+
+/**
+ * `GET /registrations/{eventRegistrationId}`: the page the link that manages a registration opens
+ * (docs/design.md EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
+ * with the link's token (`readEventRegistration`), never with the token of whoever is signed in through
+ * this browser: the event, who is registered, how it stands and what was paid; and when and where, from
+ * the event as anyone may read it (`readEvent`). Where it may still be canceled, "Cancel my
+ * registration" opens a box that first says what is given back, by the event's terms. Once the event has
+ * started, or is over or canceled, it says so and offers no cancel. Where this browser holds no token for
+ * the registration, or the API no longer takes it, the page says to open the link from the email again.
+ */
+final readonly class ShowManagedRegistration
+{
+    /** The page's title. */
+    public const string TITLE = 'Your registration';
+
+    /** The name of the page's form, for a refusal shown above it. */
+    public const string FORM = 'manageRegistration';
+
+    /** What the page says where the event has started, so it is too late to cancel. */
+    public const string TOO_LATE = 'This event has started, so it is too late to cancel.';
+
+    /**
+     * @param  LinkApi  $links  The API with the link's token, and with none for the event.
+     * @param  LinkTokens  $tokens  The link's token.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  IdempotencyKeys  $keys  The key the form sends once.
+     * @param  OrganizationTime  $organization  The organization's name and time zone.
+     * @param  ClockInterface  $clock  Now.
+     * @param  Session  $session  What the last form left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private LinkApi $links,
+        private LinkTokens $tokens,
+        private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
+        private OrganizationTime $organization,
+        private ClockInterface $clock,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, for the key of a form refused.
+     * @param  string  $eventRegistrationId  The registration the link is for.
+     */
+    public function __invoke(Request $request, string $eventRegistrationId): Response
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $token = $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ManageRegistration->value, $now->getTimestamp());
+        if ($token === null) {
+            return $this->page([]);
+        }
+        $registration = $this->links->client($token)->readEventRegistration($eventRegistrationId);
+        if ($registration instanceof Refusal) {
+            return $this->page(['readRefusal' => $this->refusals->forPerson($registration, 'readEventRegistration')]);
+        }
+        $event = $this->links->client(null)->readEvent($registration->eventId);
+        $event = $event instanceof CalendarEvent ? $event : null;
+        $panel = $event === null ? null : EventPanel::of($event, $this->organization->zone());
+
+        return $this->page([
+            'registration' => $registration,
+            'stateWords' => self::stateWords($registration),
+            'paid' => $registration->price !== null && $registration->price->amount > 0 ? MoneyAmount::spoken($registration->price->amount, $registration->price->currency) : null,
+            'when' => $panel === null ? [] : self::whenAndWhere($panel),
+            'notice' => $panel?->notice,
+            'cancel' => self::cancel($registration, $event, $now),
+            'givenBack' => $event?->terms === null ? null : TermsWords::givenBack($event->terms, $now, $registration->price !== null && $registration->price->amount > 0),
+            'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+        ]);
+    }
+
+    /**
+     * What may be done about the registration now: cancel it; nothing, since the event has started; or
+     * nothing to say, for one canceled, still being paid, or whose event is over or canceled.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  ?CalendarEvent  $event  Its event as anyone may read it; null where it could not be read.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @return string One of `cancel`, `tooLate` and `none`.
+     */
+    private static function cancel(Registration $registration, ?CalendarEvent $event, \DateTimeImmutable $now): string
+    {
+        if ($registration->state !== RegistrationState::Confirmed || $event === null || $event->cancellation !== null || $event->over === true) {
+            return 'none';
+        }
+        $starts = array_map(static fn (CalendarMeeting $meeting): \DateTimeImmutable => $meeting->startsAt, $event->meetings);
+
+        return $starts !== [] && min($starts) <= $now ? 'tooLate' : 'cancel';
+    }
+
+    /**
+     * How the registration stands, in words.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private static function stateWords(Registration $registration): string
+    {
+        return match ($registration->state) {
+            RegistrationState::Confirmed => 'You are registered.',
+            RegistrationState::AwaitingPayment => 'The payment is going through. You are registered once it is.',
+            RegistrationState::Canceled => 'This registration is canceled.',
+            default => 'This registration cannot be told just now.',
+        };
+    }
+
+    /**
+     * When and where, from the panel's own facts.
+     *
+     * @param  EventPanel  $panel  The event's words.
+     * @return list<string>
+     */
+    private static function whenAndWhere(EventPanel $panel): array
+    {
+        $parts = [];
+        foreach ($panel->facts as $fact) {
+            if (in_array($fact['label'], ['When', 'Where'], true)) {
+                array_push($parts, ...(is_array($fact['value']) ? $fact['value'] : [$fact['value']]));
+            }
+        }
+
+        return $parts;
+    }
+
+    /**
+     * The page, which keeps nothing and sends no referrer.
+     *
+     * @param  array<string, mixed>  $values  What the view draws.
+     */
+    private function page(array $values): Response
+    {
+        return new Response($this->views->make('public.registrations.show', [
+            'registration' => null,
+            'readRefusal' => null,
+            'stateWords' => '',
+            'paid' => null,
+            'when' => [],
+            'notice' => null,
+            'cancel' => 'none',
+            'givenBack' => null,
+            'idempotencyKey' => '',
+            'organizationName' => $this->organization->name(),
+            'faults' => FormFaults::fromSession($this->session),
+            ...$values,
+        ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+    }
+}

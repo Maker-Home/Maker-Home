@@ -72,11 +72,11 @@
         </x-slot:facts>
         <x-slot:sides>
             <x-register id="samplePanelRegister" label="Register for the sample class" testid="samplePanelRegister" :signed-in="false" :jump="false">
-                <x-slot:guest>
-                    <x-register.side id="samplePanelGuestTitle" title="Register as a guest" line="No account is made." price="$40" level="5">
+                <x-slot:nonmember>
+                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register here" line="No account is made." price="$40" level="5">
                         <p class="mb-0">You cannot register on this site yet.</p>
                     </x-register.side>
-                </x-slot:guest>
+                </x-slot:nonmember>
                 <x-slot:member>
                     <x-register.side id="samplePanelMemberTitle" title="I am a member" line="Members pay the member price." price="Free" price-note="for members" level="5" good>
                         <a class="btn mh-btn--soft w-100" href="{{ route('signIn.start') }}">Sign in</a>

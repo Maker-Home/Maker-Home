@@ -1,7 +1,7 @@
 {{--
     The event's panel as a visitor sees it, opened by its own address (kit/sketch.blade.php): the top with
-    its mark, title, text and four facts, the seats amber, and the jump to the member's side; the guest's
-    side and the member's with the line between them; and the closing line. The guest's button sends
+    its mark, title, text and four facts, the seats amber, and the jump to the member's side; the nonmember's
+    side and the member's with the line between them; and the closing line. The nonmember's button sends
     nothing. The member's side is the frontend's own sign-in, and comes back here.
 --}}
 @php
@@ -19,8 +19,8 @@
     </x-slot:facts>
     <x-slot:sides>
         <x-register id="sketchRegister" label="Register for the sample class" testid="sketchRegister" :signed-in="false" :jump="false">
-            <x-slot:guest>
-                <x-register.side id="sketchGuestTitle" title="Register as a guest" line="No account is made." :price="$guestPrice" level="2">
+            <x-slot:nonmember>
+                <x-register.side id="sketchGuestTitle" title="Not a member? Register here" line="No account is made." :price="$nonmemberPrice" level="2">
                     <div role="group" aria-labelledby="sketchGuestTitle">
                         <div class="mb-3">
                             <label class="form-label" for="sketchGuestName">Your name</label>
@@ -35,7 +35,7 @@
                         <p class="mh-register__after">Your seat is held while you pay. Your confirmation comes by email.</p>
                     </div>
                 </x-register.side>
-            </x-slot:guest>
+            </x-slot:nonmember>
             <x-slot:member>
                 <x-register.side id="sketchMemberTitle" title="I am a member" line="Sign in to register at the member price." price="Free" price-note="for members" level="2" good>
                     <x-register.sign-in id="sketchSignIn" :return-to="$here" level="3" />

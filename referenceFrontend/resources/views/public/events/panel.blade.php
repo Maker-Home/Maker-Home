@@ -9,16 +9,18 @@
     text, the note for this one event where it has one, the facts, the line that names each meeting's day for an event of several, what the event asks
     in the server's words, and a move or a canceling as one sentence. Under it, as $panel says
     (App\Http\Controllers\Public\Events\EventPanel): for a visitor where people register here, the
-    guest's side with the nonmember's price and the member's side with the member's price and the
-    frontend's own sign-in, which comes back here, the guest's side saying in one sentence that a person
-    cannot register on this site yet; for a person signed in, the member's side alone, with what
+    nonmember's side, "Not a member? Register here", with the nonmember's price, its form and the steps
+    that follow it (public/events/nonmemberSide.blade.php), and the member's side with the member's price
+    and the frontend's own sign-in, which comes back here, and under both the closing line from the
+    event's terms; for a person signed in, the member's side alone, with what
     registering takes or that they are registered (public/events/memberSide.blade.php), and the mark "You
     are registered" after the others; one line in place of the sides for an event nobody registers for or
     whose sign-up is elsewhere; or nothing.
 
     $event is readEvent's answer, $panel its words, $signedIn whether a person is signed in, $personName
     their name as readPerson answers it, $side the member's side (null for a visitor, or where no sides
-    are drawn), and $here this page's path.
+    are drawn), $nonmember the nonmember's side (null for a person signed in, or where no sides are
+    drawn), $faults what the last press left, and $here this page's path.
 --}}
 @php
     $twoSides = $panel->sides && ! $signedIn;
@@ -65,11 +67,9 @@
     @elseif ($twoSides)
         <x-slot:sides>
             <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="false" :jump="false">
-                <x-slot:guest>
-                    <x-register.side id="eventGuestTitle" title="Register as a guest" :price="$panel->guestPrice" level="2">
-                        <p class="mb-0" data-testid="eventGuestNotYet">{{ \App\Http\Controllers\Public\Events\EventPanel::NOT_YET }}</p>
-                    </x-register.side>
-                </x-slot:guest>
+                <x-slot:nonmember>
+                    @include('public.events.nonmemberSide', ['side' => $nonmember])
+                </x-slot:nonmember>
                 <x-slot:member>
                     <x-register.side id="eventMemberTitle" title="I am a member" line="Members pay the member price." :price="$panel->memberPrice" price-note="for members" level="2" :good="$panel->memberFree">
                         <x-register.sign-in id="eventSignIn" :return-to="$here" level="3" />
@@ -77,6 +77,9 @@
                 </x-slot:member>
             </x-register>
         </x-slot:sides>
+        @if ($nonmember->closing !== '')
+            <x-slot:foot>{{ $nonmember->closing }}</x-slot:foot>
+        @endif
     @elseif ($panel->sides && $side !== null)
         <x-slot:sides>
             <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="true">

@@ -155,7 +155,7 @@ final class KitSketchTest extends TestCase
 
     public function test_the_registration_panel_stands_on_the_kits_own_classes_and_none_of_the_vendored_grid(): void
     {
-        $html = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:guest><p>The guest side</p></x-slot:guest><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $html = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
 
         $this->assertMatchesRegularExpression('#<div class="mh-register" id="aPanel" role="group" aria-label="Register" data-testid="register">\s*<p class="mh-register__jump">#', $html);
         $this->assertStringContainsString('<div class="mh-register__sides">', $html);
@@ -165,7 +165,7 @@ final class KitSketchTest extends TestCase
 
     public function test_a_registration_panel_inside_an_event_panel_leaves_its_own_jump_out(): void
     {
-        $html = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false" :jump="false"><x-slot:guest><p>The guest side</p></x-slot:guest><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $html = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false" :jump="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
 
         $this->assertStringNotContainsString('mh-register__jump', $html);
         $this->assertStringContainsString('data-testid="registerRule"', $html);
@@ -175,7 +175,7 @@ final class KitSketchTest extends TestCase
     public function test_a_sides_price_can_be_green_and_the_members_sign_in_is_the_soft_button_on_the_panel_alone(): void
     {
         $good = (string) $this->blade('<x-register.side id="aSide" title="I am a member" price="Free" price-note="for members" good><p>Inside</p></x-register.side>');
-        $plain = (string) $this->blade('<x-register.side id="aSide" title="Register as a guest" price="$40"><p>Inside</p></x-register.side>');
+        $plain = (string) $this->blade('<x-register.side id="aSide" title="Not a member? Register here" price="$40"><p>Inside</p></x-register.side>');
         $panel = (string) $this->blade('<x-register.sign-in id="aSignIn" return-to="/events/a" />');
         $page = (string) $this->blade('<x-sign-in-form id="aForm" />');
 
@@ -233,10 +233,10 @@ final class KitSketchTest extends TestCase
 
         $this->assertStringContainsString('data-mh-modal-body="" data-mh-modal-title="Sample class" data-mh-modal-title-id="sketchPanelTitle"', $panel);
         $this->assertStringContainsString('<a class="mh-modal__close" href="/components/sketches/visitorHome" data-mh-modal-close="" aria-label="Close"', $panel);
-        $this->assertSeeInOrderIn($panel, ['Sample category', '<h1 class="mh-modal__heading" id="sketchPanelTitle">Sample class</h1>', 'When', 'Where', 'Room one', 'Seats', 'mh-fact__value--attention', '3 of 8 left', 'You leave with', 'href="#sketchRegisterMember" data-testid="sketchPanelJump"', 'data-testid="sketchRegisterGuest"', 'Register as a guest', 'No account is made.', '$40', 'Your name', 'Email address', 'Continue to payment', 'data-testid="sketchRegisterRule"', 'id="sketchRegisterMember"', 'I am a member', 'mh-register__price--good', 'Free', 'for members', 'Password', 'mh-btn--soft', 'Send me a sign-in link', 'Forgot your password?', 'data-testid="sketchPanelFoot"', 'Cancel up to two days before for a full refund.']);
+        $this->assertSeeInOrderIn($panel, ['Sample category', '<h1 class="mh-modal__heading" id="sketchPanelTitle">Sample class</h1>', 'When', 'Where', 'Room one', 'Seats', 'mh-fact__value--attention', '3 of 8 left', 'You leave with', 'href="#sketchRegisterMember" data-testid="sketchPanelJump"', 'data-testid="sketchRegisterNonmember"', 'Not a member? Register here', 'No account is made.', '$40', 'Your name', 'Email address', 'Continue to payment', 'data-testid="sketchRegisterRule"', 'id="sketchRegisterMember"', 'I am a member', 'mh-register__price--good', 'Free', 'for members', 'Password', 'mh-btn--soft', 'Send me a sign-in link', 'Forgot your password?', 'data-testid="sketchPanelFoot"', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(1, substr_count($panel, 'I am a member: sign in'), 'The panel draws the one jump, and the registration panel inside it none.');
         $this->assertMatchesRegularExpression('#<input type="hidden" name="returnTo" value="/components/sketches/visitorPanel">#', $panel);
-        $this->assertStringContainsString('<button type="button" class="btn btn-primary w-100">Continue to payment</button>', $panel, 'The guest\'s sample button sends nothing.');
+        $this->assertStringContainsString('<button type="button" class="btn btn-primary w-100">Continue to payment</button>', $panel, 'The nonmember\'s sample button sends nothing.');
     }
 
     public function test_the_panel_for_a_member_holds_one_side_with_the_saved_card_and_another_as_rows(): void
@@ -248,7 +248,7 @@ final class KitSketchTest extends TestCase
         $this->assertStringNotContainsString('data-testid="signInLink"', $html);
         $this->assertSeeInOrderIn($panel, ['Class · 4 Wednesdays', 'Another sample class', 'When', 'From ', 'Where', 'Room two', 'mh-register--one', 'Register', 'As Sample Person', '$160', 'member price', 'mh-choices--stacked', 'Card ending 4242', 'Another card', 'liability waiver', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(2, substr_count($panel, '<div class="mh-fact">'));
-        foreach (['type="password"', 'mh-register__rule', 'mh-modal__jump', 'mh-modal__foot', 'Register as a guest'] as $absent) {
+        foreach (['type="password"', 'mh-register__rule', 'mh-modal__jump', 'mh-modal__foot', 'Not a member? Register here'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
         }
     }
@@ -293,7 +293,7 @@ final class KitSketchTest extends TestCase
 
         $panel = self::part((string) $this->get('/components/sketches/visitorPanel')->assertOk()->getContent(), 'sketchRegister');
 
-        $this->assertStringContainsString('data-testid="sketchRegisterGuest"', $panel);
+        $this->assertStringContainsString('data-testid="sketchRegisterNonmember"', $panel);
         $this->assertStringContainsString('data-testid="sketchRegisterRule"', $panel);
     }
 

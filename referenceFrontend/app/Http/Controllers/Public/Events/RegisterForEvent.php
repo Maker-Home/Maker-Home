@@ -13,6 +13,7 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\RegisterForEventRequest;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\StartEventPurchaseRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
@@ -27,7 +28,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /events/{eventId}/registrations`: the person signed in registers for an event from its panel
  * (docs/design.md EVT-3, EVT-12, AGE-6, `registerForEvent`), themselves, or, as a guardian, the children
- * they tick, with or without themselves. Nothing is signed here: whether they have signed the waiver
+ * they tick, with or without themselves; with the saved card, or with another card typed at the checkout
+ * page ({@see self::withAnotherCard()}). Nothing is signed here: whether they have signed the waiver
  * holds nothing back, and it is signed on its own page (docs/design.md AGR-5). Where there is something
  * to pay, the server charges their saved card; the frontend sends no amount and no card.
  *
@@ -57,6 +59,8 @@ final readonly class RegisterForEvent
      * @param  UrlGenerator  $urls  The event's page.
      * @param  ChargeWait  $charges  The wait for the charge ordered.
      * @param  AdminFeedback  $feedback  Where the panel's words of the charge are kept for the page.
+     * @param  HeldPurchases  $held  The seat held for a card that is not saved.
+     * @param  PayForEventPurchase  $pay  The checkout of that seat.
      */
     public function __construct(
         private ApiClient $api,
@@ -65,6 +69,8 @@ final readonly class RegisterForEvent
         private UrlGenerator $urls,
         private ChargeWait $charges,
         private AdminFeedback $feedback,
+        private HeldPurchases $held,
+        private PayForEventPurchase $pay,
     ) {}
 
     /**
@@ -84,6 +90,9 @@ final readonly class RegisterForEvent
         if ($coming === []) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
+        if (FormInput::text($request, 'method') === MemberSide::ANOTHER) {
+            return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
+        }
         $personId = in_array($token->personId, $coming, true) ? $token->personId : $coming[0];
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
         $made = $this->api->registerForEvent(
@@ -100,6 +109,48 @@ final readonly class RegisterForEvent
         }
 
         return $this->answer($request, $eventId, $this->charges->settle($made->charge), $backTo);
+    }
+
+    /**
+     * Register with a card that is not saved (docs/design.md R524, `startEventPurchase`): the seats are
+     * held as a purchase at the member's price, and the browser goes to the checkout page, which comes
+     * back to the event's page once it is paid. A seat this browser already holds is paid for in place of
+     * holding another, unless the server refuses its checkout, as for one run out. The saved card is left as it is.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $ownId  The person signed in.
+     * @param  list<string>  $coming  Who is coming: the person and each child ticked.
+     * @param  string  $backTo  The event's page.
+     */
+    private function withAnotherCard(Request $request, string $eventId, string $ownId, array $coming, string $backTo): RedirectResponse
+    {
+        $key = FormInput::text($request, IdempotencyKeys::FIELD);
+        $checkoutKey = substr(hash('sha256', $key.'checkout'), 0, 32);
+        $page = $this->urls->route('events.event', ['eventId' => $eventId], false);
+        $kept = $this->held->find($eventId);
+        if ($kept !== null) {
+            $started = $this->pay->pay($request, $kept['purchaseId'], $kept['secret'], $page, $checkoutKey);
+            if (is_string($started)) {
+                return new RedirectResponse($started, 303);
+            }
+            $this->held->forget($eventId);
+        }
+        $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
+        $purchase = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
+            attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
+            childIds: $childIds === [] ? Omitted::Field : $childIds,
+        ), $key);
+        if ($purchase instanceof Refusal) {
+            return $this->outcome->refused($request, $purchase, 'startEventPurchase', MemberSide::REGISTER_FORM, $backTo);
+        }
+        $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds));
+        $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, $page, $checkoutKey);
+        if (! is_string($started)) {
+            return $this->outcome->refused($request, $started, 'startPurchaseCheckout', MemberSide::REGISTER_FORM, $backTo);
+        }
+
+        return new RedirectResponse($started, 303);
     }
 
     /**

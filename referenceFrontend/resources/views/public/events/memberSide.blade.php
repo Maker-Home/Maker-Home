@@ -5,7 +5,8 @@
     under it; then, as $side says (App\Http\Controllers\Public\Events\MemberSide):
 
     - to register: one form, sent once, with who is coming for a guardian, the saved card as the chosen
-      row, one wide button whose words carry the amount the server quotes, and the closing line from the
+      row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
+      page, which comes back here), one wide button whose words carry the amount the server quotes, and the closing line from the
       terms; where the server names the waiver as still to sign, above the button the offer to sign it
       now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
       never a tick;
@@ -16,8 +17,8 @@
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
       needs paying again, with a link that checks again, which assets/checkAgain.js presses by itself
       after a few seconds; with script off the link is pressed by hand;
-    - otherwise one sentence: what is missing in the server's words, that there is no saved card, or that
-      it cannot be told now; and no button.
+    - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
+      too, while the checkout's charge is settled.
 
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it. $event is readEvent's answer, $panel its words, $personName the person's name.
@@ -55,13 +56,22 @@
                         @endforeach
                     </fieldset>
                 @endif
-                @if ($side->method !== null)
-                    <x-choices name="method" id="eventMethod" label="Pay with" stacked :choices="['saved' => $side->method]" value="saved" data-testid="eventMethod" />
+                @if ($side->paid)
+                    @php
+                        $chosenMethod = old('method');
+                        $chosenMethod = $side->method === null || $chosenMethod === MemberSide::ANOTHER ? MemberSide::ANOTHER : MemberSide::SAVED;
+                    @endphp
+                    <x-choices name="method" id="eventMethod" label="Pay with" stacked
+                               :choices="$side->method === null ? [MemberSide::ANOTHER => 'Another card'] : [MemberSide::SAVED => $side->method, MemberSide::ANOTHER => 'Another card']"
+                               :value="$chosenMethod" data-testid="eventMethod" />
                 @endif
                 @if ($side->toSign !== null)
                     <x-register.waiver :href="$side->toSign" :sentence="MemberSide::TO_SIGN_WORDS" :after="MemberSide::SIGN_LATER_WORDS" data-testid="eventWaiver" />
                 @endif
                 <button type="submit" class="btn btn-primary w-100" data-testid="eventRegisterButton">{{ $side->button }}</button>
+                @if ($side->paid)
+                    <p class="mh-register__after" data-testid="eventAnotherCard">{{ MemberSide::ANOTHER_WORDS }}</p>
+                @endif
                 <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
             </div>
         </form>

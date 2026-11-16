@@ -1,0 +1,253 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Events;
+
+use App\ApiClient\AgeLine;
+use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\Purchase;
+use App\ApiClient\PurchaseAgreement;
+use App\ApiClient\PurchaseState;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\MoneyAmount;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Reads what the nonmember's side of an event's panel draws for a visitor ({@see NonmemberSide}), from
+ * the event as readEvent answered it and, where this browser holds seats at the event
+ * ({@see HeldPurchases}), from the purchase as readPurchase answers it. Every fact is the server's:
+ *
+ * - **The form:** what the event asks of a person who registers without signing in, `dateOfBirthAsked`
+ *   and `emergencyContactAsked`, and whether children may come, which its age lines say: some band under
+ *   18 that may come at all. The date of birth is asked of a parent who brings children too, since a
+ *   guardian is an adult.
+ * - **The held seats:** how many, until when (`expiresAt`, in the organization's time), each agreement
+ *   the purchase asks, for whom and whether it is signed, and the total it was priced at.
+ * - **How it stands:** an open purchase whose time is past is one whose payment is still going through; a
+ *   completed one is the confirmation, said once; one that ran out or was let go is forgotten and the
+ *   form drawn again, saying so where it ran out; one paid and not given says the server's words.
+ */
+final readonly class NonmemberSides
+{
+    /** The age from which a person is an adult, below which they come as a child. */
+    private const int ADULT = 18;
+
+    /** How a time of day is written on the side. */
+    private const string TIME = 'g:i a';
+
+    /** The words for a child by their place, where a purchase registers more than one. */
+    private const array ORDINALS = [1 => 'first', 2 => 'second', 3 => 'third', 4 => 'fourth', 5 => 'fifth', 6 => 'sixth', 7 => 'seventh', 8 => 'eighth'];
+
+    /**
+     * @param  ApiClient  $api  The API, with no person's token for a visitor.
+     * @param  HeldPurchases  $held  The seats this browser holds.
+     * @param  RefusalsForPeople  $refusals  A refusal as the side shows it.
+     * @param  IdempotencyKeys  $keys  The keys of the side's forms.
+     * @param  OrganizationTime  $organization  The organization's time zone.
+     * @param  ClockInterface  $clock  Now, for whether the hold's time is past.
+     * @param  UrlGenerator  $urls  The page that signs an agreement.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private HeldPurchases $held,
+        private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
+        private OrganizationTime $organization,
+        private ClockInterface $clock,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The side for a visitor.
+     *
+     * @param  Request  $request  The page's request, with what the last press left.
+     * @param  CalendarEvent  $event  The event, as readEvent answered it.
+     * @param  FormFaults  $faults  What the last press left: its refusal, or what it did.
+     */
+    public function of(Request $request, CalendarEvent $event, FormFaults $faults): NonmemberSide
+    {
+        $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event));
+        $refusal = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
+        $kept = $this->held->find($event->id);
+        if ($kept === null) {
+            return $this->form($request, $event, $closing, $refusal, $faults->done);
+        }
+        $purchase = $this->api->readPurchase($kept['purchaseId'], $kept['secret']);
+        if ($purchase instanceof Refusal) {
+            $shown = $this->refusals->forPerson($purchase, 'readPurchase');
+            if ($shown->knownCode() === RefusalCode::NotFound) {
+                $this->held->forget($event->id);
+
+                return $this->form($request, $event, $closing, $refusal, $faults->done);
+            }
+
+            return new NonmemberSide(NonmemberSide::UNKNOWN, $closing, $shown, null);
+        }
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+
+        return match ($purchase->state) {
+            PurchaseState::Open => $purchase->expiresAt > $now
+                ? $this->heldStep($request, $event, $purchase, $kept['children'], $closing, $refusal, $faults->done)
+                : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
+            PurchaseState::Completed => $this->ended($event, new NonmemberSide(NonmemberSide::DONE, $closing, null, null)),
+            PurchaseState::Unfulfilled => $this->ended($event, new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, reason: $purchase->unfulfilledReason)),
+            PurchaseState::Expired => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, NonmemberSide::RAN_OUT)),
+            default => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done)),
+        };
+    }
+
+    /**
+     * Forget the purchase of an event, which is over, and give the side.
+     *
+     * @param  CalendarEvent  $event  The event.
+     * @param  NonmemberSide  $side  The side to draw.
+     */
+    private function ended(CalendarEvent $event, NonmemberSide $side): NonmemberSide
+    {
+        $this->held->forget($event->id);
+
+        return $side;
+    }
+
+    /**
+     * The form, for exactly what the event asks.
+     *
+     * @param  Request  $request  The page's request.
+     * @param  CalendarEvent  $event  The event.
+     * @param  string  $closing  The closing line.
+     * @param  ?ShownRefusal  $refusal  The refusal of the last press.
+     * @param  ?string  $done  What the last press did.
+     * @param  ?string  $notice  One sentence above the form; null for none.
+     */
+    private function form(Request $request, CalendarEvent $event, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $notice = null): NonmemberSide
+    {
+        return new NonmemberSide(
+            NonmemberSide::FORM, $closing, $refusal, $done, $notice,
+            key: $this->keys->forForm($request, NonmemberSide::START_FORM),
+            asksDateOfBirth: $event->dateOfBirthAsked === true,
+            asksEmergencyContact: $event->emergencyContactAsked === true,
+            takesChildren: self::takesChildren($event),
+            childRows: self::childRows($request),
+            paid: self::paid($event),
+        );
+    }
+
+    /**
+     * The held step.
+     *
+     * @param  Request  $request  The page's request.
+     * @param  CalendarEvent  $event  The event.
+     * @param  Purchase  $purchase  The purchase, open and within its time.
+     * @param  int  $children  How many children it registers.
+     * @param  string  $closing  The closing line.
+     * @param  ?ShownRefusal  $refusal  The refusal of the last press.
+     * @param  ?string  $done  What the last press did.
+     */
+    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, string $closing, ?ShownRefusal $refusal, ?string $done): NonmemberSide
+    {
+        $total = $purchase->price->total;
+        $until = $purchase->expiresAt->setTimezone($this->organization->zone())->format(self::TIME);
+
+        return new NonmemberSide(
+            NonmemberSide::HELD, $closing, $refusal, $done,
+            key: $this->keys->forForm($request, NonmemberSide::HELD_FORM),
+            paid: $total->amount > 0,
+            purchaseId: $purchase->id,
+            seats: $purchase->quantity,
+            heldUntil: 'Until '.$until.'. After that it is let go for someone else.',
+            agreements: array_map(fn (PurchaseAgreement $agreement): array => [
+                'label' => $agreement->name.', '.self::forWhom($agreement->attendee, $children),
+                'href' => $this->urls->route('events.purchaseAgreement', [
+                    'eventId' => $event->id, 'purchaseId' => $purchase->id, 'agreementKey' => $agreement->agreementKey,
+                    'versionNumber' => $agreement->versionNumber, 'attendee' => $agreement->attendee,
+                ], false),
+                'signed' => $agreement->signed,
+                'required' => $agreement->required,
+            ], $purchase->agreements),
+            total: $total->amount > 0 ? MoneyAmount::spoken($total->amount, $total->currency) : 'Free',
+        );
+    }
+
+    /**
+     * For whom an agreement is signed: the buyer, or one of the children they register, by their place.
+     *
+     * @param  int  $attendee  The attendee, 0 for the buyer and 1 on for each child in the order sent.
+     * @param  int  $children  How many children the purchase registers.
+     */
+    public static function forWhom(int $attendee, int $children): string
+    {
+        if ($attendee === 0) {
+            return 'for you';
+        }
+        if ($children <= 1) {
+            return 'for your child';
+        }
+
+        return 'for your '.(self::ORDINALS[$attendee] ?? (string) $attendee).' child';
+    }
+
+    /**
+     * Whether children may come: some band of the event's age lines under 18 may come at all.
+     *
+     * @param  CalendarEvent  $event  The event.
+     */
+    public static function takesChildren(CalendarEvent $event): bool
+    {
+        foreach ($event->whoCanCome->ageLines as $line) {
+            if ($line->fromAge < self::ADULT && $line->line !== AgeLine::NotAtAll) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * How many rows for children the form draws: what the last press asked, from one to the most a
+     * registration brings.
+     *
+     * @param  Request  $request  The page's request, whose old input carries the rows asked.
+     */
+    public static function childRows(Request $request): int
+    {
+        $asked = $request->old(StartEventPurchase::ROWS_FIELD);
+
+        return max(1, min(NonmemberSide::MOST_CHILDREN, is_numeric($asked) ? (int) $asked : 1));
+    }
+
+    /**
+     * Whether a nonmember has anything to pay: the nonmember's price or the materials fee is more than
+     * nothing.
+     *
+     * @param  CalendarEvent  $event  The event.
+     */
+    public static function paid(CalendarEvent $event): bool
+    {
+        $prices = $event->prices;
+
+        return ($prices?->nonmember !== null && $prices->nonmember->amount > 0) || ($prices?->materialsFee !== null && $prices->materialsFee->amount > 0);
+    }
+
+    /**
+     * When its first meeting starts; null where it has none.
+     *
+     * @param  CalendarEvent  $event  The event.
+     */
+    private static function firstStart(CalendarEvent $event): ?\DateTimeImmutable
+    {
+        $starts = array_map(static fn (CalendarMeeting $meeting): \DateTimeImmutable => $meeting->startsAt, $event->meetings);
+
+        return $starts === [] ? null : min($starts);
+    }
+}

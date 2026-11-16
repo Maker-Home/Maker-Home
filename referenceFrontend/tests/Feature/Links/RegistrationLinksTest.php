@@ -1,0 +1,242 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Links;
+
+use App\Http\Controllers\Public\Registrations\ConfirmAddress;
+use App\Http\Controllers\Public\Registrations\ShowManagedRegistration;
+use App\Services\Links\LinkTokens;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Session\Session;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+
+/**
+ * The two pages a registration's confirmation leads to (docs/design.md EVT-4, EVT-7, SEC-32), with the
+ * client faked: each landing exchanges the secret and goes on to an address with none, keeping the token;
+ * a link of the other type, or one that does not work, leads to the page that says so; the
+ * registration's page shows that one registration, with when and where, and cancels it behind a box that
+ * says first what is given back, or says it is too late; the address's page names nobody, says what the
+ * press does, and once pressed says what it gave; and with no token either page says to open the link
+ * again and calls nothing.
+ */
+final class RegistrationLinksTest extends PortalTestCase
+{
+    private const string LINK_SECRET = 'aRegistrationLinkSecretOfAtLeastOneHundredTwentyEightBits';
+
+    private const string LINK_TOKEN = 'theRegistrationLinksOwnToken';
+
+    private string $registrationId;
+
+    private string $eventId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->registrationId = A::id('registration');
+        $this->eventId = A::id('event');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function landings(): array
+    {
+        return [
+            'manage' => ['/registrations/manage', 'manageRegistration', ''],
+            'confirm the address' => ['/registrations/confirmAddress', 'confirmRegistrationAddress', '/addressConfirmation'],
+        ];
+    }
+
+    #[DataProvider('landings')]
+    public function test_a_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(string $landing, string $type, string $after): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged($type));
+
+        $landed = $this->get($landing.'?secret='.self::LINK_SECRET);
+
+        $landed->assertStatus(303)->assertRedirect('/registrations/'.$this->registrationId.$after)->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $session = (string) json_encode($this->app->make(Session::class)->all());
+        $this->assertStringContainsString(self::LINK_TOKEN, $session, 'The token is kept.');
+        $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'), 'Opening the link does nothing more.');
+    }
+
+    public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_page_that_says_it_does_not_work(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('confirmRegistrationAddress'));
+
+        $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertRedirect('/registrations/notWorking');
+        $this->get('/registrations/confirmAddress')->assertRedirect('/registrations/notWorking');
+
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkExchanges'));
+        $this->assertNull(session(LinkTokens::SESSION));
+    }
+
+    public function test_a_link_that_does_not_work_says_so_in_the_servers_words_and_offers_to_sign_in(): void
+    {
+        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+
+        $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertRedirect('/registrations/notWorking');
+
+        $this->get('/registrations/notWorking')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSeeInOrder(['This link does not work', 'This link does not work any more.', 'Sign in'], false);
+    }
+
+    public function test_the_registrations_page_shows_that_one_registration_and_cancels_it_behind_a_box_that_says_what_is_given_back(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'))
+            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('canceled'));
+        $this->scriptEvent();
+
+        $page = $this->get('/registrations/'.$this->registrationId);
+
+        $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $page->assertSeeInOrder([ShowManagedRegistration::TITLE, 'Sample class', 'You are registered.', 'Who is coming', 'Sample Visitor', 'When and where', '2:00 pm to 4:00 pm · Room one',
+            'Price', '$35', 'Cancel my registration</summary>', 'Cancel your registration?', 'action="http://localhost/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
+            'Your seat is let go, and everything you paid is given back to your card.', 'Keep my registration'], false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
+
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => C::money(3500), 'refundOrderId' => null]);
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
+
+        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
+        $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $after = $this->get('/registrations/'.$this->registrationId)->assertOk();
+        $after->assertSeeInOrder(['Your registration is canceled. $35 is given back to your card.', 'This registration is canceled.'], false);
+        $after->assertDontSee('Cancel my registration</summary>', false);
+    }
+
+    public function test_a_refused_cancel_comes_back_in_the_servers_words_with_the_box_open(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Try again in a minute.'));
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
+        $this->scriptEvent();
+
+        $page = (string) $this->get('/registrations/'.$this->registrationId)->assertOk()->getContent();
+
+        $this->assertStringContainsString('The payment for this is still going through. Try again in a minute.', $page);
+        $this->assertMatchesRegularExpression('#<details[^>]*\bopen\b#', $page, 'The box is drawn open.');
+    }
+
+    public function test_once_the_event_has_started_the_page_says_it_is_too_late_and_offers_no_cancel(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
+        $this->scriptEvent(CarbonImmutable::now('UTC')->subHour());
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee(ShowManagedRegistration::TOO_LATE)->assertDontSee('Cancel my registration</summary>', false);
+    }
+
+    public function test_with_no_token_the_registrations_page_says_to_open_the_link_again_and_calls_nothing(): void
+    {
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Open that link again');
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation'));
+    }
+
+    public function test_a_registration_the_server_no_longer_gives_says_so_and_to_open_the_link_again(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 401, A::refusal('noCredential', 'This link has stopped working.'));
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder(['This link has stopped working.', 'Open that link again'], false);
+    }
+
+    public function test_the_address_page_names_nobody_says_what_the_press_does_and_once_pressed_says_what_it_gave(): void
+    {
+        $this->holdToken('confirmRegistrationAddress');
+
+        $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation');
+
+        $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $page->assertSeeInOrder(['Confirm your email address', 'Press the button to confirm', 'action="http://localhost/registrations/'.$this->registrationId.'/addressConfirmation"', 'Confirm my email address</button>'], false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId), 'It reads nothing.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'), 'Opening it changes nothing.');
+
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 204);
+        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'));
+        $done = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
+        $done->assertSeeInOrder([ConfirmAddress::DONE, 'You can now sign in with a link sent to that address', 'If you already had an account with this address, your registration is now on it.', 'Send me a sign-in link'], false);
+        $done->assertDontSee('Confirm my email address</button>', false);
+    }
+
+    public function test_a_refused_press_is_drawn_in_the_servers_words_above_the_button(): void
+    {
+        $this->holdToken('confirmRegistrationAddress');
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 403, A::refusal('permissionMissing', 'This link cannot do that.', [], 'events.registration.confirmAddress'));
+
+        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+
+        $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSeeInOrder(['This link cannot do that.', 'Confirm my email address</button>'], false);
+    }
+
+    public function test_with_no_token_the_address_page_says_to_press_the_button_in_the_email_again_and_the_press_sends_nothing(): void
+    {
+        $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Press that button again.')->assertDontSee('<form', false);
+        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'));
+    }
+
+    /**
+     * What the exchange of a link answers.
+     *
+     * @param  string  $type  The link's type.
+     * @return array<string, mixed>
+     */
+    private function exchanged(string $type): array
+    {
+        return ['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => $type, 'recordId' => $this->registrationId];
+    }
+
+    /**
+     * Keep a link's token in this browser's session, as the landing keeps it.
+     *
+     * @param  string  $type  The link's type.
+     */
+    private function holdToken(string $type): void
+    {
+        $this->withSession([LinkTokens::SESSION => [$this->registrationId => ['token' => self::LINK_TOKEN, 'type' => $type, 'expiresAt' => time() + 900]]]);
+    }
+
+    /**
+     * Script readEvent's answer for the registration's event: one meeting, two hours long.
+     *
+     * @param  ?CarbonImmutable  $starts  When it starts; a week from now where null.
+     */
+    private function scriptEvent(?CarbonImmutable $starts = null): void
+    {
+        $starts ??= CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts));
+    }
+
+    /**
+     * The registration as the link's read answers it: who registered it left out.
+     *
+     * @param  string  $state  Its state.
+     * @return array<string, mixed>
+     */
+    private function registration(string $state): array
+    {
+        return [
+            'id' => $this->registrationId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
+            'person' => A::personSummary('visitor', 'Sample Visitor'), 'registeredBy' => null,
+            'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
+        ];
+    }
+}

@@ -6,11 +6,15 @@ namespace Tests\Feature\PublicEvents;
 
 use App\ApiClient\PaymentsSavedMethod;
 use App\Http\Controllers\Portal\Registrations\Cancellations;
+use App\Http\Controllers\Public\Events\ChargeOutcome;
+use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
+use App\Services\Checkout\CheckoutSessions;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
+use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -20,14 +24,18 @@ use Tests\Support\CalendarAnswers as C;
  * The member's side of an event's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
  * the server answers as the third sketch has it: each state for a member signed in (free and priced to
  * register, the waiver still to sign offered then or later and never as a tick, signed or not asked and
- * not mentioned, no saved card, each thing the server says is missing, registered, the payment going
+ * not mentioned, another card beside the saved one or alone where none is saved, each thing the server says is missing, registered, the payment going
  * through, the event full, over or canceled, and nothing said); registering, which signs nothing, with
  * children along, the confirmation reminding once of the waiver still to sign, its refusal drawn on the
  * panel in the server's words, and a form sent twice registering once; and canceling, with what is given
- * back said before the press and the amount the server gave back said after.
+ * back said before the press and the amount the server gave back said after; and another card, which
+ * holds the seat and goes to the checkout page, whose way back waits for the payment and then says so.
  */
 final class MemberRegisterTest extends PortalTestCase
 {
+    /** A purchase's secret, as the server shows it once. */
+    private const string PURCHASE_SECRET = 'aMembersPurchaseSecretOfAtLeastOneHundredTwentyEight';
+
     /** The event's id. */
     private string $eventId;
 
@@ -62,7 +70,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertInOrder($side, ['Register', '$160', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
-        $this->assertStringNotContainsString('Another card', $side, 'Another card is the next part.');
+        $this->assertInOrder($side, ['value="saved" checked', 'Visa ending 4242', 'value="another"', 'Another card', 'Register and pay $160', MemberSide::ANOTHER_WORDS]);
     }
 
     public function test_a_materials_fee_is_quoted_too_and_the_button_carries_both_totals(): void
@@ -106,17 +114,56 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'Nobody is asked which waiver, where none is to sign.');
     }
 
-    public function test_with_something_to_pay_and_no_saved_card_the_side_says_so_and_offers_no_button(): void
+    public function test_with_something_to_pay_and_no_saved_card_the_side_offers_another_card_alone(): void
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
+        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
 
         $side = $this->side();
 
-        $this->assertStringContainsString(MemberSide::NO_METHOD_WORDS, $side);
-        $this->assertStringNotContainsString('<button', $side);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'));
+        $this->assertInOrder($side, ['value="another" checked', 'Another card', 'Register and pay $160', MemberSide::ANOTHER_WORDS]);
+        $this->assertStringNotContainsString('value="saved"', $side);
+    }
+
+    public function test_another_card_holds_the_seat_at_the_members_price_and_goes_to_the_checkout_which_comes_back_to_the_event(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $purchaseId = A::id('purchase');
+        $checkoutId = A::id('checkout');
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
+
+        $start = $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0];
+        $this->assertSame([], $start['body'], 'The member comes alone, and nothing typed is sent: they are on record.');
+        $this->assertSame(str_repeat('e', 32), $start['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => A::id('plugin')], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts')[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'The saved card is not charged.');
+        $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
+        $this->assertSame('/events/'.$this->eventId, $kept['backTo'] ?? null, 'The checkout page comes back to the event.');
+    }
+
+    public function test_back_from_the_checkout_a_payment_still_going_through_waits_and_once_paid_says_registered(): void
+    {
+        $this->signInAsMember();
+        $purchaseId = A::id('purchase');
+        $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed')]);
+        $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['expiresAt' => CarbonImmutable::now('UTC')->subMinute()->format('Y-m-d\TH:i:s\Z')]))
+            ->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed']));
+
+        $waiting = $this->side();
+        $this->assertInOrder($waiting, ['data-mh-check-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', ChargeOutcome::WAITING, 'Check again']);
+
+        $this->assertInOrder($this->side(), ['You are registered', RegisterForEvent::DONE]);
+        $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'Forgotten once paid.');
     }
 
     /**
@@ -399,6 +446,45 @@ final class MemberRegisterTest extends PortalTestCase
             'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
             'mayCancel' => $mayCancel ?? $registered !== null,
         ];
+    }
+
+    /**
+     * A purchase of one seat at the member's price, as the server answers it.
+     *
+     * @param  string  $purchaseId  Its id.
+     * @param  string  $eventId  Its event.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function purchase(string $purchaseId, string $eventId, array $fields = []): array
+    {
+        $money = C::money(16000);
+
+        return [
+            'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
+            'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
+            'price' => ['lines' => [['type' => 'classSeat', 'forId' => $eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
+            'discountCodeApplied' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null,
+            'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
+        ];
+    }
+
+    /**
+     * What startPurchaseCheckout answers: a checkout of fields for the purchase.
+     *
+     * @param  string  $checkoutId  The checkout.
+     * @param  string  $purchaseId  The purchase.
+     * @return array<string, mixed>
+     */
+    private static function checkoutStarted(string $checkoutId, string $purchaseId): array
+    {
+        $hosts = ['script' => [], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []];
+
+        return ['checkout' => [
+            'id' => $checkoutId, 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $purchaseId, 'pluginId' => A::id('plugin'),
+            'amount' => C::money(16000), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
+            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null],
+        ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
     }
 
     /**

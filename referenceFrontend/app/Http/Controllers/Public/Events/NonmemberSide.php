@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Events;
+
+use App\Support\Api\ShownRefusal;
+
+/**
+ * What the nonmember's side of an event's panel draws for a visitor (docs/design.md EVT-4, EVT-6, D214,
+ * D243), as {@see NonmemberSides} read it, for public/events/nonmemberSide.blade.php. It holds words and
+ * decides nothing: the price is the server's, how long the seats are held is the purchase's `expiresAt`,
+ * and which agreements each person is asked to sign is the purchase's own list.
+ *
+ * The side is in one of these states:
+ *
+ * - {@see FORM}: the short form for exactly what the event asks: name and email address; the date of
+ *   birth where the event asks it or children come; who is coming, where children may come, with a row
+ *   for each child; the emergency contact where the event asks it; one wide button. Where the hold of an
+ *   earlier press ran out, one sentence above it says so.
+ * - {@see HELD}: the seats are held: until when, each agreement asked with the offer to sign it now on
+ *   its own page or later (never a tick), the total, and one button that pays, or finishes where there is
+ *   nothing to pay; and a way to let the seats go.
+ * - {@see PAYING}: the hold's time is past and the purchase is still open, since its payment is still
+ *   going through: so, and a link that checks again.
+ * - {@see DONE}: the purchase is completed: they are registered, and an email was sent with a link to
+ *   manage the registration and a button to confirm the address.
+ * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words.
+ * - {@see UNKNOWN}: the seats held could not be read just now: the server's words, and a link that
+ *   checks again.
+ */
+final readonly class NonmemberSide
+{
+    /** The form. */
+    public const string FORM = 'form';
+
+    /** The seats are held. */
+    public const string HELD = 'held';
+
+    /** The payment is still going through. */
+    public const string PAYING = 'paying';
+
+    /** The registration is made. */
+    public const string DONE = 'done';
+
+    /** It was paid and could not be given. */
+    public const string UNFULFILLED = 'unfulfilled';
+
+    /** The seats held could not be read just now. */
+    public const string UNKNOWN = 'unknown';
+
+    /** The side's title (D214: never "guest"). */
+    public const string TITLE = 'Not a member? Register here';
+
+    /** The line under the title. */
+    public const string LINE = 'No account or password needed.';
+
+    /** The title while the seats are held. */
+    public const string HELD_TITLE = 'Your seat is held';
+
+    /** The title while more than one seat is held. */
+    public const string HELD_TITLE_SEATS = 'Your seats are held';
+
+    /** The title once registered. */
+    public const string DONE_TITLE = 'You are registered';
+
+    /** The name of the form that holds the seats, as its refusal names it. */
+    public const string START_FORM = 'startPurchase';
+
+    /** The name of the forms on the held step, as their refusal names them. */
+    public const string HELD_FORM = 'heldPurchase';
+
+    /** The most children one registration brings, as the server takes them. */
+    public const int MOST_CHILDREN = 8;
+
+    /** The button that holds the seats where there is something to pay. */
+    public const string CONTINUE_PAID = 'Continue to payment';
+
+    /** The button that holds the seats where there is nothing to pay. */
+    public const string CONTINUE_FREE = 'Register';
+
+    /** The line under the button where there is something to pay. */
+    public const string AFTER_PAID = 'Your seat is held while you pay. Your confirmation comes by email.';
+
+    /** The line under the button where there is nothing to pay. */
+    public const string AFTER_FREE = 'Your confirmation comes by email.';
+
+    /** What the side says where the hold of an earlier press ran out. */
+    public const string RAN_OUT = 'Your hold ran out, so your seat was let go. You can start again.';
+
+    /** What the side says once the seats are let go by a press. */
+    public const string LET_GO = 'Your seat was let go.';
+
+    /** What the held step says of the agreements asked. */
+    public const string TO_SIGN_WORDS = 'This class asks each person coming to sign the liability waiver. Sign it now, on its own page, or later.';
+
+    /** What the held step says of signing later. */
+    public const string SIGN_LATER_WORDS = 'You can also go on now and sign later, once you have confirmed your email address and signed in. It needs signing before the class.';
+
+    /** What the held step says where an agreement must be signed before going on. */
+    public const string MUST_SIGN_WORDS = 'Sign each one above to go on.';
+
+    /** What the side says once registered. */
+    public const string DONE_WORDS = 'We sent you an email. It has a link to manage your registration, and a button that confirms your email address so you can sign in later.';
+
+    /** What the side says where it was paid and could not be given, where the server gives no words. */
+    public const string UNFULFILLED_WORDS = 'Your payment was taken, but your registration could not be made. An admin will be in touch about your money.';
+
+    /** The button that finishes where there is nothing to pay. */
+    public const string FINISH = 'Finish registering';
+
+    /** The button that lets the seats go. */
+    public const string LET_GO_BUTTON = 'Let my seat go';
+
+    /**
+     * @param  string  $state  One of the states above.
+     * @param  string  $closing  The closing line, from the event's terms; empty where there are none.
+     * @param  ?ShownRefusal  $refusal  The server's refusal of the last press, drawn on the side.
+     * @param  ?string  $done  What the last press did, drawn on the side.
+     * @param  ?string  $notice  One sentence above the form: the hold ran out; null for none.
+     * @param  string  $key  The idempotency key of the side's main form.
+     * @param  bool  $asksDateOfBirth  Whether the form asks the buyer's date of birth whoever comes.
+     * @param  bool  $asksEmergencyContact  Whether the form asks an emergency contact.
+     * @param  bool  $takesChildren  Whether children may come, so the form asks who is coming.
+     * @param  int  $childRows  How many rows the form draws for children.
+     * @param  bool  $paid  Whether there is something to pay.
+     * @param  ?string  $purchaseId  The purchase held; null in the form.
+     * @param  int  $seats  How many seats are held.
+     * @param  ?string  $heldUntil  Until when the seats are held, as a time of day; null where none are.
+     * @param  list<array{label: string, href: string, signed: bool, required: bool}>  $agreements  Each agreement asked, for whom, and its page.
+     * @param  ?string  $total  The total to pay, in words; null where none is held.
+     * @param  ?string  $reason  Where it could not be given, the server's words.
+     */
+    public function __construct(
+        public string $state,
+        public string $closing,
+        public ?ShownRefusal $refusal,
+        public ?string $done,
+        public ?string $notice = null,
+        public string $key = '',
+        public bool $asksDateOfBirth = false,
+        public bool $asksEmergencyContact = false,
+        public bool $takesChildren = false,
+        public int $childRows = 1,
+        public bool $paid = false,
+        public ?string $purchaseId = null,
+        public int $seats = 0,
+        public ?string $heldUntil = null,
+        public array $agreements = [],
+        public ?string $total = null,
+        public ?string $reason = null,
+    ) {}
+
+    /**
+     * The side's title.
+     */
+    public function title(): string
+    {
+        return match ($this->state) {
+            self::HELD => $this->seats > 1 ? self::HELD_TITLE_SEATS : self::HELD_TITLE,
+            self::DONE => self::DONE_TITLE,
+            default => self::TITLE,
+        };
+    }
+
+    /**
+     * Whether an agreement that must be signed is not signed yet, which holds the button back.
+     */
+    public function mustSign(): bool
+    {
+        foreach ($this->agreements as $agreement) {
+            if ($agreement['required'] && ! $agreement['signed']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether any agreement asked is still to sign.
+     */
+    public function toSign(): bool
+    {
+        foreach ($this->agreements as $agreement) {
+            if (! $agreement['signed']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

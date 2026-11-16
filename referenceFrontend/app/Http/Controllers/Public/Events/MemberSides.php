@@ -15,6 +15,7 @@ use App\ApiClient\PaymentMethodType;
 use App\ApiClient\PaymentsSavedMethod;
 use App\ApiClient\Person;
 use App\ApiClient\PersonSummary;
+use App\ApiClient\PurchaseState;
 use App\ApiClient\QuotePriceRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -39,7 +40,11 @@ use Psr\Clock\ClockInterface;
  *   now; free to register; or what is missing, in the words registering would refuse with.
  * - **The amount on the button:** quotePrice, for the seat and for the materials fee where each is more
  *   than nothing, the two totals added, since one invoice holds both lines.
- * - **The saved card:** listPersonPaymentMethods, the one their payments are charged to.
+ * - **The saved card:** listPersonPaymentMethods, the one their payments are charged to; beside it, or
+ *   alone where they have none, another card, typed at the checkout (R524).
+ * - **A seat held for another card:** where the last press paid with a card that is not saved
+ *   ({@see HeldPurchases}), the purchase is read once: its payment still going through, the side says so
+ *   and checks again; paid, it says they are registered; not given, the server's words.
  * - **The waiver:** where the server names an agreement still to sign, `yours.toSign`, by its key and the
  *   number of its current version, which is the one they sign now: the side offers to sign it now, on its
  *   own page, which comes back here, or to register and sign it later. It never holds the button back, and
@@ -57,6 +62,12 @@ final readonly class MemberSides
     /** What the side says where the server says the person may not register and gives no words. */
     public const string CANNOT = 'You cannot register for this event now.';
 
+    /** A seat held for a card that is not saved whose payment is still going through. */
+    private const string GOING_THROUGH = 'goingThrough';
+
+    /** A seat held for a card that is not saved, paid and registered. */
+    private const string PAID = 'paid';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in: their id and record.
@@ -65,6 +76,7 @@ final readonly class MemberSides
      * @param  UrlGenerator  $urls  The page that signs the waiver.
      * @param  ClockInterface  $clock  Now, for what canceling now gives back.
      * @param  ChargeWait  $charges  The charge the last press left still being settled.
+     * @param  HeldPurchases  $held  The seat held where the person pays with a card that is not saved.
      */
     public function __construct(
         private ApiClient $api,
@@ -74,6 +86,7 @@ final readonly class MemberSides
         private UrlGenerator $urls,
         private ClockInterface $clock,
         private ChargeWait $charges,
+        private HeldPurchases $held,
     ) {}
 
     /**
@@ -102,6 +115,15 @@ final readonly class MemberSides
             } elseif ($outcome->state === ChargeOutcome::TAKEN_STATE) {
                 $done = RegisterForEvent::DONE;
             }
+        }
+        $held = $this->heldPurchase($event->id);
+        if ($held === self::GOING_THROUGH) {
+            return new MemberSide(MemberSide::WAITING, null, null, null, null, null, [], $closing, null, null, $refusal, $done, '', $event->id);
+        }
+        if ($held instanceof ShownRefusal) {
+            $refusal = $held;
+        } elseif ($held === self::PAID && ($event->yours->registrationId ?? null) !== null) {
+            $done = RegisterForEvent::DONE;
         }
         $paid = self::paid($event);
         $yours = $event->yours;
@@ -134,18 +156,48 @@ final readonly class MemberSides
             if ($saved instanceof ShownRefusal) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $saved->message);
             }
-            if ($saved === null) {
-                return self::side(MemberSide::NO_METHOD, $key, $closing, $refusal, $done);
-            }
             $amount = $this->quoted($event);
             if ($amount instanceof ShownRefusal) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $amount->message);
             }
-            $method = self::methodWords($saved);
+            $method = $saved === null ? null : self::methodWords($saved);
             $button = 'Register and pay '.$amount;
         }
 
-        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $this->who(), toSign: $toSign);
+        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $this->who(), toSign: $toSign, paid: $paid);
+    }
+
+    /**
+     * How the seat this browser holds at the event stands, where the person paid with a card that is not
+     * saved: its payment still going through; paid; or, where it ran out, was let go or the server no
+     * longer knows it, nothing, and it is forgotten. A seat still held within its time is kept, and the
+     * next press pays for it. One paid that could not be given says the server's words, and is forgotten.
+     *
+     * @param  string  $eventId  The event.
+     * @return string|ShownRefusal|null {@see GOING_THROUGH}, {@see PAID}, the words of one not given, or null.
+     */
+    private function heldPurchase(string $eventId): string|ShownRefusal|null
+    {
+        $kept = $this->held->find($eventId);
+        if ($kept === null) {
+            return null;
+        }
+        $purchase = $this->api->readPurchase($kept['purchaseId'], $kept['secret']);
+        if ($purchase instanceof Refusal) {
+            $this->held->forget($eventId);
+
+            return null;
+        }
+        if ($purchase->state === PurchaseState::Open) {
+            return $purchase->expiresAt > \DateTimeImmutable::createFromInterface($this->clock->now()) ? null : self::GOING_THROUGH;
+        }
+        $this->held->forget($eventId);
+
+        return match ($purchase->state) {
+            PurchaseState::Completed => self::PAID,
+            PurchaseState::Unfulfilled => new ShownRefusal(PurchaseState::Unfulfilled->value, $purchase->unfulfilledReason ?? NonmemberSide::UNFULFILLED_WORDS),
+            default => null,
+        };
     }
 
     /**
@@ -165,10 +217,11 @@ final readonly class MemberSides
      * @param  ?string  $registrationId  The person's registration.
      * @param  ?string  $toSign  The page that signs the waiver still to sign, coming back here; null for none offered.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
+     * @param  bool  $paid  Whether registering has something to pay.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid);
     }
 
     /**

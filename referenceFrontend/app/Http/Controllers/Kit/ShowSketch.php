@@ -49,7 +49,7 @@ final readonly class ShowSketch
             'home' => $address(KitSketch::VisitorHome),
             'here' => $address($shown),
             'events' => $this->samples->sketchEvents($address(KitSketch::VisitorPanel), $address(KitSketch::MemberPanel)),
-            'guestPrice' => $this->samples->amount(4000),
+            'nonmemberPrice' => $this->samples->amount(4000),
             'memberPrice' => $this->samples->amount(16000),
         ]);
     }

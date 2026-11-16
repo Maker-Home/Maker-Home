@@ -31,9 +31,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Across the top: the first mark, the title, the description as plain text, the facts, what it asks in
  * the server's words, and a move or a canceling. Under it, for a visitor where people register here, the
- * two sides: the nonmember's price, and the member's price with the frontend's own sign-in form, which
- * comes back to this page (SEC-16, SEC-19); the guest's side says in one sentence that a person cannot
- * register here yet ({@see EventPanel}). For a person signed in, one side with the price the server says
+ * two sides: the nonmember's, with its price, its short form and the steps after it, as the seats this
+ * browser holds stand ({@see NonmemberSides}), and the member's price with the frontend's own sign-in
+ * form, which comes back to this page (SEC-16, SEC-19); under both, the closing line. For a person signed in, one side with the price the server says
  * they pay, and what registering takes, or that they are registered with the way to cancel, as the server
  * answers it ({@see MemberSides}); the refusal of the last press, or what it did, is drawn on that side.
  *
@@ -60,6 +60,7 @@ final readonly class ShowEvent
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  CalendarFeed  $calendar  The calendar drawn under the panel.
      * @param  MemberSides  $sides  The member's side, for a person signed in.
+     * @param  NonmemberSides  $nonmembers  The nonmember's side, for a visitor.
      * @param  Session  $flashed  What the last press left.
      */
     public function __construct(
@@ -72,6 +73,7 @@ final readonly class ShowEvent
         private UrlGenerator $urls,
         private CalendarFeed $calendar,
         private MemberSides $sides,
+        private NonmemberSides $nonmembers,
         private Session $flashed,
     ) {}
 
@@ -111,13 +113,16 @@ final readonly class ShowEvent
         }
         $record = $signedIn ? $this->person->record() : null;
         $panel = EventPanel::of($answer, $this->organization->zone());
+        $faults = FormFaults::fromSession($this->flashed);
 
         return new Response($this->views->make('public.events.show', [
             ...$page,
             'event' => $answer,
             'panel' => $panel,
             'personName' => $record instanceof Person ? $record->name : null,
-            'side' => $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, FormFaults::fromSession($this->flashed)) : null,
+            'side' => $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults) : null,
+            'nonmember' => ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults) : null,
+            'faults' => $faults,
             'calendar' => $request->headers->has(AnswerModal::HEADER) ? null : $this->calendar->shown($request->query(), $this->urls->route('events')),
         ])->render());
     }

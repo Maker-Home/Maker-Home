@@ -6,6 +6,7 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\MemberSide;
+use App\Http\Controllers\Public\Events\NonmemberSide;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -16,21 +17,21 @@ use Tests\Support\CalendarAnswers as C;
 
 /**
  * One event's own page, `/events/{eventId}` (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16), drawn from
- * readEvent as the scripted answers give it: for a visitor the two sides, each with its price and the one
- * sentence that a person cannot register here yet, and the member's sign-in that comes back to the event;
+ * readEvent as the scripted answers give it: for a visitor the two sides, each with its price, the
+ * nonmember's form, the member's sign-in that comes back to the event, and the closing line under both;
  * for a person signed in one side with the price the server says they pay; one line in place of the sides
  * for an event nobody registers for and for one whose sign-up is elsewhere; the facts, what it asks, a
  * move and a canceling; an event for members answered in its short form, with its title, when it is, the
  * server's sentence and, for a visitor, the sign-in, and nothing else of it; a
- * draft, a private event and an unknown id as the not-found page. No page offers a field or a button for
- * registering, and each stands by itself with script off.
+ * draft, a private event and an unknown id as the not-found page. Each stands by itself with script off.
+ * The nonmember's side in each of its states is NonmemberRegisterTest.
  */
 final class EventPageTest extends PortalTestCase
 {
     /** The event's id. */
     private string $eventId;
 
-    public function test_a_visitor_sees_the_panel_with_both_sides_their_prices_and_a_sign_in_that_comes_back_to_the_event(): void
+    public function test_a_visitor_sees_the_panel_with_both_sides_their_prices_the_nonmembers_form_and_a_sign_in_that_comes_back_to_the_event(): void
     {
         $this->scriptEvent(['prices' => ['member' => self::money(2000), 'nonmember' => self::money(3500), 'materialsFee' => self::money(1500)]]);
 
@@ -47,21 +48,21 @@ final class EventPageTest extends PortalTestCase
             '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
             'When', 'Where', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15',
             'href="#eventRegisterMember" data-testid="eventPanelJump">I am a member: sign in</a>',
-            'data-testid="eventRegisterGuest"', 'Register as a guest', '$35', EventPanel::NOT_YET,
+            'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35',
+            'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', 'Email address', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
             'data-testid="eventRegisterRule"', 'id="eventRegisterMember"', 'I am a member', 'Members pay the member price.', '$20',
             'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
+            'data-testid="eventPanelFoot">Cancel up to a day before for a full refund.',
         ]);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="eventSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="'.preg_quote($this->path(), '#').'">#', $panel);
         $this->assertStringContainsString('href="/signIn?returnTo='.rawurlencode($this->path()).'#withLinkTitle"', $panel);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo='.rawurlencode($this->path()).'"', $html, 'The header\'s sign-in comes back here too.');
-        $this->assertSame(1, substr_count($panel, 'You cannot register on this site yet.'), 'The guest\'s side says it once, and the member\'s side holds the sign-in in its place.');
-        $this->assertNothingToRegisterWith($panel);
-        $this->assertStringNotContainsString('No account is made.', $panel);
+        $this->assertStringNotContainsString('guest', strtolower(strip_tags($panel)), 'The nonmember\'s side never says guest.');
+        $this->assertStringNotContainsString('type="checkbox"', $panel, 'No tick anywhere.');
         $this->assertStringNotContainsString('You leave with', $panel);
-        $this->assertStringNotContainsString('data-testid="eventPanelFoot"', $panel, 'No closing line.');
         $this->assertStringNotContainsString('mh-register__price--good', $panel);
         $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$20\s*<small>for members</small>#', $panel, 'A member\'s price that is not nothing is drawn plain, with "for members" under it.');
-        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$35\s*</p>#', $panel, 'The guest\'s price has no note.');
+        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$35\s*</p>#', $panel, 'The nonmember\'s price has no note.');
         $this->assertStringNotContainsString('data-testid="portalNavigation"', $html);
         $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.$this->eventId), 'The page reads the event once.');
@@ -89,7 +90,7 @@ final class EventPageTest extends PortalTestCase
         $this->assertSeeInOrder($panel, ['Sample class', 'data-testid="eventRegisterMember"', '<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', '$160', '<small>member price</small>', MemberSide::UNKNOWN_WORDS]);
         $this->assertStringContainsString('mh-register--one', $panel);
         $this->assertStringNotContainsString('$220', $panel);
-        $this->assertStringNotContainsString('Register as a guest', $panel);
+        $this->assertStringNotContainsString(NonmemberSide::TITLE, $panel);
         $this->assertStringNotContainsString('mh-register__rule', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
         $this->assertStringNotContainsString('type="password"', $panel);
@@ -201,7 +202,7 @@ final class EventPageTest extends PortalTestCase
         $this->assertSeeInOrder($panel, [
             '<p class="mh-modal__notice" data-testid="eventAsks">Ages 16 and up. Ages 16 and 17 come with a guardian. You sign the liability waiver first.</p>',
             '<p class="mh-modal__notice" data-testid="eventPanelNotice">Moved: The room is being painted.</p>',
-            'Register as a guest',
+            NonmemberSide::TITLE,
         ]);
     }
 
@@ -243,7 +244,7 @@ final class EventPageTest extends PortalTestCase
             'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link',
         ]);
         $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this event.');
-        foreach (['Where', 'Seats', 'Register as a guest', 'mh-register__rule', '$', '>Join', 'href="/join'] as $absent) {
+        foreach (['Where', 'Seats', NonmemberSide::TITLE, 'mh-register__rule', '$', '>Join', 'href="/join'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
         }
         $this->assertNothingToRegisterWith($panel);
@@ -312,7 +313,8 @@ final class EventPageTest extends PortalTestCase
         $plain = (string) $this->get($this->path())->assertOk()->getContent();
         $modal = (string) $this->get($this->path(), ['MH-Modal' => '1'])->assertOk()->getContent();
 
-        $this->assertSame(self::part($plain, 'eventPanel'), preg_replace('#name="_token" value="[^"]+"#', 'name="_token" value="'.self::tokenOf($plain).'"', self::part($modal, 'eventPanel')));
+        $sameKeys = static fn (string $html): string => (string) preg_replace('#name="idempotencyKey" value="[0-9a-f]{32}"#', 'name="idempotencyKey" value=""', $html);
+        $this->assertSame($sameKeys(self::part($plain, 'eventPanel')), $sameKeys((string) preg_replace('#name="_token" value="[^"]+"#', 'name="_token" value="'.self::tokenOf($plain).'"', self::part($modal, 'eventPanel'))));
         $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/events"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Classes and events</span>#', $plain);
     }
 

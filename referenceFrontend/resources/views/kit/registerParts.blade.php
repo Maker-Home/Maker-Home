@@ -3,7 +3,7 @@
     exists yet: across the top what an event's page shows of it, then the two sides with the line between
     them (<x-register>). The member's side is real: it is the frontend's own sign-in, which comes back to
     this page, here, and draws a refusal above an empty form. Signed in, the panel shows the member's side
-    alone. Under it, that side alone as a member sees it, drawn whatever the session holds. The guest's
+    alone. Under it, that side alone as a member sees it, drawn whatever the session holds. The nonmember's
     fields and the member's Register wait for the operations of events, so their buttons send nothing.
 --}}
 @php
@@ -11,7 +11,7 @@
 @endphp
 <section class="mh-kit-part" aria-labelledby="registerTitle" data-testid="registerPanel">
     <h2 class="mh-kit-part__title" id="registerTitle">Registering for a class</h2>
-    <p class="mh-kit-part__line">A guest registers on the left; a member signs in on the right and comes back here.</p>
+    <p class="mh-kit-part__line">A nonmember registers on the left; a member signs in on the right and comes back here.</p>
     <div class="card">
         <div class="card-body">
             <span class="badge bg-blue-lt mb-2">Class</span>
@@ -38,8 +38,8 @@
         </div>
         <div class="card-body p-0 border-top">
             <x-register id="registerSample" label="Register for the safety class" testid="registerSample">
-                <x-slot:guest>
-                    <x-register.side id="registerSampleGuestTitle" title="Register as a guest" line="No account is made." price="$40" level="4">
+                <x-slot:nonmember>
+                    <x-register.side id="registerSampleGuestTitle" title="Not a member? Register here" line="No account is made." price="$40" level="4">
                         <div role="group" aria-labelledby="registerSampleGuestTitle">
                             <div class="mb-3">
                                 <label class="form-label" for="registerSampleGuestName">Your name</label>
@@ -54,7 +54,7 @@
                             <p class="text-secondary small mt-3 mb-0">Your seat is kept for you while you pay. Your confirmation and your pass for the day come by email.</p>
                         </div>
                     </x-register.side>
-                </x-slot:guest>
+                </x-slot:nonmember>
                 <x-slot:member>
                     @if (app(\App\Services\SignIn\SignedInSession::class)->isSignedIn())
                         @include('kit.registerMember', ['panel' => 'registerSampleSignedIn'])

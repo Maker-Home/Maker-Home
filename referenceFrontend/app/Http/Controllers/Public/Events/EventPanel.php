@@ -31,9 +31,9 @@ use App\Support\Admin\MoneyAmount;
  *
  * Under the top, the panel draws the two sides only where people register here and the event is neither
  * canceled nor over; one line in place of them for an event nobody registers for, or whose sign-up is
- * elsewhere; and nothing for one that is canceled or over, whose sentence stands in the top. The guest's
- * side offers nothing to register with, since a nonmember cannot register here yet; what the member's
- * side holds for a person signed in is {@see MemberSide}. An event for members that the server answers
+ * elsewhere; and nothing for one that is canceled or over, whose sentence stands in the top. What the
+ * nonmember's side holds for a visitor is {@see NonmemberSide}; what the member's side holds for a person
+ * signed in is {@see MemberSide}. An event for members that the server answers
  * in its short form is its title and when it is alone ({@see self::forMembers()}).
  */
 final readonly class EventPanel
@@ -43,9 +43,6 @@ final readonly class EventPanel
 
     /** The line in place of the sides for an event whose sign-up is elsewhere. */
     public const string ELSEWHERE = 'Sign-up for this is elsewhere. The description says how.';
-
-    /** What the guest's side says in place of the fields, while a nonmember cannot register here. */
-    public const string NOT_YET = 'You cannot register on this site yet.';
 
     /** The one mark of an event for members that the server answers in its short form. */
     public const string FOR_MEMBERS = 'For members';
@@ -81,7 +78,7 @@ final readonly class EventPanel
      * @param  ?string  $notice  A move or a canceling, as one sentence; that it is over; null for none.
      * @param  bool  $sides  Whether the sides are drawn: people register here, and it is neither canceled nor over.
      * @param  ?string  $line  The one line drawn in place of the sides; null where there is none.
-     * @param  ?string  $guestPrice  The nonmember's price in words, "Free" for none to pay; null where none is stated.
+     * @param  ?string  $nonmemberPrice  The nonmember's price in words, "Free" for none to pay; null where none is stated.
      * @param  ?string  $memberPrice  The member's price in words; null where none is stated.
      * @param  bool  $memberFree  Whether the member's price is nothing, which is drawn green.
      * @param  ?string  $yourPrice  The price the server says the caller pays, in words; null where none is stated.
@@ -99,7 +96,7 @@ final readonly class EventPanel
         public ?string $notice,
         public bool $sides,
         public ?string $line,
-        public ?string $guestPrice,
+        public ?string $nonmemberPrice,
         public ?string $memberPrice,
         public bool $memberFree,
         public ?string $yourPrice,
@@ -141,7 +138,7 @@ final readonly class EventPanel
                 $registration === EventRegistration::Elsewhere => self::ELSEWHERE,
                 default => null,
             },
-            guestPrice: self::price($prices?->nonmember),
+            nonmemberPrice: self::price($prices?->nonmember),
             memberPrice: self::price($prices?->member),
             memberFree: $prices?->member?->amount === 0,
             yourPrice: self::price($yours),
@@ -177,7 +174,7 @@ final readonly class EventPanel
             notice: null,
             sides: false,
             line: null,
-            guestPrice: null,
+            nonmemberPrice: null,
             memberPrice: null,
             memberFree: false,
             yourPrice: null,

@@ -16,11 +16,9 @@ use App\Support\Api\ShownRefusal;
  * The side is in one of these states:
  *
  * - {@see REGISTER}: the person may register: who is coming where they are a guardian, the saved card as
- *   the chosen row, and one button whose words carry the amount ("Register and pay $160"), or "Register"
+ *   the chosen row and another card under it, or another card alone where none is saved, and one button whose words carry the amount ("Register and pay $160"), or "Register"
  *   where there is nothing to pay. Where the server names the waiver as still to sign, the side says so
  *   and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
- * - {@see NO_METHOD}: they may register but there is something to pay and no saved card: one sentence,
- *   and no button.
  * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
  *   place of the button.
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
@@ -29,16 +27,13 @@ use App\Support\Api\ShownRefusal;
  *   confirmation reminds them once, with the way to sign it.
  * - {@see PAYING}: they are registered and the payment is still going through: so, and no cancel.
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
- * - {@see WAITING}: the charge of their last press is still being settled: that it is taking longer than
+ * - {@see WAITING}: the charge of their last press, or the payment of the seat held for another card, is still being settled: that it is taking longer than
  *   usual and nothing needs paying again, a link that checks again, and the page checks again by itself.
  */
 final readonly class MemberSide
 {
     /** The person may register. */
     public const string REGISTER = 'register';
-
-    /** The person may register, but has no saved card to pay with. */
-    public const string NO_METHOD = 'noMethod';
 
     /** The server says what keeps the person from registering. */
     public const string MISSING = 'missing';
@@ -64,8 +59,14 @@ final readonly class MemberSide
     /** The name of the form that cancels, as its refusal names it. */
     public const string CANCEL_FORM = 'cancelRegistration';
 
-    /** What the side says where there is something to pay and no saved card. */
-    public const string NO_METHOD_WORDS = 'You have no saved card to pay with. Paying with another card is not offered here yet.';
+    /** The choice of paying with the saved card. */
+    public const string SAVED = 'saved';
+
+    /** The choice of paying with a card typed at the checkout. */
+    public const string ANOTHER = 'another';
+
+    /** What the side says under the button where the card is typed at the checkout. */
+    public const string ANOTHER_WORDS = 'With another card, you type it on the next page. Your saved card stays as it is.';
 
     /** What the side says where the waiver is still to sign. */
     public const string TO_SIGN_WORDS = 'You have not signed the liability waiver yet.';
@@ -103,8 +104,10 @@ final readonly class MemberSide
      * @param  ?ShownRefusal  $refusal  The server's refusal of the last press, drawn on the side.
      * @param  ?string  $done  What the last press did, drawn on the side.
      * @param  string  $key  The idempotency key of the side's one form.
-     * @param  ?string  $chargeId  The charge still being settled, which the page checks again; null otherwise.
+     * @param  ?string  $chargeId  What is still being settled, which the page checks again: the charge, or
+     *                             for a seat held for another card the event; null otherwise.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now; false where they hold none.
+     * @param  bool  $paid  Whether registering has something to pay, so the side offers the cards.
      */
     public function __construct(
         public string $state,
@@ -122,6 +125,7 @@ final readonly class MemberSide
         public string $key,
         public ?string $chargeId = null,
         public bool $mayCancel = false,
+        public bool $paid = false,
     ) {}
 
     /**
@@ -155,7 +159,6 @@ final readonly class MemberSide
     public function sentence(): ?string
     {
         return match ($this->state) {
-            self::NO_METHOD => self::NO_METHOD_WORDS,
             self::MISSING => $this->missing,
             self::PAYING => self::PAYING_WORDS,
             self::UNKNOWN => self::UNKNOWN_WORDS,

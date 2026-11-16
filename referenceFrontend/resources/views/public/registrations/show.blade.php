@@ -1,0 +1,59 @@
+{{--
+    The page the link that manages a registration opens (App\Http\Controllers\Public\Registrations\ShowManagedRegistration):
+    the event, who is registered, how it stands, what was paid, and when and where; then "Cancel my
+    registration" behind a box that first says what is given back, where it may still be canceled, or that
+    it is too late once the event has started. A move or a canceling of the event is said in one sentence.
+    Where the browser holds no token for the registration, or the link has stopped, it says to open the
+    link from the email again, or to sign in.
+--}}
+@use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
+@use('App\Support\Admin\IdempotencyKeys')
+<x-layouts.public :title="ShowManagedRegistration::TITLE" width="reading" :site-name="$organizationName">
+    <x-page-header :title="ShowManagedRegistration::TITLE" />
+    @if ($faults->done !== null)
+        <div class="alert alert-success" role="status" data-testid="manageDone">{{ $faults->done }}</div>
+    @endif
+    @if ($faults->refusalFor(ShowManagedRegistration::FORM) !== null)
+        <div data-testid="manageRefused"><x-refusal :refusal="$faults->refusalFor(ShowManagedRegistration::FORM)" /></div>
+    @endif
+    @if ($registration === null)
+        <x-card title="Open the link again" id="manageOpenAgainTitle" testid="manageOpenAgain">
+            @if ($readRefusal !== null)
+                <x-refusal :refusal="$readRefusal" />
+            @endif
+            <p>This page needs the link from your confirmation email. Open that link again, or sign in to see your registrations.</p>
+            <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations']) }}">Sign in</a>
+        </x-card>
+    @else
+        <x-card :title="$registration->eventTitle" id="manageEventTitle" testid="manageRegistration">
+            <p data-testid="manageState">{{ $stateWords }}</p>
+            <dl class="mb-3">
+                <dt>Who is coming</dt>
+                <dd data-testid="manageWho">{{ $registration->person->name }}</dd>
+                @if ($when !== [])
+                    <dt>When and where</dt>
+                    <dd data-testid="manageWhen">{{ implode(' · ', $when) }}</dd>
+                @endif
+                @if ($paid !== null)
+                    <dt>Price</dt>
+                    <dd data-testid="managePaid">{{ $paid }}</dd>
+                @endif
+            </dl>
+            @if ($notice !== null)
+                <p data-testid="manageNotice">{{ $notice }}</p>
+            @endif
+            @if ($cancel === 'cancel')
+                <x-confirm-action id="manageCancel" testid="manageCancel" label="Cancel my registration" title="Cancel your registration?"
+                                  confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
+                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null" level="3">
+                    <x-slot:fields>
+                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                    </x-slot:fields>
+                    <p class="mb-0" data-testid="manageGivenBack">{{ $givenBack }}</p>
+                </x-confirm-action>
+            @elseif ($cancel === 'tooLate')
+                <p class="mb-0" data-testid="manageTooLate">{{ ShowManagedRegistration::TOO_LATE }}</p>
+            @endif
+        </x-card>
+    @endif
+</x-layouts.public>

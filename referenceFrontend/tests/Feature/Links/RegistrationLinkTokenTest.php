@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Links;
+
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\TestCase;
+
+/**
+ * A call from the pages a registration's confirmation opens carries the link's token and never the token
+ * of a person signed in through the same browser (docs/design.md SEC-32), the exchange of the link and the
+ * public read of the event carry neither. The frontend's own transport is used whole, over a faked HTTP
+ * client, so the test reads the Authorization header each call really sent.
+ */
+final class RegistrationLinkTokenTest extends TestCase
+{
+    private const string MEMBER_TOKEN = 'theSignedInMembersOwnToken';
+
+    private const string MANAGE_TOKEN = 'theManageLinksOwnToken';
+
+    private const string CONFIRM_TOKEN = 'theConfirmLinksOwnToken';
+
+    private string $registrationId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->registrationId = A::id('registration');
+        $eventId = A::id('event');
+        $personId = A::id('signedIn');
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
+        $exchanges = 0;
+        Http::fake(function (SentRequest $sent) use ($personId, $eventId, &$exchanges): PromiseInterface {
+            $path = (string) parse_url($sent->url(), PHP_URL_PATH);
+            $exchange = static fn (string $token, string $type, string $recordId): PromiseInterface => Http::response(['token' => $token, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => $type, 'recordId' => $recordId], 201);
+
+            return match (true) {
+                str_ends_with($path, '/linkExchanges') => ++$exchanges === 1
+                    ? $exchange(self::MANAGE_TOKEN, 'manageRegistration', $this->registrationId)
+                    : $exchange(self::CONFIRM_TOKEN, 'confirmRegistrationAddress', $this->registrationId),
+                str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
+                    'id' => $this->registrationId, 'eventId' => $eventId, 'eventTitle' => 'Sample class', 'person' => A::personSummary('visitor', 'Sample Visitor'),
+                    'registeredBy' => null, 'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => null, 'withoutCharge' => false,
+                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null]),
+                str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/addressConfirmation') => Http::response(null, 204),
+                str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('event', 'Sample class', new \DateTimeImmutable('+7 days'))),
+                str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
+                str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
+                default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
+            };
+        });
+    }
+
+    public function test_the_registration_links_pages_call_with_the_links_token_and_never_the_members(): void
+    {
+        $this->get('/registrations/manage?secret=aManageLinkSecretOfAtLeastOneHundredTwentyEightBits0')->assertRedirect('/registrations/'.$this->registrationId);
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Sample Visitor');
+        $this->get('/registrations/confirmAddress?secret=aConfirmLinkSecretOfAtLeastOneHundredTwentyEightBits')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::MANAGE_TOKEN]);
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/addressConfirmation') && $sent->method() === 'PUT' && $sent->header('Authorization') === ['Bearer '.self::CONFIRM_TOKEN]);
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/events/'))
+            && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
+        Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
+        $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');
+    }
+}

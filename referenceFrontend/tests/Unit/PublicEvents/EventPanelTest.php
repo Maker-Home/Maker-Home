@@ -127,7 +127,7 @@ final class EventPanelTest extends TestCase
     public function test_each_side_has_its_price_and_the_caller_pays_the_one_the_server_names(): void
     {
         $visitor = self::panel(['prices' => self::prices(0, 4000, null)]);
-        $this->assertSame(['$40', 'Free', true, '$40', false, false], [$visitor->guestPrice, $visitor->memberPrice, $visitor->memberFree, $visitor->yourPrice, $visitor->yourPriceIsMembers, $visitor->yourFree]);
+        $this->assertSame(['$40', 'Free', true, '$40', false, false], [$visitor->nonmemberPrice, $visitor->memberPrice, $visitor->memberFree, $visitor->yourPrice, $visitor->yourPriceIsMembers, $visitor->yourFree]);
 
         $member = self::panel(['priceFor' => 'member', 'prices' => self::prices(16000, 22000, null)]);
         $this->assertSame(['$160', false, '$160', true, false], [$member->memberPrice, $member->memberFree, $member->yourPrice, $member->yourPriceIsMembers, $member->yourFree]);
@@ -136,7 +136,7 @@ final class EventPanelTest extends TestCase
         $this->assertSame(['Free', true, true], [$freeForMember->yourPrice, $freeForMember->yourPriceIsMembers, $freeForMember->yourFree]);
 
         $forMembersOnly = self::panel(['prices' => self::prices(1000, null, null)]);
-        $this->assertNull($forMembersOnly->guestPrice);
+        $this->assertNull($forMembersOnly->nonmemberPrice);
     }
 
     public function test_the_description_is_its_lines_with_the_empty_ones_left_out(): void

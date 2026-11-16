@@ -51,7 +51,7 @@ final class RegisterPanelTest extends TestCase
         $html = (string) $page->getContent();
 
         $page->assertSee('data-testid="registerPanel"', false)->assertSee('data-testid="registerFacts"', false);
-        $page->assertSeeInOrder(['data-testid="registerSampleJump"', 'I am a member: sign in', 'data-testid="registerSampleGuest"', 'Register as a guest', 'No account is made.', '$40', 'Continue to payment', 'data-testid="registerSampleRule"', 'or', 'id="registerSampleMember"', 'I am a member', 'Free', 'for members', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?'], false);
+        $page->assertSeeInOrder(['data-testid="registerSampleJump"', 'I am a member: sign in', 'data-testid="registerSampleNonmember"', 'Not a member? Register here', 'No account is made.', '$40', 'Continue to payment', 'data-testid="registerSampleRule"', 'or', 'id="registerSampleMember"', 'I am a member', 'Free', 'for members', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?'], false);
         $this->assertStringContainsString('href="#registerSampleMember"', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components\#registerSample">#', $html);
         $this->assertStringContainsString('type="password" class="form-control" id="registerSampleSignInPassword" name="password" value=""', $html);
@@ -90,8 +90,8 @@ final class RegisterPanelTest extends TestCase
         $html = (string) $this->get('/components')->assertOk()->getContent();
         $panel = self::part($html, 'registerSample');
 
-        $this->assertStringNotContainsString('data-testid="registerSampleGuest"', $panel);
-        $this->assertStringNotContainsString('Register as a guest', $panel);
+        $this->assertStringNotContainsString('data-testid="registerSampleNonmember"', $panel);
+        $this->assertStringNotContainsString('Not a member? Register here', $panel);
         $this->assertStringNotContainsString('mh-register__rule', $panel);
         $this->assertStringNotContainsString('type="password"', $panel);
         $this->assertStringNotContainsString('/signIn/password', $panel);
@@ -181,13 +181,13 @@ final class RegisterPanelTest extends TestCase
 
     public function test_the_panel_stands_two_sides_with_the_line_or_one_side_for_a_member(): void
     {
-        $two = $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:guest><p>The guest side</p></x-slot:guest><x-slot:member><p>The member side</p></x-slot:member></x-register>');
-        $two->assertSeeInOrder(['role="group" aria-label="Register" data-testid="register"', 'href="#aPanelMember"', 'data-testid="registerGuest"', 'The guest side', 'data-testid="registerRule"', '<span class="mh-register__or">or</span>', 'id="aPanelMember" data-testid="registerMember"', 'The member side'], false);
+        $two = $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $two->assertSeeInOrder(['role="group" aria-label="Register" data-testid="register"', 'href="#aPanelMember"', 'data-testid="registerNonmember"', 'The nonmember side', 'data-testid="registerRule"', '<span class="mh-register__or">or</span>', 'id="aPanelMember" data-testid="registerMember"', 'The member side'], false);
         $this->assertStringNotContainsString('mh-register--one', (string) $two);
 
-        $one = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="true"><x-slot:guest><p>The guest side</p></x-slot:guest><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $one = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="true"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
         $this->assertStringContainsString('mh-register--one', $one);
-        $this->assertStringNotContainsString('The guest side', $one);
+        $this->assertStringNotContainsString('The nonmember side', $one);
         $this->assertStringNotContainsString('mh-register__rule', $one);
         $this->assertStringNotContainsString('#aPanelMember', $one);
         $this->assertStringContainsString('The member side', $one);

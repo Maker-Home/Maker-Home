@@ -4,21 +4,40 @@
  * One event's own page (App\Http\Controllers\Public\Events\ShowEvent): a page anyone may open, which a
  * line of the calendar opens over the calendar, in the public layout for a visitor and in the member's
  * for a person signed in. An address whose last part cannot be an event's id is no page at all. Beside
- * it, behind the sign-in door, the panel's two forms: registering, and canceling a registration. The
- * waiver is signed on a page of its own (routes/web/portalAgreements.php).
+ * it, open to a visitor, the nonmember's side: the press that holds their seats, paying for them, finishing or
+ * letting the seats go, and the page of its own that signs an agreement the held seats ask, for the person or their
+ * child. Behind the sign-in door, the member's two forms: registering, and canceling a registration; a
+ * member signs the waiver on a page of its own (routes/web/portalAgreements.php).
  */
 
 declare(strict_types=1);
 
 use App\Http\Controllers\Public\Events\CancelFromPanel;
+use App\Http\Controllers\Public\Events\FinishEventPurchase;
+use App\Http\Controllers\Public\Events\LetSeatsGo;
+use App\Http\Controllers\Public\Events\PayForEventPurchase;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
 use App\Http\Controllers\Public\Events\ShowEvent;
+use App\Http\Controllers\Public\Events\ShowPurchaseAgreement;
+use App\Http\Controllers\Public\Events\SignPurchaseAgreement;
+use App\Http\Controllers\Public\Events\StartEventPurchase;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 $id = '[A-Za-z0-9]{22,64}';
 
 Route::get('/events/{eventId}', ShowEvent::class)->where('eventId', $id)->name('events.event');
+
+Route::post('/events/{eventId}/purchases', StartEventPurchase::class)->where('eventId', $id)->name('events.purchase');
+Route::prefix('/events/{eventId}/purchases/{purchaseId}')->where(['eventId' => $id, 'purchaseId' => $id])->group(function (): void {
+    $agreement = '/agreements/{agreementKey}/versions/{versionNumber}/attendees/{attendee}';
+    $where = ['agreementKey' => '[a-z][A-Za-z0-9]{0,39}', 'versionNumber' => '[1-9][0-9]{0,8}', 'attendee' => '[0-9]'];
+    Route::post('/completion', FinishEventPurchase::class)->name('events.purchaseCompletion');
+    Route::post('/cancellation', LetSeatsGo::class)->name('events.purchaseCancellation');
+    Route::post('/checkouts', PayForEventPurchase::class)->name('events.purchaseCheckout');
+    Route::get($agreement, ShowPurchaseAgreement::class)->where($where)->name('events.purchaseAgreement');
+    Route::post($agreement.'/signature', SignPurchaseAgreement::class)->where($where)->name('events.purchaseSignature');
+});
 
 Route::middleware(RequireSignIn::ALIAS)->group(function () use ($id): void {
     Route::post('/events/{eventId}/registrations', RegisterForEvent::class)->where('eventId', $id)->name('events.register');

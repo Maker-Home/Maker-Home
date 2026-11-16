@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\PublicEvents;
+
+use App\Http\Controllers\Public\Events\HeldPurchases;
+use App\Http\Controllers\Public\Events\NonmemberSide;
+use App\Http\Controllers\Public\Events\NonmemberSides;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The nonmember's side in words (docs/design.md EVT-4, D214, D243): its title by state and the seats
+ * held, whether an agreement still to sign holds the button back, for whom each agreement is signed; and
+ * the seats a browser holds, kept by event with their secret, found only by the id kept, and forgotten.
+ */
+final class NonmemberSideTest extends TestCase
+{
+    public function test_the_title_says_register_here_then_the_seat_or_seats_held_then_registered(): void
+    {
+        $this->assertSame('Not a member? Register here', (new NonmemberSide(NonmemberSide::FORM, '', null, null))->title());
+        $this->assertSame('Your seat is held', (new NonmemberSide(NonmemberSide::HELD, '', null, null, seats: 1))->title());
+        $this->assertSame('Your seats are held', (new NonmemberSide(NonmemberSide::HELD, '', null, null, seats: 3))->title());
+        $this->assertSame('You are registered', (new NonmemberSide(NonmemberSide::DONE, '', null, null))->title());
+    }
+
+    public function test_only_an_agreement_that_must_be_signed_and_is_not_holds_the_button_back(): void
+    {
+        $agreement = static fn (bool $required, bool $signed): array => ['label' => 'Liability waiver, for you', 'href' => '/sign', 'signed' => $signed, 'required' => $required];
+
+        $later = new NonmemberSide(NonmemberSide::HELD, '', null, null, agreements: [$agreement(false, false)]);
+        $must = new NonmemberSide(NonmemberSide::HELD, '', null, null, agreements: [$agreement(true, false), $agreement(false, true)]);
+        $signed = new NonmemberSide(NonmemberSide::HELD, '', null, null, agreements: [$agreement(true, true)]);
+
+        $this->assertFalse($later->mustSign());
+        $this->assertTrue($later->toSign());
+        $this->assertTrue($must->mustSign());
+        $this->assertFalse($signed->mustSign());
+        $this->assertFalse($signed->toSign());
+    }
+
+    public function test_for_whom_names_the_buyer_a_child_and_each_of_several_by_place(): void
+    {
+        $this->assertSame('for you', NonmemberSides::forWhom(0, 2));
+        $this->assertSame('for your child', NonmemberSides::forWhom(1, 1));
+        $this->assertSame('for your first child', NonmemberSides::forWhom(1, 2));
+        $this->assertSame('for your second child', NonmemberSides::forWhom(2, 3));
+    }
+
+    public function test_held_seats_are_kept_by_event_found_only_by_the_id_kept_and_forgotten(): void
+    {
+        $held = new HeldPurchases(new Store('test', new ArraySessionHandler(10)));
+
+        $held->keep('eventOne', 'purchaseOne', 'secretOne', 1);
+        $held->keep('eventTwo', 'purchaseTwo', 'secretTwo', 0);
+
+        $this->assertSame(['purchaseId' => 'purchaseOne', 'secret' => 'secretOne', 'children' => 1], $held->find('eventOne'));
+        $this->assertSame('secretTwo', $held->secretOf('eventTwo', 'purchaseTwo'));
+        $this->assertNull($held->secretOf('eventTwo', 'purchaseOne'), 'Another purchase\'s id finds nothing.');
+        $held->forget('eventOne');
+        $this->assertNull($held->find('eventOne'));
+        $this->assertNotNull($held->find('eventTwo'));
+    }
+
+    public function test_a_browser_keeps_a_few_and_the_oldest_goes_first(): void
+    {
+        $held = new HeldPurchases(new Store('test', new ArraySessionHandler(10)));
+        for ($event = 0; $event <= HeldPurchases::MOST; $event++) {
+            $held->keep('event'.$event, 'purchase'.$event, 'secret'.$event, 0);
+        }
+
+        $this->assertNull($held->find('event0'));
+        $this->assertNotNull($held->find('event'.HeldPurchases::MOST));
+    }
+}
