@@ -119,6 +119,27 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * Give a person with no sign-in their first sign-in address, not yet confirmed.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address.
+     *
+     * @throws RecordGone When the person was merged into another.
+     * @throws \LogicException When the person has a sign-in address already.
+     */
+    #[\Override]
+    public function giveFirst(Person $person, string $address): SignInAddressOutcome
+    {
+        return $this->database->transaction(function () use ($person, $address): SignInAddressOutcome {
+            if ($this->of($person) !== null) {
+                throw new \LogicException('Only a person with no sign-in address is given a first one.');
+            }
+
+            return $this->change($person, $address, null, confirms: false);
+        });
+    }
+
+    /**
      * Undo a person's own change, putting back the address it replaced.
      *
      * @param  Person  $person  The person.
@@ -273,11 +294,13 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ?PublicId  $signInSessionId  The sign-in session the person made their own change in; null
      *                                      for a change made for them, or one made in no session.
      * @param  ?SignInAddressChange  $undoes  The change this one undoes, for an undo.
+     * @param  bool  $confirms  Whether the address counts as confirmed now; false for a first address
+     *                          given to a person made from what they typed, nobody having shown yet that they receive at it.
      *
      * @throws RecordGone When the person was merged into another.
      * @throws \RuntimeException When another change holds the address for longer than the wait.
      */
-    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null): SignInAddressOutcome
+    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null, bool $confirms = true): SignInAddressOutcome
     {
         $this->standing->hold($person);
         if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->database)) {
@@ -302,9 +325,13 @@ final readonly class SignInAddressService implements SignInAddresses
         $point->fill([
             'value' => $address,
             'for_sign_in' => true,
-            'confirmed_at' => CarbonImmutable::instance($this->clock->now())->utc(),
             'not_working_reason' => null,
         ]);
+        if ($confirms) {
+            $point->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();
+        } elseif (! $point->exists) {
+            $point->confirmed_at = null;
+        }
         if (! $hasMessageEmail) {
             $point->for_messages = true;
         }

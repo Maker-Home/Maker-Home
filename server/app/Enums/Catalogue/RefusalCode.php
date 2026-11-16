@@ -601,6 +601,17 @@ enum RefusalCode: string
     /** This purchase has something to pay, so it is completed by paying it at a checkout (PAY-2). */
     case PaymentNeeded = 'paymentNeeded';
 
+    // The joining part.
+
+    /**
+     * The email address given is on file already, so nobody joins with it as someone new. Sign in with it,
+     * with a password or a link, and join as yourself (MEM-4, D224).
+     */
+    case AccountExists = 'accountExists';
+
+    /** The person holds a membership that has not ended, so they do not join again (MEM-4). */
+    case AlreadyMember = 'alreadyMember';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -781,6 +792,9 @@ enum RefusalCode: string
             // The purchases part.
             self::PurchaseExpired,
             self::PaymentNeeded => RefusalType::Conflict,
+            // The joining part.
+            self::AccountExists,
+            self::AlreadyMember => RefusalType::Conflict,
         };
     }
 }

@@ -61,6 +61,20 @@ interface SignInAddresses
     public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome;
 
     /**
+     * Give a person who has no sign-in yet their first sign-in address, not yet confirmed, inside the
+     * caller's transaction: what joining online gives the new person it makes, whose set-up link goes to
+     * that address (MEM-4). It is recorded and announced as any change of the address is. An address
+     * another person signs in with is answered {@see SignInAddressOutcome::Taken}, and nothing changes.
+     *
+     * @param  Person  $person  The person, who stands and has no sign-in address.
+     * @param  string  $address  The address they typed.
+     *
+     * @throws RecordGone When the person was merged into another.
+     * @throws \LogicException When the person has a sign-in address already.
+     */
+    public function giveFirst(Person $person, string $address): SignInAddressOutcome;
+
+    /**
      * Undo a person's own change of their sign-in address from the old address (MEM-21, R95): the
      * address it replaced is put back, as a change of its own recorded as the undo of that one, made in
      * no session, so every other session of theirs ends.

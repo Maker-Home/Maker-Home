@@ -4,23 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Memberships\Plan;
 use App\Services\Memberships\PlanService;
+use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the plans (docs/design.md MEM-3), the oldest first.
+ * List the plans (docs/design.md MEM-3, MEM-4, R581), the oldest first: the admins' plans page lists them
+ * all, and the join form lists those a visitor may join.
  *
- * Every plan made, those the public cannot buy among them: a plan is never removed.
+ * Anyone may call it. A caller who holds `members.plan.view` is given every plan made, those the public
+ * cannot buy among them, since a plan is never removed. Any other caller is given, in the same shape, the
+ * plans joined online, which the public can buy and which need no approval, and no other. The price of a
+ * plan's first term is `quotePrice`'s to answer.
  */
 final readonly class ListPlans
 {
     /**
      * @param  PlanService  $plans  The plans.
+     * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
      */
-    public function __construct(private PlanService $plans) {}
+    public function __construct(
+        private PlanService $plans,
+        private PermissionAnswer $permissions,
+    ) {}
 
     /**
      * One page of the plans.
@@ -30,7 +41,8 @@ final readonly class ListPlans
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
-        $page = $this->plans->page($request->page());
+        $everyPlan = $this->permissions->forOperation(Caller::of($request), Permission::MembersPlanView) === true;
+        $page = $this->plans->page($request->page(), ! $everyPlan);
         if ($page instanceof Refusal) {
             return $page;
         }

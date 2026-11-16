@@ -156,4 +156,6 @@ enum RefusalCode: string
     case LocationFull = 'locationFull';
     case PurchaseExpired = 'purchaseExpired';
     case PaymentNeeded = 'paymentNeeded';
+    case AccountExists = 'accountExists';
+    case AlreadyMember = 'alreadyMember';
 }

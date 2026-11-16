@@ -24,7 +24,12 @@ final class PurchaseTypes
      *
      * @var list<RefusalCode>
      */
-    public const array REFUSALS = [];
+    public const array REFUSALS = [
+        // A membership (the joining part).
+        RefusalCode::AccountExists,
+        RefusalCode::AlreadyMember,
+        RefusalCode::StillDependedOn,
+    ];
 
     /** @var array<string, \Closure(): PurchaseType> Each type's class, made when first asked, by the type's value. */
     private array $types = [];

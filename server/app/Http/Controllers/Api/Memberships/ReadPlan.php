@@ -4,23 +4,44 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
+use App\Services\Joining\MembershipJoins;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+use Illuminate\Http\Request;
 
 /**
- * Read one plan (docs/design.md MEM-3).
+ * Read one plan (docs/design.md MEM-3, MEM-4, R581): the admins' plan page, and the join form once a plan
+ * is chosen.
  *
- * A plan is never removed, so the plan a membership names can always be read.
+ * Anyone may call it. A caller who holds `members.plan.view` may read every plan, since a plan is never
+ * removed and the plan a membership names can always be read. To any other caller a plan that is not
+ * joined online, one the public cannot buy or that needs approval, is answered as one that does not exist.
  */
 final readonly class ReadPlan
 {
     /**
+     * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
+     */
+    public function __construct(private PermissionAnswer $permissions) {}
+
+    /**
      * The plan.
      *
+     * @param  Request  $request  The call.
      * @param  PlanRecord  $planId  The plan the path named.
+     * @return Plan|Refusal A refusal with code `notFound` for a plan the caller may not be given.
      */
-    public function __invoke(PlanRecord $planId): Plan
+    public function __invoke(Request $request, PlanRecord $planId): Plan|Refusal
     {
+        if (! MembershipJoins::joinsOnline($planId) && $this->permissions->forOperation(Caller::of($request), Permission::MembersPlanView) !== true) {
+            return StandardRefusals::notFound();
+        }
+
         return Plan::of($planId);
     }
 }

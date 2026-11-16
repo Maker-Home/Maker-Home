@@ -2,8 +2,8 @@
 
 /*
  * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-11, PRM-15, D175): plans,
- * memberships with their standing derived when read, and an admin's assignment without charge and its
- * end. Loaded under /api/v1 in the api group.
+ * memberships with their standing derived when read, an admin's assignment without charge and its end,
+ * and joining online. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -23,20 +23,24 @@ use App\Http\Controllers\Api\Memberships\ListPlans;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
+use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Support\Joining\JoiningSettings;
 use Illuminate\Support\Facades\Route;
 
+// One list for every audience (R581): a caller without members.plan.view is given the plans joined online.
 Route::get('/plans', [ListPlans::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPlanView),
-    RateLimit::using(RateLimitClass::Admin),
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::none(),
 ]);
 Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPlanManage),
@@ -46,11 +50,28 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
+// One read for every audience (R581): to a caller without members.plan.view, a plan not joined online is
+// answered as one that does not exist.
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPlanView),
-    RateLimit::using(RateLimitClass::Admin),
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::none(),
+]);
+// Joining online (MEM-4, D224). Public: a visitor with no record calls it, and a person on record, signed in
+// or on a screen handed over to them, is the buyer and is asked members.joining.own for their own record by
+// the operation. Every call is counted against the caller by a setting of its own, whatever it answers, so
+// one caller tries few addresses; the email typed is counted by the operation, under the count every mail
+// to a typed address shares (SEC-14).
+Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    CountTarget::caller(JoiningSettings::PURCHASES_PER_MINUTE),
+    DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
 ]);
 Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPlanManage),

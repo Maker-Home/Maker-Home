@@ -170,5 +170,8 @@ final class RefusalCodes
         // The purchases part.
         'purchaseExpired' => 409,
         'paymentNeeded' => 409,
+        // The joining part.
+        'accountExists' => 409,
+        'alreadyMember' => 409,
     ];
 }

@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Joining;
+
+use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\PluginState;
+use App\Enums\Memberships\Standing;
+use App\Enums\Purchases\PurchaseState;
+use App\Jobs\Ledger\SendLedgerNotice;
+use App\Jobs\SignInPages\SendSetUpLink;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Imports\ImportLink;
+use App\Models\Integrations\PluginRecord;
+use App\Models\Joining\MembershipPurchase;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Billing\BillingDays;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Payments\PaymentMethods;
+use App\Services\Purchases\Purchases;
+use App\Support\People\NewPerson;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\TableText;
+
+/**
+ * Joining online (docs/design.md MEM-4, MEM-5, D224): a visitor with no record joins and pays, and one
+ * payment makes one member in good standing; an address on file stops the form before anything is made;
+ * the agreements are signed before the payment, each at its own moment.
+ */
+final class JoinOnlineTest extends JoiningTestCase
+{
+    public function test_a_visitor_who_signs_and_pays_becomes_one_member_in_good_standing_with_a_saved_card(): void
+    {
+        $plan = $this->fixture->plan();
+        $body = $this->visitor(['phone' => '+1 555 0100']);
+        $started = $this->join($plan, $body)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('purchase.type', 'membership')->assertJsonPath('purchase.state', 'open')
+            ->assertJsonPath('purchase.subject.type', 'plan')->assertJsonPath('purchase.subject.id', $plan->public_id)
+            ->assertJsonPath('purchase.price.total.amount', 2500)->assertJsonPath('purchase.savesMethod', true)
+            ->assertJsonPath('purchase.agreements.0.agreementKey', $this->agreement->key)->assertJsonPath('purchase.agreements.0.required', true)
+            ->assertJsonPath('purchase.agreements.0.signed', false);
+        $purchaseId = (string) $started->json('purchase.id');
+        $secret = (string) $started->json('secret');
+        $this->assertSame([], $this->peopleAt($body['email']), 'Nobody is made before the payment.');
+        $this->assertSame($plan->id, $this->stored(MembershipPurchase::class)->where('purchase_id', $this->purchase($purchaseId)->id)->value('plan_id'));
+
+        $this->checkout($purchaseId, $secret)->assertStatus(422)->assertJsonPath('error.code', 'agreementNeeded')
+            ->assertJsonPath('error.fields.'.$this->agreement->key, 'This agreement is to be read and signed first.');
+        $signedAt = $this->app->make(MembershipDays::class)->now();
+        $this->signAll($purchaseId, $secret);
+        $this->travel(5)->minutes();
+        [$checkoutId, $checkoutSecret] = $this->payFor($purchaseId, $secret);
+
+        $people = $this->peopleAt($body['email']);
+        $this->assertCount(1, $people, 'One person is made.');
+        $person = $people[0];
+        $this->assertSame('Sample Joiner', $person->name);
+        $signIn = $this->app->make(SignInAddresses::class)->of($person);
+        $this->assertNotNull($signIn);
+        $this->assertSame($body['email'], $signIn->value);
+        $this->assertTrue($signIn->for_messages, 'The address typed is where their messages go and how they sign in.');
+        $this->assertNull($signIn->confirmed_at, 'Nobody has shown yet that they receive at it.');
+        $this->assertSame('+1 555 0100', $this->app->make(PersonRecords::class)->phone($person)?->value);
+        $signature = $this->stored(AgreementSignature::class)->where('person_id', $person->id)->sole();
+        $this->assertSame(AgreementSigningPlace::Joining, $signature->place);
+        $this->assertSame($signedAt->format('Y-m-d H:i'), $signature->signed_at->format('Y-m-d H:i'), 'The signature keeps the moment it was given.');
+
+        $membership = $this->stored(Membership::class)->where('person_id', $person->id)->sole();
+        $this->assertSame($plan->id, $membership->plan_id);
+        $purchase = $this->purchase($purchaseId);
+        $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($purchase));
+        $invoice = $this->stored(Invoice::class)->whereKey($purchase->invoice_id)->sole();
+        $this->assertSame($person->id, $invoice->payer_person_id);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
+        $this->assertSame(1, $this->stored(Payment::class)->where('payer_person_id', $person->id)->count());
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing, 'Paid and signed, the member is in good standing.');
+        $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'The day it was paid is the billing day.');
+        $this->assertNotNull($this->app->make(PaymentMethods::class)->savedFor($person), 'The card entered is saved.');
+        $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertJsonPath('made.1.type', 'membership')
+            ->assertJsonPath('made.1.id', $membership->public_id);
+
+        $this->complete($checkoutId, $checkoutSecret)->assertStatus(202);
+        $this->work();
+        $this->assertCount(1, $this->peopleAt($body['email']), 'Paid twice, it is still one member.');
+        $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_a_new_member_is_sent_the_set_up_link_then_the_receipt_then_the_welcome_and_none_carries_what_was_typed(): void
+    {
+        $body = $this->visitor(['phone' => '+1 555 0142', 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+1 555 0143']]);
+        [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
+        $this->signAll($purchaseId, $secret);
+        $this->payFor($purchaseId, $secret);
+        $person = $this->peopleAt($body['email'])[0];
+        $payment = $this->stored(Payment::class)->where('payer_person_id', $person->id)->sole();
+
+        $link = DB::table('jobs')->where('payload', 'like', '%'.class_basename(SendSetUpLink::class).'%')->where('payload', 'like', '%'.$person->public_id.'%')->value('id');
+        $receipt = DB::table('jobs')->where('payload', 'like', '%'.class_basename(SendLedgerNotice::class).'%')->where('payload', 'like', '%'.$payment->public_id.'%')->value('id');
+        $this->assertIsInt($link, 'The set-up link is asked for.');
+        $this->assertIsInt($receipt, 'The receipt is asked for.');
+        $this->assertLessThan($receipt, $link, 'The set-up link goes before the receipt.');
+        $announced = array_map(static fn (array $hook): string => $hook[0]->value, $this->hooks->announced);
+        $this->assertContains('membership.started', $announced, 'The start of the membership is announced, which sends the welcome.');
+        $this->assertLessThan(array_search('membership.started', $announced, true), array_search('payment.succeeded', $announced, true), 'The welcome comes after the receipt.');
+
+        foreach (['Sample Joiner', $body['email'], '+1 555 0142', 'Sample Contact'] as $typed) {
+            $this->assertFalse(TableText::anyHolds(['jobs', 'hook_outbox'], $typed), 'No message is asked for with a value the visitor typed.');
+        }
+        $this->assertTrue(TableText::anyHolds(['contact_points'], '+1 555 0142'), 'What they typed is on their record.');
+    }
+
+    public function test_a_declined_card_makes_nobody_and_a_second_try_makes_one_member(): void
+    {
+        $body = $this->visitor();
+        [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
+        $this->signAll($purchaseId, $secret);
+
+        [$checkoutId, $checkoutSecret] = $this->payFor($purchaseId, $secret, 'declined');
+
+        $this->assertSame([], $this->peopleAt($body['email']), 'A declined card leaves no person.');
+        $this->callOperation('POST', '/api/v1/checkouts/'.$checkoutId.'/retries', ['secret' => $checkoutSecret])->assertStatus(200);
+        $this->complete($checkoutId, $checkoutSecret)->assertStatus(202);
+        $this->work();
+        $this->assertCount(1, $this->peopleAt($body['email']));
+    }
+
+    public function test_an_address_on_file_stops_the_form_before_anything_is_made(): void
+    {
+        $plan = $this->fixture->plan();
+        $member = $this->people->withSignIn();
+        $address = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
+        $purchasesBefore = $this->stored(Purchase::class)->count();
+
+        $this->join($plan, $this->visitor(['email' => strtoupper($address)]))->assertStatus(409)->assertJsonPath('error.code', 'accountExists')
+            ->assertJsonPath('error.message', 'An account with this email address exists already. Sign in, with your password or a link sent to that address, and join as yourself.');
+
+        $this->assertSame($purchasesBefore, $this->stored(Purchase::class)->count(), 'Nothing is made.');
+        $this->assertCount(1, $this->peopleAt($address), 'No second record is made.');
+    }
+
+    public function test_an_unclaimed_record_the_move_brought_is_on_file_and_an_address_nobody_proved_is_not(): void
+    {
+        $plan = $this->fixture->plan();
+        $records = $this->app->make(PersonRecords::class);
+        $broughtAddress = 'brought-'.bin2hex(random_bytes(5)).'@example.org';
+        $brought = DB::transaction(fn (): Person => $records->create(new NewPerson('Sample Brought', email: $broughtAddress, emailConfirmed: true)));
+        $this->bring($brought);
+        $typedAtAClass = 'typed-'.bin2hex(random_bytes(5)).'@example.org';
+        DB::transaction(fn (): Person => $records->create(new NewPerson('Sample Stranger', email: $typedAtAClass)));
+
+        $this->join($plan, $this->visitor(['email' => $broughtAddress]))->assertStatus(409)->assertJsonPath('error.code', 'accountExists');
+        $this->join($plan, $this->visitor(['email' => $typedAtAClass]))->assertStatus(201);
+    }
+
+    public function test_the_fourth_join_in_a_minute_from_one_caller_is_over_the_limit_whatever_the_answers_were(): void
+    {
+        $plan = $this->fixture->plan();
+        $onFile = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+
+        $this->join($plan, $this->visitor(['email' => $onFile]))->assertStatus(409);
+        $this->join($plan, $this->visitor())->assertStatus(201);
+        $this->join($plan, $this->visitor(['dateOfBirth' => $this->people->bornYearsAgo(15)->format('Y-m-d')]))->assertStatus(422);
+
+        $this->join($plan, $this->visitor())->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+    }
+
+    public function test_a_visitor_under_18_is_told_to_come_with_a_guardian(): void
+    {
+        $body = $this->visitor(['dateOfBirth' => $this->people->bornYearsAgo(16)->format('Y-m-d')]);
+
+        $this->join($this->fixture->plan(), $body)->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded')
+            ->assertJsonPath('error.fields.dateOfBirth', 'A person under 18 joins with a parent or guardian.');
+    }
+
+    public function test_a_new_version_published_after_the_signing_still_records_the_version_signed(): void
+    {
+        $body = $this->visitor();
+        [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
+        $this->signAll($purchaseId, $secret);
+        $this->travel(1)->minutes();
+        $this->app->make(AgreementBook::class)->publish($this->agreement, 'The waiver\'s second text.');
+
+        $this->payFor($purchaseId, $secret);
+
+        $person = $this->peopleAt($body['email'])[0];
+        $signature = $this->stored(AgreementSignature::class)->where('person_id', $person->id)->sole();
+        $this->assertSame($this->app->make(AgreementBook::class)->findVersion($this->agreement, 1)?->id, $signature->agreement_version_id, 'The signature is of the version signed.');
+    }
+
+    public function test_two_joins_with_one_address_the_second_cancels_the_first_and_one_being_paid_holds_the_other(): void
+    {
+        $plan = $this->fixture->plan();
+        $body = $this->visitor();
+        [$first] = $this->joined($plan, $body);
+        [$second, $secret] = $this->joined($plan, $body);
+        $this->assertSame(PurchaseState::Canceled, $this->app->make(Purchases::class)->stateOf($this->purchase($first)), 'Pressing again holds one.');
+
+        $this->signAll($second, $secret);
+        $begun = $this->checkout($second, $secret)->assertStatus(201);
+        $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
+        [$other, $otherSecret] = $this->joined($this->fixture->plan(), $body);
+        $this->signAll($other, $otherSecret);
+
+        $this->checkout($other, $otherSecret)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
+        $this->work();
+        $this->checkout($other, $otherSecret)->assertStatus(409)->assertJsonPath('error.code', 'accountExists');
+        $this->assertCount(1, $this->peopleAt($body['email']));
+    }
+
+    public function test_the_input_is_held_to_what_the_operation_declares(): void
+    {
+        $plan = $this->fixture->plan();
+
+        $this->join($plan, $this->visitor(['extra' => 'x']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($plan, ['name' => 'Sample Joiner'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.fields.email', 'This is asked of a person who is not on record.');
+        $this->callOperation('POST', '/api/v1/plans/'.$this->unknownId()->value.'/purchases', $this->visitor())->assertStatus(404);
+    }
+
+    /**
+     * Link a person from an import source of the test's own, as the move brings them.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function bring(Person $person): void
+    {
+        DB::transaction(function () use ($person): void {
+            $source = new PluginRecord(['name' => 'Source'.bin2hex(random_bytes(4)), 'state' => PluginState::InUse, 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64)]);
+            $source->save();
+            (new ImportLink(['plugin_id' => $source->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.bin2hex(random_bytes(5)), 'person_id' => $person->id]))->save();
+        });
+    }
+}

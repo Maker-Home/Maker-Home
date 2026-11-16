@@ -1572,7 +1572,7 @@ final readonly class ApiClient
     /**
      * List the plans, the oldest first.
      *
-     * `GET /api/v1/plans`, permission members.plan.view.
+     * `GET /api/v1/plans`, public.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -1623,7 +1623,7 @@ final readonly class ApiClient
     /**
      * Read one plan.
      *
-     * `GET /api/v1/plans/{planId}`, permission members.plan.view.
+     * `GET /api/v1/plans/{planId}`, public.
      *
      * @param  string  $planId  The plan's id.
      *
@@ -1657,6 +1657,31 @@ final readonly class ApiClient
         }
 
         return Plan::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Start to join online on a plan.
+     *
+     * `POST /api/v1/plans/{planId}/purchases`, public.
+     *
+     * @param  string  $planId  The plan's id.
+     * @param  StartMembershipPurchaseRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startMembershipPurchase(string $planId, StartMembershipPurchaseRequest $body, ?string $idempotencyKey = null): PurchaseStarted|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/plans/{planId}/purchases', ['{planId}' => rawurlencode((string) $planId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PurchaseStarted::fromArray(Decode::asObject($response->object()));
     }
 
     /**

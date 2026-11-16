@@ -222,11 +222,8 @@ enum Permission: string
 
     // The joining part.
 
-    /** Join as oneself while signed in, and read one's own joining (MEM-4). */
+    /** Join as oneself while signed in, or on a screen handed over to one (MEM-4). */
     case MembersJoiningOwn = 'members.joining.own';
-
-    /** Read the joinings made online, paid and waiting (MEM-4). */
-    case MembersJoiningView = 'members.joining.view';
 
     /** Approve or turn down a joining on a plan that needs approval (MEM-4). */
     case MembersJoiningApprove = 'members.joining.approve';
@@ -726,7 +723,6 @@ enum Permission: string
             self::MembersHouseholdManage => Area::Members,
             // The joining part.
             self::MembersJoiningOwn,
-            self::MembersJoiningView,
             self::MembersJoiningApprove => Area::Members,
             // The claims part.
             self::MembersClaimView,
@@ -938,7 +934,6 @@ enum Permission: string
             self::MembersHouseholdManage => Level::Work,
             // The joining part.
             self::MembersJoiningOwn => Level::None,
-            self::MembersJoiningView => Level::View,
             self::MembersJoiningApprove => Level::Manage,
             // The claims part.
             self::MembersClaimView => Level::View,
@@ -1103,7 +1098,7 @@ enum Permission: string
             self::MembersMembershipChange => [Relationship::Own, Relationship::Payer],
             self::MembersHouseholdManage => [Relationship::Payer],
             // The joining part.
-            self::MembersJoiningOwn => [Relationship::Own],
+            self::MembersJoiningOwn => [Relationship::Own, Relationship::ScopeSubject],
             // The hand-overs part.
             self::MembersHandOverUse,
             self::MembersLinkTokenEnd => [Relationship::ScopeSubject],
@@ -1187,8 +1182,6 @@ enum Permission: string
             self::SystemLogView => true,
             // The agreements part.
             self::MembersAgreementView => true,
-            // The joining part.
-            self::MembersJoiningView => true,
             // The claims part.
             self::MembersClaimView => true,
             // The directory part.
@@ -1387,7 +1380,6 @@ enum Permission: string
             self::MembersHouseholdManage => false,
             // The joining part.
             self::MembersJoiningOwn,
-            self::MembersJoiningView,
             self::MembersJoiningApprove => false,
             // The claims part.
             self::MembersClaimView,

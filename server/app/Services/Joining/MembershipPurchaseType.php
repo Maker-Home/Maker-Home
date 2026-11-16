@@ -1,0 +1,418 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Joining;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\NamedLock;
+use App\Contracts\People\Households;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\Purchases\PurchaseType;
+use App\Contracts\SignInPages\SetUpLinks;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Memberships\Standing;
+use App\Enums\People\SignInAddressOutcome;
+use App\Enums\Purchases\PurchaseMadeType;
+use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\Joining\MembershipPurchase;
+use App\Models\Memberships\Plan;
+use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Claims\ClaimInvitations;
+use App\Services\Memberships\MembershipAnnouncements;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipService;
+use App\Services\Purchases\Purchases;
+use App\Support\Billing\BillingDay;
+use App\Support\Billing\Term;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LineTerm;
+use App\Support\Memberships\MembershipView;
+use App\Support\Memberships\NewMembership;
+use App\Support\People\EmergencyContact;
+use App\Support\People\NewPerson;
+use App\Support\People\PostalAddress;
+use App\Support\Purchases\AskedAgreement;
+use App\Support\Purchases\PlacedPurchase;
+use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseMadeItem;
+use App\Support\Purchases\PurchaseNotGiven;
+use App\Support\Refusal;
+use Psr\Log\LoggerInterface;
+
+/**
+ * A membership as a type of purchase (docs/design.md MEM-4, MEM-5, D224, PAY-29): what the joining part
+ * answers the purchases part for it, added to the registry of types from its service provider.
+ *
+ * Before it is paid it is refused where the address typed is on file (`accountExists`), where the buyer on
+ * record holds a membership that has not ended (`alreadyMember`) or their household is too large for a
+ * family plan (`stillDependedOn`), and while another joining of the same address or the same person is
+ * being paid (`paymentUnderWay`), which a lock on that address or person keeps to one at a time. It asks
+ * every agreement that holds memberships and that the buyer is not current in, each required.
+ *
+ * Placing it, in the charge's own transaction, makes the person where a visitor joins, from what they
+ * typed, with the email as the address their messages go to and as their first sign-in address, not yet
+ * confirmed, and pushes the job that sends their set-up link; where another record took that address in
+ * the meantime the person keeps it for messages alone and is sent no link. It then opens the membership on
+ * the plan with no paid span, covering the household on a family plan, and bills its first term from that
+ * day: the payment records the span and the billing day. Once paid, the start of the membership is
+ * announced, which sends the welcome.
+ */
+final readonly class MembershipPurchaseType implements PurchaseType
+{
+    /** How long the lock of one address's or one person's joinings is waited for, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /**
+     * @param  Purchases  $purchases  Whether another purchase's charge is under way.
+     * @param  Agreements  $agreements  What joining asks to be signed.
+     * @param  AgreementBook  $book  The current version of an agreement.
+     * @param  PersonRecords  $people  Makes the person.
+     * @param  SignInAddresses  $signInAddresses  Whether an address signs somebody in, and gives a first one.
+     * @param  ClaimInvitations  $claims  Whether an address is an unclaimed record's.
+     * @param  Memberships  $memberships  Opens the membership.
+     * @param  MembershipService  $membershipViews  The memberships of a person that have not ended.
+     * @param  MembershipAnnouncements  $announcements  Announces the start.
+     * @param  Households  $households  The household a family plan covers.
+     * @param  SetUpLinks  $setUpLinks  The new person's link.
+     * @param  NamedLock  $locks  One joining of an address or a person at a time.
+     * @param  MembershipDays  $days  The time now and today.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private Purchases $purchases,
+        private Agreements $agreements,
+        private AgreementBook $book,
+        private PersonRecords $people,
+        private SignInAddresses $signInAddresses,
+        private ClaimInvitations $claims,
+        private Memberships $memberships,
+        private MembershipService $membershipViews,
+        private MembershipAnnouncements $announcements,
+        private Households $households,
+        private SetUpLinks $setUpLinks,
+        private NamedLock $locks,
+        private MembershipDays $days,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Whether the membership can be given now: asked when the checkout is begun and again in the
+     * transaction that orders the charge.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return ?Refusal A refusal with code `accountExists`, `alreadyMember`, `stillDependedOn` or
+     *                  `paymentUnderWay`; null where it can be given.
+     */
+    #[\Override]
+    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    {
+        $buyer = $purchase->buyer;
+        if ($buyer === null) {
+            $email = $purchase->details?->email;
+            if ($email !== null && $this->onFile($email)) {
+                return self::accountExists();
+            }
+        } else {
+            $refused = $this->refusalForBuyer($buyer, $this->planOf($purchase->purchase));
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
+        return $this->anotherUnderWay($purchase->purchase) ? new Refusal(
+            RefusalCode::PaymentUnderWay,
+            'Another joining with these details is being paid now. Wait for it to finish.',
+            'Another membership purchase of the same email or the same person has a charge not yet settled.',
+        ) : null;
+    }
+
+    /**
+     * Every agreement that holds memberships and that the buyer is not current in, each required of the
+     * buyer: those asked when it was started, and any that came to hold memberships since.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return list<AskedAgreement>
+     */
+    #[\Override]
+    public function agreementsAsked(PurchaseFacts $purchase): array
+    {
+        $versions = [];
+        $kept = $purchase->typed()['agreementKeys'] ?? [];
+        $agreements = [];
+        foreach (is_array($kept) ? $kept : [] as $key) {
+            $agreement = is_string($key) ? $this->book->find($key) : null;
+            if ($agreement !== null) {
+                $agreements[] = $agreement;
+            }
+        }
+        foreach ($agreements === [] ? [] : $this->book->currentVersions($agreements) as $version) {
+            $versions[$version->agreement_id] = $version;
+        }
+        foreach ($this->agreements->stillToSign($purchase->buyer, $this->days->now()) as $version) {
+            $versions[$version->agreement_id] ??= $version;
+        }
+
+        return array_values(array_map(static fn (AgreementVersion $version): AskedAgreement => new AskedAgreement($version, 0, true), $versions));
+    }
+
+    /**
+     * Take the lock of the address's or the person's joinings, so two of them are paid one at a time.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \RuntimeException When another joining holds the lock for longer than the wait.
+     */
+    #[\Override]
+    public function lockForPlacing(PurchaseFacts $purchase): void
+    {
+        $record = $purchase->purchase;
+        $name = $record->email_digest !== null ? 'joining.email.'.$record->email_digest : 'joining.person.'.$record->buyer_person_id;
+        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another joining of the same buyer took too long.');
+        }
+    }
+
+    /**
+     * Make the person where a visitor joins, open the membership and bill its first term from today.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     * @return PlacedPurchase|PurchaseNotGiven Why not, where the membership is refused, with the person made.
+     *
+     * @throws \LogicException When a visitor's purchase holds no name or email.
+     */
+    #[\Override]
+    public function place(PurchaseFacts $purchase): PlacedPurchase|PurchaseNotGiven
+    {
+        $plan = $this->planOf($purchase->purchase);
+        $person = $purchase->buyer ?? $this->newPerson($purchase);
+        $membership = $this->memberships->open(new NewMembership($person, $plan, household: $plan->isFamilyPlan() ? $this->households->of($person) : null));
+        if ($membership instanceof Refusal) {
+            $this->log->warning('A paid membership could not be opened', ['purchaseId' => $purchase->purchase->public_id, 'code' => $membership->code->value]);
+
+            return new PurchaseNotGiven($person, 'The membership could not be opened: '.$membership->message);
+        }
+        $today = $this->days->today();
+        $term = new Term(new BillingDay($today), $plan->term, $today);
+        $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, "{$plan->name} membership, {$today} to {$term->lastDay}", $plan->price(), new LineTerm($today, $term->lastDay));
+        $this->log->info('A membership was opened for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'membershipId' => $membership->public_id]);
+
+        return new PlacedPurchase($person, [0 => $person], LedgerInvoiceType::Joining, [$item], AgreementSigningPlace::Joining, [new PurchaseMadeItem(PurchaseMadeType::Membership, $membership->public_id)]);
+    }
+
+    /**
+     * Announce the start of the membership it made, once, which sends the welcome.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     */
+    #[\Override]
+    public function placed(PurchaseFacts $purchase): void
+    {
+        foreach ($purchase->made as $made) {
+            $membership = $made->type === PurchaseMadeType::Membership ? $this->memberships->find($made->id) : null;
+            $holder = $membership === null ? null : Person::query()->whereKey($membership->person_id)->first();
+            if ($membership !== null && $holder !== null) {
+                $this->announcements->announceStart($membership, $this->days->today(), $holder);
+            }
+        }
+    }
+
+    /**
+     * None: a membership is bought at no event.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function eventIdOf(PurchaseFacts $purchase): ?string
+    {
+        return null;
+    }
+
+    /**
+     * What the statement says: the plan joined.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function description(PurchaseFacts $purchase): string
+    {
+        return mb_substr('Membership: '.$purchase->purchase->subject_name, 0, 200);
+    }
+
+    /**
+     * Whether an address is on file, so nobody joins with it as someone new (D224): a record that stands
+     * signs in with it, or it is the confirmed address of a record the move brought that has not been
+     * claimed. An address typed elsewhere that nobody proved is not.
+     *
+     * @param  string  $email  The address typed.
+     */
+    public function onFile(string $email): bool
+    {
+        return $this->signInAddresses->isTaken($email) || $this->claims->holdsUnclaimed($email);
+    }
+
+    /**
+     * Why a person on record may not join on a plan now; null where they may.
+     *
+     * @param  Person  $person  The person.
+     * @param  Plan  $plan  The plan.
+     * @return ?Refusal A refusal with code `alreadyMember` where a membership of theirs has not ended, with
+     *                  words for one that lapsed; `stillDependedOn` where their household is larger than a
+     *                  family plan covers.
+     */
+    public function refusalForBuyer(Person $person, Plan $plan): ?Refusal
+    {
+        $notEnded = $this->membershipViews->notEndedFor($person);
+        if ($notEnded !== []) {
+            $lapsed = array_filter($notEnded, static fn (MembershipView $view): bool => $view->standing === Standing::Lapsed) !== [];
+
+            return new Refusal(
+                RefusalCode::AlreadyMember,
+                $lapsed
+                    ? 'Your membership has lapsed and has not ended. Pay what it owes on the Payments page, or from the link you were sent, and it starts again.'
+                    : 'You hold a membership already, so there is nothing to join.',
+                'The person holds a membership that has not ended.',
+            );
+        }
+        $household = $plan->isFamilyPlan() ? $this->households->of($person) : null;
+        if ($household !== null) {
+            $people = $this->households->people($household);
+            if (count($people) > $plan->people_covered) {
+                return new Refusal(RefusalCode::StillDependedOn, 'This plan covers fewer people than your household holds. Choose a plan that covers '.count($people).' people.', 'The family plan covers '.$plan->people_covered.' and the household holds '.count($people).'.');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The refusal of an address on file.
+     */
+    public static function accountExists(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::AccountExists,
+            'An account with this email address exists already. Sign in, with your password or a link sent to that address, and join as yourself.',
+            'The address is on file (D224): sign the person in, and they join with no input.',
+        );
+    }
+
+    /**
+     * The plan a purchase joins.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     *
+     * @throws \LogicException For a purchase of no plan.
+     */
+    public function planOf(Purchase $purchase): Plan
+    {
+        $planKey = MembershipPurchase::query()->where('purchase_id', $purchase->id)->value('plan_id');
+        $plan = is_int($planKey) ? Plan::query()->whereKey($planKey)->first() : null;
+
+        return $plan ?? throw new \LogicException('A membership\'s purchase names its plan.');
+    }
+
+    /**
+     * Put a visitor on record from what they typed, with a first sign-in address where nobody took it,
+     * and push their set-up link.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \LogicException When it holds no name or email.
+     */
+    private function newPerson(PurchaseFacts $purchase): Person
+    {
+        $details = $purchase->details;
+        if ($details === null || $details->name === null || $details->email === null) {
+            throw new \LogicException('A visitor\'s membership purchase holds the name and email typed.');
+        }
+        $typed = $details->typed;
+        $person = $this->people->create(new NewPerson(
+            $details->name,
+            self::dayOf(is_string($typed['dateOfBirth'] ?? null) ? $typed['dateOfBirth'] : null),
+            $details->email,
+            is_string($typed['phone'] ?? null) ? $typed['phone'] : null,
+            self::postalAddressOf(is_array($typed['postalAddress'] ?? null) ? $typed['postalAddress'] : null),
+            self::emergencyContactOf(is_array($typed['emergencyContact'] ?? null) ? $typed['emergencyContact'] : null),
+        ));
+        if ($this->signInAddresses->giveFirst($person, $details->email) === SignInAddressOutcome::Taken) {
+            $this->log->info('A new member\'s address signs another record in, so it is theirs for messages alone and no set-up link is sent', ['purchaseId' => $purchase->purchase->public_id, 'personId' => $person->public_id]);
+        } else {
+            $this->setUpLinks->send($person);
+        }
+
+        return $person;
+    }
+
+    /**
+     * Whether another membership purchase of the same email or the same buyer, open, has a charge not yet
+     * settled.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    private function anotherUnderWay(Purchase $purchase): bool
+    {
+        $query = Purchase::query()->where('type', PurchaseTypeValue::Membership->value)->whereKeyNot($purchase->id)
+            ->whereNull('completed_at')->whereNull('canceled_at')->whereNull('unfulfilled_reason');
+        $query = $purchase->email_digest !== null ? $query->where('email_digest', $purchase->email_digest) : $query->where('buyer_person_id', $purchase->buyer_person_id);
+        foreach ($query->get() as $other) {
+            if ($this->purchases->chargeUnderWay($other)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A day kept as `Y-m-d`, as a moment; null for none.
+     *
+     * @param  ?string  $day  What was kept.
+     */
+    private static function dayOf(?string $day): ?\DateTimeImmutable
+    {
+        return $day === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $day, new \DateTimeZone('UTC')) ?: null);
+    }
+
+    /**
+     * A postal address as kept; null for none.
+     *
+     * @param  ?array<string, mixed>  $kept  What was kept: the address's fields.
+     */
+    private static function postalAddressOf(?array $kept): ?PostalAddress
+    {
+        if ($kept === null || ! is_array($kept['lines'] ?? null)) {
+            return null;
+        }
+
+        return new PostalAddress(
+            array_values(array_map(static fn (mixed $line): string => is_string($line) ? $line : '', $kept['lines'])),
+            is_string($kept['city'] ?? null) ? $kept['city'] : '',
+            is_string($kept['region'] ?? null) ? $kept['region'] : '',
+            is_string($kept['postalCode'] ?? null) ? $kept['postalCode'] : '',
+            is_string($kept['country'] ?? null) ? $kept['country'] : '',
+        );
+    }
+
+    /**
+     * An emergency contact as kept; null for none.
+     *
+     * @param  ?array<string, mixed>  $kept  What was kept: the contact's fields.
+     */
+    private static function emergencyContactOf(?array $kept): ?EmergencyContact
+    {
+        if ($kept === null || ! is_string($kept['name'] ?? null) || ! is_string($kept['phone'] ?? null)) {
+            return null;
+        }
+
+        return new EmergencyContact($kept['name'], $kept['phone'], is_string($kept['relationship'] ?? null) ? $kept['relationship'] : null);
+    }
+}

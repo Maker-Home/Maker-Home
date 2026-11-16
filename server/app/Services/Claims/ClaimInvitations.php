@@ -14,10 +14,12 @@ use App\Enums\Claims\ClaimRunPeople;
 use App\Enums\Claims\ClaimState;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Memberships\Standing;
+use App\Enums\People\ContactPointType;
 use App\Jobs\Claims\SendClaimInvitation;
 use App\Models\Claims\ClaimInvitation;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
+use App\Models\People\ContactPoint;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
@@ -134,6 +136,22 @@ final readonly class ClaimInvitations
     public function state(Person $person): ClaimStateView
     {
         return $this->stateOf($person, $this->standings->peopleNow([$person])[$person->id] ?? null);
+    }
+
+    /**
+     * Whether an address is the confirmed address of a person the move brought who has not claimed their
+     * record yet, ignoring case: joining online treats it as on file, so that person claims their record
+     * and does not join as someone new (MEM-4, D224).
+     *
+     * @param  string  $address  The address typed.
+     */
+    public function holdsUnclaimed(string $address): bool
+    {
+        return ContactPoint::query()->where('type', ContactPointType::Email->value)->whereNotNull('confirmed_at')
+            ->whereRaw('lower(value) = lower(?)', [$address])
+            ->whereIn('person_id', $this->brought()->select('id'))
+            ->whereNotIn('person_id', ContactPoint::query()->where('for_sign_in', true)->select('person_id'))
+            ->exists();
     }
 
     /**

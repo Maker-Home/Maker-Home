@@ -146,15 +146,20 @@ final readonly class PlanService
     }
 
     /**
-     * One page of the plans, the oldest first.
+     * One page of the plans, the oldest first: every plan, or only those joined online, which the public
+     * can buy and which need no approval (MEM-4).
      *
      * @param  PageRequest  $page  The page asked for.
+     * @param  bool  $joinedOnline  Whether only the plans joined online are listed.
      * @return Page<Plan>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page): Page|Refusal
+    public function page(PageRequest $page, bool $joinedOnline = false): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Plan::query()->orderBy('id');
+        if ($joinedOnline) {
+            $query->where('public_can_buy', true)->where('needs_approval', false);
+        }
 
         /** @var Page<Plan>|Refusal */
         return $this->pager->page($query, $page);
