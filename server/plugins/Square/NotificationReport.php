@@ -10,6 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Support\Refusal;
+use Square\Types\Payment as SquarePayment;
 
 /**
  * What a proven notification of Square's reports, in the system's own terms (docs/design.md INT-16,
@@ -27,7 +28,7 @@ use App\Support\Refusal;
  * is reported here as nothing; so is a card saved there, a payout, read by the read of settlements, and
  * anything else.
  *
- * A notification of one of those types whose object cannot be read as the API version set gives it, such
+ * A notification of one of those types whose object cannot be read as the plugin's API version gives it, such
  * as a payment that names no application, a state Square does not document or a field it renamed, is
  * refused, so the call waits to be replayed once the version is put right, and is never marked as done.
  */
@@ -70,14 +71,14 @@ final readonly class NotificationReport
      *
      * @param  SquareNotification  $notification  The notification, proven.
      * @param  ?string  $applicationId  This plugin's application, in the settings.
-     * @param  ?array<array-key, mixed>  $named  The payment a refund or a dispute names, as Square holds it
-     *                                           now; null where Square has none by that id, or the
-     *                                           notification names none.
+     * @param  ?SquarePayment  $named  The payment a refund or a dispute names, as Square's SDK reads it
+     *                                 now; null where Square has none by that id, or the notification
+     *                                 names none.
      * @return PaymentReport|Refusal|string The report; a refusal with code `unavailable` for an object that
      *                                      cannot be read; what was done instead, in words that carry
      *                                      nothing of it.
      */
-    public function of(SquareNotification $notification, ?string $applicationId, ?array $named = null): PaymentReport|Refusal|string
+    public function of(SquareNotification $notification, ?string $applicationId, ?SquarePayment $named = null): PaymentReport|Refusal|string
     {
         $object = $notification->object;
         $at = SquareTerms::time($object['updated_at'] ?? null) ?? SquareTerms::time($object['created_at'] ?? null) ?? $notification->createdAt;
@@ -147,7 +148,7 @@ final readonly class NotificationReport
     }
 
     /**
-     * The refusal of a notification whose object cannot be read as the API version set gives it.
+     * The refusal of a notification whose object cannot be read as the plugin's API version gives it.
      *
      * @param  SquareNotification  $notification  The notification.
      */
@@ -155,8 +156,8 @@ final readonly class NotificationReport
     {
         return new Refusal(
             RefusalCode::Unavailable,
-            'Square\'s '.$notification->type.' does not carry its object as the API version set gives it. Check that the webhook subscription is of that version, then replay the call.',
-            'The notification\'s object is not of the form the API version set documents.',
+            'Square\'s '.$notification->type.' does not carry its object as the plugin\'s API version gives it. Check that the webhook subscription is of that version, then replay the call.',
+            'The notification\'s object is not of the form the plugin\'s API version documents.',
         );
     }
 }

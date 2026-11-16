@@ -7,6 +7,7 @@ namespace Plugins\Square\Tests;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Plugins\Square\SquareSdk;
 use Plugins\Square\SquareTerms;
 use Psr\Http\Message\ResponseInterface;
 use Tests\Support\Integrations\MovingClock;
@@ -32,7 +33,8 @@ use Tests\Support\Integrations\MovingClock;
  * `REFUND_AMOUNT_INVALID` of category `REFUND_ERROR`. A cursor it did not give is 400 `BAD_REQUEST`
  * naming `cursor`. A token it did not issue is 401 `UNAUTHORIZED`; over the limit it answers 429; told to
  * fail, it answers 500, for every call or for the calls of one endpoint. Told to, it acts on the next call
- * of an endpoint and then gives no answer, as a connection lost on the way back, or acts and answers 200
+ * of an endpoint and then gives no answer, as a connection lost on the way back, on that call's retry
+ * too, or acts and answers 200
  * with an empty body. Every request is kept, and nothing leaves the process.
  *
  * Two things the sandbox does are not done here, since the suite every payment plugin is held to reads
@@ -79,17 +81,20 @@ final class RecordedSquare
     /** @var list<string> The endpoints, each its method and path such as `POST cards`, answered with Square's own failure, 500. */
     public array $failingOn = [];
 
-    /** @var list<string> The endpoints whose next call is acted on and given no answer, each once. */
+    /**
+     * @var list<string> The endpoints whose next call is acted on and given no answer, each once: on
+     *                   every try of it, as Square's SDK retries a request that got no answer.
+     */
     public array $losesNext = [];
+
+    /** @var array<string, int> The tries still to be lost of a call whose answer is lost, by its endpoint. */
+    private array $losing = [];
 
     /** @var list<string> The endpoints whose next call is acted on and answered 200 with an empty body, each once. */
     public array $answersBare = [];
 
     /** Whether a declined payment is answered with the errors alone, and no payment beside them. */
     public bool $declinesBare = false;
-
-    /** The version every answer says it was made under, in place of the one asked for; null for that one. */
-    public ?string $answersUnder = null;
 
     /** @var array<string, string> The customers, by id, each with its email address or none. */
     public array $customers = [];
@@ -391,9 +396,10 @@ final class RecordedSquare
     private function answer(Request $request): PromiseInterface
     {
         $asked = $request->header('Square-Version')[0] ?? null;
-        $version = $this->answersUnder ?? (is_string($asked) ? $asked : null);
+        $version = is_string($asked) ? $asked : null;
         $endpoint = $request->method().' '.self::pathOf($request);
-        $loses = in_array($endpoint, $this->losesNext, true);
+        $loses = in_array($endpoint, $this->losesNext, true) || ($this->losing[$endpoint] ?? 0) > 0;
+        $this->losing[$endpoint] = in_array($endpoint, $this->losesNext, true) ? SquareSdk::RETRIES : max(0, ($this->losing[$endpoint] ?? 0) - 1);
         $bare = in_array($endpoint, $this->answersBare, true);
         $this->losesNext = array_values(array_diff($this->losesNext, [$endpoint]));
         $this->answersBare = array_values(array_diff($this->answersBare, [$endpoint]));

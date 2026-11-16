@@ -36,7 +36,7 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
  * one with where it stands, each told by the payment it names, read once, and a card on file the
  * plugin saved that Square changed or took off; what is about a register's payment, a card saved
  * elsewhere, a payout and anything else report nothing, and an object that cannot be read as the API
- * version set gives it is refused. Processing acts on nothing at Square.
+ * version of the plugin gives it is refused. Processing acts on nothing at Square.
  */
 final class SquareReceiverTest extends WebhookReceiverConformance
 {

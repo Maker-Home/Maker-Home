@@ -14,10 +14,17 @@ use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
+use Square\Exceptions\SquareApiException;
+use Square\Types\Card as SquareCard;
+use Square\Types\Currency;
+use Square\Types\Error as SquareError;
+use Square\Types\Money as SquareMoney;
+use Square\Types\Payment as SquarePayment;
+use Square\Types\PaymentRefund as SquareRefund;
 
 /**
  * Square's objects in the system's own terms (docs/design.md section 8.2, PAY-21), as its API reference
- * gives them: a payment's `status` (`APPROVED`, `PENDING`, `COMPLETED`, `CANCELED`, `FAILED`) and the
+ * gives them and its SDK reads them into its types, or as a notification carries them: a payment's `status` (`APPROVED`, `PENDING`, `COMPLETED`, `CANCELED`, `FAILED`) and the
  * error codes that say why one failed; a refund's (`PENDING`, `COMPLETED`, `REJECTED`, `FAILED`); a card
  * on file; an amount, which Square writes as `amount` with `currency`, and in the payouts API with
  * `currency_code`; and a moment in RFC 3339.
@@ -142,13 +149,13 @@ final class SquareTerms
      * Whether a card on file is one this plugin's application saved: it carries the mark made from the
      * application and its customer.
      *
-     * @param  array<array-key, mixed>  $card  The card, as Square gives it.
+     * @param  SquareCard|array<array-key, mixed>  $card  The card, as Square's SDK reads it or a notification carries it.
      * @param  ?string  $applicationId  The application's id in the settings.
      */
-    public static function ownCard(array $card, ?string $applicationId): bool
+    public static function ownCard(SquareCard|array $card, ?string $applicationId): bool
     {
-        $customer = self::text($card, 'customer_id');
-        $mark = self::text($card, 'reference_id');
+        $customer = $card instanceof SquareCard ? self::filled($card->getCustomerId()) : self::text($card, 'customer_id');
+        $mark = $card instanceof SquareCard ? self::filled($card->getReferenceId()) : self::text($card, 'reference_id');
 
         return $applicationId !== null && $customer !== null && $mark !== null && hash_equals(self::cardMark($applicationId, $customer), $mark);
     }
@@ -185,14 +192,25 @@ final class SquareTerms
     }
 
     /**
-     * An amount as Square takes it.
+     * An amount as Square's SDK takes it, in a currency of the SDK's list, which is ISO 4217's.
      *
      * @param  Money  $money  The amount.
-     * @return array{amount: int, currency: string}
+     *
+     * @throws \ValueError When its currency is not one Square names.
      */
-    public static function moneyBody(Money $money): array
+    public static function squareMoney(Money $money): SquareMoney
     {
-        return ['amount' => $money->amount, 'currency' => $money->currency];
+        return new SquareMoney(['amount' => $money->amount, 'currency' => Currency::from($money->currency)->value]);
+    }
+
+    /**
+     * An amount as Square's SDK reads it; null where it is missing or not of its form.
+     *
+     * @param  ?SquareMoney  $money  The amount.
+     */
+    public static function moneyOf(?SquareMoney $money): ?Money
+    {
+        return $money === null ? null : self::money(['amount' => $money->getAmount(), 'currency' => $money->getCurrency()]);
     }
 
     /**
@@ -281,14 +299,18 @@ final class SquareTerms
     /**
      * The codes of a list of Square's errors.
      *
-     * @param  string|int|float|bool|array<array-key, mixed>|null  $errors  The list, as an answer or a payment's card details carry it.
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $errors  The list, as an answer or a payment's card details carry it, of objects or of the SDK's errors.
      * @return list<string>
      */
     public static function errorCodes(mixed $errors): array
     {
         $codes = [];
         foreach (is_array($errors) ? $errors : [] as $error) {
-            $code = is_array($error) ? ($error['code'] ?? null) : null;
+            $code = match (true) {
+                $error instanceof SquareError => $error->getCode(),
+                is_array($error) => $error['code'] ?? null,
+                default => null,
+            };
             if (is_string($code) && preg_match('/^[A-Z0-9_]{1,80}$/', $code) === 1) {
                 $codes[] = $code;
             }
@@ -353,48 +375,50 @@ final class SquareTerms
     /**
      * A payment as a charge, under the system's own reference for it.
      *
-     * @param  array<array-key, mixed>  $payment  The payment, as Square gives it.
+     * @param  SquarePayment  $payment  The payment, as Square's SDK reads it.
      * @param  string  $reference  The system's own id for the charge.
      * @param  \DateTimeImmutable  $now  The time now, for a payment that does not say when.
      * @param  list<string>  $answerCodes  The codes of the answer it came in, if any.
      *
      * @throws PluginNonsense When it is not a payment of the form Square documents.
      */
-    public static function charge(array $payment, string $reference, \DateTimeImmutable $now, array $answerCodes = []): PaymentCharge
+    public static function charge(SquarePayment $payment, string $reference, \DateTimeImmutable $now, array $answerCodes = []): PaymentCharge
     {
-        $id = self::text($payment, 'id');
-        $outcome = self::paymentOutcome(self::text($payment, 'status'));
-        $amount = self::money($payment['amount_money'] ?? null);
+        $id = self::filled($payment->getId());
+        $status = self::filled($payment->getStatus());
+        $outcome = self::paymentOutcome($status);
+        $amount = self::moneyOf($payment->getAmountMoney());
         if ($id === null || $outcome === null || $amount === null) {
             throw new PluginNonsense('Square\'s payment does not carry its id, a status it documents and its amount.');
         }
-        $reason = $outcome === PaymentOutcome::Failed ? self::paymentReason($payment, $answerCodes) : null;
-        $codes = [...self::errorCodes(self::part($payment, 'card_details')['errors'] ?? null), ...$answerCodes];
-        $at = self::time($payment['updated_at'] ?? null) ?? self::time($payment['created_at'] ?? null) ?? $now;
+        $codes = [...self::errorCodes($payment->getCardDetails()?->getErrors()), ...$answerCodes];
+        $reason = $outcome === PaymentOutcome::Failed ? self::reasonOf($codes, $codes !== []) : null;
+        $at = self::time($payment->getUpdatedAt()) ?? self::time($payment->getCreatedAt()) ?? $now;
 
-        return new PaymentCharge($reference, $id, $outcome, $reason, $amount, $at, true, $codes[0] ?? self::text($payment, 'status'));
+        return new PaymentCharge($reference, $id, $outcome, $reason, $amount, $at, true, $codes[0] ?? $status);
     }
 
     /**
      * A refund in the system's terms.
      *
-     * @param  array<array-key, mixed>  $refund  The refund, as Square gives it.
+     * @param  SquareRefund  $refund  The refund, as Square's SDK reads it.
      * @param  string  $reference  The system's own id for the refund.
      * @param  \DateTimeImmutable  $now  The time now, for a refund that does not say when.
      *
      * @throws PluginNonsense When it is not a refund of the form Square documents.
      */
-    public static function refund(array $refund, string $reference, \DateTimeImmutable $now): PaymentRefund
+    public static function refund(SquareRefund $refund, string $reference, \DateTimeImmutable $now): PaymentRefund
     {
-        $id = self::text($refund, 'id');
-        $outcome = self::refundOutcome(self::text($refund, 'status'));
-        $amount = self::money($refund['amount_money'] ?? null);
+        $id = self::filled($refund->getId());
+        $outcome = self::refundOutcome(self::filled($refund->getStatus()));
+        $amount = self::moneyOf($refund->getAmountMoney());
         if ($id === null || $outcome === null || $amount === null) {
             throw new PluginNonsense('Square\'s refund does not carry its id, a status it documents and its amount.');
         }
-        $reason = $outcome === PaymentOutcome::Failed ? self::refundReason($refund) : null;
+        // Square documents no errors on a refund; the SDK keeps any it carries beside the fields it reads.
+        $reason = $outcome === PaymentOutcome::Failed ? self::reasonOf(self::errorCodes($refund->getAdditionalProperties()['errors'] ?? null), true) : null;
 
-        return new PaymentRefund($reference, $id, $outcome, $reason, $amount, self::time($refund['updated_at'] ?? null) ?? self::time($refund['created_at'] ?? null) ?? $now);
+        return new PaymentRefund($reference, $id, $outcome, $reason, $amount, self::time($refund->getUpdatedAt()) ?? self::time($refund->getCreatedAt()) ?? $now);
     }
 
     /**
@@ -443,13 +467,16 @@ final class SquareTerms
     /**
      * A card on file as a saved method, with its hints.
      *
-     * @param  array<array-key, mixed>  $card  The card, as Square gives it.
+     * @param  SquareCard|array<array-key, mixed>  $card  The card, as Square's SDK reads it or a notification carries it.
      * @param  ?string  $customerId  Its customer, where the card does not name one.
      *
      * @throws PluginNonsense When it is not a card of the form Square documents.
      */
-    public static function method(array $card, ?string $customerId = null): PaymentSavedMethod
+    public static function method(SquareCard|array $card, ?string $customerId = null): PaymentSavedMethod
     {
+        if ($card instanceof SquareCard) {
+            $card = ['id' => $card->getId(), 'customer_id' => $card->getCustomerId(), 'card_brand' => $card->getCardBrand(), 'last_4' => $card->getLast4(), 'exp_month' => $card->getExpMonth(), 'exp_year' => $card->getExpYear()];
+        }
         $id = self::text($card, 'id');
         $customer = self::text($card, 'customer_id') ?? $customerId;
         if ($id === null || $customer === null || str_contains($id.$customer, self::TOKEN_SEPARATOR)) {
@@ -502,12 +529,14 @@ final class SquareTerms
      * Whether a payment was made through this plugin's application: Square names the application
      * that took each payment, and a register's is another.
      *
-     * @param  array<array-key, mixed>  $payment  The payment.
+     * @param  SquarePayment|array<array-key, mixed>  $payment  The payment, as Square's SDK reads it or a notification carries it.
      * @param  ?string  $applicationId  The application's id in the settings.
      */
-    public static function ownPayment(array $payment, ?string $applicationId): bool
+    public static function ownPayment(SquarePayment|array $payment, ?string $applicationId): bool
     {
-        return $applicationId !== null && self::text(self::part($payment, 'application_details'), 'application_id') === $applicationId;
+        $application = $payment instanceof SquarePayment ? self::filled($payment->getApplicationDetails()?->getApplicationId()) : self::text(self::part($payment, 'application_details'), 'application_id');
+
+        return $applicationId !== null && $application === $applicationId;
     }
 
     /**
@@ -521,5 +550,123 @@ final class SquareTerms
         $reference = self::text($payment, 'reference_id');
 
         return $reference !== null && self::ownPayment($payment, $applicationId) && PaymentFields::isReference($reference) ? $reference : null;
+    }
+
+    /**
+     * A text the SDK read that is set and not empty, else null, as {@see text()} reads one of an object.
+     *
+     * @param  ?string  $value  The text.
+     */
+    public static function filled(?string $value): ?string
+    {
+        return $value === null || $value === '' ? null : $value;
+    }
+
+    /**
+     * Whether an id Square gave, or one the system holds of Square's, is of the form Square's ids take, so
+     * it can stand in an address: letters, digits and the few marks Square's ids carry.
+     *
+     * @param  ?string  $id  The id.
+     */
+    public static function isId(?string $id): bool
+    {
+        return $id !== null && preg_match('/^[A-Za-z0-9:_-]{1,255}$/', $id) === 1;
+    }
+
+    /**
+     * The codes of the errors an answer Square refused names, in order.
+     *
+     * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.
+     * @return list<string>
+     */
+    public static function refusedCodes(SquareApiException $refused): array
+    {
+        return self::errorCodes($refused->getErrors());
+    }
+
+    /**
+     * Whether any error an answer Square refused names is of a category.
+     *
+     * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.
+     * @param  string  $category  The category, such as PAYMENT_METHOD_ERROR.
+     */
+    public static function refusedWith(SquareApiException $refused, string $category): bool
+    {
+        foreach ($refused->getErrors() as $error) {
+            if ($error->getCategory() === $category) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether Square answered that something was not found, and named, as the error's `field`, one of
+     * the request's fields given: a not-found that names none of them, or no field at all, is not.
+     *
+     * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.
+     * @param  list<string>  $fields  The request's fields, such as source_id.
+     */
+    public static function notFoundOf(SquareApiException $refused, array $fields): bool
+    {
+        foreach ($refused->getErrors() as $error) {
+            if ($error->getCode() === 'NOT_FOUND' && in_array($error->getField(), $fields, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether Square answered that something was not found and named no field: as it answers a payment
+     * of a card on file whose customer it no longer has, and a payment of a single-use token it does not
+     * know.
+     *
+     * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.
+     */
+    public static function notFoundOfNoField(SquareApiException $refused): bool
+    {
+        foreach ($refused->getErrors() as $error) {
+            if ($error->getCode() === 'NOT_FOUND' && $error->getField() === null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether Square refused the payer's card: an error of the category `PAYMENT_METHOD_ERROR`, as a
+     * payment's decline carries, or the code `INVALID_CARD_DATA` about the field `source_id`, which is
+     * how Square refuses to save a card it will not keep on file.
+     *
+     * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.
+     */
+    public static function refusesTheCard(SquareApiException $refused): bool
+    {
+        if (self::refusedWith($refused, 'PAYMENT_METHOD_ERROR')) {
+            return true;
+        }
+        foreach ($refused->getErrors() as $error) {
+            if ($error->getCode() === 'INVALID_CARD_DATA' && $error->getField() === 'source_id') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * An answer Square refused, in words for an admin: its status and its codes, nothing of its details.
+     *
+     * @param  SquareApiException  $refused  The SDK's exception, which carries the answer.
+     */
+    public static function describe(SquareApiException $refused): string
+    {
+        $codes = self::refusedCodes($refused);
+
+        return "status {$refused->getStatusCode()}".($codes === [] ? '' : ' ('.implode(', ', $codes).')');
     }
 }

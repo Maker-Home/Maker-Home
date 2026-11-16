@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
+use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReports;
@@ -33,6 +34,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
+use Plugins\Square\SquareSdk;
 use Plugins\Square\SquareTerms;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
@@ -75,7 +77,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertNull(PluginFolders::unfit($manifest), 'Its class, its versions and its services fit what the registry hands a plugin.');
         $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches Square, so it is never switched on on a developer\'s machine.');
         $this->assertSame(['accessToken', 'signatureKey'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->secret))));
-        $this->assertSame(['accessToken', 'applicationId', 'locationId', 'squareVersion'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->needed))), 'Its credentials and its API version are needed before it is put in use.');
+        $this->assertSame(['accessToken', 'applicationId', 'locationId'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->needed))), 'Its credentials are needed before it is put in use; the API version is the SDK\'s.');
         $this->assertFileExists($folder.'/README.md', 'Its install notes are in its folder.');
         $this->assertNotContains(PaymentReports::class, $manifest->services, 'A plugin answers its reports and is handed no report seam.');
     }
@@ -244,7 +246,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertCount(3, array_unique($keys), 'Each step has a key of its own.');
         $this->assertSame([$request->reference, RecordedSquare::LOCATION, true, null], [$posts[0]->data()['reference_id'] ?? null, $posts[0]->data()['location_id'] ?? null, $posts[0]->data()['autocomplete'] ?? null, $posts[0]->data()['customer_id'] ?? null], 'A token is charged with no customer.');
         foreach ($this->harness->square->requests() as $sent) {
-            $this->assertSame([SquareHarness::VERSION], $sent->header(SquareApi::VERSION_HEADER), 'Every call names the API version set.');
+            $this->assertSame([SquareSdk::apiVersion()], $sent->header(SquareApi::VERSION_HEADER), 'Every call names the API version of Square\'s SDK.');
         }
     }
 
@@ -639,25 +641,27 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     }
 
     /**
-     * Without its API version it calls nothing and its own test fails when square answers under another.
+     * A stored api version is never read and every call names the version of square s sdk.
      */
-    public function test_without_its_api_version_it_calls_nothing_and_its_own_test_fails_when_square_answers_under_another(): void
+    public function test_a_stored_api_version_is_never_read_and_every_call_names_the_version_of_square_s_sdk(): void
     {
-        $request = new PaymentChargeRequest($this->reference('no-version'), $this->reference('key-no-version'), 'CUST1|ccof:1', new Money(100, 'USD'), 'Dues');
-        $unset = $this->harness->plugin(['squareVersion' => null])->chargeSavedMethod($request);
-        $notOne = $this->harness->plugin(['squareVersion' => 'latest'])->selfTest();
-        $this->assertSame([], $this->harness->square->requests());
-        $this->harness->square->answersUnder = '2222-02-22';
+        $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
+        $plugin = $this->harness->plugin(['squareVersion' => '1111-11-11']);
 
-        $other = $this->harness->plugin()->selfTest();
+        $test = $plugin->selfTest();
+        $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('stored-version'), 1200), PaymentOutcome::Succeeded));
+        $read = $plugin->readOutsidePayments(new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.SquareHarness::START)));
 
-        $this->assertInstanceOf(Refusal::class, $unset);
-        $this->assertSame([RefusalCode::Unavailable, 'squareVersion'], [$unset->code, array_key_first($unset->fields)]);
-        $this->assertFalse($notOne->passed);
-        $this->assertFalse($other->passed, $other->detail);
-        $this->assertStringContainsString('another API version', $other->detail);
-        $this->assertStringContainsString('2222-02-22', $other->detail, 'It says the version Square answered under.');
-        $this->assertStringContainsString(SquareHarness::VERSION, $other->detail, 'It says the version set.');
+        $this->assertNull($manifest->setting('squareVersion'), 'The manifest declares no API version, and the core hands a plugin only the settings its manifest declares, so a value stored under it from before is left in place and never handed over.');
+        $this->assertTrue($test->passed, $test->detail);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertNotInstanceOf(Refusal::class, $read);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', SquareSdk::apiVersion(), 'The SDK names a version of the form Square gives one.');
+        $sent = $this->harness->square->requests();
+        $this->assertNotSame([], $sent);
+        foreach ($sent as $request) {
+            $this->assertSame([SquareSdk::apiVersion()], $request->header(SquareApi::VERSION_HEADER), 'Every call, the SDK\'s and the reads still made by the plugin\'s own client alike, names the version of the SDK, and none the value stored.');
+        }
     }
 
     /**
@@ -714,7 +718,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertInstanceOf(PaymentRefund::class, $again);
         $this->assertSame([PaymentOutcome::Succeeded, $reference, 500], [$again->outcome, $again->reference, $again->amount->amount]);
         $this->assertSame(1, $this->timesGivenBack($reference), 'Square gave back once, though it no longer kept the key.');
-        $this->assertCount(1, $this->harness->square->requestsTo('POST', 'refunds'), 'The refund the payment lists is the answer, and Square is not asked again.');
+        $this->assertCount(1 + SquareSdk::RETRIES, $this->harness->square->requestsTo('POST', 'refunds'), 'The lost refund was tried and retried under one key, as the SDK retries; on the repeat the refund the payment lists is the answer, and Square is not asked again.');
     }
 
     /**

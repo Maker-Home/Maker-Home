@@ -12,17 +12,13 @@ use App\Support\Refusal;
 /**
  * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the
  * seller's access token, the application's id that the payment form is loaded under, the location its
- * payments are taken at, whether it is Square's sandbox, the API version every call names, the webhook subscription's signature key and
+ * payments are taken at, whether it is Square's sandbox, the webhook subscription's signature key and
  * notification address, and the locations whose register payments are read in. Nothing here comes from
- * Laravel's configuration or the environment.
+ * Laravel's configuration or the environment. The API version is no setting: Square's SDK names it
+ * ({@see SquareSdk}), and a value stored under the setting it once was is never read.
  *
  * A setting that is not set, or is not of the form Square gives it, is a refusal that names the setting
  * and never its value. Neither secret is ever shown in a dump.
- *
- * The API version has no default, and none is written in code: it is the version Square shows for the
- * application on its Credentials page, which the plugin's install notes say to set, and the plugin
- * calls nothing until it is set, nor is it put in use (its manifest marks it as needed). A
- * version is the form Square gives one, four digits, two and two, joined by dashes.
  */
 final readonly class SquareSettings
 {
@@ -34,9 +30,6 @@ final readonly class SquareSettings
 
     /** What a location's id looks like. */
     public const string LOCATION_ID = '/^[A-Za-z0-9]{6,40}$/';
-
-    /** What an API version looks like: four digits, two and two, joined by dashes. */
-    private const string SQUARE_VERSION = '/^\d{4}-\d{2}-\d{2}\z/';
 
     /** What a webhook subscription's signature key looks like. */
     private const string SIGNATURE_KEY = '/^[A-Za-z0-9_-]{10,250}$/';
@@ -50,7 +43,6 @@ final readonly class SquareSettings
      * @param  ?string  $notificationUrl  The webhook subscription's notification address, exactly as Square holds it.
      * @param  list<string>  $registerLocationIds  The locations whose payments are read in; the payments location when none is set.
      * @param  bool  $registerLocationsReadable  Whether every register location set is of a location id's form.
-     * @param  ?string  $squareVersion  The API version every call names in its `Square-Version` header.
      */
     private function __construct(
         #[\SensitiveParameter] public ?string $accessToken,
@@ -61,7 +53,6 @@ final readonly class SquareSettings
         public ?string $notificationUrl,
         public array $registerLocationIds,
         public bool $registerLocationsReadable,
-        public ?string $squareVersion,
     ) {}
 
     /**
@@ -95,14 +86,12 @@ final readonly class SquareSettings
             self::filled($settings->text('notificationUrl')),
             array_values(array_unique($locations)),
             $readable,
-            self::filled($settings->text('squareVersion')),
         );
     }
 
     /**
      * Why Square cannot be called with these settings, or null when it can: an access token, an
-     * application's id of the same type of account as the sandbox setting says, a location and the API
-     * version.
+     * application's id of the same type of account as the sandbox setting says, and a location.
      */
     public function callRefusal(): ?Refusal
     {
@@ -117,9 +106,6 @@ final readonly class SquareSettings
         }
         if ($this->locationId === null || preg_match(self::LOCATION_ID, $this->locationId) !== 1) {
             return self::unset('locationId', 'The location id is not set, or is not a location\'s id.');
-        }
-        if ($this->squareVersion === null || preg_match(self::SQUARE_VERSION, $this->squareVersion) !== 1) {
-            return self::unset('squareVersion', 'The API version is not set, or is not of the form Square gives a version.');
         }
 
         return null;
@@ -169,7 +155,7 @@ final readonly class SquareSettings
      */
     public function __debugInfo(): array
     {
-        return ['applicationId' => $this->applicationId, 'locationId' => $this->locationId, 'sandbox' => $this->sandbox, 'notificationUrl' => $this->notificationUrl, 'registerLocationIds' => $this->registerLocationIds, 'squareVersion' => $this->squareVersion];
+        return ['applicationId' => $this->applicationId, 'locationId' => $this->locationId, 'sandbox' => $this->sandbox, 'notificationUrl' => $this->notificationUrl, 'registerLocationIds' => $this->registerLocationIds];
     }
 
     /**

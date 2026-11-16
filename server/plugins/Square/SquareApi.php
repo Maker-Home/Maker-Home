@@ -20,10 +20,10 @@ use Psr\Http\Message\ResponseInterface;
  * Square's API, as the vendor documents it, and only the endpoints this plugin uses: each is under
  * `https://connect.squareup.com/v2/`, or `https://connect.squareupsandbox.com/v2/` for the sandbox,
  * called with the seller's access token as a bearer token, a body as JSON and a read's arguments in the
- * query. Every call names the API version the plugin was written to, which is a setting
- * ({@see SquareSettings::$squareVersion}), in the `Square-Version` header, so what Square answers is read
- * as that version gives it and never as the developer console happens to be set; the version Square
- * answers under is handed back with the answer. Only those two fixed addresses are called, never one
+ * query. Every call names the API version Square's SDK names ({@see SquareSdk::apiVersion()}), in the
+ * `Square-Version` header, so what Square answers is read as that version gives it and never as the
+ * developer console happens to be set; the version Square answers under is handed back with the answer.
+ * It serves the reads of {@see SquareReading} alone, until they too go through the SDK. Only those two fixed addresses are called, never one
  * from a setting.
  *
  * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
@@ -80,7 +80,7 @@ final readonly class SquareApi
      *
      * @param  string  $path  The endpoint's path under /v2/.
      * @param  array<string, string|int>  $query  Its arguments.
-     * @param  SquareSettings  $settings  The settings, which can call: the token, the sandbox and the version.
+     * @param  SquareSettings  $settings  The settings, which can call: the token and the sandbox.
      * @return SquareAnswer|Refusal The answer to read; a refusal with code `unavailable`.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
@@ -96,7 +96,7 @@ final readonly class SquareApi
      *
      * @param  string  $path  The endpoint's path under /v2/.
      * @param  array<string, mixed>  $body  Its body.
-     * @param  SquareSettings  $settings  The settings, which can call: the token, the sandbox and the version.
+     * @param  SquareSettings  $settings  The settings, which can call: the token and the sandbox.
      * @param  bool  $acts  Whether the call acts at Square; false for the few reads Square takes as a POST.
      * @return SquareAnswer|Refusal The answer to read; a refusal with code `unavailable`, which for a call
      *                              that acts means Square turned it away undone.
@@ -115,7 +115,7 @@ final readonly class SquareApi
      * Remove: a DELETE, which acts.
      *
      * @param  string  $path  The endpoint's path under /v2/, such as customers and an id.
-     * @param  SquareSettings  $settings  The settings, which can call: the token, the sandbox and the version.
+     * @param  SquareSettings  $settings  The settings, which can call: the token and the sandbox.
      * @return SquareAnswer|Refusal The answer to read; a refusal with code `unavailable`, which means Square
      *                              turned it away undone.
      *
@@ -129,7 +129,7 @@ final readonly class SquareApi
     }
 
     /**
-     * Make one request, with the care every call out takes, under the settings' token and version.
+     * Make one request, with the care every call out takes, under the settings' token and the SDK's version.
      *
      * @param  string  $path  The endpoint's path.
      * @param  SquareSettings  $settings  The settings, which can call.
@@ -149,7 +149,7 @@ final readonly class SquareApi
         }
         $tooLarge = new \ArrayObject;
         try {
-            $http = $this->http->withOptions($this->options($tooLarge))->withToken((string) $settings->accessToken)->withHeaders([self::VERSION_HEADER => (string) $settings->squareVersion])->acceptJson();
+            $http = $this->http->withOptions($this->options($tooLarge))->withToken((string) $settings->accessToken)->withHeaders([self::VERSION_HEADER => SquareSdk::apiVersion()])->acceptJson();
 
             return $request($http, ($settings->sandbox ? self::SANDBOX_ADDRESS : self::ADDRESS).$path);
         } catch (HttpClientException|GuzzleException) {

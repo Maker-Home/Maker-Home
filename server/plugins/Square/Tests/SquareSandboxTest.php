@@ -27,6 +27,9 @@ use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\Response;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\Square\NotificationProof;
 use Plugins\Square\NotificationReport;
@@ -34,6 +37,7 @@ use Plugins\Square\SquareAnswer;
 use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareReading;
+use Plugins\Square\SquareSdk;
 use Plugins\Square\SquareSettings;
 use Plugins\Square\SquareTerms;
 use Psr\Clock\ClockInterface;
@@ -44,16 +48,17 @@ use Tests\TestCase;
 /**
  * The Square plugin against Square's sandbox, in the sandbox group, which the default run leaves out:
  * run on purpose with `mh test sandbox`, with `MH_SANDBOX_SQUARE` set to a JSON object holding the
- * plugin's settings (`settings`) for a sandbox application and its sandbox seller, the sandbox setting
- * on and the API version the Credentials page shows set. Skipped when it is not set. It uses the
+ * plugin's settings (`settings`) for a sandbox application and its sandbox seller. The suite sets the
+ * sandbox setting on itself, whatever the object says. Skipped when it is not set. Every call the
+ * plugin makes goes through Square's SDK, which names its own API version. It uses the
  * sandbox's own test tokens (`cnon:card-nonce-ok`, and those its documentation lists for a decline) and
  * made-up values alone. Square's list of payments shows a payment some seconds after it was made, so a
  * case that reads the list waits for it, a second at a time, up to a limit.
  *
  * What only Square can show, each proven here by the case named, or still to confirm and why:
- * - an answer names, in its `Square-Version` header, the API version it was made under: proven by
+ * - an answer names, in its `Square-Version` header, the API version it was made under, and that is the
+ *   version Square's SDK named: proven by
  *   {@see test_the_test_mode_and_the_api_version_are_read_from_square_s_own_answer_before_any_write()};
- * - the API version the plugin is proven against, as the Credentials page shows it: the same case;
  * - a declined payment is answered 400 with its errors beside the failed payment, which is listed, and
  *   each test token's code is named rightly; a card Square will not save is refused `INVALID_CARD_DATA`
  *   about `source_id`, not as a decline of its category: proven by
@@ -116,14 +121,19 @@ final class SquareSandboxTest extends TestCase
      */
     public function test_the_test_mode_and_the_api_version_are_read_from_square_s_own_answer_before_any_write(): void
     {
-        $outcome = $this->plugin()->selfTest();
-        $answer = $this->api()->get(SquareApi::path('locations', (string) $this->squareSettings()->locationId), [], $this->squareSettings());
+        $http = $this->app->make(Factory::class)->record();
+        $outcome = $this->plugin(null, [], new SquareSdk($http))->selfTest();
+        $pairs = $http->recorded()->all();
 
         $this->assertTrue($outcome->passed, $outcome->detail);
         $this->assertStringContainsString('in the sandbox', $outcome->detail);
-        $this->assertStringNotContainsString('did not name the API version', $outcome->detail);
-        $this->assertInstanceOf(SquareAnswer::class, $answer);
-        $this->assertSame($this->squareSettings()->squareVersion, $answer->version, 'Square answers under the version the Credentials page shows.');
+        $this->assertCount(1, $pairs, 'The SDK asked Square once.');
+        [$request, $response] = $pairs[0];
+        $this->assertInstanceOf(Request::class, $request);
+        $this->assertInstanceOf(Response::class, $response);
+        $this->assertStringStartsWith(SquareApi::SANDBOX_ADDRESS, $request->url(), 'The SDK called the sandbox\'s address.');
+        $this->assertSame([SquareSdk::apiVersion()], $request->header('Square-Version'), 'The SDK named its own version.');
+        $this->assertSame(SquareSdk::apiVersion(), $response->header('Square-Version'), 'Square answered under the version the SDK named.');
     }
 
     /**
@@ -572,15 +582,16 @@ final class SquareSandboxTest extends TestCase
      *
      * @param  ?MemoryPluginStore  $store  Its store, kept across plugins where given.
      * @param  array<string, string|bool>  $changes  Settings that differ from the sandbox's.
+     * @param  ?SquareSdk  $sdk  Square's SDK, where a case keeps what it sent; the container's otherwise.
      */
-    private function plugin(?MemoryPluginStore $store = null, array $changes = []): SquarePlugin
+    private function plugin(?MemoryPluginStore $store = null, array $changes = [], ?SquareSdk $sdk = null): SquarePlugin
     {
         $api = $this->api();
         $clock = $this->app->make(ClockInterface::class);
 
         return new SquarePlugin(
             new PluginContext('Square', new PluginSettings([...$this->settings(), ...$changes]), $store ?? new MemoryPluginStore, new MemoryPluginCache($clock)),
-            $api,
+            $sdk ?? $this->app->make(SquareSdk::class),
             new NotificationProof,
             new SquareReading($api),
             new NotificationReport,
@@ -607,6 +618,8 @@ final class SquareSandboxTest extends TestCase
                 $settings[$key] = $value;
             }
         }
+        // A run against the sandbox holds the plugin to it, as a development site does.
+        $settings['sandbox'] = true;
 
         return $settings;
     }

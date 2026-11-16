@@ -14,6 +14,7 @@ use Plugins\Square\NotificationReport;
 use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareReading;
+use Plugins\Square\SquareSdk;
 use Plugins\Square\SquareTerms;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
@@ -22,8 +23,8 @@ use Tests\Support\MemoryLogger;
 /**
  * The Square plugin as a test drives it: made as the registry makes it, with complete settings unless
  * a test changes them, its store, its memory and its clock its own, the store lasting while the memory
- * may be lost, and Square's API recorded; and notifications
- * signed as Square signs them.
+ * may be lost, Square's API recorded, and the waits between two tries kept rather than waited; and
+ * notifications signed as Square signs them.
  */
 final class SquareHarness
 {
@@ -32,9 +33,6 @@ final class SquareHarness
 
     /** The notification address of the webhook subscription. */
     public const string NOTIFICATION_URL = 'https://server.example.org/api/v1/plugins/squarePluginId/incomingWebhooks';
-
-    /** The API version the settings name: plainly made up, since no version is written in the code. */
-    public const string VERSION = '1111-11-11';
 
     /** The time the world starts at. */
     public const int START = 1_800_000_000;
@@ -54,6 +52,9 @@ final class SquareHarness
     /** The log the plugin writes, which a test reads. */
     public readonly MemoryLogger $log;
 
+    /** @var \ArrayObject<int, int> The waits the SDK asked for between two tries, in microseconds, none waited. */
+    public readonly \ArrayObject $waits;
+
     /**
      * Everything the plugin is given, fresh.
      */
@@ -64,6 +65,7 @@ final class SquareHarness
         $this->store = new MemoryPluginStore;
         $this->cache = new MemoryPluginCache($this->clock);
         $this->log = new MemoryLogger;
+        $this->waits = new \ArrayObject;
     }
 
     /**
@@ -89,7 +91,6 @@ final class SquareHarness
             'signatureKey' => self::SIGNATURE_KEY,
             'notificationUrl' => self::NOTIFICATION_URL,
             'registerLocationIds' => RecordedSquare::REGISTER_LOCATION.', '.RecordedSquare::LOCATION,
-            'squareVersion' => self::VERSION,
         ];
     }
 
@@ -102,10 +103,13 @@ final class SquareHarness
     {
         $settings = array_filter([...self::settings(), ...$changes], static fn (string|bool|null $value): bool => $value !== null);
         $api = new SquareApi($this->square->http);
+        $waits = $this->waits;
 
         return new SquarePlugin(
             new PluginContext('Square', new PluginSettings($settings), $this->store, $this->cache),
-            $api,
+            new SquareSdk($this->square->http, null, static function (int $microseconds) use ($waits): void {
+                $waits->append($microseconds);
+            }),
             new NotificationProof,
             new SquareReading($api),
             new NotificationReport,

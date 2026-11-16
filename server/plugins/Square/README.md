@@ -15,7 +15,6 @@ So the application is made for this system alone, and no other tool takes paymen
 | `accessToken` | Yes | The application's Credentials page, as above |
 | `applicationId` | Yes | The same page. It begins `sq0idp-`, or `sandbox-sq0idb-` in the sandbox |
 | `locationId` | Yes | The seller's Locations page in Square: the location online payments are taken at |
-| `squareVersion` | Yes | The application's Credentials page, as below |
 | `sandbox` | No | On only for a test account in Square's sandbox |
 | `signatureKey` | No | The signature key of the application's webhook subscription, from its Webhooks page. Until it is set, notifications cannot be proven, and the door answers that it cannot take them now |
 | `notificationUrl` | No | The notification address of that subscription, exactly as Square holds it: the plugin's incoming webhook address, as its page here shows it |
@@ -23,13 +22,11 @@ So the application is made for this system alone, and no other tool takes paymen
 
 The plugin cannot be put in use while a needed setting is unset. The refusal names each one.
 
-## The API version
+## Square's SDK and the API version
 
-Every call the plugin makes names a version of Square's API, in its `Square-Version` header, and the webhook subscription is made under one too. No version is written in the plugin's code or in these notes.
+Every call the plugin makes goes through Square's official PHP SDK, `square/square`, which the server requires (`docs/design.md` D291). The SDK builds each request, retries it once where Square failed or did not answer, and reads each answer into its own types. It is handed Laravel's HTTP client, which verifies the certificate, follows no redirect, takes HTTPS alone and gives up past a timeout and a size limit.
 
-Square shows the version an application is set to on the application's Credentials page in its Developer Console. Production and the sandbox each have their own. A call that names no version is answered under that one, and every answer says, in its own `Square-Version` header, the version it was made under (Square's guide to versioning, `https://developer.squareup.com/docs/build-basics/versioning-overview`). Read the version on that page, for the environment the plugin is set to, and enter it in the `squareVersion` setting exactly as Square writes it.
-
-The plugin's own test reads the version Square answered under. It fails, and says both versions, when that is not the version set. The plugin has been run against Square's sandbox under the version its Credentials page showed, and not yet against a real account (`docs/design.md` section 8.2, R365).
+Each release of the SDK is written to one version of Square's API and names it in every request's `Square-Version` header. The server's `composer.lock` fixes the release, and so the version: it is no setting, and it changes only when the SDK is updated. The webhook subscription is best made under the same version, which is the last part of the SDK's own version number in `composer.lock`. A value saved under the setting `squareVersion` that earlier releases of the plugin had is left in place and never read.
 
 ## What is proven, and what is still to confirm
 
