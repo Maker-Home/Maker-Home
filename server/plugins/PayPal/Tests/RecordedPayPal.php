@@ -4,16 +4,32 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
+use Core\Exceptions\AuthValidationException;
+use Core\Utils\CoreHelper;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Request as Psr7Request;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use PaypalServerSdkLib\Exceptions\ApiException;
+use PaypalServerSdkLib\Http\ApiResponse;
+use PaypalServerSdkLib\Http\HttpRequest;
 use Plugins\PayPal\PayPalSettings;
 use Psr\Http\Message\ResponseInterface;
 
 /**
  * PayPal's sandbox as its Orders v2, Payments v2, Vault v3, OAuth and legacy notification references
- * document it, faked in Laravel's HTTP client from recorded shapes, with a payer who can approve a
- * checkout on PayPal's pages and a company that counts what it took.
+ * document it, from recorded shapes, with a payer who can approve a checkout on PayPal's pages and a
+ * company that counts what it took. PayPal's library takes no HTTP client, so the REST API answers in
+ * the library's place ({@see library()}): it is handed the name of the controller's method and its
+ * options, the library's request models among them, and answers with the library's own answer, or its
+ * exception where no answer came or no access token was given. Each call is also kept as the request the
+ * library writes for it, its body the model as the library serializes it, so a test reads it as PayPal
+ * would. The legacy confirmation address and the certificate host are faked in Laravel's HTTP client,
+ * which the plugin still calls them by.
+ *
+ * Each client the library answers for gets an access token at its first call, as the library does, and
+ * gets none while PayPal fails on its side or is out of reach, which the library raises alike; its own test asks for a token with the credentials it
+ * names, which PayPal refuses unless they are the app's.
  *
  * A POST that carries `PayPal-Request-Id` is answered, when the same id comes again for the same call, with
  * what it answered the first time, and does nothing more, as PayPal documents; an answer of PayPal failing
@@ -23,15 +39,15 @@ use Psr\Http\Message\ResponseInterface;
  * the next capture end, and whether a capture fails on PayPal's side before or after it took the money.
  * A refund is held to what is left of its capture after the refunds made of it before, and the capture
  * is marked refunded in part or in whole. A `custom_id` past PayPal's 127 characters is turned away, as
- * its references write. A setup token's approval page is on `sandbox.paypal.com`, as PayPal's guide to
- * saving an account shows it.
+ * its references write. A setup token's approval page is on `www.sandbox.paypal.com`, named by the setup
+ * token's own id, as the sandbox answers it.
  *
  * An order or a setup token made for PayPal's card fields carries a card as its payment source, and
  * waits until the payer types a card into the fields and submits them, which {@see approve()} stands for;
  * the vault then keeps a card, shown by its brand, last four digits and expiry. An order made with no
  * payment source, to charge a saved method, is `CREATED`, and is captured only with a vault id it holds
  * as its payment source and a stored credential the merchant started: a vault id it does not hold is
- * turned down with `INVALID_VAULT_ID`, as PayPal's Orders v2 errors give it, and a test chooses how the
+ * denied with `PERMISSION_DENIED`, as the sandbox answers it, and a test chooses how the
  * charges of the next method saved end ({@see nextMethodChargesEndWith()}). A test can also have PayPal answer the next call of a type as it says
  * ({@see answerNext()}), act on the next capture or refund and lose its answer on the way back
  * ({@see losesNextAnswer()}), or change an order between the plugin's read of it and its capture
@@ -52,6 +68,12 @@ final class RecordedPayPal
 
     /** The id of the signing certificate it serves. */
     public const string CERTIFICATE_ID = 'CERT-360caa42-fca2a594-a5cafa77';
+
+    /** The host PayPal's answers name in their own links, which is not the host the library calls. */
+    public const string LINK_HOST = 'https://api.sandbox.paypal.com';
+
+    /** The id PayPal's vault gives the customer a method is saved for, of the sandbox's form. */
+    public const string CUSTOMER_ID = 'rmJpVkTgHa';
 
     /** The longest `custom_id` PayPal takes, by its Orders v2 and Payments v2 references. */
     public const int CUSTOM_ID_MAX_LENGTH = 127;
@@ -95,6 +117,9 @@ final class RecordedPayPal
     /** @var array<string, array{type: string, from: string}> The saved methods in the vault, by token: `paypal` or `card`, and the setup token or the order it came from. */
     private array $vault = [];
 
+    /** @var array<string, true> The saved methods deleted, by token. */
+    private array $deletedMethods = [];
+
     /** @var array<string, array{status: string, issue?: string}> How the charges of each saved method end, by its token. */
     private array $methodEndings = [];
 
@@ -125,13 +150,64 @@ final class RecordedPayPal
     /** How many ids it has made. */
     private int $made = 0;
 
+    /** @var list<Request> Every request made, in order: the library's as it writes them, and Laravel's client's. */
+    private array $sentRequests = [];
+
+    /** @var list<array{method: string, options: array<string, mixed>}> Every call handed to the library, in order. */
+    private array $handed = [];
+
     /**
      * Fake the client.
      */
     public function __construct()
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): PromiseInterface => $this->answer($request));
+        $this->http->fake(function (Request $request): PromiseInterface {
+            $this->sentRequests[] = $request;
+
+            return $this->answer($request);
+        });
+    }
+
+    /**
+     * The library's controllers, for one client of the library: given the name of a controller's method and
+     * its options, it answers as that method does. The client gets an access token at its first call that
+     * needs one, and keeps it.
+     *
+     * @return \Closure(string, array<string, mixed>): ApiResponse
+     */
+    public function library(): \Closure
+    {
+        $client = new \ArrayObject(['token' => false]);
+
+        return function (string $method, array $options) use ($client): ApiResponse {
+            if ($method !== 'requestToken' && $client['token'] !== true) {
+                $basic = 'Basic '.base64_encode(self::CLIENT_ID.':'.self::CLIENT_SECRET);
+                try {
+                    $token = $this->call('requestToken', ['authorization' => $basic], false);
+                } catch (ApiException) {
+                    // The library takes a token it could not fetch for none, whatever the reason.
+                    $token = null;
+                }
+                if ($token?->getStatusCode() !== 200) {
+                    // The library's own words when no access token was given.
+                    throw AuthValidationException::init(['Client is not authorized. An OAuth token is needed to make API calls.']);
+                }
+                $client['token'] = true;
+            }
+
+            return $this->call($method, $options, true);
+        };
+    }
+
+    /**
+     * Every call handed to the library, in order: the name of the controller's method and its options.
+     *
+     * @return list<array{method: string, options: array<string, mixed>}>
+     */
+    public function handed(): array
+    {
+        return $this->handed;
     }
 
     /**
@@ -344,7 +420,7 @@ final class RecordedPayPal
      */
     public function requests(): array
     {
-        return array_values(array_map(static fn (array $pair): Request => $pair[0], $this->http->recorded()->all()));
+        return $this->sentRequests;
     }
 
     /**
@@ -360,7 +436,7 @@ final class RecordedPayPal
     }
 
     /**
-     * The answer to one request, as the documentation gives it.
+     * The answer of the legacy confirmation address or the certificate host, as the documentation gives it.
      *
      * @param  Request  $request  The request.
      */
@@ -384,21 +460,94 @@ final class RecordedPayPal
         if ($url === 'https://'.PayPalSettings::CERTIFICATE_HOST[PayPalSettings::SANDBOX].'/v1/notifications/certs/'.self::CERTIFICATE_ID && $this->certificate !== null) {
             return Factory::response($this->certificate, 200, ['Content-Type' => 'application/x-x509-ca-cert']);
         }
-        $api = PayPalSettings::API[PayPalSettings::SANDBOX];
-        if (! str_starts_with($url, $api.'/')) {
-            return Factory::response('', 404);
+
+        return Factory::response('', 404);
+    }
+
+    /**
+     * One call of the library's: kept as the request the library writes for it, and answered as the
+     * documentation gives it, or with the library's exception when no answer comes.
+     *
+     * @param  string  $method  The controller's method.
+     * @param  array<string, mixed>  $options  Its options.
+     * @param  bool  $handed  Whether the plugin handed it, as against the library's own call for a token.
+     *
+     * @throws ApiException When PayPal cannot be reached, or the answer is lost on the way back.
+     */
+    private function call(string $method, array $options, bool $handed): ApiResponse
+    {
+        if ($handed) {
+            $this->handed[] = ['method' => $method, 'options' => $options];
         }
-        $path = substr($url, strlen($api));
+        $request = self::written($method, $options);
+        $this->sentRequests[] = $request;
+        $sent = new HttpRequest($request->method(), [], $request->url());
+        if ($this->unreachable) {
+            throw new ApiException('Could not resolve host: api-m.sandbox.paypal.com', $sent, null);
+        }
+        $path = substr($request->url(), strlen(PayPalSettings::API[PayPalSettings::SANDBOX]));
+        $answer = $this->restAnswer($request, $path);
+        if ($answer === null) {
+            throw new ApiException('Operation timed out after 10000 milliseconds with 0 bytes received', $sent, null);
+        }
+        $response = $answer->wait();
+        if (! $response instanceof ResponseInterface) {
+            throw new \LogicException('A recorded answer is a response.');
+        }
+        $headers = array_map(static fn (array $values): string => implode(', ', $values), $response->getHeaders());
+
+        return new ApiResponse($sent, $response->getStatusCode(), null, $headers, null, (string) $response->getBody());
+    }
+
+    /**
+     * The request the library writes for a call: its method, PayPal's address for it, the request id and
+     * the credentials it carries in its headers, and its body, the model as the library serializes it.
+     *
+     * @param  string  $method  The controller's method.
+     * @param  array<string, mixed>  $options  Its options.
+     */
+    private static function written(string $method, array $options): Request
+    {
+        $id = static fn (string $key): string => rawurlencode(is_string($options[$key] ?? null) ? $options[$key] : '');
+        [$verb, $path] = match ($method) {
+            'requestToken' => ['POST', '/v1/oauth2/token'],
+            'createOrder' => ['POST', '/v2/checkout/orders'],
+            'getOrder' => ['GET', '/v2/checkout/orders/'.$id('id')],
+            'captureOrder' => ['POST', '/v2/checkout/orders/'.$id('id').'/capture'],
+            'refundCapturedPayment' => ['POST', '/v2/payments/captures/'.$id('captureId').'/refund'],
+            'createSetupToken' => ['POST', '/v3/vault/setup-tokens'],
+            'getSetupToken' => ['GET', '/v3/vault/setup-tokens/'.$id('id')],
+            'createPaymentToken' => ['POST', '/v3/vault/payment-tokens'],
+            'getPaymentToken' => ['GET', '/v3/vault/payment-tokens/'.$id('id')],
+            'deletePaymentToken' => ['DELETE', '/v3/vault/payment-tokens/'.$id('id')],
+            default => throw new \LogicException("The library has no method {$method} the plugin calls."),
+        };
+        $body = $method === 'requestToken' ? 'grant_type=client_credentials' : (string) CoreHelper::serialize($options['body'] ?? null);
+        $headers = array_filter([
+            'Authorization' => is_string($options['authorization'] ?? null) ? $options['authorization'] : null,
+            'Content-Type' => $method === 'requestToken' ? 'application/x-www-form-urlencoded' : ($body === '' ? null : 'application/json'),
+            'PayPal-Request-Id' => is_string($options['paypalRequestId'] ?? null) ? $options['paypalRequestId'] : null,
+        ], static fn (?string $value): bool => $value !== null);
+
+        return new Request(new Psr7Request($verb, PayPalSettings::API[PayPalSettings::SANDBOX].$path, $headers, $body));
+    }
+
+    /**
+     * The answer of one REST call, as the documentation gives it; null when PayPal acts and its answer is
+     * lost on the way back.
+     *
+     * @param  Request  $request  The request, as the library writes it.
+     * @param  string  $path  Its path.
+     */
+    private function restAnswer(Request $request, string $path): ?PromiseInterface
+    {
         if ($this->failing) {
             return self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61718'], 500);
         }
         if ($path === '/v1/oauth2/token') {
             return $request->hasHeader('Authorization', 'Basic '.base64_encode(self::CLIENT_ID.':'.self::CLIENT_SECRET))
-                ? self::json(['scope' => 'https://uri.paypal.com/services/payments/payment', 'access_token' => self::ACCESS_TOKEN, 'token_type' => 'Bearer', 'app_id' => 'APP-80W284485P519543T', 'expires_in' => 32400, 'nonce' => '2026-01-01T00:00:00Zabc'])
+                ? self::json(['scope' => 'https://uri.paypal.com/services/payments/payment', 'access_token' => self::ACCESS_TOKEN, 'token_type' => 'Bearer', 'app_id' => 'APP-80W284485P519543T', 'expires_in' => 32400, 'nonce' => 'Zabc0123456789nonce'])
                 : self::json(['error' => 'invalid_client', 'error_description' => 'Client Authentication failed'], 401);
-        }
-        if (! $request->hasHeader('Authorization', 'Bearer '.self::ACCESS_TOKEN)) {
-            return self::json(['name' => 'AUTHENTICATION_FAILURE', 'message' => 'Authentication failed due to invalid authentication credentials or a missing Authorization header.'], 401);
         }
         foreach ($this->nextAnswers as $index => $next) {
             if ($next['method'] === $request->method() && preg_match($next['path'], $path) === 1) {
@@ -425,7 +574,7 @@ final class RecordedPayPal
         if ($request->method() === 'POST' && $lost !== false) {
             array_splice($this->losing, $lost, 1);
 
-            return Factory::failedConnection('Operation timed out after 10000 milliseconds with 0 bytes received')($request);
+            return null;
         }
 
         return $answer;
@@ -546,6 +695,10 @@ final class RecordedPayPal
         if ($order['captures'] !== []) {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', 'ORDER_ALREADY_CAPTURED');
         }
+        if ($saved !== null && ($saved['issue'] ?? null) === 'PERMISSION_DENIED') {
+            // The sandbox answers a vault id it does not hold for the account so, and not with INVALID_VAULT_ID.
+            return self::denied();
+        }
         if ($saved !== null && ($saved['issue'] ?? null) !== null) {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', (string) $saved['issue']);
         }
@@ -596,7 +749,7 @@ final class RecordedPayPal
             return null;
         }
         $issue = match (true) {
-            ! isset($this->vault[$token]) => 'INVALID_VAULT_ID',
+            ! isset($this->vault[$token]) => 'PERMISSION_DENIED',
             $this->vault[$token]['type'] !== $type => 'MISMATCHED_VAULT_ID_TO_PAYMENT_SOURCE',
             default => null,
         };
@@ -653,7 +806,7 @@ final class RecordedPayPal
                     continue;
                 }
                 $captured = self::cents($capture['amount']['value']);
-                $given = array_sum(array_map(static fn (array $made): int => $made['status'] === 'FAILED' ? 0 : self::cents($made['amount']['value']), array_values(array_filter($order['refunds'], static fn (array $made): bool => str_ends_with($made['links'][0]['href'] ?? '', '/'.$captureId)))));
+                $given = array_sum(array_map(static fn (array $made): int => $made['status'] === 'FAILED' ? 0 : self::cents($made['amount']['value']), array_values(array_filter($order['refunds'], static fn (array $made): bool => str_ends_with($made['links'][1]['href'] ?? '', '/'.$captureId)))));
                 $asked = isset($data['amount']['value']) ? self::cents((string) $data['amount']['value']) : $captured - $given;
                 if ($given >= $captured) {
                     return self::issue(422, 'UNPROCESSABLE_ENTITY', 'CAPTURE_FULLY_REFUNDED');
@@ -667,19 +820,24 @@ final class RecordedPayPal
                 }
                 $reference = str_replace(',', ':', is_string($data['custom_id'] ?? null) ? $data['custom_id'] : '');
                 $this->givenBack[$reference] = ($this->givenBack[$reference] ?? 0) + 1;
+                $refundId = $this->id();
                 $refund = [
-                    'id' => $this->id(),
+                    'id' => $refundId,
                     'status' => $ending['status'],
                     'amount' => ['currency_code' => $capture['amount']['currency_code'], 'value' => sprintf('%d.%02d', intdiv($asked, 100), $asked % 100)],
                     'custom_id' => $data['custom_id'] ?? null,
                     'create_time' => '2027-01-15T09:00:00Z',
                     'update_time' => '2027-01-15T09:00:01Z',
-                    'links' => [['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v2/payments/captures/'.$captureId, 'rel' => 'up', 'method' => 'GET']],
+                    'links' => [
+                        ['href' => self::LINK_HOST.'/v2/payments/refunds/'.$refundId, 'rel' => 'self', 'method' => 'GET'],
+                        ['href' => self::LINK_HOST.'/v2/payments/captures/'.$captureId, 'rel' => 'up', 'method' => 'GET'],
+                    ],
                 ];
                 $this->orders[$id]['refunds'][] = $refund;
                 $this->orders[$id]['captures'][$index]['status'] = $given + $asked === $captured ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
 
-                return self::json($refund, 201);
+                // The library asks for the minimal answer, which the sandbox gives as the refund's id, status and links alone.
+                return self::json(['id' => $refundId, 'status' => $ending['status'], 'links' => $refund['links']], 201);
             }
         }
 
@@ -709,13 +867,18 @@ final class RecordedPayPal
         if (! $card && ! is_array($data['payment_source']['paypal']['experience_context'] ?? null)) {
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
         }
+        $action = $data['payment_source']['paypal']['experience_context']['user_action'] ?? null;
+        if ($action !== null && ! in_array($action, ['SETUP_NOW', 'CONTINUE'], true)) {
+            // A setup token takes the vault's own user actions; the sandbox refuses an order's PAY_NOW so.
+            return self::json(['name' => 'INVALID_REQUEST', 'message' => 'Request is not well-formed, syntactically incorrect, or violates schema.', 'debug_id' => 'f3383268ea1f1', 'details' => [['field' => '/payment_source/paypal/experience_context/user_action', 'value' => $action, 'location' => 'body', 'issue' => 'INVALID_PARAMETER_VALUE', 'description' => 'the value of a field is invalid.']], 'links' => []], 400);
+        }
         if ($card && isset($data['payment_source']['card']['number'])) {
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
         }
         $id = $this->id();
         $this->setups[$id] = $card ? [
             'id' => $id,
-            'customer' => ['id' => 'customer_4029352050'],
+            'customer' => ['id' => self::CUSTOMER_ID],
             'status' => 'PAYER_ACTION_REQUIRED',
             'payment_source' => ['card' => (object) []],
             'links' => [['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v3/vault/setup-tokens/'.$id, 'rel' => 'self', 'method' => 'GET']],
@@ -723,7 +886,10 @@ final class RecordedPayPal
             'id' => $id,
             'status' => 'PAYER_ACTION_REQUIRED',
             'payment_source' => ['paypal' => ['usage_type' => 'MERCHANT']],
-            'links' => [['href' => 'https://sandbox.paypal.com/agreements/approve?approval_session_id='.$this->id(), 'rel' => 'approve', 'method' => 'GET']],
+            'links' => [
+                ['href' => self::LINK_HOST.'/v3/vault/setup-tokens/'.$id, 'rel' => 'self', 'method' => 'GET', 'encType' => 'application/json'],
+                ['href' => 'https://www.sandbox.paypal.com/agreements/approve?approval_session_id='.$id, 'rel' => 'approve', 'method' => 'GET', 'encType' => 'application/json'],
+            ],
         ];
 
         return self::json($this->setups[$id], 201);
@@ -779,7 +945,7 @@ final class RecordedPayPal
             ? ['card' => self::card()]
             : ['paypal' => ['email_address' => 'payer@example.org', 'usage_type' => 'MERCHANT']];
 
-        return ['id' => $token, 'customer' => ['id' => 'customer_4029352050'], 'payment_source' => $source];
+        return ['id' => $token, 'customer' => ['id' => self::CUSTOMER_ID], 'payment_source' => $source];
     }
 
     /**
@@ -799,10 +965,15 @@ final class RecordedPayPal
      */
     private function deleted(string $token): PromiseInterface
     {
+        if (isset($this->deletedMethods[$token])) {
+            // The sandbox answers a delete of a method it deleted before as it answered the first.
+            return Factory::response('', 204);
+        }
         if (! isset($this->vault[$token])) {
             return self::notFound();
         }
         unset($this->vault[$token]);
+        $this->deletedMethods[$token] = true;
 
         return Factory::response('', 204);
     }
@@ -821,7 +992,7 @@ final class RecordedPayPal
         $type = $order['source'] === 'card' ? 'card' : 'paypal';
         $source = $type === 'card' ? ['brand' => 'VISA', 'last_digits' => '4242'] : ['email_address' => 'payer@example.org', 'account_id' => 'QYR5Z8XDVJNXQ'];
         if (isset($order['vaulted'])) {
-            $source['attributes'] = ['vault' => ['id' => $order['vaulted'], 'status' => 'VAULTED', 'customer' => ['id' => 'customer_4029352050']]];
+            $source['attributes'] = ['vault' => ['id' => $order['vaulted'], 'status' => 'VAULTED', 'customer' => ['id' => self::CUSTOMER_ID]]];
         }
 
         return [
@@ -893,6 +1064,14 @@ final class RecordedPayPal
     private static function issue(int $status, string $name, string $issue): PromiseInterface
     {
         return self::json(['name' => $name, 'details' => [['issue' => $issue, 'description' => 'The request was not processed.']], 'message' => 'The requested action could not be performed.', 'debug_id' => 'f1d1b2a3c4e5'], $status);
+    }
+
+    /**
+     * The answer PayPal's sandbox gives a capture that names a vault id the account does not hold.
+     */
+    private static function denied(): PromiseInterface
+    {
+        return self::json(['name' => 'NOT_AUTHORIZED', 'details' => [['issue' => 'PERMISSION_DENIED', 'description' => 'You do not have permission to access or perform operations on this resource.']], 'message' => 'Authorization failed due to insufficient permissions.', 'debug_id' => 'f1d1b2a3c4e6', 'links' => [['href' => 'https://developer.paypal.com/api/rest/reference/orders/v2/errors/#PERMISSION_DENIED', 'rel' => 'information_link', 'method' => 'GET']]], 403);
     }
 
     /**

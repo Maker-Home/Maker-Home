@@ -4,35 +4,61 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal;
 
+use apimatic\jsonmapper\JsonMapperException;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
+use Core\Exceptions\AuthValidationException;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Psr\Clock\ClockInterface;
+use PaypalServerSdkLib\Authentication\ClientCredentialsAuthCredentialsBuilder;
+use PaypalServerSdkLib\Environment;
+use PaypalServerSdkLib\Exceptions\ApiException;
+use PaypalServerSdkLib\Http\ApiResponse;
+use PaypalServerSdkLib\Models\OrderCaptureRequest;
+use PaypalServerSdkLib\Models\OrderRequest;
+use PaypalServerSdkLib\Models\PaymentTokenRequest;
+use PaypalServerSdkLib\Models\RefundRequest;
+use PaypalServerSdkLib\Models\SetupTokenRequest;
+use PaypalServerSdkLib\PaypalServerSdkClient;
+use PaypalServerSdkLib\PaypalServerSdkClientBuilder;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * PayPal's REST API, its legacy notifications' confirmation address and its signing certificates, as
- * the vendor documents them, and only what this plugin uses. Every address is one of the fixed ones
- * {@see PayPalSettings} gives for its environment; none comes from a call.
+ * PayPal's REST API through PayPal's own library, `paypal/paypal-server-sdk`, and, by Laravel's HTTP
+ * client, its legacy notifications' confirmation address and its signing certificates, which the library
+ * does not cover. It is the one class of the plugin that calls the library: the rest of the plugin builds
+ * the library's request models and reads PayPal's answers as PayPal writes them.
  *
- * A REST call carries an access token, got by the client credentials grant at `/v1/oauth2/token` with the
- * app's client id and secret, and kept in this object until a minute before PayPal says it runs out, or
- * until a call is answered 401, when it is got once more. It is kept nowhere else: the plugin's memory
- * holds no secret. A call that moves money carries `PayPal-Request-Id`, which PayPal documents as the
- * idempotency key of a POST: a repeat answers what the first did and does nothing again.
+ * The library makes the REST calls, writes the requests and reads the answers, and chooses the address
+ * of the environment it is told, which is always stated from the `sandbox` setting and never left to the
+ * library's own default. It gets the access token with the app's client id and secret, keeps it in the
+ * library's client for as long as this object lives, and gets another a minute before PayPal says it runs
+ * out. When it gets none, whether PayPal refused the credentials, failed or could not be reached, it sends
+ * nothing else, and the call is refused. The library's client is made again whenever the environment or the credentials change. A call that
+ * moves money carries `PayPal-Request-Id`, which PayPal documents as the idempotency key of a POST: a
+ * repeat answers what the first did and does nothing again.
  *
- * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
- * limit and a size limit. A call that cannot reach PayPal in time is a time-out fault, and one cut off
- * past the size limit a fault. An answer that is not JSON where JSON is documented is kept as an answer
- * not understood, whose status alone says whether PayPal acted. The one refusal this class gives is for
- * an access token that could not be got, before anything else is sent. No credential or token is ever in
- * a refusal, a fault or the log.
+ * The library verifies the certificate, and nothing the plugin passes turns that off. It takes a time
+ * limit for one request, which is held inside the registry's limit on one plugin call, and it is told to
+ * try nothing again, since a second try would pass that limit. It reads a whole answer before it can be
+ * checked, so an answer past the size limit is refused once read. The library follows a redirect, and
+ * cannot be told not to; every address it calls is PayPal's own, fixed for the environment.
+ *
+ * A call that cannot reach PayPal in time is a time-out fault, and an answer past the size limit, or one
+ * the library cannot read as PayPal's documented shape, a fault. An answer that is not JSON where JSON is
+ * documented is kept as an answer not understood, whose status alone says whether PayPal acted. The one
+ * refusal this class gives is for an access token the library did not get, before anything else is sent;
+ * the plugin's own test asks for a token itself, and so tells a refusal of the credentials from PayPal out
+ * of reach. No
+ * credential or token is ever in a refusal, a fault or the log, and the library is given no logger.
+ *
+ * Every other call out, through Laravel's client, verifies the certificate, follows no redirect, takes
+ * HTTPS alone, and gives up past the same time limit and size limit.
  */
 final class PayPalApi
 {
@@ -43,119 +69,210 @@ final class PayPalApi
     public const int MAXIMUM_BYTES = 1_000_000;
 
     /** How long before PayPal's own end an access token stops being used, in seconds. */
-    private const int TOKEN_MARGIN_SECONDS = 60;
-
-    /** The words of a path that name what is called; every other part is an id, a token among them. */
-    private const array PATH_WORDS = ['v1', 'v2', 'v3', 'oauth2', 'token', 'checkout', 'orders', 'capture', 'payments', 'captures', 'refund', 'vault', 'setup-tokens', 'payment-tokens'];
+    public const int TOKEN_MARGIN_SECONDS = 60;
 
     /** The user agent a confirmation is sent with, as PayPal asks of a listener. */
     public const string USER_AGENT = 'MakerHome-PayPal-Listener';
 
-    /** The access token got. */
-    private ?string $token = null;
+    /** Takes the place of the library's controllers, in a test; null in use. */
+    private ?\Closure $library;
 
-    /** The client id the token was got for. */
-    private ?string $tokenFor = null;
+    /** The library's client, which keeps the access token. */
+    private ?PaypalServerSdkClient $client = null;
 
-    /** When the token stops being used. */
-    private ?\DateTimeImmutable $tokenUntil = null;
+    /** A digest of the environment and the credentials the client was made for. */
+    private ?string $clientFor = null;
 
     /**
-     * @param  Factory  $http  Laravel's HTTP client.
-     * @param  ClockInterface  $clock  When a token runs out.
+     * The library's controllers are taken as a callable, a value with a default, so that the registry reads
+     * it as nothing the container gives.
+     *
+     * @param  Factory  $http  Laravel's HTTP client, for the calls the library does not cover.
+     * @param  ?callable  $library  Takes the place of the library's controllers, in a test: given the name of
+     *                              a controller's method and its options, it answers as that method does,
+     *                              with the library's answer or its exception. Null in use.
      */
     public function __construct(
         private readonly Factory $http,
-        private readonly ClockInterface $clock,
-    ) {}
-
-    /**
-     * Call the REST API with a JSON body, or none.
-     *
-     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
-     * @param  string  $method  GET, POST or DELETE.
-     * @param  string  $path  The path, such as /v2/checkout/orders.
-     * @param  ?array<string, mixed>  $body  The body, for a POST.
-     * @param  ?string  $requestId  The idempotency key, for a POST that acts.
-     * @return PayPalAnswer|Refusal The answer whatever its status; a refusal with code `unavailable` when no
-     *                              token could be got, so nothing else was sent.
-     *
-     * @throws PluginTimedOut When PayPal cannot be reached in time.
-     * @throws PluginFailure When its answer is cut off past the size limit.
-     */
-    public function json(PayPalSettings $settings, string $method, string $path, ?array $body = null, ?string $requestId = null): PayPalAnswer|Refusal
-    {
-        $what = $method.' '.self::shapeOf($path);
-        foreach ([false, true] as $again) {
-            $token = $this->token($settings, $again);
-            if ($token instanceof Refusal) {
-                return $token;
-            }
-            $response = $this->send($what, function (PendingRequest $request) use ($settings, $method, $path, $body, $requestId, $token): Response {
-                $request = $request->withToken($token)->acceptJson();
-                if ($requestId !== null) {
-                    $request = $request->withHeaders(['PayPal-Request-Id' => $requestId]);
-                }
-                if ($body === []) {
-                    // An empty object, which PayPal documents for a capture, and not an empty list.
-                    return $request->withBody('{}', 'application/json')->post($settings->api().$path);
-                }
-                if ($body !== null) {
-                    $request = $request->asJson();
-                }
-
-                return match ($method) {
-                    'POST' => $request->post($settings->api().$path, $body ?? []),
-                    'DELETE' => $request->delete($settings->api().$path),
-                    default => $request->get($settings->api().$path),
-                };
-            });
-            if ($response->status() !== 401 || $again) {
-                return self::answerOf($response, $what);
-            }
-            $this->token = null;
-        }
-
-        throw new \LogicException('A call is made at most twice.');
+        ?callable $library = null,
+    ) {
+        $this->library = $library === null ? null : \Closure::fromCallable($library);
     }
 
     /**
-     * An access token for the app, the one kept unless asked fresh.
+     * Ask PayPal for an access token with the app's credentials, which proves them and changes nothing.
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
-     * @param  bool  $fresh  Whether to get one whatever is kept.
-     * @return string|Refusal A refusal with code `unavailable` when PayPal refuses the credentials or fails.
+     * @return true|Refusal A refusal with code `unavailable` when PayPal refuses the credentials, fails, or
+     *                      answers otherwise than its documentation gives.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
-     * @throws PluginFailure When its answer is cut off past the size limit.
+     * @throws PluginFailure When its answer is past the size limit.
      */
-    public function token(PayPalSettings $settings, bool $fresh = false): string|Refusal
+    public function checkCredentials(PayPalSettings $settings): true|Refusal
     {
-        $now = $this->clock->now();
-        if (! $fresh && $this->token !== null && $this->tokenFor === $settings->clientId && $this->tokenUntil !== null && $this->tokenUntil > $now) {
-            return $this->token;
+        $basic = 'Basic '.base64_encode($settings->clientId.':'.$settings->clientSecret);
+        $answer = $this->call($settings, 'the access token', 'requestToken', ['authorization' => $basic]);
+        if ($answer instanceof Refusal) {
+            return $answer;
         }
-        $this->token = null;
-        $clientId = (string) $settings->clientId;
-        $secret = (string) $settings->clientSecret;
-        $response = $this->send('the access token', static fn (PendingRequest $request): Response => $request->withBasicAuth($clientId, $secret)->acceptJson()->asForm()->post($settings->api().'/v1/oauth2/token', ['grant_type' => 'client_credentials']));
-        $answer = self::answerOf($response, 'the access token');
-        $token = $answer->body['access_token'] ?? null;
-        $seconds = $answer->body['expires_in'] ?? null;
         if ($answer->status !== 400 && $answer->status !== 401 && ! $answer->succeeded()) {
             return $answer->unavailable('the access token');
         }
         if (! $answer->succeeded()) {
             return new Refusal(RefusalCode::Unavailable, 'PayPal refused the app\'s client id and secret (status '.$answer->status.'). Check them on the plugin\'s settings, and that they are for the environment set.', 'The payment company refused the plugin\'s credentials.');
         }
+        $token = $answer->body['access_token'] ?? null;
+        $seconds = $answer->body['expires_in'] ?? null;
         if (! is_string($token) || preg_match('/^[\x21-\x7E]{10,4000}$/', $token) !== 1 || ! is_int($seconds) || $seconds <= self::TOKEN_MARGIN_SECONDS) {
             return new Refusal(RefusalCode::Unavailable, 'PayPal\'s answer for an access token is not what its documentation gives.', 'The payment company did not answer as its documentation gives.');
         }
-        $this->token = $token;
-        $this->tokenFor = $settings->clientId;
-        $this->tokenUntil = $now->modify('+'.($seconds - self::TOKEN_MARGIN_SECONDS).' seconds');
 
-        return $token;
+        return true;
+    }
+
+    /**
+     * Create an order (Orders v2).
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  OrderRequest  $order  The order.
+     * @param  string  $requestId  The idempotency key.
+     * @return PayPalAnswer|Refusal The answer whatever its status; a refusal with code `unavailable` when no
+     *                              token could be got, so nothing else was sent.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function createOrder(PayPalSettings $settings, OrderRequest $order, string $requestId): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'POST /v2/checkout/orders', 'createOrder', ['body' => $order, 'paypalRequestId' => $requestId]);
+    }
+
+    /**
+     * Read an order.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  PayPal's id for the order.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function getOrder(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'GET /v2/checkout/orders/{id}', 'getOrder', ['id' => $id]);
+    }
+
+    /**
+     * Capture an order.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  PayPal's id for the order.
+     * @param  OrderCaptureRequest  $capture  The capture: empty for an order the payer approved, or the saved
+     *                                        method it is paid with.
+     * @param  string  $requestId  The idempotency key.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function captureOrder(PayPalSettings $settings, string $id, OrderCaptureRequest $capture, string $requestId): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'POST /v2/checkout/orders/{id}/capture', 'captureOrder', ['id' => $id, 'body' => $capture, 'paypalRequestId' => $requestId]);
+    }
+
+    /**
+     * Refund a capture (Payments v2).
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $captureId  PayPal's id for the capture.
+     * @param  RefundRequest  $refund  The refund.
+     * @param  string  $requestId  The idempotency key.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function refundCapture(PayPalSettings $settings, string $captureId, RefundRequest $refund, string $requestId): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'POST /v2/payments/captures/{id}/refund', 'refundCapturedPayment', ['captureId' => $captureId, 'body' => $refund, 'paypalRequestId' => $requestId]);
+    }
+
+    /**
+     * Create a setup token (Vault v3).
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  SetupTokenRequest  $setup  The setup token.
+     * @param  string  $requestId  The idempotency key.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function createSetupToken(PayPalSettings $settings, SetupTokenRequest $setup, string $requestId): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'POST /v3/vault/setup-tokens', 'createSetupToken', ['body' => $setup, 'paypalRequestId' => $requestId]);
+    }
+
+    /**
+     * Read a setup token.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  PayPal's id for the setup token.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function getSetupToken(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'GET /v3/vault/setup-tokens/{id}', 'getSetupToken', ['id' => $id]);
+    }
+
+    /**
+     * Save a payment method in the vault, from an approved setup token.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  PaymentTokenRequest  $token  The payment token.
+     * @param  string  $requestId  The idempotency key.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function createPaymentToken(PayPalSettings $settings, PaymentTokenRequest $token, string $requestId): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'POST /v3/vault/payment-tokens', 'createPaymentToken', ['body' => $token, 'paypalRequestId' => $requestId]);
+    }
+
+    /**
+     * Read a saved payment method.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  The vault's id for it.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function getPaymentToken(PayPalSettings $settings, #[\SensitiveParameter] string $id): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'GET /v3/vault/payment-tokens/{id}', 'getPaymentToken', ['id' => $id]);
+    }
+
+    /**
+     * Delete a saved payment method.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $id  The vault's id for it.
+     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
+     */
+    public function deletePaymentToken(PayPalSettings $settings, #[\SensitiveParameter] string $id): PayPalAnswer|Refusal
+    {
+        return $this->call($settings, 'DELETE /v3/vault/payment-tokens/{id}', 'deletePaymentToken', ['id' => $id]);
     }
 
     /**
@@ -197,17 +314,131 @@ final class PayPalApi
     }
 
     /**
-     * A path as a fault names it: each id in it, a saved account's token among them, written `{id}`.
+     * Call one of the library's controllers, and read its answer or its exception.
      *
-     * @param  string  $path  The path, such as /v3/vault/payment-tokens/8kk8451t.
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     * @param  string  $what  What it is, for a refusal or a fault, with no id in it.
+     * @param  string  $method  The controller's method.
+     * @param  array<string, mixed>  $options  Its options.
+     * @return PayPalAnswer|Refusal The answer whatever its status; a refusal with code `unavailable` when no
+     *                              token could be got, so nothing else was sent.
+     *
+     * @throws PluginTimedOut When PayPal cannot be reached in time.
+     * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public static function shapeOf(string $path): string
+    private function call(PayPalSettings $settings, string $what, string $method, array $options): PayPalAnswer|Refusal
     {
-        return implode('/', array_map(static fn (string $part): string => $part === '' || in_array($part, self::PATH_WORDS, true) ? $part : '{id}', explode('/', $path)));
+        try {
+            $answer = $this->library !== null ? ($this->library)($method, $options) : $this->viaLibrary($settings, $method, $options);
+        } catch (AuthValidationException) {
+            // Raised before the call is sent, when the library got no access token: PayPal refused the
+            // credentials, failed, or could not be reached, which the library does not tell apart.
+            return new Refusal(RefusalCode::Unavailable, 'PayPal gave no access token for the app\'s client id and secret, so nothing was sent. Check them on the plugin\'s settings, and that they are for the environment set, or try again later.', 'The payment company did not give the plugin an access token.');
+        } catch (ApiException $failed) {
+            $response = $failed->getHttpResponse();
+            if ($response === null) {
+                throw new PluginTimedOut("PayPal could not be reached in time for {$what}.");
+            }
+
+            return self::answerOf($response->getStatusCode(), (string) $response->getRawBody(), $what);
+        } catch (JsonMapperException) {
+            throw new PluginFailure("PayPal's answer to {$what} is not of the shape its documentation gives.");
+        }
+        if (! $answer instanceof ApiResponse) {
+            throw new \LogicException('The library answers a call with its own answer.');
+        }
+        $body = $answer->getBody();
+
+        return self::answerOf((int) $answer->getStatusCode(), is_string($body) ? $body : '', $what);
     }
 
     /**
-     * Make one request, with the care every call out takes.
+     * Call the library's controller.
+     *
+     * @param  PayPalSettings  $settings  The settings.
+     * @param  string  $method  The controller's method.
+     * @param  array<string, mixed>  $options  Its options.
+     *
+     * @throws ApiException When the call got no answer.
+     * @throws AuthValidationException When PayPal gave no access token.
+     * @throws JsonMapperException When the answer is not of its documented shape.
+     */
+    private function viaLibrary(PayPalSettings $settings, string $method, array $options): ApiResponse
+    {
+        $client = $this->client($settings);
+        $id = is_string($options['id'] ?? null) ? $options['id'] : '';
+
+        return match ($method) {
+            'requestToken' => $client->getOAuthAuthorizationController()->requestToken($options),
+            'createOrder' => $client->getOrdersController()->createOrder($options),
+            'getOrder' => $client->getOrdersController()->getOrder($options),
+            'captureOrder' => $client->getOrdersController()->captureOrder($options),
+            'refundCapturedPayment' => $client->getPaymentsController()->refundCapturedPayment($options),
+            'createSetupToken' => $client->getVaultController()->createSetupToken($options),
+            'getSetupToken' => $client->getVaultController()->getSetupToken($id),
+            'createPaymentToken' => $client->getVaultController()->createPaymentToken($options),
+            'getPaymentToken' => $client->getVaultController()->getPaymentToken($id),
+            'deletePaymentToken' => $client->getVaultController()->deletePaymentToken($id),
+            default => throw new \LogicException("The plugin calls no method {$method} of the library."),
+        };
+    }
+
+    /**
+     * The library's client for the settings: the one made before while the environment and the credentials
+     * are the same, so its access token is used again. Making it sends nothing: the library gets its first
+     * token at its first call.
+     *
+     * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
+     */
+    public function client(PayPalSettings $settings): PaypalServerSdkClient
+    {
+        $for = hash('sha256', $settings->environment."\n".$settings->clientId."\n".$settings->clientSecret);
+        if ($this->client !== null && $this->clientFor !== null && hash_equals($this->clientFor, $for)) {
+            return $this->client;
+        }
+        $credentials = ClientCredentialsAuthCredentialsBuilder::init((string) $settings->clientId, (string) $settings->clientSecret)
+            ->oAuthClockSkew(self::TOKEN_MARGIN_SECONDS);
+        $this->client = PaypalServerSdkClientBuilder::init()
+            ->environment($settings->sandbox() ? Environment::SANDBOX : Environment::PRODUCTION)
+            ->clientCredentialsAuthCredentials($credentials)
+            ->timeout(self::TIMEOUT_SECONDS)
+            ->enableRetries(false)
+            ->numberOfRetries(0)
+            ->build();
+        $this->clientFor = $for;
+
+        return $this->client;
+    }
+
+    /**
+     * An answer as JSON: its status and its decoded body, empty for none, and kept as not understood when
+     * the body is not JSON.
+     *
+     * @param  int  $status  The HTTP status.
+     * @param  string  $body  The body, as it came.
+     * @param  string  $what  What was asked, for the fault.
+     *
+     * @throws PluginFailure When the body is larger than the plugin takes.
+     */
+    private static function answerOf(int $status, string $body, string $what): PayPalAnswer
+    {
+        if (strlen($body) > self::MAXIMUM_BYTES) {
+            throw new PluginFailure("PayPal's answer to {$what} was larger than the plugin takes.");
+        }
+        if (trim($body) === '') {
+            return new PayPalAnswer($status, []);
+        }
+        try {
+            $decoded = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            $decoded = null;
+        }
+
+        return is_array($decoded) ? new PayPalAnswer($status, $decoded) : new PayPalAnswer($status, [], false);
+    }
+
+    /**
+     * Make one request by Laravel's client, with the care every call out takes.
      *
      * @param  string  $what  What it is, for a fault.
      * @param  \Closure(PendingRequest): Response  $request  Makes the request.
@@ -256,32 +487,5 @@ final class PayPalApi
                 $guard($downloadTotal, $downloaded);
             },
         ];
-    }
-
-    /**
-     * An answer as JSON: its status and its decoded body, empty for none, and kept as not understood
-     * when the body is not JSON.
-     *
-     * @param  Response  $response  The answer.
-     * @param  string  $what  What was asked, for the fault.
-     *
-     * @throws PluginFailure When the body is larger than the plugin takes.
-     */
-    private static function answerOf(Response $response, string $what): PayPalAnswer
-    {
-        $body = $response->body();
-        if (strlen($body) > self::MAXIMUM_BYTES) {
-            throw new PluginFailure("PayPal's answer to {$what} was larger than the plugin takes.");
-        }
-        if (trim($body) === '') {
-            return new PayPalAnswer($response->status(), []);
-        }
-        try {
-            $decoded = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            $decoded = null;
-        }
-
-        return is_array($decoded) ? new PayPalAnswer($response->status(), $decoded) : new PayPalAnswer($response->status(), [], false);
     }
 }

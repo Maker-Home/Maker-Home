@@ -21,6 +21,8 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
+use PaypalServerSdkLib\Models\OrderCaptureRequest;
+use PaypalServerSdkLib\Models\OrderRequest;
 use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalSettings;
@@ -70,6 +72,11 @@ final class PayPalCheckoutTest extends TestCase
         $again = $this->harness->plugin()->completeCheckout($this->completion($request, $start, $back));
 
         $this->assertSame('https://www.sandbox.paypal.com/checkoutnow?token='.$orderId, $start->presentation->address);
+        $handed = array_column($this->harness->paypal->handed(), 'options', 'method');
+        $this->assertInstanceOf(OrderRequest::class, $handed['createOrder']['body'] ?? null, 'The order is handed to the library as its own request model.');
+        $this->assertSame($request->idempotencyKey, $handed['createOrder']['paypalRequestId'] ?? null);
+        $this->assertInstanceOf(OrderCaptureRequest::class, $handed['captureOrder']['body'] ?? null);
+        $this->assertSame([$orderId, 'capture-'.$request->reference], [$handed['captureOrder']['id'] ?? null, $handed['captureOrder']['paypalRequestId'] ?? null]);
         $created = $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders')[0];
         $this->assertSame([$request->idempotencyKey], $created->header('PayPal-Request-Id'));
         $this->assertSame(self::RETURN.'?state='.self::STATE, $created->data()['payment_source']['paypal']['experience_context']['return_url']);
@@ -388,7 +395,7 @@ final class PayPalCheckoutTest extends TestCase
 
         $this->assertInstanceOf(Refusal::class, $failed);
         $this->assertSame(RefusalCode::Unavailable, $failed->code);
-        $this->assertSame([], $sent, 'PayPal failed at the access token, and nothing else was sent.');
+        $this->assertSame([], $sent, 'PayPal failed at the access token the library asks for first, and nothing else was sent.');
         $this->assertNull($read, 'Nothing was taken, so the charge is not found.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $repeated);
         $this->assertSame(PaymentOutcome::Succeeded, $repeated->charge?->outcome);
@@ -583,15 +590,27 @@ final class PayPalCheckoutTest extends TestCase
     }
 
     /**
-     * Paypal out of reach is a time out and never an answer.
+     * Paypal out of reach is a time out and never an answer, or a refusal while no token is held.
      */
-    public function test_paypal_out_of_reach_is_a_time_out_and_never_an_answer(): void
+    public function test_paypal_out_of_reach_is_a_time_out_and_never_an_answer_or_a_refusal_while_no_token_is_held(): void
     {
+        $plugin = $this->harness->plugin();
+        $this->assertTrue($plugin->removeMethod('vnosuchaccount0002'), 'The library holds a token now.');
+        $before = $this->harness->paypal->requests();
         $this->harness->paypal->unreachable = true;
 
-        $this->expectException(PluginTimedOut::class);
+        $atToken = $this->harness->plugin()->beginCheckout($this->checkout('chk-unreachable-0002'));
+        $timedOut = null;
+        try {
+            $plugin->beginCheckout($this->checkout('chk-unreachable-0001'));
+        } catch (PluginTimedOut $fault) {
+            $timedOut = $fault;
+        }
 
-        $this->harness->plugin()->beginCheckout($this->checkout('chk-unreachable-0001'));
+        $this->assertInstanceOf(Refusal::class, $atToken, 'Out of reach before the library holds a token, nothing else was sent, and the call is refused.');
+        $this->assertSame(RefusalCode::Unavailable, $atToken->code);
+        $this->assertInstanceOf(PluginTimedOut::class, $timedOut, 'Out of reach with a token held, the call may have reached PayPal.');
+        $this->assertSame(['POST '.PayPalSettings::API['sandbox'].'/v1/oauth2/token', 'POST '.PayPalSettings::API['sandbox'].'/v2/checkout/orders'], array_map(static fn (Request $made): string => $made->method().' '.$made->url(), array_slice($this->harness->paypal->requests(), count($before))));
     }
 
     /**
@@ -658,7 +677,7 @@ final class PayPalCheckoutTest extends TestCase
 
         $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, $request->description, ['state' => self::STATE, 'approval_token_id' => (string) $start->companyReference, 'approval_session_id' => 'AS-'.$start->companyReference], $start->companyReference));
 
-        $this->assertStringStartsWith('https://sandbox.paypal.com/agreements/approve', (string) $start->presentation->address, 'The host PayPal\'s guide shows for a setup token\'s approval.');
+        $this->assertSame('https://www.sandbox.paypal.com/agreements/approve?approval_session_id='.$start->companyReference, (string) $start->presentation->address, 'The page the sandbox names for a setup token\'s approval.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNull($saved->charge);
         $this->assertSame([PaymentMethodType::PaymentAccount, 'PayPal', null], [$saved->savedMethod?->type, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour]);
@@ -887,18 +906,6 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
         $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal cannot take is sent to it.');
-    }
-
-    /**
-     * One access token serves every call of a plugin.
-     */
-    public function test_one_access_token_serves_every_call_of_a_plugin(): void
-    {
-        $plugin = $this->harness->plugin();
-        $plugin->beginCheckout($this->checkout('chk-token-first-0001'));
-        $plugin->beginCheckout($this->checkout('chk-token-second-0001'));
-
-        $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v1/oauth2/token'));
     }
 
     /**

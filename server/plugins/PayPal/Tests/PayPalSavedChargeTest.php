@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
+use apimatic\jsonmapper\JsonMapperException;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
@@ -13,13 +14,23 @@ use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginFailure;
+use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use PaypalServerSdkLib\Environment;
+use PaypalServerSdkLib\Exceptions\ApiException;
+use PaypalServerSdkLib\Http\ApiResponse;
+use PaypalServerSdkLib\Http\HttpRequest;
+use PaypalServerSdkLib\Http\HttpResponse;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\PayPalAnswer;
+use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalSettings;
 
 /**
@@ -212,11 +223,64 @@ final class PayPalSavedChargeTest extends TestCase
      */
     public function test_with_the_sandbox_setting_off_every_call_goes_to_paypal_s_live_system(): void
     {
-        $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->selfTest();
-        $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => null])->selfTest();
+        $api = new PayPalApi(new Factory);
+        $environment = static fn (?bool $sandbox): string => $api->client(PayPalSettings::read(new PluginSettings(array_filter([...PayPalHarness::settings(), PayPalSettings::SANDBOX_SETTING => $sandbox], static fn (string|bool|null $value): bool => $value !== null))))->getEnvironment();
 
-        $asked = array_map(static fn (Request $made): string => $made->url(), $this->harness->paypal->requests());
-        $this->assertSame([PayPalSettings::API['live'].'/v1/oauth2/token', PayPalSettings::API['live'].'/v1/oauth2/token'], $asked, 'Off, or not set, is the live system.');
+        $this->assertSame([Environment::PRODUCTION, Environment::PRODUCTION, Environment::SANDBOX], [$environment(false), $environment(null), $environment(true)], 'Off, or not set, is the live system, and the library is always told which.');
+    }
+
+    /**
+     * The library's client keeps its time limit inside the registry's and tries nothing again.
+     */
+    public function test_the_library_s_client_keeps_its_time_limit_inside_the_registry_s_and_tries_nothing_again(): void
+    {
+        $api = new PayPalApi(new Factory);
+        $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
+
+        $client = $api->client($settings);
+        $again = $api->client($settings);
+        $other = $api->client(PayPalSettings::read(new PluginSettings([...PayPalHarness::settings(), 'clientSecret' => 'AnotherSecretValue0123456789'])));
+
+        $this->assertSame([PayPalApi::TIMEOUT_SECONDS, false, 0], [$client->getTimeout(), $client->shouldEnableRetries(), $client->getNumberOfRetries()]);
+        $this->assertLessThan(IntegrationSettings::DEFAULT_CALL_SECONDS, PayPalApi::TIMEOUT_SECONDS);
+        $this->assertSame($client, $again, 'One client, and so one access token, serves every call with the same settings.');
+        $this->assertNotSame($client, $other, 'Credentials changed make a client of their own.');
+        $this->assertSame([], $this->harness->paypal->requests(), 'Making a client sends nothing.');
+    }
+
+    /**
+     * An answer the library cannot read, or one past the size limit, is a fault and never an answer.
+     */
+    public function test_an_answer_the_library_cannot_read_or_one_past_the_size_limit_is_a_fault_and_never_an_answer(): void
+    {
+        $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
+        $unread = new PayPalApi(new Factory, static fn (string $method, array $options): ApiResponse => throw new JsonMapperException('Required property "id" of class Order is missing.'));
+        $large = new PayPalApi(new Factory, static fn (string $method, array $options): ApiResponse => new ApiResponse(new HttpRequest('GET'), 200, null, [], null, '{"id":"'.str_repeat('A', PayPalApi::MAXIMUM_BYTES).'"}'));
+        $faults = [];
+
+        foreach ([$unread, $large] as $api) {
+            try {
+                $api->getOrder($settings, 'AB12345CD678901EF');
+            } catch (PluginFailure $failure) {
+                $faults[] = $failure->getMessage();
+            }
+        }
+
+        $this->assertSame(["PayPal's answer to GET /v2/checkout/orders/{id} is not of the shape its documentation gives.", "PayPal's answer to GET /v2/checkout/orders/{id} was larger than the plugin takes."], $faults);
+    }
+
+    /**
+     * A failure the library raises with PayPal's answer in it is read as that answer.
+     */
+    public function test_a_failure_the_library_raises_with_paypal_s_answer_in_it_is_read_as_that_answer(): void
+    {
+        $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
+        $api = new PayPalApi(new Factory, static fn (string $method, array $options): ApiResponse => throw new ApiException('HTTP Response Not OK', new HttpRequest('GET'), new HttpResponse(404, [], '{"name":"RESOURCE_NOT_FOUND","message":"The specified resource does not exist."}')));
+
+        $answer = $api->getOrder($settings, 'AB12345CD678901EF');
+
+        $this->assertInstanceOf(PayPalAnswer::class, $answer);
+        $this->assertTrue($answer->notFound());
     }
 
     /**

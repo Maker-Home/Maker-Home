@@ -29,6 +29,47 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use PaypalServerSdkLib\Models\AmountWithBreakdown;
+use PaypalServerSdkLib\Models\CardAttributes;
+use PaypalServerSdkLib\Models\CardRequest;
+use PaypalServerSdkLib\Models\CardStoredCredential;
+use PaypalServerSdkLib\Models\CardVerification;
+use PaypalServerSdkLib\Models\CheckoutPaymentIntent;
+use PaypalServerSdkLib\Models\ExperienceContextShippingPreference;
+use PaypalServerSdkLib\Models\Money as PayPalMoney;
+use PaypalServerSdkLib\Models\OrderCaptureRequest;
+use PaypalServerSdkLib\Models\OrderCaptureRequestPaymentSource;
+use PaypalServerSdkLib\Models\OrderRequest;
+use PaypalServerSdkLib\Models\OrdersCardVerificationMethod;
+use PaypalServerSdkLib\Models\PaymentInitiator;
+use PaypalServerSdkLib\Models\PaymentSource;
+use PaypalServerSdkLib\Models\PaymentTokenRequest;
+use PaypalServerSdkLib\Models\PaymentTokenRequestPaymentSource;
+use PaypalServerSdkLib\Models\PaypalExperienceUserAction;
+use PaypalServerSdkLib\Models\PaypalPaymentTokenCustomerType;
+use PaypalServerSdkLib\Models\PaypalPaymentTokenUsageType;
+use PaypalServerSdkLib\Models\PaypalWallet;
+use PaypalServerSdkLib\Models\PaypalWalletAttributes;
+use PaypalServerSdkLib\Models\PaypalWalletContextShippingPreference;
+use PaypalServerSdkLib\Models\PaypalWalletExperienceContext;
+use PaypalServerSdkLib\Models\PaypalWalletStoredCredential;
+use PaypalServerSdkLib\Models\PaypalWalletVaultInstruction;
+use PaypalServerSdkLib\Models\PurchaseUnitRequest;
+use PaypalServerSdkLib\Models\RefundRequest;
+use PaypalServerSdkLib\Models\SetupTokenRequest;
+use PaypalServerSdkLib\Models\SetupTokenRequestCard;
+use PaypalServerSdkLib\Models\SetupTokenRequestPaymentSource;
+use PaypalServerSdkLib\Models\StoredPaymentSourcePaymentType;
+use PaypalServerSdkLib\Models\StoredPaymentSourceUsageType;
+use PaypalServerSdkLib\Models\StoreInVaultInstruction;
+use PaypalServerSdkLib\Models\UsageType;
+use PaypalServerSdkLib\Models\VaultCardVerificationMethod;
+use PaypalServerSdkLib\Models\VaultExperienceContext;
+use PaypalServerSdkLib\Models\VaultInstructionBase;
+use PaypalServerSdkLib\Models\VaultPaypalWalletRequest;
+use PaypalServerSdkLib\Models\VaultTokenRequest;
+use PaypalServerSdkLib\Models\VaultTokenRequestType;
+use PaypalServerSdkLib\Models\VaultUserAction;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -110,8 +151,8 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     /**
      * The hosts of PayPal's pages a payer is sent to, live and sandbox: the manifest's `redirectHosts`,
      * which the guard holds a checkout's address to as well. An order's approval page is on the `www`
-     * hosts; PayPal's guide to saving an account shows a setup token's on `sandbox.paypal.com`, and its
-     * live twin is taken alike.
+     * hosts, and so is a setup token's in the sandbox's answers, though PayPal's guide to saving an account
+     * shows it on `sandbox.paypal.com`; that host and its live twin are taken alike.
      */
     public const array PAYER_HOSTS = ['www.paypal.com', 'www.sandbox.paypal.com', 'paypal.com', 'sandbox.paypal.com'];
 
@@ -149,9 +190,9 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if ($refused !== null) {
             return new SelfTestOutcome(false, $refused->message);
         }
-        $token = $this->api->token($settings, true);
-        if ($token instanceof Refusal) {
-            return new SelfTestOutcome(false, $token->message);
+        $proven = $this->api->checkCredentials($settings);
+        if ($proven instanceof Refusal) {
+            return new SelfTestOutcome(false, $proven->message);
         }
         $detail = "PayPal took the app's credentials, in its {$settings->environment} environment.";
         $signed = $settings->signedRefusal();
@@ -306,7 +347,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         }
         $open = null;
         foreach ($charged['orders'] as $orderId) {
-            $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($orderId));
+            $order = $this->api->getOrder($settings, $orderId);
             if ($order instanceof Refusal) {
                 return $order;
             }
@@ -325,7 +366,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if ($charged['failed'] !== null) {
             return PayPalTranslation::refusedCharge($request->reference, $charged['failed'], $request->amount, $this->clock->now());
         }
-        $method = $this->api->json($settings, 'GET', '/v3/vault/payment-tokens/'.rawurlencode($request->methodToken));
+        $method = $this->api->getPaymentToken($settings, $request->methodToken);
         if ($method instanceof Refusal) {
             return $method;
         }
@@ -337,11 +378,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             return $method->unavailable('reading a saved method');
         }
         if ($open === null) {
-            $made = $this->api->json($settings, 'POST', '/v2/checkout/orders', ['intent' => 'CAPTURE', 'purchase_units' => [[
-                'custom_id' => PayPalValues::customId($request->reference),
-                'description' => mb_substr($request->description, 0, self::DESCRIPTION_MAX_LENGTH),
-                'amount' => $amount,
-            ]]], $request->idempotencyKey.':order:'.count($charged['orders']));
+            $made = $this->api->createOrder($settings, new OrderRequest(CheckoutPaymentIntent::CAPTURE, [self::purchaseUnit($request->reference, $request->description, $amount)]), $request->idempotencyKey.':order:'.count($charged['orders']));
             if ($made instanceof Refusal) {
                 return $made;
             }
@@ -392,7 +429,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         $shown = false;
         $unshown = false;
         foreach ($orders as $orderId) {
-            $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($orderId));
+            $order = $this->api->getOrder($settings, $orderId);
             if ($order instanceof Refusal) {
                 return $order;
             }
@@ -420,10 +457,10 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
 
             return new Refusal(RefusalCode::Unavailable, 'PayPal no longer shows the order the payment was taken under, so whether it was given back before cannot be read.', 'The payment company did not show the order; nothing was asked of it.');
         }
-        $answer = $this->api->json($settings, 'POST', '/v2/payments/captures/'.rawurlencode($request->chargeCompanyReference).'/refund', [
-            'amount' => $amount,
-            'custom_id' => PayPalValues::customId($request->reference),
-        ], $request->idempotencyKey);
+        $refund = new RefundRequest;
+        $refund->setAmount(new PayPalMoney($amount['currency_code'], $amount['value']));
+        $refund->setCustomId(PayPalValues::customId($request->reference));
+        $answer = $this->api->refundCapture($settings, $request->chargeCompanyReference, $refund, $request->idempotencyKey);
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -458,7 +495,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if ($refused !== null) {
             return $refused;
         }
-        $answer = $this->api->json($settings, 'DELETE', '/v3/vault/payment-tokens/'.rawurlencode($token));
+        $answer = $this->api->deletePaymentToken($settings, $token);
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -493,7 +530,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         $asked = $begun !== [] ? new Money($begun[0]['amount'], $begun[0]['currency']) : new Money($charged['amount'] ?? 0, $charged['currency'] ?? 'USD');
         $unread = null;
         foreach ($this->ordersUnder($reference) as $orderId) {
-            $order = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($orderId));
+            $order = $this->api->getOrder($settings, $orderId);
             if ($order instanceof Refusal || (! $order->succeeded() && ! $order->notFound())) {
                 $unread ??= $order instanceof Refusal ? $order : $order->unavailable('reading an order');
 
@@ -668,16 +705,12 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      */
     private function captureSaved(PayPalSettings $settings, PaymentChargeRequest $request, string $orderId, string $type, array $charged): PaymentCharge|Refusal
     {
-        $stored = $type === 'card'
-            ? ['payment_initiator' => 'MERCHANT', 'payment_type' => 'UNSCHEDULED', 'usage' => 'SUBSEQUENT']
-            : ['payment_initiator' => 'MERCHANT', 'usage' => 'SUBSEQUENT'];
-        $path = '/v2/checkout/orders/'.rawurlencode($orderId);
-        $captured = $this->api->json($settings, 'POST', $path.'/capture', ['payment_source' => [$type => ['vault_id' => $request->methodToken, 'stored_credential' => $stored]]], $request->idempotencyKey);
+        $captured = $this->api->captureOrder($settings, $orderId, self::savedCapture($type, $request->methodToken), $request->idempotencyKey);
         if ($captured instanceof Refusal) {
             return $captured;
         }
         if ($captured->succeeded() || $captured->issue() === 'ORDER_ALREADY_CAPTURED') {
-            $order = $captured->succeeded() ? $captured : $this->api->json($settings, 'GET', $path);
+            $order = $captured->succeeded() ? $captured : $this->api->getOrder($settings, $orderId);
             $capture = $order instanceof PayPalAnswer && $order->succeeded() ? PayPalTranslation::captureOf($order->body) : null;
             if ($capture === null) {
                 throw new PluginFailure('PayPal says the order of a charge was captured, and shows no capture of it.');
@@ -776,7 +809,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     private function completeOrder(PayPalSettings $settings, string $orderId, array $others, PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
     {
         foreach ($others as $otherId) {
-            $other = $this->api->json($settings, 'GET', '/v2/checkout/orders/'.rawurlencode($otherId));
+            $other = $this->api->getOrder($settings, $otherId);
             if ($other instanceof Refusal) {
                 return $other;
             }
@@ -790,8 +823,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
                 return $this->outcomeOf($other->body, $completion);
             }
         }
-        $path = '/v2/checkout/orders/'.rawurlencode($orderId);
-        $order = $this->api->json($settings, 'GET', $path);
+        $order = $this->api->getOrder($settings, $orderId);
         if ($order instanceof Refusal) {
             return $order;
         }
@@ -811,7 +843,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if ($status === 'VOIDED') {
             return $this->refusedCharge($completion, 'ORDER_EXPIRED');
         }
-        $captured = $this->api->json($settings, 'POST', $path.'/capture', [], $completion->idempotencyKey);
+        $captured = $this->api->captureOrder($settings, $orderId, new OrderCaptureRequest, $completion->idempotencyKey);
         if ($captured instanceof Refusal) {
             return $captured;
         }
@@ -820,7 +852,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         }
         if ($captured->issue() === 'ORDER_ALREADY_CAPTURED') {
             // PayPal says it holds a capture, so a refusal here would say no money moved when some did.
-            $again = $this->api->json($settings, 'GET', $path);
+            $again = $this->api->getOrder($settings, $orderId);
             if ($again instanceof Refusal || ! $again->succeeded() || PayPalTranslation::captureOf($again->body) === null) {
                 throw new PluginFailure('PayPal says the order was captured, and the order could not be read.');
             }
@@ -854,7 +886,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      */
     private function completeSetup(PayPalSettings $settings, string $setupId, PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
     {
-        $setup = $this->api->json($settings, 'GET', '/v3/vault/setup-tokens/'.rawurlencode($setupId));
+        $setup = $this->api->getSetupToken($settings, $setupId);
         if ($setup instanceof Refusal) {
             return $setup;
         }
@@ -867,7 +899,9 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if (! in_array($setup->body['status'] ?? null, ['APPROVED', 'VAULTED'], true)) {
             return new PaymentCheckoutOutcome(null, null, PaymentFailureReason::PayerMustAct);
         }
-        $made = $this->api->json($settings, 'POST', '/v3/vault/payment-tokens', ['payment_source' => ['token' => ['id' => $setupId, 'type' => 'SETUP_TOKEN']]], $completion->idempotencyKey);
+        $source = new PaymentTokenRequestPaymentSource;
+        $source->setToken(new VaultTokenRequest($setupId, VaultTokenRequestType::SETUP_TOKEN));
+        $made = $this->api->createPaymentToken($settings, new PaymentTokenRequest($source), $completion->idempotencyKey);
         if ($made instanceof Refusal) {
             return $made;
         }
@@ -931,29 +965,38 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      */
     private function createOrder(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId): PayPalAnswer|Refusal
     {
+        $source = new PaymentSource;
         if ($request->givesReturn()) {
-            $paypal = ['experience_context' => self::experience($request)];
+            $paypal = new PaypalWallet;
+            $paypal->setExperienceContext(self::experience($request));
             if ($request->saveMethod) {
-                $paypal['attributes'] = ['vault' => ['store_in_vault' => 'ON_SUCCESS', 'usage_type' => 'MERCHANT', 'customer_type' => 'CONSUMER']];
+                $vault = new PaypalWalletVaultInstruction(PaypalPaymentTokenUsageType::MERCHANT);
+                $vault->setStoreInVault(StoreInVaultInstruction::ON_SUCCESS);
+                $vault->setCustomerType(PaypalPaymentTokenCustomerType::CONSUMER);
+                $attributes = new PaypalWalletAttributes;
+                $attributes->setVault($vault);
+                $paypal->setAttributes($attributes);
             }
-            $source = ['paypal' => $paypal];
+            $source->setPaypal($paypal);
         } else {
             // The card fields attach the card; the bank's check is asked for where the rules of the card's region ask it.
-            $attributes = ['verification' => ['method' => 'SCA_WHEN_REQUIRED']];
+            $verification = new CardVerification;
+            $verification->setMethod(OrdersCardVerificationMethod::SCA_WHEN_REQUIRED);
+            $attributes = new CardAttributes;
+            $attributes->setVerification($verification);
             if ($request->saveMethod) {
-                $attributes['vault'] = ['store_in_vault' => 'ON_SUCCESS'];
+                $vault = new VaultInstructionBase;
+                $vault->setStoreInVault(StoreInVaultInstruction::ON_SUCCESS);
+                $attributes->setVault($vault);
             }
-            $source = ['card' => ['attributes' => $attributes]];
+            $card = new CardRequest;
+            $card->setAttributes($attributes);
+            $source->setCard($card);
         }
-        $answer = $this->api->json($settings, 'POST', '/v2/checkout/orders', [
-            'intent' => 'CAPTURE',
-            'purchase_units' => [[
-                'custom_id' => PayPalValues::customId($request->reference),
-                'description' => mb_substr($request->description, 0, self::DESCRIPTION_MAX_LENGTH),
-                'amount' => PayPalValues::amount($request->amount) ?? throw new \LogicException('The checkout\'s amount is held to what PayPal takes before it is begun.'),
-            ]],
-            'payment_source' => $source,
-        ], $requestId);
+        $amount = PayPalValues::amount($request->amount) ?? throw new \LogicException('The checkout\'s amount is held to what PayPal takes before it is begun.');
+        $order = new OrderRequest(CheckoutPaymentIntent::CAPTURE, [self::purchaseUnit($request->reference, $request->description, $amount)]);
+        $order->setPaymentSource($source);
+        $answer = $this->api->createOrder($settings, $order, $requestId);
 
         return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating an order');
     }
@@ -974,13 +1017,26 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      */
     private function createSetup(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId): PayPalAnswer|Refusal
     {
-        $source = $request->givesReturn() ? ['paypal' => [
-            'description' => mb_substr($request->description, 0, self::DESCRIPTION_MAX_LENGTH),
-            'usage_type' => 'MERCHANT',
-            'customer_type' => 'CONSUMER',
-            'experience_context' => self::experience($request),
-        ]] : ['card' => ['verification_method' => 'SCA_WHEN_REQUIRED']];
-        $answer = $this->api->json($settings, 'POST', '/v3/vault/setup-tokens', ['payment_source' => $source], $requestId);
+        $source = new SetupTokenRequestPaymentSource;
+        if ($request->givesReturn()) {
+            $paypal = new VaultPaypalWalletRequest;
+            $paypal->setDescription(mb_substr($request->description, 0, self::DESCRIPTION_MAX_LENGTH));
+            $paypal->setUsageType(UsageType::MERCHANT);
+            $paypal->setCustomerType(PaypalPaymentTokenCustomerType::CONSUMER);
+            $context = new VaultExperienceContext;
+            $context->setReturnUrl(self::withState((string) $request->returnAddress, (string) $request->state));
+            $context->setCancelUrl(self::withState((string) $request->cancelAddress, (string) $request->state));
+            // A setup token takes the vault's own actions, and PayPal refuses an order's PAY_NOW as an invalid value.
+            $context->setUserAction(VaultUserAction::SETUP_NOW);
+            $context->setShippingPreference(ExperienceContextShippingPreference::NO_SHIPPING);
+            $paypal->setExperienceContext($context);
+            $source->setPaypal($paypal);
+        } else {
+            $card = new SetupTokenRequestCard;
+            $card->setVerificationMethod(VaultCardVerificationMethod::SCA_WHEN_REQUIRED);
+            $source->setCard($card);
+        }
+        $answer = $this->api->createSetupToken($settings, new SetupTokenRequest($source), $requestId);
 
         return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating a setup token');
     }
@@ -1001,8 +1057,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     {
         $open = false;
         foreach ($begun as $kept) {
-            $path = $kept['type'] === 'order' ? '/v2/checkout/orders/' : '/v3/vault/setup-tokens/';
-            $answer = $this->api->json($settings, 'GET', $path.rawurlencode($kept['id']));
+            $answer = $kept['type'] === 'order' ? $this->api->getOrder($settings, $kept['id']) : $this->api->getSetupToken($settings, $kept['id']);
             if ($answer instanceof Refusal) {
                 return $answer;
             }
@@ -1025,19 +1080,69 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * How PayPal's pages are shown, and where they send the payer back, with the checkout's state added.
+     * How PayPal's pages are shown for an order, and where they send the payer back, with the checkout's
+     * state added.
      *
      * @param  PaymentCheckoutRequest  $request  The checkout, which gives its way back.
-     * @return array<string, string>
      */
-    private static function experience(PaymentCheckoutRequest $request): array
+    private static function experience(PaymentCheckoutRequest $request): PaypalWalletExperienceContext
     {
-        return [
-            'return_url' => self::withState((string) $request->returnAddress, (string) $request->state),
-            'cancel_url' => self::withState((string) $request->cancelAddress, (string) $request->state),
-            'user_action' => 'PAY_NOW',
-            'shipping_preference' => 'NO_SHIPPING',
-        ];
+        $context = new PaypalWalletExperienceContext;
+        $context->setReturnUrl(self::withState((string) $request->returnAddress, (string) $request->state));
+        $context->setCancelUrl(self::withState((string) $request->cancelAddress, (string) $request->state));
+        $context->setUserAction(PaypalExperienceUserAction::PAY_NOW);
+        $context->setShippingPreference(PaypalWalletContextShippingPreference::NO_SHIPPING);
+
+        return $context;
+    }
+
+    /**
+     * The one purchase unit of an order: the system's reference as PayPal can keep it, the description
+     * PayPal shows, and the amount.
+     *
+     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $description  What the payer reads.
+     * @param  array{currency_code: string, value: string}  $amount  The amount, as PayPal writes it.
+     */
+    private static function purchaseUnit(string $reference, string $description, array $amount): PurchaseUnitRequest
+    {
+        $unit = new PurchaseUnitRequest(new AmountWithBreakdown($amount['currency_code'], $amount['value']));
+        $unit->setCustomId(PayPalValues::customId($reference));
+        $unit->setDescription(mb_substr($description, 0, self::DESCRIPTION_MAX_LENGTH));
+
+        return $unit;
+    }
+
+    /**
+     * The capture of an order made to charge a saved method: the vault's id as its payment source, and a
+     * stored credential that says the merchant started it with a method used before; a card's also says the
+     * charge is not one of a fixed series.
+     *
+     * @param  string  $type  The type of the method, `card` or `paypal`.
+     * @param  string  $vaultId  The vault's id for the method.
+     */
+    private static function savedCapture(string $type, #[\SensitiveParameter] string $vaultId): OrderCaptureRequest
+    {
+        $source = new OrderCaptureRequestPaymentSource;
+        if ($type === 'card') {
+            $stored = new CardStoredCredential(PaymentInitiator::MERCHANT, StoredPaymentSourcePaymentType::UNSCHEDULED);
+            $stored->setUsage(StoredPaymentSourceUsageType::SUBSEQUENT);
+            $card = new CardRequest;
+            $card->setVaultId($vaultId);
+            $card->setStoredCredential($stored);
+            $source->setCard($card);
+        } else {
+            $stored = new PaypalWalletStoredCredential(PaymentInitiator::MERCHANT);
+            $stored->setUsage(StoredPaymentSourceUsageType::SUBSEQUENT);
+            $paypal = new PaypalWallet;
+            $paypal->setVaultId($vaultId);
+            $paypal->setStoredCredential($stored);
+            $source->setPaypal($paypal);
+        }
+        $capture = new OrderCaptureRequest;
+        $capture->setPaymentSource($source);
+
+        return $capture;
     }
 
     /**

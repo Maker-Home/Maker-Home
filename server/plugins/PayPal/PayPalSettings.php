@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * The one setting `sandbox`, yes or no, is the plugin's dev mode (D278): on, every call goes to PayPal's
  * sandbox, PayPal's own test system, and so reaches only a test account; off, or not set, the live
  * system. It fixes the environment, and the environment fixes every address the plugin calls (SEC-26):
- * PayPal's REST API, the address a legacy notification is sent back to, and the host a signing
+ * PayPal's REST API, which PayPal's library is told, the address a legacy notification is sent back to, and the host a signing
  * certificate is fetched from. Each is one of two constants for each environment, so no address is ever
  * read from a setting typed freely or from a call. A setting that is not set, or is not of the form PayPal gives it, is a refusal that names the
  * setting and never its value. The secret is never shown in a dump.
@@ -30,7 +30,7 @@ final readonly class PayPalSettings
     /** The sandbox, PayPal's own test system. */
     public const string SANDBOX = 'sandbox';
 
-    /** The REST API's address in each environment. */
+    /** The REST API's address in each environment, which the library chooses from the environment it is told. */
     public const array API = [self::LIVE => 'https://api-m.paypal.com', self::SANDBOX => 'https://api-m.sandbox.paypal.com'];
 
     /** Where a legacy notification is sent back to be confirmed, in each environment. */
@@ -131,14 +131,6 @@ final readonly class PayPalSettings
     public function sandbox(): bool
     {
         return $this->environment === self::SANDBOX;
-    }
-
-    /**
-     * The REST API's address. Only called once {@see callRefusal()} found none.
-     */
-    public function api(): string
-    {
-        return self::API[$this->environment];
     }
 
     /**
