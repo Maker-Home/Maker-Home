@@ -86,6 +86,24 @@ final readonly class CheckoutSessions
     }
 
     /**
+     * Forget every checkout that goes back to a page once it is done, as the purchase of that page is
+     * forgotten.
+     *
+     * @param  string  $backTo  The page's path.
+     */
+    public function forgetBackTo(string $backTo): void
+    {
+        $kept = [];
+        foreach ($this->stored() as $id => $stored) {
+            $checkout = is_array($stored) ? KeptCheckout::fromArray($stored) : null;
+            if ($checkout === null || $checkout->backTo !== $backTo) {
+                $kept[$id] = $stored;
+            }
+        }
+        $this->session->put(self::SESSION, $kept);
+    }
+
+    /**
      * What the session holds, by checkout id.
      *
      * @return array<array-key, mixed>

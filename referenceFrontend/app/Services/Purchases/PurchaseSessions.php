@@ -23,8 +23,9 @@ final readonly class PurchaseSessions
 
     /**
      * @param  Session  $session  The session store.
+     * @param  CheckoutSessions  $checkouts  The checkouts this session started, which go with their purchase.
      */
-    public function __construct(private Session $session) {}
+    public function __construct(private Session $session, private CheckoutSessions $checkouts) {}
 
     /**
      * Keep a purchase, in place of the one of the same id.
@@ -50,6 +51,42 @@ final readonly class PurchaseSessions
         $kept = $this->stored()[$purchaseId] ?? null;
 
         return is_array($kept) ? KeptPurchase::fromArray($kept) : null;
+    }
+
+    /**
+     * The newest purchase of a plan that this session started for a buyer not signed in, which starting
+     * again on that plan replaces.
+     *
+     * @param  string  $planId  The plan.
+     * @return ?KeptPurchase Null where it keeps none.
+     */
+    public function latestOfPlan(string $planId): ?KeptPurchase
+    {
+        $latest = null;
+        foreach ($this->stored() as $kept) {
+            $purchase = is_array($kept) ? KeptPurchase::fromArray($kept) : null;
+            if ($purchase !== null && ! $purchase->onRecord && $purchase->planId === $planId) {
+                $latest = $purchase;
+            }
+        }
+
+        return $latest;
+    }
+
+    /**
+     * Forget a purchase, and the checkouts that go back to its page.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  ?string  $page  Its page, which its checkouts go back to; null where none was begun from here.
+     */
+    public function forget(string $purchaseId, ?string $page = null): void
+    {
+        $kept = $this->stored();
+        unset($kept[$purchaseId]);
+        $this->session->put(self::SESSION, $kept);
+        if ($page !== null) {
+            $this->checkouts->forgetBackTo($page);
+        }
     }
 
     /**

@@ -268,6 +268,31 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
+     * Write a date of birth the person gave, where none is held.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $dateOfBirth  The day.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function giveDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth): bool
+    {
+        return $this->database->transaction(function () use ($person, $dateOfBirth): bool {
+            $this->standing->hold($person);
+            $person->refresh();
+            if ($person->date_of_birth !== null) {
+                return false;
+            }
+            $person->setAttribute('date_of_birth', $dateOfBirth->format('Y-m-d'));
+            $person->save();
+            $this->hooks->updated($person, ['dateOfBirth']);
+
+            return true;
+        });
+    }
+
+    /**
      * Every way to reach the person.
      *
      * @param  Person  $person  The person.

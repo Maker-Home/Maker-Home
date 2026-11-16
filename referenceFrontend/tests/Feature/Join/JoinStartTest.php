@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Join;
 
+use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use Illuminate\Contracts\Session\Session;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -81,6 +82,55 @@ final class JoinStartTest extends JoinTestCase
         $this->assertStringNotContainsString('Have an account already?', $html);
     }
 
+    public function test_a_person_signed_in_whose_record_holds_no_date_of_birth_is_asked_it_and_the_press_sends_it(): void
+    {
+        $this->signInAsMember(['dateOfBirth' => null]);
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+
+        $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
+        $this->assertInOrder($html, ['You join as yourself', 'Date of birth', 'name="dateOfBirth"', 'Your profile does not have it yet.', '>Continue</button>']);
+        $this->assertStringNotContainsString('name="email"', $html);
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'dateOfBirth' => self::day('-40 years'), 'name' => 'Never Sent'])->assertStatus(303);
+
+        $this->assertSame(['dateOfBirth' => self::day('-40 years')], $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? null, 'Only the date of birth is sent.');
+    }
+
+    public function test_a_person_signed_in_whose_record_holds_a_date_of_birth_is_asked_nothing(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+
+        $this->get('/join/plans/'.$this->planId)->assertOk()->assertDontSee('name="dateOfBirth"', false);
+    }
+
+    public function test_a_visitor_who_starts_again_on_the_plan_sends_the_earlier_joinings_secret_and_this_browser_forgets_it(): void
+    {
+        $earlier = A::id('earlier');
+        $this->withSession([PurchaseSessions::SESSION => [$earlier => (new KeptPurchase($earlier, 'theEarlierSecretNoBrowserHolds', false, 'visitor@example.org', $this->planId))->toArray()]]);
+        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
+
+        $body = $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? [];
+        $this->assertIsArray($body);
+        $this->assertSame(['purchaseId' => $earlier, 'secret' => 'theEarlierSecretNoBrowserHolds'], $body['replacementFor'] ?? null);
+        $kept = $this->app->make(Session::class)->get(PurchaseSessions::SESSION);
+        $this->assertSame([$this->purchaseId], array_keys($kept), 'The earlier joining is forgotten, and the new one kept with its plan.');
+        $this->assertSame($this->planId, $kept[$this->purchaseId]['planId']);
+    }
+
+    public function test_a_visitor_whose_earlier_joining_was_of_another_plan_sends_none(): void
+    {
+        $earlier = A::id('earlier');
+        $this->withSession([PurchaseSessions::SESSION => [$earlier => (new KeptPurchase($earlier, 'theEarlierSecretNoBrowserHolds', false, 'visitor@example.org', A::id('otherPlan')))->toArray()]]);
+        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+
+        $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
+
+        $this->assertArrayNotHasKey('replacementFor', (array) ($this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases')[0]['body'] ?? []));
+    }
+
     public function test_a_plan_that_needs_approval_says_how_to_apply_and_draws_no_form(): void
     {
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan(['needsApproval' => true]));
@@ -134,7 +184,7 @@ final class JoinStartTest extends JoinTestCase
         $this->assertTrue($this->app->make(Session::class)->get(PurchaseSessions::SESSION)[$this->purchaseId]['onRecord']);
     }
 
-    public function test_an_address_on_file_stops_the_form_and_offers_to_sign_in_or_have_a_link_emailed_to_it(): void
+    public function test_an_address_on_file_stops_the_form_and_offers_to_sign_in_or_set_a_forgotten_password(): void
     {
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
@@ -143,7 +193,8 @@ final class JoinStartTest extends JoinTestCase
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['An account with this email address exists already.', 'have a link emailed to that address', 'action="/signIn/linkRequest"', 'name="address" value="taken@example.org"', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"', '>Sign in</a>', '>Email me a link</button>', 'name="email"', 'value="taken@example.org"']);
+        $this->assertInOrder($html, ['An account with this email address exists already.', 'No password yet, or forgot it?', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"', '>Sign in</a>', 'href="/signIn/reset"', 'Forgot your password?</a>', 'name="email"', 'value="taken@example.org"']);
+        $this->assertStringNotContainsString('/signIn/linkRequest', $html);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'Nothing goes on to payment.');
     }
 

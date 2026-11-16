@@ -17,6 +17,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -87,18 +89,35 @@ final class MiddlewareTest extends TestCase
 
     public function test_an_answer_to_a_signed_in_person_is_not_stored(): void
     {
-        $signedIn = new MarkNoStore(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)));
-        $nobody = new MarkNoStore(new MemorySignInStore);
+        $signedIn = new MarkNoStore(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
+        $nobody = new MarkNoStore(new MemorySignInStore, new Repository(new Dispatcher));
 
         $this->assertStringContainsString('no-store', (string) $signedIn->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
         $this->assertStringNotContainsString('no-store', (string) $nobody->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
+    }
+
+    public function test_an_answer_whose_session_held_what_a_person_typed_or_started_is_not_stored(): void
+    {
+        $context = new Repository(new Dispatcher);
+        $mark = new MarkNoStore(new MemorySignInStore, $context);
+        $session = new Store('test', new ArraySessionHandler(10));
+        $this->assertFalse(MarkNoStore::holdsPersonal($session), 'An empty session holds nothing of a person.');
+        foreach (['_old_input' => ['name' => 'Sample Child'], 'purchase.kept' => ['p1' => ['id' => 'p1']], 'checkout.kept' => ['c1' => []], 'events.purchases' => ['e1' => []], 'links.tokens' => ['l1' => []]] as $key => $value) {
+            $held = new Store('test', new ArraySessionHandler(10));
+            $held->put($key, $value);
+            $this->assertTrue(MarkNoStore::holdsPersonal($held), "A session that holds {$key} holds what a person typed or started.");
+        }
+
+        $this->assertStringNotContainsString('no-store', (string) $mark->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
+        $context->addHidden(MarkNoStore::HELD_PERSONAL, true);
+        $this->assertStringContainsString('no-store', (string) $mark->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
     }
 
     public function test_the_mark_is_read_after_the_page_so_the_answer_that_signs_in_carries_it(): void
     {
         $store = new MemorySignInStore;
 
-        $response = (new MarkNoStore($store))->handle(Request::create('/'), static function () use ($store): Response {
+        $response = (new MarkNoStore($store, new Repository(new Dispatcher)))->handle(Request::create('/'), static function () use ($store): Response {
             $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
 
             return new Response('signed in');
@@ -111,7 +130,7 @@ final class MiddlewareTest extends TestCase
     {
         $store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
 
-        $response = (new MarkNoStore($store))->handle(Request::create('/'), static function () use ($store): Response {
+        $response = (new MarkNoStore($store, new Repository(new Dispatcher)))->handle(Request::create('/'), static function () use ($store): Response {
             $store->grant();
             $store->signOut();
 

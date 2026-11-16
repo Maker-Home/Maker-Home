@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public\Join;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\StartMembershipPurchaseRequest;
+use App\ApiClient\ReplacementForInput;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
@@ -20,10 +20,13 @@ use Illuminate\Http\Request;
 /**
  * `POST /join/plans/{planId}/purchases`: the press that starts joining on a plan (docs/design.md MEM-4,
  * D224, `startMembershipPurchase`), sent once under the form's idempotency key. A visitor's details go as
- * typed ({@see JoinInput}); a person signed in sends nothing and joins as themselves. Nothing is charged
- * and nothing is made of the person yet: the server opens a purchase, whose secret this browser's session
- * keeps ({@see PurchaseSessions}), and the browser goes on to the first agreement to sign, or to the
- * purchase's own page where none is asked. A refusal goes back to the plan's page in the server's words,
+ * typed ({@see JoinInput}); a person signed in sends nothing and joins as themselves, but the date of
+ * birth the form asked where their record holds none. Where this browser keeps an earlier joining of
+ * the same plan that a visitor started, its id and secret go with the press, so the server lets that
+ * one go, and this browser forgets it once the new one is opened. Nothing is charged and nothing is made
+ * of the person yet: the server opens a purchase, whose secret this browser's session keeps
+ * ({@see PurchaseSessions}), and the browser goes on to the first agreement to sign, or to the purchase's
+ * own page where none is asked. A refusal goes back to the plan's page in the server's words,
  * with what was typed put back.
  */
 final readonly class StartJoining
@@ -52,7 +55,8 @@ final readonly class StartJoining
     public function __invoke(Request $request, string $planId): RedirectResponse
     {
         $onRecord = $this->signedIn->isSignedIn();
-        $asked = $onRecord ? new StartMembershipPurchaseRequest : (new JoinInput($request))->start();
+        $replacing = $onRecord ? null : $this->purchases->latestOfPlan($planId);
+        $asked = $onRecord ? (new JoinInput($request))->asYourself() : (new JoinInput($request))->start($replacing === null ? null : new ReplacementForInput($replacing->id, $replacing->secret));
         $started = $this->api->startMembershipPurchase(
             $planId,
             $asked,
@@ -61,7 +65,10 @@ final readonly class StartJoining
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'startMembershipPurchase', ShowPlan::FORM, $this->urls->route('join.plan', ['planId' => $planId], false));
         }
-        $this->purchases->keep(new KeptPurchase($started->purchase->id, $started->secret, $onRecord, $onRecord || ! is_string($asked->email) ? null : $asked->email));
+        if ($replacing !== null) {
+            $this->purchases->forget($replacing->id, JoinSteps::purchasePage($this->urls, $replacing->id));
+        }
+        $this->purchases->keep(new KeptPurchase($started->purchase->id, $started->secret, $onRecord, $onRecord || ! is_string($asked->email) ? null : $asked->email, $planId));
 
         return new RedirectResponse(JoinSteps::next($this->urls, $started->purchase), 303);
     }

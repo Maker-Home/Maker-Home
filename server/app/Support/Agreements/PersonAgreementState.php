@@ -11,7 +11,7 @@ use App\Models\Agreements\AgreementVersion;
 /**
  * Where one person stands in one agreement at a moment (docs/design.md AGR-2, AGR-3, AGR-8): its current
  * version, whether the person is current in it, and each signature of theirs, the newest first, each with
- * the number of the version it signed. Derived when asked, never stored.
+ * the number of the version it signed and whether a merge voided it. Derived when asked, never stored.
  */
 final readonly class PersonAgreementState
 {
@@ -21,6 +21,7 @@ final readonly class PersonAgreementState
      * @param  bool  $current  Whether the person is current in it.
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
      * @param  array<int, int>  $versionNumbers  The number of each version signed, by the versions' row keys.
+     * @param  array<int, true>  $voided  The signatures a merge voided, by their row keys: shown, never counted.
      */
     public function __construct(
         public Agreement $agreement,
@@ -28,5 +29,6 @@ final readonly class PersonAgreementState
         public bool $current,
         public array $signatures,
         public array $versionNumbers,
+        public array $voided = [],
     ) {}
 }

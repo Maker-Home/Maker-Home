@@ -5,14 +5,24 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Agreements\AgreementSignatureVoidReason;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementSignatureVoid;
+use App\Models\People\Person;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The agreements part's references to people, for a merge (docs/design.md MEM-14): each signature names
  * the person it is for and the guardian who signed, and both move to the person kept. A signature is
  * evidence and is never removed, so a merge refuses nothing and removes nothing.
+ *
+ * Before they move, each signature typed while registering by the record whose sign-in is not kept, for
+ * itself or as a guardian, is voided (D214): it was typed before anyone proved that the address was the
+ * typist's, so it never counts as the kept record's own, and stays on record as not counted. Where
+ * neither record had a sign-in, neither is the one whose sign-in is lost, and nothing is voided.
  */
 final readonly class AgreementReferenceHolder implements PersonReferenceHolder
 {
@@ -35,10 +45,35 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {
+        $lost = $merge->keepSignInOf === null ? null : ($merge->keepSignInOf->id === $merge->from->id ? $merge->to : $merge->from);
+        if ($lost !== null) {
+            $this->voidTypedWhileRegistering($lost);
+        }
         foreach (AgreementSignature::personColumns() as $column) {
             foreach (AgreementSignature::query()->where($column, $merge->from->id)->orderBy('id')->get() as $signature) {
                 $signature->movePersonReference($column, $merge);
             }
+        }
+    }
+
+    /**
+     * Void each signature a record typed while registering, for itself or as a guardian, that is not
+     * void already.
+     *
+     * @param  Person  $person  The record whose sign-in the merge does not keep.
+     */
+    private function voidTypedWhileRegistering(Person $person): void
+    {
+        $typed = AgreementSignature::query()->where('place', AgreementSigningPlace::Registering->value)
+            ->where(static function (Builder $signed) use ($person): void {
+                $signed->where(static function (Builder $own) use ($person): void {
+                    $own->where('person_id', $person->id)->whereNull('guardian_person_id');
+                })->orWhere('guardian_person_id', $person->id);
+            })
+            ->whereNotIn('id', AgreementSignatureVoid::query()->select('agreement_signature_id'))
+            ->orderBy('id')->get();
+        foreach ($typed as $signature) {
+            (new AgreementSignatureVoid(['agreement_signature_id' => $signature->id, 'reason' => AgreementSignatureVoidReason::MergedRecord]))->save();
         }
     }
 }

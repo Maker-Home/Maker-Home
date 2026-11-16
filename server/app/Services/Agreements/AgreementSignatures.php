@@ -160,7 +160,7 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Where a person stands in each of some agreements at a moment: its current version, whether they are
-     * current, and their signatures, the newest first.
+     * current, and their signatures, the newest first, a voided one among them, marked as not counted.
      *
      * @param  Person  $person  The person.
      * @param  list<Agreement>  $agreements  The agreements.
@@ -171,11 +171,14 @@ final readonly class AgreementSignatures implements Agreements
     {
         $current = $this->book->currentVersions($agreements);
         $signatures = $this->signaturesOf($person, $agreements, $at);
+        $voided = $signatures['voided'];
         $currentIn = $this->judged($person, $agreements, $signatures, $at);
         $states = [];
         foreach ($agreements as $agreement) {
-            $theirs = array_reverse($signatures['byAgreement'][$agreement->id] ?? []);
-            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $currentIn[$agreement->id], $theirs, $signatures['numbers']);
+            $theirs = [...($signatures['byAgreement'][$agreement->id] ?? []), ...($voided[$agreement->id] ?? [])];
+            usort($theirs, static fn (AgreementSignature $one, AgreementSignature $other): int => [$other->signed_at, $other->id] <=> [$one->signed_at, $one->id]);
+            $voidedKeys = array_fill_keys(array_map(static fn (AgreementSignature $signature): int => $signature->id, $voided[$agreement->id] ?? []), true);
+            $states[] = new PersonAgreementState($agreement, $current[$agreement->id], $currentIn[$agreement->id], $theirs, $signatures['numbers'], $voidedKeys);
         }
 
         return $states;
@@ -230,7 +233,7 @@ final readonly class AgreementSignatures implements Agreements
      *
      * @param  Person  $person  The person.
      * @param  list<Agreement>  $agreements  The agreements.
-     * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>}  $signatures  Their signatures up to the moment.
+     * @param  array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>}  $signatures  Their signatures up to the moment; the voided ones are not judged.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, bool> By the agreements' row keys.
      */
@@ -270,17 +273,19 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * A person's signatures of some agreements made up to a moment, the oldest first, with the number of
-     * each version signed.
+     * each version signed, leaving out every one a merge voided, which are given apart, read in the same
+     * statement.
      *
      * @param  Person  $person  The person.
      * @param  list<Agreement>  $agreements  The agreements.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>} The signatures by the agreements' row keys, and the versions' numbers by their row keys.
+     * @return array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>} The signatures that count by the agreements' row keys, the versions' numbers by their row keys, and the voided ones by the agreements' row keys.
      */
     private function signaturesOf(Person $person, array $agreements, \DateTimeImmutable $at): array
     {
+        $voided = [];
         if ($agreements === []) {
-            return ['byAgreement' => [], 'numbers' => []];
+            return ['byAgreement' => [], 'numbers' => [], 'voided' => []];
         }
         $versions = AgreementVersion::query()->whereIn('agreement_id', array_map(static fn (Agreement $agreement): int => $agreement->id, $agreements))->get(['id', 'agreement_id', 'number']);
         $agreementOf = [];
@@ -290,13 +295,21 @@ final readonly class AgreementSignatures implements Agreements
             $numbers[$version->id] = $version->number;
         }
         $byAgreement = [];
-        $found = $agreementOf === [] ? [] : AgreementSignature::query()->where('person_id', $person->id)->whereIn('agreement_version_id', array_keys($agreementOf))
-            ->where('signed_at', '<=', $at->format(self::MOMENT_FORMAT))->orderBy('signed_at')->orderBy('id')->get()->all();
+        $found = [];
+        if ($agreementOf !== []) {
+            $query = AgreementSignature::query()->where('person_id', $person->id)->whereIn('agreement_version_id', array_keys($agreementOf))
+                ->where('signed_at', '<=', $at->format(self::MOMENT_FORMAT));
+            $found = $query->withExists('void')->orderBy('signed_at')->orderBy('id')->get()->all();
+        }
         foreach ($found as $signature) {
-            $byAgreement[$agreementOf[$signature->agreement_version_id]][] = $signature;
+            if ($signature->getAttribute('void_exists') === true) {
+                $voided[$agreementOf[$signature->agreement_version_id]][] = $signature;
+            } else {
+                $byAgreement[$agreementOf[$signature->agreement_version_id]][] = $signature;
+            }
         }
 
-        return ['byAgreement' => $byAgreement, 'numbers' => $numbers];
+        return ['byAgreement' => $byAgreement, 'numbers' => $numbers, 'voided' => $voided];
     }
 
     /**

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\SignInStore;
+use App\Http\Controllers\Public\Events\HeldPurchases;
+use App\Services\Checkout\CheckoutSessions;
+use App\Services\Purchases\PurchaseSessions;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Log\Context\Repository;
@@ -37,6 +40,14 @@ final readonly class SessionSignInStore implements SignInStore
 
     /** Laravel's session key of the keys flashed for this request. */
     private const string FLASHED_BEFORE = '_flash.old';
+
+    /**
+     * The session keys of what this browser kept for whoever started it: the seats held at events, the
+     * joinings and the checkouts. A sign-in forgets them all.
+     *
+     * @var list<string>
+     */
+    private const array KEPT_BY_WHOEVER_STARTED = [HeldPurchases::SESSION, PurchaseSessions::SESSION, CheckoutSessions::SESSION];
 
     /** Laravel's session key of what a form sent, kept for the page drawn after it. */
     private const string OLD_INPUT = '_old_input';
@@ -118,9 +129,10 @@ final readonly class SessionSignInStore implements SignInStore
     }
 
     /**
-     * Keep the person's token under a new session id and a new forgery secret. What was typed and what a
-     * page left for the next one are forgotten, so nothing of whoever used the browser before passes to
-     * the person signing in (SEC-19); a form kept for a reauthentication names its own person and is offered to
+     * Keep the person's token under a new session id and a new forgery secret. What was typed, what a
+     * page left for the next one, and the purchases and checkouts this browser kept are forgotten, so
+     * nothing of whoever used the browser before passes to the person signing in (SEC-19): a seat a
+     * visitor held is never paid by the member who signs in after them; a form kept for a reauthentication names its own person and is offered to
      * nobody else (App\Services\Admin\Reauthentications).
      *
      * @param  TokenGrant  $grant  The token and its renewal value.
@@ -139,7 +151,7 @@ final readonly class SessionSignInStore implements SignInStore
             }
             $this->session->put($list, []);
         }
-        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED, self::HANDLE_NOT_SIGNED_IN]);
+        $this->session->forget([self::OLD_INPUT, self::RENEWAL_UNANSWERED, self::HANDLE_NOT_SIGNED_IN, ...self::KEPT_BY_WHOEVER_STARTED]);
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
     }

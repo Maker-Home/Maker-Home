@@ -38,6 +38,9 @@
                                 @else
                                     not signed. <a href="{{ $agreement['sign'] }}">Sign it</a>
                                 @endif
+                                @if ($agreement['voided'])
+                                    <div class="text-secondary" data-testid="agreementVoided">Not counted: signed before the email address was confirmed.</div>
+                                @endif
                             </div>
                         @endforeach
                     </div>

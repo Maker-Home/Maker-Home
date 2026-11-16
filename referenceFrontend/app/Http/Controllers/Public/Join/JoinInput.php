@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Join;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostalAddressInput;
+use App\ApiClient\ReplacementForInput;
 use App\ApiClient\StartMembershipPurchaseRequest;
 use Illuminate\Http\Request;
 
@@ -29,9 +30,11 @@ final readonly class JoinInput
     public function __construct(private Request $request) {}
 
     /**
-     * What the form asks the API for: every part, as typed.
+     * What the form asks the API for: every part, as typed, and the earlier joining it replaces.
+     *
+     * @param  ?ReplacementForInput  $replacing  The earlier joining of the plan this browser keeps; null for none.
      */
-    public function start(): StartMembershipPurchaseRequest
+    public function start(?ReplacementForInput $replacing = null): StartMembershipPurchaseRequest
     {
         $phone = $this->text('phone');
 
@@ -42,7 +45,18 @@ final readonly class JoinInput
             postalAddress: $this->postalAddress() ?? Omitted::Field,
             emergencyContact: $this->emergencyContact() ?? Omitted::Field,
             dateOfBirth: $this->text('dateOfBirth'),
+            replacementFor: $replacing ?? Omitted::Field,
         );
+    }
+
+    /**
+     * What a person signed in sends: nothing, but a date of birth where the form asked it and one was typed.
+     */
+    public function asYourself(): StartMembershipPurchaseRequest
+    {
+        $dateOfBirth = $this->text('dateOfBirth');
+
+        return new StartMembershipPurchaseRequest(dateOfBirth: $dateOfBirth === '' ? Omitted::Field : $dateOfBirth);
     }
 
     /**

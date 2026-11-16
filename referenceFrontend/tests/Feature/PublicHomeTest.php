@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
+use App\Services\Purchases\KeptPurchase;
+use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Tests\Support\ScriptedApi;
@@ -61,6 +63,17 @@ final class PublicHomeTest extends TestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
         $this->assertCount(3, $this->api->calls, 'Nothing else is asked.');
+    }
+
+    public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_not_stored(): void
+    {
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
+
+        $kept = $this->withSession([PurchaseSessions::SESSION => ['p1' => (new KeptPurchase('p1', 'aSecretNoBrowserHolds', false, 'visitor@example.org'))->toArray()]])->get('/');
+        $typed = $this->withSession([PurchaseSessions::SESSION => [], '_old_input' => ['name' => 'Sample Child'], '_flash' => ['old' => ['_old_input'], 'new' => []]])->get('/');
+
+        $this->assertStringContainsString('no-store', (string) $kept->headers->get('Cache-Control'), 'A page drawn while this browser keeps a joining is never stored.');
+        $this->assertStringContainsString('no-store', (string) $typed->headers->get('Cache-Control'), 'Nor one drawn while a form\'s old input is in the session, though it is let go as the page ends.');
     }
 
     public function test_the_menu_offers_the_calendar_and_joining_along_the_top_and_opens_on_a_phone_without_script(): void

@@ -71,7 +71,7 @@ Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__inv
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     CountTarget::caller(JoiningSettings::PURCHASES_PER_MINUTE),
-    DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::PaymentUnderWay),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

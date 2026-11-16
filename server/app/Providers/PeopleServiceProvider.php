@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
+use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
@@ -32,6 +33,7 @@ use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
 use App\Services\People\NoChatAccounts;
 use App\Services\People\NoContactDetailsCharge;
+use App\Services\People\OnFileAddresses;
 use App\Services\People\PeopleReferenceHolder;
 use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonAgeService;
@@ -77,6 +79,7 @@ final class PeopleServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PersonRecords::class, PersonRecordService::class);
         $this->app->singleton(SignInAddresses::class, SignInAddressService::class);
+        $this->app->bind(AddressOnFile::class, OnFileAddresses::class);
         $this->app->singleton(PossibleDuplicates::class, PossibleDuplicateFinder::class);
         $this->app->singleton(PersonMerger::class, PersonMergeService::class);
         $this->app->singleton(Suspensions::class, SuspensionService::class);

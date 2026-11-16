@@ -6,6 +6,7 @@ namespace App\Services\Agreements;
 
 use App\Contracts\Memberships\StandingCondition;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementSignatureVoid;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Memberships\CoverStart;
 
@@ -69,7 +70,7 @@ final readonly class AgreementStandingCondition implements StandingCondition
 
     /**
      * The agreements each of some people has a signature of, made by a moment, whoever signed it and
-     * whether or not it still counts.
+     * whether or not it still counts for currency, but for one a merge voided, which was never theirs.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -81,6 +82,7 @@ final readonly class AgreementStandingCondition implements StandingCondition
             ->join('agreement_versions', 'agreement_versions.id', '=', 'agreement_signatures.agreement_version_id')
             ->whereIn('agreement_signatures.person_id', $personKeys)
             ->where('agreement_signatures.signed_at', '<=', $at->format(AgreementSignatures::MOMENT_FORMAT))
+            ->whereNotIn('agreement_signatures.id', AgreementSignatureVoid::query()->select('agreement_signature_id'))
             ->distinct()
             ->get(['agreement_signatures.person_id', 'agreement_versions.agreement_id']);
         $signed = [];

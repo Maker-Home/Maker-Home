@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Purchases\PurchaseSubjectType;
+use App\Enums\Purchases\PurchaseType;
 use App\Http\Requests\Memberships\StartMembershipPurchaseRequest;
 use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\Memberships\Plan;
+use App\Models\Purchases\Purchase;
 use App\Services\Joining\MembershipJoins;
 use App\Services\Purchases\PurchaseCallers;
+use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Refusal;
 
 /**
@@ -25,28 +31,41 @@ use App\Support\Refusal;
  *
  * A visitor with no record sends their name, email and date of birth, and may send a phone, a postal
  * address and an emergency contact. A person on record, signed in or on a screen handed over to them,
- * sends nothing and joins as themselves, and signs the agreements on their own record with `signAgreement`;
- * this asks `members.joining.own` of them for their own record. Only a plan the public can buy, and that
- * needs no approval, is joined online: any other is answered as a plan that does not exist.
+ * sends nothing and joins as themselves, but for their date of birth where their record holds none, which
+ * is then asked of them and written to their record once paid; they sign the agreements on their own
+ * record with `signAgreement`. This asks `members.joining.own` of them for their own record. Only a plan
+ * the public can buy, and that needs no approval, is joined online: any other is answered as a plan that
+ * does not exist.
+ *
+ * Opening a purchase cancels no other by itself, so a stranger who types an address stops no joining of
+ * its owner (SEC-13). A visitor who goes back sends `replacementFor`, the id and the secret of the
+ * purchase of the same plan they started before, and that one is canceled first; a buyer signed in has
+ * their own open purchases of the plan canceled. Either stays open where the new one is refused, and one
+ * whose charge is not settled refuses `paymentUnderWay`. A wrong secret is answered as a purchase that
+ * does not exist, and counted against the caller's address as a refused credential.
  *
  * An email on file is refused `accountExists` before anything is made: the form then offers to sign the
  * person in, with a password or a link, and they join as themselves. So the form tells whoever types an
  * address that it is on file, which D224 accepts for joining alone. Every call is counted against the
  * caller by a setting of its own, whatever it answers, the email typed is counted as a target under the
  * count every mail to a typed address shares, and each address on file is counted against the caller's
- * address as a refused credential: together these hold how many addresses one caller can try. A visitor
+ * address as a refused credential: together these hold how many addresses one caller can try. A person
  * under 18 is refused `guardianNeeded`, since a guardian signs for them, and joins at the space.
  */
 final readonly class StartMembershipPurchase
 {
     /**
      * @param  MembershipJoins  $joins  Starts it.
-     * @param  PurchaseCallers  $callers  The person calling and the caller's address.
+     * @param  PurchaseCallers  $callers  The person calling, the caller's address, and the earlier purchase's secret.
+     * @param  Purchases  $purchases  The earlier purchase named.
+     * @param  RefusedCredentialLimit  $refused  Counts an earlier purchase named that does not exist.
      * @param  PermissionAnswer  $permissions  Whether a person on record may join as themselves.
      */
     public function __construct(
         private MembershipJoins $joins,
         private PurchaseCallers $callers,
+        private Purchases $purchases,
+        private RefusedCredentialLimit $refused,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -56,14 +75,20 @@ final readonly class StartMembershipPurchase
      * @param  StartMembershipPurchaseRequest  $request  What a visitor typed, or nothing.
      * @param  Plan  $planId  The plan the path named.
      * @return PurchaseStarted|Refusal|RefusalResponse A refusal with code `notFound` for a plan not joined
-     *                                                 online; `malformed` for a visitor's field missing,
-     *                                                 or any field sent by a person on record; what the
-     *                                                 permission function answers for a person on record
-     *                                                 whose credential may not join them, such as a
-     *                                                 hand-over issued for another; `accountExists`,
-     *                                                 `alreadyMember`, `stillDependedOn`, `guardianNeeded`,
-     *                                                 `overLimit`, `priceUnavailable` and
-     *                                                 `currencyRefused`.
+     *                                                 online, or for an earlier purchase named with a
+     *                                                 secret that is not its own; `malformed` for a
+     *                                                 visitor's field missing, any field but a date of
+     *                                                 birth sent by a person on record, a date of birth
+     *                                                 left out where their record holds none or sent
+     *                                                 where it holds one, or an earlier purchase of
+     *                                                 another plan; what the permission function
+     *                                                 answers for a person on record whose credential
+     *                                                 may not join them, such as a hand-over issued for
+     *                                                 another; `paymentUnderWay` while an earlier
+     *                                                 purchase's charge is not settled;
+     *                                                 `accountExists`, `alreadyMember`,
+     *                                                 `stillDependedOn`, `guardianNeeded`, `overLimit`,
+     *                                                 `priceUnavailable` and `currencyRefused`.
      */
     public function __invoke(StartMembershipPurchaseRequest $request, Plan $planId): PurchaseStarted|Refusal|RefusalResponse
     {
@@ -73,22 +98,63 @@ final readonly class StartMembershipPurchase
         $person = $this->callers->personOf($request);
         $address = $this->callers->addressOf($request);
         if ($person !== null) {
-            if ($request->sentAny()) {
-                return StandardRefusals::malformed(['name' => 'A person on record joins as themselves and sends nothing.'], 'A caller who names a person joins as that person, with an empty body.');
+            $sent = $request->sentByVisitorAlone();
+            if ($sent !== []) {
+                return StandardRefusals::malformed(array_fill_keys($sent, 'A person on record joins as themselves and sends nothing.'), 'A caller who names a person joins as that person, with an empty body.');
             }
             $allowed = $this->permissions->forRecord(Caller::of($request), Permission::MembersJoiningOwn, $person);
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }
-            $started = $this->joins->start($planId, $person, null, $address);
+            $dateOfBirth = $request->dateOfBirth();
+            if ($person->date_of_birth === null && $dateOfBirth === null) {
+                return StandardRefusals::malformed(['dateOfBirth' => 'Give your date of birth to join.'], 'The person\'s record holds no date of birth, so they send one.');
+            }
+            if ($person->date_of_birth !== null && $dateOfBirth !== null) {
+                return StandardRefusals::malformed(['dateOfBirth' => 'Your date of birth is on your record already, so it is not sent.'], 'The person\'s record holds a date of birth.');
+            }
+            $signedIn = Caller::of($request)->signedInPersonId()?->value === $person->public_id;
+            $started = $this->joins->start($planId, $person, null, $address, buyerSignedIn: $signedIn, buyerDateOfBirth: $dateOfBirth);
         } else {
             $visitor = $request->visitor();
             if ($visitor === null) {
                 return StandardRefusals::malformed($request->missingFields(), 'A visitor sends name, email and dateOfBirth.');
             }
-            $started = $this->joins->start($planId, null, $visitor, $address);
+            $replacing = $request->replacementFor();
+            $earlier = $replacing === null ? null : $this->earlier($request, $replacing, $planId);
+            if ($earlier instanceof Refusal) {
+                return $earlier;
+            }
+            $started = $this->joins->start($planId, null, $visitor, $address, $earlier);
         }
 
         return $started instanceof Refusal || $started instanceof RefusalResponse ? $started : PurchaseStarted::of($started);
+    }
+
+    /**
+     * The earlier purchase the caller named, once its secret is proven and it is shown to be of this plan.
+     *
+     * @param  StartMembershipPurchaseRequest  $request  The call.
+     * @param  PurchaseReplacement  $replacing  What was sent.
+     * @param  Plan  $plan  The plan joined now.
+     * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a
+     *                          secret not its own, each counted; `overLimit` past the caller's refused
+     *                          credentials; `malformed` for a purchase of anything but this plan.
+     */
+    private function earlier(StartMembershipPurchaseRequest $request, PurchaseReplacement $replacing, Plan $plan): Purchase|Refusal
+    {
+        $purchase = $this->purchases->find($replacing->purchaseId);
+        if ($purchase === null) {
+            return $this->refused->refusedCredential($this->callers->addressOf($request)) === null ? StandardRefusals::notFound() : StandardRefusals::overLimit();
+        }
+        $proven = $this->callers->proven($request, $purchase, $replacing->secret);
+        if ($proven instanceof Refusal) {
+            return $proven;
+        }
+        if ($purchase->type !== PurchaseType::Membership || $purchase->subject_type !== PurchaseSubjectType::Plan || $purchase->subject_reference !== $plan->public_id) {
+            return StandardRefusals::malformed(['replacementFor.purchaseId' => 'That purchase is not of this plan, so it is not replaced.'], 'The purchase replaced is not a membership purchase of the plan the path names.');
+        }
+
+        return $purchase;
     }
 }

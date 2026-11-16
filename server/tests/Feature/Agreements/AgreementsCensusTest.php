@@ -7,6 +7,7 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\People\PersonMerger;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\People\Person;
 use App\Support\Audit\AuditPathViolation;
@@ -22,10 +23,10 @@ use Tests\Support\Audit\AuditedModelCensus;
 final class AgreementsCensusTest extends AgreementsTestCase
 {
     /** The part's records. */
-    private const array MODELS = [Agreement::class, AgreementVersion::class, AgreementSignature::class];
+    private const array MODELS = [Agreement::class, AgreementVersion::class, AgreementSignature::class, AgreementSignatureVoid::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['agreements', 'agreement_versions', 'agreement_signatures'];
+    private const array TABLES = ['agreements', 'agreement_versions', 'agreement_signatures', 'agreement_signature_voids'];
 
     public function test_every_agreements_model_declares_every_column_and_reference(): void
     {

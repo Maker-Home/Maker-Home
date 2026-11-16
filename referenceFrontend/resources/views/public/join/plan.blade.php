@@ -4,10 +4,11 @@
     three things asked, and may add the rest now or later on their profile; the inputs are named as
     startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
     server finds at fault is marked (portal.shared.field). Above the form a person with an account is
-    offered to sign in and come back here. A person signed in ($signedIn) sees no field: they join as
-    themselves by one press. A refusal is drawn above the form in the server's words; an address on file
-    (accountExists) adds the way to sign in and a press that emails a link to the address typed, which
-    signs the person in or, for a record not yet claimed, invites them to claim it. It is a plain form and
+    offered to sign in and come back here. A person signed in ($signedIn) sees no field but the date of
+    birth where their record holds none ($asksDateOfBirth): they join as themselves by one press. An
+    address put back by "Change it" ($emailPutBack) fills the email field. A refusal is drawn above the form in the server's words; an address on file
+    (accountExists) adds the way to sign in and the way to the forgotten password page, which sends a link
+    to set a password to that address. It is a plain form and
     works with script off.
 --}}
 @use('App\ApiClient\RefusalCode')
@@ -37,13 +38,11 @@
             <x-refusal :refusal="$refusal" />
             @if ($refusal->knownCode() === RefusalCode::AccountExists)
                 <div class="mb-3" data-testid="joinSignInWay">
-                    <p>Sign in with your password and you come back here to join as yourself. Or have a link emailed to that address: it signs you in, or sets up your sign-in if you have none yet.</p>
-                    <form method="post" action="{{ route('signIn.linkRequest', [], false) }}" class="d-flex flex-wrap gap-2" data-testid="joinEmailLinkForm">
-                        @csrf
-                        <input type="hidden" name="address" value="{{ old('email', '') }}">
+                    <p>Sign in with your password and you come back here to join as yourself. No password yet, or forgot it? Ask for a link to set one, sent to that address.</p>
+                    <div class="d-flex flex-wrap gap-2">
                         <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="joinSignIn">Sign in</a>
-                        <button type="submit" class="btn mh-btn--soft" data-testid="joinEmailLink">Email me a link</button>
-                    </form>
+                        <a class="btn mh-btn--soft" href="{{ route('signIn.reset', [], false) }}" data-testid="joinForgotPassword">Forgot your password?</a>
+                    </div>
                 </div>
             @elseif ($refusal->knownCode() === RefusalCode::AlreadyMember)
                 <p class="mb-3"><a href="{{ route('portal.home', [], false) }}" data-testid="joinHome">Go to your home page</a></p>
@@ -55,11 +54,14 @@
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                 @if ($signedIn)
                     <p data-testid="joinAsYourself">You join as yourself, with the details on your profile. Next you sign the agreements, then you pay.</p>
+                    @if ($asksDateOfBirth)
+                        @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Your profile does not have it yet. Members are 18 or older.'])
+                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
                     @include('portal.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Your full name', 'autocomplete' => 'name'])
-                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.'])
+                    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'We send a link here to set up your sign-in, and your receipt.', 'value' => $emailPutBack])
                     @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Members are 18 or older. Under 18, come to the desk with a parent or guardian.'])
                     <fieldset class="mb-3" data-testid="joinMore">
                         <legend class="form-label">You can add these now, or later on your profile</legend>

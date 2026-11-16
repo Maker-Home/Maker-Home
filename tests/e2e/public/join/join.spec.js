@@ -4,8 +4,10 @@
 // the plan, gives their details, signs the agreement on its own page by typing their name, pays at the
 // checkout page and is told they are a member; the record is read back through the server. An address on
 // file stops the form before any payment and offers to sign in. A decline offers another try. Choosing
-// another plan lets the joining go and goes back to the plans. A person
-// signed in joins as themselves from their home. Each page is opened at 360 pixels wide too, with the
+// another plan lets the joining go and goes back to the plans. Before paying, the visitor is shown the
+// address the confirmation goes to and ticks that it is right, or presses "Change it" and corrects it on
+// the form. Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves
+// from their home. Each page is opened at 360 pixels wide too, with the
 // accessibility check.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
@@ -67,9 +69,27 @@ async function signAndGoToPay(page) {
     await page.getByTestId('agreementSignButton').click();
     await expect(page.getByTestId('joinPayButton')).toBeVisible();
     await openPage(page, new URL(page.url()).pathname);
+    await page.getByLabel('This address is right').check();
     await page.getByTestId('joinPayButton').click();
     await expect(page.getByLabel('Test outcome')).toBeVisible();
 }
+
+test('the address is shown back before paying, a press without the tick is refused, and Change it puts it back on the form', async ({ page, request }) => {
+    const made = await runFixture(request, 'joiningScreens', 'plan');
+    const mistyped = freshAddress('mistyped');
+
+    await startAsVisitor(page, made, mistyped);
+    await page.getByLabel('Your name, as you sign it').fill('Sample Visitor');
+    await page.getByTestId('agreementSignButton').click();
+    await expect(page.getByTestId('joinAddressShown')).toContainText(`We will send your confirmation to ${mistyped}.`);
+    await page.getByTestId('joinPayButton').click();
+    await expect(page.getByTestId('refusal')).toContainText('Check the email address first.');
+    await expect(page.getByLabel('Test outcome')).toHaveCount(0);
+
+    await page.getByTestId('joinChangeAddress').click();
+    await expect(page.getByTestId('joinForm')).toBeVisible();
+    await expect(page.getByLabel('Email address')).toHaveValue(mistyped);
+});
 
 test('a visitor joins from the public home and is told they are a member', async ({ page, request }) => {
     const made = await runFixture(request, 'joiningScreens', 'plan');
@@ -86,6 +106,11 @@ test('a visitor joins from the public home and is told they are a member', async
     await openPage(page, new URL(page.url()).pathname);
     const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
     expect(member.standing).toBe('good');
+    const donePage = new URL(page.url()).pathname;
+    await page.getByTestId('joinDoneButton').click();
+    await expect(page.getByTestId('plans')).toBeVisible();
+    await page.goto(donePage);
+    await expect(page.getByTestId('joinDone')).toHaveCount(0);
 });
 
 test('an address on file stops the form before any payment and offers to sign in', async ({ page, request }) => {

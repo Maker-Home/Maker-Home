@@ -5,25 +5,33 @@ declare(strict_types=1);
 namespace App\Http\Requests\Memberships;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Requests\People\PersonFields;
 use App\Http\Requests\People\ReadsDateOfBirth;
+use App\Http\Requests\Purchases\PurchaseSecretRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Joining\VisitorDetails;
+use App\Support\Purchases\PurchaseReplacement;
 
 /**
  * The input of starting to join online (docs/design.md MEM-4): what a visitor with no record types, as a
- * new person's record takes it. A person on record, signed in or on a screen handed over to them, sends
- * nothing and joins as themselves.
+ * new person's record takes it, and the earlier purchase of the plan this one replaces, by its id and its
+ * secret. A person on record, signed in or on a screen handed over to them, sends nothing and joins as
+ * themselves, but for a date of birth where their record holds none.
  */
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
 #[Describes('The visitor\'s name, as one text. Asked of a visitor, and sent by nobody on record.', field: 'name')]
 #[Describes('The visitor\'s email address, where their messages go and with which they will sign in. Asked of a visitor, and sent by nobody on record. One on file is refused, and the person signs in and joins as themselves.', field: 'email')]
-#[Describes('The day the visitor was born: a day no later than today. Asked of a visitor, and sent by nobody on record. A visitor under 18 is refused.', field: 'dateOfBirth', checkedBeyondRules: true)]
+#[Describes('The day the person who joins was born: a day no later than today. Asked of a visitor, and of a person on record whose record holds no date of birth, which it is then written to once paid; sent by nobody else. A person under 18 is refused.', field: 'dateOfBirth', checkedBeyondRules: true)]
 #[Describes('A phone number, where the visitor gives one.', field: 'phone')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
+#[NamedInput('replacementFor', 'replacementForInput')]
+#[Describes('The earlier purchase this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another plan\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Left out, no other purchase is touched.', field: 'replacementFor')]
+#[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
+#[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
 #[Example(['name' => 'Example Person', 'email' => 'person@example.org', 'dateOfBirth' => '1990-01-01'])]
 final class StartMembershipPurchaseRequest extends ApiRequest
 {
@@ -31,7 +39,7 @@ final class StartMembershipPurchaseRequest extends ApiRequest
     private const array ASKED = ['name', 'email', 'dateOfBirth'];
 
     /** The fields a visitor may send besides. */
-    private const array MAY_SEND = ['phone', 'postalAddress', 'emergencyContact'];
+    private const array MAY_SEND = ['phone', 'postalAddress', 'emergencyContact', 'replacementFor'];
 
     use PersonFields;
     use ReadsDateOfBirth;
@@ -49,21 +57,40 @@ final class StartMembershipPurchaseRequest extends ApiRequest
             ...$this->detailRules(),
             'email' => ['sometimes', 'string', 'email', 'max:254'],
             'dateOfBirth' => $this->dateOfBirthRules('sometimes'),
+            'replacementFor' => ['sometimes', 'array', 'min:1'],
+            'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
+            'replacementFor.secret' => ['required_with:replacementFor', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
         ];
     }
 
     /**
-     * Whether any field was sent, which a person on record never sends.
+     * The fields sent that a person on record never sends: every one but the date of birth, which one
+     * whose record holds none sends.
+     *
+     * @return list<string>
      */
-    public function sentAny(): bool
+    public function sentByVisitorAlone(): array
     {
-        foreach ([...self::ASKED, ...self::MAY_SEND] as $field) {
-            if ($this->sent($field)) {
-                return true;
-            }
-        }
+        return array_values(array_filter([...self::ASKED, ...self::MAY_SEND], fn (string $field): bool => $field !== 'dateOfBirth' && $this->sent($field)));
+    }
 
-        return false;
+    /**
+     * The date of birth sent; null where none was.
+     */
+    public function dateOfBirth(): ?\DateTimeImmutable
+    {
+        return $this->sentDateOfBirth();
+    }
+
+    /**
+     * The earlier purchase this one replaces, as sent; null where none was.
+     */
+    public function replacementFor(): ?PurchaseReplacement
+    {
+        $id = $this->validated('replacementFor.purchaseId');
+        $secret = $this->validated('replacementFor.secret');
+
+        return is_string($id) && is_string($secret) ? new PurchaseReplacement($id, $secret) : null;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Profile;
 
+use App\ApiClient\AgreementSignature;
 use App\ApiClient\ApiClient;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\Person;
@@ -90,10 +91,11 @@ final readonly class ShowProfile
     }
 
     /**
-     * One agreement's line: its name, and the day it was signed or the page that signs it.
+     * One agreement's line: its name, the day it was signed or the page that signs it, and whether a
+     * signature of it is not counted, since it was typed before the email address was confirmed.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
-     * @return array{name: string, signedOn: ?string, sign: ?string}
+     * @return array{name: string, signedOn: ?string, sign: ?string, voided: bool}
      */
     private function agreementLine(PersonAgreement $agreement): array
     {
@@ -102,6 +104,7 @@ final readonly class ShowProfile
         return [
             'name' => $agreement->name,
             'signedOn' => $signedOn,
+            'voided' => array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => $signature->voided) !== [],
             'sign' => $agreement->current ? null : $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false),
         ];
     }

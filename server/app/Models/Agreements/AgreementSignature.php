@@ -22,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A signature (docs/design.md AGR-2, AGR-8): the person it is for, the version signed, where and when,
@@ -108,6 +109,16 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
     public static function personColumns(): array
     {
         return ['person_id', 'guardian_person_id'];
+    }
+
+    /**
+     * The void that stops it counting, where a merge wrote one.
+     *
+     * @return HasOne<AgreementSignatureVoid, $this>
+     */
+    public function void(): HasOne
+    {
+        return $this->hasOne(AgreementSignatureVoid::class, 'agreement_signature_id');
     }
 
     /**

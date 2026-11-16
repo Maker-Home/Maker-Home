@@ -98,10 +98,11 @@ abstract class JoinTestCase extends CheckoutTestCase
      *
      * @param  bool  $onRecord  Whether it was started by a person signed in.
      * @param  ?string  $email  The email address typed; null for none.
+     * @param  array<string, mixed>  $more  More of the session, beside it.
      */
-    protected function keepPurchase(bool $onRecord = false, ?string $email = null): void
+    protected function keepPurchase(bool $onRecord = false, ?string $email = null, array $more = []): void
     {
-        $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, $onRecord, $email))->toArray()]]);
+        $this->withSession([PurchaseSessions::SESSION => [$this->purchaseId => (new KeptPurchase($this->purchaseId, self::PURCHASE_SECRET, $onRecord, $email, $this->planId))->toArray()], ...$more]);
     }
 
     /**

@@ -4,14 +4,17 @@
  * Joining online (docs/design.md MEM-4, D224, D243), under /join and open to anyone: the plans, the plan
  * chosen with the form that starts joining, and the pages of one joining this browser started, each
  * agreement on a page of its own, the press that goes on to the checkout page and the one that finishes
- * where nothing is to pay, and the press that lets a joining go to choose another plan. A person signed in uses the same pages and joins as themselves. No route asks a
+ * where nothing is to pay, the press that lets a joining go to choose another plan, the one that lets it
+ * go to correct the email address typed, and "Done", which forgets a joining once it is paid. A person signed in uses the same pages and joins as themselves. No route asks a
  * sign-in: a joining is reached only through this browser's session, which keeps its secret.
  */
 
 declare(strict_types=1);
 
 use App\Http\Controllers\Public\Join\CancelJoining;
+use App\Http\Controllers\Public\Join\ChangeJoiningAddress;
 use App\Http\Controllers\Public\Join\CompleteJoining;
+use App\Http\Controllers\Public\Join\FinishWithJoining;
 use App\Http\Controllers\Public\Join\PayForJoining;
 use App\Http\Controllers\Public\Join\ShowJoining;
 use App\Http\Controllers\Public\Join\ShowJoiningAgreement;
@@ -35,4 +38,6 @@ Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $a
     Route::post('/purchases/{purchaseId}/checkouts', PayForJoining::class)->where($purchase)->name('.checkouts');
     Route::post('/purchases/{purchaseId}/completion', CompleteJoining::class)->where($purchase)->name('.completion');
     Route::post('/purchases/{purchaseId}/cancellation', CancelJoining::class)->where($purchase)->name('.cancellation');
+    Route::post('/purchases/{purchaseId}/address', ChangeJoiningAddress::class)->where($purchase)->name('.address');
+    Route::post('/purchases/{purchaseId}/done', FinishWithJoining::class)->where($purchase)->name('.done');
 });

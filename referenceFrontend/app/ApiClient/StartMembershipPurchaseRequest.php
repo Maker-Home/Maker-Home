@@ -15,7 +15,8 @@ final readonly class StartMembershipPurchaseRequest
      * @param  string|Omitted  $name  The visitor's name, as one text. Asked of a visitor, and sent by nobody on record.
      * @param  string|Omitted  $email  The visitor's email address, where their messages go and with which they will sign in. Asked of a visitor, and sent by nobody on record. One on file is refused, and the person signs in and joins as themselves.
      * @param  string|null|Omitted  $phone  A phone number, where the visitor gives one.
-     * @param  string|null|Omitted  $dateOfBirth  The day the visitor was born: a day no later than today. Asked of a visitor, and sent by nobody on record. A visitor under 18 is refused.
+     * @param  string|null|Omitted  $dateOfBirth  The day the person who joins was born: a day no later than today. Asked of a visitor, and of a person on record whose record holds no date of birth, which it is then written to once paid; sent by nobody else. A person under 18 is refused.
+     * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another plan's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Left out, no other purchase is touched.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -24,6 +25,7 @@ final readonly class StartMembershipPurchaseRequest
         public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
         public EmergencyContactInput|null|Omitted $emergencyContact = Omitted::Field,
         public string|null|Omitted $dateOfBirth = Omitted::Field,
+        public ReplacementForInput|Omitted $replacementFor = Omitted::Field,
     ) {}
 
     /**
@@ -42,6 +44,7 @@ final readonly class StartMembershipPurchaseRequest
             postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
             emergencyContact: array_key_exists('emergencyContact', $data) ? (($data['emergencyContact']) === null ? null : EmergencyContactInput::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
             dateOfBirth: array_key_exists('dateOfBirth', $data) ? (($data['dateOfBirth']) === null ? null : Decode::asString($data['dateOfBirth'])) : Omitted::Field,
+            replacementFor: array_key_exists('replacementFor', $data) ? (ReplacementForInput::fromArray(Decode::asObject($data['replacementFor']))) : Omitted::Field,
         );
     }
 
@@ -70,6 +73,9 @@ final readonly class StartMembershipPurchaseRequest
         }
         if ($this->dateOfBirth !== Omitted::Field) {
             $fields['dateOfBirth'] = $this->dateOfBirth;
+        }
+        if ($this->replacementFor !== Omitted::Field) {
+            $fields['replacementFor'] = $this->replacementFor->toArray();
         }
 
         return $fields;

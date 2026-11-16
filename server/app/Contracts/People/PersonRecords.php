@@ -120,6 +120,19 @@ interface PersonRecords
     public function correctDateOfBirth(Person $person, ?\DateTimeImmutable $dateOfBirth): Person;
 
     /**
+     * Write the date of birth a person gave themselves, where their record still holds none, inside the
+     * caller's transaction: joining online asks it of a person on record who holds none (MEM-4, AGE-1).
+     * A date already on record is left as it is, and only the operation that requires a role changes it.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $dateOfBirth  The day they gave.
+     * @return bool Whether it was written.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function giveDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth): bool;
+
+    /**
      * Every way to reach the person, the sign-in address among them, oldest first.
      *
      * @param  Person  $person  The person.

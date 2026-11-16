@@ -154,7 +154,7 @@ final class Memberships
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'alreadyMember', 'currencyRefused', 'guardianNeeded', 'notFound', 'priceUnavailable', 'stillDependedOn'],
+            'refusals' => ['accountExists', 'alreadyMember', 'currencyRefused', 'guardianNeeded', 'notFound', 'paymentUnderWay', 'priceUnavailable', 'stillDependedOn'],
             'answerStatus' => 201,
             'rateLimitTarget' => 'caller:membershipPurchasesPerMinute',
         ],

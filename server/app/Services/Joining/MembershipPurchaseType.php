@@ -8,6 +8,7 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NamedLock;
+use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
@@ -28,7 +29,6 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Agreements\AgreementBook;
-use App\Services\Claims\ClaimInvitations;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipService;
@@ -60,8 +60,8 @@ use Psr\Log\LoggerInterface;
  * being paid (`paymentUnderWay`), which a lock on that address or person keeps to one at a time. It asks
  * every agreement that holds memberships and that the buyer is not current in, each required.
  *
- * Placing it, in the charge's own transaction, makes the person where a visitor joins, from what they
- * typed, with the email as the address their messages go to and as their first sign-in address, not yet
+ * Placing it, in the charge's own transaction, writes the date of birth a buyer on record gave where
+ * their record still holds none, and makes the person where a visitor joins, from what they typed, with the email as the address their messages go to and as their first sign-in address, not yet
  * confirmed, and pushes the job that sends their set-up link; where another record took that address in
  * the meantime the person keeps it for messages alone and is sent no link. It then opens the membership on
  * the plan with no paid span, covering the household on a family plan, and bills its first term from that
@@ -86,7 +86,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  AgreementBook  $book  The current version of an agreement.
      * @param  PersonRecords  $people  Makes the person.
      * @param  SignInAddresses  $signInAddresses  Whether an address signs somebody in, and gives a first one.
-     * @param  ClaimInvitations  $claims  Whether an address is an unclaimed record's.
+     * @param  AddressOnFile  $onFile  Whether an address is on file.
      * @param  Memberships  $memberships  Opens the membership.
      * @param  MembershipService  $membershipViews  The memberships of a person that have not ended.
      * @param  MembershipStandings  $standings  Their own standings, which decide whether the person joins again.
@@ -103,7 +103,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private AgreementBook $book,
         private PersonRecords $people,
         private SignInAddresses $signInAddresses,
-        private ClaimInvitations $claims,
+        private AddressOnFile $onFile,
         private Memberships $memberships,
         private MembershipService $membershipViews,
         private MembershipStandings $standings,
@@ -193,7 +193,8 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Make the person where a visitor joins, open the membership and bill its first term from today.
+     * Make the person where a visitor joins, or write the date of birth a buyer on record gave where their
+     * record holds none; open the membership and bill its first term from today.
      *
      * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
      * @return PlacedPurchase|PurchaseNotGiven Why not, where the membership is refused, with the person made.
@@ -205,6 +206,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
     {
         $plan = $this->planOf($purchase->purchase);
         $person = $purchase->buyer ?? $this->newPerson($purchase);
+        $given = $purchase->buyer === null ? null : self::dayOf(is_string($purchase->typed()['dateOfBirth'] ?? null) ? $purchase->typed()['dateOfBirth'] : null);
+        if ($given !== null && $this->people->giveDateOfBirth($person, $given)) {
+            $this->log->info('A member\'s date of birth, which their record did not hold, was written as they gave it when joining', ['purchaseId' => $purchase->purchase->public_id]);
+        }
         $membership = $this->memberships->open(new NewMembership($person, $plan, household: $plan->isFamilyPlan() ? $this->households->of($person) : null));
         if ($membership instanceof Refusal) {
             $this->log->warning('A paid membership could not be opened', ['purchaseId' => $purchase->purchase->public_id, 'code' => $membership->code->value]);
@@ -259,15 +264,15 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Whether an address is on file, so nobody joins with it as someone new (D224): a record that stands
-     * signs in with it, or it is the confirmed address of a record the move brought that has not been
-     * claimed. An address typed elsewhere that nobody proved is not.
+     * Whether an address is on file, so nobody joins with it as someone new (D224), as the one answer to
+     * it gives ({@see AddressOnFile}): a record signs in with it, or it is the confirmed address of a record
+     * the move brought that signs in with no address yet. An address typed elsewhere that nobody proved is not.
      *
      * @param  string  $email  The address typed.
      */
     public function onFile(string $email): bool
     {
-        return $this->signInAddresses->isTaken($email) || $this->claims->holdsUnclaimed($email);
+        return $this->onFile->recordsOf($email) !== [];
     }
 
     /**

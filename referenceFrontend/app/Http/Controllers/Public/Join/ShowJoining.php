@@ -12,12 +12,15 @@ use App\ApiClient\PurchaseState;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
  * `GET /join/purchases/{purchaseId}`: the page of one joining this browser started (docs/design.md MEM-4,
@@ -25,7 +28,10 @@ use Illuminate\Http\Response;
  *
  * - **Open:** what is paid, line by line with the total, by when it must be finished, each agreement it
  *   asks, signed or with the way to its own page, and once all are signed one button that goes on to the
- *   checkout page, or, where nothing is to pay, one that finishes it. While payments cannot be taken, or
+ *   checkout page, or, where nothing is to pay, one that finishes it. For a visitor it shows back the
+ *   address the confirmation goes to, with a tick that the address is right, which the press needs, and
+ *   "Change it", which lets this joining go and draws the form with the address put back
+ *   ({@see ChangeJoiningAddress}). While payments cannot be taken, or
  *   ask a check this site cannot show, it says so and draws no button. "Choose another plan" lets this
  *   joining go and goes back to the plans ({@see CancelJoining}).
  * - **Completed:** that they are a member now, that a link to set up their sign-in was sent where they
@@ -34,12 +40,18 @@ use Illuminate\Http\Response;
  * - **Unfulfilled:** that the payment was taken and the membership could not be started, in the server's
  *   words, and that the money is kept and an admin will be in touch.
  *
- * A purchase this session did not start is the page that says so ({@see JoiningPurchase::notHere()}).
+ * Completed or unfulfilled, it is drawn so for {@see self::DONE_SECONDS} from the first time it was,
+ * and then forgotten with its checkouts, so the next person at a shared computer does not open it; "Done"
+ * forgets it at once ({@see FinishWithJoining}). A purchase this session did not start is the page that
+ * says so ({@see JoiningPurchase::notHere()}).
  */
 final readonly class ShowJoining
 {
     /** The name of the page's form, as its refusal names it. */
     public const string FORM = 'joining';
+
+    /** How long a joining paid, or paid and not given, is drawn as that from the first time, in seconds. */
+    public const int DONE_SECONDS = 1800;
 
     /**
      * @param  ApiClient  $api  The API, for how public checkout stands.
@@ -47,6 +59,9 @@ final readonly class ShowJoining
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the press sends once.
      * @param  Session  $session  What the last press left.
+     * @param  PurchaseSessions  $purchases  Notes the first time it was drawn as done, and forgets it.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  UrlGenerator  $urls  Its page, which its checkouts go back to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -55,6 +70,9 @@ final readonly class ShowJoining
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
+        private PurchaseSessions $purchases,
+        private ClockInterface $clock,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -71,6 +89,16 @@ final readonly class ShowJoining
         if ($kept === null || $purchase === null) {
             return $this->joining->notHere();
         }
+        if ($purchase instanceof Purchase && in_array($purchase->state, [PurchaseState::Completed, PurchaseState::Unfulfilled], true)) {
+            $now = $this->clock->now()->getTimestamp();
+            if ($kept->doneSince === null) {
+                $this->purchases->keep($kept->doneAt($now));
+            } elseif ($now - $kept->doneSince >= self::DONE_SECONDS) {
+                $this->purchases->forget($kept->id, JoinSteps::purchasePage($this->urls, $kept->id));
+
+                return $this->joining->notHere();
+            }
+        }
         $ready = $purchase instanceof Purchase && $purchase->state === PurchaseState::Open && JoinSteps::nextAgreement($purchase) === null;
         $guard = $ready && $purchase->price->total->amount > 0 ? $this->api->readCheckoutState() : null;
 
@@ -79,6 +107,7 @@ final readonly class ShowJoining
             'readRefusal' => $purchase instanceof Purchase ? null : $purchase,
             'onRecord' => $kept->onRecord,
             'email' => $kept->email,
+            'showsAddress' => JoiningPurchase::showsAddress($kept),
             'ready' => $ready,
             'guardWords' => match (true) {
                 ! $guard instanceof CheckoutState => null,

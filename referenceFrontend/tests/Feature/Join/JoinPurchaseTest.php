@@ -6,6 +6,8 @@ namespace Tests\Feature\Join;
 
 use App\Http\Controllers\Public\Join\JoinSteps;
 use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\KeptCheckout;
+use App\Services\Purchases\PurchaseSessions;
 use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -80,7 +82,7 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->signInAsMember();
         $this->keepPurchase(true);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false]);
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Member'])->assertRedirect($this->purchasePath());
@@ -270,6 +272,85 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('GET', $this->purchaseApi(), 404, A::refusal('notFound', 'There is no such purchase.'));
 
         $this->get($this->purchasePath())->assertNotFound()->assertSee('This joining cannot be found here');
+    }
+
+    public function test_a_visitors_joining_shows_the_address_back_and_a_press_without_the_tick_calls_nothing(): void
+    {
+        $this->keepPurchase(email: 'visitor@example.org');
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+        $this->assertInOrder($html, ['Your email address', 'We will send your confirmation to', 'visitor@example.org', 'It is the only way to reach your new account.',
+            'action="'.$this->purchasePath().'/address"', 'Change it', 'action="'.$this->purchasePath().'/checkouts"', 'name="addressRight"', 'This address is right', 'Pay 50.00 USD</button>']);
+        $this->assertPlainPage($html);
+        $before = count($this->api->calls);
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect($this->purchasePath());
+        $this->post($this->purchasePath().'/completion', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect($this->purchasePath());
+
+        $this->assertCount($before, $this->api->calls, 'A press without the tick calls nothing.');
+        $this->get($this->purchasePath())->assertSee('Check the email address first.');
+    }
+
+    public function test_with_the_tick_the_press_goes_on_to_the_checkout(): void
+    {
+        $this->keepPurchase(email: 'visitor@example.org');
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
+
+        $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'addressRight' => '1'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+    }
+
+    public function test_change_it_lets_the_joining_go_and_draws_the_form_with_the_address_put_back(): void
+    {
+        $this->keepPurchase(email: 'mistyped@example.org');
+        $this->api->answer('POST', $this->purchaseApi().'/cancellation', 200, $this->purchase('canceled'));
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+
+        $this->post($this->purchasePath().'/address')->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
+
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancellation')[0]['body']);
+        $this->assertSame([], $this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'This browser forgets the joining let go.');
+        $this->get('/join/plans/'.$this->planId)->assertOk()->assertSee('value="mistyped@example.org"', false);
+        $this->get('/join/plans/'.$this->planId)->assertOk()->assertDontSee('mistyped@example.org');
+    }
+
+    public function test_a_paid_joining_is_drawn_for_half_an_hour_and_then_forgotten_with_its_checkouts(): void
+    {
+        $this->keepPurchase(email: 'visitor@example.org', more: [CheckoutSessions::SESSION => [$this->checkoutId => (new KeptCheckout($this->checkoutId, self::SECRET, null, null, $this->purchasePath(), JoinSteps::BACK_LABEL))->toArray()]]);
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed'));
+
+        $this->get($this->purchasePath())->assertOk()->assertSee('Welcome. Your membership has started')->assertSee('data-testid="joinDoneButton"', false);
+        $this->travel(29)->minutes();
+        $this->get($this->purchasePath())->assertOk()->assertSee('Welcome. Your membership has started');
+        $this->travel(2)->minutes();
+        $this->get($this->purchasePath())->assertNotFound()->assertSee('This joining cannot be found here');
+
+        $this->assertSame([], $this->app->make(Session::class)->get(PurchaseSessions::SESSION));
+        $this->assertSame([], $this->app->make(Session::class)->get(CheckoutSessions::SESSION), 'Its checkout goes with it.');
+    }
+
+    public function test_done_leaves_a_joining_still_open(): void
+    {
+        $this->keepPurchase(email: 'visitor@example.org');
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+
+        $this->post($this->purchasePath().'/done')->assertStatus(303)->assertRedirect($this->purchasePath());
+
+        $this->assertNotSame([], $this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'A joining still open is kept.');
+    }
+
+    public function test_done_forgets_a_joining_paid_and_not_given_at_once(): void
+    {
+        $this->keepPurchase(email: 'visitor@example.org');
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
+
+        $this->post($this->purchasePath().'/done')->assertStatus(303)->assertRedirect('/join');
+
+        $this->assertSame([], $this->app->make(Session::class)->get(PurchaseSessions::SESSION));
+        $this->get($this->purchasePath())->assertNotFound();
     }
 
     /**
