@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\MailingLists;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormFaults;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/lists`: the mailing lists the person may join or leave, and which they are on
+ * (docs/design.md MSG-3, MSG-5, POR-9, `listPersonSubscriptions`), one call. Each list with what it is
+ * for, whether they get it, and one button that joins it or leaves it; a list the old member system still
+ * keeps is shown and not offered to change. With no email address known to be theirs nothing is sent to
+ * them and no list is shown, and the page says where to set one.
+ */
+final readonly class ShowMailingLists
+{
+    /** The page's title. */
+    public const string TITLE = 'Mailing lists';
+
+    /** The name of the forms that join or leave a list, for a refusal shown above the list. */
+    public const string FORM = 'mailingList';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose lists they are.
+     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  Session  $session  What the last form left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private PortalAnswers $answers,
+        private RefusalsForPeople $refusals,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+        }
+        $subscriptions = $this->api->listPersonSubscriptions($token->personId);
+
+        return new Response($this->views->make('portal.lists.show', [
+            'subscriptions' => $subscriptions instanceof Refusal ? null : $subscriptions,
+            'refused' => $subscriptions instanceof Refusal ? $this->refusals->forPerson($subscriptions, 'listPersonSubscriptions') : null,
+            'faults' => FormFaults::fromSession($this->session),
+        ])->render());
+    }
+}

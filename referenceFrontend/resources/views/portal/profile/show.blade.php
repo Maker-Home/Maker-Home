@@ -6,7 +6,8 @@
     by side on a wide screen. The page's action, Edit your details, opens the form's own page
     (portal.profile.edit) in a modal over this one, and is that page with script off; it is not offered
     while the old member system still keeps the details (MIG-25). The sentence that says a change was
-    saved, or that an agreement was signed, is shown here.
+    saved, or that an agreement was signed, is shown here. The photo and the organization's own fields
+    are two cards of their own (portal.profile.more).
 --}}
 @php
     $edit = $person->inChargeElsewhere === true ? null : route('portal.profile.edit');
@@ -22,6 +23,7 @@
     @include('admin.shared.done')
     <x-grid>
         @include('portal.profile.details', ['own' => true])
+        @include('portal.profile.more')
         @if ($agreements !== [] || $agreementsRefused !== null)
             <x-card title="Agreements" id="agreementsTitle" testid="agreements" flush>
                 @if ($agreementsRefused !== null)

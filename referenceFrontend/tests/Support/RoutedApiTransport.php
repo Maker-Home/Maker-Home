@@ -67,6 +67,24 @@ final class RoutedApiTransport implements ApiTransport
     }
 
     /**
+     * Script a file for a route, as the server answers one: its bytes, the type it says they are, and an
+     * attachment under a name. The contract must give the route a 200 with no JSON body.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  string  $bytes  The file's bytes.
+     * @param  string  $mediaType  The type the server says they are.
+     * @param  string  $name  The name it is saved under.
+     */
+    public function answerFile(string $method, string $path, string $bytes, string $mediaType, string $name): self
+    {
+        ContractAnswers::assertGiven($method, $path, 200, '');
+        $this->answers[$method.' '.$path][] = [200, $bytes, ['Content-Type' => $mediaType, 'Content-Disposition' => 'attachment; filename="'.$name.'"']];
+
+        return $this;
+    }
+
+    /**
      * Keep the handles answers give in this holder, and send the one it holds, in place of the
      * application's: for a test that builds its own holder.
      *

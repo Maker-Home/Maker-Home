@@ -47,12 +47,12 @@ final class SecretFields
     public const array FLAGS = ['secret' => '1'];
 
     /**
-     * The pages a link lands on with its secret in the query, and the pages a pay link opens after it,
-     * which send no referrer either (docs/design.md SEC-32).
+     * The pages a link lands on with its secret in the query, and the pages a pay link and a mailing
+     * list's links open after it, which send no referrer either (docs/design.md SEC-32).
      *
      * @var list<string>
      */
-    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*'];
+    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*', 'lists/*'];
 
     /**
      * The pages that take a sign-in secret: signing in, the dialog that confirms it is you, and the

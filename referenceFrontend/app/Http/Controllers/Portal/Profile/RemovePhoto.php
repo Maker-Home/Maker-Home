@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Profile;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Services\Portal\PortalPerson;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /portal/profile/photo`: remove the person's photo (docs/design.md MEM-13, `removePersonPhoto`),
+ * from the "are you sure" on the profile; with it goes its place in the directory. Back to the profile,
+ * which says so, or shows the API's refusal in the photo's card.
+ */
+final readonly class RemovePhoto
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose photo it is.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  UrlGenerator  $urls  The profile.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    public function __invoke(Request $request): RedirectResponse
+    {
+        $profile = $this->urls->route('portal.profile');
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', SetPhoto::FORM, $profile);
+        }
+        $removed = $this->api->removePersonPhoto($token->personId);
+        if ($removed instanceof Refusal) {
+            return $this->outcome->refused($request, $removed, 'removePersonPhoto', SetPhoto::FORM, $profile);
+        }
+
+        return $this->outcome->done($request, $profile, 'Your photo was removed.');
+    }
+}

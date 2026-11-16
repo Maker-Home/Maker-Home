@@ -1,0 +1,47 @@
+{{--
+    Two cards of the person's own profile (App\Http\Controllers\Portal\Profile\ShowProfile): their photo
+    ($photo, a data: address the page's policy allows), with Change the photo, which opens its form's own
+    page in a modal, and Remove the photo, an "are you sure"; or, with none, Add a photo. A read of the
+    photo the API refused ($photoRefused) or a removal it refused is drawn in the card. Then their values
+    of the fields the organization defines for itself ($fieldValues), with Edit, which opens its form's
+    own page in a modal.
+--}}
+@use('App\Http\Controllers\Portal\Profile\SetPhoto')
+<x-card title="Your photo" id="photoTitle" testid="photo">
+    @if ($faults->refusalFor(SetPhoto::FORM) !== null)
+        <x-refusal :refusal="$faults->refusalFor(SetPhoto::FORM)" />
+    @endif
+    @if ($photoRefused !== null)
+        <x-refusal :refusal="$photoRefused" />
+    @elseif ($photo !== null)
+        <img class="img-fluid rounded mb-3" src="{{ $photo }}" alt="Your photo" data-testid="ownPhoto">
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.photo.edit') }}" data-mh-modal data-testid="changePhoto">Change the photo</a>
+            <x-confirm-action id="removePhoto" testid="removePhoto" label="Remove the photo" title="Remove your photo?" small
+                              confirm="Remove the photo" :action="route('portal.profile.photo.remove')" method="delete">
+                <p class="mb-0">It is no longer kept, and no longer shows in the directory.</p>
+            </x-confirm-action>
+        </div>
+    @else
+        <x-empty icon="user" testid="noPhoto">
+            You have no photo.
+            <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.photo.edit') }}" data-mh-modal>Add a photo</a></x-slot:action>
+        </x-empty>
+    @endif
+</x-card>
+<x-card title="More about you" id="moreTitle" testid="profileFields">
+    @if ($fieldValues === [])
+        <x-empty icon="user" testid="noProfileFields">
+            Nothing more about you is on record.
+            <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.fields.edit') }}" data-mh-modal>Add details</a></x-slot:action>
+        </x-empty>
+    @else
+        <dl class="row">
+            @foreach ($fieldValues as $value)
+                <dt class="col-12 col-sm-5">{{ $value->name }}</dt>
+                <dd class="col-12 col-sm-7" data-testid="profileFieldValue">{{ $value->value }}</dd>
+            @endforeach
+        </dl>
+        <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.fields.edit') }}" data-mh-modal data-testid="editProfileFields">Edit</a>
+    @endif
+</x-card>

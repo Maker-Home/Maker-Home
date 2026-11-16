@@ -79,12 +79,11 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertSee('Look for “sam sample” in the member directory');
     }
 
-    public function test_with_no_directory_page_no_line_leads_to_one(): void
+    public function test_with_words_too_short_to_search_no_line_leads_to_the_directory(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([]));
 
-        $page = $this->get('/portal/search?search=sample');
+        $page = $this->get('/portal/search?search=s');
 
         $page->assertOk();
         $page->assertDontSee('data-testid="searchDirectory"', false)->assertDontSee('member directory');

@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use Illuminate\Http\UploadedFile;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The profile's photo and the organization's own fields (docs/design.md MEM-13, DIR-1), with the client
+ * faked: the profile draws the photo into the page, or offers to add one, and the values on record; the
+ * photo is sent as the bytes chosen and removed; and the fields' form starts from the values on record,
+ * leaves out the fields admins keep, and sends every value, an empty one cleared.
+ */
+final class ProfileMoreTest extends PortalTestCase
+{
+    /** A picture's bytes: the eight bytes that begin every PNG, and a little more. */
+    private const string PICTURE = "\x89PNG\r\n\x1a\nsamplePictureBytes";
+
+    /**
+     * The member's path at the API.
+     */
+    private function person(): string
+    {
+        return '/api/v1/people/'.$this->personId;
+    }
+
+    public function test_the_profile_draws_the_photo_into_the_page_with_change_and_remove(): void
+    {
+        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $page = $this->get('/portal/profile');
+
+        self::assertPortalPage($page);
+        $page->assertSee('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', false)->assertSee('Change the photo')->assertSee('Remove the photo')
+            ->assertSeeText('Skills')->assertSeeText('Welding');
+        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/photo'));
+    }
+
+    public function test_with_no_photo_the_profile_offers_to_add_one(): void
+    {
+        $this->signInAsMember();
+
+        $this->get('/portal/profile')->assertOk()->assertSee('data-testid="noPhoto"', false)->assertSee('Add a photo')->assertSee('Add details');
+    }
+
+    public function test_a_photo_read_the_server_refuses_otherwise_says_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->person().'/photo', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
+
+        $this->get('/portal/profile')->assertOk()->assertSeeText('Too many requests just now. Try again in a minute.')->assertDontSee('Add a photo');
+    }
+
+    public function test_the_photo_form_sends_a_file_and_the_bytes_chosen_go_to_the_api(): void
+    {
+        $this->signInAsMember();
+
+        $this->get('/portal/profile/photo/edit')->assertOk()->assertSee('enctype="multipart/form-data"', false)->assertSee('Save the photo');
+
+        $this->api->answer('PUT', $this->person().'/photo', 200, ['personId' => $this->personId, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => A::MOMENT]);
+        $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])->assertRedirect('/portal/profile');
+
+        $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', $this->person().'/photo')[0]['body']);
+    }
+
+    public function test_a_photo_form_sent_with_no_picture_is_refused_here_and_asks_nothing(): void
+    {
+        $this->signInAsMember();
+
+        $this->put('/portal/profile/photo', [])->assertRedirect('/portal/profile/photo/edit');
+
+        $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/photo'));
+        $this->get('/portal/profile/photo/edit')->assertSeeText('Choose a picture to use as your photo.');
+    }
+
+    public function test_a_file_the_server_refuses_is_shown_in_its_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('PUT', $this->person().'/photo', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
+
+        $this->put('/portal/profile/photo', ['photo' => UploadedFile::fake()->createWithContent('me.png', 'not a picture')])->assertRedirect('/portal/profile/photo/edit');
+
+        $this->get('/portal/profile/photo/edit')->assertSeeText('That file is not a picture we can use.');
+    }
+
+    public function test_removing_the_photo_says_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', $this->person().'/photo', 204);
+
+        $this->delete('/portal/profile/photo')->assertRedirect('/portal/profile');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/photo'));
+        $this->get('/portal/profile')->assertSeeText('Your photo was removed.');
+    }
+
+    public function test_the_fields_form_starts_from_the_values_on_record_and_leaves_out_the_admins_fields(): void
+    {
+        $this->signInAsMember(['profileFields' => [['fieldKey' => 'shirt', 'name' => 'Shirt size', 'value' => 'M']]]);
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
+
+        $form = $this->get('/portal/profile/fields/edit');
+
+        $form->assertOk()->assertSee('data-mh-modal-body', false)->assertSeeText('Skills')->assertSeeText('Shirt size')->assertDontSeeText('Admin notes')
+            ->assertSee('name="values[shirt]"', false)->assertSee('value="M"', false);
+    }
+
+    public function test_with_no_field_to_fill_in_the_form_says_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([]));
+
+        $this->get('/portal/profile/fields/edit')->assertOk()->assertSee('data-testid="profileFieldsNone"', false)->assertDontSee('Save the details');
+    }
+
+    public function test_saving_the_fields_sends_every_value_and_an_empty_one_clears_it(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('PUT', $this->person().'/profileFields', 200, ['personId' => $this->personId, 'nameFields' => [], 'profileFields' => []]);
+
+        $this->put('/portal/profile/fields', ['values' => ['skills' => ' Welding ', 'shirt' => '']])->assertRedirect('/portal/profile');
+
+        $this->assertSame(['values' => [['fieldKey' => 'skills', 'value' => 'Welding'], ['fieldKey' => 'shirt', 'value' => null]]],
+            $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['body']);
+    }
+
+    public function test_refused_fields_go_back_to_the_form_with_what_was_typed(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'That field is not one you can fill in.'));
+
+        $this->put('/portal/profile/fields', ['values' => ['skills' => 'Typed here']])->assertRedirect('/portal/profile/fields/edit');
+
+        $field = ['key' => 'skills', 'name' => 'Skills', 'visibility' => 'name', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field]));
+        $this->get('/portal/profile/fields/edit')->assertSeeText('That field is not one you can fill in.')->assertSee('value="Typed here"', false);
+    }
+}

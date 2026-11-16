@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Profile;
 
+use App\ApiClient\ApiClient;
+use App\ApiClient\FileAnswer;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\AgreementDays;
+use App\Support\Portal\PictureData;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -30,10 +34,16 @@ use Illuminate\Http\Response;
  * Their agreements, the liability waiver among them, each on one line (AGR-5, `listPersonAgreements`):
  * signed, with the day of their newest signature, or not signed, with a link to the page that signs it,
  * which comes back here. Where the list is refused, the card says so in the server's words.
+ *
+ * Their photo, drawn into the page (`readPersonPhoto`, which answers not found where there is none), with
+ * Change and Remove, or Add a photo; and their values of the fields the organization defines for itself,
+ * as their record carries them (MEM-13), with Edit. Three calls, with the read of the record that carries
+ * the agreements.
  */
 final readonly class ShowProfile
 {
     /**
+     * @param  ApiClient  $api  The API, for the photo.
      * @param  PortalPerson  $person  Whose profile it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -43,6 +53,7 @@ final readonly class ShowProfile
      * @param  UrlGenerator  $urls  The page that signs an agreement.
      */
     public function __construct(
+        private ApiClient $api,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -65,12 +76,16 @@ final readonly class ShowProfile
         }
 
         $agreements = $this->person->agreements();
+        $photo = $this->api->readPersonPhoto($record->id);
 
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
             'faults' => FormFaults::fromSession($this->session),
             'agreements' => $agreements instanceof PersonAgreementList ? array_map($this->agreementLine(...), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
+            'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
+            'photoRefused' => $photo instanceof Refusal && $photo->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
+            'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
         ])->render());
     }
 

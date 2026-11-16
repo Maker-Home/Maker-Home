@@ -12,11 +12,12 @@
     `refusal` is the API's refusal of this form (App\Support\Api\ShownRefusal), drawn in the server's own
     words where the script moves the focus to; `method` is the form's method, POST by default, with any
     other sent as Laravel's `_method`; `testid` names the form for the tests; `id` keeps the title's id
-    apart where a page draws two; `level` is the title's heading level, 1 for a page of its own. The
-    script never sends a form that holds a password field, so a page that changes a sign-in secret is
-    never drawn with this (a test of the views holds to that).
+    apart where a page draws two; `level` is the title's heading level, 1 for a page of its own; `files`
+    marks a form that sends a file, which is then sent as multipart form data, by the browser and by the
+    script alike. The script never sends a form that holds a password field, so a page that changes a
+    sign-in secret is never drawn with this (a test of the views holds to that).
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'level' => 1])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'level' => 1, 'files' => false])
 @php
     $verb = strtoupper($method);
 @endphp
@@ -32,7 +33,7 @@
             <x-refusal :refusal="$refusal" />
         </div>
     @endif
-    <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($testid !== null) data-testid="{{ $testid }}"@endif>
+    <form class="mh-modal__form" method="post" action="{{ $action }}"{!! $files ? ' enctype="multipart/form-data"' : '' !!}@if ($testid !== null) data-testid="{{ $testid }}"@endif>
         @csrf
         @if ($verb !== 'POST')
             @method($verb)
