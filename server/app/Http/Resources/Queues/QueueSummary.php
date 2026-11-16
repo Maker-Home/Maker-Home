@@ -6,10 +6,11 @@ namespace App\Http\Resources\Queues;
 
 use App\Enums\Catalogue\QueueKey;
 use App\Support\Queues\QueueInPath;
+use App\Support\Queues\QueueItemsSummary;
 
 /**
- * A queue as a worker's list gives it (docs/design.md QUE-1, QUE-3): its key and how many of its items
- * the caller is given now. The roles it is given to and where it posts are read by a manager with
+ * A queue as a worker's list gives it (docs/design.md QUE-1, QUE-3): its key, how many of its items the
+ * caller is given now, and when the oldest of those began. The roles it is given to and where it posts are read by a manager with
  * readQueue, and are not in a worker's list.
  */
 final readonly class QueueSummary
@@ -17,20 +18,22 @@ final readonly class QueueSummary
     /**
      * @param  QueueKey  $key  Its key.
      * @param  int  $count  How many of its items the caller is given now: an item about a person the caller may not see is not counted.
+     * @param  ?\DateTimeInterface  $oldestSince  When the fact of the oldest item the caller is given began. Null while the queue holds none for them.
      */
     public function __construct(
         public QueueKey $key,
         public int $count,
+        public ?\DateTimeInterface $oldestSince,
     ) {}
 
     /**
      * The answer for a queue.
      *
      * @param  QueueInPath  $queue  The queue.
-     * @param  int  $count  How many of its items the caller is given now.
+     * @param  QueueItemsSummary  $summary  How many of its items the caller is given now, and the oldest.
      */
-    public static function of(QueueInPath $queue, int $count): self
+    public static function of(QueueInPath $queue, QueueItemsSummary $summary): self
     {
-        return new self($queue->declaration->key, $count);
+        return new self($queue->declaration->key, $summary->count, $summary->oldestSince);
     }
 }

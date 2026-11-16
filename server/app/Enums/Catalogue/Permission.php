@@ -498,6 +498,12 @@ enum Permission: string
     /** Schedule a report to be sent, and stop a schedule (REP-5). */
     case ReportsScheduleManage = 'reports.schedule.manage';
 
+    /**
+     * Read the numbers to watch, each one count with its written definition (REP-1, REP-6). A number is
+     * given only to a holder of the permission of what it counts, for every record.
+     */
+    case ReportsMetricView = 'reports.metric.view';
+
     // The checkout guard part.
 
     /** Read how the checkout guard stands: attempts counted, whether checkout is paused (SEC-12). */
@@ -823,7 +829,8 @@ enum Permission: string
             // The reports part.
             self::ReportsReportRun,
             self::ReportsSavedViewOwn,
-            self::ReportsScheduleManage => Area::Reports,
+            self::ReportsScheduleManage,
+            self::ReportsMetricView => Area::Reports,
             // The checkout guard part.
             self::SystemCheckoutView,
             self::SystemCheckoutManage => Area::System,
@@ -1036,6 +1043,7 @@ enum Permission: string
             self::ReportsReportRun => Level::View,
             self::ReportsSavedViewOwn => Level::None,
             self::ReportsScheduleManage => Level::Manage,
+            self::ReportsMetricView => Level::View,
             // The checkout guard part.
             self::SystemCheckoutView => Level::View,
             self::SystemCheckoutManage => Level::Manage,
@@ -1490,7 +1498,8 @@ enum Permission: string
             // every person's views.
             self::ReportsSavedViewOwn => true,
             self::ReportsReportRun,
-            self::ReportsScheduleManage => false,
+            self::ReportsScheduleManage,
+            self::ReportsMetricView => false,
             // The checkout guard part.
             self::SystemCheckoutView,
             self::SystemCheckoutManage => false,

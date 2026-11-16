@@ -46,7 +46,7 @@ abstract class IntegrationScreenTestCase extends TestCase
         self::$now = CarbonImmutable::now()->utc()->startOfMinute();
         $this->travelTo(self::$now);
         $this->api = new ScriptedApiTransport;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
         $this->app->instance(ApiTransport::class, $this->api);
         $this->app->instance(RandomSource::class, new FixedRandomSource);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', self::$now->getTimestamp() + 600))->toArray()]);

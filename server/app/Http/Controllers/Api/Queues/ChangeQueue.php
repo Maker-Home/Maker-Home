@@ -54,6 +54,6 @@ final readonly class ChangeQueue
             return $changed;
         }
 
-        return Queue::of($changed, $this->items->count($changed, $this->shown->itemsGiven(Caller::of($request), $changed->declaration->key)));
+        return Queue::of($changed, $this->items->summary($changed, $this->shown->itemsGiven(Caller::of($request), $changed->declaration->key)));
     }
 }

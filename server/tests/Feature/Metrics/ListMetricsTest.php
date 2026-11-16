@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Metrics;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Metrics\MetricUnit;
+use App\Services\Memberships\MembershipMetrics;
+use App\Support\Metrics\MetricDefinition;
+use App\Support\Metrics\MetricValue;
+use Tests\Support\Metrics\SampleMetricSource;
+
+/**
+ * The operation listMetrics (docs/design.md REP-1, REP-6, P6, P12): who may call it, which metrics each
+ * caller is given, the keys it is kept to, its pages, and the fields of a metric as its source gives them.
+ */
+final class ListMetricsTest extends MetricsTestCase
+{
+    public function test_without_a_credential_it_is_refused_and_without_the_permission_it_is_forbidden(): void
+    {
+        $this->callOperation('GET', '/api/v1/metrics')->assertStatus(401);
+        [, $as] = $this->signedIn([Permission::MembersMembershipList]);
+
+        $this->callOperation('GET', '/api/v1/metrics', headers: $as)->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.metric.view');
+        [, $personal] = $this->signedIn([], TokenScope::PersonalToken);
+        $this->callOperation('GET', '/api/v1/metrics', headers: $personal)->assertStatus(403);
+    }
+
+    public function test_a_metric_is_given_only_to_a_holder_of_its_own_permission_for_every_record(): void
+    {
+        $this->addSource(self::source('sampleSends', Permission::MessagesBlastSend));
+        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList, Permission::MessagesBlastSend]);
+        [, $metricsOnly] = $this->signedIn([Permission::ReportsMetricView]);
+        [$limitedPerson, $limited] = $this->signedIn([Permission::ReportsMetricView]);
+        $this->giveLimited($limitedPerson, [Permission::MessagesBlastSend]);
+
+        $given = $this->metricsOf($both);
+        $this->assertArrayHasKey(MembershipMetrics::GOOD, $given);
+        $this->assertArrayHasKey(MembershipMetrics::GRACE, $given);
+        $this->assertArrayHasKey('sampleSends', $given);
+
+        $response = $this->callOperation('GET', '/api/v1/metrics', headers: $metricsOnly)->assertStatus(200);
+        $this->assertSame([], $response->json('items'), 'A metric whose own permission the caller lacks is left out, never refused.');
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->assertArrayNotHasKey('sampleSends', $this->metricsOf($limited), 'One held only under a limit is left out too.');
+    }
+
+    public function test_the_list_keeps_to_the_keys_named_and_refuses_a_key_named_twice(): void
+    {
+        $this->addSource(self::source('sampleSends', Permission::MembersMembershipList));
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+
+        $this->assertSame([MembershipMetrics::GRACE, 'sampleSends'], array_keys($this->metricsOf($as, '&key=sampleSends,'.MembershipMetrics::GRACE)), 'Those named, by key.');
+        $this->assertSame([], $this->metricsOf($as, '&key=noSuchMetric'), 'An unknown key matches nothing.');
+        $this->callOperation('GET', '/api/v1/metrics?key=sampleSends,sampleSends', headers: $as)->assertStatus(400)
+            ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['key']]]);
+        $this->callOperation('GET', '/api/v1/metrics?key=Not-A-Key', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/metrics?unasked=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unasked']]]);
+    }
+
+    public function test_the_list_is_paged_by_key_and_reads_only_the_sources_on_the_page(): void
+    {
+        $first = self::source('sampleAlpha', Permission::MembersMembershipList);
+        $second = self::source('sampleBeta', Permission::MembersMembershipList);
+        $this->addSource($first);
+        $this->addSource($second);
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+
+        $page = $this->callOperation('GET', '/api/v1/metrics?limit=1&key=sampleBeta,sampleAlpha', headers: $as)->assertStatus(200);
+        $this->assertSame(['sampleAlpha'], array_column((array) $page->json('items'), 'key'));
+        $this->assertSame([['sampleAlpha']], $first->asked);
+        $this->assertSame([], $second->asked, 'A source with nothing on the page is not read.');
+        $cursor = $page->json('nextCursor');
+        $this->assertIsString($cursor);
+
+        $next = $this->callOperation('GET', '/api/v1/metrics?limit=1&key=sampleBeta,sampleAlpha&cursor='.urlencode($cursor), headers: $as)->assertStatus(200);
+        $this->assertSame(['sampleBeta'], array_column((array) $next->json('items'), 'key'));
+        $this->assertNull($next->json('nextCursor'));
+        $this->callOperation('GET', '/api/v1/metrics?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_a_metric_gives_its_unit_currency_total_period_and_value_before_as_its_source_says(): void
+    {
+        $from = now()->startOfMonth()->format('Y-m-d');
+        $until = now()->endOfMonth()->format('Y-m-d');
+        $definition = new MetricDefinition('sampleCollected', 'Sample collected', 'A sample sum, for a test.', MetricUnit::Money, Permission::MembersMembershipList);
+        $this->addSource(new SampleMetricSource([$definition], [
+            'sampleCollected' => new MetricValue('sampleCollected', 31000, 'USD', 90000, 25000, $from, $until, true),
+        ]));
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+
+        $this->assertSame([
+            'key' => 'sampleCollected', 'name' => 'Sample collected', 'definition' => 'A sample sum, for a test.', 'unit' => 'money', 'value' => 31000,
+            'currency' => 'USD', 'total' => 90000, 'previousValue' => 25000, 'from' => $from, 'until' => $until, 'valueIsMore' => true,
+        ], $this->metricsOf($as, '&key=sampleCollected')['sampleCollected'] ?? null);
+    }
+
+    public function test_an_integration_key_that_holds_both_permissions_is_answered(): void
+    {
+        $key = $this->key([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+
+        $given = $this->metricsOf($key, '&key='.MembershipMetrics::GOOD);
+
+        $this->assertSame([MembershipMetrics::GOOD], array_keys($given));
+        $this->assertSame('count', $given[MembershipMetrics::GOOD]['unit']);
+    }
+
+    /**
+     * A source of one count of the test's own.
+     *
+     * @param  string  $key  The metric's key.
+     * @param  Permission  $permission  Its own permission.
+     */
+    private static function source(string $key, Permission $permission): SampleMetricSource
+    {
+        return new SampleMetricSource(
+            [new MetricDefinition($key, 'Sample '.$key, 'A sample count, for a test.', MetricUnit::Count, $permission)],
+            [$key => new MetricValue($key, 7)],
+        );
+    }
+}

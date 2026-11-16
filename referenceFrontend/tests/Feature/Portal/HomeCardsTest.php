@@ -251,11 +251,11 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_person_with_a_role_sees_the_three_fullest_queues_with_their_counts_leading_to_the_admin_home(): void
     {
         $this->signInWithRole([
-            ['key' => 'guardianMissing', 'count' => 2],
-            ['key' => 'unreachable', 'count' => 0],
-            ['key' => 'goneQuiet', 'count' => 9],
-            ['key' => 'systemFaults', 'count' => 2],
-            ['key' => 'securityEvents', 'count' => 1],
+            ['key' => 'guardianMissing', 'count' => 2, 'oldestSince' => null],
+            ['key' => 'unreachable', 'count' => 0, 'oldestSince' => null],
+            ['key' => 'goneQuiet', 'count' => 9, 'oldestSince' => null],
+            ['key' => 'systemFaults', 'count' => 2, 'oldestSince' => null],
+            ['key' => 'securityEvents', 'count' => 1, 'oldestSince' => null],
         ]);
 
         $response = $this->get('/portal');
@@ -269,7 +269,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_with_a_role_and_nothing_in_their_queues_is_told_nothing_is_waiting(): void
     {
-        $this->signInWithRole([['key' => 'guardianMissing', 'count' => 0]]);
+        $this->signInWithRole([['key' => 'guardianMissing', 'count' => 0, 'oldestSince' => null]]);
 
         $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Nothing is waiting.'])->assertDontSee('data-testid="waiting-', false);
     }
@@ -293,7 +293,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_queue_this_frontend_does_not_know_is_shown_leading_to_the_admin_home(): void
     {
         $this->signInWithRole([]);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'count' => 4]]));
+        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'count' => 4, 'oldestSince' => null]]));
 
         $response = $this->get('/portal');
 

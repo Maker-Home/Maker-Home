@@ -42,7 +42,7 @@ abstract class AdminTestCase extends TestCase
     {
         parent::setUp();
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
@@ -69,7 +69,7 @@ abstract class AdminTestCase extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
     }
 
     /**

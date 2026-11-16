@@ -22,6 +22,7 @@ use App\Support\Queues\QueueFact;
 use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueueItemInPath;
 use App\Support\Queues\QueueItemNoteView;
+use App\Support\Queues\QueueItemsSummary;
 use App\Support\Queues\QueueItemState;
 use App\Support\Queues\QueueSettingNames;
 use App\Support\Refusal;
@@ -77,16 +78,34 @@ final readonly class QueueItems
     ) {}
 
     /**
-     * How many items the queue has now that a caller is given.
+     * How many items the queue has now that a caller is given, and when the fact of the oldest of them
+     * began, from one reading. Where every item is given and the reader reads a page in the database,
+     * it is asked its count and its first item; any other reader is read whole, once.
      *
      * @param  QueueInPath  $queue  The queue.
      * @param  ?\Closure(list<QueueFact>): list<QueueFact>  $given  Of some items, those the caller is given; null for every item.
      */
-    public function count(QueueInPath $queue, ?\Closure $given = null): int
+    public function summary(QueueInPath $queue, ?\Closure $given = null): QueueItemsSummary
     {
         $reader = $queue->declaration->reader();
+        if ($given === null && $reader instanceof PagedQueueReader) {
+            $count = $reader->count();
+            $first = $count === 0 ? [] : $reader->after(null, 1);
 
-        return $given === null ? $reader->count() : count($given($reader->items()));
+            return new QueueItemsSummary($count, $first === [] ? null : $first[0]->since);
+        }
+        $facts = $reader->items();
+        if ($given !== null) {
+            $facts = $given($facts);
+        }
+        $oldest = null;
+        foreach ($facts as $fact) {
+            if ($oldest === null || $fact->since < $oldest) {
+                $oldest = $fact->since;
+            }
+        }
+
+        return new QueueItemsSummary(count($facts), $oldest);
     }
 
     /**

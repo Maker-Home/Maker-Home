@@ -34,7 +34,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_a_visitor_sees_the_organizations_name_the_empty_calendar_and_the_way_in_and_the_page_may_be_kept_a_minute(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
 
         $response = $this->get('/');
 
@@ -65,7 +65,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_the_menu_offers_the_calendar_and_joining_along_the_top_and_opens_on_a_phone_without_script(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
 
         $html = (string) $this->get('/')->assertOk()->getContent();
 
@@ -88,7 +88,7 @@ final class PublicHomeTest extends TestCase
 
     public function test_a_calendar_filtered_to_nothing_offers_everything_again(): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
 
         $response = $this->get('/?show=classes');
         $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['type'], 'The chip is passed to the server.');

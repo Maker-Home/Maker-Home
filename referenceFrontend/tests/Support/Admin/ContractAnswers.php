@@ -78,7 +78,7 @@ final class ContractAnswers
      */
     public static function organization(string $timeZone = 'UTC'): array
     {
-        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => ''];
+        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []];
     }
 
     /**

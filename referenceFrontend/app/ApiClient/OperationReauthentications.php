@@ -298,6 +298,7 @@ final class OperationReauthentications
         'createSavedView' => Reauthentication::None,
         'changeSavedView' => Reauthentication::None,
         'removeSavedView' => Reauthentication::None,
+        'listMetrics' => Reauthentication::None,
         'startClaimInvitationRun' => Reauthentication::Recent,
         'listClaimStates' => Reauthentication::None,
         'sendClaimInvitation' => Reauthentication::None,

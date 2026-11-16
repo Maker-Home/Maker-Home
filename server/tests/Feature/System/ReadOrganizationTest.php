@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
+use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
+use App\Enums\System\OrganizationDetail;
+use App\Services\Settings\SettingsStore;
+use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
  * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
- * the public home and the line under it, empty while unset; the same answer to every caller.
+ * the public home and the line under it, empty while unset; which of the name, time zone and currency
+ * nobody has set; the same answer to every caller.
  */
 final class ReadOrganizationTest extends SystemTestCase
 {
@@ -34,10 +41,14 @@ final class ReadOrganizationTest extends SystemTestCase
 
         $response = $this->callOperation('GET', '/api/v1/organization');
 
-        $response->assertStatus(200)->assertExactJson([
+        $response->assertStatus(200);
+        $answer = (array) $response->json();
+        $this->assertIsArray($answer['notSet'] ?? null, 'The answer says which details nobody has set.');
+        unset($answer['notSet']);
+        $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
             'headline' => 'A sample headline', 'introduction' => 'A sample line under it.',
-        ]);
+        ], $answer);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
@@ -82,6 +93,34 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::SECURITY_CONTACT => '']));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('securityContact', null);
+    }
+
+    public function test_a_detail_with_no_value_stored_is_not_set_and_one_set_to_its_starting_value_is(): void
+    {
+        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $store = $this->app->make(SettingsStore::class);
+        $declarations = [];
+        foreach (OrganizationDetail::cases() as $detail) {
+            $declaration = $store->declared($detail->setting());
+            $this->assertNotNull($declaration);
+            $declarations[$detail->value] = $declaration;
+            DB::transaction(static fn (): bool|Refusal => $store->unset($declaration));
+        }
+
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('notSet', ['name', 'timeZone', 'currency']);
+
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): object => $store->set($declarations['timeZone'], $declarations['timeZone']->default)));
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)
+            ->assertJsonPath('timeZone', 'Etc/UTC')
+            ->assertJsonPath('notSet', ['name', 'currency']);
+
+        foreach (['name' => 'A Sample Workshop', 'currency' => 'CAD'] as $detail => $value) {
+            $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): object => $store->set($declarations[$detail], $value)));
+        }
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('notSet', []);
+        foreach ($declarations as $declaration) {
+            DB::transaction(static fn (): bool|Refusal => $store->unset($declaration));
+        }
     }
 
     public function test_a_fresh_install_starts_neutral(): void

@@ -13,6 +13,7 @@ use App\Jobs\Reports\RunHeavyReport;
 use App\Jobs\Reports\SendReportSchedules;
 use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
+use App\Services\Metrics\MetricSources;
 use App\Services\Reports\Lists\MembershipListReport;
 use App\Services\Reports\Lists\PeopleListReport;
 use App\Services\Reports\ReportDefinitions;
@@ -46,23 +47,25 @@ use Illuminate\Support\ServiceProvider;
  * engine that runs, keeps, exports and schedules them.
  *
  * It binds the catalogue, to which every part adds its definitions from its own service provider
- * ({@see ReportDefinitions::add()}), and adds the lists of people and memberships, so each can be saved
- * as a view and exported (REP-3). It declares its settings with their checks, its two notices, the
- * purpose its downloads' files are kept for, resolves and declares the path parameters `reportKey`,
- * `reportRunId`, `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's
- * notices of them, registers its holder of references to people for a merge, fails a heavy run whose
- * job failed for good and tells its person, and adds two jobs: sending the schedules due, hourly, and
- * collecting the runs that no longer stand and the old downloads' files, daily.
+ * ({@see ReportDefinitions::add()}), and the catalogue of metrics, to which every part adds its sources
+ * the same way ({@see MetricSources::add()}), and adds the lists of people and memberships, so each can
+ * be saved as a view and exported (REP-3). It declares its settings with their checks, its two notices, the purpose its
+ * downloads' files are kept for, resolves and declares the path parameters `reportKey`, `reportRunId`,
+ * `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's notices of them,
+ * registers its holder of references to people for a merge, fails a heavy run whose job failed for good and
+ * tells its person, and adds two jobs: sending the schedules due, hourly, and collecting the runs that no
+ * longer stand and the old downloads' files, daily.
  */
 final class ReportsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the catalogue.
+     * Bind the catalogue of reports and that of metrics.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(ReportDefinitions::class);
+        $this->app->singleton(MetricSources::class);
     }
 
     /**

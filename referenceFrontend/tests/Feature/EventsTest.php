@@ -38,7 +38,7 @@ final class EventsTest extends PortalTestCase
 
     public function test_the_organizations_own_words_are_the_headline_block(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['headline' => 'A sample headline.', 'introduction' => 'A sample line under it.'] + A::organization('UTC'));
+        $this->api->answer('GET', '/api/v1/organization', 200, ['headline' => 'A sample headline.', 'introduction' => 'A sample line under it.', 'notSet' => []] + A::organization('UTC'));
 
         $response = $this->get('/events');
 

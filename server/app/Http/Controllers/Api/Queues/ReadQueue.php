@@ -31,6 +31,6 @@ final readonly class ReadQueue
      */
     public function __invoke(Request $request, QueueInPath $queueKey): Queue
     {
-        return Queue::of($queueKey, $this->items->count($queueKey, $this->shown->itemsGiven(Caller::of($request), $queueKey->declaration->key)));
+        return Queue::of($queueKey, $this->items->summary($queueKey, $this->shown->itemsGiven(Caller::of($request), $queueKey->declaration->key)));
     }
 }

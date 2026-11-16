@@ -18,8 +18,8 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'guardianMissing', 'count' => 3],
-            ['key' => 'systemFaults', 'count' => 0],
+            ['key' => 'guardianMissing', 'count' => 3, 'oldestSince' => null],
+            ['key' => 'systemFaults', 'count' => 0, 'oldestSince' => null],
         ]));
 
         $response = $this->get('/admin')->assertOk();
@@ -35,7 +35,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'unreachable', 'count' => 1],
+            ['key' => 'unreachable', 'count' => 1, 'oldestSince' => null],
         ], 'theNextCursor'));
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
@@ -138,8 +138,8 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'laterQueue', 'count' => 4],
-            ['key' => 'unreachable', 'count' => 1],
+            ['key' => 'laterQueue', 'count' => 4, 'oldestSince' => null],
+            ['key' => 'unreachable', 'count' => 1, 'oldestSince' => null],
         ]));
 
         $response = $this->get('/admin')->assertOk();

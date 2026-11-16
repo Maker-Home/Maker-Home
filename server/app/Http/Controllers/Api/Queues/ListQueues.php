@@ -19,19 +19,20 @@ use App\Support\Queues\QueueInPath;
 use App\Support\Refusal;
 
 /**
- * List the caller's queues, with a count on each (docs/design.md QUE-1, QUE-3, D155, R106): the home of a
- * role. A queue is listed when the permission function says the caller reaches it, which it does through
- * a role the queue is given to; any other queue is left out, as though it did not exist. Each count is of
- * the items the caller is given. A worker's list carries neither a queue's roles nor where it posts,
- * which a manager reads with readQueue. The queues are in the catalogue's order, a page at a time; the
- * cursor is the last queue's key, so a page goes on from that key's place in the catalogue even when the
- * caller no longer reaches that queue.
+ * List the caller's queues, with a count on each and when its oldest item began (docs/design.md QUE-1,
+ * QUE-3, D155, R106): the home of a role, which draws a card for each queue that holds something. A queue
+ * is listed when the permission function says the caller reaches it, which it does through a role the queue
+ * is given to; any other queue is left out, as though it did not exist. Each count, and the oldest, is of
+ * the items the caller is given. A worker's list carries neither a queue's roles nor where it posts, which
+ * a manager reads with readQueue. The queues are in the catalogue's order, a page at a time; the cursor is
+ * the last queue's key, so a page goes on from that key's place in the catalogue even when the caller no
+ * longer reaches that queue.
  */
 final readonly class ListQueues
 {
     /**
      * @param  QueueSettings  $settings  The queues.
-     * @param  QueueItems  $items  Counts each queue's items.
+     * @param  QueueItems  $items  Counts each queue's items and finds the oldest.
      * @param  PermissionAnswer  $permissions  Says which queues the caller reaches.
      * @param  NamesShown  $shown  Which items the caller is given.
      */
@@ -67,7 +68,7 @@ final readonly class ListQueues
         $next = $start + count($shown) < count($queues) && $shown !== [] ? $shown[count($shown) - 1]->declaration->key->value : null;
 
         return new QueueList(
-            array_map(fn (QueueInPath $queue): QueueSummary => QueueSummary::of($queue, $this->items->count($queue, $this->shown->itemsGiven($caller, $queue->declaration->key))), $shown),
+            array_map(fn (QueueInPath $queue): QueueSummary => QueueSummary::of($queue, $this->items->summary($queue, $this->shown->itemsGiven($caller, $queue->declaration->key))), $shown),
             $next,
         );
     }

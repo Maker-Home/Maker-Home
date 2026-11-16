@@ -45,7 +45,7 @@ final class DashboardTest extends AdminTestCase
     public function test_a_person_whose_roles_give_no_card_sees_only_what_waits_for_them_and_nothing_else_is_asked(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'count' => 2]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'count' => 2, 'oldestSince' => null]]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -64,8 +64,8 @@ final class DashboardTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'systemFaults', 'count' => 18],
-            ['key' => 'unreachable', 'count' => 0],
+            ['key' => 'systemFaults', 'count' => 18, 'oldestSince' => null],
+            ['key' => 'unreachable', 'count' => 0, 'oldestSince' => null],
         ]));
 
         $html = (string) $this->get('/admin')->assertOk()->getContent();
@@ -256,7 +256,7 @@ final class DashboardTest extends AdminTestCase
     public function test_a_card_the_api_refuses_shows_the_refusal_in_its_words_and_the_page_still_stands(): void
     {
         $this->holding(PermissionKey::SystemJobView, PermissionKey::SystemRateLimitView);
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'count' => 1]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'count' => 1, 'oldestSince' => null]]));
         $this->api->answer('GET', '/api/v1/jobQueueItems', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
         $this->api->answer('GET', '/api/v1/rateLimitHits', 200, self::page([]));
 

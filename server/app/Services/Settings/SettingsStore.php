@@ -114,6 +114,23 @@ final readonly class SettingsStore
     }
 
     /**
+     * Of some settings, those that have a value stored now, whatever it is: a value set equal to the
+     * default is stored. One statement, of the names alone.
+     *
+     * @param  list<string>  $names  The settings' names.
+     * @return list<string> The names that have a value stored, in the order given.
+     */
+    public function storedOf(array $names): array
+    {
+        if ($names === []) {
+            return [];
+        }
+        $stored = array_flip(array_map('strval', Setting::query()->whereIn('name', $names)->pluck('name')->all()));
+
+        return array_values(array_filter($names, static fn (string $name): bool => isset($stored[$name])));
+    }
+
+    /**
      * Replace a setting's value. The caller is inside a transaction, with its actor set.
      *
      * @param  SettingDeclaration  $declaration  The setting.

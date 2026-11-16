@@ -280,7 +280,7 @@ final class QueueSettingsTest extends AdminTestCase
      */
     private static function queue(array $roleIds, string $mode, array $places, string $key = 'securityEvents'): array
     {
-        return ['key' => $key, 'count' => 0, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
+        return ['key' => $key, 'count' => 0, 'oldestSince' => null, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
     }
 
     /**

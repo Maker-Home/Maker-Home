@@ -147,6 +147,7 @@ enum PermissionKey: string
     case ReportsReportRun = 'reports.report.run';
     case ReportsSavedViewOwn = 'reports.savedView.own';
     case ReportsScheduleManage = 'reports.schedule.manage';
+    case ReportsMetricView = 'reports.metric.view';
     case SystemCheckoutView = 'system.checkout.view';
     case SystemCheckoutManage = 'system.checkout.manage';
     case SystemSignInPass = 'system.signIn.pass';

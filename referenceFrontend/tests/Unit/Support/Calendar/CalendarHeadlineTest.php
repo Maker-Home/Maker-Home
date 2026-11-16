@@ -18,7 +18,7 @@ final class CalendarHeadlineTest extends TestCase
      */
     private static function organization(string $headline, string $introduction): Organization
     {
-        return new Organization('Sample organization', 'UTC', 'USD', null, $headline, $introduction);
+        return new Organization('Sample organization', 'UTC', 'USD', null, $headline, $introduction, []);
     }
 
     public function test_the_organizations_own_words_are_the_headline_and_the_line(): void

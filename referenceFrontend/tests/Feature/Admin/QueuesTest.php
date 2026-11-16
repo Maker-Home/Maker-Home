@@ -387,7 +387,7 @@ final class QueuesTest extends AdminTestCase
      */
     private static function queue(string $key, array $fields = []): array
     {
-        return ['key' => $key, 'count' => 0, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
+        return ['key' => $key, 'count' => 0, 'oldestSince' => null, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
     }
 
     /**

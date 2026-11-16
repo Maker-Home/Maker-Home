@@ -2002,7 +2002,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the caller's queues, with a count on each.
+     * List the caller's queues, with a count on each and when its oldest item began.
      *
      * `GET /api/v1/queues`, permission system.queue.work.
      *
@@ -6512,6 +6512,37 @@ final readonly class ApiClient
         }
 
         return true;
+    }
+
+    /**
+     * List the metrics the caller may be given, each worked out now.
+     *
+     * `GET /api/v1/metrics`, permission reports.metric.view.
+     *
+     * @param  string|null  $key  Only the metrics of these keys, with a comma between, as `membersInGoodStanding,membersInGrace`, each once: a key named twice is refused. A key that names no metric, or one the caller may not be given, matches nothing. Left out for every metric the caller may be given.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listMetrics(?string $key = null, ?string $cursor = null, ?int $limit = null): MetricList|Refusal
+    {
+        $query = [];
+        if ($key !== null) {
+            $query['key'] = $key;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/metrics', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MetricList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

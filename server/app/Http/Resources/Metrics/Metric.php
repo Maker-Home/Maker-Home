@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Metrics;
+
+use App\Enums\Contract\StringFormat;
+use App\Enums\Metrics\MetricUnit;
+use App\Support\Contract\Example;
+use App\Support\Contract\Format;
+use App\Support\Metrics\MetricDefinition;
+use App\Support\Metrics\MetricValue;
+
+/**
+ * One metric (docs/design.md REP-1, REP-9, P6): one named number with its written definition, worked out
+ * when it was asked for and never stored. It tells a count, and nothing of any one person.
+ */
+#[Example(['key' => 'membersInGoodStanding', 'name' => 'Members in good standing', 'definition' => 'People whose standing is good now.', 'unit' => 'count', 'value' => 142, 'currency' => null, 'total' => null, 'previousValue' => null, 'from' => null, 'until' => null, 'valueIsMore' => false])]
+final readonly class Metric
+{
+    /**
+     * @param  string  $key  Its key, lowerCamelCase.
+     * @param  string  $name  What a person calls it.
+     * @param  string  $definition  What is counted.
+     * @param  MetricUnit  $unit  How `value` is read.
+     * @param  int  $value  The count, or the amount in minor units.
+     * @param  ?string  $currency  The ISO 4217 code, for money; null for a count.
+     * @param  ?int  $total  The whole that `value` is a part of; null where it is a part of none.
+     * @param  ?int  $previousValue  The value over the whole period before; null where there is no period or none is worked out.
+     * @param  ?string  $from  The first day of the period; null for a number of now.
+     * @param  ?string  $until  The last day of the period; null for a number of now.
+     * @param  bool  $valueIsMore  Whether the counting stopped at its ceiling, so that the real number is more than `value`.
+     */
+    public function __construct(
+        public string $key,
+        public string $name,
+        public string $definition,
+        public MetricUnit $unit,
+        public int $value,
+        public ?string $currency,
+        public ?int $total,
+        public ?int $previousValue,
+        #[Format(StringFormat::Date)] public ?string $from,
+        #[Format(StringFormat::Date)] public ?string $until,
+        public bool $valueIsMore,
+    ) {}
+
+    /**
+     * The answer for a metric worked out now.
+     *
+     * @param  MetricDefinition  $definition  What it is.
+     * @param  MetricValue  $value  Its number.
+     */
+    public static function of(MetricDefinition $definition, MetricValue $value): self
+    {
+        return new self(
+            $definition->key,
+            $definition->name,
+            $definition->definition,
+            $definition->unit,
+            $value->value,
+            $value->currency,
+            $value->total,
+            $value->previousValue,
+            $value->from,
+            $value->until,
+            $value->valueIsMore,
+        );
+    }
+}

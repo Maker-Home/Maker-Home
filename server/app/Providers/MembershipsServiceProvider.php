@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
@@ -15,6 +16,7 @@ use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Models\Memberships\Membership;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipMetrics;
 use App\Services\Memberships\MembershipNotices;
 use App\Services\Memberships\MembershipPathResolver;
 use App\Services\Memberships\MembershipReferenceHolder;
@@ -24,6 +26,7 @@ use App\Services\Memberships\PlanPathResolver;
 use App\Services\Memberships\PlanSearchSource;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
+use App\Services\Metrics\MetricSources;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
@@ -42,7 +45,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds the writer and the standing by the contracts later parts call, resolves the path parameters
  * `planId` and `membershipId`, registers its holder of references to people for a merge and the notices of a
- * membership canceled and kept, and registers and schedules its announcing job.
+ * membership canceled and kept, adds its metrics of standing, and registers and schedules its announcing job.
  */
 final class MembershipsServiceProvider extends ServiceProvider
 {
@@ -69,6 +72,7 @@ final class MembershipsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(SearchSources::class)->add(SearchGroup::Plans, fn (): SearchSource => $this->app->make(PlanSearchSource::class));
+        $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(MembershipMetrics::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('planId', fn (): PathRecordResolver => $this->app->make(PlanPathResolver::class));

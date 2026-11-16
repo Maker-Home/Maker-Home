@@ -26,7 +26,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_an_admin_page_names_the_organization_as_the_api_answers_it_read_once(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'A Workshop Of Its Own', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'A Workshop Of Its Own', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
@@ -67,7 +67,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_no_layout_writes_the_address_it_was_drawn_at_into_a_link(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'A Workshop', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['name' => 'A Workshop', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => []]);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
 
         foreach (['/nowhere/at/all?secret=aSecretInTheQuery' => 404, '/admin/roles?code=aSecretInTheQuery' => 200] as $address => $status) {

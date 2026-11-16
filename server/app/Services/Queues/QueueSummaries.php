@@ -360,7 +360,7 @@ final readonly class QueueSummaries
                 if ($queue->posting->mode !== PostingMode::DailySummary || $queue->posting->places === []) {
                     continue;
                 }
-                $count = $this->items->count($queue);
+                $count = $this->items->summary($queue)->count;
                 if ($count === 0) {
                     continue;
                 }

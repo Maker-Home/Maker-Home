@@ -249,6 +249,7 @@ TEXT;
         'directory' => 'The member directory and the profile fields a member fills in (DIR-1 to DIR-5, POR-9).',
         'pages' => 'Pages for an audience, and their files (CNT-1 to CNT-6).',
         'reports' => 'The catalogue of reports, running them for any date, saved views and schedules (REP-1 to REP-9).',
+        'metrics' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).',
         'claims' => 'Claiming a record the move brought, and the invitations to (MIG-4).',
         'services' => 'Extra services and their units (SVC-1, SVC-12).',
         'serviceHoldings' => 'Who holds an extra service, taking one and ending one (SVC-2 to SVC-8).',
