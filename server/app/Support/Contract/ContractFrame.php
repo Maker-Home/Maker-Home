@@ -269,6 +269,9 @@ TEXT;
         'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
         'printedCodes' => 'The printed codes people carry, which an admin makes for a person and revokes (ACC-4).',
         'hardware' => 'What the organization attaches or places, such as a reader: adding it, setting it up with a one-time code that the hardware hands in for its key, cutting it off and retiring it, what it shows and its demonstration (D38, R586).',
+        'shops' => 'The shops, each a named group of tools and areas that a shop steward is responsible for (ACC-29, D126).',
+        'tools' => 'The tools that access is controlled to, each in one shop or in none, and taking one out of service (ACC-29, ACC-12).',
+        'areas' => 'The rooms, doors and zones that access is controlled to, each in one shop or in none, marked where one is an outside door, and taking one out of service (ACC-29, ACC-12).',
         // The events part.
         'rooms' => 'The rooms events happen in (EVT-25).',
         'eventCategories' => 'The organization\'s own categories of event (EVT-29).',

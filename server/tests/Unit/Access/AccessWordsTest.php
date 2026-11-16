@@ -26,6 +26,7 @@ final class AccessWordsTest extends TestCase
             'membershipPending' => ['Not a member yet', 'Finish joining'],
             'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
             'keyInDemonstration' => ['Demonstration only', 'Nobody is let in'],
+            'outOfService' => ['Out of service', 'Ask an admin'],
         ];
         $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()))));
 
@@ -36,6 +37,14 @@ final class AccessWordsTest extends TestCase
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line2));
         }
+    }
+
+    public function test_out_of_service_shows_the_reason_given_cut_to_fit_a_line(): void
+    {
+        $lines = AccessWords::of(AccessAnswer::refused(AccessReason::OutOfService), 'Sample Member One', '  Blade being replaced this week  ');
+
+        $this->assertSame(['Out of service', 'Blade being replaced'], [$lines->line1, $lines->line2]);
+        $this->assertSame('Belt off', AccessWords::refusal(AccessReason::OutOfService, 'Belt off')->line2);
     }
 
     public function test_an_allowed_answer_names_the_person_shortly_and_says_to_go_ahead_or_that_payment_is_overdue(): void

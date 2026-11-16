@@ -9,11 +9,15 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HardwareKind;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Hardware\HardwareState;
+use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\Shops\Shop;
+use App\Models\Tools\Tool;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyHealth;
+use App\Services\Shops\PlaceAnswers;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -38,8 +42,12 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The hardware (docs/design.md D38, R586, R519, R576, INT-14): the one place a piece is added, set up,
- * changed, revoked and retired, told what to show and put in a demonstration, found and listed, and
- * where what its keys say of it is worked out.
+ * changed, located, revoked and retired, told what to show and put in a demonstration, found and
+ * listed, and where what its keys say of it is worked out.
+ *
+ * A piece is located at one tool or one area, or nowhere (HW-5), and at most eight pieces that are not
+ * retired are located at one; the place is locked by the caller before it is counted, so two acts at once
+ * count in turn. Moving a piece changes its row and never its key.
  *
  * Adding a piece makes its record and a set-up code. A code is {@see SetUpCodeText}: shown once, kept as
  * its fingerprint alone, good once and for {@see SET_UP_MINUTES} minutes, and a new code takes the place
@@ -71,6 +79,9 @@ final readonly class HardwareService
     /** A key of the hardware row that works now, as SQL over `hardware`, taking the moment twice over. */
     private const string WORKING_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz))';
 
+    /** The hardware row's shop, as SQL over `hardware`: its location's where it is located, and otherwise the shop it was added for. */
+    private const string SHOP_SQL = '(CASE WHEN hardware.tool_id IS NOT NULL THEN (SELECT tools.shop_id FROM tools WHERE tools.id = hardware.tool_id) WHEN hardware.area_id IS NOT NULL THEN (SELECT areas.shop_id FROM areas WHERE areas.id = hardware.area_id) ELSE hardware.shop_id END)';
+
     /** Any key ever made for the hardware row, as SQL over `hardware`. */
     private const string ANY_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id)';
 
@@ -94,22 +105,34 @@ final readonly class HardwareService
     ) {}
 
     /**
-     * Add a piece of hardware, with no location, with a set-up code. The caller has its actor set.
+     * Add a piece of hardware, with a set-up code, located where it is to be, or nowhere, and for a shop
+     * or for none. The caller has its actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  HardwareKind  $kind  Its kind.
      * @param  PublicId  $byId  Who adds it, a person on record.
+     * @param  Tool|Area|null  $location  Where it is located, of a type its kind allows, not retired and locked; null for nowhere.
+     * @param  ?Shop  $shop  The shop it is added for, not retired and locked; null for none, when it is
+     *                       added for its location's shop, where it has one.
+     * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
+     *                              as much hardware as it may.
      *
      * @throws \LogicException When nobody on record has that id.
      */
-    public function add(string $name, HardwareKind $kind, PublicId $byId): SetUpStarted
+    public function add(string $name, HardwareKind $kind, PublicId $byId, Tool|Area|null $location = null, ?Shop $shop = null): SetUpStarted|Refusal
     {
         $by = $this->person($byId);
 
-        return $this->database->transaction(function () use ($name, $kind, $by): SetUpStarted {
+        return $this->database->transaction(function () use ($name, $kind, $by, $location, $shop): SetUpStarted|Refusal {
+            if ($location !== null && $this->isFull($location)) {
+                return self::locationFull();
+            }
             $hardware = new Hardware([
                 'name' => $name,
                 'kind' => $kind->value,
+                'shop_id' => $shop->id ?? $location->shop_id ?? null,
+                'tool_id' => $location instanceof Tool ? $location->id : null,
+                'area_id' => $location instanceof Area ? $location->id : null,
                 'added_by_person_id' => $by->id,
                 'set_up_by_person_id' => null,
                 'set_up_fingerprint' => null,
@@ -150,6 +173,9 @@ final readonly class HardwareService
                 'screen_values' => null,
                 'demonstration_name' => null,
                 'demonstration_ends_at' => null,
+                'shop_id' => null,
+                'tool_id' => null,
+                'area_id' => null,
                 'retired_at' => null,
             ]);
             $hardware->save();
@@ -373,6 +399,67 @@ final readonly class HardwareService
     }
 
     /**
+     * Locate a piece at a tool or an area, in place of where it was, never touching its key. Being there
+     * already changes nothing. The caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @param  Tool|Area  $location  Where it goes, of a type its kind allows, not retired and locked, so two
+     *                               acts at once count in turn.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked, or `locationFull` where the
+     *                          location has as much hardware as it may.
+     */
+    public function setLocation(Hardware $hardware, Tool|Area $location): Hardware|Refusal
+    {
+        return $this->act($hardware, function (Hardware $locked) use ($location): Hardware|Refusal {
+            $toolId = $location instanceof Tool ? $location->id : null;
+            $areaId = $location instanceof Area ? $location->id : null;
+            if ($locked->tool_id === $toolId && $locked->area_id === $areaId) {
+                return $locked;
+            }
+            if ($this->isFull($location)) {
+                return self::locationFull();
+            }
+            $locked->tool_id = $toolId;
+            $locked->area_id = $areaId;
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Locate a piece nowhere, never touching its key. A piece located nowhere is left as it is. The caller
+     * has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
+     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
+     *                          is retired, or gone, by the time it is locked.
+     */
+    public function clearLocation(Hardware $hardware): Hardware|Refusal
+    {
+        return $this->act($hardware, static function (Hardware $locked): Hardware {
+            $locked->tool_id = null;
+            $locked->area_id = null;
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Where a piece is located; null for nowhere.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public function locationOf(Hardware $hardware): Tool|Area|null
+    {
+        return match (true) {
+            $hardware->tool_id !== null => $hardware->tool,
+            $hardware->area_id !== null => $hardware->area,
+            default => null,
+        };
+    }
+
+    /**
      * A piece by its public id, retired or not.
      *
      * @param  string  $publicId  The id as a path gave it.
@@ -410,12 +497,24 @@ final readonly class HardwareService
      * @param  PageRequest  $page  The page asked for.
      * @param  ?HardwareKind  $kind  Only hardware of this kind; null for every kind.
      * @param  list<HardwareState>  $states  Only hardware that stands in one of these; none for every state.
+     * @param  ?list<int>  $shopKeys  Only hardware whose shop is one of these, by row key; null for all.
+     * @param  ?Shop  $shop  Only hardware whose shop is this one; null for any.
+     * @param  Tool|Area|null  $location  Only hardware located here; null for any.
      * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?HardwareKind $kind, array $states): Page|Refusal
+    public function page(PageRequest $page, ?HardwareKind $kind, array $states, ?array $shopKeys = null, ?Shop $shop = null, Tool|Area|null $location = null): Page|Refusal
     {
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
         $query = Hardware::query();
+        if ($shopKeys !== null) {
+            $shopKeys === [] ? $query->whereRaw('false') : $query->whereRaw(self::SHOP_SQL.' IN ('.implode(', ', array_fill(0, count($shopKeys), '?')).')', $shopKeys);
+        }
+        if ($shop !== null) {
+            $query->whereRaw(self::SHOP_SQL.' = ?', [$shop->id]);
+        }
+        if ($location !== null) {
+            $query->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id);
+        }
         if ($kind !== null) {
             $query->where('kind', $kind->value);
         }
@@ -622,6 +721,28 @@ final readonly class HardwareService
             "{$since} + make_interval(secs => ({$expected}) + ".KeyHealth::STAMP_EVERY_SECONDS.') < ?::timestamptz',
             [$now, ...$bindings, $now],
         ];
+    }
+
+    /**
+     * Whether a tool or an area has as much hardware located at it as it may, retired pieces not counted.
+     *
+     * @param  Tool|Area  $location  The tool or the area, locked.
+     */
+    private function isFull(Tool|Area $location): bool
+    {
+        return Hardware::query()->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id)->whereNull('retired_at')->count() >= PlaceAnswers::MOST_HARDWARE;
+    }
+
+    /**
+     * The refusal of a location that has as much hardware as it may.
+     */
+    private static function locationFull(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::LocationFull,
+            'This place already has as much hardware as it may, eight pieces. Move one away first.',
+            'The tool or area has eight pieces of hardware located at it that are not retired.',
+        );
     }
 
     /**

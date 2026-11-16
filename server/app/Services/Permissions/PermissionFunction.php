@@ -11,7 +11,9 @@ use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\FieldsShownByRole;
+use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordOfPerson;
@@ -23,6 +25,7 @@ use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\TellsOfPerson;
 use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -113,7 +116,7 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements FieldsShownByRole, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, VisibleClassesOfMany
+final readonly class PermissionFunction implements FieldsShownByRole, LimitedReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, VisibleClassesOfMany
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -284,7 +287,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
      * taken together, with the role's powers live; the refusal that the second factor is needed where only
      * the powers are missing; `permissionMissing`, naming the permission, where a limited holding gives it
      * and the record is under none of its limits; null where no limited holding gives it, or the record is
-     * not one a limit can reach.
+     * not one a limit can reach. A record whose being there is not told outside its limits
+     * ({@see HiddenOutsideLimits}), such as a tool of another shop, is answered not found in place of
+     * `permissionMissing`.
      *
      * A yes stamps only the holdings it needed: each limit is left out in turn and kept only where the
      * record is not covered without it.
@@ -301,7 +306,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
         }
         $limits = static fn (array $givings): array => array_values(array_map(static fn (LimitedGiving $giving): HoldingLimit => $giving->limit, $givings));
         if (! $record->isUnderLimits($limits($givings))) {
-            return StandardRefusals::permissionMissing($permission);
+            return $record instanceof HiddenOutsideLimits ? StandardRefusals::notFound() : StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->areLive($caller)) {
             return self::secondFactorNeeded($permission);
@@ -541,6 +546,37 @@ final readonly class PermissionFunction implements FieldsShownByRole, PathPerson
         }
 
         return $answer;
+    }
+
+    /**
+     * Which records of a kind the caller's limited holdings reach by the permission: null where the
+     * caller holds it for every record, as {@see holdsForEveryRecord()} answers; otherwise the public
+     * ids the limits of that kind name, each once, in the order the holdings were read, and none where
+     * the roles' powers are not live. A list keeps to these, and asking stamps nothing beyond what
+     * {@see holdsForEveryRecord()} stamps.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  HoldingLimitKind  $kind  The kind of record the limits name.
+     * @return ?list<string>
+     */
+    #[\Override]
+    public function limitedTo(Caller $caller, Permission $permission, HoldingLimitKind $kind): ?array
+    {
+        if ($this->holdsForEveryRecord($caller, $permission) === true) {
+            return null;
+        }
+        if (! self::cameWithToken($caller) || $caller->personId === null || ! $this->powers->areLive($caller)) {
+            return [];
+        }
+        $ids = [];
+        foreach ($this->held($caller)->givesWithin($permission) as $giving) {
+            if ($giving->limit->kind === $kind) {
+                $ids[] = $giving->limit->recordId;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

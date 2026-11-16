@@ -18,7 +18,10 @@ final readonly class Hardware
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeImmutable  $createdAt  When it was added.
      * @param  HardwareKind|string  $kind  Its type, a key of x-catalogues.hardwareKinds, which says the permissions its key holds, where it may be located and its pace.
-     * @param  HardwareLocation|null  $location  Where it is located; null for nowhere. Always null until tools and areas are records.
+     * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
+     * @param  ShopSummary|null  $shop  The shop it belongs to: its location's where it is located, and otherwise the shop it was added for; null for none. Derived.
+     * @param  bool  $inService  False while the tool or area it is located at is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
+     * @param  string|null  $outOfServiceReason  The reason given with that mark, one line that whoever stands there reads; null while in service.
      * @param  HardwareState|string  $state  Where it stands. Derived.
      * @param  \DateTimeImmutable|null  $setUpEndsAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
      * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
@@ -34,6 +37,9 @@ final readonly class Hardware
         public \DateTimeImmutable $createdAt,
         public HardwareKind|string $kind,
         public ?HardwareLocation $location,
+        public ?ShopSummary $shop,
+        public bool $inService,
+        public ?string $outOfServiceReason,
         public HardwareState|string $state,
         public ?\DateTimeImmutable $setUpEndsAt,
         public ?\DateTimeImmutable $lastSeenAt,
@@ -59,6 +65,9 @@ final readonly class Hardware
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             kind: Decode::caseOrValue(HardwareKind::class, Decode::asString(Decode::field($data, 'kind'))),
             location: (Decode::field($data, 'location')) === null ? null : HardwareLocation::fromArray(Decode::asObject(Decode::field($data, 'location'))),
+            shop: (Decode::field($data, 'shop')) === null ? null : ShopSummary::fromArray(Decode::asObject(Decode::field($data, 'shop'))),
+            inService: Decode::asBool(Decode::field($data, 'inService')),
+            outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             state: Decode::caseOrValue(HardwareState::class, Decode::asString(Decode::field($data, 'state'))),
             setUpEndsAt: (Decode::field($data, 'setUpEndsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'setUpEndsAt')),
             lastSeenAt: (Decode::field($data, 'lastSeenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSeenAt')),
@@ -83,6 +92,9 @@ final readonly class Hardware
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['kind'] = ($this->kind instanceof HardwareKind ? $this->kind->value : $this->kind);
         $fields['location'] = $this->location === null ? null : $this->location->toArray();
+        $fields['shop'] = $this->shop === null ? null : $this->shop->toArray();
+        $fields['inService'] = $this->inService;
+        $fields['outOfServiceReason'] = $this->outOfServiceReason;
         $fields['state'] = ($this->state instanceof HardwareState ? $this->state->value : $this->state);
         $fields['setUpEndsAt'] = $this->setUpEndsAt === null ? null : Decode::moment($this->setUpEndsAt);
         $fields['lastSeenAt'] = $this->lastSeenAt === null ? null : Decode::moment($this->lastSeenAt);

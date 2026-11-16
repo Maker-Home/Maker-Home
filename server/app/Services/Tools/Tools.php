@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Tools;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Models\Areas\Area;
+use App\Models\Hardware\Hardware;
+use App\Models\People\Person;
+use App\Models\Shops\Shop;
+use App\Models\Tools\Tool;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+use App\Support\Tools\ToolChange;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The tools (docs/design.md ACC-29, ACC-12, R598): the one place a tool is made, changed, retired,
+ * marked out of service and returned to it, found and listed. Who may do so is the permission
+ * function's; each change is audited.
+ *
+ * A tool is a name an admin types, with the shop it belongs to and the area it stands in, each or none.
+ * The shop and the area a change names are the caller's to find and lock first, so neither is retired
+ * while the tool is given it. A tool is retired and never deleted, and is not retired while hardware
+ * that is not retired is located at it. A retired tool is still read and listed, and takes no change.
+ * Each change takes the tool's row for update, so two changes of one tool take turns, and writes nothing
+ * where nothing changes.
+ */
+final readonly class Tools
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  CursorPager  $pager  Pages the list.
+     * @param  ClockInterface  $clock  The moment of a mark or a retirement.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private CursorPager $pager,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * Make a tool, in service. The caller has its actor set.
+     *
+     * @param  string  $name  Its name, 1 to 100 characters.
+     * @param  ?Shop  $shop  The shop it belongs to, not retired and locked; null for none.
+     * @param  ?Area  $area  The area it stands in, not retired and locked; null for none.
+     */
+    public function create(string $name, ?Shop $shop, ?Area $area): Tool
+    {
+        return $this->database->transaction(static function () use ($name, $shop, $area): Tool {
+            $tool = new Tool([
+                'name' => $name,
+                'shop_id' => $shop?->id,
+                'area_id' => $area?->id,
+                'out_of_service_reason' => null,
+                'out_of_service_since' => null,
+                'out_of_service_by_person_id' => null,
+                'retired_at' => null,
+            ]);
+            $tool->save();
+
+            return $tool;
+        });
+    }
+
+    /**
+     * Change a tool's name, its shop or its area. The caller has its actor set.
+     *
+     * @param  Tool  $tool  The tool the path named.
+     * @param  ToolChange  $change  What changes.
+     * @return Tool|Refusal The tool as it now stands, or a refusal with code `notFound` for one retired.
+     */
+    public function change(Tool $tool, ToolChange $change): Tool|Refusal
+    {
+        return $this->act($tool, static function (Tool $locked) use ($change): Tool {
+            if ($change->name !== null) {
+                $locked->name = $change->name;
+            }
+            if ($change->changesShop) {
+                $locked->shop_id = $change->shop?->id;
+            }
+            if ($change->changesArea) {
+                $locked->area_id = $change->area?->id;
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Mark a tool out of service, or give its mark a new reason. The caller has its actor set.
+     *
+     * @param  Tool  $tool  The tool the path named.
+     * @param  string  $reason  The reason, one line of 1 to 200 characters.
+     * @param  ?Person  $by  Who marks it; null where nobody on record does.
+     * @return Tool|Refusal The tool as it now stands, or a refusal with code `notFound` for one retired.
+     */
+    public function takeOutOfService(Tool $tool, string $reason, ?Person $by): Tool|Refusal
+    {
+        $now = $this->now();
+
+        return $this->act($tool, static function (Tool $locked) use ($reason, $by, $now): Tool {
+            $locked->markOutOfService($reason, $now, $by?->id);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Return a tool to service. One in service is left as it is. The caller has its actor set.
+     *
+     * @param  Tool  $tool  The tool the path named.
+     * @return Tool|Refusal The tool as it now stands, or a refusal with code `notFound` for one retired.
+     */
+    public function returnToService(Tool $tool): Tool|Refusal
+    {
+        return $this->act($tool, static function (Tool $locked): Tool {
+            $locked->returnToService();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Retire a tool now. One retired already is left as it is. The caller has its actor set.
+     *
+     * @param  Tool  $tool  The tool the path named.
+     * @return Tool|Refusal The tool as it now stands, or a refusal with code `stillInUse` while hardware
+     *                      that is not retired is located at it.
+     */
+    public function retire(Tool $tool): Tool|Refusal
+    {
+        return $this->database->transaction(function () use ($tool): Tool|Refusal {
+            $stored = $this->locked($tool->id) ?? throw new \LogicException('A tool is never deleted.');
+            if ($stored->retired_at !== null) {
+                return $stored;
+            }
+            if (Hardware::query()->where('tool_id', $stored->id)->whereNull('retired_at')->exists()) {
+                return new Refusal(
+                    RefusalCode::StillInUse,
+                    'Hardware is still located at this tool. Move it or retire it first.',
+                    'Hardware that is not retired is located at the tool.',
+                );
+            }
+            $stored->retired_at = $this->now();
+            $stored->save();
+
+            return $stored;
+        });
+    }
+
+    /**
+     * A tool by its public id, retired or not.
+     *
+     * @param  string  $publicId  The public id as it arrived.
+     */
+    public function record(string $publicId): ?Tool
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Tool::query()->where('public_id', $publicId)->first() : null;
+    }
+
+    /**
+     * A tool that is not retired, by its public id, taken for update until the caller's transaction
+     * ends, so it is not retired while hardware is located at it.
+     *
+     * @param  string  $publicId  The public id as it arrived.
+     * @return ?Tool Null for an id that names no tool, or one retired.
+     */
+    public function inUseForUpdate(string $publicId): ?Tool
+    {
+        $tool = $this->record($publicId);
+        $locked = $tool === null ? null : $this->locked($tool->id);
+
+        return $locked !== null && $locked->retired_at === null ? $locked : null;
+    }
+
+    /**
+     * One page of the tools, retired ones included, by name.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @param  ?list<int>  $shopKeys  Only tools of these shops, by row key; null for every tool.
+     * @param  ?Shop  $shop  Only tools of this shop; null for any.
+     * @param  ?Area  $area  Only tools standing in this area; null for any.
+     * @param  ?bool  $inService  Only tools in service, or only those out of it; null for both.
+     * @return Page<Tool>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(PageRequest $page, ?array $shopKeys, ?Shop $shop, ?Area $area, ?bool $inService): Page|Refusal
+    {
+        $query = Tool::query();
+        if ($shopKeys !== null) {
+            $query->whereIn('shop_id', $shopKeys);
+        }
+        if ($shop !== null) {
+            $query->where('shop_id', $shop->id);
+        }
+        if ($area !== null) {
+            $query->where('area_id', $area->id);
+        }
+        if ($inService !== null) {
+            $inService ? $query->whereNull('out_of_service_since') : $query->whereNotNull('out_of_service_since');
+        }
+        /** @var Builder<Model> $ordered The pager takes any model's query. */
+        $ordered = $query->orderBy('name')->orderBy('id');
+
+        /** @var Page<Tool>|Refusal */
+        return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * Move every mark a person merged into another made to the person kept, through the audit path.
+     *
+     * @param  Person  $from  The person merged.
+     * @param  Person  $to  The person kept.
+     */
+    public function moveReferences(Person $from, Person $to): void
+    {
+        foreach (Tool::query()->where('out_of_service_by_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $tool) {
+            $tool->out_of_service_by_person_id = $to->id;
+            $tool->save();
+        }
+    }
+
+    /**
+     * Change a tool that is not retired, under a lock, saving it where the change changed anything.
+     *
+     * @param  Tool  $tool  The tool, read before the transaction.
+     * @param  \Closure(Tool): Tool  $change  The change, on the locked copy.
+     */
+    private function act(Tool $tool, \Closure $change): Tool|Refusal
+    {
+        return $this->database->transaction(function () use ($tool, $change): Tool|Refusal {
+            $locked = $this->locked($tool->id);
+            if ($locked === null || $locked->retired_at !== null) {
+                return StandardRefusals::notFound();
+            }
+            $changed = $change($locked);
+            if ($changed->isDirty()) {
+                $changed->save();
+            }
+
+            return $changed;
+        });
+    }
+
+    /**
+     * A tool read again inside the transaction, locked until it ends; null when it is gone.
+     *
+     * @param  int  $key  Its row key.
+     */
+    private function locked(int $key): ?Tool
+    {
+        return Tool::query()->whereKey($key)->lockForUpdate()->first();
+    }
+
+    /**
+     * The time now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+}

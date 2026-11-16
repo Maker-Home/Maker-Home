@@ -8,12 +8,14 @@ use App\Contracts\AuditedRecord;
 use App\Enums\Access\AccessCredentialKind;
 use App\Enums\Access\AccessReason;
 use App\Enums\AuditClass;
+use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -37,11 +39,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $allowed Whether the check allowed.
  * @property ?AccessReason $reason Why it refused, the reason a reader shows; null when it allowed.
  * @property CarbonImmutable $checked_at The moment the check was answered for.
+ * @property ?int $tool_id The tool the hardware that asked was located at then; null where it was not, or nothing located asked.
+ * @property ?int $area_id The area the hardware that asked was located at then; null where it was not, or nothing located asked.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'person_id', 'credential_kind', 'allowed', 'reason', 'checked_at'])]
+#[Fillable(['integration_key_id', 'person_id', 'credential_kind', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -68,13 +72,15 @@ final class AccessRecord extends Model implements AuditedRecord
             'allowed' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'checked_at' => AuditClass::Ordinary,
+            'tool_id' => AuditClass::Ordinary,
+            'area_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
     }
 
     /**
-     * What each reference column refers to: the key that asked and the person.
+     * What each reference column refers to: the key that asked, the person, and where the hardware was.
      *
      * @return array<string, AuditReference>
      */
@@ -84,6 +90,8 @@ final class AccessRecord extends Model implements AuditedRecord
         return [
             'integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'person_id' => AuditReference::toRecord(Person::class),
+            'tool_id' => AuditReference::toRecord(Tool::class),
+            'area_id' => AuditReference::toRecord(Area::class),
         ];
     }
 
@@ -109,6 +117,8 @@ final class AccessRecord extends Model implements AuditedRecord
         return [
             'integration_key_id' => 'integer',
             'person_id' => 'integer',
+            'tool_id' => 'integer',
+            'area_id' => 'integer',
             'credential_kind' => AccessCredentialKind::class,
             'allowed' => 'boolean',
             'reason' => AccessReason::class,

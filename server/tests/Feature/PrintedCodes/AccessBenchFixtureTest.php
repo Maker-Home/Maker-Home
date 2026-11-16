@@ -15,6 +15,10 @@ use App\Models\PrintedCodes\PrintedCode;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Settings\StoredSettings;
+use App\Services\Shops\Shops;
+use App\Services\Tools\Tools;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PrintedCodes\PrintedCodeText;
 use Database\Fixtures\AccessBenchFixture;
@@ -105,6 +109,25 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareKind::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->kindOf(), $reader->screen()->layout]);
         $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
+        $this->assertSame([AccessBenchFixture::READER_AREA, true, null], [$reader->area?->name, $reader->area?->outside_door, $reader->area?->shop_id], 'The bench reader is at the outside door, which belongs to no shop.');
+    }
+
+    public function test_the_sample_load_adds_four_shops_six_areas_and_twelve_tools(): void
+    {
+        $this->runCommand('mh:db:load-samples');
+        $shops = $this->app->make(Shops::class);
+
+        $named = array_filter(array_keys(AccessBenchFixture::PLACES), static fn (string $name): bool => $name !== '');
+        $this->assertCount(4, $named);
+        foreach ($named as $name) {
+            $this->assertNotNull($shops->named($name), $name);
+        }
+        $areas = array_merge(...array_values(array_map(array_keys(...), AccessBenchFixture::PLACES)));
+        $tools = array_merge(...array_values(array_map(static fn (array $places): array => array_merge(...array_values(array_map(static fn (array $place): array => $place[1], $places))), AccessBenchFixture::PLACES)));
+        $this->assertSame([6, 12], [count($areas), count($tools)]);
+        $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $shops->keysOf(array_values(array_map(static fn (string $name): string => (string) $shops->named($name)?->public_id, $named))), null, null, null);
+        $this->assertInstanceOf(Page::class, $page);
+        $this->assertSame(count($tools), count($page->items), 'Every sample tool belongs to a sample shop.');
     }
 
     public function test_after_the_sample_load_the_bench_readers_key_reads_its_state_from_a_development_sites_network(): void

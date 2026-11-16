@@ -165,5 +165,7 @@ final class RefusalCodes
         'addressNotAllowed' => 403,
         // The search part.
         'searchRunInProgress' => 409,
+        'stillInUse' => 422,
+        'locationFull' => 422,
     ];
 }

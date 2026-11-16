@@ -13,16 +13,17 @@ use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
  * The answers for hardware (docs/design.md D38, INT-14, SEC-10, R129): the one place a piece's answer is
  * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
- * the same few statements as one. What its keys say of it is {@see HardwareService::factsOf()}'s.
+ * the same few statements as one, its location and shops among them. What its keys say of it is {@see HardwareService::factsOf()}'s.
  *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
- * it, to a caller who may see hardware and that person's name, whole or not at all. So the hardware
+ * it, to a caller who may see that piece of hardware and that person's name, whole or not at all. So the hardware
  * reading itself is given neither.
  */
 final readonly class HardwareAnswers
@@ -61,21 +62,24 @@ final readonly class HardwareAnswers
     public function of(array $hardware, Caller $caller): array
     {
         $facts = $this->hardware->factsOf($hardware);
+        (new Collection($hardware))->load(['shop', 'tool.shop', 'area.shop']);
         $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
-        $seesAdders = $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareView) === true;
+        $seesAll = $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareView) === true;
+        $seesAdder = [];
+        foreach ($hardware as $piece) {
+            $seesAdder[$piece->id] = $seesAll || $this->permissions->forRecord($caller, Permission::AccessHardwareView, $piece) === true;
+        }
         $adders = [];
-        if ($seesAdders) {
-            $ids = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $piece->added_by_person_id, $hardware), static fn (?int $id): bool => $id !== null)));
-            foreach ($ids === [] ? [] : Person::query()->whereKey($ids)->get() as $person) {
-                $adders[$person->id] = $person;
-            }
+        $ids = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_person_id : null, $hardware), static fn (?int $id): bool => $id !== null)));
+        foreach ($ids === [] ? [] : Person::query()->whereKey($ids)->get() as $person) {
+            $adders[$person->id] = $person;
         }
         $shown = $this->names->for($caller);
         $now = $this->clock->now();
         $answers = [];
         foreach ($hardware as $piece) {
             $pieceFacts = $facts[$piece->id];
-            $adder = $piece->added_by_person_id === null ? null : $adders[$piece->added_by_person_id] ?? null;
+            $adder = $piece->added_by_person_id === null || ! $seesAdder[$piece->id] ? null : $adders[$piece->added_by_person_id] ?? null;
             $answers[] = HardwareAnswer::of(
                 $piece,
                 $pieceFacts,

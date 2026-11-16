@@ -12,10 +12,13 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
+use App\Services\Shops\Shops;
+use App\Services\Tools\Tools;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
@@ -101,6 +104,34 @@ final readonly class AccessBenchFixture
      */
     public const array BUILDING_NETWORK = ['127.0.0.0/8', '::1', '192.0.2.1/8', '192.0.2.1/12', '192.0.2.1/16', 'fc00::/7'];
 
+    /**
+     * The sample shops, each with its areas, an area's tools and whether it is an outside door: a shop of
+     * an empty name holds what belongs to no shop.
+     *
+     * @var array<string, array<string, array{0: bool, 1: list<string>}>>
+     */
+    public const array PLACES = [
+        '' => [
+            'Front door' => [true, []],
+            'Classroom' => [false, []],
+        ],
+        'Wood shop' => [
+            'Wood room' => [false, ['Table saw', 'Bandsaw', 'Jointer', 'Planer']],
+        ],
+        'Welding shop' => [
+            'Welding bay' => [false, ['MIG welder', 'Plasma cutter', 'Metal lathe']],
+        ],
+        'Electronics lab' => [
+            'Electronics bench' => [false, ['Soldering station', 'Oscilloscope bench', '3D printer']],
+        ],
+        'Textiles' => [
+            'Sewing room' => [false, ['Sewing machine', 'Embroidery machine']],
+        ],
+    ];
+
+    /** The area the bench reader is located at, an outside door that belongs to no shop. */
+    public const string READER_AREA = 'Front door';
+
     /** The label every sample code is given. */
     public const string LABEL = 'Sample tag';
 
@@ -121,6 +152,9 @@ final readonly class AccessBenchFixture
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
      * @param  SettingFixture  $setting  Sets the building's network.
+     * @param  Shops  $shops  Makes the sample shops.
+     * @param  Areas  $areas  Makes the sample areas.
+     * @param  Tools  $tools  Makes the sample tools.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -135,6 +169,9 @@ final readonly class AccessBenchFixture
         private MembershipDays $days,
         private SettingsReader $settings,
         private SettingFixture $setting,
+        private Shops $shops,
+        private Areas $areas,
+        private Tools $tools,
     ) {}
 
     /**
@@ -153,6 +190,7 @@ final readonly class AccessBenchFixture
                 $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareKind::Reader, self::text(self::KEY), $admin);
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
+            $this->places();
             if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
                 $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
             }
@@ -170,6 +208,36 @@ final readonly class AccessBenchFixture
         });
 
         return $this->lines();
+    }
+
+    /**
+     * Make the sample shops, areas and tools where the first sample shop is not there yet, and locate the
+     * bench reader at the outside door.
+     */
+    private function places(): void
+    {
+        $first = array_keys(self::PLACES)[1];
+        if ($this->shops->named($first) !== null) {
+            return;
+        }
+        $door = null;
+        foreach (self::PLACES as $shopName => $areas) {
+            $shop = $shopName === '' ? null : $this->shops->create($shopName);
+            foreach ($areas as $areaName => [$outsideDoor, $tools]) {
+                $area = $this->areas->create($areaName, $shop, $outsideDoor);
+                if ($areaName === self::READER_AREA) {
+                    $door = $area;
+                }
+                foreach ($tools as $toolName) {
+                    $this->tools->create($toolName, $shop, $area);
+                }
+            }
+        }
+        $key = $this->keys->liveKeyOf(self::KEY);
+        $reader = $key === null ? null : $this->hardware->ofKey($key);
+        if ($reader !== null && $door !== null) {
+            self::accepted($this->hardware->setLocation($reader, self::accepted($this->areas->inUseForUpdate($door->public_id))));
+        }
     }
 
     /**
@@ -243,6 +311,7 @@ final readonly class AccessBenchFixture
             $lines[] = self::LABEL." for {$name}, {$standing}: {$code}";
         }
         $lines[] = self::LABEL.' for '.self::PEOPLE[self::GOOD_STANDING][0].', revoked, so it works for nobody: '.self::REVOKED;
+        $lines[] = 'The sample reader is located at '.self::READER_AREA.', an outside door that belongs to no shop.';
         $lines[] = 'Anyone who can reach this server can use this key and these codes, since their texts are in the repository.';
 
         return $lines;

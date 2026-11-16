@@ -3,7 +3,7 @@
 /*
  * The admin screen of the hardware (docs/design.md D38, R586, R519, R576): the Hardware page; adding a
  * piece and showing its set-up code; making a new code; what a piece shows; putting it in a
- * demonstration and taking it out; cutting it off and retiring it. App\Providers\AdminHardwareServiceProvider
+ * demonstration and taking it out; moving it; revoking it and retiring it. App\Providers\AdminHardwareServiceProvider
  * adds the menu entry.
  */
 
@@ -13,10 +13,12 @@ use App\Http\Controllers\Admin\Hardware\AddHardware;
 use App\Http\Controllers\Admin\Hardware\ChangeScreen;
 use App\Http\Controllers\Admin\Hardware\EndDemonstration;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
+use App\Http\Controllers\Admin\Hardware\MoveHardware;
 use App\Http\Controllers\Admin\Hardware\RetireHardware;
 use App\Http\Controllers\Admin\Hardware\RevokeHardware;
 use App\Http\Controllers\Admin\Hardware\ShowAddHardware;
 use App\Http\Controllers\Admin\Hardware\ShowChangeScreen;
+use App\Http\Controllers\Admin\Hardware\ShowMoveHardware;
 use App\Http\Controllers\Admin\Hardware\ShowStartDemonstration;
 use App\Http\Controllers\Admin\Hardware\StartDemonstration;
 use App\Http\Controllers\Admin\Hardware\StartSetUp;
@@ -32,6 +34,8 @@ Route::prefix('admin/hardware')->middleware(RequireSignIn::ALIAS)->name('admin.h
     Route::delete('/{hardwareId}', RetireHardware::class)->where('hardwareId', $id)->name('retire');
     Route::post('/{hardwareId}/setUps', StartSetUp::class)->where('hardwareId', $id)->name('setUp');
     Route::delete('/{hardwareId}/key', RevokeHardware::class)->where('hardwareId', $id)->name('revoke');
+    Route::get('/{hardwareId}/location', ShowMoveHardware::class)->where('hardwareId', $id)->name('move');
+    Route::put('/{hardwareId}/location', MoveHardware::class)->where('hardwareId', $id)->name('locate');
     Route::get('/{hardwareId}/screen', ShowChangeScreen::class)->where('hardwareId', $id)->name('screen');
     Route::put('/{hardwareId}/screen', ChangeScreen::class)->where('hardwareId', $id)->name('changeScreen');
     Route::get('/{hardwareId}/demonstration', ShowStartDemonstration::class)->where('hardwareId', $id)->name('demonstration');

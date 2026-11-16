@@ -156,6 +156,13 @@ enum PermissionKey: string
     case AccessPrintedCodeManage = 'access.printedCode.manage';
     case AccessHardwareView = 'access.hardware.view';
     case AccessHardwareManage = 'access.hardware.manage';
+    case AccessShopView = 'access.shop.view';
+    case AccessShopManage = 'access.shop.manage';
+    case AccessToolView = 'access.tool.view';
+    case AccessToolManage = 'access.tool.manage';
+    case AccessAreaView = 'access.area.view';
+    case AccessAreaManage = 'access.area.manage';
+    case AccessOutOfServiceMark = 'access.outOfService.mark';
     case EventsRoomView = 'events.room.view';
     case EventsRoomManage = 'events.room.manage';
     case EventsCategoryManage = 'events.category.manage';

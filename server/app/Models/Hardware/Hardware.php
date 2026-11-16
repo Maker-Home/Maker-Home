@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Models\Hardware;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HardwareKind;
+use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\UnderShopLimit;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Shops\Shop;
+use App\Models\Tools\Tool;
 use App\Services\Hardware\HardwareService;
 use App\Support\Audit\AuditReference;
 use App\Support\Hardware\Demonstration;
@@ -19,6 +24,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A piece of hardware (docs/design.md D38, R586): what the organization attaches or places, of one kind.
@@ -32,6 +38,10 @@ use Illuminate\Database\Eloquent\Model;
  * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
  * record only.
  *
+ * It is located at one tool or one area, or nowhere (HW-5), and was added for one shop or for none. Its
+ * shop is worked out: its location's where it is located, and otherwise the shop it was added for. It is
+ * under that shop's limit (ACC-29, D126).
+ *
  * @property int $id
  * @property string $public_id
  * @property string $name What the admin called it.
@@ -44,16 +54,23 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
  * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
+ * @property ?int $shop_id The shop it was added for; null for none. Its shop is its location's where it is located.
+ * @property ?int $tool_id The tool it is located at; null where it is not.
+ * @property ?int $area_id The area it is located at; null where it is not.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is not.
  * @property CarbonImmutable $created_at When it was added.
  * @property CarbonImmutable $updated_at
+ * @property-read ?Shop $shop
+ * @property-read ?Tool $tool
+ * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'kind', 'added_by_person_id', 'set_up_by_person_id', 'set_up_fingerprint', 'set_up_ends_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'retired_at'])]
-final class Hardware extends Model implements AuditedRecord
+#[Fillable(['name', 'kind', 'added_by_person_id', 'set_up_by_person_id', 'set_up_fingerprint', 'set_up_ends_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'shop_id', 'tool_id', 'area_id', 'retired_at'])]
+final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
     use HasPublicId;
+    use UnderShopLimit;
     use WritesMoments;
 
     /**
@@ -77,6 +94,9 @@ final class Hardware extends Model implements AuditedRecord
             'screen_values' => AuditClass::Ordinary,
             'demonstration_name' => AuditClass::Ordinary,
             'demonstration_ends_at' => AuditClass::Ordinary,
+            'shop_id' => AuditClass::Ordinary,
+            'tool_id' => AuditClass::Ordinary,
+            'area_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -94,7 +114,54 @@ final class Hardware extends Model implements AuditedRecord
         return [
             'added_by_person_id' => AuditReference::toRecord(Person::class),
             'set_up_by_person_id' => AuditReference::toRecord(Person::class),
+            'shop_id' => AuditReference::toRecord(Shop::class),
+            'tool_id' => AuditReference::toRecord(Tool::class),
+            'area_id' => AuditReference::toRecord(Area::class),
         ];
+    }
+
+    /**
+     * The shop it was added for.
+     *
+     * @return BelongsTo<Shop, $this>
+     */
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
+    /**
+     * The tool it is located at.
+     *
+     * @return BelongsTo<Tool, $this>
+     */
+    public function tool(): BelongsTo
+    {
+        return $this->belongsTo(Tool::class);
+    }
+
+    /**
+     * The area it is located at.
+     *
+     * @return BelongsTo<Area, $this>
+     */
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    /**
+     * The public id of its shop: its location's where it is located, and otherwise the one it was added
+     * for; null for none.
+     */
+    #[\Override]
+    public function shopPublicId(): ?string
+    {
+        return match (true) {
+            $this->tool_id !== null => $this->tool?->shopPublicId(),
+            $this->area_id !== null => $this->area?->shopPublicId(),
+            default => $this->shop?->public_id,
+        };
     }
 
     /**
@@ -186,6 +253,9 @@ final class Hardware extends Model implements AuditedRecord
         return [
             'added_by_person_id' => 'integer',
             'set_up_by_person_id' => 'integer',
+            'shop_id' => 'integer',
+            'tool_id' => 'integer',
+            'area_id' => 'integer',
             'screen_values' => 'array',
             'set_up_ends_at' => 'immutable_datetime',
             'demonstration_ends_at' => 'immutable_datetime',

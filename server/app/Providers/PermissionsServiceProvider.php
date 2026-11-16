@@ -11,6 +11,7 @@ use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\ScopeSubjects;
@@ -108,6 +109,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(VisibleClassesOfMany::class, PermissionFunction::class);
         $this->app->singleton(PathPersons::class, PermissionFunction::class);
         $this->app->singleton(RecordReach::class, PermissionFunction::class);
+        $this->app->singleton(LimitedReach::class, PermissionFunction::class);
         $this->app->singleton(StandingPermissions::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
         $this->app->singletonIf(ScopeSubjects::class, NoScopeSubjects::class);

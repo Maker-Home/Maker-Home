@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hardware;
 
 use App\ApiClient\AddHardwareRequest;
+use App\ApiClient\AddHardwareRequestLocation;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareKind;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\LocationChoice;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -59,7 +62,14 @@ final readonly class AddHardware
 
             return new RedirectResponse($backTo, 303);
         }
-        $added = $this->api->addHardware(new AddHardwareRequest(FormInput::text($request, 'name'), $kind), FormInput::text($request, IdempotencyKeys::FIELD));
+        $location = LocationChoice::parse(FormInput::filled($request, 'location'));
+        $shopId = FormInput::filled($request, 'shopId');
+        $added = $this->api->addHardware(new AddHardwareRequest(
+            FormInput::text($request, 'name'),
+            $kind,
+            $location === null ? Omitted::Field : new AddHardwareRequestLocation($location->type, $location->id),
+            $shopId ?? Omitted::Field,
+        ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addHardware', self::FORM, $backTo, []);
         }

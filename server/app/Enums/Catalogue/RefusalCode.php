@@ -587,6 +587,15 @@ enum RefusalCode: string
     case SearchRunInProgress = 'searchRunInProgress';
 
     /**
+     * The shop, tool or area is still in use, so it is not retired: a tool, an area or hardware not
+     * retired names the shop, or hardware is located at the tool or the area. Retire or move those first.
+     */
+    case StillInUse = 'stillInUse';
+
+    /** The tool or area has as much hardware located at it as one may have, eight pieces. Move one away first. */
+    case LocationFull = 'locationFull';
+
+    /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
     public function kind(): RefusalKind
@@ -760,6 +769,9 @@ enum RefusalCode: string
             self::AddressNotAllowed => RefusalKind::Forbidden,
             // The search part.
             self::SearchRunInProgress => RefusalKind::Conflict,
+            // The shops, tools and areas part.
+            self::StillInUse,
+            self::LocationFull => RefusalKind::Rule,
         };
     }
 }

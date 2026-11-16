@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hardware;
 
 use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Shops\ShopSummary;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Hardware\HardwareFacts;
 use App\Support\PublicId;
@@ -25,7 +27,10 @@ final readonly class Hardware
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeInterface  $createdAt  When it was added.
      * @param  HardwareKind  $kind  Its type, a key of x-catalogues.hardwareKinds, which says the permissions its key holds, where it may be located and its pace.
-     * @param  ?HardwareLocation  $location  Where it is located; null for nowhere. Always null until tools and areas are records.
+     * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
+     * @param  ?ShopSummary  $shop  The shop it belongs to: its location's where it is located, and otherwise the shop it was added for; null for none. Derived.
+     * @param  bool  $inService  False while the tool or area it is located at is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
+     * @param  ?string  $outOfServiceReason  The reason given with that mark, one line that whoever stands there reads; null while in service.
      * @param  HardwareState  $state  Where it stands. Derived.
      * @param  ?\DateTimeInterface  $setUpEndsAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
      * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
@@ -41,6 +46,9 @@ final readonly class Hardware
         public \DateTimeInterface $createdAt,
         public HardwareKind $kind,
         public ?HardwareLocation $location,
+        public ?ShopSummary $shop,
+        public bool $inService,
+        public ?string $outOfServiceReason,
         public HardwareState $state,
         public ?\DateTimeInterface $setUpEndsAt,
         public ?\DateTimeInterface $lastSeenAt,
@@ -54,7 +62,7 @@ final readonly class Hardware
     /**
      * The answer for a piece.
      *
-     * @param  HardwareRecord  $hardware  The piece, saved.
+     * @param  HardwareRecord  $hardware  The piece, saved, with its tool, its area and the shops read already.
      * @param  HardwareFacts  $facts  What its keys say of it.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
@@ -66,13 +74,22 @@ final readonly class Hardware
     public static function of(HardwareRecord $hardware, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
     {
         $seen = $facts->seen;
+        $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
+        $location = match (true) {
+            $hardware->tool !== null && $hardware->tool_id !== null => new HardwareLocation(HardwareLocationType::Tool, $hardware->tool->publicId(), $hardware->tool->name),
+            $hardware->area !== null && $hardware->area_id !== null => new HardwareLocation(HardwareLocationType::Area, $hardware->area->publicId(), $hardware->area->name),
+            default => null,
+        };
 
         return new self(
             $hardware->publicId(),
             $hardware->name,
             $hardware->created_at,
             $hardware->kindOf(),
-            null,
+            $location,
+            ShopSummary::of($place === null ? $hardware->shop : $place->shop),
+            $place === null || $place->inService(),
+            $place?->out_of_service_reason,
             $facts->state,
             $hardware->retired_at === null ? $hardware->setUpEndsAfter($now) : null,
             $seen?->lastCalledAt,

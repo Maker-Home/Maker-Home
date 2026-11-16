@@ -10,8 +10,9 @@
     is not retired offers Edit screen and to start or end a demonstration, each a form that opens in a
     modal, and Revoke and Retire, each an "are you sure" box. Set up is offered only where the server takes
     it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
-    up is sent for one all the same, the server's refusal says to revoke it first. Moving a piece is not
-    built yet, and the page says so in one sentence. The card is marked to be read again
+    up is sent for one all the same, the server's refusal says to revoke it first. Move opens the form that
+    locates a piece at a tool or an area. A piece whose location is out of service says so, with the
+    reason. A shop steward is shown their own shop's hardware alone. The card is marked to be read again
     every $readAgain seconds (readAgain.js); with script off a person reads the page again. $more says
     pieces were left unread. On a phone the table's rows stack.
 --}}
@@ -52,6 +53,9 @@
                             <td data-testid="hardwareStatus">
                                 <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
                                 {{ HardwareWords::status($piece) }}
+                                @if (! $piece->inService)
+                                    <div data-testid="hardwareOutOfService"><span class="badge bg-danger-lt">Out of service</span> {{ $piece->outOfServiceReason }}</div>
+                                @endif
                                 @if ($lastSeen !== null)
                                     <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
                                 @endif
@@ -80,6 +84,7 @@
                                             </form>
                                             <div class="form-hint">Scan the code at the reader, or type it on its set-up page. It works once, for ten minutes.</div>
                                         @endif
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="moveHardware">Move</a>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="editScreen">Edit screen</a>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Change the demonstration' }}</a>
                                         @if ($piece->demonstration !== null)
@@ -105,12 +110,11 @@
                     @endforeach
                 </x-table>
             @endif
-            <div class="card-footer">
-                <p class="form-hint mb-0">Moving hardware to a tool or a room is not built yet, so no piece has a location for now.</p>
-                @if ($more)
+            @if ($more)
+                <div class="card-footer">
                     <p class="form-hint mb-0" data-testid="hardwareMore">There is more hardware than this page reads, so some may be missing.</p>
-                @endif
-            </div>
+                </div>
+            @endif
         </x-card>
     </div>
 </x-layouts.admin>

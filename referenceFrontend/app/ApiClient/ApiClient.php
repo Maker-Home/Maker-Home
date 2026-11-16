@@ -7225,12 +7225,14 @@ final readonly class ApiClient
      *
      * @param  HardwareKind|null  $kind  Only hardware of this type.
      * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
+     * @param  string|null  $shopId  Only hardware whose shop is this one, by its id: its location's shop, or the one it was added for where it is located nowhere.
+     * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listHardware(?HardwareKind $kind = null, ?string $state = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
+    public function listHardware(?HardwareKind $kind = null, ?string $state = null, ?string $shopId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
     {
         $query = [];
         if ($kind !== null) {
@@ -7238,6 +7240,12 @@ final readonly class ApiClient
         }
         if ($state !== null) {
             $query['state'] = $state;
+        }
+        if ($shopId !== null) {
+            $query['shopId'] = $shopId;
+        }
+        if ($locationId !== null) {
+            $query['locationId'] = $locationId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -7394,6 +7402,45 @@ final readonly class ApiClient
     }
 
     /**
+     * Locate a piece of hardware at a tool or an area, in place of where it was.
+     *
+     * `PUT /api/v1/hardware/{hardwareId}/location`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  SetHardwareLocationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setHardwareLocation(string $hardwareId, SetHardwareLocationRequest $body): Hardware|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/location', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Locate a piece of hardware nowhere.
+     *
+     * `DELETE /api/v1/hardware/{hardwareId}/location`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearHardwareLocation(string $hardwareId): Hardware|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/location', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set what a piece of hardware shows while it waits.
      *
      * `PUT /api/v1/hardware/{hardwareId}/screen`, permission access.hardware.manage.
@@ -7449,6 +7496,416 @@ final readonly class ApiClient
         }
 
         return HardwareKeyHandedOut::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the shops.
+     *
+     * `GET /api/v1/shops`, permission access.shop.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listShops(?string $cursor = null, ?int $limit = null): ShopList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/shops', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ShopList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a shop.
+     *
+     * `POST /api/v1/shops`, permission access.shop.manage.
+     *
+     * @param  CreateShopRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createShop(CreateShopRequest $body, ?string $idempotencyKey = null): Shop|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/shops', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Shop::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Rename a shop.
+     *
+     * `PATCH /api/v1/shops/{shopId}`, permission access.shop.manage.
+     *
+     * @param  string  $shopId  The shop's id.
+     * @param  ChangeShopRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeShop(string $shopId, ChangeShopRequest $body): Shop|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/shops/{shopId}', ['{shopId}' => rawurlencode((string) $shopId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Shop::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a shop.
+     *
+     * `DELETE /api/v1/shops/{shopId}`, permission access.shop.manage.
+     *
+     * @param  string  $shopId  The shop's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireShop(string $shopId): Shop|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/shops/{shopId}', ['{shopId}' => rawurlencode((string) $shopId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Shop::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the tools.
+     *
+     * `GET /api/v1/tools`, permission access.tool.view.
+     *
+     * @param  string|null  $shopId  Only the tools of this shop, by its id.
+     * @param  string|null  $areaId  Only the tools standing in this area, by its id.
+     * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service. Left out for both.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listTools(?string $shopId = null, ?string $areaId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null): ToolList|Refusal
+    {
+        $query = [];
+        if ($shopId !== null) {
+            $query['shopId'] = $shopId;
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($inService !== null) {
+            $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/tools', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ToolList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a tool.
+     *
+     * `POST /api/v1/tools`, permission access.tool.manage.
+     *
+     * @param  CreateToolRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createTool(CreateToolRequest $body, ?string $idempotencyKey = null): Tool|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/tools', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a tool.
+     *
+     * `GET /api/v1/tools/{toolId}`, permission access.tool.view.
+     *
+     * @param  string  $toolId  The tool's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readTool(string $toolId): Tool|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a tool.
+     *
+     * `PATCH /api/v1/tools/{toolId}`, permission access.tool.manage.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  ChangeToolRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeTool(string $toolId, ChangeToolRequest $body): Tool|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a tool.
+     *
+     * `DELETE /api/v1/tools/{toolId}`, permission access.tool.manage.
+     *
+     * @param  string  $toolId  The tool's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireTool(string $toolId): Tool|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a tool out of service with a reason.
+     *
+     * `PUT /api/v1/tools/{toolId}/outOfServiceMark`, permission access.outOfService.mark.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  TakeToolOutOfServiceRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function takeToolOutOfService(string $toolId, TakeToolOutOfServiceRequest $body): Tool|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Return a tool to service.
+     *
+     * `DELETE /api/v1/tools/{toolId}/outOfServiceMark`, permission access.outOfService.mark.
+     *
+     * @param  string  $toolId  The tool's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function returnToolToService(string $toolId): Tool|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the areas.
+     *
+     * `GET /api/v1/areas`, permission access.area.view.
+     *
+     * @param  string|null  $shopId  Only the areas of this shop, by its id.
+     * @param  bool|null  $outsideDoor  `true` for only the areas that are outside doors of the building, `false` for only the rest. Left out for both.
+     * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service. Left out for both.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAreas(?string $shopId = null, ?bool $outsideDoor = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null): AccessAreaList|Refusal
+    {
+        $query = [];
+        if ($shopId !== null) {
+            $query['shopId'] = $shopId;
+        }
+        if ($outsideDoor !== null) {
+            $query['outsideDoor'] = $outsideDoor ? 'true' : 'false';
+        }
+        if ($inService !== null) {
+            $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/areas', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessAreaList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make an area.
+     *
+     * `POST /api/v1/areas`, permission access.area.manage.
+     *
+     * @param  CreateAreaRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createArea(CreateAreaRequest $body, ?string $idempotencyKey = null): AccessArea|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/areas', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read an area.
+     *
+     * `GET /api/v1/areas/{areaId}`, permission access.area.view.
+     *
+     * @param  string  $areaId  The area's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readArea(string $areaId): AccessArea|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change an area.
+     *
+     * `PATCH /api/v1/areas/{areaId}`, permission access.area.manage.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  ChangeAreaRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeArea(string $areaId, ChangeAreaRequest $body): AccessArea|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire an area.
+     *
+     * `DELETE /api/v1/areas/{areaId}`, permission access.area.manage.
+     *
+     * @param  string  $areaId  The area's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireArea(string $areaId): AccessArea|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take an area out of service with a reason.
+     *
+     * `PUT /api/v1/areas/{areaId}/outOfServiceMark`, permission access.outOfService.mark.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  TakeAreaOutOfServiceRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function takeAreaOutOfService(string $areaId, TakeAreaOutOfServiceRequest $body): AccessArea|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Return an area to service.
+     *
+     * `DELETE /api/v1/areas/{areaId}/outOfServiceMark`, permission access.outOfService.mark.
+     *
+     * @param  string  $areaId  The area's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function returnAreaToService(string $areaId): AccessArea|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -15,6 +15,7 @@ use Tests\Support\Hardware\ConcurrentHardwareAct;
  * from a gate (docs/design.md R586, R576, AUD-1). Two hand-ins of one set-up code make one key: one is
  * given it and the other finds the code used. Putting a reader in a demonstration and taking it out at
  * once leave it whole, either in the demonstration or in none, with one audit entry for each change made.
+ * Two moves at once to a place with room for one more piece locate one of them (R605).
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -49,6 +50,25 @@ final class TwoHardwareActsAtOnceTest extends HardwareTestCase
             $this->assertNotNull($row);
             $this->assertSame($row->demonstration_name === null, $row->demonstration_ends_at === null, 'The reader is whole, round '.$round.'.');
             $this->assertSame($row->demonstration_name === null ? 2 : 1, $this->hardwareEntries($reader['id'], 'updated') - $before, 'One entry for each change, round '.$round.'.');
+        }
+    }
+
+    public function test_two_moves_at_once_to_a_place_with_room_for_one_locate_one_piece(): void
+    {
+        $admin = $this->manager();
+        foreach (range(1, 3) as $round) {
+            $toolId = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value], $admin['headers'])->assertStatus(201)->json('id');
+            foreach (range(1, 7) as $piece) {
+                $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$piece, 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
+            }
+            $first = $this->addReader($admin['headers']);
+            $second = $this->addReader($admin['headers']);
+
+            $outcomes = $this->together([[ConcurrentHardwareAct::LOCATE, $first['id'].':'.$toolId], [ConcurrentHardwareAct::LOCATE, $second['id'].':'.$toolId]]);
+
+            sort($outcomes);
+            $this->assertSame(['done', 'locationFull'], $outcomes, 'One piece takes the last room, round '.$round.'.');
+            $this->assertCount(8, (array) $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->json('hardware'));
         }
     }
 

@@ -1,0 +1,52 @@
+<?php
+
+/*
+ * The operations of the areas tag (docs/design.md ACC-29, ACC-12, R598): the areas that access is
+ * controlled to, each in one shop or in none, and the mark that takes one out of service. A shop steward
+ * keeps those of their own shop. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Areas\ChangeArea;
+use App\Http\Controllers\Api\Areas\CreateArea;
+use App\Http\Controllers\Api\Areas\ListAreas;
+use App\Http\Controllers\Api\Areas\ReadArea;
+use App\Http\Controllers\Api\Areas\RetireArea;
+use App\Http\Controllers\Api\Areas\ReturnAreaToService;
+use App\Http\Controllers\Api\Areas\TakeAreaOutOfService;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+$rest = [
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+];
+$manage = [CheckPermission::using(Permission::AccessAreaManage), ...$rest];
+$mark = [CheckPermission::using(Permission::AccessOutOfServiceMark), ...$rest];
+
+Route::get('/areas', [ListAreas::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::AccessAreaView), ...$rest]);
+Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
+    CheckPermission::eachRecord(Permission::AccessAreaManage),
+    ...$rest,
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessAreaView), ...$rest]);
+Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
+Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
+Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware($mark);
+Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($mark);

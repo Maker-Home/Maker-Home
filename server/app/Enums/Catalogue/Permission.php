@@ -552,6 +552,29 @@ enum Permission: string
      * key, as making a key is not (PRM-14).
      */
     case AccessHardwareManage = 'access.hardware.manage';
+
+    // The shops, tools and areas part.
+
+    /** See the shops, the named groups of tools and areas a shop steward is responsible for (D109, D126, ACC-29). */
+    case AccessShopView = 'access.shop.view';
+
+    /** Add, rename and retire a shop (ACC-29). Never limited to a shop: a shop steward does not make shops. */
+    case AccessShopManage = 'access.shop.manage';
+
+    /** See the tools that access is controlled to, with whether each is in service and the hardware located there (ACC-29, ACC-12). */
+    case AccessToolView = 'access.tool.view';
+
+    /** Add, change and retire a tool (ACC-29). */
+    case AccessToolManage = 'access.tool.manage';
+
+    /** See the areas that access is controlled to, with whether each is in service and the hardware located there (ACC-29, ACC-12). */
+    case AccessAreaView = 'access.area.view';
+
+    /** Add, change and retire an area, and mark it as an outside door of the building (ACC-29). */
+    case AccessAreaManage = 'access.area.manage';
+
+    /** Take a tool or an area out of service with a reason, and return it to service (ACC-12, R598). */
+    case AccessOutOfServiceMark = 'access.outOfService.mark';
     // The events part.
 
     /** Read the rooms events are held in (EVT-25). */
@@ -812,6 +835,14 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => Area::Access,
+            // The shops, tools and areas part.
+            self::AccessShopView,
+            self::AccessShopManage,
+            self::AccessToolView,
+            self::AccessToolManage,
+            self::AccessAreaView,
+            self::AccessAreaManage,
+            self::AccessOutOfServiceMark => Area::Access,
             // The events part.
             self::EventsRoomView,
             self::EventsRoomManage,
@@ -1016,6 +1047,14 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView => Level::View,
             self::AccessHardwareManage => Level::Manage,
+            // The shops, tools and areas part.
+            self::AccessShopView,
+            self::AccessToolView,
+            self::AccessAreaView => Level::View,
+            self::AccessOutOfServiceMark => Level::Work,
+            self::AccessShopManage,
+            self::AccessToolManage,
+            self::AccessAreaManage => Level::Manage,
             // The events part.
             self::EventsRoomView,
             self::EventsCourseView,
@@ -1109,6 +1148,14 @@ enum Permission: string
             // The hardware part: hardware is the organization's, and nobody's own.
             self::AccessHardwareView,
             self::AccessHardwareManage => [],
+            // The shops, tools and areas part: each is the organization's, and nobody's own.
+            self::AccessShopView,
+            self::AccessShopManage,
+            self::AccessToolView,
+            self::AccessToolManage,
+            self::AccessAreaView,
+            self::AccessAreaManage,
+            self::AccessOutOfServiceMark => [],
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
             // The registrations part.
@@ -1190,6 +1237,14 @@ enum Permission: string
             // The hardware part: a piece's answer names who added it, and nothing else of a person.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
+            // The shops, tools and areas part: an answer names nobody.
+            self::AccessShopView,
+            self::AccessShopManage,
+            self::AccessToolView,
+            self::AccessToolManage,
+            self::AccessAreaView,
+            self::AccessAreaManage,
+            self::AccessOutOfServiceMark => false,
             // The activity part.
             self::MembersActivityView,
             self::AccessRecordView => true,
@@ -1216,6 +1271,14 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
+            // The shops, tools and areas part.
+            self::AccessShopView,
+            self::AccessShopManage,
+            self::AccessToolView,
+            self::AccessToolManage,
+            self::AccessAreaView,
+            self::AccessAreaManage,
+            self::AccessOutOfServiceMark => false,
             default => false,
         };
     }
@@ -1236,9 +1299,17 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
-            // The hardware part.
+            // The hardware part: a shop steward keeps the hardware of their shop (D109, D126).
             self::AccessHardwareView,
-            self::AccessHardwareManage => [],
+            self::AccessHardwareManage => [HoldingLimitKind::Shop],
+            // The shops, tools and areas part: a shop steward keeps their own shop, and makes none.
+            self::AccessShopManage => [],
+            self::AccessShopView,
+            self::AccessToolView,
+            self::AccessToolManage,
+            self::AccessAreaView,
+            self::AccessAreaManage,
+            self::AccessOutOfServiceMark => [HoldingLimitKind::Shop],
             default => [],
         };
     }
@@ -1430,6 +1501,14 @@ enum Permission: string
             // The hardware part: making a way for hardware to get a key is not for a key.
             self::AccessHardwareManage => true,
             self::AccessHardwareView => false,
+            // The shops, tools and areas part: none makes a way in or reads people.
+            self::AccessShopView,
+            self::AccessShopManage,
+            self::AccessToolView,
+            self::AccessToolManage,
+            self::AccessAreaView,
+            self::AccessAreaManage,
+            self::AccessOutOfServiceMark => false,
             // The events part.
             self::EventsRoomView,
             self::EventsRoomManage,

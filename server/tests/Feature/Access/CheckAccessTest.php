@@ -168,8 +168,8 @@ final class CheckAccessTest extends AccessTestCase
         $decision = $this->app->make(AccessDecision::class);
         $now = CarbonImmutable::now();
 
-        $then = $decision->decide(new AccessQuestion($person, $now->subDays(45)));
-        $today = $decision->decide(new AccessQuestion($person, $now));
+        $then = $decision->decide(new AccessQuestion($person, $now->subDays(45), true));
+        $today = $decision->decide(new AccessQuestion($person, $now, true));
 
         $this->assertTrue($then->allowed, 'Forty-five days ago the membership was paid up.');
         $this->assertSame([AccessReason::MembershipLapsed], $today->reasons);

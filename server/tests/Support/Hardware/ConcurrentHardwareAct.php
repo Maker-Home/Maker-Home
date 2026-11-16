@@ -8,9 +8,11 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Models\Hardware\Hardware;
 use App\Services\Hardware\HardwareService;
+use App\Services\Tools\Tools;
 use App\Support\Hardware\HardwareKeyMade;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Tests\Support\FakeActorContext;
 
@@ -33,6 +35,9 @@ final class ConcurrentHardwareAct
     /** Hand in a set-up code. */
     public const string SET_UP = 'setUp';
 
+    /** Locate the piece at a tool, the subject being the piece's id and the tool's with a colon between. */
+    public const string LOCATE = 'locate';
+
     /**
      * The `php -r` code that starts one act.
      *
@@ -50,7 +55,8 @@ final class ConcurrentHardwareAct
      *
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $act  One of this class's acts.
-     * @param  string  $subject  The piece's public id, or for a hand-in the code.
+     * @param  string  $subject  The piece's public id, or for a hand-in the code, or to locate it the piece's
+     *                           id and the tool's with a colon between.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the piece is not on file, or
      *                           a demonstration's act was refused.
@@ -61,6 +67,7 @@ final class ConcurrentHardwareAct
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
         $hardware = $app->make(HardwareService::class);
+        [$subject, $toolId] = [...explode(':', $subject, 2), ''];
         $piece = $act === self::SET_UP ? null : $hardware->find($subject);
         if ($act !== self::SET_UP && ! $piece instanceof Hardware) {
             throw new \RuntimeException('The piece is not on file.');
@@ -73,6 +80,12 @@ final class ConcurrentHardwareAct
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
+        if ($act === self::LOCATE && $piece !== null) {
+            $located = $app->make(ConnectionInterface::class)->transaction(static fn (): Hardware|Refusal => $hardware->setLocation($piece, $app->make(Tools::class)->inUseForUpdate($toolId) ?? throw new \RuntimeException('The tool is not on file.')));
+            fwrite(STDOUT, $located instanceof Refusal ? $located->code->value : 'done');
+
+            return;
+        }
         $done = match (true) {
             $piece === null => $hardware->setUp($subject),
             $act === self::CLEAR => $hardware->clearDemonstration($piece),

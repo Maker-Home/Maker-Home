@@ -1,0 +1,52 @@
+<?php
+
+/*
+ * The operations of the tools tag (docs/design.md ACC-29, ACC-12, R598): the tools that access is
+ * controlled to, each in one shop or in none, and the mark that takes one out of service. A shop steward
+ * keeps those of their own shop. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Tools\ChangeTool;
+use App\Http\Controllers\Api\Tools\CreateTool;
+use App\Http\Controllers\Api\Tools\ListTools;
+use App\Http\Controllers\Api\Tools\ReadTool;
+use App\Http\Controllers\Api\Tools\RetireTool;
+use App\Http\Controllers\Api\Tools\ReturnToolToService;
+use App\Http\Controllers\Api\Tools\TakeToolOutOfService;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+$rest = [
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+];
+$manage = [CheckPermission::using(Permission::AccessToolManage), ...$rest];
+$mark = [CheckPermission::using(Permission::AccessOutOfServiceMark), ...$rest];
+
+Route::get('/tools', [ListTools::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::AccessToolView), ...$rest]);
+Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
+    CheckPermission::eachRecord(Permission::AccessToolManage),
+    ...$rest,
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessToolView), ...$rest]);
+Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
+Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
+Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware($mark);
+Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware($mark);

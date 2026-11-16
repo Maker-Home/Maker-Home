@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Access;
 
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HoldingLimitKind;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Support\Permissions\RoleDefinition;
@@ -20,8 +21,8 @@ use Tests\Unit\Api\Catalogue\AccessPermissions;
  */
 final class AccessPermissionsTest extends TestCase
 {
-    /** The six keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.hardware.view', 'access.hardware.manage', 'access.record.view'];
+    /** The thirteen keys, by their values. */
+    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage', 'access.hardware.view', 'access.hardware.manage', 'access.shop.view', 'access.shop.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {
@@ -29,7 +30,7 @@ final class AccessPermissionsTest extends TestCase
         $this->assertSame(
             self::KEYS,
             array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access))),
-            'The area holds these four and no other.',
+            'The area holds these and no other.',
         );
         foreach (self::KEYS as $key) {
             $permission = Permission::from($key);
@@ -39,7 +40,7 @@ final class AccessPermissionsTest extends TestCase
             $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
             $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
             $this->assertFalse($permission->heldInGoodStanding(), "{$key}: good standing does not give it.");
-            $this->assertSame([], $permission->mayBeLimitedTo(), "{$key}: a holding of it is never limited.");
+            $this->assertSame($row['mayBeLimitedTo'], array_map(static fn (HoldingLimitKind $kind): string => $kind->value, $permission->mayBeLimitedTo()), "{$key}: a holding of it is limited as its row says.");
         }
     }
 

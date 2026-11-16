@@ -7,7 +7,9 @@ namespace App\Services\Access;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\Tools\Tool;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessAnswer;
@@ -35,6 +37,10 @@ use Psr\Log\LoggerInterface;
  * asked, the people part is asked for a person by an id, which for nobody's text is a fresh random id
  * that names nobody, so the same read is made, and the same record, the same log line and the same
  * answer follow, with no person and no kind.
+ *
+ * The hardware's location is asked whether it is in service, and a place out of service refuses after a
+ * suspension and before a membership is looked at (ACC-12). The record keeps the tool or the area the
+ * hardware was located at then, so a later move changes no row.
  *
  * The scanned text is a secret: it is passed as a sensitive parameter, and no record, log line, job or
  * answer holds it or anything worked out from it. The record is written in the caller's transaction, by
@@ -82,13 +88,15 @@ final readonly class AccessCheck
         }
         $person = null;
         $kind = null;
-        if ($key instanceof IntegrationKey && $this->hardware->ofKey($key)?->demonstrationAt($at) !== null) {
+        $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
+        $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
+        if ($hardware?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
             $resolved = $this->resolvers->resolve($presented, $at);
             $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
             $kind = $person === null ? null : $resolved?->kind;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at));
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $place === null || $place->inService()));
         }
 
         $record = new AccessRecord([
@@ -98,6 +106,8 @@ final readonly class AccessCheck
             'allowed' => $answer->allowed,
             'reason' => $answer->allowed ? null : $answer->reason(),
             'checked_at' => $at,
+            'tool_id' => $place instanceof Tool ? $place->id : null,
+            'area_id' => $place instanceof Area ? $place->id : null,
         ]);
         $record->save();
 
@@ -108,6 +118,6 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name));
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $place->out_of_service_reason ?? ''));
     }
 }

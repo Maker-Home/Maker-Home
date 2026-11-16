@@ -56,7 +56,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Gone reader', 'Retired']);
         $page->assertSee('data-mh-read-again="5"', false)->assertSee('/assets/readAgain.js', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal', false);
-        $page->assertSee('Moving hardware to a tool or a room is not built yet, so no piece has a location for now.');
+        $page->assertDontSee('not built yet');
+        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="moveHardware"'), 'Move is offered for every piece that is not retired.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="setUpHardware"'), 'Set up is offered for the piece not set up and the piece revoked alone.');
         $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="revokeHardware"'), 'Revoke is offered for pieces online or offline alone.');
         $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
@@ -106,8 +107,10 @@ final class HardwareScreensTest extends AdminScreenTestCase
     public function test_adding_a_reader_asks_for_the_proof_and_shows_its_code_once(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->choices();
         $form = $this->get('/admin/hardware/new');
         self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Front door', 'Shop', 'None', 'Wood shop']);
         $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
         $form->assertSee('<legend class="form-label required">Type</legend>', false)->assertDontSee('Kind');
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
@@ -130,6 +133,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
 
+        $this->choices();
         $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'kind' => 'lamp']), '/admin/hardware/new', 'Choose what type of hardware it is.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware'));
     }
@@ -235,7 +239,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function piece(string $word, string $name, string $state = 'online'): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'kind' => 'reader', 'location' => null, 'state' => $state, 'setUpEndsAt' => null,
+            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'kind' => 'reader', 'location' => null, 'shop' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpEndsAt' => null,
             'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
@@ -249,5 +253,15 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function at(string $change): string
     {
         return $this->now->modify($change)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * The API's answers for the lists a form of hardware chooses from: one tool, one area and one shop.
+     */
+    private function choices(): void
+    {
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('laser', 'Laser cutter')]));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('door', 'Front door')]));
+        $this->api->answer('GET', '/api/v1/shops', 200, A::list([PlaceScreensTest::shop('wood', 'Wood shop')]));
     }
 }

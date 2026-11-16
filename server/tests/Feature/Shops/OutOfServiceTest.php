@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Shops;
+
+use App\Contracts\People\PersonMerger;
+use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area;
+use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use Database\Fixtures\MembershipFixture;
+use Database\Fixtures\PersonFixture;
+use Database\Fixtures\PrintedCodeFixture;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Out of service, and what the access record keeps (docs/design.md ACC-12, ACC-13, R598, HW-5): a mark on
+ * a tool or an area turns `inService` false on it and in the own read of the hardware located there, with
+ * the reason; the access check from that hardware is refused with `outOfService` and both lines, while a
+ * code nobody holds is still unknown; hardware located nowhere is untouched; lifting the mark restores
+ * all. Each access record keeps where the hardware was located then, and a later move changes no row.
+ */
+final class OutOfServiceTest extends ShopsTestCase
+{
+    public function test_a_mark_turns_the_tool_and_its_hardware_out_of_service_and_refuses_the_check_until_it_is_lifted(): void
+    {
+        $admin = $this->manager();
+        $toolId = $this->tool($admin['headers']);
+        $reader = $this->reader($admin['headers']);
+        $elsewhere = $this->reader($admin['headers']);
+        $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
+        $code = $this->memberCode();
+
+        $marked = $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Blade being replaced today'], $admin['headers'])->assertStatus(200);
+        $this->assertAnswersAsDeclared($marked);
+        $this->assertSame([false, 'Blade being replaced today'], [$marked->json('inService'), $marked->json('outOfServiceReason')]);
+        $this->assertNotNull($marked->json('outOfServiceSince'));
+        $own = $this->current($reader['key'])->assertStatus(200);
+        $this->assertSame([false, 'Blade being replaced today', $toolId], [$own->json('hardware.inService'), $own->json('hardware.outOfServiceReason'), $own->json('hardware.location.id')]);
+        $this->assertArrayNotHasKey('inService', (array) $own->json(), 'The two fields are inside hardware alone.');
+        $refused = $this->check($code, $reader['key']);
+        $this->assertSame([false, 'outOfService', 'Out of service', 'Blade being replaced'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line1'), $refused->json('line2')]);
+        $this->assertSame('credentialUnknown', $this->check('mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43), $reader['key'])->json('reason'));
+        $this->assertTrue($this->check($code, $elsewhere['key'])->json('allowed'), 'Hardware located nowhere is untouched.');
+        $this->assertTrue($this->current($elsewhere['key'])->json('hardware.inService'));
+
+        $again = $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Waiting for a part'], $admin['headers'])->assertStatus(200);
+        $this->assertSame($marked->json('outOfServiceSince'), $again->json('outOfServiceSince'), 'A new reason keeps when the mark was made.');
+        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => "Two\nlines"], $admin['headers'])->assertStatus(400);
+        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => ''], $admin['headers'])->assertStatus(400);
+        $lifted = $this->callOperation('DELETE', '/api/v1/tools/'.$toolId.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame([true, null, null], [$lifted->json('inService'), $lifted->json('outOfServiceReason'), $lifted->json('outOfServiceSince')]);
+        $this->assertTrue($this->current($reader['key'])->json('hardware.inService'));
+        $this->assertTrue($this->check($code, $reader['key'])->json('allowed'));
+    }
+
+    public function test_an_area_marked_out_of_service_refuses_the_check_there_too(): void
+    {
+        $admin = $this->manager();
+        $areaId = $this->area($admin['headers'], null, true);
+        $reader = $this->reader($admin['headers']);
+        $this->locate($admin['headers'], $reader['id'], 'area', $areaId)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/areas/'.$areaId.'/outOfServiceMark', ['reason' => 'Lock broken'], $admin['headers'])->assertStatus(200);
+
+        $this->assertSame(['outOfService', 'Lock broken'], [$this->check($this->memberCode(), $reader['key'])->json('reason'), $this->check($this->memberCode(), $reader['key'])->json('line2')]);
+        $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());
+    }
+
+    public function test_the_access_record_keeps_the_location_of_each_check_and_a_move_changes_no_old_row(): void
+    {
+        $admin = $this->manager();
+        $toolId = $this->tool($admin['headers']);
+        $areaId = $this->area($admin['headers']);
+        $reader = $this->reader($admin['headers']);
+        $code = $this->memberCode();
+        $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
+        $this->check($code, $reader['key'])->assertStatus(200);
+        $atTool = $this->newestRecord();
+        $this->locate($admin['headers'], $reader['id'], 'area', $areaId)->assertStatus(200);
+        $this->check($code, $reader['key'])->assertStatus(200);
+        $atArea = $this->newestRecord();
+
+        $tool = $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail();
+        $area = $this->stored(Area::class)->where('public_id', $areaId)->firstOrFail();
+        $this->assertSame([$tool->id, null], [$atTool->tool_id, $atTool->area_id]);
+        $this->assertSame([null, $area->id], [$atArea->tool_id, $atArea->area_id]);
+        $this->assertSame([$tool->id, null], [$atTool->fresh()?->tool_id, $atTool->fresh()?->area_id], 'The earlier row still names the tool.');
+    }
+
+    public function test_a_merge_moves_who_marked_a_tool_to_the_person_kept(): void
+    {
+        $merged = $this->manager();
+        $toolId = $this->tool($merged['headers']);
+        $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $merged['headers'])->assertStatus(200);
+        $kept = $this->app->make(PersonFixture::class)->person();
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged['person'], $merged['person']));
+
+        $this->assertSame($kept->id, $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->out_of_service_by_person_id);
+    }
+
+    /**
+     * A new printed code of a member in good standing.
+     */
+    private function memberCode(): string
+    {
+        $person = $this->app->make(PersonFixture::class)->person();
+        $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
+
+        return $this->app->make(PrintedCodeFixture::class)->code($person)->text->text();
+    }
+
+    /**
+     * Check a code with start, as a reader does.
+     *
+     * @param  string  $code  The code.
+     * @param  string  $key  The reader's key.
+     * @return TestResponse<Response>
+     */
+    private function check(string $code, string $key): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $code, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+    }
+
+    /**
+     * The newest access record.
+     */
+    private function newestRecord(): AccessRecord
+    {
+        return $this->stored(AccessRecord::class)->orderByDesc('id')->firstOrFail();
+    }
+}

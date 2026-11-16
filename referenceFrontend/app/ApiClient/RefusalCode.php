@@ -152,4 +152,6 @@ enum RefusalCode: string
     case AlreadySetUp = 'alreadySetUp';
     case AddressNotAllowed = 'addressNotAllowed';
     case SearchRunInProgress = 'searchRunInProgress';
+    case StillInUse = 'stillInUse';
+    case LocationFull = 'locationFull';
 }

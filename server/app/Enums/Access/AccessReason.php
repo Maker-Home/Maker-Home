@@ -31,4 +31,7 @@ enum AccessReason: string
 
     /** The key that asked is in a demonstration, during which every check from it is refused, whoever's the credential is (R576). */
     case KeyInDemonstration = 'keyInDemonstration';
+
+    /** The tool or area the hardware is located at is out of service; the second line is the reason given with the mark (ACC-12). */
+    case OutOfService = 'outOfService';
 }

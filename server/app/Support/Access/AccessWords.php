@@ -13,7 +13,8 @@ use App\Services\Access\AccessDecision;
  * the one place they are written. They are read by whoever stands at the door, so they are plain words,
  * and a refusal says nothing of who the person is. An allowed answer's first line is the person's first
  * name and the first letter of their last, worked out from the one text a name is kept as and cut to
- * fit; its second says to go ahead, or that the payment is overdue. Each line is at most
+ * fit; its second says to go ahead, or that the payment is overdue. A refusal at a place out of service
+ * says so, with the reason given with the mark as its second line, cut to fit. Each line is at most
  * {@see LONGEST} characters. It decides nothing: it words what the decider answered.
  */
 final readonly class AccessWords
@@ -32,11 +33,12 @@ final readonly class AccessWords
      *
      * @param  AccessAnswer  $answer  The decider's answer.
      * @param  string  $name  The name of the person it is about, as kept; read only when it allows.
+     * @param  string  $outOfServiceReason  The reason given with the mark of the place; read only for a refusal that it is out of service.
      */
-    public static function of(AccessAnswer $answer, string $name): AccessLines
+    public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = ''): AccessLines
     {
         if (! $answer->allowed) {
-            return self::refusal($answer->reason());
+            return self::refusal($answer->reason(), $outOfServiceReason);
         }
 
         return new AccessLines(self::shortName($name), match ($answer->notice) {
@@ -49,11 +51,14 @@ final readonly class AccessWords
      * The two lines of a refusal, by its reason.
      *
      * @param  AccessReason  $reason  The reason a reader shows.
+     * @param  string  $outOfServiceReason  The reason given with the mark of the place, cut to fit a line; read only for `outOfService`.
      *
      * @throws \LogicException For the empty reason, which no refusal has.
      */
-    public static function refusal(AccessReason $reason): AccessLines
+    public static function refusal(AccessReason $reason, string $outOfServiceReason = ''): AccessLines
     {
+        $why = mb_substr(trim($outOfServiceReason), 0, self::LONGEST);
+
         return match ($reason) {
             AccessReason::CredentialUnknown => new AccessLines('Code not known', 'Ask for a new one'),
             AccessReason::Suspended => new AccessLines('Access suspended', 'Ask an admin'),
@@ -61,6 +66,7 @@ final readonly class AccessWords
             AccessReason::MembershipPending => new AccessLines('Not a member yet', 'Finish joining'),
             AccessReason::MembershipLapsed => new AccessLines('Dues not paid', 'Pay to use this'),
             AccessReason::KeyInDemonstration => new AccessLines('Demonstration only', 'Nobody is let in'),
+            AccessReason::OutOfService => new AccessLines('Out of service', $why === '' ? 'Ask an admin' : $why),
             AccessReason::None => throw new \LogicException('A refusal always has a reason.'),
         };
     }

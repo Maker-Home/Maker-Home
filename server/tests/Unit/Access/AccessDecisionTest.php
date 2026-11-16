@@ -26,7 +26,7 @@ final class AccessDecisionTest extends TestCase
     {
         $standings = new ScriptedStandings;
 
-        $answer = (new AccessDecision($standings))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0')));
+        $answer = (new AccessDecision($standings))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), true));
 
         $this->assertFalse($answer->allowed);
         $this->assertSame([AccessReason::CredentialUnknown], $answer->reasons);
@@ -51,10 +51,34 @@ final class AccessDecisionTest extends TestCase
         foreach ($expected as [$standing, $allowed, $reasons, $notice]) {
             $standings->standing = $standing;
 
-            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0')));
+            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), true));
 
             $this->assertSame([$allowed, $reasons, $notice], [$answer->allowed, $answer->reasons, $answer->notice], 'For '.($standing->value ?? 'none').'.');
         }
+    }
+
+    public function test_a_place_out_of_service_refuses_after_a_suspension_and_before_the_membership(): void
+    {
+        $standings = new ScriptedStandings;
+        $decision = new AccessDecision($standings);
+        $expected = [
+            [Standing::Good, AccessReason::OutOfService],
+            [Standing::Grace, AccessReason::OutOfService],
+            [Standing::Suspended, AccessReason::Suspended],
+            [Standing::Pending, AccessReason::OutOfService],
+            [Standing::Lapsed, AccessReason::OutOfService],
+            [Standing::Ended, AccessReason::OutOfService],
+            [null, AccessReason::OutOfService],
+        ];
+
+        foreach ($expected as [$standing, $reason]) {
+            $standings->standing = $standing;
+
+            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false));
+
+            $this->assertSame([false, [$reason]], [$answer->allowed, $answer->reasons], 'For '.($standing->value ?? 'none').'.');
+        }
+        $this->assertSame([AccessReason::CredentialUnknown], $decision->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), false))->reasons, 'A code nobody holds is still unknown.');
     }
 
     public function test_the_moment_asked_about_is_the_moment_standing_is_asked_at(): void
@@ -63,7 +87,7 @@ final class AccessDecisionTest extends TestCase
         $standings->standing = Standing::Good;
         $past = new \DateTimeImmutable('@1000000');
 
-        (new AccessDecision($standings))->decide(new AccessQuestion(new Person, $past));
+        (new AccessDecision($standings))->decide(new AccessQuestion(new Person, $past, true));
 
         $this->assertSame([$past], $standings->askedAt);
     }
