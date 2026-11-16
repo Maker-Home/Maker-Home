@@ -15,12 +15,10 @@ final readonly class ChangeToolRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  What the tool is called; a tool always has a name.
-     * @param  string|null|Omitted  $shopId  The shop it now belongs to, by its id, which the caller must reach too; null for none, which makes it a system admin's alone.
-     * @param  string|null|Omitted  $areaId  The area it now stands in, by its id; null for none.
+     * @param  string|null|Omitted  $areaId  The area it now belongs to, by its id, which the caller must reach too; null for none, which makes it a system admin's alone.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
-        public string|null|Omitted $shopId = Omitted::Field,
         public string|null|Omitted $areaId = Omitted::Field,
     ) {}
 
@@ -35,7 +33,6 @@ final readonly class ChangeToolRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            shopId: array_key_exists('shopId', $data) ? (($data['shopId']) === null ? null : Decode::asString($data['shopId'])) : Omitted::Field,
             areaId: array_key_exists('areaId', $data) ? (($data['areaId']) === null ? null : Decode::asString($data['areaId'])) : Omitted::Field,
         );
     }
@@ -50,9 +47,6 @@ final readonly class ChangeToolRequest
         $fields = [];
         if ($this->name !== Omitted::Field) {
             $fields['name'] = $this->name;
-        }
-        if ($this->shopId !== Omitted::Field) {
-            $fields['shopId'] = $this->shopId;
         }
         if ($this->areaId !== Omitted::Field) {
             $fields['areaId'] = $this->areaId;

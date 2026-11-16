@@ -1,10 +1,12 @@
 {{--
-    A tool's page or an area's (App\Http\Controllers\Admin\Places\ShowPlace, ACC-29, ACC-12, HW-5): $place
-    as the API reads it, with its shop, a tool its area and an area whether it is an outside door, and its
-    status. The Hardware card lists each piece located there with its status and its demonstration, where
-    the API gave the person the hardware ($place->hardware is null where it did not), and Add hardware
-    here where $mayAddHardware says the person may add hardware. $mayManage draws Edit, and $mayMark Take
-    out of service or Return to service. $now is the moment each piece's last seen is counted from.
+    A tool's page or an area's (App\Http\Controllers\Admin\Places\ShowPlace, ACC-29, ACC-12, HW-5, D285):
+    $place as the API reads it, and its status. A tool names its area. An area names the area it is inside,
+    its address and, where $stewards is given (the person may see who holds roles), its stewards; then
+    $inside, the areas directly inside it, and $areaTools, its own tools. The Hardware card lists each piece
+    located there with its status and its demonstration, where the API gave the person the hardware
+    ($place->hardware is null where it did not), and Add hardware here where $mayAddHardware says the
+    person may add hardware. $mayManage draws Edit, and $mayMark Take out of service, or Return to service
+    for a mark of its own. $now is the moment each piece's last seen is counted from.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareLocationType')
@@ -24,13 +26,13 @@
                     <a class="btn btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-testid="editPlace">Edit</a>
                 @endif
                 @if ($mayMark)
-                    @if ($place->inService)
-                        <a class="btn btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-testid="takeOutOfService">Take out of service</a>
-                    @else
+                    @if ($place->markedHere())
                         <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
                                           :action="route($routes.'returnToService', ['placeId' => $place->id])">
-                            <p class="mb-0">Scans there are checked as usual again.</p>
+                            <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                         </x-confirm-action>
+                    @else
+                        <a class="btn btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-testid="takeOutOfService">Take out of service</a>
                     @endif
                 @endif
             </x-slot:actions>
@@ -39,24 +41,58 @@
     @include('admin.shared.done')
     <x-card title="Facts" id="placeFacts" testid="placeFacts">
         <dl class="row mb-0">
-            <dt class="col-5">Shop</dt><dd class="col-7">{{ $place->shop?->name ?? 'None' }}</dd>
             @if ($tools)
                 <dt class="col-5">Area</dt><dd class="col-7">{{ $place->area?->name ?? 'None' }}</dd>
             @else
-                <dt class="col-5">Outside door</dt><dd class="col-7">{{ $place->outsideDoor ? 'Yes' : 'No' }}</dd>
+                <dt class="col-5">Inside</dt>
+                <dd class="col-7" data-testid="placeInside">
+                    @if ($place->area === null)
+                        Nothing: a building or a site
+                    @elseif ($tree?->find($place->area->id) !== null)
+                        <a href="{{ route($routes.'show', ['placeId' => $place->area->id]) }}">{{ $place->area->name }}</a>
+                    @else
+                        {{ $place->area->name }}
+                    @endif
+                </dd>
+                <dt class="col-5">Address</dt><dd class="col-7" data-testid="placeAddress">@include('admin.places.address', ['place' => $place])</dd>
+                @if ($stewards !== null)
+                    <dt class="col-5">Stewards</dt><dd class="col-7" data-testid="placeStewards">@include('admin.places.stewards', ['stewards' => $stewards])</dd>
+                @endif
             @endif
             <dt class="col-5">Status</dt>
-            <dd class="col-7" data-testid="placeStatus">
-                {{ $place->inService ? 'In service' : 'Out of service' }}
-                @if (! $place->inService)
-                    <div>{{ $place->outOfServiceReason }}</div>
-                    @if ($place->outOfServiceSince !== null)
-                        <div class="form-hint">Since {{ $moments->show($place->outOfServiceSince) }}. Every scan here is refused until it is returned to service.</div>
-                    @endif
-                @endif
-            </dd>
+            <dd class="col-7" data-testid="placeStatus">@include('admin.places.status', ['place' => $place, 'long' => true])</dd>
         </dl>
     </x-card>
+    @if (! $tools)
+        <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas">
+            @if ($inside === [])
+                <x-empty testid="noAreasInside">No area is inside this one.</x-empty>
+            @else
+                <x-table label="Areas inside" :headings="['Name', 'Status']">
+                    @foreach ($inside as $one)
+                        <tr data-testid="areaInside">
+                            <td><a href="{{ route($routes.'show', ['placeId' => $one->id]) }}">{{ $one->name }}</a></td>
+                            <td>@include('admin.places.status', ['place' => $one])</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+        </x-card>
+        <x-card title="Tools" id="placeTools" flush testid="placeTools">
+            @if ($areaTools === [])
+                <x-empty testid="noToolsHere">No tool is in this area.</x-empty>
+            @else
+                <x-table label="Tools" :headings="['Name', 'Status']">
+                    @foreach ($areaTools as $tool)
+                        <tr data-testid="toolHere">
+                            <td><a href="{{ route('admin.tools.show', ['placeId' => $tool->id]) }}">{{ $tool->name }}</a></td>
+                            <td>@include('admin.places.status', ['place' => $tool])</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+        </x-card>
+    @endif
     <x-card title="Hardware" id="placeHardware" flush testid="placeHardware">
         @if ($place->hardware === null)
             <x-empty testid="hardwareNotShown">You may not see the hardware here.</x-empty>

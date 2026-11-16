@@ -5,26 +5,30 @@ declare(strict_types=1);
 namespace App\Http\Resources\Areas;
 
 use App\Http\Resources\Hardware\Hardware;
-use App\Http\Resources\Shops\ShopSummary;
-use App\Models\Areas\Area as AreaRecord;
+use App\Http\Resources\People\PostalAddress;
+use App\Support\Areas\AreaChain;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\PublicId;
 
 /**
- * An area, as the API gives it (docs/design.md ACC-29, ACC-12, R598): a room, a door or a zone that
- * access is controlled to. One shape for its read, a row of its list and every write to it.
+ * An area, as the API gives it (docs/design.md ACC-29, ACC-12, R598, D284, D285): a place that access is
+ * controlled to, such as a site, a building, a shop or a room. One shape for its read, a row of its list
+ * and every write to it. What it takes from the areas above it stands beside a field ending
+ * `InheritedFrom`, which names the area it is taken from and is null where the value is its own.
  */
 final readonly class AccessArea
 {
     /**
      * @param  PublicId  $id  The area's id.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  ?ShopSummary  $shop  The shop it belongs to; null for none, which makes it a system admin's.
-     * @param  bool  $outsideDoor  Whether it is an outside door of the building, where a scan allowed puts a person in the building.
-     * @param  bool  $inService  False while it is marked out of service, when every access check from hardware located at it is refused. Derived.
-     * @param  ?string  $outOfServiceReason  The reason given with the mark, one line that whoever stands there reads; null while in service.
-     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark was made; null while in service.
+     * @param  ?AreaSummary  $parent  The area it sits inside; null at the top, where it is a building or a site. Named to whoever is given the area, though reading that area asks its own permission.
+     * @param  ?PostalAddress  $address  The address in force: its own, or the nearest one above. Null where none has one. Derived.
+     * @param  ?AreaSummary  $addressInheritedFrom  The area above that the address is taken from; null where it is its own, or there is none. Derived.
+     * @param  bool  $inService  False while it, or an area above it, is marked out of service, when every access check from hardware located at it or inside it is refused. Derived.
+     * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
+     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area above whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  ?list<Hardware>  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired area takes no change.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -33,11 +37,13 @@ final readonly class AccessArea
     public function __construct(
         public PublicId $id,
         public string $name,
-        public ?ShopSummary $shop,
-        public bool $outsideDoor,
+        public ?AreaSummary $parent,
+        public ?PostalAddress $address,
+        public ?AreaSummary $addressInheritedFrom,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeInterface $outOfServiceSince,
+        public ?AreaSummary $outOfServiceInheritedFrom,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
         #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
@@ -46,21 +52,29 @@ final readonly class AccessArea
     ) {}
 
     /**
-     * The answer for an area, its shop read already.
+     * The answer for an area, its chain read already.
      *
-     * @param  AreaRecord  $area  The area, saved.
+     * @param  AreaChain  $chain  The area and every area above it, the area first.
      * @param  ?list<Hardware>  $hardware  The hardware located at it; null for a row, or a caller who may not see it.
+     *
+     * @throws \LogicException When the chain is empty, which no area's is.
      */
-    public static function of(AreaRecord $area, ?array $hardware): self
+    public static function of(AreaChain $chain, ?array $hardware): self
     {
+        $area = $chain->areas[0] ?? throw new \LogicException('An area is the first of its chain.');
+        $holder = $chain->addressHolder();
+        $mark = $chain->markHolder();
+
         return new self(
             $area->publicId(),
             $area->name,
-            ShopSummary::of($area->shop),
-            $area->outside_door,
-            $area->inService(),
-            $area->out_of_service_reason,
-            $area->out_of_service_since,
+            AreaSummary::of($chain->parent()),
+            PostalAddress::of($holder?->ownAddress()),
+            $holder === null || $holder->id === $area->id ? null : AreaSummary::of($holder),
+            $mark === null,
+            $mark?->out_of_service_reason,
+            $mark?->out_of_service_since,
+            $mark === null || $mark->id === $area->id ? null : AreaSummary::of($mark),
             $hardware,
             $area->retired_at,
             $area->created_at,

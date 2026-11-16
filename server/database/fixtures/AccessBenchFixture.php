@@ -9,6 +9,7 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Memberships\MembershipWriter;
+use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
@@ -17,7 +18,6 @@ use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
-use App\Services\Shops\Shops;
 use App\Services\Tools\Tools;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
@@ -104,33 +104,30 @@ final readonly class AccessBenchFixture
      */
     public const array BUILDING_NETWORK = ['127.0.0.0/8', '::1', '192.0.2.1/8', '192.0.2.1/12', '192.0.2.1/16', 'fc00::/7'];
 
+    /** The sample building, the area at the top that every sample area is inside, where the bench reader is placed. */
+    public const string READER_AREA = 'Main building';
+
     /**
-     * The sample shops, each with its areas, an area's tools and whether it is an outside door: a shop of
-     * an empty name holds what belongs to no shop.
+     * The sample areas inside the building, each with the areas inside it and each of those with its
+     * tools.
      *
-     * @var array<string, array<string, array{0: bool, 1: list<string>}>>
+     * @var array<string, array<string, list<string>>>
      */
     public const array PLACES = [
-        '' => [
-            'Front door' => [true, []],
-            'Classroom' => [false, []],
-        ],
+        'Classroom' => [],
         'Wood shop' => [
-            'Wood room' => [false, ['Table saw', 'Bandsaw', 'Jointer', 'Planer']],
+            'Wood room' => ['Table saw', 'Bandsaw', 'Jointer', 'Planer'],
         ],
         'Welding shop' => [
-            'Welding bay' => [false, ['MIG welder', 'Plasma cutter', 'Metal lathe']],
+            'Welding bay' => ['MIG welder', 'Plasma cutter', 'Metal lathe'],
         ],
         'Electronics lab' => [
-            'Electronics bench' => [false, ['Soldering station', 'Oscilloscope bench', '3D printer']],
+            'Electronics bench' => ['Soldering station', 'Oscilloscope bench', '3D printer'],
         ],
         'Textiles' => [
-            'Sewing room' => [false, ['Sewing machine', 'Embroidery machine']],
+            'Sewing room' => ['Sewing machine', 'Embroidery machine'],
         ],
     ];
-
-    /** The area the bench reader is located at, an outside door that belongs to no shop. */
-    public const string READER_AREA = 'Front door';
 
     /** The label every sample code is given. */
     public const string LABEL = 'Sample tag';
@@ -152,7 +149,6 @@ final readonly class AccessBenchFixture
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
      * @param  SettingFixture  $setting  Sets the building's network.
-     * @param  Shops  $shops  Makes the sample shops.
      * @param  Areas  $areas  Makes the sample areas.
      * @param  Tools  $tools  Makes the sample tools.
      */
@@ -169,7 +165,6 @@ final readonly class AccessBenchFixture
         private MembershipDays $days,
         private SettingsReader $settings,
         private SettingFixture $setting,
-        private Shops $shops,
         private Areas $areas,
         private Tools $tools,
     ) {}
@@ -211,32 +206,28 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Make the sample shops, areas and tools where the first sample shop is not there yet, and locate the
-     * bench reader at the outside door.
+     * Make the sample building, the areas inside it and their tools where the first sample area is not
+     * there yet, and place the bench reader at the building, its way in.
      */
     private function places(): void
     {
-        $first = array_keys(self::PLACES)[1];
-        if ($this->shops->named($first) !== null) {
+        if ($this->areas->named(array_keys(self::PLACES)[1]) !== null) {
             return;
         }
-        $door = null;
-        foreach (self::PLACES as $shopName => $areas) {
-            $shop = $shopName === '' ? null : $this->shops->create($shopName);
-            foreach ($areas as $areaName => [$outsideDoor, $tools]) {
-                $area = $this->areas->create($areaName, $shop, $outsideDoor);
-                if ($areaName === self::READER_AREA) {
-                    $door = $area;
-                }
+        $building = self::accepted($this->areas->create(self::READER_AREA, null, null));
+        foreach (self::PLACES as $areaName => $inside) {
+            $area = self::accepted($this->areas->create($areaName, $building, null));
+            foreach ($inside as $roomName => $tools) {
+                $room = self::accepted($this->areas->create($roomName, $area, null));
                 foreach ($tools as $toolName) {
-                    $this->tools->create($toolName, $shop, $area);
+                    $this->tools->create($toolName, $room);
                 }
             }
         }
         $key = $this->keys->liveKeyOf(self::KEY);
         $reader = $key === null ? null : $this->hardware->ofKey($key);
-        if ($reader !== null && $door !== null) {
-            self::accepted($this->hardware->setLocation($reader, self::accepted($this->areas->inUseForUpdate($door->public_id))));
+        if ($reader !== null) {
+            self::accepted($this->hardware->setLocation($reader, self::accepted($this->areas->inUseForUpdate($building->public_id))));
         }
     }
 
@@ -300,7 +291,8 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * What the command prints: the key, each code with its label and its person, and the warning.
+     * What the command prints: the key, each code with its label and its person, where the reader is
+     * placed, and the warning.
      *
      * @return list<string>
      */
@@ -311,7 +303,10 @@ final readonly class AccessBenchFixture
             $lines[] = self::LABEL." for {$name}, {$standing}: {$code}";
         }
         $lines[] = self::LABEL.' for '.self::PEOPLE[self::GOOD_STANDING][0].', revoked, so it works for nobody: '.self::REVOKED;
-        $lines[] = 'The sample reader is located at '.self::READER_AREA.', an outside door that belongs to no shop.';
+        $key = $this->keys->liveKeyOf(self::KEY);
+        $reader = $key === null ? null : $this->hardware->ofKey($key);
+        $place = $reader === null ? null : $this->hardware->locationOf($reader);
+        $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
         $lines[] = 'Anyone who can reach this server can use this key and these codes, since their texts are in the repository.';
 
         return $lines;

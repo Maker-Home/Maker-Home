@@ -12,10 +12,10 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\PrintedCodes\PrintedCode;
+use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Settings\StoredSettings;
-use App\Services\Shops\Shops;
 use App\Services\Tools\Tools;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -109,25 +109,31 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareType::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->typeOf(), $reader->screen()->layout]);
         $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
-        $this->assertSame([AccessBenchFixture::READER_AREA, true, null], [$reader->area?->name, $reader->area?->outside_door, $reader->area?->shop_id], 'The bench reader is at the outside door, which belongs to no shop.');
+        $this->assertSame([AccessBenchFixture::READER_AREA, null], [$reader->area?->name, $reader->area?->parent_id], 'The bench reader is placed at the building, an area at the top.');
     }
 
-    public function test_the_sample_load_adds_four_shops_six_areas_and_twelve_tools(): void
+    public function test_the_sample_load_adds_a_building_with_nine_areas_inside_it_and_twelve_tools(): void
     {
         $this->runCommand('mh:db:load-samples');
-        $shops = $this->app->make(Shops::class);
+        $areas = $this->app->make(Areas::class);
 
-        $named = array_filter(array_keys(AccessBenchFixture::PLACES), static fn (string $name): bool => $name !== '');
-        $this->assertCount(4, $named);
-        foreach ($named as $name) {
-            $this->assertNotNull($shops->named($name), $name);
+        $building = $areas->named(AccessBenchFixture::READER_AREA);
+        $this->assertNotNull($building);
+        $this->assertNull($building->parent_id, 'The building is at the top.');
+        foreach (AccessBenchFixture::PLACES as $name => $inside) {
+            $area = $areas->named($name);
+            $this->assertNotNull($area, $name);
+            $this->assertSame($building->id, $area->parent_id, $name);
+            foreach (array_keys($inside) as $room) {
+                $this->assertSame($area->id, $areas->named($room)?->parent_id, $room);
+            }
         }
-        $areas = array_merge(...array_values(array_map(array_keys(...), AccessBenchFixture::PLACES)));
-        $tools = array_merge(...array_values(array_map(static fn (array $places): array => array_merge(...array_values(array_map(static fn (array $place): array => $place[1], $places))), AccessBenchFixture::PLACES)));
-        $this->assertSame([6, 12], [count($areas), count($tools)]);
-        $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $shops->keysOf(array_values(array_map(static fn (string $name): string => (string) $shops->named($name)?->public_id, $named))), null, null, null);
+        $rooms = array_merge(...array_values(array_map(array_keys(...), AccessBenchFixture::PLACES)));
+        $tools = array_merge(...array_values(array_map(static fn (array $inside): array => array_merge([], ...array_values($inside)), AccessBenchFixture::PLACES)));
+        $this->assertSame([9, 12], [count(AccessBenchFixture::PLACES) + count($rooms), count($tools)]);
+        $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $areas->keysWithin([$building->public_id]), null, null);
         $this->assertInstanceOf(Page::class, $page);
-        $this->assertSame(count($tools), count($page->items), 'Every sample tool belongs to a sample shop.');
+        $this->assertSame(count($tools), count($page->items), 'Every sample tool is in an area inside the building.');
     }
 
     public function test_after_the_sample_load_the_bench_readers_key_reads_its_state_from_a_development_sites_network(): void

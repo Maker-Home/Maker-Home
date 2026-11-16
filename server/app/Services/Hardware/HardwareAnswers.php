@@ -9,17 +9,19 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Hardware\HardwareKeySummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\Areas\AreaChain;
 use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
 /**
  * The answers for hardware (docs/design.md D38, INT-14, SEC-10, R129): the one place a piece's answer is
  * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
- * the same few statements as one, its location and shops among them. What its keys say of it is {@see HardwareService::factsOf()}'s.
+ * the same few statements as one, its location and the areas above it among them, however deep they sit. What its keys say of it is {@see HardwareService::factsOf()}'s.
  *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
@@ -62,7 +64,23 @@ final readonly class HardwareAnswers
     public function of(array $hardware, Caller $caller): array
     {
         $facts = $this->hardware->factsOf($hardware);
-        (new Collection($hardware))->load(['shop', 'tool.shop', 'area.shop']);
+        (new Collection($hardware))->load(['tool.area', 'area', 'addedForArea']);
+        $starts = [];
+        foreach ($hardware as $piece) {
+            $start = $piece->limitArea();
+            if ($start !== null) {
+                $starts[] = $start;
+            }
+        }
+        $above = Area::above($starts);
+        $chains = [];
+        foreach ($hardware as $piece) {
+            $start = $piece->limitArea();
+            $chains[$piece->id] = $start === null ? new AreaChain([]) : AreaChain::of($start, $above);
+            if ($start !== null) {
+                $piece->knowChain($chains[$piece->id]);
+            }
+        }
         $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
         $seesAll = $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareView) === true;
         $seesAdder = [];
@@ -82,6 +100,7 @@ final readonly class HardwareAnswers
             $adder = $piece->added_by_person_id === null || ! $seesAdder[$piece->id] ? null : $adders[$piece->added_by_person_id] ?? null;
             $answers[] = HardwareAnswer::of(
                 $piece,
+                $chains[$piece->id],
                 $pieceFacts,
                 $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
                 $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,

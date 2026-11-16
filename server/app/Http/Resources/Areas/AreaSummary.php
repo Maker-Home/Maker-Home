@@ -8,8 +8,8 @@ use App\Models\Areas\Area;
 use App\Support\PublicId;
 
 /**
- * An area named in another record's answer (docs/design.md ACC-29), as the area a tool stands in: its
- * id and its name together.
+ * An area named in another record's answer (docs/design.md ACC-29, D285), as the area a tool belongs to,
+ * or the area another is inside: its id and its name together.
  */
 final readonly class AreaSummary
 {

@@ -8,13 +8,14 @@ use App\ApiClient\AccessArea;
 use App\ApiClient\AreaSummary;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
-use App\ApiClient\ShopSummary;
+use App\ApiClient\PostalAddress;
 use App\ApiClient\Tool;
 
 /**
- * A tool or an area as the admin pages draw it (docs/design.md ACC-29, ACC-12): the two records have the
- * same facts but one each, so the Tools page and the Areas page, and a tool's page and an area's, share
- * one template. A tool names the area it stands in; an area says whether it is an outside door.
+ * A tool or an area as the admin pages draw it (docs/design.md ACC-29, ACC-12, D284, D285): the two
+ * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
+ * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
+ * and its address. A value taken from an area above names that area.
  */
 final readonly class PlaceShown
 {
@@ -22,12 +23,13 @@ final readonly class PlaceShown
      * @param  HardwareLocationType  $type  Whether it is a tool or an area.
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
-     * @param  ?ShopSummary  $shop  The shop it belongs to; null for none.
-     * @param  ?AreaSummary  $area  For a tool, the area it stands in; null for none, and for an area.
-     * @param  ?bool  $outsideDoor  For an area, whether it is an outside door; null for a tool.
-     * @param  bool  $inService  Whether it is in service.
-     * @param  ?string  $outOfServiceReason  The reason of its mark; null while in service.
-     * @param  ?\DateTimeImmutable  $outOfServiceSince  When the mark was made; null while in service.
+     * @param  ?AreaSummary  $area  For a tool, the area it belongs to; for an area, the area it is inside; null for none.
+     * @param  ?PostalAddress  $address  For an area, the address in force; null for none, and for a tool.
+     * @param  ?AreaSummary  $addressFrom  The area above its address is taken from; null where it is its own, or there is none.
+     * @param  bool  $inService  Whether it is in service, by its own mark and every mark above it.
+     * @param  ?string  $outOfServiceReason  The reason of the mark in force; null while in service.
+     * @param  ?\DateTimeImmutable  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  ?AreaSummary  $outOfServiceFrom  The area whose mark it is; null where the mark is its own, or there is none.
      * @param  ?list<Hardware>  $hardware  The hardware located there, where the API gave it; null otherwise.
      * @param  bool  $retired  Whether it is retired.
      */
@@ -35,12 +37,13 @@ final readonly class PlaceShown
         public HardwareLocationType $type,
         public string $id,
         public string $name,
-        public ?ShopSummary $shop,
         public ?AreaSummary $area,
-        public ?bool $outsideDoor,
+        public ?PostalAddress $address,
+        public ?AreaSummary $addressFrom,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeImmutable $outOfServiceSince,
+        public ?AreaSummary $outOfServiceFrom,
         public ?array $hardware,
         public bool $retired,
     ) {}
@@ -52,7 +55,7 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->shop, $tool->area, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, self::pieces($tool->hardware), $tool->retiredAt !== null);
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null);
     }
 
     /**
@@ -62,7 +65,23 @@ final readonly class PlaceShown
      */
     public static function ofArea(AccessArea $area): self
     {
-        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->shop, null, $area->outsideDoor, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, self::pieces($area->hardware), $area->retiredAt !== null);
+        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null);
+    }
+
+    /**
+     * Whether it carries a mark of its own, which Return to service lifts.
+     */
+    public function markedHere(): bool
+    {
+        return ! $this->inService && $this->outOfServiceFrom === null;
+    }
+
+    /**
+     * Its own address, which its form starts from; null where it has none.
+     */
+    public function ownAddress(): ?PostalAddress
+    {
+        return $this->addressFrom === null ? $this->address : null;
     }
 
     /**

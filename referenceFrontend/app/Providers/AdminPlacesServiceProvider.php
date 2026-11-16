@@ -15,13 +15,13 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens of tools, areas and shops (docs/design.md ACC-29, ACC-12, D126): their menu entries
- * in the Access group, beside the Hardware page, each shown to a person who may view them. The routes are
- * routes/web/adminPlaces.php and routes/web/adminShops.php.
+ * The admin screens of tools and areas (docs/design.md ACC-29, ACC-12, D126, D284): their menu entries in
+ * the Access group, beside the Hardware page, each shown to a person who may view them. The routes are
+ * routes/web/adminPlaces.php.
  */
 final class AdminPlacesServiceProvider extends ServiceProvider
 {
-    /** Where the tools stand in the menu, the areas and the shops after them. */
+    /** Where the tools stand in the menu, the areas after them. */
     public const int POSITION = 11;
 
     /**
@@ -33,16 +33,15 @@ final class AdminPlacesServiceProvider extends ServiceProvider
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Tools', 'admin.tools.index', self::POSITION, PermissionKey::AccessToolView))->in(AdminMenuGroup::Access));
             $menu->add((new AdminMenuEntry('Areas', 'admin.areas.index', self::POSITION + 1, PermissionKey::AccessAreaView))->in(AdminMenuGroup::Access));
-            $menu->add((new AdminMenuEntry('Shops', 'admin.shops.index', self::POSITION + 2, PermissionKey::AccessShopView))->in(AdminMenuGroup::Access));
         });
     }
 
     /**
-     * Give the pages of tools, areas, shops and moving hardware what a refused form left.
+     * Give the pages of tools, areas and moving hardware what a refused form left.
      */
     public function boot(): void
     {
-        View::composer(['admin.places.*', 'admin.shops.*', 'admin.hardware.move'], static function (BladeView $view): void {
+        View::composer(['admin.places.*', 'admin.hardware.move'], static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

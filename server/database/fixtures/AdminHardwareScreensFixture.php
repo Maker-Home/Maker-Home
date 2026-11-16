@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * What the browser spec of the Hardware page builds with
  * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
  * admin who signs in with a password and an authenticator app and holds a role of their own at manage in
- * access and nothing elsewhere, as a shop steward's role does, and one whose role is at view in access,
+ * access and nothing elsewhere, as an area's steward's role does, and one whose role is at view in access,
  * who reads the hardware and changes none. The hardware a spec works on it adds through the screens,
  * under names of its own.
  *

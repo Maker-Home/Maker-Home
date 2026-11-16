@@ -1,9 +1,10 @@
 <?php
 
 /*
- * The operations of the areas tag (docs/design.md ACC-29, ACC-12, R598): the areas that access is
- * controlled to, each in one shop or in none, and the mark that takes one out of service. A shop steward
- * keeps those of their own shop. Loaded under /api/v1 in the api group.
+ * The operations of the areas tag (docs/design.md ACC-29, ACC-12, R598, D284, D285): the areas that
+ * access is controlled to, each inside another or at the top, and the mark that takes one out of service
+ * with everything inside it. An area's steward keeps their own area and every area inside it. Loaded
+ * under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -41,12 +42,12 @@ Route::get('/areas', [ListAreas::class, '__invoke'])->middleware([CheckPermissio
 Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
     CheckPermission::eachRecord(Permission::AccessAreaManage),
     ...$rest,
-    DeclareRefusals::using(RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
 Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessAreaView), ...$rest]);
-Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
+Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed)]);
 Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
 Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware($mark);
 Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($mark);

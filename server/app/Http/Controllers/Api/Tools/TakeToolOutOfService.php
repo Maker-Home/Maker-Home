@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Tools;
 
 use App\Contracts\People\PersonRecords;
-use App\Http\Requests\Shops\OutOfServiceMarkRequest;
+use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Http\Resources\Tools\Tool;
 use App\Models\Tools\Tool as ToolRecord;
-use App\Services\Shops\PlaceAnswers;
+use App\Services\Places\PlaceAnswers;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
 use App\Support\Refusal;

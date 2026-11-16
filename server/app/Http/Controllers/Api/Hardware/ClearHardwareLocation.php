@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
  * Locate a piece of hardware nowhere (docs/design.md HW-5, SEC-59): its key then reaches no tool and no
  * area, and the key itself is not touched. An admin presses Move on the Hardware page and chooses
  * nowhere. It asks a recent reauthentication, and the permission both for the piece as it stands and for the piece
- * as it will stand, under the shop it was added for, so a shop steward does not move hardware out of
- * their shop. A piece located nowhere is answered as it is. A retired piece takes no move.
+ * as it will stand, under the area it was added for, so an area's steward does not move hardware out of
+ * their area. A piece located nowhere is answered as it is. A retired piece takes no move.
  */
 final readonly class ClearHardwareLocation
 {

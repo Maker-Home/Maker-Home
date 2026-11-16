@@ -2675,3 +2675,19 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     color: var(--tblr-secondary);
     font-size: 0.75rem;
 }
+
+/*
+ * An area drawn under the area it is inside, on the Areas page: each level steps in once more, up to the
+ * fourth (D285).
+ */
+.mh-inside-1 {
+    padding-inline-start: 1.5rem;
+}
+
+.mh-inside-2 {
+    padding-inline-start: 3rem;
+}
+
+.mh-inside-3 {
+    padding-inline-start: 4.5rem;
+}

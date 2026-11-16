@@ -24,7 +24,7 @@ final class Areas
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['unknownReference'],
+            'refusals' => ['parentNotAllowed', 'unknownReference'],
         ],
         'createArea' => [
             'permission' => 'access.area.manage',
@@ -34,7 +34,7 @@ final class Areas
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['unknownReference'],
+            'refusals' => ['parentNotAllowed', 'unknownReference'],
             'answerStatus' => 201,
         ],
         'listAreas' => [

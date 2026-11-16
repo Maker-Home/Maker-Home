@@ -6,17 +6,16 @@ namespace App\Http\Requests\Areas;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
-use App\Http\Requests\Shops\PlaceFields;
+use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\QueryBoolean;
 
 /**
- * The input of listing the areas (docs/design.md ACC-29, ACC-12): only the areas of one shop, only the
- * outside doors or only the rest, only those in service or out of it, each if wanted, and the page.
+ * The input of listing the areas (docs/design.md ACC-29, ACC-12, D285): only the areas directly inside
+ * one, only those in service or out of it, each if wanted, and the page.
  */
-#[Describes('Only the areas of this shop, by its id.', field: 'shopId')]
-#[Describes('`true` for only the areas that are outside doors of the building, `false` for only the rest. Left out for both.', field: 'outsideDoor')]
-#[Describes('`true` for only the areas in service, `false` for only those out of service. Left out for both.', field: 'inService')]
+#[Describes('Only the areas directly inside this one, by its id.', field: 'parentId')]
+#[Describes('`true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.', field: 'inService')]
 final class ListAreasRequest extends ApiRequest
 {
     use PagedRequest;
@@ -30,29 +29,20 @@ final class ListAreasRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'shopId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
-            'outsideDoor' => ['sometimes', new QueryBoolean],
+            'parentId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'inService' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),
         ];
     }
 
     /**
-     * The shop asked for; null for any.
+     * The area whose areas are asked for; null for any.
      */
-    public function shopId(): ?string
+    public function parentId(): ?string
     {
-        $id = $this->validated('shopId');
+        $id = $this->validated('parentId');
 
         return is_string($id) ? $id : null;
-    }
-
-    /**
-     * Only outside doors, or only the rest; null for both.
-     */
-    public function outsideDoor(): ?bool
-    {
-        return $this->yesOrNo('outsideDoor');
     }
 
     /**

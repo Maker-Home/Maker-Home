@@ -5,20 +5,22 @@ declare(strict_types=1);
 namespace App\Http\Requests\Areas;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Shops\PlaceFields;
+use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
-use App\Support\Contract\InputDefault;
+use App\Support\Contract\NamedInput;
+use App\Support\People\PostalAddress;
 
 /**
- * The input of making an area (docs/design.md ACC-29): its name, the shop it belongs to if wanted, and
- * whether it is an outside door of the building.
+ * The input of making an area (docs/design.md ACC-29, D285): its name, the area it goes inside if wanted,
+ * and its own address if wanted.
  */
-#[Describes('What the organization calls the room, the door or the zone, as its members know it.', field: 'name')]
-#[Describes('The shop it belongs to, by its id. Left out or null for none, which makes it a system admin\'s alone; a shop steward names their own shop.', field: 'shopId')]
-#[Describes('Whether it is an outside door of the building, where a scan allowed puts a person in the building.', field: 'outsideDoor')]
-#[InputDefault('outsideDoor', false)]
-#[Example(['name' => 'Front door', 'outsideDoor' => true])]
+#[NamedInput('address', 'postalAddressInput')]
+#[Describes('What the organization calls the site, the building, the shop or the room, as its members know it.', field: 'name')]
+#[Describes('The area it goes inside, by its id, which the caller must reach too. Left out or null for the top, where it is a building or a site, which only a caller who holds the permission for every area makes.', field: 'parentId')]
+#[Describes('Its own address. Left out or null for none, when it takes the address of the nearest area above that has one.', field: 'address')]
+#[Describes('An ISO 3166 two-letter country code.', field: 'address.country')]
+#[Example(['name' => 'Wood shop'])]
 final class CreateAreaRequest extends ApiRequest
 {
     /**
@@ -31,8 +33,8 @@ final class CreateAreaRequest extends ApiRequest
     {
         return [
             'name' => ['required', ...PlaceFields::NAME_RULES],
-            'shopId' => ['sometimes', 'nullable', 'string', PlaceFields::ID_PATTERN],
-            'outsideDoor' => ['sometimes', 'boolean:strict'],
+            'parentId' => ['sometimes', 'nullable', 'string', PlaceFields::ID_PATTERN],
+            ...PlaceFields::addressRules(),
         ];
     }
 
@@ -45,20 +47,22 @@ final class CreateAreaRequest extends ApiRequest
     }
 
     /**
-     * The shop asked for; null for none.
+     * The area it goes inside; null for the top.
      */
-    public function shopId(): ?string
+    public function parentId(): ?string
     {
-        $id = $this->validated('shopId');
+        $id = $this->validated('parentId');
 
         return is_string($id) ? $id : null;
     }
 
     /**
-     * Whether it is an outside door.
+     * Its own address; null for none.
      */
-    public function outsideDoor(): bool
+    public function address(): ?PostalAddress
     {
-        return $this->validated('outsideDoor', InputDefault::of(self::class, 'outsideDoor')) === true;
+        $sent = $this->validated('address');
+
+        return PlaceFields::addressOf(is_array($sent) ? $sent : null);
     }
 }

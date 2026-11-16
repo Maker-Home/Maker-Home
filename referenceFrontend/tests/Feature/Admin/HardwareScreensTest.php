@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * piece that is set up; adding a piece and starting a set-up, each through the dialog that confirms it
  * is you, show the code once; revoking and retiring; the form of its screen; starting a demonstration
  * and ending one; the page marked to be read again; the entry of the Access group; and the Readers page
- * gone. A system admin and a shop steward each see what the server answers them.
+ * gone. A system admin and an area's steward each see what the server answers them.
  */
 final class HardwareScreensTest extends AdminScreenTestCase
 {
@@ -65,7 +65,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertDontSee('/admin/readers', false);
     }
 
-    public function test_a_shop_steward_sees_what_the_server_answers_them_and_a_viewer_is_offered_nothing_to_change(): void
+    public function test_an_area_steward_sees_what_the_server_answers_them_and_a_viewer_is_offered_nothing_to_change(): void
     {
         $this->signInHolding(['access.hardware.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('front', 'Front door')]));
@@ -110,7 +110,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->choices();
         $form = $this->get('/admin/hardware/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Front door', 'Shop', 'None', 'Wood shop']);
+        $form->assertSeeInOrder(['Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Main building', 'Wood shop', 'Area', 'None', 'Main building', 'Wood shop', 'For hardware located nowhere: the area whose steward looks after it.']);
+        $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood shop", false)->assertDontSee('Old shop');
         $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
         $form->assertSee('<legend class="form-label required">Type</legend>', false);
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
@@ -239,7 +240,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function piece(string $word, string $name, string $state = 'online'): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'location' => null, 'shop' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpExpiresAt' => null,
+            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpExpiresAt' => null,
             'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
@@ -256,12 +257,16 @@ final class HardwareScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The API's answers for the lists a form of hardware chooses from: one tool, one area and one shop.
+     * The API's answers for the lists a form of hardware chooses from: one tool, and a building with a
+     * shop inside it and a retired shop.
      */
     private function choices(): void
     {
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('laser', 'Laser cutter')]));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('door', 'Front door')]));
-        $this->api->answer('GET', '/api/v1/shops', 200, A::list([PlaceScreensTest::shop('wood', 'Wood shop')]));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([
+            PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'),
+            PlaceScreensTest::area('main', 'Main building'),
+            ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('old', 'Old shop'),
+        ]));
     }
 }

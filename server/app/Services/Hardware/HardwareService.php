@@ -13,11 +13,10 @@ use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
-use App\Models\Shops\Shop;
 use App\Models\Tools\Tool;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyHealth;
-use App\Services\Shops\PlaceAnswers;
+use App\Services\Places\PlaceAnswers;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -79,8 +78,8 @@ final readonly class HardwareService
     /** A key of the hardware row that works now, as SQL over `hardware`, taking the moment twice over. */
     private const string WORKING_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz))';
 
-    /** The hardware row's shop, as SQL over `hardware`: its location's where it is located, and otherwise the shop it was added for. */
-    private const string SHOP_SQL = '(CASE WHEN hardware.tool_id IS NOT NULL THEN (SELECT tools.shop_id FROM tools WHERE tools.id = hardware.tool_id) WHEN hardware.area_id IS NOT NULL THEN (SELECT areas.shop_id FROM areas WHERE areas.id = hardware.area_id) ELSE hardware.shop_id END)';
+    /** The area the hardware row belongs to, as SQL over `hardware`: the area it is located at, its tool's area, or, located nowhere, the area it was added for. */
+    private const string AREA_SQL = '(CASE WHEN hardware.tool_id IS NOT NULL THEN (SELECT tools.area_id FROM tools WHERE tools.id = hardware.tool_id) WHEN hardware.area_id IS NOT NULL THEN hardware.area_id ELSE hardware.added_for_area_id END)';
 
     /** Any key ever made for the hardware row, as SQL over `hardware`. */
     private const string ANY_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id)';
@@ -105,32 +104,32 @@ final readonly class HardwareService
     ) {}
 
     /**
-     * Add a piece of hardware, with a set-up code, located where it is to be, or nowhere, and for a shop
-     * or for none. The caller has its actor set.
+     * Add a piece of hardware, with a set-up code, located where it is to be, or nowhere, and for an
+     * area or for none. The caller has its actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  HardwareType  $type  Its type.
      * @param  PublicId  $byId  Who adds it, a person on record.
      * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
-     * @param  ?Shop  $shop  The shop it is added for, not retired and locked; null for none, when it is
-     *                       added for its location's shop, where it has one.
+     * @param  ?Area  $addedFor  The area it is added for, not retired and locked; null for none, when it
+     *                           is added for its location's area, where it has one.
      * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
      *                              as much hardware as it may.
      *
      * @throws \LogicException When nobody on record has that id.
      */
-    public function add(string $name, HardwareType $type, PublicId $byId, Tool|Area|null $location = null, ?Shop $shop = null): SetUpStarted|Refusal
+    public function add(string $name, HardwareType $type, PublicId $byId, Tool|Area|null $location = null, ?Area $addedFor = null): SetUpStarted|Refusal
     {
         $by = $this->person($byId);
 
-        return $this->database->transaction(function () use ($name, $type, $by, $location, $shop): SetUpStarted|Refusal {
+        return $this->database->transaction(function () use ($name, $type, $by, $location, $addedFor): SetUpStarted|Refusal {
             if ($location !== null && $this->isFull($location)) {
                 return self::locationFull();
             }
             $hardware = new Hardware([
                 'name' => $name,
                 'type' => $type->value,
-                'shop_id' => $shop->id ?? $location->shop_id ?? null,
+                'added_for_area_id' => $addedFor->id ?? ($location instanceof Area ? $location->id : $location?->area_id),
                 'tool_id' => $location instanceof Tool ? $location->id : null,
                 'area_id' => $location instanceof Area ? $location->id : null,
                 'added_by_person_id' => $by->id,
@@ -173,7 +172,7 @@ final readonly class HardwareService
                 'screen_values' => null,
                 'demonstration_name' => null,
                 'demonstration_ends_at' => null,
-                'shop_id' => null,
+                'added_for_area_id' => null,
                 'tool_id' => null,
                 'area_id' => null,
                 'retired_at' => null,
@@ -497,20 +496,19 @@ final readonly class HardwareService
      * @param  PageRequest  $page  The page asked for.
      * @param  ?HardwareType  $type  Only hardware of this type; null for every type.
      * @param  list<HardwareState>  $states  Only hardware that stands in one of these; none for every state.
-     * @param  ?list<int>  $shopKeys  Only hardware whose shop is one of these, by row key; null for all.
-     * @param  ?Shop  $shop  Only hardware whose shop is this one; null for any.
+     * @param  ?list<int>  $within  Only hardware that belongs to one of these areas, by row key; null for all.
+     * @param  ?list<int>  $inAreas  Only hardware that belongs to one of these areas, by row key, an area and every area inside it; null for any.
      * @param  Tool|Area|null  $location  Only hardware located here; null for any.
      * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?HardwareType $type, array $states, ?array $shopKeys = null, ?Shop $shop = null, Tool|Area|null $location = null): Page|Refusal
+    public function page(PageRequest $page, ?HardwareType $type, array $states, ?array $within = null, ?array $inAreas = null, Tool|Area|null $location = null): Page|Refusal
     {
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
         $query = Hardware::query();
-        if ($shopKeys !== null) {
-            $shopKeys === [] ? $query->whereRaw('false') : $query->whereRaw(self::SHOP_SQL.' IN ('.implode(', ', array_fill(0, count($shopKeys), '?')).')', $shopKeys);
-        }
-        if ($shop !== null) {
-            $query->whereRaw(self::SHOP_SQL.' = ?', [$shop->id]);
+        foreach ([$within, $inAreas] as $keys) {
+            if ($keys !== null) {
+                $keys === [] ? $query->whereRaw('false') : $query->whereRaw(self::AREA_SQL.' IN ('.implode(', ', array_fill(0, count($keys), '?')).')', $keys);
+            }
         }
         if ($location !== null) {
             $query->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id);

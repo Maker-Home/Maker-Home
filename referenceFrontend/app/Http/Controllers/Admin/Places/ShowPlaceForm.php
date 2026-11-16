@@ -6,11 +6,10 @@ namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
-use App\ApiClient\Shop;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Places;
+use App\Support\Admin\AreaTree;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\PlaceShown;
 use App\Support\Admin\PlaceWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -18,10 +17,11 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/tools/new`, `GET /admin/tools/{toolId}/edit` and the same for areas: the form that adds a
- * tool or an area, or edits one (docs/design.md ACC-29): its name, its shop of those the person may see,
- * and for a tool the area it stands in, for an area whether it is an outside door. The list opens it in a
- * modal, and it is a page of its own with script off. A new one's form carries an idempotency key, so a
- * second press adds nothing more.
+ * tool or an area, or edits one (docs/design.md ACC-29, D284, D285): its name, and for a tool the area it
+ * belongs to, for an area the area it is inside and its own address. The areas offered are those the
+ * person may see that are not retired, drawn as their tree; an area edited is not offered itself, nor
+ * any area inside it. The list opens it in a modal, and it is a page of its own with script off. A new
+ * one's form carries an idempotency key, so a second press adds nothing more.
  */
 final readonly class ShowPlaceForm
 {
@@ -52,11 +52,7 @@ final readonly class ShowPlaceForm
         if ($place instanceof Refusal) {
             return $this->pages->refusedPage($place, Places::operation('read', $type), $title);
         }
-        $shops = $this->places->shops();
-        if ($shops instanceof Refusal) {
-            return $this->pages->refusedPage($shops, 'listShops', $title);
-        }
-        $areas = $type === HardwareLocationType::Tool ? $this->places->all(HardwareLocationType::Area) : [];
+        $areas = $this->places->all(HardwareLocationType::Area);
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, 'listAreas', $title);
         }
@@ -65,8 +61,7 @@ final readonly class ShowPlaceForm
             'type' => $type,
             'title' => $title,
             'place' => $place,
-            'shops' => array_values(array_filter($shops, static fn (Shop $shop): bool => $shop->retiredAt === null)),
-            'areas' => array_values(array_filter($areas, static fn (PlaceShown $area): bool => ! $area->retired)),
+            'areas' => AreaTree::of($areas)->choicesFor($type === HardwareLocationType::Area ? $placeId : null)->rows,
             'idempotencyKey' => $placeId === null ? $this->keys->forForm($request, SavePlace::FORM) : null,
         ])->render());
     }

@@ -1,9 +1,10 @@
 <?php
 
 /*
- * The operations of the tools tag (docs/design.md ACC-29, ACC-12, R598): the tools that access is
- * controlled to, each in one shop or in none, and the mark that takes one out of service. A shop steward
- * keeps those of their own shop. Loaded under /api/v1 in the api group.
+ * The operations of the tools tag (docs/design.md ACC-29, ACC-12, R598, D284): the tools that access is
+ * controlled to, each in one area or in none, and the mark that takes one out of service. An area's
+ * steward keeps those of their own area and of every area inside it. Loaded under /api/v1 in the api
+ * group.
  */
 
 declare(strict_types=1);

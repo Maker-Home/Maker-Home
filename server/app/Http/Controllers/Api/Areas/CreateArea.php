@@ -8,23 +8,23 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Resources\Areas\AccessArea;
 use App\Services\Areas\Areas;
-use App\Services\Shops\NamedPlaces;
-use App\Services\Shops\PlaceAnswers;
+use App\Services\Places\NamedPlaces;
+use App\Services\Places\PlaceAnswers;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Make an area (docs/design.md ACC-29): its name, the shop it belongs to if wanted, and whether it is an
- * outside door of the building. An admin presses Add area on the Areas page. A shop steward makes areas
- * in their own shop alone: a shop they may not reach is answered as one that does not exist, and an area
- * that names no shop, such as the front door, is a system admin's to make. A repeat with the same idempotency key is answered
- * with the first answer and makes nothing.
+ * Make an area (docs/design.md ACC-29, D284, D285): its name, the area it goes inside if wanted, and its
+ * own address if wanted. An admin presses Add area on the Areas page. An area's steward makes areas
+ * inside their own area alone: an area they may not reach is answered as one that does not exist, and an
+ * area at the top, a building or a site, is a system admin's to make. A repeat with the same idempotency
+ * key is answered with the first answer and makes nothing.
  */
 final readonly class CreateArea
 {
     /**
      * @param  Areas  $areas  The areas.
-     * @param  NamedPlaces  $places  The shop the body names.
+     * @param  NamedPlaces  $places  The area the body names.
      * @param  PlaceAnswers  $answers  The area's answer.
      */
     public function __construct(
@@ -36,19 +36,23 @@ final readonly class CreateArea
     /**
      * Make it.
      *
-     * @param  CreateAreaRequest  $request  Its name, its shop and whether it is an outside door.
-     * @return AccessArea|Refusal A refusal with code `unknownReference` for a shop not found, or
-     *                            `permissionMissing` for no shop, from a caller who may make areas only in
-     *                            some shops.
+     * @param  CreateAreaRequest  $request  Its name, the area it goes inside and its address.
+     * @return AccessArea|Refusal A refusal with code `unknownReference` for a parent not found,
+     *                            `parentNotAllowed` for a parent on the last level, or `permissionMissing`
+     *                            for the top, from a caller who may make areas only inside some.
      */
     public function __invoke(CreateAreaRequest $request): AccessArea|Refusal
     {
         $caller = Caller::of($request);
-        $shop = $this->places->shop($caller, Permission::AccessAreaManage, $request->shopId(), 'shopId');
-        if ($shop instanceof Refusal) {
-            return $shop;
+        if ($request->parentId() !== null) {
+            $this->areas->lockTree();
         }
+        $parent = $this->places->areaOrNone($caller, Permission::AccessAreaManage, $request->parentId(), 'parentId');
+        if ($parent instanceof Refusal) {
+            return $parent;
+        }
+        $area = $this->areas->create($request->name(), $parent, $request->address());
 
-        return $this->answers->area($this->areas->create($request->name(), $shop, $request->outsideDoor()), $caller);
+        return $area instanceof Refusal ? $area : $this->answers->area($area, $caller);
     }
 }

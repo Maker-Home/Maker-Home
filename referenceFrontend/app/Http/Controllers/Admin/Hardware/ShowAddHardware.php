@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
-use App\ApiClient\Shop;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Places;
+use App\Support\Admin\AreaTree;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\PlaceShown;
@@ -19,9 +19,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/hardware/new`: the form that adds a piece of hardware (docs/design.md D38, R586, HW-5): its
- * name, its type, where it is located and the shop it is added for, a form's own page that the Hardware
+ * name, its type, where it is located and the area it is added for, a form's own page that the Hardware
  * page opens in a modal. A tool's or an area's page opens it as Add hardware here, with `location` in the
- * address, which chooses that place to start with. A shop steward is offered their own shop's alone. Adding asks the person to
+ * address, which chooses that place to start with. An area's steward is offered their own area and what
+ * is inside it alone, the areas drawn as their tree. Adding asks the person to
  * confirm it is them each time, and the set-up code is shown on the whole page that answers. The form
  * carries an idempotency key ({@see IdempotencyKeys}), so a second press adds nothing more.
  */
@@ -30,7 +31,7 @@ final readonly class ShowAddHardware
     /**
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  Places  $places  The tools, areas and shops to choose from.
+     * @param  Places  $places  The tools and areas to choose from.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      */
     public function __construct(
@@ -53,19 +54,14 @@ final readonly class ShowAddHardware
             if ($places instanceof Refusal) {
                 return $this->pages->refusedPage($places, Places::operation('list', $type), 'Add hardware');
             }
-            $choices[$type->value] = array_values(array_filter($places, static fn (PlaceShown $place): bool => ! $place->retired));
-        }
-        $shops = $this->places->shops();
-        if ($shops instanceof Refusal) {
-            return $this->pages->refusedPage($shops, 'listShops', 'Add hardware');
+            $choices[$type->value] = $places;
         }
 
         return new Response($this->views->make('admin.hardware.new', [
             'types' => HardwareType::cases(),
             'idempotencyKey' => $this->keys->forForm($request, AddHardware::FORM),
-            'tools' => $choices['tool'],
-            'areas' => $choices['area'],
-            'shops' => array_values(array_filter($shops, static fn (Shop $shop): bool => $shop->retiredAt === null)),
+            'tools' => array_values(array_filter($choices['tool'], static fn (PlaceShown $place): bool => ! $place->retired)),
+            'areas' => AreaTree::of($choices['area'])->choicesFor(null)->rows,
             'location' => (string) (FormInput::query($request, 'location') ?? ''),
         ])->render());
     }

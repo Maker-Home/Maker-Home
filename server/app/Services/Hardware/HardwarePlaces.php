@@ -11,7 +11,7 @@ use App\Enums\Hardware\HardwareLocationType;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\Tools\Tool;
-use App\Services\Shops\NamedPlaces;
+use App\Services\Places\NamedPlaces;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -20,13 +20,13 @@ use App\Support\Refusal;
  * Where hardware goes, as an operation's body names it (docs/design.md HW-5, ACC-29, D126): a tool or an
  * area of a type the hardware's type allows, found, not retired, taken for update and reached by the
  * caller with `access.hardware.manage`; and whether the caller may leave a piece located nowhere, where
- * its shop becomes the one it was added for.
+ * the area it belongs to becomes the one it was added for.
  */
 final readonly class HardwarePlaces
 {
     /**
      * @param  NamedPlaces  $places  Finds and asks about a tool or an area.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches the shop a piece was added for.
+     * @param  PermissionAnswer  $permissions  Whether the caller reaches the area a piece was added for.
      */
     public function __construct(
         private NamedPlaces $places,
@@ -56,20 +56,20 @@ final readonly class HardwarePlaces
     }
 
     /**
-     * Whether the caller may leave a piece located nowhere: they reach the shop it was added for, or,
+     * Whether the caller may leave a piece located nowhere: they reach the area it was added for, or,
      * where it was added for none, they hold the permission for every record.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Hardware  $hardware  The piece.
-     * @return true|Refusal A refusal with code `permissionMissing` for a piece added for no shop, or
-     *                      `notFound` for one added for a shop the caller does not reach.
+     * @return true|Refusal A refusal with code `permissionMissing` for a piece added for no area, or
+     *                      `notFound` for one added for an area the caller does not reach.
      */
     public function mayLeaveNowhere(Caller $caller, Hardware $hardware): true|Refusal
     {
-        $shop = $hardware->shop_id === null ? null : $hardware->shop;
+        $area = $hardware->added_for_area_id === null ? null : $hardware->addedForArea;
 
-        return $shop === null
+        return $area === null
             ? $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareManage)
-            : $this->permissions->forRecord($caller, Permission::AccessHardwareManage, $shop);
+            : $this->permissions->forRecord($caller, Permission::AccessHardwareManage, $area);
     }
 }

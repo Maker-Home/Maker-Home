@@ -5,22 +5,26 @@ declare(strict_types=1);
 namespace App\Http\Requests\Areas;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Shops\PlaceFields;
+use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
+use App\Support\People\PostalAddress;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing an area (docs/design.md ACC-29): any of its name, its shop and whether it is an
- * outside door.
+ * The input of changing an area (docs/design.md ACC-29, D285): any of its name, the area it is inside and
+ * its own address.
  */
 #[MinimumFields(1)]
+#[NamedInput('address', 'postalAddressInput')]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('What the area is called; an area always has a name.', field: 'name', checkedBeyondRules: true)]
-#[Describes('The shop it now belongs to, by its id, which the caller must reach too; null for none, which makes it a system admin\'s alone.', field: 'shopId')]
-#[Describes('Whether it is now an outside door of the building.', field: 'outsideDoor')]
-#[Example(['name' => 'Back door', 'outsideDoor' => true])]
+#[Describes('The area it now goes inside, by its id, which the caller must reach too; null for the top, where it is a building or a site, which only a caller who holds the permission for every area chooses.', field: 'parentId')]
+#[Describes('Its own address; null clears it, so it takes the address of the nearest area above that has one.', field: 'address')]
+#[Describes('An ISO 3166 two-letter country code.', field: 'address.country')]
+#[Example(['name' => 'Wood shop', 'parentId' => '3Zk2wQvT8sY1nLp4mR7xHb'])]
 final class ChangeAreaRequest extends ApiRequest
 {
     /**
@@ -33,8 +37,8 @@ final class ChangeAreaRequest extends ApiRequest
     {
         return [
             'name' => ['sometimes', ...PlaceFields::NAME_RULES],
-            'shopId' => ['sometimes', 'nullable', 'string', PlaceFields::ID_PATTERN],
-            'outsideDoor' => ['sometimes', 'boolean:strict'],
+            'parentId' => ['sometimes', 'nullable', 'string', PlaceFields::ID_PATTERN],
+            ...PlaceFields::addressRules(),
         ];
     }
 
@@ -63,30 +67,38 @@ final class ChangeAreaRequest extends ApiRequest
     }
 
     /**
-     * Whether the shop is sent, to a shop or to none.
+     * Whether the area it is inside is sent, to an area or to the top.
      */
-    public function changesShop(): bool
+    public function changesParent(): bool
     {
-        return array_key_exists('shopId', $this->validated());
+        return array_key_exists('parentId', $this->validated());
     }
 
     /**
-     * The new shop; null for none, or when not sent.
+     * The new parent; null for the top, or when not sent.
      */
-    public function shopId(): ?string
+    public function parentId(): ?string
     {
-        $id = $this->validated('shopId');
+        $id = $this->validated('parentId');
 
         return is_string($id) ? $id : null;
     }
 
     /**
-     * Whether it is now an outside door; null when not sent.
+     * Whether its own address is sent, to an address or to none.
      */
-    public function outsideDoor(): ?bool
+    public function changesAddress(): bool
     {
-        $value = $this->validated('outsideDoor');
+        return array_key_exists('address', $this->validated());
+    }
 
-        return is_bool($value) ? $value : null;
+    /**
+     * The new address; null to clear it, or when not sent.
+     */
+    public function address(): ?PostalAddress
+    {
+        $sent = $this->validated('address');
+
+        return PlaceFields::addressOf(is_array($sent) ? $sent : null);
     }
 }

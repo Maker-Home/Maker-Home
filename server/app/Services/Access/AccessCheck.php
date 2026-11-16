@@ -16,6 +16,7 @@ use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessWords;
+use App\Support\Areas\AreaChain;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use Psr\Clock\ClockInterface;
@@ -39,7 +40,9 @@ use Psr\Log\LoggerInterface;
  * answer follow, with no person and no type.
  *
  * The hardware's location is asked whether it is in service, and a place out of service refuses after a
- * suspension and before a membership is looked at (ACC-12). The record keeps the tool or the area the
+ * suspension and before a membership is looked at (ACC-12). A place is out of service by its own mark or
+ * by a mark of an area above it, its tool's area among them, and the nearest mark gives the reason the
+ * reader shows (D285). The record keeps the tool or the area the
  * hardware was located at then, so a later move changes no row.
  *
  * The scanned text is a secret: it is passed as a sensitive parameter, and no record, log line, job or
@@ -90,13 +93,15 @@ final readonly class AccessCheck
         $type = null;
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
+        $chainStart = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
+        $mark = $place === null ? null : ($chainStart === null ? new AreaChain([]) : $chainStart->chain())->markAt($place);
         if ($hardware?->demonstrationAt($at) !== null) {
             $answer = AccessAnswer::refused(AccessReason::KeyInDemonstration);
         } else {
             $resolved = $this->resolvers->resolve($presented, $at);
             $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
             $type = $person === null ? null : $resolved?->type;
-            $answer = $this->decision->decide(new AccessQuestion($person, $at, $place === null || $place->inService()));
+            $answer = $this->decision->decide(new AccessQuestion($person, $at, $mark === null));
         }
 
         $record = new AccessRecord([
@@ -118,6 +123,6 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $place->out_of_service_reason ?? ''));
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $mark->out_of_service_reason ?? ''));
     }
 }

@@ -57,6 +57,7 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee'), A::role('admin', 'System admin')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
     }
 
     public function test_new_role_opens_from_the_list_in_a_modal_whose_page_holds_one_body_with_plain_choices_one_save_and_cancel(): void
@@ -220,6 +221,7 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $hidden = A::id('hidden');
         $this->api->answer('GET', '/api/v1/people/'.$hidden, 403, A::refusal('permissionMissing', 'You may not read people.'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $body = self::bodyOf($this->get('/admin/roles/people/'.$hidden.'/give')->assertOk());
         $this->assertStringNotContainsString('mh-modal__line', $body, 'No line names a person the caller may not read.');
         $this->assertStringNotContainsString('You may not read people.', $body);

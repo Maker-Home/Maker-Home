@@ -288,7 +288,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * the powers are missing; `permissionMissing`, naming the permission, where a limited holding gives it
      * and the record is under none of its limits; null where no limited holding gives it, or the record is
      * not one a limit can reach. A record whose being there is not told outside its limits
-     * ({@see HiddenOutsideLimits}), such as a tool of another shop, is answered not found in place of
+     * ({@see HiddenOutsideLimits}), such as a tool of another area, is answered not found in place of
      * `permissionMissing`.
      *
      * A yes stamps only the holdings it needed: each limit is left out in turn and kept only where the

@@ -572,13 +572,20 @@ enum RefusalCode: string
     case SearchRunInProgress = 'searchRunInProgress';
 
     /**
-     * The shop, tool or area is still in use, so it is not retired: a tool, an area or hardware not
-     * retired names the shop, or hardware is located at the tool or the area. Retire or move those first.
+     * The tool or area is still in use, so it is not retired: an area or a tool not retired is inside the
+     * area, or hardware not retired is located at the tool or the area or was added for the area. Retire or
+     * move those first.
      */
     case StillInUse = 'stillInUse';
 
     /** The tool or area has as much hardware located at it as one may have, eight pieces. Move one away first. */
     case LocationFull = 'locationFull';
+
+    /**
+     * The area cannot go inside the area named: that is the area itself or an area inside it, or the area,
+     * or an area inside it, would then be more than four levels deep. Choose another (D285).
+     */
+    case ParentNotAllowed = 'parentNotAllowed';
 
     /** The time to pay for this purchase has run out, so it is not paid or completed now. Start again (PAY-2). */
     case PurchaseExpired = 'purchaseExpired';
@@ -795,9 +802,10 @@ enum RefusalCode: string
             self::AddressNotAllowed => RefusalType::Forbidden,
             // The search part.
             self::SearchRunInProgress => RefusalType::Conflict,
-            // The shops, tools and areas part.
+            // The tools and areas part.
             self::StillInUse,
             self::LocationFull => RefusalType::Rule,
+            self::ParentNotAllowed => RefusalType::Rule,
             // The purchases part.
             self::PurchaseExpired,
             self::PaymentNeeded => RefusalType::Conflict,

@@ -1,0 +1,17 @@
+{{--
+    The status of a tool or an area, on its list and its page ($place, a PlaceShown): Retired, In service,
+    or Out of service with the reason of the mark in force and since when. A mark taken from an area above
+    reads "Out of service because Wood shop is". $long adds what a scan there meets.
+--}}
+@inject('moments', 'App\Services\Admin\OrganizationTime')
+@if ($place->retired)
+    Retired
+@elseif ($place->inService)
+    In service
+@else
+    <span class="badge bg-danger-lt">Out of service</span>@if ($place->outOfServiceFrom !== null) because {{ $place->outOfServiceFrom->name }} is @endif
+    <div>{{ $place->outOfServiceReason }}</div>
+    @if ($place->outOfServiceSince !== null)
+        <div class="form-hint">Since {{ $moments->show($place->outOfServiceSince) }}.@if ($long ?? false) Every scan here is refused until it is returned to service.@endif</div>
+    @endif
+@endif

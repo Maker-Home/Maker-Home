@@ -15,13 +15,13 @@ final readonly class AddHardwareRequest
      * @param  string  $name  What the hardware is called, as people there know it.
      * @param  HardwareType  $type  Its type, which says what its key may do and where it may be located. It is not changed afterwards.
      * @param  AddHardwareRequestLocation|Omitted  $location  Where it is located, a tool or an area its type allows, which the caller must reach. Left out for nowhere.
-     * @param  string|Omitted  $shopId  The shop it is added for, by its id, which the caller must reach. Left out for its location's shop where it has one, or for none, which makes it a system admin's alone.
+     * @param  string|Omitted  $areaId  The area it is added for, by its id, which the caller must reach: for hardware located nowhere, the area whose steward looks after it. Left out for its location's area where it has one, or for none, which makes it a system admin's alone.
      */
     public function __construct(
         public string $name,
         public HardwareType $type,
         public AddHardwareRequestLocation|Omitted $location = Omitted::Field,
-        public string|Omitted $shopId = Omitted::Field,
+        public string|Omitted $areaId = Omitted::Field,
     ) {}
 
     /**
@@ -37,7 +37,7 @@ final readonly class AddHardwareRequest
             name: Decode::asString(Decode::field($data, 'name')),
             type: Decode::case(HardwareType::class, Decode::asString(Decode::field($data, 'type'))),
             location: array_key_exists('location', $data) ? (AddHardwareRequestLocation::fromArray(Decode::asObject($data['location']))) : Omitted::Field,
-            shopId: array_key_exists('shopId', $data) ? (Decode::asString($data['shopId'])) : Omitted::Field,
+            areaId: array_key_exists('areaId', $data) ? (Decode::asString($data['areaId'])) : Omitted::Field,
         );
     }
 
@@ -54,8 +54,8 @@ final readonly class AddHardwareRequest
         if ($this->location !== Omitted::Field) {
             $fields['location'] = $this->location->toArray();
         }
-        if ($this->shopId !== Omitted::Field) {
-            $fields['shopId'] = $this->shopId;
+        if ($this->areaId !== Omitted::Field) {
+            $fields['areaId'] = $this->areaId;
         }
 
         return $fields;

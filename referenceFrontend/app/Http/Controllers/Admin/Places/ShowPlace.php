@@ -10,6 +10,8 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
+use App\Support\Admin\AreaTree;
+use App\Support\Admin\PlaceShown;
 use App\Support\Admin\PlaceWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -18,8 +20,10 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/tools/{toolId}` and `GET /admin/areas/{areaId}`: a tool's page and an area's (docs/design.md
- * ACC-29, ACC-12, HW-5): its facts and its status, and a Hardware card of each piece located there with
- * its status and its demonstration, where the API gives the person the hardware, with Add hardware here.
+ * ACC-29, ACC-12, HW-5, D284, D285): its facts and its status, and a Hardware card of each piece located
+ * there with its status and its demonstration, where the API gives the person the hardware, with Add
+ * hardware here. An area's page names the area it is inside, its address and its stewards where the
+ * person may see who holds roles, then the areas inside it and its tools.
  */
 final readonly class ShowPlace
 {
@@ -51,11 +55,36 @@ final readonly class ShowPlace
         if ($place instanceof Refusal) {
             return $this->pages->refusedPage($place, Places::operation('read', $type), PlaceWords::noun($type));
         }
+        $area = $type === HardwareLocationType::Area;
+        $tree = null;
+        $tools = [];
+        $stewards = null;
+        if ($area) {
+            $areas = $this->places->all(HardwareLocationType::Area);
+            if ($areas instanceof Refusal) {
+                return $this->pages->refusedPage($areas, 'listAreas', $place->name);
+            }
+            $tree = AreaTree::of($areas);
+            $tools = $this->access->holds(PermissionKey::AccessToolView) ? $this->places->toolsIn($place->id) : [];
+            if ($tools instanceof Refusal) {
+                return $this->pages->refusedPage($tools, 'listTools', $place->name);
+            }
+            if ($this->access->holds(PermissionKey::SystemRoleView)) {
+                $stewards = $this->places->stewards();
+                if ($stewards instanceof Refusal) {
+                    return $this->pages->refusedPage($stewards, 'listPermissionHolders', $place->name);
+                }
+            }
+        }
 
         return new Response($this->views->make('admin.places.show', [
             'place' => $place,
+            'inside' => $tree === null ? [] : array_values(array_filter(array_column($tree->rows, 'area'), static fn (PlaceShown $one): bool => $one->area?->id === $place->id)),
+            'areaTools' => array_values(array_filter($tools, static fn (PlaceShown $tool): bool => $tool->area?->id === $place->id)),
+            'tree' => $tree,
+            'stewards' => $stewards?->of($place, $tree ?? AreaTree::of([])),
             'now' => $this->clock->now(),
-            'mayManage' => $this->access->holds($type === HardwareLocationType::Tool ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage),
+            'mayManage' => $this->access->holds($area ? PermissionKey::AccessAreaManage : PermissionKey::AccessToolManage),
             'mayMark' => $this->access->holds(PermissionKey::AccessOutOfServiceMark),
             'mayAddHardware' => $this->access->holds(PermissionKey::AccessHardwareManage),
         ])->render());

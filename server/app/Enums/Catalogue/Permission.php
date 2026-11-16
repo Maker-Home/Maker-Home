@@ -548,13 +548,7 @@ enum Permission: string
      */
     case AccessHardwareManage = 'access.hardware.manage';
 
-    // The shops, tools and areas part.
-
-    /** See the shops, the named groups of tools and areas a shop steward is responsible for (D109, D126, ACC-29). */
-    case AccessShopView = 'access.shop.view';
-
-    /** Add, rename and retire a shop (ACC-29). Never limited to a shop: a shop steward does not make shops. */
-    case AccessShopManage = 'access.shop.manage';
+    // The tools and areas part.
 
     /** See the tools that access is controlled to, with whether each is in service and the hardware located there (ACC-29, ACC-12). */
     case AccessToolView = 'access.tool.view';
@@ -565,7 +559,7 @@ enum Permission: string
     /** See the areas that access is controlled to, with whether each is in service and the hardware located there (ACC-29, ACC-12). */
     case AccessAreaView = 'access.area.view';
 
-    /** Add, change and retire an area, and mark it as an outside door of the building (ACC-29). */
+    /** Add, change, move inside another area and retire an area (ACC-29, D285). */
     case AccessAreaManage = 'access.area.manage';
 
     /** Take a tool or an area out of service with a reason, and return it to service (ACC-12, R598). */
@@ -833,9 +827,7 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => Area::Access,
-            // The shops, tools and areas part.
-            self::AccessShopView,
-            self::AccessShopManage,
+            // The tools and areas part.
             self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,
@@ -1043,12 +1035,10 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView => Level::View,
             self::AccessHardwareManage => Level::Manage,
-            // The shops, tools and areas part.
-            self::AccessShopView,
+            // The tools and areas part.
             self::AccessToolView,
             self::AccessAreaView => Level::View,
             self::AccessOutOfServiceMark => Level::Work,
-            self::AccessShopManage,
             self::AccessToolManage,
             self::AccessAreaManage => Level::Manage,
             // The events part.
@@ -1145,9 +1135,7 @@ enum Permission: string
             // The hardware part: hardware is the organization's, and nobody's own.
             self::AccessHardwareView,
             self::AccessHardwareManage => [],
-            // The shops, tools and areas part: each is the organization's, and nobody's own.
-            self::AccessShopView,
-            self::AccessShopManage,
+            // The tools and areas part: each is the organization's, and nobody's own.
             self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,
@@ -1232,9 +1220,7 @@ enum Permission: string
             // The hardware part: a piece's answer names who added it, and nothing else of a person.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
-            // The shops, tools and areas part: an answer names nobody.
-            self::AccessShopView,
-            self::AccessShopManage,
+            // The tools and areas part: an answer names nobody.
             self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,
@@ -1266,9 +1252,7 @@ enum Permission: string
             // The hardware part.
             self::AccessHardwareView,
             self::AccessHardwareManage => false,
-            // The shops, tools and areas part.
-            self::AccessShopView,
-            self::AccessShopManage,
+            // The tools and areas part.
             self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,
@@ -1294,17 +1278,15 @@ enum Permission: string
             // The printed codes part.
             self::AccessPrintedCodeView,
             self::AccessPrintedCodeManage => [],
-            // The hardware part: a shop steward keeps the hardware of their shop (D109, D126).
+            // The hardware part: an area's steward keeps the hardware of their area (D126, D284).
             self::AccessHardwareView,
-            self::AccessHardwareManage => [HoldingLimitType::Shop],
-            // The shops, tools and areas part: a shop steward keeps their own shop, and makes none.
-            self::AccessShopManage => [],
-            self::AccessShopView,
+            self::AccessHardwareManage => [HoldingLimitType::Area],
+            // The tools and areas part: an area's steward keeps their own area and everything inside it.
             self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,
             self::AccessAreaManage,
-            self::AccessOutOfServiceMark => [HoldingLimitType::Shop],
+            self::AccessOutOfServiceMark => [HoldingLimitType::Area],
             default => [],
         };
     }
@@ -1494,9 +1476,7 @@ enum Permission: string
             // The hardware part: making a way for hardware to get a key is not for a key.
             self::AccessHardwareManage => true,
             self::AccessHardwareView => false,
-            // The shops, tools and areas part: none makes a way in or reads people.
-            self::AccessShopView,
-            self::AccessShopManage,
+            // The tools and areas part: none makes a way in or reads people.
             self::AccessToolView,
             self::AccessToolManage,
             self::AccessAreaView,

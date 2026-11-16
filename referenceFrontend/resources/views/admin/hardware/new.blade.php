@@ -1,8 +1,8 @@
 {{--
     The form that adds a piece of hardware (App\Http\Controllers\Admin\Hardware\ShowAddHardware): its name,
     its type ($types, each named in words), where it is located, of the $tools and the $areas or none, with
-    $location chosen to start with where a tool's or an area's page opened it, and the shop it is added for,
-    of the $shops or none. It is a form's own page (<x-modal-page>): the Hardware page
+    $location chosen to start with where a tool's or an area's page opened it, and the area it is added for,
+    of the $areas, drawn as their tree, or none. It is a form's own page (<x-modal-page>): the Hardware page
     opens it in a modal, and it is a page of its own with script off. Its set-up code is never shown here,
     nor in the modal: adding asks a reauthentication each time, which closes the modal, and the code is shown
     on the whole page that answers the dialog. $idempotencyKey is the key the form sends, so a second
@@ -15,7 +15,7 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $chosen = (string) old('type', $types[0]->value);
     $at = (string) old('location', $location);
-    $shopChosen = (string) old('shopId', '');
+    $areaChosen = (string) old('areaId', '');
 @endphp
 <x-layouts.admin title="Add hardware" width="reading">
     <x-modal-page title="Add hardware" id="addHardware" testid="hardwareForm" save="Add it"
@@ -53,8 +53,8 @@
                 @endif
                 @if ($areas !== [])
                     <optgroup label="Areas">
-                        @foreach ($areas as $area)
-                            <option value="{{ LocationChoice::value($area->type, $area->id) }}" @selected($at === LocationChoice::value($area->type, $area->id))>{{ $area->name }}</option>
+                        @foreach ($areas as ['area' => $area, 'depth' => $depth])
+                            <option value="{{ LocationChoice::value($area->type, $area->id) }}" @selected($at === LocationChoice::value($area->type, $area->id))>{{ str_repeat("\u{00A0}\u{00A0}\u{00A0}", $depth) }}{{ $area->name }}</option>
                         @endforeach
                     </optgroup>
                 @endif
@@ -63,15 +63,13 @@
             <x-admin.field-error field="location.id" id="hardwareLocationError" />
         </div>
         <div class="mb-3">
-            <label class="form-label" for="hardwareShop">Shop</label>
-            <select @class(['form-select', 'is-invalid' => $refused?->concerns('shopId')]) id="hardwareShop" name="shopId" aria-describedby="hardwareShopHint">
+            <label class="form-label" for="hardwareArea">Area</label>
+            <select @class(['form-select', 'is-invalid' => $refused?->concerns('areaId')]) id="hardwareArea" name="areaId" aria-describedby="hardwareAreaHint">
                 <option value="">None</option>
-                @foreach ($shops as $shop)
-                    <option value="{{ $shop->id }}" @selected($shopChosen === $shop->id)>{{ $shop->name }}</option>
-                @endforeach
+                @include('admin.places.areaOptions', ['rows' => $areas, 'chosen' => $areaChosen])
             </select>
-            <div class="form-hint" id="hardwareShopHint">For hardware located nowhere: the shop whose steward looks after it. Located hardware belongs to its location's shop.</div>
-            <x-admin.field-error field="shopId" id="hardwareShopError" />
+            <div class="form-hint" id="hardwareAreaHint">For hardware located nowhere: the area whose steward looks after it.</div>
+            <x-admin.field-error field="areaId" id="hardwareAreaError" />
         </div>
     </x-modal-page>
 </x-layouts.admin>

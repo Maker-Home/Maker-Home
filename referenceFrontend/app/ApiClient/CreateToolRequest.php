@@ -13,12 +13,10 @@ final readonly class CreateToolRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  What the organization calls the tool, as its members know it.
-     * @param  string|null|Omitted  $shopId  The shop it belongs to, by its id. Left out or null for none, which makes it a system admin's alone; a shop steward names their own shop.
-     * @param  string|null|Omitted  $areaId  The area it stands in, by its id. Left out or null for none.
+     * @param  string|null|Omitted  $areaId  The area it belongs to, by its id, which the caller must reach. Left out or null for none, which makes it a system admin's alone; an area's steward names their own area or one inside it.
      */
     public function __construct(
         public string $name,
-        public string|null|Omitted $shopId = Omitted::Field,
         public string|null|Omitted $areaId = Omitted::Field,
     ) {}
 
@@ -33,7 +31,6 @@ final readonly class CreateToolRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            shopId: array_key_exists('shopId', $data) ? (($data['shopId']) === null ? null : Decode::asString($data['shopId'])) : Omitted::Field,
             areaId: array_key_exists('areaId', $data) ? (($data['areaId']) === null ? null : Decode::asString($data['areaId'])) : Omitted::Field,
         );
     }
@@ -47,9 +44,6 @@ final readonly class CreateToolRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
-        if ($this->shopId !== Omitted::Field) {
-            $fields['shopId'] = $this->shopId;
-        }
         if ($this->areaId !== Omitted::Field) {
             $fields['areaId'] = $this->areaId;
         }

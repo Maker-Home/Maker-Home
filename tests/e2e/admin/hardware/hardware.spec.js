@@ -10,7 +10,7 @@ import { NARROWEST } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { answerReauthentication, openAdminPage, ownWord, signInAsAdmin } from '../adminSession.js';
 
-/** The admin who keeps the hardware: a role at manage in access alone, as a shop steward's is. */
+/** The admin who keeps the hardware: a role at manage in access alone, as an area's steward's is. */
 const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/admin/hardware' };
 
 /** The admin who only reads the hardware: a role at view in access alone. */

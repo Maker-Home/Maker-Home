@@ -15,13 +15,13 @@ final readonly class ChangeAreaRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  What the area is called; an area always has a name.
-     * @param  string|null|Omitted  $shopId  The shop it now belongs to, by its id, which the caller must reach too; null for none, which makes it a system admin's alone.
-     * @param  bool|Omitted  $outsideDoor  Whether it is now an outside door of the building.
+     * @param  string|null|Omitted  $parentId  The area it now goes inside, by its id, which the caller must reach too; null for the top, where it is a building or a site, which only a caller who holds the permission for every area chooses.
+     * @param  PostalAddressInput|null|Omitted  $address  Its own address; null clears it, so it takes the address of the nearest area above that has one.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
-        public string|null|Omitted $shopId = Omitted::Field,
-        public bool|Omitted $outsideDoor = Omitted::Field,
+        public string|null|Omitted $parentId = Omitted::Field,
+        public PostalAddressInput|null|Omitted $address = Omitted::Field,
     ) {}
 
     /**
@@ -35,8 +35,8 @@ final readonly class ChangeAreaRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            shopId: array_key_exists('shopId', $data) ? (($data['shopId']) === null ? null : Decode::asString($data['shopId'])) : Omitted::Field,
-            outsideDoor: array_key_exists('outsideDoor', $data) ? (Decode::asBool($data['outsideDoor'])) : Omitted::Field,
+            parentId: array_key_exists('parentId', $data) ? (($data['parentId']) === null ? null : Decode::asString($data['parentId'])) : Omitted::Field,
+            address: array_key_exists('address', $data) ? (($data['address']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['address']))) : Omitted::Field,
         );
     }
 
@@ -51,11 +51,11 @@ final readonly class ChangeAreaRequest
         if ($this->name !== Omitted::Field) {
             $fields['name'] = $this->name;
         }
-        if ($this->shopId !== Omitted::Field) {
-            $fields['shopId'] = $this->shopId;
+        if ($this->parentId !== Omitted::Field) {
+            $fields['parentId'] = $this->parentId;
         }
-        if ($this->outsideDoor !== Omitted::Field) {
-            $fields['outsideDoor'] = $this->outsideDoor;
+        if ($this->address !== Omitted::Field) {
+            $fields['address'] = $this->address === null ? null : $this->address->toArray();
         }
 
         return $fields;

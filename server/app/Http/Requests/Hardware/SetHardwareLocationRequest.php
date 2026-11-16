@@ -6,7 +6,7 @@ namespace App\Http\Requests\Hardware;
 
 use App\Enums\Hardware\HardwareLocationType;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Shops\PlaceFields;
+use App\Http\Requests\Places\PlaceFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;

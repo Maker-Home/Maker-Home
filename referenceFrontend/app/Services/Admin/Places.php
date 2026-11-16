@@ -11,17 +11,22 @@ use App\ApiClient\ChangeToolRequest;
 use App\ApiClient\CreateAreaRequest;
 use App\ApiClient\CreateToolRequest;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\HoldingLimitType;
+use App\ApiClient\Omitted;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
-use App\ApiClient\Shop;
 use App\ApiClient\TakeAreaOutOfServiceRequest;
 use App\ApiClient\TakeToolOutOfServiceRequest;
 use App\ApiClient\Tool;
+use App\Support\Admin\AreaStewards;
 use App\Support\Admin\PlaceShown;
 
 /**
- * The tools and areas through the API, by type (docs/design.md ACC-29, ACC-12): the one place the pages
- * of tools and of areas call their operations, each answer turned into what the pages draw
- * ({@see PlaceShown}), and the lists of shops, tools and areas the forms offer as choices.
+ * The tools and areas through the API, by type (docs/design.md ACC-29, ACC-12, D284, D285): the one place
+ * the pages of tools and of areas call their operations, each answer turned into what the pages draw
+ * ({@see PlaceShown}), the lists of tools and areas the pages draw and the forms offer as choices, and who
+ * looks after each area, read from the holders of the permission to manage areas.
  */
 final readonly class Places
 {
@@ -78,26 +83,55 @@ final readonly class Places
     }
 
     /**
-     * Every shop the person may see, up to {@see MOST_PAGES} pages, for a form's choices.
+     * The tools of one area and of every area inside it, up to {@see MOST_PAGES} pages.
      *
-     * @return list<Shop>|Refusal
+     * @param  string  $areaId  The area.
+     * @return list<PlaceShown>|Refusal
      */
-    public function shops(): array|Refusal
+    public function toolsIn(string $areaId): array|Refusal
     {
         $all = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listShops(cursor: $cursor, limit: self::PAGE_SIZE);
+            $page = $this->api->listTools(areaId: $areaId, cursor: $cursor, limit: self::PAGE_SIZE);
             if ($page instanceof Refusal) {
                 return $page;
             }
-            array_push($all, ...$page->items);
+            array_push($all, ...array_map(self::shown(...), $page->items));
             $cursor = $page->nextCursor;
             $pages++;
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
         return $all;
+    }
+
+    /**
+     * Who looks after each area: each person who holds the permission to manage areas under a limit to
+     * an area, by the area's id, up to {@see MOST_PAGES} pages of holders.
+     */
+    public function stewards(): AreaStewards|Refusal
+    {
+        $names = [];
+        $cursor = null;
+        $pages = 0;
+        do {
+            $page = $this->api->listPermissionHolders(PermissionKey::AccessAreaManage->value, $cursor, self::PAGE_SIZE);
+            if ($page instanceof Refusal) {
+                return $page;
+            }
+            foreach ($page->items as $holder) {
+                foreach ($holder->limitedTo as $limit) {
+                    if ($limit->type === HoldingLimitType::Area) {
+                        $names[$limit->recordId][] = $holder->person->name;
+                    }
+                }
+            }
+            $cursor = $page->nextCursor;
+            $pages++;
+        } while ($cursor !== null && $pages < self::MOST_PAGES);
+
+        return new AreaStewards(array_map(static fn (array $named): array => array_values(array_unique($named)), $names));
     }
 
     /**
@@ -116,33 +150,32 @@ final readonly class Places
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $name  Its name.
-     * @param  ?string  $shopId  Its shop; null for none.
-     * @param  ?string  $areaId  For a tool, the area it stands in; null for none.
-     * @param  bool  $outsideDoor  For an area, whether it is an outside door.
+     * @param  ?string  $areaId  For a tool, the area it belongs to; for an area, the area it goes inside; null for none.
+     * @param  ?PostalAddressInput  $address  For an area, its own address; null for none.
      * @param  string  $idempotencyKey  The form's idempotency key.
      */
-    public function create(HardwareLocationType $type, string $name, ?string $shopId, ?string $areaId, bool $outsideDoor, string $idempotencyKey): PlaceShown|Refusal
+    public function create(HardwareLocationType $type, string $name, ?string $areaId, ?PostalAddressInput $address, string $idempotencyKey): PlaceShown|Refusal
     {
         return self::answered($type === HardwareLocationType::Tool
-            ? $this->api->createTool(new CreateToolRequest($name, $shopId, $areaId), $idempotencyKey)
-            : $this->api->createArea(new CreateAreaRequest($name, $shopId, $outsideDoor), $idempotencyKey));
+            ? $this->api->createTool(new CreateToolRequest($name, $areaId), $idempotencyKey)
+            : $this->api->createArea(new CreateAreaRequest($name, $areaId, $address), $idempotencyKey));
     }
 
     /**
-     * Change a tool or an area: its name, its shop, and its area or whether it is an outside door.
+     * Change a tool or an area: its name, and a tool's area, or an area's own address and the area it is
+     * inside where that changed.
      *
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
      * @param  string  $name  Its name.
-     * @param  ?string  $shopId  Its shop; null for none.
-     * @param  ?string  $areaId  For a tool, the area it stands in; null for none.
-     * @param  bool  $outsideDoor  For an area, whether it is an outside door.
+     * @param  string|null|Omitted  $areaId  For a tool, the area it belongs to; for an area, the area it goes inside, left out where it stays; null for none.
+     * @param  ?PostalAddressInput  $address  For an area, its own address; null for none.
      */
-    public function change(HardwareLocationType $type, string $id, string $name, ?string $shopId, ?string $areaId, bool $outsideDoor): PlaceShown|Refusal
+    public function change(HardwareLocationType $type, string $id, string $name, string|null|Omitted $areaId, ?PostalAddressInput $address): PlaceShown|Refusal
     {
         return self::answered($type === HardwareLocationType::Tool
-            ? $this->api->changeTool($id, new ChangeToolRequest($name, $shopId, $areaId))
-            : $this->api->changeArea($id, new ChangeAreaRequest($name, $shopId, $outsideDoor)));
+            ? $this->api->changeTool($id, new ChangeToolRequest($name, $areaId))
+            : $this->api->changeArea($id, new ChangeAreaRequest($name, $areaId, $address)));
     }
 
     /**

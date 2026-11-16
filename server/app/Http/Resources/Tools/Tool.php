@@ -6,8 +6,9 @@ namespace App\Http\Resources\Tools;
 
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Hardware\Hardware;
-use App\Http\Resources\Shops\ShopSummary;
+use App\Models\Areas\Area as AreaRecord;
 use App\Models\Tools\Tool as ToolRecord;
+use App\Support\Areas\AreaChain;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\PublicId;
@@ -21,11 +22,11 @@ final readonly class Tool
     /**
      * @param  PublicId  $id  The tool's id.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  ?ShopSummary  $shop  The shop it belongs to; null for none, which makes it a system admin's.
-     * @param  ?AreaSummary  $area  The area it stands in; null for none.
-     * @param  bool  $inService  False while it is marked out of service, when every access check from hardware located at it is refused. Derived.
-     * @param  ?string  $outOfServiceReason  The reason given with the mark, one line that whoever stands there reads; null while in service.
-     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark was made; null while in service.
+     * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
+     * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
+     * @param  ?string  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
+     * @param  ?\DateTimeInterface  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  ?AreaSummary  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  ?list<Hardware>  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -34,11 +35,11 @@ final readonly class Tool
     public function __construct(
         public PublicId $id,
         public string $name,
-        public ?ShopSummary $shop,
         public ?AreaSummary $area,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeInterface $outOfServiceSince,
+        public ?AreaSummary $outOfServiceInheritedFrom,
         /** @var list<Hardware>|null The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`). */
         #[ReadAlone] #[MayBeLeftOut] public ?array $hardware,
         public ?\DateTimeInterface $retiredAt,
@@ -47,21 +48,24 @@ final readonly class Tool
     ) {}
 
     /**
-     * The answer for a tool, its shop and its area read already.
+     * The answer for a tool, the chain of its area read already.
      *
      * @param  ToolRecord  $tool  The tool, saved.
+     * @param  AreaChain  $chain  Its area and every area above it; empty for a tool in no area.
      * @param  ?list<Hardware>  $hardware  The hardware located at it; null for a row, or a caller who may not see it.
      */
-    public static function of(ToolRecord $tool, ?array $hardware): self
+    public static function of(ToolRecord $tool, AreaChain $chain, ?array $hardware): self
     {
+        $mark = $chain->markAt($tool);
+
         return new self(
             $tool->publicId(),
             $tool->name,
-            ShopSummary::of($tool->shop),
-            AreaSummary::of($tool->area),
-            $tool->inService(),
-            $tool->out_of_service_reason,
-            $tool->out_of_service_since,
+            AreaSummary::of($chain->areas[0] ?? null),
+            $mark === null,
+            $mark?->out_of_service_reason,
+            $mark?->out_of_service_since,
+            $mark instanceof AreaRecord ? AreaSummary::of($mark) : null,
             $hardware,
             $tool->retired_at,
             $tool->created_at,

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Tools;
 
 use App\Http\Resources\Tools\Tool;
 use App\Models\Tools\Tool as ToolRecord;
-use App\Services\Shops\PlaceAnswers;
+use App\Services\Places\PlaceAnswers;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 

@@ -7,9 +7,10 @@ namespace App\Http\Resources\Hardware;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
+use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Roles\PersonSummary;
-use App\Http\Resources\Shops\ShopSummary;
 use App\Models\Hardware\Hardware as HardwareRecord;
+use App\Support\Areas\AreaChain;
 use App\Support\Hardware\HardwareFacts;
 use App\Support\PublicId;
 
@@ -28,9 +29,9 @@ final readonly class Hardware
      * @param  \DateTimeInterface  $createdAt  When it was added.
      * @param  HardwareType  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
-     * @param  ?ShopSummary  $shop  The shop it belongs to: its location's where it is located, and otherwise the shop it was added for; null for none. Derived.
-     * @param  bool  $inService  False while the tool or area it is located at is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
-     * @param  ?string  $outOfServiceReason  The reason given with that mark, one line that whoever stands there reads; null while in service.
+     * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it: the area it is located at, its tool's area, or, located nowhere, the area it was added for; null for none. Derived.
+     * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
+     * @param  ?string  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service.
      * @param  HardwareState  $state  Where it stands. Derived.
      * @param  ?\DateTimeInterface  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
      * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
@@ -46,7 +47,7 @@ final readonly class Hardware
         public \DateTimeInterface $createdAt,
         public HardwareType $type,
         public ?HardwareLocation $location,
-        public ?ShopSummary $shop,
+        public ?AreaSummary $area,
         public bool $inService,
         public ?string $outOfServiceReason,
         public HardwareState $state,
@@ -62,7 +63,8 @@ final readonly class Hardware
     /**
      * The answer for a piece.
      *
-     * @param  HardwareRecord  $hardware  The piece, saved, with its tool, its area and the shops read already.
+     * @param  HardwareRecord  $hardware  The piece, saved, with its tool and its area read already.
+     * @param  AreaChain  $chain  The area it belongs to and every area above it; empty for none.
      * @param  HardwareFacts  $facts  What its keys say of it.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
@@ -71,10 +73,11 @@ final readonly class Hardware
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
+        $mark = $place === null ? null : $chain->markAt($place);
         $location = match (true) {
             $hardware->tool !== null && $hardware->tool_id !== null => new HardwareLocation(HardwareLocationType::Tool, $hardware->tool->publicId(), $hardware->tool->name),
             $hardware->area !== null && $hardware->area_id !== null => new HardwareLocation(HardwareLocationType::Area, $hardware->area->publicId(), $hardware->area->name),
@@ -87,9 +90,9 @@ final readonly class Hardware
             $hardware->created_at,
             $hardware->typeOf(),
             $location,
-            ShopSummary::of($place === null ? $hardware->shop : $place->shop),
-            $place === null || $place->inService(),
-            $place?->out_of_service_reason,
+            AreaSummary::of($chain->areas[0] ?? null),
+            $mark === null,
+            $mark?->out_of_service_reason,
             $facts->state,
             $hardware->retired_at === null ? $hardware->setUpEndsAfter($now) : null,
             $seen?->lastUsedAt,

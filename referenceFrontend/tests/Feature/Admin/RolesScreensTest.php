@@ -280,6 +280,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/givenRoles', 422, A::refusal('ownRoles', 'You cannot change your own roles.'));
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
 
         $answer = $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('front'), 'endsAt' => '']);
 
@@ -411,6 +412,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $html = (string) $this->get('/admin/roles/people/'.$personId.'/give')->getContent();
 
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="giveEndsAt" name="endsAt" value="2020-01-01T10:00"/', $html);

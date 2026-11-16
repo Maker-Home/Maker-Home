@@ -8,12 +8,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
-use App\Models\Shops\Shop;
 use App\Models\Tools\Tool;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\Areas\AreaTreeSql;
 use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 use Carbon\CarbonImmutable;
@@ -27,9 +27,9 @@ use Psr\Clock\ClockInterface;
  * marked out of service and returned to it, found and listed. Who may do so is the permission
  * function's; each change is audited.
  *
- * A tool is a name an admin types, with the shop it belongs to and the area it stands in, each or none.
- * The shop and the area a change names are the caller's to find and lock first, so neither is retired
- * while the tool is given it. A tool is retired and never deleted, and is not retired while hardware
+ * A tool is a name an admin types, with the area it belongs to or none (D284). The area a change names
+ * is the caller's to find and lock first, so it is not retired while the tool is given it. A tool is out
+ * of service by its own mark or by a mark of its area or of an area above it, worked out when asked. A tool is retired and never deleted, and is not retired while hardware
  * that is not retired is located at it. A retired tool is still read and listed, and takes no change.
  * Each change takes the tool's row for update, so two changes of one tool take turns, and writes nothing
  * where nothing changes.
@@ -51,15 +51,13 @@ final readonly class Tools
      * Make a tool, in service. The caller has its actor set.
      *
      * @param  string  $name  Its name, 1 to 100 characters.
-     * @param  ?Shop  $shop  The shop it belongs to, not retired and locked; null for none.
-     * @param  ?Area  $area  The area it stands in, not retired and locked; null for none.
+     * @param  ?Area  $area  The area it belongs to, not retired and locked; null for none.
      */
-    public function create(string $name, ?Shop $shop, ?Area $area): Tool
+    public function create(string $name, ?Area $area): Tool
     {
-        return $this->database->transaction(static function () use ($name, $shop, $area): Tool {
+        return $this->database->transaction(static function () use ($name, $area): Tool {
             $tool = new Tool([
                 'name' => $name,
-                'shop_id' => $shop?->id,
                 'area_id' => $area?->id,
                 'out_of_service_reason' => null,
                 'out_of_service_since' => null,
@@ -73,7 +71,7 @@ final readonly class Tools
     }
 
     /**
-     * Change a tool's name, its shop or its area. The caller has its actor set.
+     * Change a tool's name or its area. The caller has its actor set.
      *
      * @param  Tool  $tool  The tool the path named.
      * @param  ToolChange  $change  What changes.
@@ -84,9 +82,6 @@ final readonly class Tools
         return $this->act($tool, static function (Tool $locked) use ($change): Tool {
             if ($change->name !== null) {
                 $locked->name = $change->name;
-            }
-            if ($change->changesShop) {
-                $locked->shop_id = $change->shop?->id;
             }
             if ($change->changesArea) {
                 $locked->area_id = $change->area?->id;
@@ -116,7 +111,7 @@ final readonly class Tools
     }
 
     /**
-     * Return a tool to service. One in service is left as it is. The caller has its actor set.
+     * Lift a tool's own mark. One without a mark is left as it is, and a mark of its area stays. The caller has its actor set.
      *
      * @param  Tool  $tool  The tool the path named.
      * @return Tool|Refusal The tool as it now stands, or a refusal with code `notFound` for one retired.
@@ -187,26 +182,22 @@ final readonly class Tools
      * One page of the tools, retired ones included, by name.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?list<int>  $shopKeys  Only tools of these shops, by row key; null for every tool.
-     * @param  ?Shop  $shop  Only tools of this shop; null for any.
-     * @param  ?Area  $area  Only tools standing in this area; null for any.
-     * @param  ?bool  $inService  Only tools in service, or only those out of it; null for both.
+     * @param  ?list<int>  $within  Only tools in these areas, by row key; null for every tool.
+     * @param  ?list<int>  $inAreas  Only tools in these areas, by row key, an area and every area inside it; null for any.
+     * @param  ?bool  $inService  Only tools in service, or only those out of it, each read up the tree; null for both.
      * @return Page<Tool>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?array $shopKeys, ?Shop $shop, ?Area $area, ?bool $inService): Page|Refusal
+    public function page(PageRequest $page, ?array $within, ?array $inAreas, ?bool $inService): Page|Refusal
     {
         $query = Tool::query();
-        if ($shopKeys !== null) {
-            $query->whereIn('shop_id', $shopKeys);
-        }
-        if ($shop !== null) {
-            $query->where('shop_id', $shop->id);
-        }
-        if ($area !== null) {
-            $query->where('area_id', $area->id);
+        foreach ([$within, $inAreas] as $keys) {
+            if ($keys !== null) {
+                $keys === [] ? $query->whereRaw('false') : $query->whereIn('area_id', $keys);
+            }
         }
         if ($inService !== null) {
-            $inService ? $query->whereNull('out_of_service_since') : $query->whereNotNull('out_of_service_since');
+            $marked = '(tools.out_of_service_since IS NOT NULL OR '.AreaTreeSql::markedFrom('tools.area_id').')';
+            $query->whereRaw(($inService ? 'NOT ' : '').$marked);
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderBy('name')->orderBy('id');

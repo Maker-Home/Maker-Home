@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Areas;
 
 use App\Http\Resources\Areas\AccessArea;
 use App\Models\Areas\Area as AreaRecord;
-use App\Services\Shops\PlaceAnswers;
+use App\Services\Places\PlaceAnswers;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 

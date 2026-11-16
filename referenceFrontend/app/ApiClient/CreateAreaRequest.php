@@ -12,14 +12,14 @@ final readonly class CreateAreaRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $name  What the organization calls the room, the door or the zone, as its members know it.
-     * @param  string|null|Omitted  $shopId  The shop it belongs to, by its id. Left out or null for none, which makes it a system admin's alone; a shop steward names their own shop.
-     * @param  bool|Omitted  $outsideDoor  Whether it is an outside door of the building, where a scan allowed puts a person in the building.
+     * @param  string  $name  What the organization calls the site, the building, the shop or the room, as its members know it.
+     * @param  string|null|Omitted  $parentId  The area it goes inside, by its id, which the caller must reach too. Left out or null for the top, where it is a building or a site, which only a caller who holds the permission for every area makes.
+     * @param  PostalAddressInput|null|Omitted  $address  Its own address. Left out or null for none, when it takes the address of the nearest area above that has one.
      */
     public function __construct(
         public string $name,
-        public string|null|Omitted $shopId = Omitted::Field,
-        public bool|Omitted $outsideDoor = Omitted::Field,
+        public string|null|Omitted $parentId = Omitted::Field,
+        public PostalAddressInput|null|Omitted $address = Omitted::Field,
     ) {}
 
     /**
@@ -33,8 +33,8 @@ final readonly class CreateAreaRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            shopId: array_key_exists('shopId', $data) ? (($data['shopId']) === null ? null : Decode::asString($data['shopId'])) : Omitted::Field,
-            outsideDoor: array_key_exists('outsideDoor', $data) ? (Decode::asBool($data['outsideDoor'])) : Omitted::Field,
+            parentId: array_key_exists('parentId', $data) ? (($data['parentId']) === null ? null : Decode::asString($data['parentId'])) : Omitted::Field,
+            address: array_key_exists('address', $data) ? (($data['address']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['address']))) : Omitted::Field,
         );
     }
 
@@ -47,11 +47,11 @@ final readonly class CreateAreaRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
-        if ($this->shopId !== Omitted::Field) {
-            $fields['shopId'] = $this->shopId;
+        if ($this->parentId !== Omitted::Field) {
+            $fields['parentId'] = $this->parentId;
         }
-        if ($this->outsideDoor !== Omitted::Field) {
-            $fields['outsideDoor'] = $this->outsideDoor;
+        if ($this->address !== Omitted::Field) {
+            $fields['address'] = $this->address === null ? null : $this->address->toArray();
         }
 
         return $fields;

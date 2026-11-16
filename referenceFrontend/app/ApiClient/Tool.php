@@ -16,11 +16,11 @@ final readonly class Tool
      *
      * @param  string  $id  The tool's id.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
-     * @param  ShopSummary|null  $shop  The shop it belongs to; null for none, which makes it a system admin's.
-     * @param  AreaSummary|null  $area  The area it stands in; null for none.
-     * @param  bool  $inService  False while it is marked out of service, when every access check from hardware located at it is refused. Derived.
-     * @param  string|null  $outOfServiceReason  The reason given with the mark, one line that whoever stands there reads; null while in service.
-     * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark was made; null while in service.
+     * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it; null for none, which makes it a system admin's.
+     * @param  bool  $inService  False while it, its area or an area above that is marked out of service, when every access check from hardware located at it is refused. Derived.
+     * @param  string|null  $outOfServiceReason  The reason given with the mark in force, its own or the nearest above, one line that whoever stands there reads; null while in service.
+     * @param  \DateTimeImmutable|null  $outOfServiceSince  When the mark in force was made; null while in service.
+     * @param  AreaSummary|null  $outOfServiceInheritedFrom  The area whose mark it is; null where the mark is its own, or there is none. Derived.
      * @param  list<Hardware>|null  $hardware  The hardware located at it, by name, at most eight pieces, each as its own read gives it. Given by the read alone, and left out for a caller who may not see hardware there (`access.hardware.view`).
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
@@ -29,11 +29,11 @@ final readonly class Tool
     public function __construct(
         public string $id,
         public string $name,
-        public ?ShopSummary $shop,
         public ?AreaSummary $area,
         public bool $inService,
         public ?string $outOfServiceReason,
         public ?\DateTimeImmutable $outOfServiceSince,
+        public ?AreaSummary $outOfServiceInheritedFrom,
         public ?array $hardware,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
@@ -52,11 +52,11 @@ final readonly class Tool
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
-            shop: (Decode::field($data, 'shop')) === null ? null : ShopSummary::fromArray(Decode::asObject(Decode::field($data, 'shop'))),
             area: (Decode::field($data, 'area')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'area'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
             outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             outOfServiceSince: (Decode::field($data, 'outOfServiceSince')) === null ? null : Decode::asMoment(Decode::field($data, 'outOfServiceSince')),
+            outOfServiceInheritedFrom: (Decode::field($data, 'outOfServiceInheritedFrom')) === null ? null : AreaSummary::fromArray(Decode::asObject(Decode::field($data, 'outOfServiceInheritedFrom'))),
             hardware: ($data['hardware'] ?? null) === null ? null : array_map(static fn (mixed $item): Hardware => Hardware::fromArray(Decode::asObject($item)), Decode::asList($data['hardware'] ?? null)),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
@@ -74,11 +74,11 @@ final readonly class Tool
         $fields = [];
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
-        $fields['shop'] = $this->shop === null ? null : $this->shop->toArray();
         $fields['area'] = $this->area === null ? null : $this->area->toArray();
         $fields['inService'] = $this->inService;
         $fields['outOfServiceReason'] = $this->outOfServiceReason;
         $fields['outOfServiceSince'] = $this->outOfServiceSince === null ? null : Decode::moment($this->outOfServiceSince);
+        $fields['outOfServiceInheritedFrom'] = $this->outOfServiceInheritedFrom === null ? null : $this->outOfServiceInheritedFrom->toArray();
         $fields['hardware'] = $this->hardware === null ? null : array_map(static fn (Hardware $item): array => $item->toArray(), $this->hardware);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);

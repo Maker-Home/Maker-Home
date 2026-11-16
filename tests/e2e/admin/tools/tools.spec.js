@@ -1,6 +1,7 @@
-// The admin screens for tools, areas and shops (docs/design.md ACC-29, ACC-12, HW-5), driven as an admin
-// does, on a desktop and at 360 pixels: a shop, an area and a tool each added through the modal over its
-// list; the tool taken out of service with a reason, which its row and its page show, and returned to
+// The admin screens for tools and areas (docs/design.md ACC-29, ACC-12, HW-5, D284, D285), driven as an
+// admin does, on a desktop and at 360 pixels: a building, an area inside it and a tool in that area each
+// added through the modal over its list, the area drawn under the building; the tool taken out of service
+// with a reason, which its row and its page show, and returned to
 // service behind the "are you sure" box; the tool's page with its Hardware card and Add hardware here; and
 // a person who only views them offered nothing that changes one.
 //
@@ -12,8 +13,8 @@ import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.
 import { expect, test } from '../../helpers/watch.js';
 import { ownWord, signInAsAdmin } from '../adminSession.js';
 
-/** The admin who keeps the tools, areas and shops: a role at manage in access alone. */
-const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/admin/shops' };
+/** The admin who keeps the tools and areas: a role at manage in access alone. */
+const AS_KEEPER = { fixture: 'adminHardwareScreens', method: 'admin', path: '/admin/areas' };
 
 /** The admin who only reads them: a role at view in access alone. */
 const AS_VIEWER = { fixture: 'adminHardwareScreens', method: 'viewer', path: '/admin/tools' };
@@ -39,27 +40,26 @@ async function add(page, button, name, more = async () => {}) {
 }
 
 for (const width of [null, NARROWEST]) {
-    test(`a keeper adds a shop, an area and a tool, and takes the tool out of service and back${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
+    test(`a keeper adds a building, an area inside it and a tool, and takes the tool out of service and back${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
         if (width !== null) {
             await page.setViewportSize({ width, height: 800 });
         }
         await signInAsAdmin(page, request, AS_KEEPER);
         const word = ownWord('Aa');
 
-        await add(page, 'Add shop', `${word} shop`);
-        await expect(page.getByTestId('shopRow').filter({ hasText: `${word} shop` })).toHaveCount(1);
-
-        await openPage(page, '/admin/areas');
-        await add(page, 'Add area', `${word} door`, async (modal) => {
-            await modal.getByLabel('Shop').selectOption({ label: `${word} shop` });
-            await modal.getByText('Outside door').click();
+        await add(page, 'Add area', `${word} building`);
+        await expect(page.getByTestId('placeRow').filter({ hasText: `${word} building` })).toHaveAttribute('data-depth', '0');
+        await add(page, 'Add area', `${word} room`, async (modal) => {
+            await modal.getByLabel('Inside').selectOption({ label: `${word} building` });
+            await expect(modal.getByText('Leave empty to use the address of the area it is inside.')).toBeVisible();
         });
-        await expect(page.getByTestId('placeRow').filter({ hasText: `${word} door` })).toContainText('Yes');
+        await expect(page.getByTestId('placeRow').filter({ hasText: `${word} room` })).toHaveAttribute('data-depth', '1');
+        await checkNoSidewaysScroll(page);
 
         await openPage(page, '/admin/tools');
         await add(page, 'Add tool', `${word} saw`, async (modal) => {
-            await modal.getByLabel('Shop').selectOption({ label: `${word} shop` });
-            await modal.getByLabel('Area').selectOption({ label: `${word} door` });
+            const area = modal.getByLabel('Area');
+            await area.selectOption(await area.locator('option', { hasText: `${word} room` }).getAttribute('value'));
         });
         const row = page.getByTestId('placeRow').filter({ hasText: `${word} saw` });
         await expect(row).toContainText('In service');

@@ -10,8 +10,8 @@ use App\Support\Api\Caller;
 
 /**
  * Which records of one type a caller's limited holdings reach (docs/design.md PRM-5, D109, D126): the
- * permission function's own answer, for a list that keeps to a caller's limits, as a shop steward's
- * list of tools keeps to their shop.
+ * permission function's own answer, for a list that keeps to a caller's limits, as an area's steward's
+ * list of tools keeps to their area.
  */
 interface LimitedReach
 {

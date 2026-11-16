@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\Places;
+use App\Support\Admin\AreaTree;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -17,7 +20,8 @@ use Illuminate\Http\Response;
  * in a modal over themselves, and it is a page of its own with script off. The roles offered are the
  * API's (`listRoles`); the person's name is read where the caller may read it, and otherwise the form
  * names nobody. A person the API does not find is not found here either, so the form is never drawn
- * for an id nobody has.
+ * for an id nobody has. Limited to offers Everything, or one of the areas the caller may see, drawn as
+ * their tree (D126, D285); where the caller may see no area, it offers Everything alone.
  */
 final readonly class ShowGiveRole
 {
@@ -27,11 +31,13 @@ final readonly class ShowGiveRole
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses the roles.
+     * @param  Places  $places  The areas a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
+        private Places $places,
         private Factory $views,
     ) {}
 
@@ -50,11 +56,13 @@ final readonly class ShowGiveRole
         if ($person instanceof Refusal && $person->error->code === RefusalCode::NotFound->value) {
             return $this->answers->refusedPage($person, 'readPerson', 'Give a role');
         }
+        $areas = $this->places->all(HardwareLocationType::Area);
 
         return new Response($this->views->make('admin.roles.give', [
             'personId' => $personId,
             'name' => $person instanceof Refusal ? null : $person->name,
             'roles' => $roles->items,
+            'areas' => $areas instanceof Refusal ? [] : AreaTree::of($areas)->choicesFor(null)->rows,
         ])->render());
     }
 }

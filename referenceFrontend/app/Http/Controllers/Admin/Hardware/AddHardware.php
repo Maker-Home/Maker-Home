@@ -63,12 +63,12 @@ final readonly class AddHardware
             return new RedirectResponse($backTo, 303);
         }
         $location = LocationChoice::parse(FormInput::filled($request, 'location'));
-        $shopId = FormInput::filled($request, 'shopId');
+        $areaId = FormInput::filled($request, 'areaId');
         $added = $this->api->addHardware(new AddHardwareRequest(
             FormInput::text($request, 'name'),
             $type,
             $location === null ? Omitted::Field : new AddHardwareRequestLocation($location->type, $location->id),
-            $shopId ?? Omitted::Field,
+            $areaId ?? Omitted::Field,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addHardware', self::FORM, $backTo, []);

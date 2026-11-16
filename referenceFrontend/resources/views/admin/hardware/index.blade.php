@@ -12,7 +12,7 @@
     it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
     up is sent for one all the same, the server's refusal says to revoke it first. Move opens the form that
     locates a piece at a tool or an area. A piece whose location is out of service says so, with the
-    reason. A shop steward is shown their own shop's hardware alone. The card is marked to be read again
+    reason. An area's steward is shown their own area's hardware alone. The card is marked to be read again
     every $readAgain seconds (readAgain.js); with script off a person reads the page again. $more says
     pieces were left unread. On a phone the table's rows stack.
 --}}
