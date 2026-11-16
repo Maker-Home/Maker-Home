@@ -84,9 +84,9 @@ How the reference reader is written, for the people who write it and the people 
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
 - A server that answers the health report, the release question or setting up with the reader's own code with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault. A 404 to a set-up code handed in is the code not good.
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen` and `demonstration`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
-- The server is renaming some of the hardware's fields. Until it has, the reader reads both names, and the new one wins where both come.
+- The server has renamed some of the hardware's fields. The reader reads the old names too, for a server that has not changed, and the new one wins where both come: `location` before `place`, and the top-level `expectedEverySeconds` before `hardware.heartbeat.expectedEverySeconds`.
 - The pace is the top-level `expectedEverySeconds` where it is a number, and otherwise `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
-- A `hardware` whose `state` is `cutOff`, `revoked` or `retired` is a refused key. Any other state, such as `online` or `working`, or none, is a key that works, and the access check decides each scan.
+- A `hardware` whose `state` is `cutOff`, `revoked` or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
 
 ## Its health
@@ -103,7 +103,7 @@ How the reference reader is written, for the people who write it and the people 
 - A reader that is not set up hands a scanned code to `POST /api/v1/hardwareKeys` as it was scanned, as `{"code": "mhs_..."}`, with no key. It saves the key that comes back as any key from a code is saved, then reads its state with it.
 - A reader that holds a key, working or not yet refused, never hands a code in, and nor does one in a demonstration. It says it is already set up, and changes nothing. To set one up again, an admin cuts it off on the server: its next read is refused, and it is not set up.
 - A set-up code is never sent to the access check, in any state.
-- A code the server answers with 404 is not good: unknown, used or ended. The reader says so and to ask for a new one. Any other failure is said in plain words. The reader never hands a code in again by itself: a person scans again.
+- A code the server answers with 404 is not good: unknown, used or ended. The reader says so and to ask for a new one. A 422 `alreadySetUp` says it is already set up. Any other failure is said in plain words. The reader never hands a code in again by itself: a person scans again.
 - A set-up code is never kept, logged or shown, as a credential is not.
 - A reader with no screen is set up the same way.
 - The not set up screen says "Not set up" and how to set it up by the server's code, with the address to load a key by hand at its foot. Where the reader also offers its own code, that is drawn under it, smaller, with the address beside it. It keeps the heading bar and draws in black only.

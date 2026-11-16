@@ -34,6 +34,9 @@ var (
 	// ErrAddressNotAllowed is a call from outside the building's own network (403 addressNotAllowed).
 	// The key is kept, and the reader asks its state at its own pace until it is answered.
 	ErrAddressNotAllowed = errors.New("the server takes the reader's calls only from the building's own network")
+	// ErrAlreadySetUp is a set-up code for hardware the server says is set up already (422
+	// alreadySetUp).
+	ErrAlreadySetUp = errors.New("the server says this hardware is set up already")
 	// ErrOverLimit is a caller over a limit (429 overLimit). The reader waits RetryAfter.
 	ErrOverLimit = errors.New("the reader is over a limit of the server's")
 	// ErrOwnFault is a request the server cannot take (400 malformed, 413 requestTooLarge): the

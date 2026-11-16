@@ -135,6 +135,8 @@ func (m *Machine) codeRefused(err error) plugins.Status {
 	switch {
 	case errors.Is(err, ErrCodeGone):
 		return codeNotGood
+	case errors.Is(err, ErrAlreadySetUp):
+		return alreadySetUp
 	case errors.Is(err, ErrOverLimit):
 		return tooManyTries
 	case errors.Is(err, ErrClockNotSet):

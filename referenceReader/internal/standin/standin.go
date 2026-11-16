@@ -93,9 +93,10 @@ type Options struct {
 	// BeforeHardware answers the state read as the server did before hardware: no hardware, and the
 	// screen, the demonstration and expectedEverySeconds at the top.
 	BeforeHardware bool
-	// NewNames answers the hardware in the names the server is moving to, and the pace at the top of
-	// the state read. Left out, it answers in today's names.
-	NewNames bool
+	// OldNames answers the hardware in the names the server used before it renamed them: place,
+	// working, cutOff, saysItIs, and the pace in heartbeat with null at the top. Left out, it answers
+	// in the server's names now, with the pace at the top alone.
+	OldNames bool
 
 	// Demonstration names the demonstration the state read tells the reader to play from the start,
 	// for DemonstrationFor, and empty for none. Any name of a demonstration's form is kept, as the
@@ -564,7 +565,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
 	state["expectedEverySeconds"] = nil
-	if s.o.NewNames {
+	if !s.o.OldNames {
 		state["expectedEverySeconds"] = 30
 		if every > 0 {
 			state["expectedEverySeconds"] = every

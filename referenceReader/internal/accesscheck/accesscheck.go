@@ -141,7 +141,7 @@ type shown struct {
 //
 // The server is renaming the record's fields, and the reader reads both names, the new one first:
 // location before place, and the top-level expectedEverySeconds before heartbeat.expectedEverySeconds.
-// A state of online or working is a key that works.
+// A state of online, offline or working is a key that works: the reader is being answered.
 type hardware struct {
 	shown
 	State string
@@ -350,6 +350,8 @@ func refused(response *http.Response) *StatusError {
 		e.kind = core.ErrAddressBlocked
 	case e.Code == "addressNotAllowed":
 		e.kind = core.ErrAddressNotAllowed
+	case e.Code == "alreadySetUp":
+		e.kind = core.ErrAlreadySetUp
 	case e.Status == http.StatusTooManyRequests || e.Code == "overLimit":
 		e.kind = core.ErrOverLimit
 		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {

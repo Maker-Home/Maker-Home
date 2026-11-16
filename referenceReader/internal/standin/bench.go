@@ -389,7 +389,7 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 `))
 
 // stateWords names each state of the hardware in plain words, for the bench page.
-var stateWords = map[string]string{"working": "working", "notSetUp": "not set up, a code waiting", "cutOff": "cut off"}
+var stateWords = map[string]string{"working": "online", "notSetUp": "not set up, a code waiting", "cutOff": "cut off"}
 
 // refusing names each refusal of the caller in plain words, for the bench page.
 var refusing = map[string]string{

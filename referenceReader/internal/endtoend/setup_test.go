@@ -391,9 +391,10 @@ func TestAReaderOutsideTheBuildingsNetworkKeepsItsKeyAndComesBackByItself(t *tes
 	r.waitForState(plugins.Allowed)
 }
 
-func TestTheStandInInTheNewNamesIsReadAsInTodays(t *testing.T) {
-	for _, renamed := range []bool{false, true} {
-		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), Place: "Wood Shop", NewNames: renamed}, "benchKey", "")
+func TestTheStandInInTheOldNamesIsReadAsInTheNew(t *testing.T) {
+	for _, old := range []bool{false, true} {
+		renamed := !old
+		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), Place: "Wood Shop", OldNames: old}, "benchKey", "")
 		ready := r.waitForState(plugins.Ready)
 		if ready.Screen.Text("name") != "Bench laser" || ready.Place != "Wood Shop" {
 			t.Fatalf("new names %v: shown %+v", renamed, ready)

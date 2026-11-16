@@ -613,7 +613,7 @@ func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(
 }
 
 func TestTheHardwaresStateByEitherNameIsAWorkingKeyOrAGuardAgainstOneGone(t *testing.T) {
-	for state, gone := range map[string]bool{"working": false, "online": false, "notSetUp": false, "cutOff": true, "revoked": true, "retired": true} {
+	for state, gone := range map[string]bool{"working": false, "online": false, "offline": false, "notSetUp": false, "cutOff": true, "revoked": true, "retired": true} {
 		_, err := stateWith(t, `{"permissionsHeld":["access.check.start"],"hardware":{"state":"`+state+`"}}`)
 		if errors.Is(err, core.ErrKeyRefused) != gone || (!gone && err != nil) {
 			t.Fatalf("%s: %v", state, err)
@@ -633,5 +633,28 @@ func TestACallFromOutsideTheBuildingsNetworkIsToldApart(t *testing.T) {
 	}
 	if _, err := client.Start(context.Background(), "member"); !errors.Is(err, core.ErrAddressNotAllowed) {
 		t.Fatalf("the access check: %v", err)
+	}
+}
+
+func TestTheStateReadAsTheServerBuildsItNowIsRead(t *testing.T) {
+	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":null,"key":null,"addedBy":null}}`)
+	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "" || guarded.Demonstration != "" || !guarded.InService {
+		t.Fatalf("guarded %+v, err %v", guarded, err)
+	}
+}
+
+func TestASetUpCodeForHardwareSetUpAlreadyIsToldApart(t *testing.T) {
+	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_, _ = w.Write([]byte(`{"error":{"code":"alreadySetUp","message":"x","devMessage":"y","fields":{}}}`))
+	}))
+	defer stand.Close()
+	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); !errors.Is(err, core.ErrAlreadySetUp) {
+		t.Fatalf("a 422 alreadySetUp: %v", err)
 	}
 }

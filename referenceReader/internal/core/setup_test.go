@@ -103,6 +103,7 @@ func TestACodeTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
 		line2   string
 	}{
 		{fmt.Errorf("404: %w", ErrCodeGone), "192.0.2.1", "Code not good", "Ask for a new set-up code"},
+		{fmt.Errorf("422 alreadySetUp: %w", ErrAlreadySetUp), "192.0.2.1", "Already set up", "To set it up again, cut it off on the server first"},
 		{fmt.Errorf("429: %w", ErrOverLimit), "192.0.2.1", "Too many tries", "Wait a minute, then scan the code again"},
 		{fmt.Errorf("x509: %w", ErrClockNotSet), "192.0.2.1", "Not ready yet", "Waiting for the clock: scan again in a minute"},
 		{errors.New("connection refused"), "192.0.2.1", "Server not reached", "Scan the code again in a minute"},
