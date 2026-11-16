@@ -2517,6 +2517,7 @@ In the order they were made.
 | D279 | One development machine may be allowed, on purpose, to pull the hackerspace's real records from Wild Apricot through the import plugin, which has no test account to offer. The exception is named for that one machine in its own environment and is never the default. Nothing is ever written back to Wild Apricot, and no plugin that sends a message to a person is in use on such a site. Changes OPS-6. |
 | D280 | An emergency contact is asked of a member when they set up their profile. It is not asked when a person registers for a class, and it is no part of signing the waiver. |
 | D281 | The waiver for a person under 18 takes two signatures: the child's own, and their parent's or guardian's, as the hackerspace's liability release has it in its parental consent and medical release. Changes AGR-8. |
+| D282 | On an agreement's own page a person signs by ticking that they agree and typing their full name. The system keeps the name as typed, the moment, the version and where it was signed. For a person under 18 the child and their parent or guardian each do so (D281). The page still shows the whole document, and no agreement is signed by a tick on another form (D243). |
 
 ### Proposed in this draft, not yet confirmed
 
