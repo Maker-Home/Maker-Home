@@ -18,6 +18,7 @@ use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
 use App\Support\People\NewPerson;
@@ -73,11 +74,13 @@ final readonly class EventPurchaseType implements PurchaseType
     ) {}
 
     /**
-     * Whether its event still takes registrations, and nobody on record it names registered meanwhile.
+     * Whether its event still takes registrations, no other purchase of seats there for the same people
+     * or email is being paid, and nobody on record it names registered meanwhile. Asked under the event's
+     * lock, so of two purchases of one person only one orders a charge.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
-     * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed` or
-     *                  `alreadyRegistered`.
+     * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
+     *                  `paymentUnderWay` or `alreadyRegistered`.
      */
     #[\Override]
     public function refusalNow(PurchaseFacts $purchase): ?Refusal
@@ -88,6 +91,14 @@ final readonly class EventPurchaseType implements PurchaseType
             return $refusal;
         }
         $onRecord = array_values(array_filter($this->onRecord($purchase, self::details($purchase)), static fn (?Person $person): bool => $person !== null));
+        $others = array_values(array_filter(
+            $this->purchases->openFor($event, [...($purchase->buyer === null ? [] : [$purchase->buyer]), ...$onRecord], $purchase->purchase->email_digest),
+            static fn (Purchase $other): bool => $other->id !== $purchase->purchase->id,
+        ));
+        $underWay = $this->purchases->underWayOf($others);
+        if ($underWay !== null) {
+            return $underWay;
+        }
         $live = $this->reader->liveOfPeople($event->id, array_map(static fn (Person $person): int => $person->id, $onRecord));
         foreach ($onRecord as $person) {
             if (isset($live[$person->id])) {

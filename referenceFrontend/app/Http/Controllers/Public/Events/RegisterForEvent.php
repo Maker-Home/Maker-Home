@@ -112,10 +112,11 @@ final readonly class RegisterForEvent
     }
 
     /**
-     * Register with a card that is not saved (docs/design.md R524, `startEventPurchase`): the seats are
-     * held as a purchase at the member's price, and the browser goes to the checkout page, which comes
-     * back to the event's page once it is paid. A seat this browser already holds is paid for in place of
-     * holding another, unless the server refuses its checkout, as for one run out. The saved card is left as it is.
+     * Register with a card that is not saved (docs/design.md R524, `startEventPurchase`): the seats of who is
+     * ticked now are held as a purchase at the member's price, and the browser goes to the checkout page,
+     * which comes back to the event's page once it is paid. A purchase this browser kept is never paid in
+     * its place: the server lets the member's own earlier one go, or refuses while one is being paid, and
+     * that refusal is drawn on the panel with what is kept left as it is. The saved card is left as it is.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -128,14 +129,6 @@ final readonly class RegisterForEvent
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $checkoutKey = substr(hash('sha256', $key.'checkout'), 0, 32);
         $page = $this->urls->route('events.event', ['eventId' => $eventId], false);
-        $kept = $this->held->find($eventId);
-        if ($kept !== null) {
-            $started = $this->pay->pay($request, $kept['purchaseId'], $kept['secret'], $page, $checkoutKey);
-            if (is_string($started)) {
-                return new RedirectResponse($started, 303);
-            }
-            $this->held->forget($eventId);
-        }
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
         $purchase = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             attends: in_array($ownId, $coming, true) ? Omitted::Field : false,

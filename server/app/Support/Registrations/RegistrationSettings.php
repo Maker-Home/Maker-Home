@@ -11,7 +11,9 @@ use App\Support\SettingDeclaration;
  * The registrations part's settings (docs/design.md AGR-4, EVT-12, EVT-6, SEC-13): which agreement is the
  * waiver an event asks, by the key an admin gave it. Until one is named, an event that asks the waiver
  * takes no registration, since nobody could be shown to have signed it. How long a seat is held while
- * its purchase is paid, and how many free seats at one event one caller's address is given in a day.
+ * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
+ * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
+ * there may lapse in a day with no checkout begun.
  */
 final readonly class RegistrationSettings
 {
@@ -23,6 +25,18 @@ final readonly class RegistrationSettings
 
     /** How many free seats at one event one caller's address is given in a day (SEC-13). */
     public const string FREE_SEATS_PER_ADDRESS = 'freeSeatsPerAddress';
+
+    /** How many seats at one event the open purchases of one caller's address not signed in hold at once (SEC-13). */
+    public const string SEATS_HELD_PER_ADDRESS = 'eventSeatsHeldPerAddress';
+
+    /** How many holds at one event from one caller's address may lapse in a day with no checkout begun (SEC-13). */
+    public const string HOLDS_LAPSED_PER_ADDRESS = 'eventHoldsLapsedPerAddress';
+
+    /** The default seats one address holds at one event at a time. */
+    public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
+
+    /** The default holds one address may let lapse at one event in a day. */
+    public const int DEFAULT_HOLDS_LAPSED_PER_ADDRESS = 5;
 
     /** The default seconds a seat is held: ten minutes. */
     public const int DEFAULT_SEAT_HOLD_SECONDS = 600;
@@ -41,6 +55,8 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::WAIVER_AGREEMENT, SettingType::Text, ''),
             new SettingDeclaration(self::SEAT_HOLD_SECONDS, SettingType::Integer, self::DEFAULT_SEAT_HOLD_SECONDS),
             new SettingDeclaration(self::FREE_SEATS_PER_ADDRESS, SettingType::Integer, self::DEFAULT_FREE_SEATS_PER_ADDRESS),
+            new SettingDeclaration(self::SEATS_HELD_PER_ADDRESS, SettingType::Integer, self::DEFAULT_SEATS_HELD_PER_ADDRESS),
+            new SettingDeclaration(self::HOLDS_LAPSED_PER_ADDRESS, SettingType::Integer, self::DEFAULT_HOLDS_LAPSED_PER_ADDRESS),
         ];
     }
 }

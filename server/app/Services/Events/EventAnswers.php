@@ -277,6 +277,7 @@ final readonly class EventAnswers
             $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
             $fact->agreementKey === null || $fact->agreementVersionNumber === null ? null : new CalendarToSign($fact->agreementKey, $fact->agreementVersionNumber),
             $fact->mayCancel,
+            $fact->paymentUnderWay,
         );
     }
 

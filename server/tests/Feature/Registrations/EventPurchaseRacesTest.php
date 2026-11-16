@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\People\Guardianships;
 use App\Models\Ledger\Invoice;
+use App\Models\Payments\Charge;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Registrations\ConcurrentCheckoutCompletion;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
 use Tests\Support\Registrations\ConcurrentFreeCompletion;
 use Tests\Support\Registrations\ConcurrentRegistration;
@@ -60,6 +64,29 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->assertContains($answers, [['registered', 'purchaseExpired'], ['alreadyRegistered', 'completed']]);
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count(), 'One registration.');
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count(), 'Nothing is owed or left as a credit.');
+    }
+
+    public function test_two_purchases_for_one_child_completing_their_checkouts_at_once_order_one_charge(): void
+    {
+        $event = $this->openClass(seats: 4);
+        ['guardian' => $first, 'minor' => $child] = $this->people->guardianAndMinor();
+        $second = $this->people->withSignIn(40);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($second, $child));
+        $checkouts = [];
+        foreach ([$first, $second] as $guardian) {
+            [, $as] = $this->signedIn(person: $guardian);
+            $started = $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(201);
+            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $checkouts[] = (string) $begun->json('checkout.id');
+        }
+        $gate = 'test.gate:twoCheckouts-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, array_map(fn (string $checkout): string => ConcurrentCheckoutCompletion::command($checkout, self::CURRENCY, $this->folders->root, $gate), $checkouts));
+
+        $sorted = $answers;
+        sort($sorted);
+        $this->assertSame(['ordered', 'paymentUnderWay'], $sorted);
+        $this->assertSame(1, $this->stored(Charge::class)->whereIn('person_id', [$first->id, $second->id])->count(), 'One charge is ordered.');
     }
 
     /**

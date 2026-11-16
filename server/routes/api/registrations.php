@@ -2,7 +2,8 @@
 
 /*
  * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, AGE-6, POR-8, ADM-1, R524):
- * registering for an event and canceling, buying seats as a purchase, a person's own registrations, the
+ * registering for an event and canceling, buying seats as a purchase, the holds of seats an admin sees and
+ * lets go, a person's own registrations, the
  * press that proves a registration's address, and who is registered for an event. Loaded under /api/v1 in
  * the api group.
  */
@@ -14,8 +15,10 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
+use App\Http\Controllers\Api\Registrations\ListEventPurchases;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
@@ -102,7 +105,22 @@ Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+]);
+// The holds of seats at an event, which an admin sees and lets go (SEC-13). A purchase names nobody.
+Route::get('/events/{eventId}/purchases', [ListEventPurchases::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A purchase of another event's is not found, as an id that names nothing.
+Route::delete('/events/{eventId}/purchases/{purchaseId}', [CancelEventPurchase::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::PaymentUnderWay),
 ]);

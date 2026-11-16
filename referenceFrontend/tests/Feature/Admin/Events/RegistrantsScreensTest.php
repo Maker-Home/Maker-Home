@@ -115,5 +115,6 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT],
             ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT],
         ]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
     }
 }

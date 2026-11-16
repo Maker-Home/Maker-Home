@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
- * one it says may manage them.
+ * one it says may manage them, and the seats being held ({@see EventHolds}), with Let go.
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
@@ -46,6 +46,7 @@ final readonly class ShowEvent
      * @param  IdempotencyKeys  $keys  The boxes' idempotency keys.
      * @param  Factory  $views  Blade.
      * @param  EventRegistrants  $registrants  Who is registered.
+     * @param  EventHolds  $holds  The seats being held.
      */
     public function __construct(
         private ApiClient $api,
@@ -54,6 +55,7 @@ final readonly class ShowEvent
         private IdempotencyKeys $keys,
         private Factory $views,
         private EventRegistrants $registrants,
+        private EventHolds $holds,
     ) {}
 
     /**
@@ -77,6 +79,7 @@ final readonly class ShowEvent
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
             'registrants' => $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR)),
             'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
+            'holds' => $this->holds->of($eventId),
         ])->render());
     }
 }

@@ -19,7 +19,8 @@ use App\Support\EventGround\RegistrationFact;
  * that they have still to sign, which holds nothing back (R574). For a registration held, whether they may
  * cancel it themselves now is the event's terms' own answer, the one canceling keeps to (EVT-7). It asks the same checks registering asks,
  * so the calendar and registering never disagree, outside any lock: a seat taken a moment later is refused
- * at registering. It writes nothing.
+ * at registering. Where a purchase of seats they bought there is being paid, they may not register, and
+ * are told to wait for it. It writes nothing.
  */
 final readonly class RegistrationFactsReader implements RegistrationFacts
 {
@@ -29,6 +30,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
      * @param  EventBook  $events  The events' meetings, for their terms.
      * @param  EventTermsReader  $terms  The events' terms, which say until when a person cancels.
      * @param  MembershipDays  $days  Now.
+     * @param  EventPurchases  $purchases  Where a purchase of seats they bought is being paid.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -36,6 +38,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         private EventBook $events,
         private EventTermsReader $terms,
         private MembershipDays $days,
+        private EventPurchases $purchases,
     ) {}
 
     /**
@@ -52,18 +55,20 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         $registeredFor = array_values(array_filter($events, static fn (Event $event): bool => isset($live[$event->id])));
         $meetings = $this->events->meetingsOf($registeredFor);
         $now = $this->days->now();
+        $paying = $this->purchases->payingAt($person, array_map(static fn (Event $event): int => $event->id, $events));
         $facts = [];
         foreach ($events as $event) {
             $held = $live[$event->id] ?? null;
             $toSign = $this->checks->toSign($event, $person);
             if ($held !== null) {
                 $mayCancel = $this->terms->termsOf($event, $meetings[$event->id] ?? [])->personMayCancelAt($now);
-                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel);
+                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true));
 
                 continue;
             }
-            $refusal = $this->checks->firstRefusal($event, [$person], $person);
-            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null);
+            $underWay = in_array($event->id, $paying, true);
+            $refusal = $underWay ? EventPurchases::paymentUnderWay() : $this->checks->firstRefusal($event, [$person], $person);
+            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, false, $underWay);
         }
 
         return $facts;

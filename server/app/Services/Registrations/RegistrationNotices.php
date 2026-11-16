@@ -212,7 +212,7 @@ final readonly class RegistrationNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
-            typedParameters: ['name' => 'there'],
+            typedParameters: ['name' => 'there', 'person' => 'the person you registered'],
         );
     }
 }

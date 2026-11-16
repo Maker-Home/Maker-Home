@@ -36,6 +36,7 @@ final readonly class Purchase
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $completedAt  When it was completed; null until then.
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled; null unless it was.
+     * @param  bool  $paymentUnderWay  Whether a charge for it is ordered and not yet settled: while it is, nothing else pays or cancels it.
      */
     public function __construct(
         public PublicId $id,
@@ -54,6 +55,7 @@ final readonly class Purchase
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $completedAt,
         public ?\DateTimeInterface $canceledAt,
+        public bool $paymentUnderWay,
     ) {}
 
     /**
@@ -83,6 +85,7 @@ final readonly class Purchase
             $purchase->created_at,
             $purchase->completed_at,
             $purchase->canceled_at,
+            $view->paymentUnderWay,
         );
     }
 }

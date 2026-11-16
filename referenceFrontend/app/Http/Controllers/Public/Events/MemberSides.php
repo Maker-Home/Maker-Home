@@ -65,6 +65,9 @@ final readonly class MemberSides
     /** A seat held for a card that is not saved whose payment is still going through. */
     private const string GOING_THROUGH = 'goingThrough';
 
+    /** What the purchase this browser holds is while a charge for it is not settled. */
+    private const string UNDER_WAY = 'underWay';
+
     /** A seat held for a card that is not saved, paid and registered. */
     private const string PAID = 'paid';
 
@@ -120,6 +123,9 @@ final readonly class MemberSides
         if ($held === self::GOING_THROUGH) {
             return new MemberSide(MemberSide::WAITING, null, null, null, null, null, [], $closing, null, null, $refusal, $done, '', $event->id);
         }
+        if ($held === self::UNDER_WAY || (($event->yours->paymentUnderWay ?? false) && ($event->yours->registrationId ?? null) === null)) {
+            return self::side(MemberSide::MISSING, '', $closing, $refusal, $done, MemberSide::UNDER_WAY_WORDS);
+        }
         if ($held instanceof ShownRefusal) {
             $refusal = $held;
         } elseif ($held === self::PAID && ($event->yours->registrationId ?? null) !== null) {
@@ -169,12 +175,15 @@ final readonly class MemberSides
 
     /**
      * How the seat this browser holds at the event stands, where the person paid with a card that is not
-     * saved: its payment still going through; paid; or, where it ran out, was let go or the server no
-     * longer knows it, nothing, and it is forgotten. A seat still held within its time is kept, and the
-     * next press pays for it. One paid that could not be given says the server's words, and is forgotten.
+     * saved: a charge for it not yet settled, which holds the panel to saying so with no button; its time
+     * past with its payment still going through; paid; or, where it ran out, was let go or the server no
+     * longer knows it, nothing, and it is forgotten. A seat still held within its time is kept, and is never
+     * paid by a later press, which opens a purchase of its own. One paid that could not be given says the
+     * server's words, and is forgotten.
      *
      * @param  string  $eventId  The event.
-     * @return string|ShownRefusal|null {@see GOING_THROUGH}, {@see PAID}, the words of one not given, or null.
+     * @return string|ShownRefusal|null {@see UNDER_WAY} while its charge is not settled, {@see GOING_THROUGH}
+     *                                  past its time, {@see PAID}, the words of one not given, or null.
      */
     private function heldPurchase(string $eventId): string|ShownRefusal|null
     {
@@ -189,6 +198,10 @@ final readonly class MemberSides
             return null;
         }
         if ($purchase->state === PurchaseState::Open) {
+            if ($purchase->paymentUnderWay) {
+                return self::UNDER_WAY;
+            }
+
             return $purchase->expiresAt > \DateTimeImmutable::createFromInterface($this->clock->now()) ? null : self::GOING_THROUGH;
         }
         $this->held->forget($eventId);

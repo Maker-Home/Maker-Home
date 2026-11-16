@@ -80,7 +80,7 @@ abstract class JoinTestCase extends CheckoutTestCase
             'quantity' => 1,
             'price' => ['lines' => [['type' => 'membershipTerm', 'forId' => $this->planId, 'words' => 'Sample monthly plan, first month', 'listPrice' => $money($total),
                 'adjustments' => [], 'beforeTax' => $money($total), 'taxes' => [], 'total' => $money($total)]], 'beforeTax' => $money($total), 'tax' => $money(0), 'total' => $money($total)],
-            'discountCodeApplied' => false,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false,
             'savesMethod' => true,
             'agreements' => $agreements,
             'checkoutId' => null,

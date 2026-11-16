@@ -149,6 +149,66 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame('/events/'.$this->eventId, $kept['backTo'] ?? null, 'The checkout page comes back to the event.');
     }
 
+    public function test_a_seat_this_browser_holds_whose_payment_is_going_through_says_so_and_offers_no_button(): void
+    {
+        $this->signInAsMember();
+        $purchaseId = A::id('purchase');
+        $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $purchaseId, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['paymentUnderWay' => true]));
+
+        $side = $this->side();
+
+        $this->assertStringContainsString(MemberSide::UNDER_WAY_WORDS, $side);
+        $this->assertStringNotContainsString('<button', $side);
+        $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'The purchase is kept.');
+    }
+
+    public function test_where_the_server_says_a_payment_for_a_seat_here_is_going_through_the_panel_says_so_and_offers_no_button(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => [...self::yours(false, 'paymentUnderWay', MemberSide::UNDER_WAY_WORDS), 'paymentUnderWay' => true]]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString(MemberSide::UNDER_WAY_WORDS, $side);
+        $this->assertStringNotContainsString('<button', $side);
+    }
+
+    public function test_another_card_opens_a_purchase_for_who_is_ticked_and_never_pays_a_purchase_this_browser_kept(): void
+    {
+        $this->signInAsMember();
+        $kept = A::id('kept');
+        $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $kept, 'secret' => 'aVisitorsOwnPurchaseSecret', 'children' => 0, 'email' => 'visitor@example.org']]]);
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $purchaseId = A::id('purchase');
+        $checkoutId = A::id('checkout');
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId));
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
+
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'A purchase is opened for the member.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$kept.'/checkouts'), 'The purchase kept is never paid.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/purchases/'.$kept));
+    }
+
+    public function test_a_refusal_that_a_payment_is_going_through_is_drawn_and_forgets_nothing(): void
+    {
+        $this->signInAsMember();
+        $kept = A::id('kept');
+        $this->withSession([HeldPurchases::SESSION => [A::id('event') => ['purchaseId' => $kept, 'secret' => self::PURCHASE_SECRET, 'children' => 0]]]);
+        $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('paymentUnderWay', MemberSide::UNDER_WAY_WORDS));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303);
+
+        $this->assertSame($kept, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'What was kept is kept.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$kept.'/checkouts'));
+    }
+
     public function test_back_from_the_checkout_a_payment_still_going_through_waits_and_once_paid_says_registered(): void
     {
         $this->signInAsMember();
@@ -444,7 +504,7 @@ final class MemberRegisterTest extends PortalTestCase
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
             'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
-            'mayCancel' => $mayCancel ?? $registered !== null,
+            'paymentUnderWay' => false, 'mayCancel' => $mayCancel ?? $registered !== null,
         ];
     }
 
@@ -464,7 +524,7 @@ final class MemberRegisterTest extends PortalTestCase
             'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
             'price' => ['lines' => [['type' => 'classSeat', 'forId' => $eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
-            'discountCodeApplied' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null,
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
         ];
     }

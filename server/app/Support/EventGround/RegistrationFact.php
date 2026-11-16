@@ -14,7 +14,8 @@ use App\Support\Refusal;
  * registering would answer now, its message the server's words of what is missing and how to get it. Apart
  * from both, the agreement the event asks that they have still to sign, which holds no registration back
  * (docs/design.md R574): named before they register and after, until they sign it. Where they hold a
- * registration, whether they may cancel it themselves now, by the event's terms (EVT-7).
+ * registration, whether they may cancel it themselves now, by the event's terms (EVT-7). And whether a
+ * purchase of seats they bought there is being paid, which keeps them from registering until it settles.
  */
 final readonly class RegistrationFact
 {
@@ -26,6 +27,7 @@ final readonly class RegistrationFact
      * @param  ?string  $agreementKey  The key of the agreement the event asks that they have still to sign; null for none.
      * @param  ?int  $agreementVersionNumber  The number of that agreement's current version, which is the one signed; null for none.
      * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
+     * @param  bool  $paymentUnderWay  Whether a purchase of seats they bought for the event is open with its charge not settled.
      *
      * @throws \InvalidArgumentException When a registration is given without its state, or the facts disagree.
      */
@@ -37,6 +39,7 @@ final readonly class RegistrationFact
         public ?string $agreementKey = null,
         public ?int $agreementVersionNumber = null,
         public bool $mayCancel = false,
+        public bool $paymentUnderWay = false,
     ) {
         if (($registrationId === null) !== ($state === null)) {
             throw new \InvalidArgumentException('A registration is given with its state, and only then.');

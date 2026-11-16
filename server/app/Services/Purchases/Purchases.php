@@ -184,7 +184,7 @@ final readonly class Purchases
                 return new Refusal(RefusalCode::CurrencyRefused, 'This is not priced in the currency the organization charges in, so it is not sold here.', 'A thing to bill is in another currency than the organization charges in (PAY-5).');
             }
         }
-        $emailDigest = $new->email === null ? null : $this->digest('email:'.mb_strtolower(trim($new->email)));
+        $emailDigest = $new->email === null ? null : $this->emailDigest($new->email);
         $addressDigest = $this->addressDigest($new->callerAddress);
         foreach (array_filter(['purchases.email.'.$emailDigest => $emailDigest !== null, 'purchases.address.'.$addressDigest => true]) as $lock => $take) {
             if (! $this->locks->takeForTransaction($lock, self::LOCK_WAIT_SECONDS)) {
@@ -300,6 +300,7 @@ final readonly class Purchases
             $this->agreementStates($facts),
             $checkoutId instanceof PublicId ? $checkoutId : null,
             $facts->made,
+            $this->chargeUnderWay($purchase),
         );
     }
 
@@ -622,6 +623,17 @@ final readonly class Purchases
     public function addressDigest(string $callerAddress): string
     {
         return $this->digest('address:'.$callerAddress);
+    }
+
+    /**
+     * The keyed digest an email typed is kept as on a purchase, ignoring case and the spaces around it, for
+     * a type's part to find the open purchases of one email: the email itself is never kept.
+     *
+     * @param  string  $email  The email typed.
+     */
+    public function emailDigest(#[\SensitiveParameter] string $email): string
+    {
+        return $this->digest('email:'.mb_strtolower(trim($email)));
     }
 
     /**

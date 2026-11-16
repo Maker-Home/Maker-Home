@@ -80,6 +80,9 @@ final readonly class MemberSide
     /** What the side says while a payment goes through. */
     public const string PAYING_WORDS = 'Your payment is going through. You are registered once it is.';
 
+    /** What the side says, with no button, while a payment for a seat the person bought here is going through. */
+    public const string UNDER_WAY_WORDS = 'A payment for a seat at this event is still going through. Wait for it to finish.';
+
     /** What the side says, in place of the cancel button, where the server says the person may cancel no more. */
     public const string TOO_LATE_WORDS = 'This event has started, so it is too late to cancel your registration.';
 

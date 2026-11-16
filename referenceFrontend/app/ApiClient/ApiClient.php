@@ -8816,6 +8816,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List the purchases of seats at an event, for admins.
+     *
+     * `GET /api/v1/events/{eventId}/purchases`, permission events.registration.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null): PurchaseList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PurchaseList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Buy seats at an event.
      *
      * `POST /api/v1/events/{eventId}/purchases`, public.
@@ -8838,6 +8870,26 @@ final readonly class ApiClient
         }
 
         return PurchaseStarted::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Let a hold of seats at an event go, as an admin.
+     *
+     * `DELETE /api/v1/events/{eventId}/purchases/{purchaseId}`, permission events.registration.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $purchaseId  The purchase's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelEventPurchase(string $eventId, string $purchaseId): Purchase|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/events/{eventId}/purchases/{purchaseId}', ['{eventId}' => rawurlencode((string) $eventId), '{purchaseId}' => rawurlencode((string) $purchaseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
     }
 
     /**

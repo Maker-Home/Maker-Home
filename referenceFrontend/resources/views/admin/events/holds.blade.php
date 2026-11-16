@@ -1,0 +1,47 @@
+{{--
+    The seats being held at an event, on the admins' page of it (admin/events/show.blade.php, SEC-13),
+    drawn only for an admin the API says may see every registration ($holds['shown'],
+    App\Http\Controllers\Admin\Events\EventHolds): each open purchase of seats with its seats, since and
+    until when, and whether it is being paid, the newest first. It names nobody. For an admin who may
+    manage registrations, "Let go" on each, an "are you sure" box. A refusal of the list or of letting one
+    go is drawn in the server's words.
+--}}
+@use('App\Http\Controllers\Admin\Events\LetHoldGo')
+@if ($holds['shown'])
+    @php
+        $letGoRefused = $faults->refusalFor(LetHoldGo::FORM);
+    @endphp
+    <section class="card mt-3" aria-labelledby="holdsTitle" data-testid="holds">
+        <div class="card-header">
+            <h2 class="card-title" id="holdsTitle">Seats being held</h2>
+        </div>
+        @if ($letGoRefused !== null)
+            <div class="card-body pb-0"><x-refusal :refusal="$letGoRefused" /></div>
+        @endif
+        @if ($holds['refused'] !== null)
+            <div class="card-body"><x-refusal :refusal="$holds['refused']" /></div>
+        @elseif ($holds['list']->items === [])
+            <div class="card-body"><x-empty icon="calendar-event" testid="noHolds">No seats are being held.</x-empty></div>
+        @else
+            <x-table label="Seats being held" :headings="$holds['manage'] ? ['Seats', 'Since', 'Until', 'Paying', 'Let go'] : ['Seats', 'Since', 'Until', 'Paying']" :actions="$holds['manage']">
+                @foreach ($holds['list']->items as $hold)
+                    <tr data-testid="hold">
+                        <td>{{ $hold->quantity }}</td>
+                        <td><x-moment :at="$hold->createdAt" /></td>
+                        <td><x-moment :at="$hold->expiresAt" /></td>
+                        <td>{{ $hold->paymentUnderWay ? 'Yes' : 'No' }}</td>
+                        @if ($holds['manage'])
+                            <td>
+                                <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Let go" title="Let these seats go?"
+                                                  confirm="Let them go" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
+                                                  :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])">
+                                    <p>The seats are free at once for someone else. Whoever held them is not told.</p>
+                                </x-confirm-action>
+                            </td>
+                        @endif
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+    </section>
+@endif

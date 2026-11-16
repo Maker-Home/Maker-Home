@@ -6,7 +6,8 @@
     readManagedEvent answered: $managed, with its calendar part $event. A move and a canceling are said
     with their reasons; an event of a run says the day its run ends. A refusal of publishing, which names
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
-    boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php).
+    boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php), then the seats being held
+    (admin/events/holds.blade.php).
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\Http\Controllers\Admin\Events\ShowEvent')
@@ -185,5 +186,6 @@
         </x-card>
 
         @include('admin.events.registrations')
+        @include('admin.events.holds')
     </x-split>
 </x-layouts.admin>

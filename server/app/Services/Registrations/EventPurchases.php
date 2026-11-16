@@ -29,10 +29,12 @@ use App\Support\Purchases\StartedPurchase;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseAsk;
 use App\Support\Registrations\EventPurchaseDetails;
+use App\Support\Registrations\RegistrationRefused;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\TypedAttendee;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -53,6 +55,9 @@ final readonly class EventPurchases
 
     /** How far back the free seats one address was given at one event are counted, in seconds: a day. */
     private const int FREE_SEATS_SPAN_SECONDS = 86_400;
+
+    /** How far back the holds one address let lapse at one event are counted, in seconds: a day. */
+    private const int LAPSED_SPAN_SECONDS = 86_400;
 
     /** How a moment is handed to a query. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
@@ -83,59 +88,150 @@ final readonly class EventPurchases
     ) {}
 
     /**
-     * Open a purchase of seats, under the event's lock: the checks of registering, in their order, asked
-     * of the people as typed or as on record; each seat at the member's price for a member in good
-     * standing or in grace and the nonmember's otherwise, and the materials fee; the bound on free seats
-     * for the caller's address; then the purchase, held for the setting's seconds.
+     * Open a purchase of seats, under the event's lock: first the caller's earlier open purchases there,
+     * refused while one is being paid and, for a buyer signed in, let go; the checks of registering, in
+     * their order, asked of the people as typed or as on record; for a buyer not signed in, the bounds on
+     * the seats one address holds there; each seat at the member's price for a member in good standing or
+     * in grace and the nonmember's otherwise, and the materials fee; the bound on free seats for the
+     * caller's address; then the purchase, held for the setting's seconds.
      *
      * @param  EventPurchaseAsk  $ask  The call.
      * @return StartedPurchase|Refusal A refusal: `malformed` for no seat asked, or for what the event asks
-     *                                 and was not typed; what {@see RegistrationChecks} refuses, in its
-     *                                 order; `overLimit` past the free seats for one address, or past the
+     *                                 and was not typed; `paymentUnderWay` while a charge for the caller's
+     *                                 earlier purchase there is not settled; what {@see RegistrationChecks}
+     *                                 refuses, in its order; `overLimit` past the seats one address holds
+     *                                 or lets lapse there, past the free seats for one address, or past the
      *                                 bounds on open purchases; what the price quote refuses.
      */
     public function start(EventPurchaseAsk $ask): StartedPurchase|Refusal
     {
-        return $this->database->transaction(function () use ($ask): StartedPurchase|Refusal {
-            $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
-            if ($ask->seats() === 0) {
-                return StandardRefusals::malformed(['attends' => 'At least one seat is asked: the buyer\'s, a child\'s, or both.'], 'The buyer does not attend and no child is named.');
-            }
-            $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer);
-            if ($refusal !== null) {
-                return $refusal;
-            }
-            $details = $this->priced($event, $ask);
-            $items = $this->items($event, $details);
-            if ($items === []) {
-                $over = $this->freeSeatsOver($event, $ask);
-                if ($over !== null) {
-                    return $over;
-                }
-            }
-            $now = $this->days->now();
-            $opened = $this->purchases->open(new NewPurchase(
-                PurchaseType::EventRegistration,
-                new PurchaseSubject(PurchaseSubjectType::Event, $event->public_id, $this->title($event)),
-                $ask->seats(),
-                $ask->buyer,
-                $ask->buyer === null ? $ask->name : null,
-                $ask->buyer === null ? $ask->email : null,
-                $items,
-                false,
-                $now->modify('+'.$this->settings->integer(RegistrationSettings::SEAT_HOLD_SECONDS).' seconds'),
-                $details->toArray(),
-                $ask->buyer,
-                $ask->callerAddress,
-            ));
-            if ($opened instanceof Refusal) {
-                return $opened;
-            }
-            (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id]))->save();
-            $this->log->info('Seats at an event held by a purchase', ['purchaseId' => $opened->view->purchase->public_id, 'eventId' => $event->public_id, 'seats' => $ask->seats()]);
+        try {
+            return $this->database->transaction(fn (): StartedPurchase|Refusal => $this->opening($ask));
+        } catch (RegistrationRefused $refused) {
+            return $refused->refusal;
+        }
+    }
 
-            return $opened;
-        });
+    /**
+     * Opening, inside its transaction. Where a refusal comes after the buyer's earlier purchases were let
+     * go, it is thrown, so letting them go is undone with the rest.
+     *
+     * @param  EventPurchaseAsk  $ask  The call.
+     *
+     * @throws RegistrationRefused For a refusal after an earlier purchase was let go.
+     */
+    private function opening(EventPurchaseAsk $ask): StartedPurchase|Refusal
+    {
+        $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
+        if ($ask->seats() === 0) {
+            return StandardRefusals::malformed(['attends' => 'At least one seat is asked: the buyer\'s, a child\'s, or both.'], 'The buyer does not attend and no child is named.');
+        }
+        $earlier = $this->letGoEarlier($event, $ask);
+        if ($earlier instanceof Refusal) {
+            return $earlier;
+        }
+        $undo = static fn (Refusal $refusal): Refusal => $earlier ? throw new RegistrationRefused($refusal) : $refusal;
+        $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer);
+        if ($refusal !== null) {
+            return $undo($refusal);
+        }
+        $held = $ask->buyer === null ? $this->heldFromAddressRefusal($event, $ask) : null;
+        if ($held !== null) {
+            return $undo($held);
+        }
+        $details = $this->priced($event, $ask);
+        $items = $this->items($event, $details);
+        if ($items === []) {
+            $over = $this->freeSeatsOver($event, $ask);
+            if ($over !== null) {
+                return $undo($over);
+            }
+        }
+        $now = $this->days->now();
+        $opened = $this->purchases->open(new NewPurchase(
+            PurchaseType::EventRegistration,
+            new PurchaseSubject(PurchaseSubjectType::Event, $event->public_id, $this->title($event)),
+            $ask->seats(),
+            $ask->buyer,
+            $ask->buyer === null ? $ask->name : null,
+            $ask->buyer === null ? $ask->email : null,
+            $items,
+            false,
+            $now->modify('+'.$this->settings->integer(RegistrationSettings::SEAT_HOLD_SECONDS).' seconds'),
+            $details->toArray(),
+            $ask->buyer,
+            $ask->callerAddress,
+        ));
+        if ($opened instanceof Refusal) {
+            return $undo($opened);
+        }
+        (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id]))->save();
+        $this->log->info('Seats at an event held by a purchase', ['purchaseId' => $opened->view->purchase->public_id, 'eventId' => $event->public_id, 'seats' => $ask->seats()]);
+
+        return $opened;
+    }
+
+    /**
+     * The caller's earlier open purchases of seats at the event, under its lock and before its checks: a
+     * charge not settled for one refuses, and a buyer signed in has their own canceled, so their earlier
+     * hold is not counted against them. A typed buyer's are left as they are.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  EventPurchaseAsk  $ask  The call.
+     * @return Refusal|bool `paymentUnderWay`; otherwise whether any was let go.
+     */
+    private function letGoEarlier(Event $event, EventPurchaseAsk $ask): Refusal|bool
+    {
+        $open = $ask->buyer === null
+            ? ($ask->email === null ? [] : $this->openFor($event, [], $this->purchases->emailDigest($ask->email)))
+            : $this->openFor($event, [$ask->buyer, ...$ask->children], null);
+        $refusal = $this->underWayOf($open);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        $letGo = false;
+        foreach ($ask->buyer === null ? [] : $open as $purchase) {
+            if ($purchase->buyer_person_id === $ask->buyer?->id) {
+                $this->purchases->endAsCanceled($this->purchases->locked($purchase));
+                $letGo = true;
+            }
+        }
+
+        return $letGo;
+    }
+
+    /**
+     * The refusal past the bounds of the seats one caller's address not signed in holds at one event
+     * (SEC-13): the seats its open purchases there hold with the ones asked now, and its holds there in the
+     * last day that ended, expired or canceled, with no checkout begun.
+     *
+     * @param  Event  $event  The event, locked, so two calls from one address count in turn.
+     * @param  EventPurchaseAsk  $ask  The call.
+     */
+    private function heldFromAddressRefusal(Event $event, EventPurchaseAsk $ask): ?Refusal
+    {
+        $digest = $this->purchases->addressDigest($ask->callerAddress);
+        $held = (int) $this->purchases->openNow()->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
+            ->where('event_purchases.event_id', $event->id)->where('purchases.address_digest', $digest)->sum('purchases.quantity');
+        $now = $this->days->now();
+        $lapsed = EventPurchase::query()->join('purchases', 'purchases.id', '=', 'event_purchases.purchase_id')
+            ->where('event_purchases.event_id', $event->id)
+            ->where('purchases.address_digest', $digest)
+            ->where('purchases.created_at', '>', $now->modify('-'.self::LAPSED_SPAN_SECONDS.' seconds')->format(self::MOMENT_FORMAT))
+            ->whereNull('purchases.completed_at')->whereNull('purchases.unfulfilled_reason')
+            ->where(static function (Builder $ended) use ($now): void {
+                $ended->whereNotNull('purchases.canceled_at')->orWhere('purchases.expires_at', '<=', $now->format(self::MOMENT_FORMAT));
+            })
+            ->whereNotExists(static function (QueryBuilder $checkout): void {
+                $checkout->from('checkouts')->whereColumn('checkouts.purchase_id', 'purchases.id');
+            })->count();
+        if ($held + $ask->seats() <= $this->settings->integer(RegistrationSettings::SEATS_HELD_PER_ADDRESS) && $lapsed < $this->settings->integer(RegistrationSettings::HOLDS_LAPSED_PER_ADDRESS)) {
+            return null;
+        }
+        $this->log->warning('Seats held from one address refused past its bounds', ['eventId' => $event->public_id, 'held' => $held, 'lapsed' => $lapsed]);
+        $over = StandardRefusals::overLimit();
+
+        return new Refusal($over->code, 'Too many seats at this event were held from here and not taken. Try again later, or ask an admin.', 'One address not signed in holds too many seats at this event, or let too many holds there lapse in a day (SEC-13).');
     }
 
     /**
@@ -182,10 +278,48 @@ final readonly class EventPurchases
     }
 
     /**
+     * The open purchases of seats at an event that are some people's or an email's (docs/design.md
+     * EVT-6): those whose buyer on record is one of the people, that name one of them as a child, or that
+     * hold the email's digest. Asked under the event's lock, which every path that orders a charge for
+     * one takes first, so whether one is being paid holds until the caller's transaction ends.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  list<Person>  $people  The people.
+     * @param  ?string  $emailDigest  The keyed digest of an email typed; null for none.
+     * @return list<Purchase> Oldest first.
+     */
+    public function openFor(Event $event, array $people, ?string $emailDigest): array
+    {
+        $keys = array_map(static fn (Person $person): int => $person->id, $people);
+        $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
+        $open = $this->purchases->openNow()
+            ->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
+            ->where('event_purchases.event_id', $event->id)
+            ->where(static function (Builder $theirs) use ($emailDigest): void {
+                $theirs->whereNotNull('purchases.buyer_person_id');
+                if ($emailDigest !== null) {
+                    $theirs->orWhere('purchases.email_digest', $emailDigest);
+                }
+            })
+            ->orderBy('purchases.id')->select('purchases.*')->get()->all();
+        $found = [];
+        foreach ($open as $purchase) {
+            $theirs = ($emailDigest !== null && $purchase->email_digest === $emailDigest) || in_array($purchase->buyer_person_id, $keys, true)
+                || ($purchase->buyer_person_id !== null && array_intersect(self::detailsOf($this->purchases->facts($purchase)->typed())->childIds, $ids) !== []);
+            if ($theirs) {
+                $found[] = $purchase;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * Let go each open purchase of seats at an event that would seat a person about to be registered
      * another way (docs/design.md EVT-6): its buyer on record where the buyer attends, or a child on record
      * it names. Inside the registering transaction, under the event's lock, each such purchase locked in
-     * turn as placing locks them, so a checkout begun for one is then refused as run out.
+     * turn as placing locks them, so a checkout begun for one is then refused as run out. While a charge
+     * for any open purchase of those people there is not settled, nothing registers them.
      *
      * @param  Event  $event  The event, locked.
      * @param  list<Person>  $people  The people being registered.
@@ -194,31 +328,72 @@ final readonly class EventPurchases
      */
     public function letGoSeatsOf(Event $event, array $people): ?Refusal
     {
+        $open = $this->openFor($event, $people, null);
+        $refusal = $this->underWayOf($open);
+        if ($refusal !== null) {
+            return $refusal;
+        }
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
-        $open = $this->purchases->openNow()
-            ->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
-            ->where('event_purchases.event_id', $event->id)
-            ->whereNotNull('purchases.buyer_person_id')
-            ->orderBy('purchases.id')->select('purchases.*')->get()->all();
-        $seating = [];
         foreach ($open as $purchase) {
             $details = self::detailsOf($this->purchases->facts($purchase)->typed());
             if (($details->attends && in_array($purchase->buyer_person_id, $keys, true)) || array_intersect($details->childIds, $ids) !== []) {
-                $seating[] = $this->purchases->locked($purchase);
+                $this->purchases->endAsCanceled($this->purchases->locked($purchase));
+                $this->log->info('An open purchase of seats was let go, as its people registered another way', ['purchaseId' => $purchase->public_id, 'eventId' => $event->public_id]);
             }
-        }
-        foreach ($seating as $purchase) {
-            if ($this->purchases->chargeUnderWay($purchase)) {
-                return new Refusal(RefusalCode::PaymentUnderWay, 'A payment for a seat at this event is still going through. Wait for it to finish.', 'A charge for an open purchase of seats for a person registered is not settled.');
-            }
-        }
-        foreach ($seating as $purchase) {
-            $this->purchases->endAsCanceled($purchase);
-            $this->log->info('An open purchase of seats was let go, as its people registered another way', ['purchaseId' => $purchase->public_id, 'eventId' => $event->public_id]);
         }
 
         return null;
+    }
+
+    /**
+     * The refusal while a charge for any of some open purchases is not settled.
+     *
+     * @param  list<Purchase>  $purchases  The purchases.
+     * @return ?Refusal `paymentUnderWay`; null where none is being paid.
+     */
+    public function underWayOf(array $purchases): ?Refusal
+    {
+        foreach ($purchases as $purchase) {
+            if ($this->purchases->chargeUnderWay($purchase)) {
+                return self::paymentUnderWay();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The events, of some, at which a purchase of seats a person bought is open with a charge for it not
+     * settled: read for the person's own view of each event, in one query.
+     *
+     * @param  Person  $person  The buyer.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return list<int> The row keys of those events, each once.
+     */
+    public function payingAt(Person $person, array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+        $unsettled = Purchases::unsettled();
+
+        return array_values(array_unique(array_map(static fn (mixed $key): int => (int) $key, $this->purchases->openNow()
+            ->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
+            ->whereIn('event_purchases.event_id', $eventKeys)
+            ->where('purchases.buyer_person_id', $person->id)
+            ->whereExists(static function (QueryBuilder $charge) use ($unsettled): void {
+                $charge->from('checkouts')->join('charges', 'charges.public_id', '=', 'checkouts.charge_reference')
+                    ->whereColumn('checkouts.purchase_id', 'purchases.id')->whereNotNull('checkouts.completed_at')->whereIn('charges.state', $unsettled);
+            })->pluck('event_purchases.event_id')->all())));
+    }
+
+    /**
+     * The refusal of a seat while a payment for one at the same event is going through.
+     */
+    public static function paymentUnderWay(): Refusal
+    {
+        return new Refusal(RefusalCode::PaymentUnderWay, 'A payment for a seat at this event is still going through. Wait for it to finish.', 'A charge for an open purchase of seats for the same person or email at this event is not settled.');
     }
 
     /**
