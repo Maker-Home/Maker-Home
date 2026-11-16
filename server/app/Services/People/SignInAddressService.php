@@ -22,6 +22,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -95,12 +96,38 @@ final readonly class SignInAddressService implements SignInAddresses
     #[\Override]
     public function isTaken(string $address, ?Person $except = null): bool
     {
+        return $this->signingInWith($address, $except)->exists();
+    }
+
+    /**
+     * The person who signs in with an address, other than the one given.
+     *
+     * @param  string  $address  The address.
+     * @param  ?Person  $except  A person not to answer.
+     */
+    #[\Override]
+    public function holderOf(string $address, ?Person $except = null): ?Person
+    {
+        $key = $this->signingInWith($address, $except)->orderBy('id')->value('person_id');
+
+        return is_int($key) ? Person::query()->whereKey($key)->first() : null;
+    }
+
+    /**
+     * The sign-in addresses that are an address, ignoring case, of anyone but the one given.
+     *
+     * @param  string  $address  The address.
+     * @param  ?Person  $except  A person left out.
+     * @return Builder<ContactPoint>
+     */
+    private function signingInWith(string $address, ?Person $except): Builder
+    {
         $query = ContactPoint::query()->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$address]);
         if ($except !== null) {
             $query->where('person_id', '<>', $except->id);
         }
 
-        return $query->exists();
+        return $query;
     }
 
     /**

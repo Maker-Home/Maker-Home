@@ -32,6 +32,8 @@ final readonly class CalendarEvent
      * @param  EventPriceFor|string|null  $priceFor  Which of the two the caller would pay today; left out of the short answer.
      * @param  list<CalendarAsk>|null  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
      * @param  bool|null  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
+     * @param  bool|null  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
+     * @param  bool|null  $emergencyContactAsked  Whether a person who registers without signing in is asked an emergency contact: true where it asks the waiver; left out of the short answer.
      * @param  bool|null  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  CalendarMove|null  $move  Its last move after it was published; left out for none, and of the short answer.
      * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
@@ -57,6 +59,8 @@ final readonly class CalendarEvent
         public EventPriceFor|string|null $priceFor,
         public ?array $asks,
         public ?bool $waiverAsked,
+        public ?bool $dateOfBirthAsked,
+        public ?bool $emergencyContactAsked,
         public ?bool $over,
         public ?CalendarMove $move,
         public ?CalendarTerms $terms,
@@ -92,6 +96,8 @@ final readonly class CalendarEvent
             priceFor: ($data['priceFor'] ?? null) === null ? null : Decode::caseOrValue(EventPriceFor::class, Decode::asString($data['priceFor'] ?? null)),
             asks: ($data['asks'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarAsk => CalendarAsk::fromArray(Decode::asObject($item)), Decode::asList($data['asks'] ?? null)),
             waiverAsked: ($data['waiverAsked'] ?? null) === null ? null : Decode::asBool($data['waiverAsked'] ?? null),
+            dateOfBirthAsked: ($data['dateOfBirthAsked'] ?? null) === null ? null : Decode::asBool($data['dateOfBirthAsked'] ?? null),
+            emergencyContactAsked: ($data['emergencyContactAsked'] ?? null) === null ? null : Decode::asBool($data['emergencyContactAsked'] ?? null),
             over: ($data['over'] ?? null) === null ? null : Decode::asBool($data['over'] ?? null),
             move: ($data['move'] ?? null) === null ? null : CalendarMove::fromArray(Decode::asObject($data['move'] ?? null)),
             terms: ($data['terms'] ?? null) === null ? null : CalendarTerms::fromArray(Decode::asObject($data['terms'] ?? null)),
@@ -126,6 +132,8 @@ final readonly class CalendarEvent
         $fields['priceFor'] = $this->priceFor === null ? null : ($this->priceFor instanceof EventPriceFor ? $this->priceFor->value : $this->priceFor);
         $fields['asks'] = $this->asks === null ? null : array_map(static fn (CalendarAsk $item): array => $item->toArray(), $this->asks);
         $fields['waiverAsked'] = $this->waiverAsked;
+        $fields['dateOfBirthAsked'] = $this->dateOfBirthAsked;
+        $fields['emergencyContactAsked'] = $this->emergencyContactAsked;
         $fields['over'] = $this->over;
         $fields['move'] = $this->move === null ? null : $this->move->toArray();
         $fields['terms'] = $this->terms === null ? null : $this->terms->toArray();

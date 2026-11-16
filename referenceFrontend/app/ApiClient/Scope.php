@@ -17,5 +17,7 @@ enum Scope: string
     case ConfirmSubscriptionLink = 'confirmSubscriptionLink';
     case SubscriptionsLink = 'subscriptionsLink';
     case StopDonationLink = 'stopDonationLink';
+    case ManageRegistrationLink = 'manageRegistrationLink';
+    case ConfirmRegistrationAddressLink = 'confirmRegistrationAddressLink';
     case HandOver = 'handOver';
 }

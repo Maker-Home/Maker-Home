@@ -142,6 +142,11 @@ final readonly class Registrations
         if ($registration === null || $registration->canceled_at !== null || $registration->confirmed_at !== null) {
             return;
         }
+        if ($registration->invoice_id === null && $registration->purchase_id !== null) {
+            // A purchase's invoice is raised after its registrations are made, so the first line paid names it.
+            $registration->invoice_id = $paid->line->invoice_id;
+            $registration->save();
+        }
         $lines = $this->reader->linesOf($registration);
         if ($lines === []) {
             return;
@@ -152,6 +157,69 @@ final readonly class Registrations
             }
         }
         $this->confirm($registration);
+    }
+
+    /**
+     * Make a registration a purchase bought, as completing the purchase places it (EVT-4, R524): its seat
+     * is taken from then on, and it awaits the payment, which confirms it, or is confirmed by
+     * {@see confirmPlaced()} where nothing is paid. It is written inside the purchase's transaction, under
+     * the event's lock, and charges nobody: the purchase's invoice and charge are its own.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  Who is registered.
+     * @param  Person  $registrar  The buyer, who registered them.
+     * @param  EventPriceFor  $for  Whether the seat was priced as a member's or a nonmember's.
+     * @param  Money  $price  The seat's price the purchase gave.
+     * @param  int  $purchaseKey  The purchase's row key.
+     */
+    public function makeForPurchase(Event $event, Person $person, Person $registrar, EventPriceFor $for, Money $price, int $purchaseKey): Registration
+    {
+        $registration = new Registration([
+            'event_id' => $event->id,
+            'person_id' => $person->id,
+            'registered_by_person_id' => $registrar->id,
+            'price_for' => $for,
+            'price_amount' => $price->amount,
+            'price_currency' => $price->currency,
+            'invoice_id' => null,
+            'without_charge' => false,
+            'reason' => null,
+            'purchase_id' => $purchaseKey,
+        ]);
+        $registration->save();
+        $this->log->info('Registration made by a purchase', ['eventRegistrationId' => $registration->public_id]);
+
+        return $registration;
+    }
+
+    /**
+     * Confirm a registration a purchase made with nothing to pay. Its confirming is announced; the
+     * purchase's own confirmation tells the buyer, so no notice of its own is pushed.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    public function confirmPlaced(Registration $registration): void
+    {
+        $this->confirm($registration);
+    }
+
+    /**
+     * Mark the address a purchase's confirmation went to as proven on a registration it made, once: a
+     * second press leaves the first moment.
+     *
+     * @param  Registration  $registration  The registration, of a purchase.
+     * @return bool Whether it was marked now; false where it was proven already.
+     */
+    public function markAddressConfirmed(Registration $registration): bool
+    {
+        $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+        if ($stored->address_confirmed_at !== null) {
+            return false;
+        }
+        $stored->address_confirmed_at = CarbonImmutable::instance($this->days->now());
+        $stored->save();
+
+        return true;
     }
 
     /**
@@ -375,7 +443,7 @@ final readonly class Registrations
 
     /**
      * Confirm a registration: nothing is left to pay for it. Its confirming is announced, and its person
-     * told by a job.
+     * told by a job, unless a purchase made it.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -384,7 +452,10 @@ final readonly class Registrations
         $registration->confirmed_at = CarbonImmutable::instance($this->days->now());
         $registration->save();
         $this->hooks->announce(HookName::RegistrationConfirmed, $this->about($registration));
-        $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::REGISTERED, $registration->public_id));
+        if ($registration->purchase_id === null) {
+            // A purchase's registrations are told of by the purchase's own confirmation, once for all.
+            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::REGISTERED, $registration->public_id));
+        }
     }
 
     /**

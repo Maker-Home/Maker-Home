@@ -81,6 +81,8 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
             'confirmSubscription' => 604_800,
             'manageSubscriptions' => 31_536_000,
             'stopDonation' => 31_536_000,
+            'manageRegistration' => 31_536_000,
+            'confirmRegistrationAddress' => 31_536_000,
         ], array_combine(
             array_map(static fn (SinglePurposeLinkType $type): string => $type->value, SinglePurposeLinkType::cases()),
             array_map(static fn (SinglePurposeLinkType $type): int|string|bool|array => $declared[SinglePurposeLinkSettings::lifetime($type)], SinglePurposeLinkType::cases()),

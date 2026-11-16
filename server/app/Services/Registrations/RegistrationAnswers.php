@@ -47,9 +47,11 @@ final readonly class RegistrationAnswers
      * The answers for registrations, in the order given.
      *
      * @param  list<Registration>  $registrations  The registrations.
+     * @param  bool  $withRegistrar  Whether who registered each is named; false for a link's token, which
+     *                               is given that as none.
      * @return list<RegistrationAnswer>
      */
-    public function registrations(array $registrations): array
+    public function registrations(array $registrations, bool $withRegistrar = true): array
     {
         if ($registrations === []) {
             return [];
@@ -60,13 +62,13 @@ final readonly class RegistrationAnswers
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $withRegistrar): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
                 throw new \LogicException('A registration names an event and a person on file.');
             }
-            $registrar = $people[$registration->registered_by_person_id] ?? null;
+            $registrar = $withRegistrar ? ($people[$registration->registered_by_person_id] ?? null) : null;
             $invoiceId = $registration->invoice_id === null ? null : PublicId::fromText((string) ($invoices[$registration->invoice_id] ?? ''));
             $invoiceId = $invoiceId instanceof PublicId ? $invoiceId : null;
 
@@ -107,13 +109,14 @@ final readonly class RegistrationAnswers
      * The answer for a cancel.
      *
      * @param  RegistrationCanceled  $canceled  The cancel.
+     * @param  bool  $withRegistrar  Whether who registered it is named; false for a link's token.
      */
-    public function canceled(RegistrationCanceled $canceled): RegistrationCancellation
+    public function canceled(RegistrationCanceled $canceled, bool $withRegistrar = true): RegistrationCancellation
     {
         $refund = $canceled->refund;
 
         return new RegistrationCancellation(
-            $this->registrations([$canceled->registration])[0],
+            $this->registrations([$canceled->registration], $withRegistrar)[0],
             $refund === null ? null : Money::of(new MoneyValue($refund->amount, $refund->currency)),
             $refund?->publicId(),
         );

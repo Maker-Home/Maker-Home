@@ -61,7 +61,7 @@ final class Checkouts
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'currencyRefused', 'inChargeElsewhere', 'nothingOwed', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'stillDependedOn'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'currencyRefused', 'eventCanceled', 'eventEnded', 'inChargeElsewhere', 'nothingOwed', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'stillDependedOn'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],
@@ -83,7 +83,7 @@ final class Checkouts
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'challengeNeeded', 'checkoutPaused', 'notFailed', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'challengeNeeded', 'checkoutPaused', 'eventCanceled', 'eventEnded', 'notFailed', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
             'idempotencyKeyRequired' => true,
         ],
         'savePaymentMethod' => [

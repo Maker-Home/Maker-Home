@@ -43,7 +43,7 @@ final class Purchases
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'paymentNeeded', 'paymentUnderWay', 'purchaseExpired', 'stillDependedOn'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'eventCanceled', 'eventEnded', 'paymentNeeded', 'paymentUnderWay', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'stillDependedOn'],
         ],
         'cancelPurchase' => [
             'permission' => 'public',
@@ -63,7 +63,7 @@ final class Purchases
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'challengeNeeded', 'checkoutPaused', 'methodAlreadySaved', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'challengeNeeded', 'checkoutPaused', 'eventCanceled', 'eventEnded', 'methodAlreadySaved', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

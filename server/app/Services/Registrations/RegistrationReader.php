@@ -58,6 +58,17 @@ final readonly class RegistrationReader
     }
 
     /**
+     * The registrations a purchase made, the oldest first.
+     *
+     * @param  int  $purchaseKey  The purchase's row key.
+     * @return list<Registration>
+     */
+    public function ofPurchase(int $purchaseKey): array
+    {
+        return array_values(Registration::query()->where('purchase_id', $purchaseKey)->orderBy('id')->get()->all());
+    }
+
+    /**
      * The registrations not canceled that some people hold for one event.
      *
      * @param  int  $eventKey  The event's row key.

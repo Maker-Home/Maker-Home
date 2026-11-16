@@ -67,6 +67,23 @@ final readonly class AgeLineCheck
     }
 
     /**
+     * Whether lines ask a person's age: some band as the bands are set now has a line that is not alone,
+     * so a person's date of birth decides whether they may come (EVT-4).
+     *
+     * @param  AgeLines  $lines  The lines as recorded.
+     */
+    public function asksAge(AgeLines $lines): bool
+    {
+        foreach ($this->forEveryBand($lines) as $band) {
+            if ($band['line'] !== AgeLine::Alone) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The line of every band as the bands are set now, youngest first: a band with no line reads alone,
      * and a line for an age that no longer starts a band is not among them.
      *

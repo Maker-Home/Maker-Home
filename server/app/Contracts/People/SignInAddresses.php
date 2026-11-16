@@ -46,6 +46,15 @@ interface SignInAddresses
     public function isTaken(string $address, ?Person $except = null): bool;
 
     /**
+     * The person who signs in with an address, ignoring case, other than the one given; null where nobody
+     * does. A sign-in address is one person's alone, so there is at most one.
+     *
+     * @param  string  $address  The address.
+     * @param  ?Person  $except  A person not to answer.
+     */
+    public function holderOf(string $address, ?Person $except = null): ?Person;
+
+    /**
      * Make an address the person's own sign-in address, as they asked, signed in and with a
      * reauthentication, once it is confirmed from that address (MEM-21).
      *

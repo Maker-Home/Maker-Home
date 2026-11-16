@@ -47,6 +47,8 @@ final readonly class CalendarEvent
      * @param  ?EventPriceFor  $priceFor  Which of the two the caller would pay today; left out of the short answer.
      * @param  ?list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
      * @param  ?bool  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
+     * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
+     * @param  ?bool  $emergencyContactAsked  Whether a person who registers without signing in is asked an emergency contact: true where it asks the waiver; left out of the short answer.
      * @param  ?bool  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  ?CalendarMove  $move  Its last move after it was published; left out for none, and of the short answer.
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
@@ -72,6 +74,8 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?EventPriceFor $priceFor = null,
         #[MayBeLeftOut] public ?array $asks = null,
         #[MayBeLeftOut] public ?bool $waiverAsked = null,
+        #[MayBeLeftOut] public ?bool $dateOfBirthAsked = null,
+        #[MayBeLeftOut] public ?bool $emergencyContactAsked = null,
         #[MayBeLeftOut] public ?bool $over = null,
         #[MayBeLeftOut] public ?CalendarMove $move = null,
         #[MayBeLeftOut] public ?CalendarTerms $terms = null,

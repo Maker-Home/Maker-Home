@@ -36,6 +36,12 @@ enum TokenScope: string
     /** A link that stops one recurring donation. */
     case StopDonationLink = 'stopDonationLink';
 
+    /** A link that reads and cancels one registration for an event, from its confirmation (EVT-4). */
+    case ManageRegistrationLink = 'manageRegistrationLink';
+
+    /** A link that proves the address a registration's confirmation was sent to, and reads nothing (EVT-4). */
+    case ConfirmRegistrationAddressLink = 'confirmRegistrationAddressLink';
+
     /**
      * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
      * else (SEC-33).
@@ -54,6 +60,8 @@ enum TokenScope: string
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
             self::StopDonationLink,
+            self::ManageRegistrationLink,
+            self::ConfirmRegistrationAddressLink,
             self::HandOver => false,
         };
     }
@@ -71,6 +79,8 @@ enum TokenScope: string
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
             self::StopDonationLink,
+            self::ManageRegistrationLink,
+            self::ConfirmRegistrationAddressLink,
             self::HandOver => false,
         };
     }
@@ -90,6 +100,8 @@ enum TokenScope: string
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
             self::StopDonationLink,
+            self::ManageRegistrationLink,
+            self::ConfirmRegistrationAddressLink,
             self::HandOver => true,
         };
     }
@@ -115,6 +127,8 @@ enum TokenScope: string
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
             self::StopDonationLink,
+            self::ManageRegistrationLink,
+            self::ConfirmRegistrationAddressLink,
             self::HandOver => false,
         };
     }

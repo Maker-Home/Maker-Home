@@ -124,14 +124,10 @@ final readonly class RegistrationNotices
         $to = $registration->reason === null && $registration->registered_by_person_id !== $registration->person_id
             ? Person::query()->whereKey($registration->registered_by_person_id)->first() ?? $person
             : $person;
-        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
         $parameters = [
             'name' => $to->name,
             'person' => $to->id === $person->id ? 'you' : $person->name,
-            'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
-            'event' => $this->events->rulesOf($event)->title,
-            'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
-            'where' => $this->where($event),
+            ...$this->eventFacts($event),
         ];
         if ($key === self::CHANGED || $key === self::CANCELED) {
             $parameters['reason'] = rtrim((string) ($key === self::CANCELED ? $event->cancel_reason : $event->move_reason), '.');
@@ -142,6 +138,25 @@ final readonly class RegistrationNotices
         $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
 
         return true;
+    }
+
+    /**
+     * The facts of an event a notice about it says: the organization, the event's title, when its first
+     * meeting starts and where it is, in words.
+     *
+     * @param  Event  $event  The event.
+     * @return array{organization: string, event: string, when: string, where: string}
+     */
+    public function eventFacts(Event $event): array
+    {
+        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
+
+        return [
+            'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
+            'event' => $this->events->rulesOf($event)->title,
+            'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
+            'where' => $this->where($event),
+        ];
     }
 
     /**

@@ -26,6 +26,12 @@ enum SinglePurposeLinkType: string
     /** Stops one recurring donation (PAY-18). */
     case StopDonation = 'stopDonation';
 
+    /** Reads and cancels one registration for an event, from its confirmation (EVT-4). */
+    case ManageRegistration = 'manageRegistration';
+
+    /** Proves the address a registration's confirmation was sent to (EVT-4). */
+    case ConfirmRegistrationAddress = 'confirmRegistrationAddress';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -36,6 +42,8 @@ enum SinglePurposeLinkType: string
             self::ConfirmSubscription => TokenScope::ConfirmSubscriptionLink,
             self::ManageSubscriptions => TokenScope::SubscriptionsLink,
             self::StopDonation => TokenScope::StopDonationLink,
+            self::ManageRegistration => TokenScope::ManageRegistrationLink,
+            self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
         };
     }
 
@@ -49,6 +57,8 @@ enum SinglePurposeLinkType: string
             self::ConfirmSubscription => SinglePurposeLinkSubject::SubscriptionRequest,
             self::ManageSubscriptions => SinglePurposeLinkSubject::MessageAddress,
             self::StopDonation => SinglePurposeLinkSubject::Donation,
+            self::ManageRegistration,
+            self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
         };
     }
 }

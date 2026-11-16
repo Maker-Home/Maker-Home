@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Registrations;
+
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Support\People\EmergencyContact;
+
+/**
+ * A call to buy seats at an event (docs/design.md EVT-4, R524): the event; the buyer signed in and the
+ * children on record they register, or what a buyer nobody signed in typed of themselves and their
+ * children; whether the buyer takes a seat; and the caller's address the purchase is counted by.
+ */
+final readonly class EventPurchaseAsk
+{
+    /**
+     * @param  Event  $event  The event.
+     * @param  ?Person  $buyer  The buyer signed in; null for a buyer nobody signed in.
+     * @param  bool  $attends  Whether the buyer takes a seat.
+     * @param  list<Person>  $children  The children on record a buyer signed in registers.
+     * @param  ?string  $name  The name a buyer nobody signed in typed.
+     * @param  ?string  $email  The email a buyer nobody signed in typed.
+     * @param  ?\DateTimeImmutable  $dateOfBirth  The day of birth they typed; null for none.
+     * @param  ?EmergencyContact  $emergencyContact  The emergency contact they typed; null for none.
+     * @param  list<TypedChild>  $typedChildren  The children they typed.
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     */
+    public function __construct(
+        public Event $event,
+        public ?Person $buyer,
+        public bool $attends,
+        public array $children,
+        public ?string $name,
+        public ?string $email,
+        public ?\DateTimeImmutable $dateOfBirth,
+        public ?EmergencyContact $emergencyContact,
+        public array $typedChildren,
+        public string $callerAddress,
+    ) {}
+
+    /**
+     * How many seats it asks: the buyer's where they attend, and one for each child.
+     */
+    public function seats(): int
+    {
+        return ($this->attends ? 1 : 0) + count($this->children) + count($this->typedChildren);
+    }
+}

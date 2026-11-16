@@ -185,7 +185,7 @@ final readonly class Purchases
             }
         }
         $emailDigest = $new->email === null ? null : $this->digest('email:'.mb_strtolower(trim($new->email)));
-        $addressDigest = $this->digest('address:'.$new->callerAddress);
+        $addressDigest = $this->addressDigest($new->callerAddress);
         foreach (array_filter(['purchases.email.'.$emailDigest => $emailDigest !== null, 'purchases.address.'.$addressDigest => true]) as $lock => $take) {
             if (! $this->locks->takeForTransaction($lock, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another purchase of the same buyer took too long.');
@@ -596,6 +596,28 @@ final readonly class Purchases
     private function openCount(string $column, string $digest, \DateTimeImmutable $now): int
     {
         return $this->openQuery($now)->where($column, $digest)->count();
+    }
+
+    /**
+     * The purchases open now, as {@see stateOf()} works it out, for a type's part to count what its open
+     * purchases hold, as the seats held at an event.
+     *
+     * @return Builder<Purchase>
+     */
+    public function openNow(): Builder
+    {
+        return $this->openQuery($this->days->now());
+    }
+
+    /**
+     * The keyed digest a caller's address is kept as on a purchase, for a type's part to count what one
+     * address was given, as free seats at one event: the address itself is never kept.
+     *
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     */
+    public function addressDigest(string $callerAddress): string
+    {
+        return $this->digest('address:'.$callerAddress);
     }
 
     /**

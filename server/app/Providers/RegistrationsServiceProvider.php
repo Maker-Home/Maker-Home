@@ -10,11 +10,18 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Purchases\PurchaseType;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Registrations\EventPurchaseNotices;
+use App\Services\Registrations\EventPurchases;
+use App\Services\Registrations\EventPurchaseType;
 use App\Services\Registrations\RegistrationFactsReader;
+use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationPaidLines;
 use App\Services\Registrations\RegistrationPathResolver;
@@ -32,9 +39,13 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
+use App\Support\Purchases\PurchaseTypes;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\SignIn\LinkSubject;
+use App\Support\SignIn\LinkSubjects;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -46,7 +57,10 @@ use Illuminate\Support\ServiceProvider;
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
  * handler that confirms a registration once its lines are paid, for the types `classSeat` and
  * `materialsFee`; and registers what follows a charge of the origin `eventRegistration`: a charge that
- * failed or was dropped cancels the registrations it was for. It resolves the path parameter
+ * failed or was dropped cancels the registrations it was for. It sells a seat at an event as a type of
+ * purchase ({@see EventPurchaseType}), adds the seats open purchases hold to those an event has taken, and
+ * owns a registration's two single-purpose links, the one that manages it and the one that proves its
+ * address. It resolves the path parameter
  * `eventRegistrationId`, registers its holder of references to people for a merge, and declares the two
  * settings of an event's terms, the setting that names the waiver, and its four notices. It listens to
  * `event.canceled`, to cancel every registration of the event with a full refund, and to `event.changed`,
@@ -70,6 +84,12 @@ final class RegistrationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys));
+        $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys));
+        $this->app->make(PurchaseTypes::class)->add(PurchaseType::EventRegistration, fn (): EventPurchaseType => $this->app->make(EventPurchaseType::class));
+        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventRegistration, fn (string $id): ?LinkSubject => $this->app->make(RegistrationLinks::class)->subject($id));
+        $linkTypes = $this->app->make(SinglePurposeLinkTypes::class);
+        $linkTypes->own(SinglePurposeLinkType::ManageRegistration, fn (string $id): bool => $this->app->make(RegistrationLinks::class)->manageStands($id));
+        $linkTypes->own(SinglePurposeLinkType::ConfirmRegistrationAddress, fn (string $id): bool => $this->app->make(RegistrationLinks::class)->confirmAddressStands($id));
         $things = $this->app->make(QuotableThings::class);
         $things->add(InvoiceLineType::ClassSeat, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->seat($ask));
         $things->add(InvoiceLineType::MaterialsFee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->materials($ask));
@@ -90,11 +110,13 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(EventTermsSettings::CANCEL_HOURS_BEFORE, SettingChecks::atLeast(0));
         $checks->add(EventTermsSettings::REFUND_AFTER_DEADLINE, SettingChecks::between(0, 100));
+        $checks->add(RegistrationSettings::SEAT_HOLD_SECONDS, SettingChecks::atLeast(60));
+        $checks->add(RegistrationSettings::FREE_SEATS_PER_ADDRESS, SettingChecks::atLeast(1));
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (RegistrationNotices::entries() as $entry) {
+        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

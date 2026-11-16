@@ -91,7 +91,10 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::PayOverdue => 3_888_000,
             SinglePurposeLinkType::ConfirmSubscription => 604_800,
             SinglePurposeLinkType::ManageSubscriptions,
-            SinglePurposeLinkType::StopDonation => 31_536_000,
+            SinglePurposeLinkType::StopDonation,
+            // A registration's links stop when its event ends, which their owner answers; this is the most.
+            SinglePurposeLinkType::ManageRegistration,
+            SinglePurposeLinkType::ConfirmRegistrationAddress => 31_536_000,
         };
     }
 }

@@ -36,6 +36,7 @@ final class RegistrationsCatalogueTest extends TestCase
         'events.registration.cancel' => Level::Manage,
         'events.registration.viewAll' => Level::View,
         'events.registration.manage' => Level::Manage,
+        'events.registration.confirmAddress' => Level::None,
     ];
 
     /** @var array<string, int> Each refusal code registrations add, with its status. */
@@ -63,9 +64,11 @@ final class RegistrationsCatalogueTest extends TestCase
 
     public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_and_no_role_registers_or_reads_for_them(): void
     {
-        foreach ([Permission::EventsRegistrationRegister, Permission::EventsRegistrationView, Permission::EventsRegistrationCancel] as $permission) {
-            $this->assertSame([Relationship::Own, Relationship::Guardian], $permission->relationships(), $permission->value);
+        $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsRegistrationRegister->relationships());
+        foreach ([Permission::EventsRegistrationView, Permission::EventsRegistrationCancel] as $permission) {
+            $this->assertSame([Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject], $permission->relationships(), $permission->value.': and the link that manages one registration.');
         }
+        $this->assertSame([Relationship::ScopeSubject], Permission::EventsRegistrationConfirmAddress->relationships(), 'Only the link that proves an address presses its button.');
         $everything = LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []);
         $this->assertNotContains(Permission::EventsRegistrationRegister, $everything);
         $this->assertNotContains(Permission::EventsRegistrationView, $everything);

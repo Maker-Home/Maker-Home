@@ -1,9 +1,10 @@
 <?php
 
 /*
- * The operations of the registrations tag (docs/design.md EVT-3, EVT-7, AGE-6, POR-8, ADM-1): registering
- * for an event and canceling, a person's own registrations, and who is registered for an event. Loaded
- * under /api/v1 in the api group.
+ * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, AGE-6, POR-8, ADM-1, R524):
+ * registering for an event and canceling, buying seats as a purchase, a person's own registrations, the
+ * press that proves a registration's address, and who is registered for an event. Loaded under /api/v1 in
+ * the api group.
  */
 
 declare(strict_types=1);
@@ -14,11 +15,13 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
+use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
+use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -49,17 +52,18 @@ Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistration
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
+// The link that manages one registration reaches it alone, read and canceled (SEC-32).
 Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::ManageRegistrationLink),
 ]);
 Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEventRegistration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationCancel),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
     DeclareRefusals::using(RefusalCode::RegistrationClosed, RefusalCode::PaymentUnderWay, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed),
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
@@ -81,5 +85,24 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     KeepIdempotency::class,
     // A repeat sent without a key would register the person twice, or leave two invoices (PAY-16).
     RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+// The press on the page the link in a purchase's confirmation opens, with that link's token alone (SEC-32).
+Route::put('/eventRegistrations/{eventRegistrationId}/addressConfirmation', [ConfirmRegistrationAddress::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsRegistrationConfirmAddress),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::ConfirmRegistrationAddressLink),
+]);
+// Public: a caller nobody signed in buys seats, and a member pays with a card not saved (R524). The email
+// typed is counted by the operation under the count every message to a typed address shares (SEC-14),
+// since a signed-in caller types none.
+Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

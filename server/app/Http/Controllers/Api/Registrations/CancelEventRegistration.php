@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Permissions\RecordReach;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Registrations\CancelRegistrationRequest;
 use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Models\Registrations\Registration;
@@ -24,7 +25,8 @@ use App\Support\Refusal;
  * event starts; an admin who manages events cancels any at any time, and gives back the same share, and
  * orders any more as a refund of its own. The answer says what is given back. A registration canceled
  * already is answered the same way, and nothing more is given back. A registration whose payment is still
- * going through is canceled once the payment company answers.
+ * going through is canceled once the payment company answers. The link that manages one registration, from
+ * its confirmation, cancels that one registration as its registrant would.
  */
 final readonly class CancelEventRegistration
 {
@@ -61,6 +63,6 @@ final readonly class CancelEventRegistration
         $reason = $request->reason() ?? ($asAdmin ? 'Canceled by an admin.' : 'Canceled at the request of the person registered.');
         $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason);
 
-        return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled);
+        return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, ! in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true));
     }
 }

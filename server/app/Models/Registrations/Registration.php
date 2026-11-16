@@ -16,6 +16,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Purchases\Purchase;
 use App\Services\Registrations\Registrations;
 use App\Support\Audit\AuditReference;
 use App\Support\Memberships\Money;
@@ -51,11 +52,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $canceled_by_person_id Who canceled it; null for one the system canceled.
  * @property ?string $cancel_reason Why it was canceled, in plain words.
  * @property ?int $refund_order_id The refund the cancel ordered; null for none.
+ * @property ?int $purchase_id The purchase that made it, a seat bought before its person was on record or
+ *                             with a card not saved; null for one registered otherwise.
+ * @property ?CarbonImmutable $address_confirmed_at When the address its purchase's confirmation went to was
+ *                                                  proven by the button in it; null until then.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id'])]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at'])]
 final class Registration extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -75,7 +80,7 @@ final class Registration extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -97,6 +102,7 @@ final class Registration extends Model implements AuditedRecord, RecordOfPerson
             'invoice_id' => AuditReference::toRecord(Invoice::class),
             'canceled_by_person_id' => AuditReference::toRecord(Person::class),
             'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
+            'purchase_id' => AuditReference::toRecord(Purchase::class),
         ];
     }
 
@@ -168,6 +174,8 @@ final class Registration extends Model implements AuditedRecord, RecordOfPerson
             'canceled_at' => 'immutable_datetime',
             'canceled_by_person_id' => 'integer',
             'refund_order_id' => 'integer',
+            'purchase_id' => 'integer',
+            'address_confirmed_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

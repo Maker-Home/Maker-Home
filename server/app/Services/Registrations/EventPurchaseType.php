@@ -1,0 +1,304 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonAges;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\Purchases\PurchaseType;
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventState;
+use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Purchases\PurchaseMadeType;
+use App\Jobs\Registrations\SendEventPurchaseConfirmation;
+use App\Jobs\Registrations\SendRegistrationNotice;
+use App\Models\Agreements\AgreementVersion;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\PricedLine;
+use App\Support\People\NewPerson;
+use App\Support\Purchases\AskedAgreement;
+use App\Support\Purchases\PlacedPurchase;
+use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseMadeItem;
+use App\Support\Refusal;
+use App\Support\Registrations\EventPurchaseDetails;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Psr\Log\LoggerInterface;
+
+/**
+ * A seat at an event as a type of purchase (docs/design.md EVT-4, EVT-6, EVT-12, AGE-6, AGR-8, R419,
+ * R524): what the purchases part asks of the registrations part at each moment of a purchase of seats.
+ *
+ * Before it is paid or completed the event must still take registrations, and nobody on record it names
+ * may have registered meanwhile. It asks the waiver, not required, of each attendee who would not be
+ * current: the buyer signs for themselves, and for each child as their guardian. Placing it makes the buyer
+ * where none is on record, a new person every time, with the name, the email as the address their messages
+ * go to (not confirmed), the date of birth and the emergency contact typed, and no sign-in; each child
+ * typed, with their name and date of birth, the buyer as their guardian and the same emergency contact;
+ * and a registration for each attendee, registered by the buyer, at the price the purchase gave. The
+ * payment confirms each, or placing does where nothing is paid. Once it is placed, a registration whose
+ * event was canceled meanwhile is canceled with everything given back, and otherwise the buyer is told.
+ */
+final readonly class EventPurchaseType implements PurchaseType
+{
+    /** The most characters of a statement's description. */
+    private const int DESCRIPTION_LENGTH = 200;
+
+    /**
+     * @param  EventPurchases  $purchases  The event of a purchase.
+     * @param  Registrations  $registrations  Makes, confirms and cancels the registrations.
+     * @param  RegistrationReader  $reader  The registrations a purchase made, and who is registered already.
+     * @param  RegistrationChecks  $checks  Whether the event still takes registrations, and the waiver.
+     * @param  PersonRecords  $people  Puts the buyer and each child on record, and finds the children on record.
+     * @param  Guardianships  $guardians  Ties each child to the buyer.
+     * @param  PersonAges  $ages  Whether a buyer typed is under 18.
+     * @param  Dispatcher  $jobs  Pushes the confirmation.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private EventPurchases $purchases,
+        private Registrations $registrations,
+        private RegistrationReader $reader,
+        private RegistrationChecks $checks,
+        private PersonRecords $people,
+        private Guardianships $guardians,
+        private PersonAges $ages,
+        private Dispatcher $jobs,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Whether its event still takes registrations, and nobody on record it names registered meanwhile.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed` or
+     *                  `alreadyRegistered`.
+     */
+    #[\Override]
+    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    {
+        $event = $this->eventOf($purchase);
+        $refusal = $this->checks->openRefusal($event);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        $onRecord = array_values(array_filter($this->onRecord($purchase, self::details($purchase)), static fn (?Person $person): bool => $person !== null));
+        $live = $this->reader->liveOfPeople($event->id, array_map(static fn (Person $person): int => $person->id, $onRecord));
+        foreach ($onRecord as $person) {
+            if (isset($live[$person->id])) {
+                return new Refusal(RefusalCode::AlreadyRegistered, $person->id === $purchase->buyer?->id ? 'You are registered for this event already.' : "{$person->name} is registered for this event already.", 'A person this purchase names registered for the event since it was opened.');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The waiver, where the event asks it and it is set up, once for each attendee who would not be
+     * current, none of them required: whether it is signed holds nothing back (EVT-12). A buyer typed who is
+     * under 18 signs nothing for themselves, since a guardian signs for them (AGR-8).
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return list<AskedAgreement>
+     */
+    #[\Override]
+    public function agreementsAsked(PurchaseFacts $purchase): array
+    {
+        $version = $this->checks->waiverVersion($this->eventOf($purchase));
+        if (! $version instanceof AgreementVersion) {
+            return [];
+        }
+        $details = self::details($purchase);
+        $asked = [];
+        foreach ($this->onRecord($purchase, $details) as $attendee => $person) {
+            if ($person === null ? $this->signsForThemselves($attendee, $details) : $this->checks->notCurrent($version, [$person]) !== []) {
+                $asked[] = new AskedAgreement($version, $attendee, false);
+            }
+        }
+
+        return $asked;
+    }
+
+    /**
+     * Lock its event's row, before any payer's lock: the order every path that takes a seat keeps.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function lockForPlacing(PurchaseFacts $purchase): void
+    {
+        $this->purchases->lockEventOf($purchase->purchase);
+    }
+
+    /**
+     * Make the people and the registrations, and bill each line for its registration. It always makes
+     * them: what should no longer stand is undone by {@see placed()}.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     *
+     * @throws \LogicException Where what it names is no longer on record, or a child cannot be tied to the buyer; the purchases part then keeps the payment as a credit awaiting a decision.
+     */
+    #[\Override]
+    public function place(PurchaseFacts $purchase): PlacedPurchase
+    {
+        $event = $this->eventOf($purchase);
+        $details = self::details($purchase);
+        $buyer = $purchase->buyer ?? $this->people->create(new NewPerson(
+            (string) $purchase->details?->name,
+            $details->dateOfBirth,
+            $purchase->details?->email,
+            emergencyContact: $details->emergencyContact,
+        ));
+        $people = [0 => $buyer];
+        foreach ($details->typedChildren as $place => $child) {
+            $made = $this->people->create(new NewPerson($child->name, $child->dateOfBirth, emergencyContact: $details->emergencyContact));
+            $tied = $this->guardians->add($buyer, $made);
+            if ($tied instanceof Refusal) {
+                throw new \LogicException("A child of a purchase could not be tied to its buyer: {$tied->code->value}.");
+            }
+            $people[$place + 1] = $made;
+        }
+        foreach ($details->childIds as $place => $childId) {
+            $people[$place + 1] = $this->people->find($childId) ?? throw new \LogicException('A child a purchase names is no longer on record.');
+        }
+        $registrations = [];
+        $made = [];
+        foreach ($details->seated() as $attendee) {
+            $person = $people[$attendee] ?? throw new \LogicException('A seat of a purchase names nobody.');
+            $registrations[$attendee] = $this->registrations->makeForPurchase($event, $person, $buyer, $details->priceFor[$attendee], $details->prices[$attendee], $purchase->purchase->id);
+            $made[] = new PurchaseMadeItem(PurchaseMadeType::EventRegistration, $registrations[$attendee]->public_id);
+        }
+        $items = [];
+        foreach ($purchase->lines as $position => $line) {
+            $registration = $registrations[$details->lineAttendees[$position] ?? -1] ?? throw new \LogicException('A line of a purchase is for no seat.');
+            $items[] = new DueItem($line->item->type, $registration->public_id, $line->item->words, $line->item->amount);
+        }
+        if (array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $purchase->lines)) <= 0) {
+            array_map($this->registrations->confirmPlaced(...), array_values($registrations));
+        }
+        $this->log->info('A purchase of seats placed', ['purchaseId' => $purchase->purchase->public_id, 'registrations' => count($registrations)]);
+
+        return new PlacedPurchase($buyer, $people, LedgerInvoiceType::Registration, $items, AgreementSigningPlace::Registering, $made);
+    }
+
+    /**
+     * Once it is placed: where its event was canceled meanwhile, cancel each registration it made with
+     * everything given back, by the path a canceled event uses; otherwise tell the buyer, by the
+     * purchase's confirmation where the buyer typed who they are, and by each registration's own notice
+     * where they were signed in.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     */
+    #[\Override]
+    public function placed(PurchaseFacts $purchase): void
+    {
+        $event = $this->eventOf($purchase);
+        $registrations = $this->reader->ofPurchase($purchase->purchase->id);
+        if ($event->state() === EventState::Canceled) {
+            $buyer = $purchase->buyer ?? throw new \LogicException('A placed purchase names its buyer.');
+            foreach ($registrations as $registration) {
+                $canceled = $this->registrations->cancelForCanceledEvent($registration, $buyer, (string) ($event->cancel_reason ?? 'The event was canceled.'));
+                if ($canceled instanceof Refusal) {
+                    $this->log->error('A registration a purchase made for a canceled event was not canceled', ['eventRegistrationId' => $registration->public_id, 'code' => $canceled->code->value]);
+                }
+            }
+
+            return;
+        }
+        if ($purchase->purchase->started_by_person_id === null) {
+            $this->jobs->dispatch(new SendEventPurchaseConfirmation($purchase->purchase->public_id));
+
+            return;
+        }
+        foreach ($registrations as $registration) {
+            $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::REGISTERED, $registration->public_id));
+        }
+    }
+
+    /**
+     * The event's public id, which the checkout guard counts by.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function eventIdOf(PurchaseFacts $purchase): string
+    {
+        return $purchase->purchase->subject_reference;
+    }
+
+    /**
+     * What the payer's statement says: the registration and the event's title.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function description(PurchaseFacts $purchase): string
+    {
+        return mb_substr('Registration for '.$purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
+    }
+
+    /**
+     * The details the purchase keeps of its own.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    private static function details(PurchaseFacts $purchase): EventPurchaseDetails
+    {
+        return EventPurchases::detailsOf($purchase->typed());
+    }
+
+    /**
+     * Each attendee who takes a seat, by attendee, with the person on record where there is one and null
+     * for one typed.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  EventPurchaseDetails  $details  Its details.
+     * @return array<int, ?Person>
+     */
+    private function onRecord(PurchaseFacts $purchase, EventPurchaseDetails $details): array
+    {
+        $people = [];
+        foreach ($details->seated() as $attendee) {
+            $people[$attendee] = match (true) {
+                $attendee === 0 => $purchase->buyer,
+                $details->childIds !== [] => $this->people->find($details->childIds[$attendee - 1] ?? ''),
+                default => null,
+            };
+        }
+
+        return $people;
+    }
+
+    /**
+     * Whether an attendee typed signs the waiver at registering: each child, by the buyer as guardian, and
+     * the buyer where they are not known to be under 18.
+     *
+     * @param  int  $attendee  The attendee.
+     * @param  EventPurchaseDetails  $details  The purchase's details.
+     */
+    private function signsForThemselves(int $attendee, EventPurchaseDetails $details): bool
+    {
+        if ($attendee !== 0 || $details->dateOfBirth === null) {
+            return true;
+        }
+
+        return ! $this->ages->isKnownUnder18(new Person(['name' => 'Buyer', 'date_of_birth' => $details->dateOfBirth->format('Y-m-d')]));
+    }
+
+    /**
+     * The event of a purchase of seats.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \LogicException For a purchase of no event, which this type never opens.
+     */
+    private function eventOf(PurchaseFacts $purchase): Event
+    {
+        return $this->purchases->eventOf($purchase->purchase) ?? throw new \LogicException('A purchase of seats names its event.');
+    }
+}

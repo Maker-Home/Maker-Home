@@ -27,6 +27,7 @@ use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Registrations\TypedAttendee;
 
 /**
  * The checks of registering for an event (docs/design.md EVT-3, EVT-6, EVT-12, AGE-6, AGR-4; proposal N5
@@ -110,6 +111,58 @@ final readonly class RegistrationChecks
         }
 
         return $this->twiceOrFull($event, $people, $registrar);
+    }
+
+    /**
+     * The first check that refuses seats bought by a buyer not on record, asked of the people as typed, in
+     * the same order: the event; the audience, which nobody typed is in; each one's age line by the day of
+     * birth typed, a child coming with a guardian where the buyer attends, as their guardian; the waiver;
+     * and the seats. Nobody typed is registered already, so that check is not asked.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<TypedAttendee>  $attendees  Who would be registered, as typed: the buyer first where they attend, then each child.
+     * @param  bool  $buyerAttends  Whether the buyer takes a seat, and so comes as each child's guardian.
+     * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; never `alreadyRegistered`.
+     */
+    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends): ?Refusal
+    {
+        $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
+        $refusal = $this->open($event, $meetings);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        if ($this->events->rulesOf($event)->whoCanCome->audience === EventAudience::Members && $attendees !== []) {
+            $audience = (new EventsForMembers)->audience();
+
+            return new Refusal(RefusalCode::AudienceExcludes, "This event is for {$audience->key->words()}. A membership in good standing opens it.", "Nobody typed is in the set {$audience->key->value}.", [$attendees[0]->field => 'Not in the audience.'], audience: $audience);
+        }
+        $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
+        foreach ($attendees as $attendee) {
+            $typed = $attendee->asTyped();
+            $line = $lines->lineFor($this->bandStart($typed, $meetings) ?? -1);
+            $refusal = $this->ageRefusal($line, $typed, $attendee->isBuyer, ! $attendee->isBuyer && $buyerAttends, [$attendee->field => self::why($line)], $meetings);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+        }
+        $version = $this->waiverVersion($event);
+        if ($version instanceof Refusal) {
+            return $version;
+        }
+
+        return $this->full($event, count($attendees));
+    }
+
+    /**
+     * Whether people register for an event here and registration is open now: the first of the checks,
+     * asked again of a purchase of seats before it is paid or completed.
+     *
+     * @param  Event  $event  The event.
+     * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed`.
+     */
+    public function openRefusal(Event $event): ?Refusal
+    {
+        return $this->open($event, $this->events->meetingsOf([$event])[$event->id] ?? []);
     }
 
     /**
@@ -243,7 +296,30 @@ final readonly class RegistrationChecks
      */
     private function ageLine(AgeLine $line, Person $person, Person $registrar, array $people, int $place, array $meetings): ?Refusal
     {
-        $self = $person->id === $registrar->id;
+        $guardianComes = false;
+        if ($line === AgeLine::WithGuardian) {
+            $together = array_map(static fn (Person $other): int => $other->id, $people);
+            foreach ($this->guardians->guardiansOf($person) as $guardian) {
+                $guardianComes = $guardianComes || ($guardian->id !== $person->id && in_array($guardian->id, $together, true));
+            }
+        }
+
+        return $this->ageRefusal($line, $person, $person->id === $registrar->id, $guardianComes, self::field($place, self::why($line)), $meetings);
+    }
+
+    /**
+     * The refusal of a person's age line, where it refuses: an age not known where the event asks one; a
+     * line that does not let them come; a line that asks a guardian, where none comes with them.
+     *
+     * @param  AgeLine  $line  The line of the person's band on the day of the first meeting, or the line of an unknown age.
+     * @param  Person  $person  The person, on record or as typed.
+     * @param  bool  $self  Whether the person is the one who registers.
+     * @param  bool  $guardianComes  Whether a guardian of theirs is registered in the same call.
+     * @param  array<string, string>  $field  The field the refusal names.
+     * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
+     */
+    private function ageRefusal(AgeLine $line, Person $person, bool $self, bool $guardianComes, array $field, array $meetings): ?Refusal
+    {
         $start = $meetings[0]->starts_at->toDateTimeImmutable();
         if ($this->ages->ageOn($person, $start) === null) {
             if ($this->everyBandAlone($meetings)) {
@@ -252,27 +328,30 @@ final readonly class RegistrationChecks
 
             return new Refusal(RefusalCode::AgeLineExcludes, $self
                 ? 'This event depends on age, and your date of birth is not on record. Add it to your profile, then register.'
-                : "This event depends on age, and the date of birth of {$person->name} is not on record. Add it to their profile, then register them.", 'The person has no date of birth, and the event has a line that is not alone.', self::field($place, 'No date of birth on record.'));
+                : "This event depends on age, and the date of birth of {$person->name} is not on record. Add it to their profile, then register them.", 'The person has no date of birth, and the event has a line that is not alone.', array_map(static fn (string $why): string => 'No date of birth on record.', $field));
         }
         if ($line === AgeLine::NotAtAll) {
             return new Refusal(RefusalCode::AgeLineExcludes, $self
                 ? 'This event is not open to people of your age on the day it starts.'
-                : "This event is not open to people of the age {$person->name} will be on the day it starts.", 'The age line of the band is notAtAll.', self::field($place, 'Not open to this age.'));
+                : "This event is not open to people of the age {$person->name} will be on the day it starts.", 'The age line of the band is notAtAll.', $field);
         }
-        if ($line === AgeLine::WithGuardian) {
-            $together = array_map(static fn (Person $other): int => $other->id, $people);
-            foreach ($this->guardians->guardiansOf($person) as $guardian) {
-                if ($guardian->id !== $person->id && in_array($guardian->id, $together, true)) {
-                    return null;
-                }
-            }
-
+        if ($line === AgeLine::WithGuardian && ! $guardianComes) {
             return new Refusal(RefusalCode::GuardianNeeded, $self
                 ? 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'
-                : "At the age of {$person->name} this event is attended with a guardian, who registers them together with themselves.", 'The age line of the band is withGuardian, and no guardian on record is registered in the same call.', self::field($place, 'Comes with a guardian.'));
+                : "At the age of {$person->name} this event is attended with a guardian, who registers them together with themselves.", 'The age line of the band is withGuardian, and no guardian on record is registered in the same call.', $field);
         }
 
         return null;
+    }
+
+    /**
+     * What a field the age line refuses says.
+     *
+     * @param  AgeLine  $line  The line.
+     */
+    private static function why(AgeLine $line): string
+    {
+        return $line === AgeLine::WithGuardian ? 'Comes with a guardian.' : 'Not open to this age.';
     }
 
     /**
@@ -292,17 +371,29 @@ final readonly class RegistrationChecks
                     : "{$person->name} is registered for this event already.", 'The person holds a registration for the event that was not canceled.', self::field($place, 'Registered already.'));
             }
         }
+
+        return $this->full($event, count($people));
+    }
+
+    /**
+     * Whether the seats left take some more people.
+     *
+     * @param  Event  $event  The event, its row locked where the answer is relied on.
+     * @param  int  $asked  How many seats are asked.
+     */
+    private function full(Event $event, int $asked): ?Refusal
+    {
         if ($event->seat_limit === null) {
             return null;
         }
         $left = $event->seat_limit - ($this->seats->of([$event->id])[$event->id] ?? 0);
-        if ($left >= count($people)) {
+        if ($left >= $asked) {
             return null;
         }
 
         return new Refusal(RefusalCode::EventFull, $left <= 0
             ? 'This event is full.'
-            : ($left === 1 ? 'Only one seat is left at this event, too few for everyone in this registration.' : "Only {$left} seats are left at this event, too few for everyone in this registration."), "Seats left: {$left}; asked: ".count($people).'.');
+            : ($left === 1 ? 'Only one seat is left at this event, too few for everyone in this registration.' : "Only {$left} seats are left at this event, too few for everyone in this registration."), "Seats left: {$left}; asked: {$asked}.");
     }
 
     /**

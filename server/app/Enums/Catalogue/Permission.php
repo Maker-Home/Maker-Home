@@ -624,6 +624,12 @@ enum Permission: string
     /** Register a person for an event as an admin, with a reason, at no charge or with an invoice left to pay (EVT-3). */
     case EventsRegistrationManage = 'events.registration.manage';
 
+    /**
+     * Prove the address a registration's confirmation was sent to, by the button in that email (EVT-4,
+     * SEC-32). No role gives it: only the token of that one link, for the registration it was issued for.
+     */
+    case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
+
     // The search part.
 
     /**
@@ -853,7 +859,8 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationCancel,
             self::EventsRegistrationViewAll,
-            self::EventsRegistrationManage => Area::Events,
+            self::EventsRegistrationManage,
+            self::EventsRegistrationConfirmAddress => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1062,7 +1069,8 @@ enum Permission: string
             // The registrations part: a person registers, reads and cancels their own through a
             // relationship alone; a role that manages events cancels every registration.
             self::EventsRegistrationRegister,
-            self::EventsRegistrationView => Level::None,
+            self::EventsRegistrationView,
+            self::EventsRegistrationConfirmAddress => Level::None,
             self::EventsRegistrationViewAll => Level::View,
             self::EventsRegistrationCancel,
             self::EventsRegistrationManage => Level::Manage,
@@ -1154,9 +1162,11 @@ enum Permission: string
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
             // The registrations part.
-            self::EventsRegistrationRegister,
+            // A registration's links reach the one registration each was issued for (SEC-32).
+            self::EventsRegistrationRegister => [Relationship::Own, Relationship::Guardian],
             self::EventsRegistrationView,
-            self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian],
+            self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
+            self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             default => [],
@@ -1515,7 +1525,8 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationCancel,
             self::EventsRegistrationViewAll,
-            self::EventsRegistrationManage => false,
+            self::EventsRegistrationManage,
+            self::EventsRegistrationConfirmAddress => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

@@ -21,4 +21,7 @@ enum SinglePurposeLinkSubject: string
 
     /** A recurring donation. */
     case Donation = 'donation';
+
+    /** A registration for an event. */
+    case EventRegistration = 'eventRegistration';
 }

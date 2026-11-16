@@ -8685,6 +8685,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Prove the address a registration's confirmation went to.
+     *
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/addressConfirmation`, permission events.registration.confirmAddress.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function confirmRegistrationAddress(string $eventRegistrationId): true|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/addressConfirmation', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Cancel a registration for an event.
      *
      * `POST /api/v1/eventRegistrations/{eventRegistrationId}/cancellation`, permission events.registration.cancel.
@@ -8707,6 +8726,31 @@ final readonly class ApiClient
         }
 
         return RegistrationCancellation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Buy seats at an event.
+     *
+     * `POST /api/v1/events/{eventId}/purchases`, public.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  StartEventPurchaseRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startEventPurchase(string $eventId, StartEventPurchaseRequest $body, ?string $idempotencyKey = null): PurchaseStarted|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PurchaseStarted::fromArray(Decode::asObject($response->object()));
     }
 
     /**
