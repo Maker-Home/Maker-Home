@@ -34,6 +34,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\SignIn\SignInSession' => ['address' => 'the address a link\'s session stands for where it names no person, which no answer gives'],
         'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
         'App\Models\Checkouts\Checkout' => ['attempt_address' => 'the network address a checkout was started from, which the checkout guard counts it by and no answer gives'],
+        'App\Models\Registrations\EventWaitlistEntry' => ['address' => 'the address of a place on a waitlist made without signing in, which is no person\'s on record and which only an admin who lists who is registered is given'],
         'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
     ];
 

@@ -173,6 +173,9 @@ enum PermissionKey: string
     case EventsRegistrationViewAll = 'events.registration.viewAll';
     case EventsRegistrationManage = 'events.registration.manage';
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
+    case EventsWaitlistView = 'events.waitlist.view';
+    case EventsWaitlistLeave = 'events.waitlist.leave';
+    case EventsWaitlistAccept = 'events.waitlist.accept';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

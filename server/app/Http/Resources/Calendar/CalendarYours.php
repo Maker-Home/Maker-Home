@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 use App\Enums\EventGround\RegistrationState;
+use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\PublicId;
 
 /**
@@ -24,6 +25,7 @@ final readonly class CalendarYours
      * @param  ?CalendarToSign  $toSign  The agreement the event asks that they have still to sign, which keeps them from nothing; null where it asks none or they are current in it.
      * @param  bool  $mayCancel  Whether canceling their registration themselves now would be accepted by the event's terms: until its first meeting starts; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
+     * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      */
     public function __construct(
         public ?PublicId $registrationId,
@@ -33,5 +35,6 @@ final readonly class CalendarYours
         public ?CalendarToSign $toSign,
         public bool $mayCancel,
         public bool $paymentUnderWay,
+        public ?WaitlistEntry $waitlistEntry,
     ) {}
 }

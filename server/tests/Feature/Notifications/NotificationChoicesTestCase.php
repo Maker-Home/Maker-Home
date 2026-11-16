@@ -117,7 +117,7 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
      * @param  ?class-string<NotificationReason>  $reason  Its reason check.
      * @param  string  $key  Its key; a D94 notice's unless a test names another.
      */
-    protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::WaitlistPlace->value): NotificationEntry
+    protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::Closure->value): NotificationEntry
     {
         $entry = new NotificationEntry(
             key: $key,

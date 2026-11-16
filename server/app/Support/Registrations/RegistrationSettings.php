@@ -32,6 +32,18 @@ final readonly class RegistrationSettings
     /** How many holds at one event from one caller's address may lapse in a day with no checkout begun (SEC-13). */
     public const string HOLDS_LAPSED_PER_ADDRESS = 'eventHoldsLapsedPerAddress';
 
+    /** How many seconds a seat offered from a waitlist is held for the place it is offered to (EVT-31, question 47). */
+    public const string WAITLIST_OFFER_SECONDS = 'eventWaitlistOfferSeconds';
+
+    /** How many seconds before registration closes a seat freed is offered to every place on the waitlist together (EVT-31). */
+    public const string WAITLIST_TOGETHER_SECONDS = 'eventWaitlistTogetherSeconds';
+
+    /** How many seconds before an offer runs out its reminder is sent (EVT-31). */
+    public const string WAITLIST_REMINDER_SECONDS = 'eventWaitlistReminderSeconds';
+
+    /** How many places not ended one caller's address holds on one event's waitlist (SEC-13). */
+    public const string WAITLIST_ENTRIES_PER_ADDRESS = 'eventWaitlistEntriesPerAddress';
+
     /** The default seats one address holds at one event at a time. */
     public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
 
@@ -57,6 +69,10 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::FREE_SEATS_PER_ADDRESS, SettingType::Integer, self::DEFAULT_FREE_SEATS_PER_ADDRESS),
             new SettingDeclaration(self::SEATS_HELD_PER_ADDRESS, SettingType::Integer, self::DEFAULT_SEATS_HELD_PER_ADDRESS),
             new SettingDeclaration(self::HOLDS_LAPSED_PER_ADDRESS, SettingType::Integer, self::DEFAULT_HOLDS_LAPSED_PER_ADDRESS),
+            new SettingDeclaration(self::WAITLIST_OFFER_SECONDS, SettingType::Integer, 86_400),
+            new SettingDeclaration(self::WAITLIST_TOGETHER_SECONDS, SettingType::Integer, 86_400),
+            new SettingDeclaration(self::WAITLIST_REMINDER_SECONDS, SettingType::Integer, 7_200),
+            new SettingDeclaration(self::WAITLIST_ENTRIES_PER_ADDRESS, SettingType::Integer, 2),
         ];
     }
 }

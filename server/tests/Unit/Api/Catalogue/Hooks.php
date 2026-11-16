@@ -65,6 +65,7 @@ final class Hooks
         // The registrations part.
         'registration.confirmed' => 'events',
         'registration.canceled' => 'events',
+        'registration.waitlistOffered' => 'events',
         // The reports part.
         'report.exported' => 'signInAndSecurity',
         'reportSchedule.created' => 'signInAndSecurity',

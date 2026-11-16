@@ -52,7 +52,7 @@ final class CalendarAnswers
             'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
             'meetings' => $times,
             'registration' => 'here',
-            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
+            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
             'prices' => ['member' => self::money(2000), 'nonmember' => self::money(3500), 'materialsFee' => null],
             'priceFor' => 'nonmember',
             'asks' => [],
@@ -114,7 +114,7 @@ final class CalendarAnswers
             'type' => 'generalEvent',
             'course' => null,
             'registration' => 'none',
-            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
             ...$fields,
         ]);

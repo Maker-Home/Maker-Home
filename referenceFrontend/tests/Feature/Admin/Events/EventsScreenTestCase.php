@@ -122,7 +122,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'place' => ['type' => 'room', 'room' => ['id' => self::ROOM, 'name' => 'Room one'], 'words' => null],
             'meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10)]],
             'registration' => 'here',
-            'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many'],
+            'seats' => ['limit' => 6, 'left' => 6, 'standing' => 'many', 'waitlistOpen' => false],
             'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null],
             'priceFor' => 'nonmember',
             'asks' => [['type' => 'waiver', 'words' => 'You sign the liability waiver.']],

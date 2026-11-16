@@ -18,6 +18,7 @@ use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Agreements\AgreementBook;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
@@ -47,6 +48,9 @@ use App\Support\Registrations\TypedAttendee;
  */
 final readonly class RegistrationChecks
 {
+    /** The counter of the seats the waitlist asks, which a holder of an offer is not counted against. */
+    public const string WAITLIST_SEATS = 'waitlistSeats';
+
     /**
      * @param  EventBook  $events  An event's meetings and age lines.
      * @param  EventTermsReader  $terms  When registration closes.
@@ -59,6 +63,7 @@ final readonly class RegistrationChecks
      * @param  AgreementBook  $agreementBook  The waiver and its current version.
      * @param  SettingsReader  $settings  Which agreement is the waiver.
      * @param  MembershipDays  $days  The moment now.
+     * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
      */
     public function __construct(
         private EventBook $events,
@@ -72,6 +77,7 @@ final readonly class RegistrationChecks
         private AgreementBook $agreementBook,
         private SettingsReader $settings,
         private MembershipDays $days,
+        private WaitlistReader $waitlist,
     ) {}
 
     /**
@@ -117,7 +123,7 @@ final readonly class RegistrationChecks
             return $version;
         }
 
-        return $this->twiceOrFull($event, $people, $registrar, $guestCount);
+        return $this->twiceOrFull($event, $people, $registrar, $guestCount, $this->waitlist->liveOfferOf($event, $registrar));
     }
 
     /**
@@ -130,9 +136,10 @@ final readonly class RegistrationChecks
      * @param  list<TypedAttendee>  $attendees  Who would be registered, as typed: the buyer first where they attend, then each child.
      * @param  bool  $buyerAttends  Whether the buyer takes a seat, and so comes as each child's guardian.
      * @param  int  $guestCount  How many guests the buyer brings.
+     * @param  ?EventWaitlistEntry  $offer  The place on the waitlist whose offer the seats take; null for none.
      * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; never `alreadyRegistered`.
      */
-    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends, int $guestCount = 0): ?Refusal
+    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends, int $guestCount = 0, ?EventWaitlistEntry $offer = null): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings);
@@ -162,7 +169,7 @@ final readonly class RegistrationChecks
             return $version;
         }
 
-        return $this->full($event, count($attendees) + $guestCount);
+        return $this->full($event, count($attendees) + $guestCount, $offer);
     }
 
     /**
@@ -175,6 +182,44 @@ final readonly class RegistrationChecks
     public function openRefusal(Event $event): ?Refusal
     {
         return $this->open($event, $this->events->meetingsOf([$event])[$event->id] ?? []);
+    }
+
+    /**
+     * The checks of joining an event's waitlist, as registering asks them (EVT-31): the event, the
+     * audience, and a person registered already; then `eventNotFull` where the event has no limit or the
+     * seats asked are still free.
+     *
+     * @param  Event  $event  The event, locked.
+     * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
+     * @param  int  $quantity  The seats wanted.
+     * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
+     *                  `audienceExcludes`, `alreadyRegistered` or `eventNotFull`.
+     */
+    public function joinRefusal(Event $event, ?Person $person, int $quantity): ?Refusal
+    {
+        $refusal = $this->openRefusal($event);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        if ($person === null && $this->events->rulesOf($event)->whoCanCome->audience === EventAudience::Members) {
+            $audience = (new EventsForMembers)->audience();
+
+            return new Refusal(RefusalCode::AudienceExcludes, "This event is for {$audience->key->words()}. A membership in good standing opens it.", "A caller nobody signed in is not in the set {$audience->key->value}.", [], audience: $audience);
+        }
+        if ($person !== null) {
+            $refusal = $this->audience($event, $person, $person, 0);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            if ($this->registrations->liveOfPeople($event->id, [$person->id]) !== []) {
+                return new Refusal(RefusalCode::AlreadyRegistered, 'You are registered for this event already.', 'The person holds a registration for the event that was not canceled.');
+            }
+        }
+        if ($event->seat_limit === null || $this->full($event, $quantity) === null) {
+            return new Refusal(RefusalCode::EventNotFull, 'There are seats left. Register instead.', 'The event has no limit, or the seats asked are free.');
+        }
+
+        return null;
     }
 
     /**
@@ -373,8 +418,9 @@ final readonly class RegistrationChecks
      * @param  list<Person>  $people  The people.
      * @param  Person  $registrar  Who registers them.
      * @param  int  $guestCount  How many guests come with them.
+     * @param  ?EventWaitlistEntry  $offer  The registrar's place on the waitlist with an offer; null for none.
      */
-    private function twiceOrFull(Event $event, array $people, Person $registrar, int $guestCount): ?Refusal
+    private function twiceOrFull(Event $event, array $people, Person $registrar, int $guestCount, ?EventWaitlistEntry $offer): ?Refusal
     {
         $live = $this->registrations->liveOfPeople($event->id, array_map(static fn (Person $person): int => $person->id, $people));
         foreach ($people as $place => $person) {
@@ -385,7 +431,7 @@ final readonly class RegistrationChecks
             }
         }
 
-        return $this->full($event, count($people) + $guestCount);
+        return $this->full($event, count($people) + $guestCount, $offer);
     }
 
     /**
@@ -414,13 +460,18 @@ final readonly class RegistrationChecks
      *
      * @param  Event  $event  The event, its row locked where the answer is relied on.
      * @param  int  $asked  How many seats are asked.
+     * @param  ?EventWaitlistEntry  $offer  A place on the waitlist with an offer, which may take the limit less
+     *                                      what is taken but the waitlist's seats and the other places'
+     *                                      offers not shared, and never more than it asks; null for none.
      */
-    private function full(Event $event, int $asked): ?Refusal
+    private function full(Event $event, int $asked, ?EventWaitlistEntry $offer = null): ?Refusal
     {
         if ($event->seat_limit === null) {
             return null;
         }
-        $left = $event->seat_limit - ($this->seats->of([$event->id])[$event->id] ?? 0);
+        $left = $offer === null
+            ? $event->seat_limit - ($this->seats->of([$event->id])[$event->id] ?? 0)
+            : min($offer->quantity, $event->seat_limit - ($this->seats->without([self::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->waitlist->offeredSeats($event, $offer));
         if ($left >= $asked) {
             return null;
         }

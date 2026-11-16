@@ -196,6 +196,12 @@ enum HookName: string
      */
     case RegistrationCanceled = 'registration.canceled';
 
+    /**
+     * A seat at an event was offered to a place on its waitlist, for that place alone or shared with every
+     * place that fits. It carries the place's and the event's ids (EVT-31).
+     */
+    case RegistrationWaitlistOffered = 'registration.waitlistOffered';
+
     // The reports part.
 
     /**
@@ -273,7 +279,8 @@ enum HookName: string
             self::EventCanceled => HookArea::Events,
             // The registrations part.
             self::RegistrationConfirmed,
-            self::RegistrationCanceled => HookArea::Events,
+            self::RegistrationCanceled,
+            self::RegistrationWaitlistOffered => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,

@@ -148,6 +148,7 @@ final class RefusalCodes
         'courseFixed' => 422,
         // The registrations part.
         'eventFull' => 409,
+        'eventNotFull' => 409,
         'registrationClosed' => 409,
         'alreadyRegistered' => 409,
         'paymentUnderWay' => 409,

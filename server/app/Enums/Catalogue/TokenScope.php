@@ -42,6 +42,9 @@ enum TokenScope: string
     /** A link that proves the address a registration's confirmation was sent to, and reads nothing (EVT-4). */
     case ConfirmRegistrationAddressLink = 'confirmRegistrationAddressLink';
 
+    /** A link that reads one place on an event's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
+    case WaitlistEntryLink = 'waitlistEntryLink';
+
     /**
      * A link that starts the checkout saving a payment method for the person one request to save a method
      * asks, while they hold none, and reads nothing (PAY-49, D130).
@@ -69,6 +72,7 @@ enum TokenScope: string
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
+            self::WaitlistEntryLink,
             self::HandOver => false,
         };
     }
@@ -89,6 +93,7 @@ enum TokenScope: string
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
+            self::WaitlistEntryLink,
             self::HandOver => false,
         };
     }
@@ -111,6 +116,7 @@ enum TokenScope: string
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
+            self::WaitlistEntryLink,
             self::HandOver => true,
         };
     }
@@ -139,6 +145,7 @@ enum TokenScope: string
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
             self::SaveMethodLink,
+            self::WaitlistEntryLink,
             self::HandOver => false,
         };
     }

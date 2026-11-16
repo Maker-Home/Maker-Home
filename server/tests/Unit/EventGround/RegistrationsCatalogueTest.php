@@ -37,6 +37,9 @@ final class RegistrationsCatalogueTest extends TestCase
         'events.registration.viewAll' => Level::View,
         'events.registration.manage' => Level::Manage,
         'events.registration.confirmAddress' => Level::None,
+        'events.waitlist.view' => Level::View,
+        'events.waitlist.leave' => Level::Manage,
+        'events.waitlist.accept' => Level::Manage,
     ];
 
     /** @var array<string, int> Each refusal code registrations add, with its status. */

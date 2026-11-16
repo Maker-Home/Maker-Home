@@ -7,6 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
@@ -31,6 +32,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
      * @param  EventTermsReader  $terms  The events' terms, which say until when a person cancels.
      * @param  MembershipDays  $days  Now.
      * @param  EventPurchases  $purchases  Where a purchase of seats they bought is being paid.
+     * @param  WaitlistAnswers  $waitlist  Their places on waitlists.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -39,6 +41,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         private EventTermsReader $terms,
         private MembershipDays $days,
         private EventPurchases $purchases,
+        private WaitlistAnswers $waitlist,
     ) {}
 
     /**
@@ -56,19 +59,24 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         $meetings = $this->events->meetingsOf($registeredFor);
         $now = $this->days->now();
         $paying = $this->purchases->payingAt($person, array_map(static fn (Event $event): int => $event->id, $events));
+        $standing = EventWaitlistEntry::query()->where('person_id', $person->id)->whereNull('ended_at')->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get()->all();
+        $entries = [];
+        foreach ($this->waitlist->of(array_values($standing)) as $place => $answer) {
+            $entries[$standing[$place]->event_id] = $answer;
+        }
         $facts = [];
         foreach ($events as $event) {
             $held = $live[$event->id] ?? null;
             $toSign = $this->checks->toSign($event, $person);
             if ($held !== null) {
                 $mayCancel = $this->terms->termsOf($event, $meetings[$event->id] ?? [])->personMayCancelAt($now);
-                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true));
+                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null);
 
                 continue;
             }
             $underWay = in_array($event->id, $paying, true);
             $refusal = $underWay ? EventPurchases::paymentUnderWay() : $this->checks->firstRefusal($event, [$person], $person);
-            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, false, $underWay);
+            $facts[$event->id] = new RegistrationFact(null, null, $refusal === null, $refusal, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, false, $underWay, $entries[$event->id] ?? null);
         }
 
         return $facts;

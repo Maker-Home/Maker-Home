@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Enums\Registrations\WaitlistEntryEnd;
+use App\Enums\Registrations\WaitlistEntryState;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\Registrations\EventWaitlistEntry;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Events\SeatsTaken;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The places on events' waitlists as they stand (docs/design.md EVT-31): where each stands and its place
+ * in line, worked out when asked and never stored; the seats the places waiting or offered ask, which an
+ * event counts as taken; the offer a person holds; and the pages of a list. It writes nothing.
+ */
+final readonly class WaitlistReader
+{
+    /** How a moment is handed to a query. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * @param  MembershipDays  $days  The time now.
+     * @param  CursorPager  $pager  Pages a list.
+     */
+    public function __construct(
+        private MembershipDays $days,
+        private CursorPager $pager,
+    ) {}
+
+    /**
+     * A place by its public id; null for none.
+     *
+     * @param  string  $publicId  Its public id.
+     */
+    public function find(string $publicId): ?EventWaitlistEntry
+    {
+        return EventWaitlistEntry::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * The event of a place.
+     *
+     * @param  EventWaitlistEntry  $entry  The place.
+     */
+    public function eventOf(EventWaitlistEntry $entry): Event
+    {
+        return Event::query()->whereKey($entry->event_id)->firstOrFail();
+    }
+
+    /**
+     * The person of a place; null for one made without signing in.
+     *
+     * @param  EventWaitlistEntry  $entry  The place.
+     */
+    public function personOf(EventWaitlistEntry $entry): ?Person
+    {
+        return $entry->person_id === null ? null : Person::query()->whereKey($entry->person_id)->first();
+    }
+
+    /**
+     * Where a place stands, by the first that fits: accepted or left, as it ended; closed, where its event
+     * no longer takes registrations; offered, while its offer's time is ahead; waiting.
+     *
+     * @param  EventWaitlistEntry  $entry  The place.
+     * @param  bool  $eventOpen  Whether its event takes registrations now.
+     */
+    public function stateOf(EventWaitlistEntry $entry, bool $eventOpen): WaitlistEntryState
+    {
+        return match (true) {
+            $entry->ended_as === WaitlistEntryEnd::Accepted => WaitlistEntryState::Accepted,
+            $entry->ended_as === WaitlistEntryEnd::Left => WaitlistEntryState::Left,
+            ! $eventOpen => WaitlistEntryState::Closed,
+            $this->offerLive($entry) => WaitlistEntryState::Offered,
+            default => WaitlistEntryState::Waiting,
+        };
+    }
+
+    /**
+     * Whether a place holds an offer whose time is ahead.
+     *
+     * @param  EventWaitlistEntry  $entry  The place.
+     */
+    public function offerLive(EventWaitlistEntry $entry): bool
+    {
+        return $entry->ended_at === null && $entry->offer_expires_at !== null && $entry->offer_expires_at > $this->days->now();
+    }
+
+    /**
+     * The places not ended at some events, in order of joining, each among those of its event.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, list<EventWaitlistEntry>> By the events' row keys; an event with none is left out.
+     */
+    public function standingAt(array $eventKeys): array
+    {
+        $standing = [];
+        if ($eventKeys === []) {
+            return $standing;
+        }
+        foreach (EventWaitlistEntry::query()->whereIn('event_id', $eventKeys)->whereNull('ended_at')->orderBy('id')->get() as $entry) {
+            $standing[$entry->event_id][] = $entry;
+        }
+
+        return $standing;
+    }
+
+    /**
+     * A place's place in line: its place among the places of its event waiting or offered, by joining;
+     * null for one ended.
+     *
+     * @param  EventWaitlistEntry  $entry  The place.
+     */
+    public function positionOf(EventWaitlistEntry $entry): ?int
+    {
+        if ($entry->ended_at !== null) {
+            return null;
+        }
+
+        return EventWaitlistEntry::query()->where('event_id', $entry->event_id)->whereNull('ended_at')->where('id', '<=', $entry->id)->count();
+    }
+
+    /**
+     * The seats the places waiting or offered ask of some events, as {@see SeatsTaken}
+     * asks: the quantity of each place not ended.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, int> By row key; an event with none is left out.
+     */
+    public function seatsAsked(array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+
+        return array_map(static fn (mixed $sum): int => (int) $sum, EventWaitlistEntry::query()->whereIn('event_id', $eventKeys)->whereNull('ended_at')
+            ->selectRaw('event_id, sum(quantity) as asked')->groupBy('event_id')->pluck('asked', 'event_id')->all());
+    }
+
+    /**
+     * The seats the live offers of an event's places hold that are not shared, leaving one place out.
+     *
+     * @param  Event  $event  The event.
+     * @param  ?EventWaitlistEntry  $except  A place left out; null for none.
+     */
+    public function offeredSeats(Event $event, ?EventWaitlistEntry $except = null): int
+    {
+        return (int) EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->where('offer_shared', false)
+            ->where('offer_expires_at', '>', $this->days->now()->format(self::MOMENT_FORMAT))
+            ->when($except !== null, static fn (Builder $others): Builder => $others->whereKeyNot($except?->id))->sum('quantity');
+    }
+
+    /**
+     * The place not ended a person holds at an event; null for none.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person.
+     */
+    public function standingOf(Event $event, Person $person): ?EventWaitlistEntry
+    {
+        return EventWaitlistEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->whereNull('ended_at')->first();
+    }
+
+    /**
+     * The place a person holds at an event with an offer whose time is ahead; null for none.
+     *
+     * @param  Event  $event  The event.
+     * @param  Person  $person  The person.
+     */
+    public function liveOfferOf(Event $event, Person $person): ?EventWaitlistEntry
+    {
+        $entry = $this->standingOf($event, $person);
+
+        return $entry !== null && $this->offerLive($entry) ? $entry : null;
+    }
+
+    /**
+     * One page of the places of an event, by joining, or of a person, newest first.
+     *
+     * @param  ?Event  $event  The event; null for a person's.
+     * @param  ?Person  $person  The person; null for an event's.
+     * @param  ?WaitlistEntryState  $state  Only places in this state; null for all.
+     * @param  list<int>  $closedEventKeys  The events of the list that no longer take registrations.
+     * @param  PageRequest  $page  The page.
+     * @return Page<EventWaitlistEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(?Event $event, ?Person $person, ?WaitlistEntryState $state, array $closedEventKeys, PageRequest $page): Page|Refusal
+    {
+        $query = EventWaitlistEntry::query();
+        $query = $event !== null ? $query->where('event_id', $event->id)->orderBy('id') : $query->where('person_id', $person?->id)->orderByDesc('id');
+        $now = $this->days->now()->format(self::MOMENT_FORMAT);
+        match ($state) {
+            null => null,
+            WaitlistEntryState::Accepted => $query->where('ended_as', WaitlistEntryEnd::Accepted->value),
+            WaitlistEntryState::Left => $query->where('ended_as', WaitlistEntryEnd::Left->value),
+            WaitlistEntryState::Closed => $query->whereNull('ended_at')->whereIn('event_id', $closedEventKeys),
+            WaitlistEntryState::Offered => $query->whereNull('ended_at')->whereNotIn('event_id', $closedEventKeys)->where('offer_expires_at', '>', $now),
+            WaitlistEntryState::Waiting => $query->whereNull('ended_at')->whereNotIn('event_id', $closedEventKeys)->where(static function (Builder $waiting) use ($now): void {
+                $waiting->whereNull('offer_expires_at')->orWhere('offer_expires_at', '<=', $now);
+            }),
+        };
+
+        /** @var Builder<Model> $paged The pager takes any model's query. */
+        $paged = $query;
+
+        /** @var Page<EventWaitlistEntry>|Refusal */
+        return $this->pager->page($paged, $page);
+    }
+}

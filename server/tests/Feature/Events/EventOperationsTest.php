@@ -206,7 +206,7 @@ final class EventOperationsTest extends EventsTestCase
 
         $none = $this->callOperation('POST', '/api/v1/events', ['title' => 'Just come', 'categoryIds' => [$category->id], 'registration' => 'none', 'seats' => 20, 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
         $none->assertJsonPath('event.prices.member.amount', 0)->assertJsonPath('event.prices.nonmember.amount', 0)->assertJsonPath('event.prices.materialsFee', null)
-            ->assertJsonPath('event.seats', ['limit' => null, 'left' => null, 'standing' => 'notNeeded']);
+            ->assertJsonPath('event.seats', ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false]);
         $elsewhere = $this->callOperation('POST', '/api/v1/events', ['title' => 'A fair', 'categoryIds' => [$category->id], 'registration' => 'elsewhere', 'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'], 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
         $elsewhere->assertJsonPath('event.prices', ['member' => null, 'nonmember' => null, 'materialsFee' => null])->assertJsonPath('event.place', ['type' => 'elsewhere', 'room' => null, 'words' => 'The parking lot']);
         $members = $this->callOperation('POST', '/api/v1/events', ['title' => 'For members', 'categoryIds' => [$category->id], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'prices' => ['nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);

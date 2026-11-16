@@ -140,6 +140,7 @@ enum RefusalCode: string
     case SetOnTheCourse = 'setOnTheCourse';
     case CourseFixed = 'courseFixed';
     case EventFull = 'eventFull';
+    case EventNotFull = 'eventNotFull';
     case RegistrationClosed = 'registrationClosed';
     case AlreadyRegistered = 'alreadyRegistered';
     case RegistrationNotHere = 'registrationNotHere';

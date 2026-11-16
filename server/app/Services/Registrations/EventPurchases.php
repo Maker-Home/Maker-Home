@@ -15,6 +15,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
+use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\LedgerReader;
@@ -74,6 +75,8 @@ final readonly class EventPurchases
      * @param  SettingsReader  $settings  How long a seat is held, and the free seats for one address.
      * @param  MembershipDays  $days  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  WaitlistReader  $waitlist  The offer a buyer holds.
+     * @param  Waitlists  $waitlists  Ends the place whose offered seat a purchase takes.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -86,6 +89,8 @@ final readonly class EventPurchases
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private WaitlistReader $waitlist,
+        private Waitlists $waitlists,
     ) {}
 
     /**
@@ -133,12 +138,20 @@ final readonly class EventPurchases
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
             return StandardRefusals::malformed(['guestCount' => 'One purchase seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.');
         }
+        $offer = $ask->waitlistEntry === null ? ($ask->buyer === null ? null : $this->waitlist->liveOfferOf($event, $ask->buyer)) : EventWaitlistEntry::query()->whereKey($ask->waitlistEntry->id)->lockForUpdate()->firstOrFail();
+        if ($ask->waitlistEntry !== null && ($offer === null || ! $this->waitlist->offerLive($offer))) {
+            return new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'The place holds no live offer.');
+        }
         $earlier = $this->letGoEarlier($event, $ask);
         if ($earlier instanceof Refusal) {
             return $earlier;
         }
         $undo = static fn (Refusal $refusal): Refusal => $earlier ? throw new RegistrationRefused($refusal) : $refusal;
         $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer, $ask->guestCount);
+        if ($refusal !== null && $refusal->code === RefusalCode::EventFull && $offer?->offer_shared === true) {
+            // A seat offered to everyone waiting that another place took first.
+            $refusal = new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'A shared offer whose seat another place took.');
+        }
         if ($refusal !== null) {
             return $undo($refusal);
         }
@@ -148,13 +161,17 @@ final readonly class EventPurchases
         }
         $details = $this->priced($event, $ask);
         $items = $this->items($event, $details);
-        if ($items === []) {
+        if ($items === [] && $ask->waitlistEntry === null) {
             $over = $this->freeSeatsOver($event, $ask);
             if ($over !== null) {
                 return $undo($over);
             }
         }
         $now = $this->days->now();
+        $expiresAt = $now->modify('+'.$this->settings->integer(RegistrationSettings::SEAT_HOLD_SECONDS).' seconds');
+        if ($ask->waitlistEntry !== null && $offer->offer_expires_at !== null && $offer->offer_expires_at > $expiresAt) {
+            $expiresAt = $offer->offer_expires_at->toDateTimeImmutable();
+        }
         $opened = $this->purchases->open(new NewPurchase(
             PurchaseType::EventRegistration,
             new PurchaseSubject(PurchaseSubjectType::Event, $event->public_id, $this->title($event)),
@@ -164,7 +181,7 @@ final readonly class EventPurchases
             $ask->buyer === null ? $ask->email : null,
             $items,
             false,
-            $now->modify('+'.$this->settings->integer(RegistrationSettings::SEAT_HOLD_SECONDS).' seconds'),
+            $expiresAt,
             $details->toArray(),
             $ask->buyer,
             $ask->callerAddress,
@@ -173,6 +190,9 @@ final readonly class EventPurchases
             return $undo($opened);
         }
         (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id]))->save();
+        if ($offer !== null) {
+            $this->waitlists->accepted($offer, $ask->buyer, $opened->view->purchase->id);
+        }
         $this->log->info('Seats at an event held by a purchase', ['purchaseId' => $opened->view->purchase->public_id, 'eventId' => $event->public_id, 'seats' => $ask->seats()]);
 
         return $opened;
@@ -461,7 +481,7 @@ final readonly class EventPurchases
             $attendees[] = new TypedAttendee($child->name, $child->dateOfBirth, false, "children.{$place}");
         }
 
-        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount);
+        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount, $ask->waitlistEntry === null ? null : $this->waitlist->find($ask->waitlistEntry->public_id));
     }
 
     /**

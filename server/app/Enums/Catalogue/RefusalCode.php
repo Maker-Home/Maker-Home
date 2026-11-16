@@ -516,6 +516,9 @@ enum RefusalCode: string
     /** Every seat of the event is taken, so nobody more can register (EVT-6). */
     case EventFull = 'eventFull';
 
+    /** The event has seats left for the caller, so they register instead of joining its waitlist (EVT-31). */
+    case EventNotFull = 'eventNotFull';
+
     /** Registration for the event has closed: it closes when the event starts, unless the event says sooner (EVT-3). */
     case RegistrationClosed = 'registrationClosed';
 
@@ -788,6 +791,7 @@ enum RefusalCode: string
             self::CourseFixed => RefusalType::Rule,
             // The registrations part.
             self::EventFull,
+            self::EventNotFull,
             self::RegistrationClosed,
             self::AlreadyRegistered,
             self::PaymentUnderWay => RefusalType::Conflict,

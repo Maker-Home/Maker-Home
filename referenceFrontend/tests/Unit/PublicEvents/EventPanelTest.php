@@ -43,7 +43,7 @@ final class EventPanelTest extends TestCase
 
     public function test_an_event_nobody_registers_for_is_a_drop_in_says_no_sign_up_and_just_come(): void
     {
-        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'], 'categories' => self::categories('One', 'Two', 'Three')]);
+        $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false], 'categories' => self::categories('One', 'Two', 'Three')]);
 
         $this->assertSame(['Drop-in', CalendarTone::Open, ['One', 'Two']], [$panel->mark, $panel->tone, $panel->marks]);
         $this->assertSame(['label' => 'Seats', 'value' => 'No sign-up needed', 'attention' => false], $panel->facts[2]);
@@ -53,7 +53,7 @@ final class EventPanelTest extends TestCase
 
     public function test_an_event_whose_sign_up_is_elsewhere_says_so_and_has_no_seats_fact(): void
     {
-        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'], 'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The front hall']]);
+        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false], 'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The front hall']]);
 
         $this->assertFalse($panel->sides);
         $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
@@ -85,9 +85,9 @@ final class EventPanelTest extends TestCase
     public function test_seats_are_the_servers_left_and_limit_amber_when_few_full_when_full_and_absent_with_no_limit(): void
     {
         $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::panel()->facts[2]);
-        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few']])->facts[2]);
-        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full']])->facts[2]);
-        $this->assertSame(['When', 'Where'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit']])->facts, 'label'));
+        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false]])->facts[2]);
+        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false]])->facts[2]);
+        $this->assertSame(['When', 'Where'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]])->facts, 'label'));
     }
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
@@ -167,7 +167,7 @@ final class EventPanelTest extends TestCase
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
             'place' => ['type' => 'room', 'room' => ['id' => str_repeat('r', 22), 'name' => 'Room one'], 'words' => null],
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
-            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
+            'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
             'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,

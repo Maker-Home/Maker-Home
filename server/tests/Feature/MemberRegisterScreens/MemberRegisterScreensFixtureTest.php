@@ -48,13 +48,13 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
-        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'paymentUnderWay' => false], $free['yours']);
+        $this->assertSame(['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'paymentUnderWay' => false, 'waitlistEntry' => null], $free['yours']);
         $priced = $read($made['pricedClass']);
         $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
         $this->assertSame(['agreementKey' => $made['waiver']->key, 'agreementVersionNumber' => 1], $priced['yours']['toSign'], 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
-        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full'], $full['seats']);
+        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true], $full['seats']);
         $this->assertSame('eventFull', $full['yours']['missing']['code']);
     }
 

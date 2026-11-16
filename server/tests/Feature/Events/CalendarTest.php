@@ -68,7 +68,7 @@ final class CalendarTest extends EventsTestCase
         foreach ([$good, $grace] as $member) {
             $this->assertContains($class->public_id, $this->listed($this->span($category->id), $member));
             $read = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $member)->assertStatus(200);
-            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'standing' => 'many']);
+            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'standing' => 'many', 'waitlistOpen' => false]);
             $this->assertSame('no-store', $read->headers->get('Cache-Control'), 'A signed-in caller\'s answer is not stored along the way.');
         }
     }
@@ -162,18 +162,18 @@ final class CalendarTest extends EventsTestCase
         $class = $this->events->twoPriceClass($room, $category, $course, $this->at(3));
         $path = '/api/v1/events/'.$class->public_id;
 
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'standing' => 'many']);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'standing' => 'many', 'waitlistOpen' => false]);
         $taken = 9;
         $this->app->make(SeatsTaken::class)->add('sample', static function (array $keys) use (&$taken, $class): array {
             return in_array($class->id, $keys, true) ? [$class->id => $taken] : [];
         });
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'standing' => 'few']);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false]);
         $taken = 8;
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'many');
         $this->settings->set(EventsSettings::FEW_SEATS, 4);
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'few');
         $taken = 40;
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'standing' => 'full']);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true]);
         $taken = -5;
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.left', 12);
     }
@@ -258,7 +258,9 @@ final class CalendarTest extends EventsTestCase
         $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($contract);
         $names = [];
-        $seen = [];
+        // What an event is to the caller signed in holds their own place on its waitlist, their record
+        // alone and never given to anyone else; the public fields are the rest.
+        $seen = ['waitlistEntry' => true];
         $walk = static function (array $schema) use (&$walk, &$names, &$seen, $contract): void {
             foreach ($schema as $key => $value) {
                 if ($key === '$ref' && is_string($value) && str_starts_with($value, '#/components/schemas/')) {

@@ -35,6 +35,9 @@ enum SinglePurposeLinkType: string
     /** Saves a payment method for the person one request to save a method asks, and never replaces one (PAY-49, D130, D227). */
     case SaveMethod = 'saveMethod';
 
+    /** Reads one place on an event's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
+    case WaitlistEntry = 'waitlistEntry';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -48,6 +51,7 @@ enum SinglePurposeLinkType: string
             self::ManageRegistration => TokenScope::ManageRegistrationLink,
             self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
             self::SaveMethod => TokenScope::SaveMethodLink,
+            self::WaitlistEntry => TokenScope::WaitlistEntryLink,
         };
     }
 
@@ -64,6 +68,7 @@ enum SinglePurposeLinkType: string
             self::ManageRegistration,
             self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
             self::SaveMethod => SinglePurposeLinkSubject::MethodRequest,
+            self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,
         };
     }
 }

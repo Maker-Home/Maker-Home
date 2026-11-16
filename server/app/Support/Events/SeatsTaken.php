@@ -42,8 +42,21 @@ final class SeatsTaken
      */
     public function of(array $eventKeys): array
     {
+        return $this->without([], $eventKeys);
+    }
+
+    /**
+     * The seats taken of some events, leaving some counters out: what a holder of an offered seat is
+     * counted against, where the seats the waitlist asks are not theirs to count.
+     *
+     * @param  list<string>  $names  The counters left out.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, int> By row key, every event given among them.
+     */
+    public function without(array $names, array $eventKeys): array
+    {
         $taken = array_fill_keys($eventKeys, 0);
-        foreach ($this->counters as $counter) {
+        foreach (array_diff_key($this->counters, array_flip($names)) as $counter) {
             foreach ($counter($eventKeys) as $key => $count) {
                 if (isset($taken[$key])) {
                     $taken[$key] += max(0, $count);

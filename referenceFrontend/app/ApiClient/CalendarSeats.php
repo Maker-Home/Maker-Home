@@ -17,11 +17,13 @@ final readonly class CalendarSeats
      * @param  int|null  $limit  How many people may attend; null for no limit, or where nobody registers here.
      * @param  int|null  $left  The seats left; null where there is no limit.
      * @param  EventSeatsStanding|string  $standing  How they stand.
+     * @param  bool  $waitlistOpen  Whether a person may join its waitlist: it has a limit, takes registrations, and has no seat for a caller not on the list.
      */
     public function __construct(
         public ?int $limit,
         public ?int $left,
         public EventSeatsStanding|string $standing,
+        public bool $waitlistOpen,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class CalendarSeats
             limit: (Decode::field($data, 'limit')) === null ? null : Decode::asInt(Decode::field($data, 'limit')),
             left: (Decode::field($data, 'left')) === null ? null : Decode::asInt(Decode::field($data, 'left')),
             standing: Decode::caseOrValue(EventSeatsStanding::class, Decode::asString(Decode::field($data, 'standing'))),
+            waitlistOpen: Decode::asBool(Decode::field($data, 'waitlistOpen')),
         );
     }
 
@@ -51,6 +54,7 @@ final readonly class CalendarSeats
         $fields['limit'] = $this->limit;
         $fields['left'] = $this->left;
         $fields['standing'] = ($this->standing instanceof EventSeatsStanding ? $this->standing->value : $this->standing);
+        $fields['waitlistOpen'] = $this->waitlistOpen;
 
         return $fields;
     }

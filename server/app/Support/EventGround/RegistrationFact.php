@@ -6,6 +6,7 @@ namespace App\Support\EventGround;
 
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Enums\EventGround\RegistrationState;
+use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\Refusal;
 
 /**
@@ -28,6 +29,7 @@ final readonly class RegistrationFact
      * @param  ?int  $agreementVersionNumber  The number of that agreement's current version, which is the one signed; null for none.
      * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats they bought for the event is open with its charge not settled.
+     * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      *
      * @throws \InvalidArgumentException When a registration is given without its state, or the facts disagree.
      */
@@ -40,6 +42,7 @@ final readonly class RegistrationFact
         public ?int $agreementVersionNumber = null,
         public bool $mayCancel = false,
         public bool $paymentUnderWay = false,
+        public ?WaitlistEntry $waitlistEntry = null,
     ) {
         if (($registrationId === null) !== ($state === null)) {
             throw new \InvalidArgumentException('A registration is given with its state, and only then.');

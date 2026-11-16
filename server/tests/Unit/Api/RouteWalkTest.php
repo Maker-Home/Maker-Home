@@ -299,7 +299,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither namingPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
         $letOff = array_keys(RouteWalk::notNamingPerson());
         sort($letOff);
-        $this->assertSame(['changeSavedView', 'readDirectoryEntry', 'readDirectoryPhoto', 'removeSavedView'], $letOff, 'Only the directory\'s two reads and a saved view\'s two writes, each proven by its own test, are let off naming their path\'s person.');
+        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'leaveEventWaitlist', 'readDirectoryEntry', 'readDirectoryPhoto', 'readEventWaitlistEntry', 'removeSavedView'], $letOff, 'Only the directory\'s two reads, a saved view\'s two writes and a place on a waitlist\'s three, each proven by its own test, are let off naming their path\'s person.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void

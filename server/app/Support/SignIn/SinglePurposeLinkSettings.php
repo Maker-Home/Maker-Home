@@ -95,7 +95,9 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::StopDonation,
             // A registration's links stop when its event ends, which their owner answers; this is the most.
             SinglePurposeLinkType::ManageRegistration,
-            SinglePurposeLinkType::ConfirmRegistrationAddress => 31_536_000,
+            SinglePurposeLinkType::ConfirmRegistrationAddress,
+            // A waitlist's link stops once its place has ended, which its owner answers; this is the most.
+            SinglePurposeLinkType::WaitlistEntry => 31_536_000,
         };
     }
 }

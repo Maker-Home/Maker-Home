@@ -94,6 +94,8 @@ final readonly class Registrations
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  LoggerInterface  $log  The log.
+     * @param  WaitlistReader  $waitlist  The offer a registrar holds.
+     * @param  Waitlists  $waitlists  Ends the place whose offered seat registering takes.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -111,6 +113,8 @@ final readonly class Registrations
         private Dispatcher $jobs,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private WaitlistReader $waitlist,
+        private Waitlists $waitlists,
     ) {}
 
     /**
@@ -379,9 +383,13 @@ final readonly class Registrations
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
             throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
+        $offer = $this->waitlist->liveOfferOf($event, $ask->registrar);
         $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
+        }
+        if ($offer !== null) {
+            $this->waitlists->accepted($offer, $ask->registrar, null);
         }
         $registrations = [];
         foreach ($people as $place => $person) {

@@ -8722,6 +8722,69 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a place on an event's waitlist.
+     *
+     * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.waitlist.view.
+     *
+     * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventWaitlistEntry(string $eventWaitlistEntryId): WaitlistEntry|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Leave an event's waitlist.
+     *
+     * `DELETE /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.waitlist.leave.
+     *
+     * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function leaveEventWaitlist(string $eventWaitlistEntryId): WaitlistEntry|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take the seat offered to a place on an event's waitlist.
+     *
+     * `POST /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}/purchases`, permission events.waitlist.accept.
+     *
+     * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
+     * @param  AcceptWaitlistOfferRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function acceptWaitlistOffer(string $eventWaitlistEntryId, AcceptWaitlistOfferRequest $body, ?string $idempotencyKey = null): PurchaseStarted|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PurchaseStarted::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the purchases of seats at an event, for admins.
      *
      * `GET /api/v1/events/{eventId}/purchases`, permission events.registration.viewAll.
@@ -8850,6 +8913,63 @@ final readonly class ApiClient
     }
 
     /**
+     * List the places on an event's waitlist, for admins.
+     *
+     * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.registration.viewAll.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  WaitlistEntryState|null  $state  Only places in this state.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): WaitlistEntryList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WaitlistEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Join an event's waitlist.
+     *
+     * `POST /api/v1/events/{eventId}/waitlistEntries`, public.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  JoinEventWaitlistRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function joinEventWaitlist(string $eventId, JoinEventWaitlistRequest $body, ?string $idempotencyKey = null): WaitlistEntry|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's registrations for events.
      *
      * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.registration.view.
@@ -8898,6 +9018,38 @@ final readonly class ApiClient
         }
 
         return RegistrationsMade::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's places on waitlists, newest first, in one state or all.
+     *
+     * `GET /api/v1/people/{personId}/eventWaitlistEntries`, permission events.waitlist.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  WaitlistEntryState|null  $state  Only places in this state.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonEventWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null): WaitlistEntryList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/eventWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WaitlistEntryList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

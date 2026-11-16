@@ -13,6 +13,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Purchases\PurchaseType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Jobs\Registrations\OfferWaitlistSeats;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
@@ -20,6 +21,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
+use App\Services\Registrations\RegistrationChecks;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationNotices;
@@ -29,6 +31,11 @@ use App\Services\Registrations\RegistrationQuotes;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\RegistrationsReferenceHolder;
+use App\Services\Registrations\WaitlistLinks;
+use App\Services\Registrations\WaitlistNotices;
+use App\Services\Registrations\WaitlistPathResolver;
+use App\Services\Registrations\WaitlistReader;
+use App\Services\Registrations\WaitlistReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\SeatsTaken;
@@ -41,11 +48,13 @@ use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -85,11 +94,14 @@ final class RegistrationsServiceProvider extends ServiceProvider
     {
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys));
         $this->app->make(SeatsTaken::class)->add('heldSeats', fn (array $eventKeys): array => $this->app->make(EventPurchases::class)->heldSeats($eventKeys));
+        $this->app->make(SeatsTaken::class)->add(RegistrationChecks::WAITLIST_SEATS, fn (array $eventKeys): array => $this->app->make(WaitlistReader::class)->seatsAsked($eventKeys));
         $this->app->make(PurchaseTypes::class)->add(PurchaseType::EventRegistration, fn (): EventPurchaseType => $this->app->make(EventPurchaseType::class));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventRegistration, fn (string $id): ?LinkSubject => $this->app->make(RegistrationLinks::class)->subject($id));
         $linkTypes = $this->app->make(SinglePurposeLinkTypes::class);
         $linkTypes->own(SinglePurposeLinkType::ManageRegistration, fn (string $id): bool => $this->app->make(RegistrationLinks::class)->manageStands($id));
         $linkTypes->own(SinglePurposeLinkType::ConfirmRegistrationAddress, fn (string $id): bool => $this->app->make(RegistrationLinks::class)->confirmAddressStands($id));
+        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::EventWaitlistEntry, fn (string $id): ?LinkSubject => $this->app->make(WaitlistLinks::class)->subject($id));
+        $linkTypes->own(SinglePurposeLinkType::WaitlistEntry, fn (string $id): bool => $this->app->make(WaitlistLinks::class)->stands($id));
         $things = $this->app->make(QuotableThings::class);
         $things->add(InvoiceLineType::ClassSeat, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->seat($ask));
         $things->add(InvoiceLineType::MaterialsFee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->materials($ask));
@@ -101,6 +113,12 @@ final class RegistrationsServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PathRecords::class)->register('eventRegistrationId', fn (): PathRecordResolver => $this->app->make(RegistrationPathResolver::class));
+        $this->app->make(PathRecords::class)->register('eventWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(WaitlistPathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(WaitlistReferenceHolder::class));
+        $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(OfferWaitlistSeats::class)->name(OfferWaitlistSeats::key())->everyMinute();
+        });
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RegistrationsReferenceHolder::class));
 
         $settings = $this->app->make(SettingDeclarations::class);
@@ -114,11 +132,15 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::FREE_SEATS_PER_ADDRESS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SEATS_HELD_PER_ADDRESS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::HOLDS_LAPSED_PER_ADDRESS, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::WAITLIST_OFFER_SECONDS, SettingChecks::atLeast(60));
+        $checks->add(RegistrationSettings::WAITLIST_TOGETHER_SECONDS, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::WAITLIST_REMINDER_SECONDS, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::WAITLIST_ENTRIES_PER_ADDRESS, SettingChecks::atLeast(1));
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries()] as $entry) {
+        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

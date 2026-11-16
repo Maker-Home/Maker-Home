@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Http\Requests\Registrations\ListWaitlistEntriesRequest;
+use App\Http\Resources\Registrations\WaitlistEntryList;
+use App\Models\Events\Event;
+use App\Services\Registrations\RegistrationChecks;
+use App\Services\Registrations\WaitlistAnswers;
+use App\Services\Registrations\WaitlistReader;
+use App\Support\Refusal;
+
+/**
+ * List the places on an event's waitlist, for admins (docs/design.md EVT-31): by joining, in one state or
+ * all, each with its address and its missed offers.
+ */
+final readonly class ListEventWaitlistEntries
+{
+    /**
+     * @param  WaitlistReader  $reader  The places.
+     * @param  WaitlistAnswers  $answers  The answer for each.
+     * @param  RegistrationChecks  $checks  Whether the event still takes registrations.
+     */
+    public function __construct(
+        private WaitlistReader $reader,
+        private WaitlistAnswers $answers,
+        private RegistrationChecks $checks,
+    ) {}
+
+    /**
+     * One page of the places.
+     *
+     * @param  ListWaitlistEntriesRequest  $request  The state and the page.
+     * @param  Event  $eventId  The event the path named.
+     * @return WaitlistEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListWaitlistEntriesRequest $request, Event $eventId): WaitlistEntryList|Refusal
+    {
+        $page = $this->reader->page($eventId, null, $request->state(), $this->checks->openRefusal($eventId) === null ? [] : [$eventId->id], $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new WaitlistEntryList($this->answers->of($page->items, true, true), $page->nextCursor);
+    }
+}

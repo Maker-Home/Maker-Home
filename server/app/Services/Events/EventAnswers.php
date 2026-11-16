@@ -11,6 +11,8 @@ use App\Contracts\EventGround\RoomBook;
 use App\Enums\Events\EventAskType;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
+use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventState;
 use App\Enums\Events\EventType;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
@@ -167,7 +169,7 @@ final readonly class EventAnswers
                     EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, $event->place_words),
                 },
                 registration: $event->registration,
-                seats: $seats[$event->id],
+                seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own)),
                 prices: new CalendarPrices(
                     $event->memberPrice() === null ? null : Money::of($event->memberPrice()),
                     $event->nonmemberPrice() === null ? null : Money::of($event->nonmemberPrice()),
@@ -264,6 +266,23 @@ final readonly class EventAnswers
     }
 
     /**
+     * Whether an event takes registrations now: published and not canceled, registered for here, not over,
+     * and before registration closes.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
+     */
+    private function takesRegistrations(Event $event, array $meetings): bool
+    {
+        if ($event->state() !== EventState::Published || $event->registration !== EventRegistration::Here || $this->book->isOver($meetings)) {
+            return false;
+        }
+        $closesAt = $this->terms->termsOf($event, $meetings)->closesAt;
+
+        return $closesAt !== null && $this->days->now() < $closesAt;
+    }
+
+    /**
      * What an event is to the caller, as the registrations part answered it.
      *
      * @param  RegistrationFact  $fact  Its answer.
@@ -280,6 +299,7 @@ final readonly class EventAnswers
             $fact->agreementKey === null || $fact->agreementVersionNumber === null ? null : new CalendarToSign($fact->agreementKey, $fact->agreementVersionNumber),
             $fact->mayCancel,
             $fact->paymentUnderWay,
+            $fact->waitlistEntry,
         );
     }
 

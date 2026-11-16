@@ -21,6 +21,7 @@ final readonly class CalendarYours
      * @param  CalendarToSign|null  $toSign  The agreement the event asks that they have still to sign, which keeps them from nothing; null where it asks none or they are current in it.
      * @param  bool  $mayCancel  Whether canceling their registration themselves now would be accepted by the event's terms: until its first meeting starts; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
+     * @param  WaitlistEntry|null  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      */
     public function __construct(
         public ?string $registrationId,
@@ -30,6 +31,7 @@ final readonly class CalendarYours
         public ?CalendarToSign $toSign,
         public bool $mayCancel,
         public bool $paymentUnderWay,
+        public ?WaitlistEntry $waitlistEntry,
     ) {}
 
     /**
@@ -49,6 +51,7 @@ final readonly class CalendarYours
             toSign: (Decode::field($data, 'toSign')) === null ? null : CalendarToSign::fromArray(Decode::asObject(Decode::field($data, 'toSign'))),
             mayCancel: Decode::asBool(Decode::field($data, 'mayCancel')),
             paymentUnderWay: Decode::asBool(Decode::field($data, 'paymentUnderWay')),
+            waitlistEntry: (Decode::field($data, 'waitlistEntry')) === null ? null : WaitlistEntry::fromArray(Decode::asObject(Decode::field($data, 'waitlistEntry'))),
         );
     }
 
@@ -67,6 +70,7 @@ final readonly class CalendarYours
         $fields['toSign'] = $this->toSign === null ? null : $this->toSign->toArray();
         $fields['mayCancel'] = $this->mayCancel;
         $fields['paymentUnderWay'] = $this->paymentUnderWay;
+        $fields['waitlistEntry'] = $this->waitlistEntry === null ? null : $this->waitlistEntry->toArray();
 
         return $fields;
     }

@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Registrations;
+
+use App\Enums\Registrations\WaitlistEntryState;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\MayBeLeftOut;
+use App\Support\PublicId;
+
+/**
+ * A place on an event's waitlist, as the API gives it (docs/design.md EVT-31): the event, the seats it asks
+ * and where it stands; to a caller who may read places on waitlists, its person, its place in line, its
+ * offer and its moments; and to one who may list who is registered, the address of a place made without
+ * signing in and how many offers it let run out. A caller nobody signed in who has just joined is given
+ * the first five fields alone. Its state and its place in line are worked out when asked.
+ */
+final readonly class WaitlistEntry
+{
+    /**
+     * @param  PublicId  $id  The place's id.
+     * @param  PublicId  $eventId  The event.
+     * @param  string  $eventTitle  The event's title.
+     * @param  int  $quantity  The seats wanted, 1 to 9.
+     * @param  WaitlistEntryState  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the event no longer takes registrations; offered, while its offer's time is ahead; waiting.
+     * @param  ?PersonSummary  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
+     * @param  ?int  $position  Its place among the places waiting or offered, by joining; left out for one ended.
+     * @param  ?\DateTimeInterface  $offerExpiresAt  Until when a seat is held for it; left out where none is offered.
+     * @param  ?bool  $offerShared  Whether the seat offered goes to the first of everyone waiting who takes it.
+     * @param  ?\DateTimeInterface  $createdAt  When it was made, which sets its place in line.
+     * @param  ?\DateTimeInterface  $endedAt  When it ended; left out while it stands.
+     * @param  ?string  $email  The address of a place made without signing in, for a caller who may list who is registered; left out otherwise.
+     * @param  ?int  $offersMissed  How many offers it let run out, for a caller who may list who is registered; left out otherwise.
+     */
+    public function __construct(
+        public PublicId $id,
+        public PublicId $eventId,
+        public string $eventTitle,
+        public int $quantity,
+        public WaitlistEntryState $state,
+        #[MayBeLeftOut] public ?PersonSummary $person = null,
+        #[MayBeLeftOut] public ?int $position = null,
+        #[MayBeLeftOut] public ?\DateTimeInterface $offerExpiresAt = null,
+        #[MayBeLeftOut] public ?bool $offerShared = null,
+        #[MayBeLeftOut] public ?\DateTimeInterface $createdAt = null,
+        #[MayBeLeftOut] public ?\DateTimeInterface $endedAt = null,
+        #[MayBeLeftOut] public ?string $email = null,
+        #[MayBeLeftOut] public ?int $offersMissed = null,
+    ) {}
+}

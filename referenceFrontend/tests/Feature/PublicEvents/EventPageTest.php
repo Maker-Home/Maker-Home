@@ -113,7 +113,7 @@ final class EventPageTest extends PortalTestCase
     {
         $this->scriptEvent([
             'type' => 'generalEvent', 'course' => null, 'title' => 'Open night',
-            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
         ]);
 
@@ -132,7 +132,7 @@ final class EventPageTest extends PortalTestCase
         $this->scriptEvent([
             'type' => 'generalEvent', 'course' => null,
             'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The <b>parking</b> lot'],
-            'registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+            'registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
             'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]);
 
@@ -148,7 +148,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_an_online_event_says_online_and_a_class_with_no_limit_has_no_seats_fact(): void
     {
-        $this->scriptEvent(['place' => ['type' => 'online', 'room' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit']]);
+        $this->scriptEvent(['place' => ['type' => 'online', 'room' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false]]);
 
         $facts = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
@@ -178,14 +178,14 @@ final class EventPageTest extends PortalTestCase
 
     public function test_few_seats_left_are_drawn_amber(): void
     {
-        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few']]);
+        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false]]);
         $few = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#mh-fact__value mh-fact__value--attention">\s*<span class="mh-fact__line">3 of 8 left</span>#', $few);
     }
 
     public function test_a_full_class_says_full(): void
     {
-        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full']]);
+        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false]]);
         $full = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#mh-fact__value mh-fact__value--attention">\s*<span class="mh-fact__line">Full</span>#', $full);
     }
@@ -367,7 +367,7 @@ final class EventPageTest extends PortalTestCase
             'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
             'meetings' => [self::meeting($starts, $starts->addHours(3))],
             'registration' => 'here',
-            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
+            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false],
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(4000), 'materialsFee' => null],
             'priceFor' => 'nonmember',
             'asks' => [],

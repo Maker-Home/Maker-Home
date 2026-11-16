@@ -15,13 +15,19 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Registrations\AcceptWaitlistOffer;
 use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
+use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
+use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
 use App\Http\Controllers\Api\Registrations\ListEventPurchases;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
+use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
+use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
+use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
@@ -123,4 +129,49 @@ Route::delete('/events/{eventId}/purchases/{purchaseId}', [CancelEventPurchase::
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PaymentUnderWay),
+]);
+// Public: a person signed in, or a caller nobody signed in who sends an address, joins a full event's
+// waitlist. The email typed is counted by the operation, as for buying seats (SEC-14).
+Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// A place's link reaches that one place: read, left, and its offered seat taken (SEC-32).
+Route::get('/eventWaitlistEntries/{eventWaitlistEntryId}', [ReadEventWaitlistEntry::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsWaitlistView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
+]);
+Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlist::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsWaitlistLeave),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
+]);
+Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWaitlistOffer::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsWaitlistAccept),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
+    DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/events/{eventId}/waitlistEntries', [ListEventWaitlistEntries::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEntries::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsWaitlistView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);

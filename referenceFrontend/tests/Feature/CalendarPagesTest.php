@@ -52,7 +52,7 @@ final class CalendarPagesTest extends PortalTestCase
     {
         return [
             C::dropIn('openNight', 'Open night', self::at(1, 19)),
-            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few'], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
+            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
             C::event('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'room' => null, 'words' => null]]),
             C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
             C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),
@@ -62,7 +62,7 @@ final class CalendarPagesTest extends PortalTestCase
                 'course' => null,
                 'registration' => 'elsewhere',
                 'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
-                'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
+                'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false],
                 'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
             ]),
         ];
@@ -78,7 +78,7 @@ final class CalendarPagesTest extends PortalTestCase
         return C::event('membersClass', 'Safety class one', self::at(2, 15), [
             'audience' => 'members',
             'prices' => ['member' => C::money(0), 'nonmember' => null, 'materialsFee' => null],
-            'seats' => ['limit' => 4, 'left' => 4, 'standing' => 'many'],
+            'seats' => ['limit' => 4, 'left' => 4, 'standing' => 'many', 'waitlistOpen' => false],
             'priceFor' => 'member',
             'asks' => [['type' => 'membersOnly', 'words' => 'It is for members only.']],
         ]);

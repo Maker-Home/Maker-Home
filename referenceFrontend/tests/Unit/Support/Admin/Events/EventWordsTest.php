@@ -35,9 +35,9 @@ final class EventWordsTest extends TestCase
 
     public function test_seats_say_what_the_server_answered(): void
     {
-        $this->assertSame('3 left of 8', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few']]))));
-        $this->assertSame('Full, of 4', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 4, 'left' => 0, 'standing' => 'full']]))));
-        $this->assertSame('No seats: nobody registers here', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded']]))));
+        $this->assertSame('3 left of 8', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false]]))));
+        $this->assertSame('Full, of 4', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 4, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false]]))));
+        $this->assertSame('No seats: nobody registers here', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false]]))));
     }
 
     public function test_states_patterns_age_lines_and_days_read_in_plain_words(): void

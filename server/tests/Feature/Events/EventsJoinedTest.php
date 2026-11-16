@@ -57,7 +57,7 @@ final class EventsJoinedTest extends EventsTestCase
             $this->assertSame([['id' => $categoryId, 'name' => 'Sample category']], $answer['categories']);
             $this->assertSame(['id' => $roomId, 'name' => 'Room one'], $answer['place']['room']);
             $this->assertSame([2000, 3500, 1500], [$answer['prices']['member']['amount'], $answer['prices']['nonmember']['amount'], $answer['prices']['materialsFee']['amount']]);
-            $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many'], $answer['seats']);
+            $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false], $answer['seats']);
             $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
         }
 

@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Http\Requests\Registrations\JoinEventWaitlistRequest;
+use App\Http\Resources\Registrations\WaitlistEntry;
+use App\Models\Events\Event;
+use App\Services\Registrations\WaitlistAnswers;
+use App\Services\Registrations\Waitlists;
+use App\Services\SignInPages\AddressFingerprints;
+use App\Support\Api\AddressFacts;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\RateLimits\RateLimitTarget;
+use App\Support\Refusal;
+
+/**
+ * Join an event's waitlist (docs/design.md EVT-31): a person signed in, or a caller nobody signed in who
+ * sends the address the place's messages go to. It refuses as registering does for the event, the
+ * audience and a person registered already, and while seats are left, `eventNotFull`. A place not ended
+ * for the same person or address there is answered as it stands, so the answer is the same whatever is on
+ * file; a caller nobody signed in is given the first fields alone. It makes no person, no purchase and no
+ * invoice. The email typed is counted under the one count every message to a typed address shares.
+ */
+final readonly class JoinEventWaitlist
+{
+    /**
+     * @param  Waitlists  $waitlists  Joins it.
+     * @param  WaitlistAnswers  $answers  The answer.
+     * @param  PersonRecords  $people  The person signed in.
+     * @param  TargetLimit  $targets  Counts the email typed.
+     * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
+     */
+    public function __construct(
+        private Waitlists $waitlists,
+        private WaitlistAnswers $answers,
+        private PersonRecords $people,
+        private TargetLimit $targets,
+        private AddressFingerprints $fingerprints,
+    ) {}
+
+    /**
+     * Join it.
+     *
+     * @param  JoinEventWaitlistRequest  $request  The seats, and the address of a caller nobody signed in.
+     * @param  Event  $eventId  The event the path names.
+     * @return WaitlistEntry|Refusal A refusal: `notFound` for a draft or a private event; `malformed` for
+     *                               an address sent by a person signed in, or none sent by a caller nobody
+     *                               signed in; `overLimit` past the count of the email typed or the places
+     *                               one address holds there; what joining refuses.
+     */
+    public function __invoke(JoinEventWaitlistRequest $request, Event $eventId): WaitlistEntry|Refusal
+    {
+        if ($eventId->published_at === null || $eventId->private) {
+            return StandardRefusals::notFound();
+        }
+        $signedIn = Caller::of($request)->signedInPersonId();
+        $person = $signedIn === null ? null : $this->people->find($signedIn->value);
+        $email = $request->email();
+        if ($person !== null && $email !== null) {
+            return StandardRefusals::malformed(['email' => 'This is on record already, so it is not sent when signed in.'], 'A signed-in caller sends no address.');
+        }
+        if ($person === null && $email === null) {
+            return StandardRefusals::malformed(['email' => 'An email address is needed, for the messages about your place.'], 'A caller nobody signed in sends the address.');
+        }
+        if ($email !== null) {
+            $over = $this->targets->limitTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            if ($over !== null) {
+                return $over->refusal;
+            }
+        }
+        $joined = $this->waitlists->join($eventId, $person, $email, $request->quantity(), AddressFacts::of($request)->callerAddress());
+
+        return $joined instanceof Refusal ? $joined : $this->answers->of([$joined], $person !== null)[0];
+    }
+}

@@ -622,6 +622,15 @@ enum Permission: string
      */
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
 
+    /** Read a place on an event's waitlist (EVT-31): one's own, by its link, or every one for a role that manages events. */
+    case EventsWaitlistView = 'events.waitlist.view';
+
+    /** Leave an event's waitlist, which declines a seat offered (EVT-31): one's own, by its link, or any for a role that manages events. */
+    case EventsWaitlistLeave = 'events.waitlist.leave';
+
+    /** Take a seat offered from an event's waitlist (EVT-31): one's own, by its link, or for a role that manages events. */
+    case EventsWaitlistAccept = 'events.waitlist.accept';
+
     // The search part.
 
     /**
@@ -848,7 +857,10 @@ enum Permission: string
             self::EventsRegistrationCancel,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
-            self::EventsRegistrationConfirmAddress => Area::Events,
+            self::EventsRegistrationConfirmAddress,
+            self::EventsWaitlistView,
+            self::EventsWaitlistLeave,
+            self::EventsWaitlistAccept => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1055,9 +1067,12 @@ enum Permission: string
             self::EventsRegistrationRegister,
             self::EventsRegistrationView,
             self::EventsRegistrationConfirmAddress => Level::None,
-            self::EventsRegistrationViewAll => Level::View,
+            self::EventsRegistrationViewAll,
+            self::EventsWaitlistView => Level::View,
             self::EventsRegistrationCancel,
-            self::EventsRegistrationManage => Level::Manage,
+            self::EventsRegistrationManage,
+            self::EventsWaitlistLeave,
+            self::EventsWaitlistAccept => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -1149,6 +1164,10 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
+            // A place on a waitlist is its person's, and its link reaches that one place.
+            self::EventsWaitlistView,
+            self::EventsWaitlistLeave,
+            self::EventsWaitlistAccept => [Relationship::Own, Relationship::ScopeSubject],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
             default => [],
@@ -1231,7 +1250,8 @@ enum Permission: string
             self::AccessRecordView => true,
             // The registrations part: a registration names its person.
             self::EventsRegistrationView,
-            self::EventsRegistrationViewAll => true,
+            self::EventsRegistrationViewAll,
+            self::EventsWaitlistView => true,
             default => false,
         };
     }
@@ -1497,7 +1517,10 @@ enum Permission: string
             self::EventsRegistrationCancel,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
-            self::EventsRegistrationConfirmAddress => false,
+            self::EventsRegistrationConfirmAddress,
+            self::EventsWaitlistView,
+            self::EventsWaitlistLeave,
+            self::EventsWaitlistAccept => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,
