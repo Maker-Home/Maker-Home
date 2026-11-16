@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Ledger;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -30,11 +31,13 @@ final readonly class PayerSight
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  VisibleClassesOfMany  $many  Says it for many payers at once.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private VisibleClassesOfMany $many,
     ) {}
 
     /**
@@ -48,6 +51,25 @@ final readonly class PayerSight
         $seen = $this->permissions->visibleClasses($caller, $payerId);
 
         return array_diff(array_map(static fn (VisibilityClass $class): string => $class->value, self::NEEDED), array_map(static fn (VisibilityClass $class): string => $class->value, $seen)) === [];
+    }
+
+    /**
+     * Whether the caller sees the name and the money of each of some payers, as {@see shows()} says it
+     * for one, read for them all at once, so a list of many payers' records costs what one does.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Person>  $payers  The payers.
+     * @return array<string, bool> By each payer's public id.
+     */
+    public function showsEach(Caller $caller, array $payers): array
+    {
+        $needed = array_map(static fn (VisibilityClass $class): string => $class->value, self::NEEDED);
+        $shown = [];
+        foreach ($this->many->visibleClassesOfMany($caller, $payers) as $payerId => $seen) {
+            $shown[(string) $payerId] = array_diff($needed, array_map(static fn (VisibilityClass $class): string => $class->value, $seen)) === [];
+        }
+
+        return $shown;
     }
 
     /**

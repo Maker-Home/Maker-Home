@@ -11,7 +11,9 @@ use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\OwnServiceHttp;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\SearchGroup;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgePluginFaults;
@@ -23,6 +25,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginPathResolver;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginResumption;
+use App\Services\Integrations\PluginSearchSource;
 use App\Services\Integrations\PluginSecrets;
 use App\Support\Api\PathRecords;
 use App\Support\Database\RuntimeEnvironment;
@@ -32,6 +35,7 @@ use App\Support\Integrations\RefusingDeliveryReports;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\Notifications\RecordNames;
+use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
@@ -151,6 +155,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Plugins, fn (): SearchSource => $this->app->make(PluginSearchSource::class));
+
         // A notice to the board names a plugin by its name, with its id beside it (D127).
         $this->app->make(RecordNames::class)->add('pluginId', fn (string $id): ?string => $this->app->make(PluginRegistry::class)->find($id)?->name());
         $settings = $this->app->make(SettingDeclarations::class);

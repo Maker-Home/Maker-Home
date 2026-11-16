@@ -10,7 +10,9 @@ use App\Models\Pages\PageFile;
 use App\Models\Pages\PageVersion;
 use App\Models\Pages\PageVersionFile;
 use App\Models\People\Person;
+use App\Support\Pages\PageForAudience;
 use App\Support\Pages\PageWriting;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The numbered versions of a page (docs/design.md CNT-4): the one place a version is written and the
@@ -117,5 +119,77 @@ final readonly class PageVersions
     public static function writingOf(PageVersion $version): PageWriting
     {
         return new PageWriting($version->title, $version->body, $version->audience());
+    }
+
+    /**
+     * The version each of some pages stands at.
+     *
+     * @param  list<Page>  $pages  The pages.
+     * @return array<int, PageVersion> By the pages' row keys.
+     *
+     * @throws \LogicException When a page has no version, which a page made here never lacks.
+     */
+    public function currentOf(array $pages): array
+    {
+        if ($pages === []) {
+            return [];
+        }
+        $ids = array_map(static fn (Page $page): int => $page->id, $pages);
+        $current = [];
+        $query = PageVersion::query()->whereIn('page_id', $ids);
+        self::newest($query->getQuery());
+        foreach ($query->get() as $version) {
+            $current[$version->page_id] = $version;
+        }
+        foreach ($ids as $id) {
+            if (! isset($current[$id])) {
+                throw new \LogicException('A page is made with its first version.');
+            }
+        }
+
+        return $current;
+    }
+
+    /**
+     * One page for each set of people a page is shown to now, with the version it stands at: so whether a
+     * caller is in each such set can be asked once for each set, as the list of a caller's pages asks it.
+     * Two statements, however many pages there are.
+     *
+     * @return list<PageForAudience>
+     */
+    public function oneForEachAudience(): array
+    {
+        $query = PageVersion::query()->join('pages', 'pages.id', '=', 'page_versions.page_id')
+            ->whereNull('pages.retired_at')->whereNotNull('page_versions.audience_set')
+            ->selectRaw('distinct on (page_versions.audience_set, page_versions.audience_record) page_versions.*')
+            ->orderBy('page_versions.audience_set')->orderBy('page_versions.audience_record')->orderBy('page_versions.page_id');
+        self::newest($query->getQuery());
+        $versions = $query->get()->all();
+        $pages = Page::query()->whereIn('id', array_map(static fn (PageVersion $version): int => $version->page_id, $versions))->get()->keyBy('id');
+        $named = [];
+        foreach ($versions as $version) {
+            $page = $pages->get($version->page_id);
+            $audience = $version->audience();
+            if ($page instanceof Page && $audience !== null) {
+                $named[] = new PageForAudience($page, $version, $audience);
+            }
+        }
+
+        return $named;
+    }
+
+    /**
+     * Keep a query of `page_versions` to the newest version of each page it reads: one no later version
+     * follows. The query is changed in place.
+     *
+     * @param  QueryBuilder  $versions  The query.
+     */
+    public static function newest(QueryBuilder $versions): void
+    {
+        $versions->whereNotExists(static function (QueryBuilder $later): void {
+            $later->from('page_versions as later_versions')
+                ->whereColumn('later_versions.page_id', 'page_versions.page_id')
+                ->whereColumn('later_versions.number', '>', 'page_versions.number');
+        });
     }
 }

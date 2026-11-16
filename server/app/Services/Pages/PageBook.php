@@ -193,7 +193,7 @@ final readonly class PageBook
     }
 
     /**
-     * The version each of some pages stands at.
+     * The version each of some pages stands at ({@see PageVersions::currentOf()}).
      *
      * @param  list<Page>  $pages  The pages.
      * @return array<int, PageVersion> By the pages' row keys.
@@ -202,23 +202,7 @@ final readonly class PageBook
      */
     public function currentOf(array $pages): array
     {
-        if ($pages === []) {
-            return [];
-        }
-        $ids = array_map(static fn (Page $page): int => $page->id, $pages);
-        $current = [];
-        $query = PageVersion::query()->whereIn('page_id', $ids);
-        self::newest($query->getQuery());
-        foreach ($query->get() as $version) {
-            $current[$version->page_id] = $version;
-        }
-        foreach ($ids as $id) {
-            if (! isset($current[$id])) {
-                throw new \LogicException('A page is made with its first version.');
-            }
-        }
-
-        return $current;
+        return $this->versions->currentOf($pages);
     }
 
     /**
@@ -399,27 +383,12 @@ final readonly class PageBook
     {
         return Page::query()->whereNull('retired_at')->whereExists(static function (QueryBuilder $versions) use ($forEveryone): void {
             $versions->from('page_versions')->whereColumn('page_versions.page_id', 'pages.id');
-            self::newest($versions);
+            PageVersions::newest($versions);
             if ($forEveryone) {
                 $versions->whereNull('page_versions.audience_set');
             } else {
                 $versions->whereNotNull('page_versions.audience_set');
             }
-        });
-    }
-
-    /**
-     * Keep a query of `page_versions` to the newest version of each page it reads: one no later version
-     * follows. The query is changed in place.
-     *
-     * @param  QueryBuilder  $versions  The query.
-     */
-    private static function newest(QueryBuilder $versions): void
-    {
-        $versions->whereNotExists(static function (QueryBuilder $later): void {
-            $later->from('page_versions as later_versions')
-                ->whereColumn('later_versions.page_id', 'page_versions.page_id')
-                ->whereColumn('later_versions.number', '>', 'page_versions.number');
         });
     }
 }

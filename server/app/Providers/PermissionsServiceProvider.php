@@ -17,7 +17,9 @@ use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\SearchGroup;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Listeners\Permissions\MakeStartingRoles;
@@ -33,6 +35,7 @@ use App\Services\Permissions\RoleAnnouncements;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RolePathResolver;
+use App\Services\Permissions\RoleSearchSource;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
 use App\Services\Permissions\RoleUses;
@@ -49,6 +52,7 @@ use App\Support\Permissions\NoScopeSubjects;
 use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Permissions\ShellAccessSettings;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
@@ -121,6 +125,8 @@ final class PermissionsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Roles, fn (): SearchSource => $this->app->make(RoleSearchSource::class));
+
         // A notice to the board names a role by its name, with its id beside it (D127).
         $this->app->make(RecordNames::class)->add('roleId', fn (string $id): ?string => $this->app->make(RoleService::class)->find($id)?->name);
         Gate::before(function (mixed $user, string $ability, array $arguments = []): bool {

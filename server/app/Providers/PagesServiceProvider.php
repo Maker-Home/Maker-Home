@@ -6,17 +6,21 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
 use App\Services\Pages\PageFileNamePathResolver;
 use App\Services\Pages\PageFilePathResolver;
 use App\Services\Pages\PageFiles;
 use App\Services\Pages\PagePathResolver;
 use App\Services\Pages\PageReferenceHolder;
+use App\Services\Pages\PageSearchSource;
 use App\Services\Pages\PageVersionPathResolver;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
 use App\Support\Pages\PageFileName;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Search\SearchSources;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -35,6 +39,8 @@ final class PagesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Pages, fn (): SearchSource => $this->app->make(PageSearchSource::class));
+
         $this->app->make(FilePurposes::class)->declare(PageFiles::purpose());
 
         $paths = $this->app->make(PathRecords::class);

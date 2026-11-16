@@ -6,14 +6,18 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
 use App\Services\Ledger\CreditPayoutOrderPathResolver;
 use App\Services\Ledger\InvoicePathResolver;
+use App\Services\Ledger\InvoiceSearchSource;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\LedgerReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Ledger\PaymentPathResolver;
+use App\Services\Ledger\PaymentSearchSource;
 use App\Services\Ledger\PayoutProofWords;
 use App\Services\SignInPages\FreshProofWords;
 use App\Support\Api\Caller;
@@ -21,6 +25,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Ledger\LedgerSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
@@ -57,6 +62,9 @@ final class LedgerServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Invoices, fn (): SearchSource => $this->app->make(InvoiceSearchSource::class));
+        $this->app->make(SearchSources::class)->add(SearchGroup::Payments, fn (): SearchSource => $this->app->make(PaymentSearchSource::class));
+
         $paths = $this->app->make(PathRecords::class);
         $paths->register('invoiceId', fn (): PathRecordResolver => $this->app->make(InvoicePathResolver::class));
         $paths->register('paymentId', fn (): PathRecordResolver => $this->app->make(PaymentPathResolver::class));

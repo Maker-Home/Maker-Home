@@ -8,10 +8,12 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\FreshProofVerifier;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
@@ -25,6 +27,7 @@ use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\SignIn\Client;
 use App\Services\SignIn\ClientPathResolver;
+use App\Services\SignIn\ClientSearchSource;
 use App\Services\SignIn\ClientService;
 use App\Services\SignIn\FingerprintClientRepository;
 use App\Services\SignIn\FreshProofService;
@@ -41,6 +44,7 @@ use App\Services\SignIn\SignInSessionService;
 use App\Support\Api\PathRecords;
 use App\Support\Hooks\HookListeners;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Search\SearchSources;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use App\Support\SettingDeclarations;
@@ -153,6 +157,8 @@ final class SignInServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Clients, fn (): SearchSource => $this->app->make(ClientSearchSource::class));
+
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SignInSettings::declarations() as $declaration) {
             $settings->declare($declaration);

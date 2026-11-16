@@ -303,6 +303,43 @@ final readonly class ClientService
     }
 
     /**
+     * The registered clients that have not been removed, of some public ids.
+     *
+     * @param  list<string>  $publicIds  The ids.
+     * @return array<string, Client> By the client's id; one removed or not registered is left out.
+     */
+    public function findMany(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $found = [];
+        foreach ($this->registered()->whereIn('public_id', $publicIds)->get() as $client) {
+            $found[$client->public_id] = $client;
+        }
+
+        return $found;
+    }
+
+    /**
+     * The ids of the registered clients that have not been removed, in the byte order of the ids, a page
+     * at a time.
+     *
+     * @param  ?string  $after  The last id of the page before; null for the first page.
+     * @param  int  $limit  The most to answer.
+     * @return list<string>
+     */
+    public function registeredIds(?string $after, int $limit): array
+    {
+        $query = $this->registered()->orderByRaw('public_id collate "C"')->limit($limit);
+        if ($after !== null) {
+            $query->whereRaw('public_id collate "C" > ?', [$after]);
+        }
+
+        return array_values(array_map(strval(...), $query->pluck('public_id')->all()));
+    }
+
+    /**
      * The clients a system admin registered and has not removed.
      *
      * @return Builder<Client>

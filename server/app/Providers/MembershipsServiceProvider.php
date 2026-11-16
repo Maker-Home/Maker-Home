@@ -9,6 +9,8 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Models\Memberships\Membership;
 use App\Services\Memberships\MembershipAnnouncements;
@@ -18,6 +20,7 @@ use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\NoMembershipImportFreshness;
 use App\Services\Memberships\PlanPathResolver;
+use App\Services\Memberships\PlanSearchSource;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -26,6 +29,7 @@ use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Search\SearchSources;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -62,6 +66,8 @@ final class MembershipsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Plans, fn (): SearchSource => $this->app->make(PlanSearchSource::class));
+
         $paths = $this->app->make(PathRecords::class);
         $paths->register('planId', fn (): PathRecordResolver => $this->app->make(PlanPathResolver::class));
         $paths->register('membershipId', fn (): PathRecordResolver => $this->app->make(MembershipPathResolver::class));

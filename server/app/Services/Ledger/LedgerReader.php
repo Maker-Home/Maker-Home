@@ -29,6 +29,7 @@ use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\InvoiceFilter;
+use App\Support\Ledger\InvoiceSummary;
 use App\Support\Ledger\InvoiceView;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LineFigures;
@@ -36,6 +37,7 @@ use App\Support\Ledger\LineView;
 use App\Support\Ledger\PaidLineShare;
 use App\Support\Ledger\PaidShare;
 use App\Support\Ledger\PayerBalance;
+use App\Support\Ledger\PaymentSummary;
 use App\Support\Ledger\PaymentView;
 use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\Money;
@@ -494,6 +496,73 @@ final readonly class LedgerReader
     }
 
     /**
+     * What a short line shows of each of some invoices (docs/design.md ADM-13): who pays it now, what it
+     * comes to and what is owed, worked out from the rows as {@see invoiceFigures()} does for a list, so
+     * the invoices are read in two statements however many there are.
+     *
+     * @param  list<string>  $publicIds  The invoices' ids; one not on file is left out.
+     * @return array<string, InvoiceSummary> By the invoice's id.
+     */
+    public function invoiceSummaries(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $lineKeys = $this->database->table('invoice_lines')->select('invoice_lines.id')
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->whereIn('invoices.public_id', $publicIds);
+        $rows = $this->invoiceFigures($lineKeys)->whereIn('invoices.public_id', $publicIds)
+            ->addSelect(['invoices.public_id', 'invoices.currency', 'invoices.raised_at', 'figures.total'])
+            ->selectRaw(PresentPayer::ofInvoice().' as present_payer')->get()->all();
+        $payers = Person::query()->whereIn('id', array_map(static fn (object $row): int => (int) $row->present_payer, $rows))->get()->keyBy('id');
+        $summaries = [];
+        foreach ($rows as $row) {
+            $payer = $payers->get((int) $row->present_payer);
+            if ($payer instanceof Person) {
+                $summaries[(string) $row->public_id] = new InvoiceSummary(
+                    (string) $row->public_id,
+                    $payer,
+                    (string) $row->currency,
+                    (int) $row->total,
+                    (int) $row->owed,
+                    new \DateTimeImmutable((string) $row->raised_at),
+                    LedgerInvoiceState::from((string) $row->state),
+                );
+            }
+        }
+
+        return $summaries;
+    }
+
+    /**
+     * What a short line shows of each of some payments (docs/design.md ADM-13): the payment, who paid it
+     * and what its refunds gave back, in three statements however many there are.
+     *
+     * @param  list<string>  $publicIds  The payments' ids; one not on file is left out.
+     * @return array<string, PaymentSummary> By the payment's id.
+     */
+    public function paymentSummaries(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $payments = Payment::query()->whereIn('public_id', $publicIds)->get()->all();
+        $keys = array_map(static fn (Payment $payment): int => $payment->id, $payments);
+        $refunded = $this->database->table('refund_lines')->join('refunds', 'refunds.id', '=', 'refund_lines.refund_id')
+            ->whereIn('refunds.payment_id', $keys)->groupBy('refunds.payment_id')
+            ->selectRaw('refunds.payment_id, sum(refund_lines.amount) as amount')->pluck('amount', 'payment_id')->all();
+        $payers = Person::query()->whereIn('id', array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))->get()->keyBy('id');
+        $summaries = [];
+        foreach ($payments as $payment) {
+            $payer = $payers->get($payment->payer_person_id);
+            if ($payer instanceof Person) {
+                $summaries[$payment->public_id] = new PaymentSummary($payment, $payer, (int) ($refunded[$payment->id] ?? 0));
+            }
+        }
+
+        return $summaries;
+    }
+
+    /**
      * One page of the orders to pay a person's credit out, the newest first, confirmed or not.
      *
      * @param  Person  $payer  Whose credit they pay out.
@@ -510,8 +579,8 @@ final readonly class LedgerReader
     }
 
     /**
-     * Invoices joined to what their lines come to, as {@see LineFigures()} decides it: for each, `owed`
-     * (what is still owed on its lines), `charged` (what its lines charge after their voids and amounts waived),
+     * Invoices joined to what their lines come to, as {@see LineFigures()} decides it: for each, `total`
+     * (what its lines come to with tax), `owed` (what is still owed on its lines), `charged` (what its lines charge after their voids and amounts waived),
      * `paid` (what was paid of its lines, less what voids gave back) and `state` (where it stands).
      *
      * @param  list<int>|QueryBuilder|null  $lineKeys  The lines to work out, by row key or as a query of
@@ -521,7 +590,7 @@ final readonly class LedgerReader
     private function invoiceFigures(array|QueryBuilder|null $lineKeys = null): QueryBuilder
     {
         $lines = $this->database->table($this->lineFigures($lineKeys), 'f')
-            ->selectRaw('f.invoice_id, sum(f.owed) as owed, sum(f.charged) as charged, sum(f.paid) as paid, max(f.paid_in_full) as paid_in_full, max(f.void) as void')
+            ->selectRaw('f.invoice_id, sum(f.total) as total, sum(f.owed) as owed, sum(f.charged) as charged, sum(f.paid) as paid, max(f.paid_in_full) as paid_in_full, max(f.void) as void')
             ->groupBy('f.invoice_id');
 
         return $this->database->table('invoices')->leftJoinSub($lines, 'figures', 'figures.invoice_id', '=', 'invoices.id')
