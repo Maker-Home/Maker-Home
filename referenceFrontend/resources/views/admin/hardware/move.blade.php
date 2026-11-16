@@ -16,7 +16,7 @@
                   :refusal="$refused">
         <x-slot:line>What it opens follows where it is. Its key does not change. You may be asked to confirm it is you.</x-slot:line>
         <div class="mb-3">
-            <label class="form-label" for="moveLocation">Where it is</label>
+            <label class="form-label" for="moveLocation">Location</label>
             <select @class(['form-select', 'is-invalid' => $refused?->concerns('id')]) id="moveLocation" name="location">
                 @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $chosen])
             </select>

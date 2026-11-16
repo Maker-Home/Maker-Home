@@ -454,7 +454,9 @@ final readonly class Registrations
 
     /**
      * The lines of the registrations, priced for the payer: each one's seat at the price it was given, and
-     * the event's materials fee where it has one.
+     * the event's materials fee where it has one. A line's words name no person, as a purchase's lines do
+     * ({@see EventPurchases}), so a receipt reads the same however it was paid, and no person's name is
+     * copied into the ledger.
      *
      * @param  Event  $event  The event.
      * @param  list<array{0: Registration, 1: Person}>  $registrations  Each registration with its person.
@@ -468,11 +470,10 @@ final readonly class Registrations
         $items = [];
         $title = $this->title($event);
         $fee = $event->materialsFee();
-        foreach ($registrations as [$registration, $person]) {
-            $name = mb_substr($person->name, 0, 40);
-            $items[] = new DueItem(InvoiceLineType::ClassSeat, $registration->public_id, "Seat at {$title}, for {$name}", $registration->price());
+        foreach ($registrations as [$registration]) {
+            $items[] = new DueItem(InvoiceLineType::ClassSeat, $registration->public_id, "Seat at {$title}", $registration->price());
             if ($fee !== null && $fee->amount > 0) {
-                $items[] = new DueItem(InvoiceLineType::MaterialsFee, $registration->public_id, "Materials for {$title}, for {$name}", $fee);
+                $items[] = new DueItem(InvoiceLineType::MaterialsFee, $registration->public_id, "Materials for {$title}", $fee);
             }
         }
         $lines = $this->quotes->quote(new PriceRequest($items, $this->days->today(), $payer->public_id));

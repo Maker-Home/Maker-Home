@@ -60,7 +60,7 @@ final readonly class PurchaseNotices
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
-            samples: ['organization' => 'Organization name', 'amount' => '25.00 USD'],
+            samples: ['organization' => 'Organization name', 'amount' => '$25.00'],
             typedParameters: [],
         )];
     }

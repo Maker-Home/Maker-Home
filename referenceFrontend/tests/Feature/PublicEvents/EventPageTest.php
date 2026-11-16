@@ -46,11 +46,11 @@ final class EventPageTest extends PortalTestCase
             'badge bg-primary-lt">Sample category</span>',
             '<h1 class="mh-modal__heading" id="eventPanelTitle">Sample class</h1>',
             '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
-            'When', 'Where', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15',
+            'When', 'Where', 'Room one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
             'href="#eventRegisterMember" data-testid="eventPanelJump">I am a member: sign in</a>',
-            'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35',
+            'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35.00',
             'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', 'Email address', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
-            'data-testid="eventRegisterRule"', 'id="eventRegisterMember"', 'I am a member', 'Members pay the member price.', '$20',
+            'data-testid="eventRegisterRule"', 'id="eventRegisterMember"', 'I am a member', 'Members pay the member price.', '$20.00',
             'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
             'data-testid="eventPanelFoot">Cancel up to a day before for a full refund.',
         ]);
@@ -61,8 +61,8 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('type="checkbox"', $panel, 'No tick anywhere.');
         $this->assertStringNotContainsString('You leave with', $panel);
         $this->assertStringNotContainsString('mh-register__price--good', $panel);
-        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$20\s*<small>for members</small>#', $panel, 'A member\'s price that is not nothing is drawn plain, with "for members" under it.');
-        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$35\s*</p>#', $panel, 'The nonmember\'s price has no note.');
+        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$20\.00\s*<small>for members</small>#', $panel, 'A member\'s price that is not nothing is drawn plain, with "for members" under it.');
+        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$35\.00\s*</p>#', $panel, 'The nonmember\'s price has no note.');
         $this->assertStringNotContainsString('data-testid="portalNavigation"', $html);
         $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.$this->eventId), 'The page reads the event once.');
@@ -75,7 +75,7 @@ final class EventPageTest extends PortalTestCase
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventRegister');
 
         $this->assertMatchesRegularExpression('#mh-register__price mh-register__price--good" data-testid="price">\s*Free\s*<small>for members</small>#', $panel);
-        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$40\s*</p>#', $panel);
+        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$40\.00\s*</p>#', $panel);
     }
 
     public function test_a_member_signed_in_sees_one_side_with_their_name_and_the_members_price_and_no_sign_in(): void
@@ -87,9 +87,9 @@ final class EventPageTest extends PortalTestCase
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['Sample class', 'data-testid="eventRegisterMember"', '<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', '$160', '<small>member price</small>', MemberSide::UNKNOWN_WORDS]);
+        $this->assertSeeInOrder($panel, ['Sample class', 'data-testid="eventRegisterMember"', '<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', '$160.00', '<small>member price</small>', MemberSide::UNKNOWN_WORDS]);
         $this->assertStringContainsString('mh-register--one', $panel);
-        $this->assertStringNotContainsString('$220', $panel);
+        $this->assertStringNotContainsString('$220.00', $panel);
         $this->assertStringNotContainsString(NonmemberSide::TITLE, $panel);
         $this->assertStringNotContainsString('mh-register__rule', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
@@ -105,7 +105,7 @@ final class EventPageTest extends PortalTestCase
 
         $panel = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegister');
 
-        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$40\s*</p>#', $panel);
+        $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$40\.00\s*</p>#', $panel);
         $this->assertStringNotContainsString('member price', $panel);
     }
 

@@ -59,7 +59,9 @@ final class ChargeWaitTest extends PortalTestCase
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$this->chargeId), 'It stops reading once the charge is settled.');
         $this->assertSame([ChargeWait::PAUSE_MILLISECONDS, ChargeWait::PAUSE_MILLISECONDS], $this->pause->asked);
         $this->scriptEvent('confirmed');
-        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $this->side());
+        $side = $this->side();
+        $this->assertStringContainsString('Your registration</h2>', $side);
+        $this->assertStringNotContainsString('You are registered', $side, 'The panel\'s mark says it, and the side does not say it again.');
     }
 
     /**
@@ -114,7 +116,9 @@ final class ChargeWaitTest extends PortalTestCase
         $this->scriptEvent('awaitingPayment');
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $this->side(), 'A check while it is still being settled says so again.');
         $this->scriptEvent('confirmed');
-        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $this->side());
+        $side = $this->side();
+        $this->assertStringNotContainsString('You are registered', $side, 'The panel\'s mark says it, and the side does not say it again.');
+        $this->assertStringNotContainsString('data-testid="eventDone"', $side);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'A check again never registers again.');
 
         $this->scriptEvent('confirmed');

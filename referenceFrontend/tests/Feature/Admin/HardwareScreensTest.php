@@ -110,7 +110,9 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->choices();
         $form = $this->get('/admin/hardware/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Where it is', 'None', 'Main building', 'Wood shop', 'Laser cutter', 'Spare saw', 'The area it is in, or the tool it is on.']);
+        $form->assertSeeInOrder(['<label class="form-label" for="hardwareLocation">Location</label>', 'None', 'Main building', 'Wood shop', 'Laser cutter', 'Spare saw', 'The area it is in, or the tool it is on.'], false);
+        $form->assertSee('Laser cutter (tool)</option>', false)->assertSee('Wood shop</option>', false)->assertDontSee('Wood shop (tool)', false);
+        $form->assertDontSee('Where it is');
         $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood shop", false)->assertSee("\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}Laser cutter", false)->assertDontSee('Old shop');
         $form->assertSee('value="tool:'.A::id('laser').'"', false)->assertSee('value="area:'.A::id('wood').'"', false);
         $form->assertDontSee('name="areaId"', false)->assertDontSee('<optgroup', false);

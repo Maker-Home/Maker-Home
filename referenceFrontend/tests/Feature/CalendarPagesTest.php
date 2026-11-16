@@ -235,9 +235,12 @@ final class CalendarPagesTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['Safety class one', 'Free', 'member price', '4 seats left', 'Details']);
+        $response->assertSeeInOrder(['Safety class one', 'Free', '4 seats left', 'Details']);
+        $html = (string) $response->getContent();
+        $free = substr($html, (int) strpos($html, 'Safety class one'));
+        $this->assertStringNotContainsString('member price', substr($free, 0, (int) strpos($free, '4 seats left')), 'A member who pays nothing reads "Free" alone, with no label under it.');
         $response->assertDontSee('It is for members only.');
-        $response->assertSeeInOrder(['Make and take one', '$20', 'member price']);
+        $response->assertSeeInOrder(['Make and take one', '$20.00', 'member price']);
         $response->assertDontSee('members $20');
         $response->assertSee('>Mine</a>', false);
         $response->assertDontSee('Ones I can take');

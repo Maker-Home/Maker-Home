@@ -99,7 +99,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
-            ->assertSessionHas('admin.done', 'The registration is canceled. $20 is given back to the card it was paid with.');
+            ->assertSessionHas('admin.done', 'The registration is canceled. $20.00 is given back to the card it was paid with.');
 
         $this->assertSame(['reason' => 'Asked by phone.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
     }

@@ -70,7 +70,7 @@
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinDoneButton">Done</button>
         </form>
     @else
-        @include('public.join.steps', ['at' => $ready ? 3 : 2])
+        @include('public.join.steps', ['at' => $ready ? JoinSteps::PAY : JoinSteps::SIGN, 'signs' => JoinSteps::purchaseAsks($purchase)])
         @if ($refusal !== null)
             <x-refusal :refusal="$refusal" />
             @if ($refusal->knownCode() === RefusalCode::AccountExists)

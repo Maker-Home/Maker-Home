@@ -49,9 +49,11 @@ final class CheckoutPageTest extends CheckoutTestCase
         $html = (string) $page->getContent();
         $this->assertStringContainsString('src="/checkout/plugins/'.$this->pluginId.'/script.js" integrity="sha384-sampleIntegrityValueOfTheScript"', $html);
         $this->assertStringContainsString('src="https://js.pay.example.com/v3.js"  integrity="sha384-outsideValue" crossorigin="anonymous"', $html);
+        $this->assertStringContainsString('<title>Payment · Sample organization</title>', $html, 'The title ends with the organization\'s name from its setting.');
+        $this->assertStringContainsString('<span class="mh-header__name">Sample organization</span>', $html);
         $this->assertStringContainsString('data-mh-checkout-fields', $html);
         $this->assertStringContainsString('autocomplete="off"', $html);
-        $this->assertStringContainsString('Pay 25.00 USD', $html);
+        $this->assertStringContainsString('Pay $25.00', $html);
         $this->assertStringNotContainsString(self::SECRET, $html, 'The browser never holds the secret.');
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $policy = (string) $page->headers->get(ContentSecurityHeaders::HEADER);

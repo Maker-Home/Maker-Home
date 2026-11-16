@@ -10,7 +10,7 @@
       terms; where the server names the waiver as still to sign, above the button the offer to sign it
       now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
       never a tick;
-    - registered: the head reads "You are registered", with when and where, and "Cancel my registration"
+    - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, and "Cancel my registration"
       behind a box that says first what is given back; where the server says they may cancel no more,
       that it is too late, and no cancel; while the payment goes through, that sentence and no cancel; straight after registering without having signed, the confirmation reminds them once,
       with the way to sign it;
@@ -21,7 +21,9 @@
       too, while the checkout's charge is settled.
 
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
-    last press did above it. $event is readEvent's answer, $panel its words, $personName the person's name.
+    last press did above it, unless it only repeats the panel's mark or the side's sentence, so "You are
+    registered" is said once, by the mark. While the payment goes through, the head reads "Payment in
+    progress", and nothing says they are registered. $event is readEvent's answer, $panel its words, $personName the person's name.
 --}}
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -29,9 +31,9 @@
     $ticked = old('who');
     $chosen = is_array($ticked) ? array_values(array_filter($ticked, 'is_string')) : null;
 @endphp
-<x-register.side id="eventYoursTitle" :title="$side->registered() ? 'You are registered' : 'Register'" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
-    @if ($side->done !== null)
-        <div class="alert alert-success" role="status" data-testid="eventDone">{{ $side->done }}</div>
+<x-register.side id="eventYoursTitle" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
+    @if ($side->shownDone() !== null)
+        <div class="alert alert-success" role="status" data-testid="eventDone">{{ $side->shownDone() }}</div>
     @endif
     @if ($side->registered() && $side->toSign !== null)
         <x-register.waiver :href="$side->toSign" :sentence="MemberSide::REMINDER_WORDS" :button="false" data-testid="eventWaiverReminder" />

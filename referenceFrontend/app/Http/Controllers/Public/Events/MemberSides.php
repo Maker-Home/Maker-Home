@@ -353,7 +353,7 @@ final readonly class MemberSides
             $total = new Money(($total->amount ?? 0) + $quote->total->amount, $quote->total->currency);
         }
 
-        return $total === null ? 'Free' : MoneyAmount::spoken($total->amount, $total->currency);
+        return $total === null ? 'Free' : MoneyAmount::shown($total->amount, $total->currency);
     }
 
     /**

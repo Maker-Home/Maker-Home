@@ -59,7 +59,7 @@ final class ShellTest extends PortalTestCase
         self::assertShellAnswer($response, 'text/javascript; charset=utf-8');
         $response->assertHeader('Service-Worker-Allowed', '/portal');
         $this->assertSame(file_get_contents(public_path(PortalShell::WORKER)), $response->getContent());
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_the_shell_opens_no_session_so_its_background_fetches_use_up_nothing_kept_for_the_next_page(): void
@@ -99,7 +99,7 @@ final class ShellTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="accountMenu"', $html, 'The offline page draws no account menu.');
         $this->assertStringNotContainsString('mh-switch', $html, 'The offline page draws no switch.');
         $this->assertStringNotContainsString('Signed in', $html);
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_the_offline_page_holds_nothing_of_a_signed_in_person(): void
@@ -109,7 +109,7 @@ final class ShellTest extends PortalTestCase
         $response = $this->get('/portal/offline');
 
         $response->assertOk()->assertDontSee('Ada Sample')->assertDontSee('member@example.org');
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_the_page_for_an_old_browser_loads_no_script_of_the_portal(): void
@@ -119,7 +119,7 @@ final class ShellTest extends PortalTestCase
         self::assertShellAnswer($response, 'text/html; charset=utf-8');
         $response->assertSee('Update your browser')->assertSee('data-testid="updateBrowser"', false);
         $response->assertDontSee('assets/portal/portal.js', false);
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     /**

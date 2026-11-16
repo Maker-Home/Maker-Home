@@ -36,7 +36,7 @@
     @elseif ($plan->needsApproval)
         <p data-testid="planNeedsApproval">An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.</p>
     @else
-        @include('public.join.steps', ['at' => 1])
+        @include('public.join.steps', ['at' => JoinSteps::DETAILS, 'signs' => $asksAgreements])
         @if ($plan->peopleCovered > 1)
             <p data-testid="planHousehold">You join first, as the one who pays. The others in your household are added afterwards, at the desk.</p>
         @endif

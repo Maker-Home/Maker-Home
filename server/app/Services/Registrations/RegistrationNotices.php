@@ -51,7 +51,7 @@ final readonly class RegistrationNotices
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, 25.00 USD, is on its way back to the card it came from.'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is on its way back to the card it came from.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.

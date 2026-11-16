@@ -111,7 +111,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Payments</span>', self::barOf($page), 'The member\'s menu offers the page.');
-        $page->assertSee('Visa ending in 4242')->assertSee('Invoice INV-7Q2M: 25.00 USD owed')->assertSee('with your saved card')
+        $page->assertSee('Visa ending in 4242')->assertSee('Invoice INV-7Q2M: $25.00 owed')->assertSee('with your saved card')
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges').'"', false)->assertDontSee('Also save the card');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');
         foreach (['/account', '/invoices', '/payments', '/paymentMethods'] as $read) {

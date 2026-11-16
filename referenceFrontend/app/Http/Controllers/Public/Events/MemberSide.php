@@ -25,7 +25,8 @@ use App\Support\Api\ShownRefusal;
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
  *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. Straight after registering without having signed the waiver, the
  *   confirmation reminds them once, with the way to sign it.
- * - {@see PAYING}: they are registered and the payment is still going through: so, and no cancel.
+ * - {@see PAYING}: the payment of their registration is still going through: the head says the payment
+ *   is in progress, the sentence that the registration is confirmed once it is, and no cancel.
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
  * - {@see WAITING}: the charge of their last press, or the payment of the seat held for another card, is still being settled: that it is taking longer than
  *   usual and nothing needs paying again, a link that checks again, and the page checks again by itself.
@@ -78,7 +79,16 @@ final readonly class MemberSide
     public const string REMINDER_WORDS = 'You still need to sign the liability waiver before the class.';
 
     /** What the side says while a payment goes through. */
-    public const string PAYING_WORDS = 'Your payment is going through. You are registered once it is.';
+    public const string PAYING_WORDS = 'Your payment is going through. Your registration is confirmed once it is.';
+
+    /** The side's head where the person may register, or nothing is known yet. */
+    public const string REGISTER_TITLE = 'Register';
+
+    /** The side's head where the registration is confirmed: the panel's mark says "You are registered". */
+    public const string REGISTERED_TITLE = 'Your registration';
+
+    /** The side's head while the payment of the registration goes through. */
+    public const string PAYING_TITLE = 'Payment in progress';
 
     /** What the side says, with no button, while a payment for a seat the person bought here is going through. */
     public const string UNDER_WAY_WORDS = 'A payment for a seat at this event is still going through. Wait for it to finish.';
@@ -154,6 +164,41 @@ final readonly class MemberSide
     public function registered(): bool
     {
         return in_array($this->state, [self::REGISTERED, self::PAYING], true);
+    }
+
+    /**
+     * Whether the registration is confirmed, which the panel's mark "You are registered" says.
+     */
+    public function confirmed(): bool
+    {
+        return $this->state === self::REGISTERED;
+    }
+
+    /**
+     * The side's head: what is true of the person now, so that only the panel's mark says "You are
+     * registered", and only once the registration is confirmed.
+     */
+    public function title(): string
+    {
+        return match ($this->state) {
+            self::REGISTERED => self::REGISTERED_TITLE,
+            self::PAYING => self::PAYING_TITLE,
+            default => self::REGISTER_TITLE,
+        };
+    }
+
+    /**
+     * What the last press did, as the side draws it: null where it would only repeat the sentence the side
+     * draws, or say the person is registered where the side holds their registration: once it is
+     * confirmed the panel's mark says so, and while its payment goes through they are not registered yet.
+     */
+    public function shownDone(): ?string
+    {
+        if ($this->done === null || ($this->registered() && $this->done === RegisterForEvent::DONE) || $this->done === $this->sentence()) {
+            return null;
+        }
+
+        return $this->done;
     }
 
     /**

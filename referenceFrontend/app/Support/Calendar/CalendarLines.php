@@ -32,7 +32,8 @@ use App\Support\Admin\MoneyAmount;
  * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the waiver, which
  *   nearly every event asks, and being for members are said on the event's page.
  * - **The price:** the one the caller pays, with the member's small under it for anyone else, "member
- *   price" under it for a member, and "Free" where it is zero. None where sign-up is elsewhere.
+ *   price" under it for a member who pays something, and "Free" alone where it is zero. None where
+ *   sign-up is elsewhere.
  * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, "Full", or "Sign-up
  *   is elsewhere".
  * - **The button:** "Register", as the main type of button, where the server's `yours` says the
@@ -231,8 +232,9 @@ final class CalendarLines
     }
 
     /**
-     * The line small under the price: "member price" for a member; for anyone else, the member's price,
-     * "members $160" or "members free". None for an event nobody registers for or whose sign-up is
+     * The line small under the price: "member price" for a member, once, under the amount they pay, and
+     * none under "Free", which says all there is; for anyone else, the member's price,
+     * "members $160.00" or "members free". None for an event nobody registers for or whose sign-up is
      * elsewhere, nor where both prices are free.
      *
      * @param  Answer  $event  The event.
@@ -244,7 +246,9 @@ final class CalendarLines
             return null;
         }
         if ($member) {
-            return $event->prices?->member === null ? null : 'member price';
+            $own = $event->prices?->member;
+
+            return $own === null || $own->amount === 0 ? null : 'member price';
         }
         $members = $event->prices?->member;
         $own = $event->prices?->nonmember;
@@ -256,12 +260,12 @@ final class CalendarLines
     }
 
     /**
-     * An amount as a price reads on the public pages (`$40`, `$12.50`), or "Free" for none.
+     * An amount as every page writes it (`$40.00`, `$12.50`), or "Free" for none.
      *
      * @param  Money  $money  The amount.
      */
     private static function amount(Money $money): string
     {
-        return $money->amount === 0 ? 'Free' : MoneyAmount::spoken($money->amount, $money->currency);
+        return $money->amount === 0 ? 'Free' : MoneyAmount::shown($money->amount, $money->currency);
     }
 }

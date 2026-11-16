@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -70,9 +71,10 @@ final class SignInOnTheFrontendTest extends TestCase
         $page->assertSee('type="password" class="form-control" id="signInPassword" name="password" value=""', false);
         $page->assertDontSee('type="email"', false);
         $page->assertDontSee('oauth/authorize');
+        $page->assertSee('<title>Sign in · '.A::organization()['name'].'</title>', false);
         $this->assertSame('/admin', session('signIn.returnTo'));
         self::assertTheOneCookieNamesASession($page);
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
         Http::assertNothingSent();
     }
 
@@ -243,7 +245,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->assertSame(SignInFlow::RETURN_PATH, route('signIn.return', [], false), 'The return address the flow states is the route\'s own path.');
         $this->get('/signIn/return?code=aCode&state=aState')->assertOk()->assertSee('data-testid="nothingToFinish"', false)->assertSee('Nothing to finish');
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
         Http::assertNothingSent();
     }
 
@@ -261,7 +263,7 @@ final class SignInOnTheFrontendTest extends TestCase
     {
         $this->get('http://forged.example/portal')->assertHeader('Location', '/signIn?returnTo=%2Fportal');
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_a_browser_whose_handle_is_not_signed_in_is_sent_to_the_form(): void
@@ -295,7 +297,7 @@ final class SignInOnTheFrontendTest extends TestCase
 
         $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/aSignedInForm', [], ['Referer' => 'http://localhost/aPage'])->assertHeader('Location', '/signIn?returnTo=%2FaPage');
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_signing_out_signs_the_handles_browser_out_at_the_server_and_no_silent_finish_follows(): void
@@ -554,7 +556,7 @@ final class SignInOnTheFrontendTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api = new ScriptedApi;
+        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $this->api);
     }
 

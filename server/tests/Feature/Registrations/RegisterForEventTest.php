@@ -139,6 +139,13 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $made->registrations[0]->invoice_id)->orderBy('position')->get();
         $this->assertSame(['classSeat', 'materialsFee'], $lines->map(static fn (InvoiceLine $line): string => $line->type->value)->all());
         $this->assertSame([3000, 800], $lines->map(static fn (InvoiceLine $line): int => $line->amount)->all());
+        $words = $lines->map(static fn (InvoiceLine $line): string => $line->words)->all();
+        $this->assertStringStartsWith('Seat at ', $words[0]);
+        $this->assertSame('Materials for '.substr($words[0], strlen('Seat at ')), $words[1]);
+        foreach ($words as $said) {
+            $this->assertStringNotContainsString($member->name, $said, 'A line names no person, as a purchase\'s lines do, so a receipt reads the same however it is paid.');
+            $this->assertStringNotContainsString(', for ', $said);
+        }
         $this->assertSame(3800, $made->charge?->amount);
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($made->registrations[0]->id)->sole()->confirmed_at);

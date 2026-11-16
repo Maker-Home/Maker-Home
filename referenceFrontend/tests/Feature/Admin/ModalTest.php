@@ -161,7 +161,7 @@ final class ModalTest extends AdminTestCase
     {
         $this->post('/components/modal', ['name' => 'A sample'])->assertStatus(303)->assertRedirect('http://localhost/components');
         $this->post('/components/modal', ['name' => ''])->assertStatus(303)->assertRedirect('http://localhost/components/modal');
-        $this->get('/components/modal')->assertOk()->assertSee('Give the sample a name.')->assertSee('<title>A sample form · MakerHome</title>', false);
+        $this->get('/components/modal')->assertOk()->assertSee('Give the sample a name.')->assertSee('<title>A sample form · Sample organization</title>', false);
     }
 
     public function test_a_modals_page_draws_its_parts_and_a_method_other_than_post_is_sent_as_laravels(): void

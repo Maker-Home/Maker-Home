@@ -197,7 +197,7 @@ final readonly class EventPanel
     }
 
     /**
-     * An amount as the page shows it: "Free" for nothing, else as a price reads on the public pages (`$40`, `$12.50`).
+     * An amount as the page shows it: "Free" for nothing, else as every page writes an amount (`$40.00`, `$12.50`).
      *
      * @param  ?Money  $money  The amount; null for none stated.
      */
@@ -207,7 +207,7 @@ final readonly class EventPanel
             return null;
         }
 
-        return $money->amount === 0 ? 'Free' : MoneyAmount::spoken($money->amount, $money->currency);
+        return $money->amount === 0 ? 'Free' : MoneyAmount::shown($money->amount, $money->currency);
     }
 
     /**
@@ -271,7 +271,7 @@ final readonly class EventPanel
         }
         $fee = $event->prices?->materialsFee;
         if ($fee !== null && $fee->amount !== 0) {
-            $facts[] = ['label' => 'Materials', 'value' => MoneyAmount::spoken($fee->amount, $fee->currency), 'attention' => false];
+            $facts[] = ['label' => 'Materials', 'value' => MoneyAmount::shown($fee->amount, $fee->currency), 'attention' => false];
         }
 
         return $facts;

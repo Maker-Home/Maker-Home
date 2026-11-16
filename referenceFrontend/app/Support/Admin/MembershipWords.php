@@ -23,26 +23,17 @@ final class MembershipWords
     /** Seconds in an hour, for a grace period that is not a whole number of days. */
     private const int HOUR = 3600;
 
-    /** The currencies written with a sign of their own before the amount; any other is written with its code after it. */
-    private const array SIGNS = ['USD' => '$', 'CAD' => 'CA$', 'AUD' => 'A$', 'EUR' => '€', 'GBP' => '£'];
-
     /** How a day is shown: the day, the short month and the year, as a moment is shown on the admin screens. */
     private const string DAY_SHOWN = 'j M Y';
 
     /**
-     * An amount as money reads: `$25.00`, or `2500 JPY` for a currency with no sign of its own here.
+     * An amount as money reads ({@see MoneyAmount::shown()}): `$25.00`.
      *
      * @param  Money  $money  The amount in minor units, as the API gives it.
      */
     public static function money(Money $money): string
     {
-        $sign = self::SIGNS[strtoupper($money->currency)] ?? null;
-        if ($sign === null) {
-            return MoneyAmount::shown($money->amount, $money->currency);
-        }
-        $typed = MoneyAmount::typed(abs($money->amount), $money->currency);
-
-        return ($money->amount < 0 ? '-' : '').$sign.$typed;
+        return MoneyAmount::shown($money->amount, $money->currency);
     }
 
     /**

@@ -112,7 +112,7 @@ final class NothingSecretKeptTest extends TestCase
         $drawn = $this->get('/signIn/newPassword');
         $set = $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => self::OPENING]);
 
-        $this->assertCount(2, $api->calls);
+        $this->assertCount(2, $api->callsBesideTheOrganization());
         $this->assertSame([], $this->app['session.store']->getOldInput());
         $this->assertKeptNowhere(self::PASSWORD, $refused, $drawn, $set);
     }
@@ -194,7 +194,7 @@ final class NothingSecretKeptTest extends TestCase
      */
     private function scripted(): ScriptedApi
     {
-        $api = new ScriptedApi;
+        $api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $api);
 
         return $api;

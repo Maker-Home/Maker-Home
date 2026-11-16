@@ -58,6 +58,6 @@ final readonly class CancelRegistrant
 
         return $this->outcome->done($request, $backTo, $back === null || $back->amount === 0
             ? 'The registration is canceled.'
-            : 'The registration is canceled. '.MoneyAmount::spoken($back->amount, $back->currency).' is given back to the card it was paid with.');
+            : 'The registration is canceled. '.MoneyAmount::shown($back->amount, $back->currency).' is given back to the card it was paid with.');
     }
 }

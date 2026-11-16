@@ -7,12 +7,13 @@
     headers that carry a credential, and the values of the fields that hold one, were masked before the
     call was kept. Every value is written with {{ }}, so a body that holds markup or a script is shown as
     text. Each body has a Copy button, drawn hidden, which public/assets/devBar.js shows and works: with
-    script off there is none to press.
+    script off there is none to press. It passes the system's own name to the layout, so opening a call
+    makes no call of its own that would be kept beside it and push an older one out.
 --}}
 @php
     $statusText = \Symfony\Component\HttpFoundation\Response::$statusTexts[$call->status] ?? '';
 @endphp
-<x-layouts.public title="A call to the member system">
+<x-layouts.public title="A call to the member system" :site-name="\App\Services\Admin\OrganizationTime::NO_NAME">
     <section class="mh-modal-page mh-devcall" data-mh-modal-body data-mh-modal-title-id="devCallTitle" aria-labelledby="devCallTitle" data-testid="devCall">
         <header class="mh-modal__header">
             <h1 class="mh-modal__title" id="devCallTitle">{{ $call->operation === '' ? 'Operation not known' : $call->operation }}</h1>

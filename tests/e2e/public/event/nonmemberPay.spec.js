@@ -76,7 +76,7 @@ test('a decline offers another try, and the way back finds the seat still held',
     await page.goto(path);
     const side = page.getByTestId('eventRegisterNonmember');
     await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
-    await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35');
+    await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35.00');
 });
 
 test('a member with no saved card pays the member\'s price with a card typed at the checkout', async ({ page, request }) => {

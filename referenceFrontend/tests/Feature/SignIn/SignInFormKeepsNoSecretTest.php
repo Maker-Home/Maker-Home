@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\FixedRandomSource;
 use Tests\Support\MemoryLogger;
 use Tests\Support\ReportedFailures;
@@ -104,7 +105,7 @@ final class SignInFormKeepsNoSecretTest extends TestCase
     {
         parent::setUp();
         config(['app.debug' => true]);
-        $this->api = new ScriptedApi;
+        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $this->api);
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);

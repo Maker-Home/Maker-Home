@@ -55,7 +55,7 @@ final class PayLinkTokenTest extends TestCase
     public function test_a_links_page_opened_by_a_signed_in_member_calls_with_the_links_token_and_never_the_members(): void
     {
         $this->get('/pay?link=aPayLinkSecretOfAtLeastOneHundredTwentyEightBits0123')->assertRedirect('/pay/'.$this->caseId);
-        $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('Pay 25.00 USD');
+        $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('Pay $25.00');
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/recoveryCases/'.$this->caseId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);

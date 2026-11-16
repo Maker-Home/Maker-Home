@@ -79,7 +79,7 @@ final class LinkPagesTest extends TestCase
         $page->assertSee('data-testid="linkReplaces"', false)->assertSee('This browser is signed in as Another Person.');
         $page->assertSee('action="/signIn/emailedLink"', false)->assertSee('>Sign in</button>', false);
         $page->assertSee('name="openingId" value="'.$this->openingId().'"', false);
-        $this->assertSame(1, count($this->api->calls), 'Drawing the page asks nothing and presses nothing.');
+        $this->assertSame(1, count($this->api->callsBesideTheOrganization()), 'Drawing the page asks nothing and presses nothing.');
     }
 
     public function test_the_press_page_says_nothing_of_a_replaced_sign_in_where_the_browser_has_none(): void
@@ -117,7 +117,7 @@ final class LinkPagesTest extends TestCase
     {
         $this->get('/signIn/link')->assertStatus(303)->assertRedirect('/signIn/linkNotWorking');
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_a_link_the_server_says_does_not_work_leads_to_the_one_page_that_says_so(): void
@@ -247,7 +247,7 @@ final class LinkPagesTest extends TestCase
         $this->post('/signIn/emailedLink', [OpenedLink::FIELD => '0123456789abcdef0123456789abcdef'])->assertHeader('Location', '/signIn/linkNotWorking');
         $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => '0123456789abcdef0123456789abcdef'])->assertHeader('Location', '/signIn/linkNotWorking');
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_the_new_password_page_says_the_lengths_the_server_answered_and_draws_the_field_empty(): void
@@ -510,7 +510,7 @@ final class LinkPagesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api = new ScriptedApi;
+        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $this->api);
         $this->app->instance(LoggerInterface::class, new MemoryLogger);
     }

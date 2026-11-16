@@ -12,8 +12,11 @@
     modification time, so a changed file is fetched again. No inline script and no style attribute
     (SEC-18). An area adds to the head with the `head` slot (a manifest link) and its own script files
     with the `scripts` slot, each a file of the frontend's own origin. The title ends with `siteName`:
-    the organization's name, which a page that reads the organization passes (OPS-9), or the system's
-    own on a page that reads nothing from the API.
+    the organization's name from its setting (OPS-9), which a layout may pass and which is otherwise read
+    here through App\Services\Admin\OrganizationTime, once a request; the system's own name is shown
+    only where that cannot be read, a call that fails as a bug would being reported and the page still
+    drawn, so an error page can use the shell, or where a page passes it because it must ask the API
+    nothing.
 
     The header is one bar, the same in every area: on a phone the menu button, then the brand, which is
     `siteName` and leads to `home`; then the area's menu (`menu`, an <x-menu>) along the top, or for the
@@ -45,8 +48,16 @@
     On a development site alone, the foot of the page is the development bar (<x-dev-bar>, D236, R571),
     with its own stylesheet and script; on any other site neither is drawn nor loaded.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome', 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null])
 @php
+    if ($siteName === null) {
+        try {
+            $siteName = app(\App\Services\Admin\OrganizationTime::class)->name();
+        } catch (\RuntimeException $failure) {
+            report($failure);
+            $siteName = \App\Services\Admin\OrganizationTime::NO_NAME;
+        }
+    }
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js'];

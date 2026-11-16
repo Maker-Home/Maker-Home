@@ -6,12 +6,14 @@ namespace Tests\Feature\Join;
 
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
+use Psr\Clock\ClockInterface;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * What the tests of joining online share: the API faked by route, and the answers of the plans, of a
- * purchase and of an agreement's version, each as the contract gives it.
+ * purchase and of an agreement's version, each as the contract gives it. Unless a test says otherwise,
+ * one agreement holds memberships, from a year before today, so joining asks it.
  */
 abstract class JoinTestCase extends CheckoutTestCase
 {
@@ -30,6 +32,22 @@ abstract class JoinTestCase extends CheckoutTestCase
         parent::setUp();
         $this->planId = A::id('plan');
         $this->purchaseId = A::id('purchase');
+        $this->api->fallback('GET', '/api/v1/agreements', 200, A::list([$this->agreementHolding('-1 year')]));
+    }
+
+    /**
+     * An agreement as listAgreements answers it, holding memberships from a day some time from today, or
+     * none.
+     *
+     * @param  ?string  $from  How far from today it holds them, as PHP reads a relative time; null where it holds none.
+     * @return array<string, mixed>
+     */
+    protected function agreementHolding(?string $from): array
+    {
+        $day = $from === null ? null : \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now())->modify($from)->format('Y-m-d');
+
+        return ['key' => 'liabilityWaiver', 'name' => 'Liability waiver', 'holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null,
+            'currentVersion' => ['number' => 1, 'takesEffectAt' => A::MOMENT], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

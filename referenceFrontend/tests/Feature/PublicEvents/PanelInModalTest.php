@@ -69,8 +69,9 @@ final class PanelInModalTest extends PortalTestCase
 
         $this->scriptEvent('confirmed');
         $panel = $this->panel($modal);
-        $this->assertStringContainsString('data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', $panel);
-        $this->assertStringContainsString('You are registered</h2>', $panel);
+        $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', $panel);
+        $this->assertStringContainsString('Your registration</h2>', $panel);
+        $this->assertSame(1, substr_count($panel, 'You are registered'), 'After paying, the panel says it once, in its mark.');
     }
 
     #[DataProvider('ways')]
@@ -117,7 +118,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation'), $modal);
 
         $this->scriptEvent(null);
-        $this->assertStringContainsString(Cancellations::DONE.' $20 is given back to your card.', $this->panel($modal));
+        $this->assertStringContainsString(Cancellations::DONE.' $20.00 is given back to your card.', $this->panel($modal));
     }
 
     #[DataProvider('ways')]

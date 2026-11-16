@@ -86,11 +86,15 @@ final class LedgerValuesTest extends TestCase
         RefundShares::share(100, 10, 0);
     }
 
-    public function test_an_amount_is_written_with_the_decimals_its_currency_has(): void
+    public function test_an_amount_is_written_with_its_symbol_a_comma_between_thousands_and_the_decimals_its_currency_has(): void
     {
-        $this->assertSame('25.00 USD', LedgerAmounts::words(new Money(2500, 'USD')));
-        $this->assertSame('1,234,567.05 USD', LedgerAmounts::words(new Money(123456705, 'USD')));
-        $this->assertSame('-2.00 EUR', LedgerAmounts::words(new Money(-200, 'EUR')));
+        $this->assertSame('$25.00', LedgerAmounts::words(new Money(2500, 'USD')));
+        $this->assertSame('$15.00', LedgerAmounts::words(new Money(1500, 'USD')));
+        $this->assertSame('$1,000.00', LedgerAmounts::words(new Money(100000, 'USD')));
+        $this->assertSame('$1,234,567.05', LedgerAmounts::words(new Money(123456705, 'USD')));
+        $this->assertSame('-€2.00', LedgerAmounts::words(new Money(-200, 'EUR')));
+        $this->assertSame('CA$12.50', LedgerAmounts::words(new Money(1250, 'CAD')));
+        $this->assertSame('1,000.00 CHF', LedgerAmounts::words(new Money(100000, 'CHF')), 'A currency with no symbol here has its code after the amount.');
         $this->assertSame('2,500 JPY', LedgerAmounts::words(new Money(2500, 'JPY')));
         $this->assertSame('2.500 KWD', LedgerAmounts::words(new Money(2500, 'KWD')));
     }

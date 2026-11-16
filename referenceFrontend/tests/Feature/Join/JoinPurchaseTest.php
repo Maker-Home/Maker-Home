@@ -123,10 +123,24 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
 
-        $this->assertInOrder($html, ['Joining', 'Sample monthly plan', 'Sign the agreements', 'Sample monthly plan, first month', '50.00 USD', 'Total', '50.00 USD', 'Finish by',
+        $this->assertInOrder($html, ['Joining', 'Sample monthly plan', 'Sign the agreements', 'Sample monthly plan, first month', '$50.00', 'Total', '$50.00', 'Finish by',
             'Liability waiver', 'href="'.$this->agreementPath().'"', 'Read and sign', 'Sign each agreement above first. Then you can pay.']);
         $this->assertStringNotContainsString('data-testid="joinPayForm"', $html);
+        $this->assertStringContainsString('<title>Joining · Sample organization</title>', $html, 'The title ends with the organization\'s name from its setting.');
+        $this->assertStringContainsString('<span class="mh-header__name">Sample organization</span>', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'), 'How checkout stands is read only where the page can pay.');
+    }
+
+    public function test_a_purchase_that_asks_no_agreement_draws_no_step_of_signing(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', []));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+
+        $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['data-testid="joinSteps"', 'Your details</li>', 'aria-current="step"', 'Pay</li>', '</ol>']);
+        $this->assertStringNotContainsString('Sign the agreements', $html);
     }
 
     public function test_once_signed_the_purchase_has_one_button_that_pays(): void
@@ -138,7 +152,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
         $this->assertPlainPage($html);
-        $this->assertInOrder($html, ['Signed', 'action="'.$this->purchasePath().'/checkouts"', 'You type your card on the next page. It is then saved, and your renewals are charged to it.', 'Pay 50.00 USD</button>']);
+        $this->assertInOrder($html, ['Signed', 'action="'.$this->purchasePath().'/checkouts"', 'You type your card on the next page. It is then saved, and your renewals are charged to it.', 'Pay $50.00</button>']);
     }
 
     public function test_while_payments_cannot_be_taken_the_purchase_says_so_and_draws_no_button(): void
@@ -308,7 +322,7 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->assertInOrder($html, ['Your email address', 'We will send your confirmation to', 'visitor@example.org', 'It is the only way to reach your new account.',
-            'action="'.$this->purchasePath().'/address"', 'Change it', 'action="'.$this->purchasePath().'/checkouts"', 'name="addressRight"', 'This address is right', 'Pay 50.00 USD</button>']);
+            'action="'.$this->purchasePath().'/address"', 'Change it', 'action="'.$this->purchasePath().'/checkouts"', 'name="addressRight"', 'This address is right', 'Pay $50.00</button>']);
         $this->assertPlainPage($html);
         $before = count($this->api->calls);
 

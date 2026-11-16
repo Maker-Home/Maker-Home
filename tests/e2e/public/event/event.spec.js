@@ -71,12 +71,12 @@ test('on a wide screen a visitor sees the two sides side by side, each price, th
 
     await expect(panel.getByRole('heading', { name: 'Make and take one', level: 1 })).toBeVisible();
     await expect(panel.getByTestId('eventFacts')).toContainText('8 of 8 left');
-    await expect(panel.getByTestId('eventFacts')).toContainText('$15');
+    await expect(panel.getByTestId('eventFacts')).toContainText('$15.00');
     await expect(panel.getByTestId('eventRegisterNonmember')).toContainText('Not a member? Register here');
-    await expect(panel.getByTestId('eventRegisterNonmember')).toContainText('$35');
+    await expect(panel.getByTestId('eventRegisterNonmember')).toContainText('$35.00');
     await expect(panel.getByTestId('eventPurchaseButton')).toHaveText('Continue to payment');
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('Members pay the member price.');
-    await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20');
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20.00');
     await expect(panel.getByRole('button', { name: 'Sign in' })).toBeVisible();
     await expect(panel.getByTestId('eventPanelFoot')).toContainText('for a full refund');
     await expect(panel.getByRole('checkbox')).toHaveCount(0);
@@ -110,10 +110,10 @@ test('a member who signs in from the panel comes back to the event and sees thei
     await expect(page.getByTestId('portalNavigation')).toHaveCount(1);
     await expect(panel.getByTestId('eventRegisterNonmember')).toHaveCount(0);
     await expect(panel.getByRole('heading', { name: 'Register', level: 2 })).toBeVisible();
-    await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20');
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20.00');
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('member price');
     await expect(panel.getByTestId('eventMethod')).toContainText('Another card');
-    await expect(panel.getByTestId('eventRegisterButton')).toHaveText('Register and pay $20');
+    await expect(panel.getByTestId('eventRegisterButton')).toHaveText('Register and pay $20.00');
     await expect(panel.getByLabel('Password')).toHaveCount(0);
     expect(Math.round((await panel.boundingBox()).width), 'the panel of one side is 34rem wide').toBe(34 * REM);
     await checkAccessibility(page);

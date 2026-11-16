@@ -68,9 +68,9 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['Register', '$160', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
+        $this->assertInOrder($side, ['Register', '$160.00', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160.00', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
-        $this->assertInOrder($side, ['value="saved" checked', 'Visa ending 4242', 'value="another"', 'Another card', 'Register and pay $160', MemberSide::ANOTHER_WORDS]);
+        $this->assertInOrder($side, ['value="saved" checked', 'Visa ending 4242', 'value="another"', 'Another card', 'Register and pay $160.00', MemberSide::ANOTHER_WORDS]);
     }
 
     public function test_a_materials_fee_is_quoted_too_and_the_button_carries_both_totals(): void
@@ -84,7 +84,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertStringContainsString('Register and pay $36', $side);
+        $this->assertStringContainsString('Register and pay $36.00', $side);
         $this->assertStringContainsString('Cancel up to a day before for a full refund. After that, half is given back.', $side);
         $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['type'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
     }
@@ -123,7 +123,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['value="another" checked', 'Another card', 'Register and pay $160', MemberSide::ANOTHER_WORDS]);
+        $this->assertInOrder($side, ['value="another" checked', 'Another card', 'Register and pay $160.00', MemberSide::ANOTHER_WORDS]);
         $this->assertStringNotContainsString('value="saved"', $side);
     }
 
@@ -222,7 +222,9 @@ final class MemberRegisterTest extends PortalTestCase
         $waiting = $this->side();
         $this->assertInOrder($waiting, ['data-mh-check-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', ChargeOutcome::WAITING, 'Check again']);
 
-        $this->assertInOrder($this->side(), ['You are registered', RegisterForEvent::DONE]);
+        $side = $this->side();
+        $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', $side);
+        $this->assertStringNotContainsString('You are registered', $side, 'Once paid, the panel\'s mark says it, and the side does not.');
         $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId)['settledAt'] ?? null, 'Kept for a while once paid, from its first draw as paid.');
     }
 
@@ -263,8 +265,9 @@ final class MemberRegisterTest extends PortalTestCase
         $html = (string) $this->get($this->path())->assertOk()->getContent();
         $side = self::part($html, 'eventRegisterMember');
 
-        $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', self::part($html, 'eventPanel'));
-        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">You are registered</h2>', 'data-testid="eventRegisteredWhen"', 'Room one',
+        $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', self::part($html, 'eventPanel'), 'The mark says it, as the kit\'s sample panel does.');
+        $this->assertSame(1, substr_count(self::part($html, 'eventPanel'), 'You are registered'), 'The panel says it once, in its mark.');
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', 'data-testid="eventRegisteredWhen"', 'Room one',
             '<summary class="btn btn-outline-danger">Cancel my registration</summary>', 'Cancel your registration?',
             'action="http://localhost/events/'.$this->eventId.'/registrations/'.$this->registrationId.'/cancellation"', 'name="idempotencyKey"',
             'Your seat is let go, and everything you paid is given back to your card.', 'Keep my registration', 'Cancel my registration</button>']);
@@ -303,7 +306,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">You are registered</h2>', $side);
+        $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', $side);
         $this->assertStringContainsString('data-testid="eventTooLate">'.MemberSide::TOO_LATE_WORDS.'</p>', $side);
         $this->assertStringNotContainsString('Cancel my registration', $side, 'No cancel is drawn, though the times alone would allow one: the server decides.');
         $this->assertStringNotContainsString('/cancellation', $side);
@@ -315,9 +318,13 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['yours' => self::yours(false, registered: 'awaitingPayment')]);
 
-        $side = $this->side();
+        $html = (string) $this->get($this->path())->assertOk()->getContent();
+        $side = self::part($html, 'eventRegisterMember');
 
+        $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">'.MemberSide::PAYING_TITLE.'</h2>', $side);
         $this->assertStringContainsString(MemberSide::PAYING_WORDS, $side);
+        $this->assertStringNotContainsString('You are registered', self::part($html, 'eventPanel'), 'Nothing says they are registered before they are.');
+        $this->assertStringNotContainsString('eventYoursMark', $html);
         $this->assertStringNotContainsString('Cancel my registration', $side);
         $this->assertStringNotContainsString('<form', $side);
     }
@@ -380,7 +387,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame(['eventId' => $this->eventId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
         $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiver', 3])]);
-        $this->assertInOrder($this->side(), ['data-testid="eventDone">'.RegisterForEvent::DONE.'</div>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>']);
+        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>']);
         $this->assertStringNotContainsString('eventWaiverReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
 
@@ -462,7 +469,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
-        $this->assertStringContainsString(Cancellations::DONE.' $160 is given back to your card.', $this->side());
+        $this->assertStringContainsString(Cancellations::DONE.' $160.00 is given back to your card.', $this->side());
     }
 
     public function test_a_visitor_cannot_send_either_form(): void

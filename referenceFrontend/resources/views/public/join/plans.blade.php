@@ -1,6 +1,7 @@
 {{--
     The plans a visitor may join on (App\Http\Controllers\Public\Join\ShowPlans), under the organization's
-    name: a line that says what joining gives and what comes after, then one card for each plan, its name,
+    name: a line that says what joining asks, with signing only where it asks an agreement
+    ($asksAgreements), and what comes after, then one card for each plan, its name,
     its price and how often as money is written, how many people it covers where it covers more than one,
     its description as text with its line breaks, and one button that chooses it. A plan that needs an admin's approval says
     how to apply instead, and draws no button. With none to show, one sentence says to ask an admin.
@@ -9,7 +10,7 @@
 @use('App\Http\Controllers\Public\Join\ShowPlans')
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.public :title="ShowPlans::TITLE" :site-name="$organizationName">
-    <x-page-header :title="ShowPlans::TITLE">Choose a plan, give your details, sign and pay. You are a member as soon as you have paid.</x-page-header>
+    <x-page-header :title="ShowPlans::TITLE">{{ $asksAgreements ? ShowPlans::LEAD_SIGNING : ShowPlans::LEAD }}</x-page-header>
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />
     @elseif ($plans === [])

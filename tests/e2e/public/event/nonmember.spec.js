@@ -70,7 +70,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
             await expect(side).toContainText(/Until \d{1,2}:\d{2} [ap]m\. After that it is let go for someone else\./);
             await expect(side.getByTestId('eventPurchaseAddressShown')).toContainText('We will send your confirmation to');
-            await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35');
+            await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35.00');
             await checkAccessibility(page);
             await checkNoSidewaysScroll(page);
 

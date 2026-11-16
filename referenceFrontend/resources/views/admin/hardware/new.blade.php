@@ -39,7 +39,7 @@
             <x-admin.field-error field="type" id="hardwareTypeError" />
         </fieldset>
         <div class="mb-3">
-            <label class="form-label" for="hardwareLocation">Where it is</label>
+            <label class="form-label" for="hardwareLocation">Location</label>
             <select @class(['form-select', 'is-invalid' => $refused?->concerns('location.id')]) id="hardwareLocation" name="location" aria-describedby="hardwareLocationHint">
                 @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at])
             </select>

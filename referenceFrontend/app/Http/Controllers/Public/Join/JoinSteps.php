@@ -6,12 +6,17 @@ namespace App\Http\Controllers\Public\Join;
 
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseAgreement;
+use App\Services\Admin\Agreements;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Psr\Clock\ClockInterface;
 
 /**
  * The steps of joining online and their words (docs/design.md MEM-4, D243): the details, then each
  * agreement the purchase asks, each on a page of its own, then the payment. A person is sent on to the
- * first agreement still to sign, and once none is left, to the purchase's own page, which pays it.
+ * first agreement still to sign, and once none is left, to the purchase's own page, which pays it. The
+ * step of signing is drawn only where the joining asks an agreement: the purchase's own list once it is
+ * started, and before that whether any agreement holds a membership that begins today.
  */
 final class JoinSteps
 {
@@ -20,6 +25,51 @@ final class JoinSteps
 
     /** The sentence a page says once an agreement is signed. */
     public const string SIGNED = 'Signed.';
+
+    /** The step of giving one's details. */
+    public const string DETAILS = 'Your details';
+
+    /** The step of signing the agreements. */
+    public const string SIGN = 'Sign the agreements';
+
+    /** The step of paying. */
+    public const string PAY = 'Pay';
+
+    /**
+     * The steps drawn, in order.
+     *
+     * @param  bool  $signs  Whether the joining asks an agreement.
+     * @return list<string>
+     */
+    public static function steps(bool $signs): array
+    {
+        return $signs ? [self::DETAILS, self::SIGN, self::PAY] : [self::DETAILS, self::PAY];
+    }
+
+    /**
+     * Whether a joining started now would ask an agreement: whether any holds a membership that begins
+     * today, in the organization's time zone.
+     *
+     * @param  Agreements  $agreements  The agreements, as the API lists them.
+     * @param  OrganizationTime  $organization  The organization's time zone.
+     * @param  ClockInterface  $clock  Now.
+     */
+    public static function asksAgreements(Agreements $agreements, OrganizationTime $organization, ClockInterface $clock): bool
+    {
+        $today = \DateTimeImmutable::createFromInterface($clock->now())->setTimezone($organization->zone())->format('Y-m-d');
+
+        return $agreements->holdMembershipsOn($today);
+    }
+
+    /**
+     * Whether a purchase asks any agreement, signed or not.
+     *
+     * @param  Purchase  $purchase  The purchase as read.
+     */
+    public static function purchaseAsks(Purchase $purchase): bool
+    {
+        return $purchase->agreements !== [];
+    }
 
     /**
      * The first agreement the purchase still needs signed before it is paid.

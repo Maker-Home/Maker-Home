@@ -175,7 +175,6 @@
         </div>
         <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
     @elseif ($side->state === NonmemberSide::DONE)
-        <div class="alert alert-success" role="status" data-testid="eventNonmemberRegistered">{{ \App\Http\Controllers\Public\Events\RegisterForEvent::DONE }}</div>
         <p data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
         <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventNonmemberAgainForm">
             @csrf

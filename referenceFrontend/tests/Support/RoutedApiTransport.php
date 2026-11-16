@@ -209,4 +209,15 @@ final class RoutedApiTransport implements ApiTransport
     {
         return array_values(array_filter($this->calls, static fn (array $call): bool => $call['method'] === $method && $call['path'] === $path));
     }
+
+    /**
+     * The calls made, in order, but those that read the organization, which the page shell makes on
+     * every page for the organization's name: what a page asks beyond that.
+     *
+     * @return list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}>
+     */
+    public function callsBesideTheOrganization(): array
+    {
+        return array_values(array_filter($this->calls, static fn (array $call): bool => $call['method'] !== 'GET' || $call['path'] !== '/api/v1/organization'));
+    }
 }

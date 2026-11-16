@@ -49,7 +49,7 @@ final class ComingChargesTest extends BillingTestCase
         $this->runNotices([$yearly->public_id]);
         $sent = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === BillingNotices::RENEWAL_COMING));
         $this->assertCount(1, $sent);
-        $this->assertSame(['300.00 USD', MembershipTermDays::after($today, 10)], [$sent[0]['target']->parameters['amount'], $sent[0]['target']->parameters['renewsOn']]);
+        $this->assertSame(['$300.00', MembershipTermDays::after($today, 10)], [$sent[0]['target']->parameters['amount'], $sent[0]['target']->parameters['renewsOn']]);
         $this->assertSame($payer->id, $sent[0]['target']->recipient->person?->id);
     }
 

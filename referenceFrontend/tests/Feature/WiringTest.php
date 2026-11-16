@@ -24,6 +24,7 @@ use App\Support\SystemRandomSource;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Psr\Clock\ClockInterface;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -73,7 +74,7 @@ final class WiringTest extends TestCase
         // frontend's own check as a host runs it, by naming another for the length of the test.
         $this->app['env'] = 'production';
         $this->assertFalse($this->app->runningUnitTests());
-        $api = new ScriptedApi;
+        $api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $api);
         $api->always('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
         $this->get('/signIn')->assertOk();

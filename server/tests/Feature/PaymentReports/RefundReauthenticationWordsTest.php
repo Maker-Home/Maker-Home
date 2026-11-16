@@ -28,7 +28,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
         $this->give($made['person'], [Permission::MoneyPaymentRefund, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $order = $this->order();
 
-        $this->assertSame(['A refund of 7.50 USD to Refund Payer'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
+        $this->assertSame(['A refund of $7.50 to Refund Payer'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
     }
 
     public function test_one_who_may_not_refund_or_not_see_the_payer_is_shown_the_order_by_its_id_as_for_a_made_up_one(): void

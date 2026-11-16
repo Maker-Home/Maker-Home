@@ -210,7 +210,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->runNotice(LedgerNotices::INVOICE_RAISED, $unpaid->public_id);
         $this->assertCount(1, $this->notifier->sent);
         $sent = $this->notifier->sent[0];
-        $this->assertSame(['invoice.raised', 'invoice.raised.'.$unpaid->public_id, substr($unpaid->public_id, 0, 8), '12.50 USD', $this->ledgerRows->day(10)], [$sent['key'], $sent['origin'], $sent['target']->parameters['reference'], $sent['target']->parameters['amount'], $sent['target']->parameters['dueOn']]);
+        $this->assertSame(['invoice.raised', 'invoice.raised.'.$unpaid->public_id, substr($unpaid->public_id, 0, 8), '$12.50', $this->ledgerRows->day(10)], [$sent['key'], $sent['origin'], $sent['target']->parameters['reference'], $sent['target']->parameters['amount'], $sent['target']->parameters['dueOn']]);
 
         $paid = DB::transaction(function (): Invoice {
             $invoice = $this->ledgerRows->invoice(amounts: [700]);

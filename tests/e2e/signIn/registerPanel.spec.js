@@ -50,7 +50,7 @@ test('the member\'s side alone stands by itself, with one button and no sign-in 
 
     await expect(alone.getByTestId('registerAloneGuest')).toHaveCount(0);
     await expect(alone.getByTestId('registerAloneJump')).toHaveCount(0);
-    await expect(alone.getByRole('button', { name: 'Register and pay $160' })).toBeVisible();
+    await expect(alone.getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     await expect(alone.getByLabel('Password')).toHaveCount(0);
 });
 
@@ -67,6 +67,6 @@ test.describe('with script off', () => {
         await member.getByRole('button', { name: 'Sign in' }).click();
 
         await expect(page).toHaveURL(frontendAddress('/components#registerSample'));
-        await expect(page.getByTestId('registerSample').getByRole('button', { name: 'Register and pay $160' })).toBeVisible();
+        await expect(page.getByTestId('registerSample').getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     });
 });

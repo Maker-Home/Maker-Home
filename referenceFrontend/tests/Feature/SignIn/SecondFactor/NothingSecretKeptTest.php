@@ -139,7 +139,7 @@ final class NothingSecretKeptTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api = new ScriptedApi;
+        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $this->api);
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);

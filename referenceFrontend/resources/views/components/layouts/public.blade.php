@@ -6,9 +6,9 @@
     and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
     off too.
 
-    It reads nothing from the API, so an error page can use it and a visitor's page may be kept. The
-    brand is `siteName`: a public page that reads the organization (the home, an event, joining) passes its
-    name (OPS-9); any other shows the system's own. The account menu says "Signed in" and no name, since
+    It reads nothing from the API but the organization's name, which the page shell reads where a page
+    does not pass it as `siteName` (OPS-9); where that cannot be read, the system's own is shown, so an
+    error page can use it. The account menu says "Signed in" and no name, since
     no person is read here, and there is no switch to the admin pages, which only the API could offer.
 
     `width` is the page's word for its width (App\Enums\PageWidth). `signInReturnTo` is a path on the
@@ -19,7 +19,7 @@
     `lead`, a slot, is passed on to the shell, which draws it flush under the header at the full width:
     the home pages' headline block (<x-hero>). Sign in, for a visitor, is the header's small button.
 --}}
-@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => \App\Services\Admin\OrganizationTime::NO_NAME, 'signInReturnTo' => null, 'lead' => null])
+@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
     $home = $signedIn ? route('portal.home') : route('public.home');

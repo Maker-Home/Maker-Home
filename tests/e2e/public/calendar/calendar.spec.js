@@ -47,8 +47,8 @@ test('a visitor\'s home shows what anyone can just come to and the classes with 
     await expect(openNight).toHaveAttribute('data-mh-modal', '');
     await expect(card(page, made.meetups[0])).toContainText('No sign-up needed');
     const priced = card(page, made.twoPriceClass);
-    await expect(priced).toContainText('$35');
-    await expect(priced).toContainText('members $20');
+    await expect(priced).toContainText('$35.00');
+    await expect(priced).toContainText('members $20.00');
     await expect(priced).toContainText('seats left');
     await expect(card(page, made.fourMeetings)).toContainText(/Class · 4 \w+days/);
     await expect(card(page, made.canceledNight)).toContainText('Canceled');

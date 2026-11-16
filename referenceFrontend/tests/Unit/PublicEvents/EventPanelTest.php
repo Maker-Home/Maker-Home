@@ -22,7 +22,7 @@ final class EventPanelTest extends TestCase
     public function test_a_price_is_free_for_nothing_an_amount_with_its_currency_and_none_where_none_is_stated(): void
     {
         $this->assertSame('Free', EventPanel::price(new Money(0, 'USD')));
-        $this->assertSame('$35', EventPanel::price(new Money(3500, 'USD')));
+        $this->assertSame('$35.00', EventPanel::price(new Money(3500, 'USD')));
         $this->assertSame('3,500 JPY', EventPanel::price(new Money(3500, 'JPY')));
         $this->assertNull(EventPanel::price(null));
     }
@@ -92,7 +92,7 @@ final class EventPanelTest extends TestCase
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
     {
-        $this->assertSame(['label' => 'Materials', 'value' => '$15', 'attention' => false], self::panel(['prices' => self::prices(0, 4000, 1500)])->facts[3]);
+        $this->assertSame(['label' => 'Materials', 'value' => '$15.00', 'attention' => false], self::panel(['prices' => self::prices(0, 4000, 1500)])->facts[3]);
         $this->assertNotContains('Materials', array_column(self::panel(['prices' => self::prices(0, 4000, 0)])->facts, 'label'));
         $this->assertNotContains('Materials', array_column(self::panel()->facts, 'label'));
     }
@@ -127,10 +127,10 @@ final class EventPanelTest extends TestCase
     public function test_each_side_has_its_price_and_the_caller_pays_the_one_the_server_names(): void
     {
         $visitor = self::panel(['prices' => self::prices(0, 4000, null)]);
-        $this->assertSame(['$40', 'Free', true, '$40', false, false], [$visitor->nonmemberPrice, $visitor->memberPrice, $visitor->memberFree, $visitor->yourPrice, $visitor->yourPriceIsMembers, $visitor->yourFree]);
+        $this->assertSame(['$40.00', 'Free', true, '$40.00', false, false], [$visitor->nonmemberPrice, $visitor->memberPrice, $visitor->memberFree, $visitor->yourPrice, $visitor->yourPriceIsMembers, $visitor->yourFree]);
 
         $member = self::panel(['priceFor' => 'member', 'prices' => self::prices(16000, 22000, null)]);
-        $this->assertSame(['$160', false, '$160', true, false], [$member->memberPrice, $member->memberFree, $member->yourPrice, $member->yourPriceIsMembers, $member->yourFree]);
+        $this->assertSame(['$160.00', false, '$160.00', true, false], [$member->memberPrice, $member->memberFree, $member->yourPrice, $member->yourPriceIsMembers, $member->yourFree]);
 
         $freeForMember = self::panel(['priceFor' => 'member']);
         $this->assertSame(['Free', true, true], [$freeForMember->yourPrice, $freeForMember->yourPriceIsMembers, $freeForMember->yourFree]);

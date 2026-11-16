@@ -33,7 +33,7 @@ final class MoneyWordsTest extends TestCase
         $this->assertSame('$50.00', MoneyWords::money(new Money(5000, 'USD')));
         $this->assertSame('$0.05', MoneyWords::money(new Money(5, 'USD')));
         $this->assertSame('-$5.00', MoneyWords::money(new Money(-500, 'USD')));
-        $this->assertSame('2500 JPY', MoneyWords::money(new Money(2500, 'JPY')));
+        $this->assertSame('2,500 JPY', MoneyWords::money(new Money(2500, 'JPY')));
         $this->assertTrue(MoneyWords::isNothing(new Money(0, 'USD')));
         $this->assertFalse(MoneyWords::isNothing(new Money(1, 'USD')));
     }

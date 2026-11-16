@@ -55,7 +55,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.e(NonmemberSide::TITLE).'</h2>', NonmemberSide::LINE, '$35',
+        $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.e(NonmemberSide::TITLE).'</h2>', NonmemberSide::LINE, '$35.00',
             'name="idempotencyKey" value="', 'name="name"', 'name="email"', '>'.NonmemberSide::CONTINUE_PAID.'</button>', NonmemberSide::AFTER_PAID]);
         preg_match_all('#<input\b[^>]*\bname="([^"]+)"#', $side, $fields);
         $this->assertSame(['_token', 'idempotencyKey', 'name', 'email'], $fields[1], 'Nothing the event does not ask.');
@@ -133,8 +133,8 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->hold(0);
         $this->scriptPurchase();
         $side = $this->side();
-        $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$35', 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/checkouts"',
-            'name="idempotencyKey"', '>Pay $35</button>', 'You type your card on the next page.', NonmemberSide::LET_GO_BUTTON]);
+        $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$35.00', 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/checkouts"',
+            'name="idempotencyKey"', '>Pay $35.00</button>', 'You type your card on the next page.', NonmemberSide::LET_GO_BUTTON]);
         $checkoutId = A::id('checkout');
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
@@ -157,7 +157,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->hold(0);
         $this->scriptPurchase(['checkoutId' => A::id('checkout')]);
 
-        $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, '>Pay $35</button>']);
+        $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, '>Pay $35.00</button>']);
     }
 
     public function test_a_refused_start_of_the_checkout_comes_back_to_the_held_step_in_the_servers_words(): void
@@ -170,7 +170,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect($this->path());
 
-        $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, 'A payment for this is going through already.', '>Pay $35</button>']);
+        $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, 'A payment for this is going through already.', '>Pay $35.00</button>']);
     }
 
     public function test_pay_for_a_purchase_this_browser_does_not_hold_starts_nothing(): void
@@ -300,7 +300,9 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptPurchase(['state' => 'completed', 'price' => self::price(0)]);
 
         $this->assertInOrder($this->side(), [NonmemberSide::DONE_TITLE, 'Open the email we sent to visitor@example.org.', NonmemberSide::AGAIN_BUTTON]);
-        $this->assertInOrder($this->side(), [NonmemberSide::DONE_TITLE, 'Open the email we sent to visitor@example.org.']);
+        $side = $this->side();
+        $this->assertInOrder($side, [NonmemberSide::DONE_TITLE, 'Open the email we sent to visitor@example.org.']);
+        $this->assertSame(1, substr_count($side, 'You are registered'), 'Once paid, the side says it once, in its head.');
         $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/done')->assertRedirect('http://localhost'.$this->path());

@@ -24,7 +24,7 @@ final class MetricShownTest extends TestCase
 
     public function test_money_reads_with_its_currency_s_sign(): void
     {
-        $this->assertSame('$8,420', MetricShown::of(self::metric(MetricUnit::Money, 842000, 'USD')));
+        $this->assertSame('$8,420.00', MetricShown::of(self::metric(MetricUnit::Money, 842000, 'USD')));
     }
 
     public function test_a_count_that_stopped_at_its_ceiling_reads_more_than(): void

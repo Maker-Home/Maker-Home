@@ -129,7 +129,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertTrue($entries[0]->holdsRoute('admin.courses.show') && $entries[0]->holdsRoute('admin.courses.edit'), 'A course\'s page and its editing stand under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">No default</td>', false);
-        $page->assertSee('20.00 USD')->assertSee('35.00 USD')->assertSee('15.00 USD')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
+        $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'"', false);
         $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-testid="newCourse">New course</a>', false);
         $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);

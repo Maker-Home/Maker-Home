@@ -28,7 +28,7 @@ final class PayPalValuesTest extends TestCase
             $read = PayPalValues::decimal($written, $currency);
 
             $this->assertSame(['currency_code' => $currency, 'value' => $written], $sent, $currency);
-            $this->assertSame(str_replace(',', '', explode(' ', LedgerAmounts::words($money))[0]), str_contains($written, '.') ? $written : $written.($currency === 'JPY' ? '' : '.00'), "{$currency}: what PayPal is sent is what the ledger reads in words.");
+            $this->assertSame(preg_replace('/[^0-9.]/', '', LedgerAmounts::words($money)), str_contains($written, '.') ? $written : $written.($currency === 'JPY' ? '' : '.00'), "{$currency}: what PayPal is sent is what the ledger reads in words.");
             $this->assertSame($minor, $read?->amount, $currency);
         }
     }

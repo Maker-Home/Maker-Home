@@ -38,7 +38,7 @@ final readonly class BillingNotices
     public const string CARD_EXPIRING = 'billing.cardExpiring';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'plan' => 'Sample Plan', 'renewsOn' => 'the day it renews', 'amount' => '250.00 USD', 'lastFour' => '4242', 'payAt' => 'the portal\'s address'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'plan' => 'Sample Plan', 'renewsOn' => 'the day it renews', 'amount' => '$250.00', 'lastFour' => '4242', 'payAt' => 'the portal\'s address'];
 
     /**
      * @param  Notifier  $notifier  Sends them.

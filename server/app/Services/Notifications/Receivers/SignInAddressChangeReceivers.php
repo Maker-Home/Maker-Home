@@ -19,6 +19,11 @@ use App\Support\Notifications\Recipient;
  * address their messages go to, since the old one may be the only one an intruder does not hold. The
  * old address comes first, so a send that fails for another holds it up least. It is read from the
  * record of the change the hook names, where no later edit of the person's details reaches it.
+ *
+ * A first sign-in address given to a person who had none, on no ID check, tells nobody: that is a new
+ * account given its address as it is made (a visitor who joins or registers, an admin added at the
+ * command line, a person brought by an import), and nothing that anyone signed in with was changed. A first address an admin gives after an ID check, and
+ * every change of an address someone signed in with, tell as above.
  */
 final readonly class SignInAddressChangeReceivers implements NotificationReceivers
 {
@@ -50,6 +55,9 @@ final readonly class SignInAddressChangeReceivers implements NotificationReceive
         $values = $this->values->of($person, $hook);
         $changeId = $hook->ids['signInAddressChangeId'] ?? null;
         $change = $changeId === null ? null : $this->signIns->findChange($changeId);
+        if ($change !== null && $change->person_id === $person->id && $change->previous_address === null && $change->sign_in_address_check_id === null) {
+            return [];
+        }
         $targets = [];
         $told = [mb_strtolower((string) $this->people->email($person)?->value)];
         foreach ($change === null || $change->person_id !== $person->id ? [] : [$change->previous_address, $change->address] as $address) {

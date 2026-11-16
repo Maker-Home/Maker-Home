@@ -45,7 +45,7 @@ final readonly class LedgerNotices
     public const string REFUND_MADE = 'refund.made';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'reference' => 'K7MZX2NV', 'amount' => '25.00 USD', 'dueOn' => 'the day it is due', 'payAt' => 'the portal\'s address'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'reference' => 'K7MZX2NV', 'amount' => '$25.00', 'dueOn' => 'the day it is due', 'payAt' => 'the portal\'s address'];
 
     /**
      * @param  Notifier  $notifier  Sends them.

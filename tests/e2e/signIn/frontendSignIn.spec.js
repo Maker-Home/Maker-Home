@@ -137,6 +137,6 @@ test('the registration panel\'s sign-in comes back to the page it was on: a refu
 
     await expect(page).toHaveURL(frontendAddress('/components#registerSample'));
     await expect(panel.getByTestId('registerSampleGuest')).toHaveCount(0);
-    await expect(member.getByRole('button', { name: 'Register and pay $160' })).toBeVisible();
+    await expect(member.getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     await expect(member.getByLabel('Password')).toHaveCount(0);
 });

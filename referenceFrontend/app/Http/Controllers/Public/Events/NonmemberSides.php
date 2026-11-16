@@ -184,7 +184,7 @@ final readonly class NonmemberSides
                 'required' => $agreement->required,
                 'guardianSigns' => $agreement->guardianSigns,
             ], $purchase->agreements),
-            total: $total->amount > 0 ? MoneyAmount::spoken($total->amount, $total->currency) : 'Free',
+            total: $total->amount > 0 ? MoneyAmount::shown($total->amount, $total->currency) : 'Free',
             email: $email,
         );
     }

@@ -18,9 +18,9 @@ test('a member sees the classes for members at their own price, on their home, w
     const calendar = page.getByTestId('calendar');
 
     const members = calendar.locator(`a[href$="/events/${made.pricedMembersClass.publicId}"]`);
-    await expect(members).toContainText('$10');
+    await expect(members).toContainText('$10.00');
     await expect(members).toContainText('member price');
-    await expect(calendar.locator(`a[href$="/events/${made.twoPriceClass.publicId}"]`)).toContainText('$20');
+    await expect(calendar.locator(`a[href$="/events/${made.twoPriceClass.publicId}"]`)).toContainText('$20.00');
     await expect(calendar.locator(`a[href$="/events/${made.openNights[0].publicId}"]`)).toContainText('No sign-up needed');
     await expect(calendar.locator(`a[href$="/events/${made.privateBooking.publicId}"]`)).toHaveCount(0);
     await expect(calendar.getByRole('link', { name: 'Mine', exact: true })).toHaveCount(0);

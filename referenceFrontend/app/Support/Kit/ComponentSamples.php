@@ -45,7 +45,7 @@ final readonly class ComponentSamples
      */
     public function amount(int $minorUnits): string
     {
-        return MoneyAmount::spoken($minorUnits, $this->organization->organization()->currency ?? 'USD');
+        return MoneyAmount::shown($minorUnits, $this->organization->organization()->currency ?? 'USD');
     }
 
     /**
@@ -69,10 +69,10 @@ final readonly class ComponentSamples
 
         return [
             new CalendarEvent($href, 'Drop-in', CalendarTone::Open, 'Open night', $at(1, 19, 0), $at(1, 22, 0), 'The whole space', 'No sign-up needed', CalendarSeats::NoSignUp, 'Free', null, 'Details', false),
-            new CalendarEvent($href, 'Course · 4 evenings', CalendarTone::Teaching, 'Introduction to welding', $at(2, 18, 30), $at(2, 21, 0), 'Room one', '5 seats left', CalendarSeats::Plenty, '$220', 'members $160', 'Register', true, asks: ['16 and over']),
-            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Safety class', $at(4, 10, 0), $at(4, 13, 0), 'Room two', '3 seats left', CalendarSeats::Few, '$40', 'members free', 'Register', true, mine: true, asks: ['Grants a sample certification']),
-            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Laser cutter basics', $at(4, 14, 0), $at(4, 16, 30), 'Room three', 'Full', CalendarSeats::Full, '$60', 'members $35', 'Join the waitlist', false),
-            new CalendarEvent($href, 'Make and take', CalendarTone::Plain, 'Cutting boards', $at(11, 13, 0), $at(11, 16, 0), 'Room two', '8 seats left', CalendarSeats::Plenty, '$55', 'members $40', 'Register', true, lacks: ['Needs a sample certification']),
+            new CalendarEvent($href, 'Course · 4 evenings', CalendarTone::Teaching, 'Introduction to welding', $at(2, 18, 30), $at(2, 21, 0), 'Room one', '5 seats left', CalendarSeats::Plenty, '$220.00', 'members $160.00', 'Register', true, asks: ['16 and over']),
+            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Safety class', $at(4, 10, 0), $at(4, 13, 0), 'Room two', '3 seats left', CalendarSeats::Few, '$40.00', 'members free', 'Register', true, mine: true, asks: ['Grants a sample certification']),
+            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Laser cutter basics', $at(4, 14, 0), $at(4, 16, 30), 'Room three', 'Full', CalendarSeats::Full, '$60.00', 'members $35.00', 'Join the waitlist', false),
+            new CalendarEvent($href, 'Make and take', CalendarTone::Plain, 'Cutting boards', $at(11, 13, 0), $at(11, 16, 0), 'Room two', '8 seats left', CalendarSeats::Plenty, '$55.00', 'members $40.00', 'Register', true, lacks: ['Needs a sample certification']),
         ];
     }
 

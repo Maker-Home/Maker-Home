@@ -94,7 +94,7 @@ final readonly class ShowManagedRegistration
         return $this->page([
             'registration' => $registration,
             'stateWords' => self::stateWords($registration),
-            'paid' => $registration->price !== null && $registration->price->amount > 0 ? MoneyAmount::spoken($registration->price->amount, $registration->price->currency) : null,
+            'paid' => $registration->price !== null && $registration->price->amount > 0 ? MoneyAmount::shown($registration->price->amount, $registration->price->currency) : null,
             'when' => $panel === null ? [] : self::whenAndWhere($panel),
             'notice' => $panel?->notice,
             'cancel' => self::cancel($registration, $now),

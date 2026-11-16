@@ -125,7 +125,7 @@ final class PayLinkTest extends CheckoutTestCase
         $page = $this->get('/pay/'.$this->caseId);
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Referrer-Policy', 'no-referrer');
-        $page->assertSee('Monthly membership')->assertSee('Pay 25.00 USD')->assertSee('action="/pay/'.$this->caseId.'/checkouts"', false)->assertDontSee('Name Never Shown');
+        $page->assertSee('Monthly membership')->assertSee('Pay $25.00')->assertSee('action="/pay/'.$this->caseId.'/checkouts"', false)->assertDontSee('Name Never Shown');
     }
 
     /**

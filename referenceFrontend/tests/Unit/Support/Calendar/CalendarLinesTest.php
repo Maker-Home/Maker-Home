@@ -75,8 +75,8 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame(CalendarTone::Teaching, $line->typeTone);
         $this->assertSame('A priced class', $line->title);
         $this->assertSame('6:30 pm to 8:30 pm · Room one', $line->whenAndWhere());
-        $this->assertSame('$35', $line->price);
-        $this->assertSame('members $20', $line->otherPrice);
+        $this->assertSame('$35.00', $line->price);
+        $this->assertSame('members $20.00', $line->otherPrice);
         $this->assertSame('8 seats left', $line->seatsWords);
         $this->assertSame(CalendarSeats::Plenty, $line->seats);
         $this->assertSame('Details', $line->action);
@@ -114,8 +114,16 @@ final class CalendarLinesTest extends TestCase
     {
         $line = self::line(C::event('member', 'A class', self::at(1), ['priceFor' => 'member']));
 
-        $this->assertSame('$20', $line->price);
+        $this->assertSame('$20.00', $line->price);
         $this->assertSame('member price', $line->otherPrice);
+    }
+
+    public function test_a_member_who_pays_nothing_reads_free_alone_with_no_label_under_it(): void
+    {
+        $line = self::line(C::event('memberFree', 'A class', self::at(1), ['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]));
+
+        $this->assertSame('Free', $line->price);
+        $this->assertNull($line->otherPrice, 'The price a member pays is labelled once, and "Free" says all there is.');
     }
 
     public function test_a_free_members_price_reads_members_free_and_both_free_read_free_alone(): void
@@ -123,7 +131,7 @@ final class CalendarLinesTest extends TestCase
         $membersFree = self::line(C::event('membersFree', 'A class', self::at(1), ['prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null]]));
         $bothFree = self::line(C::event('bothFree', 'A class', self::at(1), ['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]));
 
-        $this->assertSame('$40', $membersFree->price);
+        $this->assertSame('$40.00', $membersFree->price);
         $this->assertSame('members free', $membersFree->otherPrice);
         $this->assertSame('Free', $bothFree->price);
         $this->assertNull($bothFree->otherPrice);

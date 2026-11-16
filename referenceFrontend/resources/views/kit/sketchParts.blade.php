@@ -73,7 +73,7 @@
         <x-slot:sides>
             <x-register id="samplePanelRegister" label="Register for the sample class" testid="samplePanelRegister" :signed-in="false" :jump="false">
                 <x-slot:nonmember>
-                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register here" line="No account is made." price="$40" level="5">
+                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register here" line="No account is made." price="$40.00" level="5">
                         <p class="mb-0">You cannot register on this site yet.</p>
                     </x-register.side>
                 </x-slot:nonmember>
@@ -101,7 +101,7 @@
                 <x-slot:sides>
                     <x-register id="samplePanelOneRegister" label="Register for another sample class" testid="samplePanelOneRegister" :signed-in="true">
                         <x-slot:member>
-                            <x-register.side id="samplePanelOneTitle" title="Register" line="As Sample Person" price="$160" price-note="member price" level="5">
+                            <x-register.side id="samplePanelOneTitle" title="Register" line="As Sample Person" price="$160.00" price-note="member price" level="5">
                                 <p class="mb-0">You cannot register on this site yet.</p>
                             </x-register.side>
                         </x-slot:member>

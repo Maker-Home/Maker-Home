@@ -25,7 +25,7 @@ final class MetricShown
         if ($metric->total !== null && $metric->total > 0) {
             $shown = intdiv($metric->value * 100 + intdiv($metric->total, 2), $metric->total).'%';
         } elseif ($metric->unit === MetricUnit::Money && $metric->currency !== null) {
-            $shown = MoneyAmount::spoken($metric->value, $metric->currency);
+            $shown = MoneyAmount::shown($metric->value, $metric->currency);
         } else {
             $shown = number_format($metric->value);
         }

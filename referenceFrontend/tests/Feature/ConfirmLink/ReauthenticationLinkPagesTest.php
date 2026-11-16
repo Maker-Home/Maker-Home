@@ -100,7 +100,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->post('/confirm/linkRequest', $this->dialogPress())->assertRedirectContains('/signIn');
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_an_opened_link_sends_the_browser_on_with_no_secret_and_the_press_goes_to_the_kept_form(): void
@@ -162,7 +162,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $page = $this->get('/confirm/linkOpened');
 
         $page->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertDontSee('>Confirm</button>', false);
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
         $this->assertStringNotContainsString(self::SECRET, $this->storedEntry());
     }
 

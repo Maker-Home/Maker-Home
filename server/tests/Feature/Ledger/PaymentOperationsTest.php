@@ -184,7 +184,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         ], $made['headers'])->assertStatus(201);
         $reauthentication = $this->stored(Reauthentication::class)->where('public_id', $asked->json('id'))->sole();
         $session = $this->stored(SignInSession::class)->whereKey($reauthentication->sign_in_session_id)->sole();
-        $this->assertSame(['A payout of 2.00 USD to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($reauthentication), 'The reauthentication\'s page names the amount and the person, from the order.');
+        $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($reauthentication), 'The reauthentication\'s page names the amount and the person, from the order.');
         $this->assertInstanceOf(Reauthentication::class, $this->app->make(Reauthentications::class)->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
 
         $this->callOperation('POST', '/api/v1/creditPayoutOrders/'.$first->public_id.'/confirmations', null, $made['headers'])->assertStatus(201);

@@ -273,7 +273,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/hardware/'.$id.'/location');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', 'Where it is', 'None', 'Main building', "\u{00A0}\u{00A0}\u{00A0}Laser cutter"]);
+        $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', '<label class="form-label" for="moveLocation">Location</label>', 'None', 'Main building</option>', "\u{00A0}\u{00A0}\u{00A0}Laser cutter (tool)</option>"], false);
         $form->assertSee('value="area:'.A::id('door').'" selected', false);
         $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
         $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser')], 'setHardwareLocation', ['hardwareId' => $id])

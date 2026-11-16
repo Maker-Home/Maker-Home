@@ -145,7 +145,7 @@ final class SecondFactorStepTest extends TestCase
         $this->get('/signIn/secondFactor?step=reset')->assertNotFound();
         $this->post('/signIn/secondFactor', ['step' => 'other', 'way' => 'recoveryCode', 'answer' => '1'])->assertNotFound();
 
-        $this->assertSame([], $this->api->calls);
+        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_a_right_code_signs_in_keeps_the_new_handle_and_goes_on_to_finish(): void
@@ -259,7 +259,7 @@ final class SecondFactorStepTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api = new ScriptedApi;
+        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $this->api);
         $this->withCookie(BrowserHandle::COOKIE, self::HANDLE);
     }

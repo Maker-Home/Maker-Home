@@ -67,7 +67,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             await modal.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register', exact: true }).click();
 
-            await expect(modal.getByTestId('eventDone')).toHaveText('You are registered.');
+            await expect(modal.getByTestId('eventYoursMark')).toBeVisible();
+            await expect(modal.getByText('You are registered', { exact: true }), 'the panel says it once').toHaveCount(1);
             await expect(modal).toBeVisible();
             await expectPageUnderKept(page);
             await checkAccessibility(page);
@@ -97,10 +98,11 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             await expect(modal.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
             await expect(modal.getByTestId('eventWaiver')).toHaveCount(0);
-            await modal.getByRole('button', { name: 'Register and pay $160' }).click();
+            await modal.getByRole('button', { name: 'Register and pay $160.00' }).click();
 
-            await expect(modal.getByTestId('eventDone').or(modal.getByTestId('eventWaiting')), 'the press answers in the modal once the charge is settled, or says it is taking longer').toBeVisible();
-            await expect(modal.getByTestId('eventDone')).toHaveText('You are registered.', { timeout: 9000 });
+            const registered = modal.getByTestId('eventYoursMark');
+            await expect(registered.or(modal.getByTestId('eventWaiting')), 'the press answers in the modal once the charge is settled, or says it is taking longer').toBeVisible();
+            await expect(registered).toBeVisible({ timeout: 9000 });
             await expectPageUnderKept(page);
         });
     });

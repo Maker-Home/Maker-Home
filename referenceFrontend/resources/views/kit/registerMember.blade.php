@@ -8,12 +8,12 @@
     is not given, is the title's heading level; $memberPrice, where the page gives it, the amount in the
     organization's currency.
 --}}
-<x-register.side :id="$panel.'Title'" title="Register" line="As Sample Person" :price="$memberPrice ?? '$160'" price-note="member price" :level="$level ?? 4">
+<x-register.side :id="$panel.'Title'" title="Register" line="As Sample Person" :price="$memberPrice ?? '$160.00'" price-note="member price" :level="$level ?? 4">
     <div role="group" aria-labelledby="{{ $panel }}Title">
         <x-choices :name="$panel.'Card'" :id="$panel.'Card'" label="Pay with" stacked
                    :choices="['saved' => 'Card ending 4242', 'another' => 'Another card']" value="saved" />
         <x-register.waiver :href="request()->getPathInfo()" :sentence="\App\Http\Controllers\Public\Events\MemberSide::TO_SIGN_WORDS" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
-        <button type="button" class="btn btn-primary w-100" data-testid="{{ $panel }}Register">Register and pay {{ $memberPrice ?? '$160' }}</button>
+        <button type="button" class="btn btn-primary w-100" data-testid="{{ $panel }}Register">Register and pay {{ $memberPrice ?? '$160.00' }}</button>
         <p class="mh-register__after">Cancel up to two days before for a full refund.</p>
     </div>
 </x-register.side>

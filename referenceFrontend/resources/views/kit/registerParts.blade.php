@@ -39,7 +39,7 @@
         <div class="card-body p-0 border-top">
             <x-register id="registerSample" label="Register for the safety class" testid="registerSample">
                 <x-slot:nonmember>
-                    <x-register.side id="registerSampleGuestTitle" title="Not a member? Register here" line="No account is made." price="$40" level="4">
+                    <x-register.side id="registerSampleGuestTitle" title="Not a member? Register here" line="No account is made." price="$40.00" level="4">
                         <div role="group" aria-labelledby="registerSampleGuestTitle">
                             <div class="mb-3">
                                 <label class="form-label" for="registerSampleGuestName">Your name</label>

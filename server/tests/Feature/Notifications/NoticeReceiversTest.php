@@ -19,8 +19,10 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SignInAddressOutcome;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
+use App\Models\People\SignInAddressCheck;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -74,6 +76,34 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertCount(1, $this->outbox->to($signIn), 'The sign-in address hears of it as well.');
         $this->assertStringContainsString('Hello '.$person->name.'.', $this->outbox->to($signIn)[0]->text, 'The sign-in address is the person\'s, so it carries their name.');
         $this->assertStringContainsString('Hello there.', $this->outbox->to($intruders)[0]->text, 'An address nobody confirmed carries nothing a person typed.');
+    }
+
+    public function test_a_first_sign_in_address_of_a_new_account_tells_nobody_and_one_given_after_an_id_check_or_a_change_tells_as_before(): void
+    {
+        $this->transport();
+        $signIns = $this->app->make(SignInAddresses::class);
+        $joined = $this->people->person();
+        $first = 'first-'.bin2hex(random_bytes(4)).'@example.org';
+        $this->assertSame(SignInAddressOutcome::Changed, $signIns->giveFirst($joined, $first));
+        $this->listen($this->lastHook(HookName::SignInAddressChanged));
+        $this->assertSame([], $this->outbox->carried, 'A new account given its first address is not told that it changed.');
+
+        $given = $this->people->person();
+        $checked = 'checked-'.bin2hex(random_bytes(4)).'@example.org';
+        $check = $signIns->recordIdSeen($given, 'Passport', $this->people->person(), $checked, false);
+        $this->assertInstanceOf(SignInAddressCheck::class, $check);
+        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeForAnother($given, $checked, $check));
+        $this->listen($this->lastHook(HookName::SignInAddressChanged));
+        $this->assertCount(1, $this->outbox->to($checked), 'A first address an admin gives after an ID check is told.');
+        $this->assertCount(1, $this->outbox->to($this->emailOf($given)));
+
+        $member = $this->people->withSignIn();
+        $old = (string) $signIns->of($member)?->value;
+        $moved = 'moved-'.bin2hex(random_bytes(4)).'@example.org';
+        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeOwn($member, $moved));
+        $this->listen($this->lastHook(HookName::SignInAddressChanged));
+        $this->assertCount(1, $this->outbox->to($old), 'A change of an address someone signs in with tells the old address.');
+        $this->assertSame('Your sign-in address was changed', $this->outbox->to($moved)[0]->subject);
     }
 
     public function test_a_changed_message_address_is_told_to_the_sign_in_address_and_another_change_tells_nobody(): void
@@ -537,6 +567,24 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame(HookName::PersonMerged, $hook);
 
         return $about;
+    }
+
+    /**
+     * The last hook of a name announced, as a listener is handed it.
+     *
+     * @param  HookName  $name  The hook.
+     */
+    private function lastHook(HookName $name): HookAnnouncement
+    {
+        $about = null;
+        foreach ($this->hooks->announced as [$hook, $payload]) {
+            if ($hook === $name) {
+                $about = $payload;
+            }
+        }
+        $this->assertIsArray($about, 'The hook was announced.');
+
+        return $this->hook($name, $about, ['signInAddress']);
     }
 
     /**

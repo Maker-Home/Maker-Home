@@ -249,14 +249,14 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['What you owe', 'You owe', '45.00 USD', 'Of that, overdue', '20.00 USD', 'In credit', '0.00 USD']);
+        $response->assertSeeInOrder(['What you owe', 'You owe', '$45.00', 'Of that, overdue', '$20.00', 'In credit', '$0.00']);
     }
 
     public function test_credit_alone_draws_the_card(): void
     {
         $this->signInAsMember(['balance' => self::balanceAnswer(0, 0, 1250)]);
 
-        $this->get('/portal')->assertOk()->assertSee('data-testid="balance"', false)->assertSee('12.50 USD');
+        $this->get('/portal')->assertOk()->assertSee('data-testid="balance"', false)->assertSee('$12.50');
     }
 
     public function test_a_guardian_sees_each_child_leading_to_the_childs_page(): void

@@ -13,8 +13,9 @@
     that follow it (public/events/nonmemberSide.blade.php), and the member's side with the member's price
     and the frontend's own sign-in, which comes back here, and under both the closing line from the
     event's terms; for a person signed in, the member's side alone, with what
-    registering takes or that they are registered (public/events/memberSide.blade.php), and the mark "You
-    are registered" after the others; one line in place of the sides for an event nobody registers for or
+    registering takes or their registration (public/events/memberSide.blade.php), and, once it is
+    confirmed, the mark "You are registered" after the others, as the kit's sample panel draws it, the one
+    place the panel says it; one line in place of the sides for an event nobody registers for or
     whose sign-up is elsewhere; or nothing.
 
     $event is readEvent's answer, $panel its words, $signedIn whether a person is signed in, $personName
@@ -26,12 +27,12 @@
     $twoSides = $panel->sides && ! $signedIn;
 @endphp
 <x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="$home" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address data-mh-modal-stays>
-    @if ($panel->marks !== [] || $side?->registered())
+    @if ($panel->marks !== [] || $side?->confirmed())
         <x-slot:marks>
             @foreach ($panel->marks as $category)
                 <span class="{{ \App\Enums\CalendarTone::Plain->classes() }}">{{ $category }}</span>
             @endforeach
-            @if ($side?->registered())
+            @if ($side?->confirmed())
                 <span class="{{ \App\Enums\CalendarTone::Open->classes() }}" data-testid="eventYoursMark">You are registered</span>
             @endif
         </x-slot:marks>

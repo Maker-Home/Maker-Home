@@ -70,8 +70,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await checkNoSidewaysScroll(page);
             await side.getByRole('button', { name: 'Register', exact: true }).click();
 
-            await expect(page.getByTestId('eventDone')).toHaveText('You are registered.');
-            await expect(page.getByTestId('eventYoursMark')).toHaveText('You are registered');
+            await expect(page.getByTestId('eventYoursMark')).toBeVisible();
+            await expect(page.getByTestId('eventPanel').getByText('You are registered', { exact: true }), 'the panel says it once').toHaveCount(1);
             await openPage(page, '/portal/registrations');
             await expect(page.getByTestId('comingRegistration')).toContainText('Free sample class');
 
@@ -87,7 +87,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await openPage(page, pathOf(events.pricedClass));
             const side = page.getByTestId('eventRegisterMember');
 
-            await expect(side).toContainText('$160');
+            await expect(side).toContainText('$160.00');
             await expect(side.getByRole('radio', { name: /ending 4242$/ })).toBeChecked();
             await expect(side.getByTestId('eventWaiver')).toContainText('You have not signed the liability waiver yet.');
             await expect(side.getByRole('checkbox')).toHaveCount(0);
@@ -104,18 +104,19 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             await expect(page.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
             await expect(page.getByTestId('eventWaiver'), 'signed, the panel says nothing of the waiver').toHaveCount(0);
-            await page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register and pay $160' }).click();
+            await page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register and pay $160.00' }).click();
 
-            await expect(page.getByTestId('eventDone').or(page.getByTestId('eventWaiting')), 'the press answers once the charge is settled, or says it is taking longer').toBeVisible();
-            await expect(page.getByTestId('eventDone')).toHaveText('You are registered.', { timeout: 9000 });
+            const registered = page.getByTestId('eventYoursMark');
+            await expect(registered.or(page.getByTestId('eventWaiting')), 'the press answers once the charge is settled, or says it is taking longer').toBeVisible();
+            await expect(registered).toBeVisible({ timeout: 9000 });
             await expect(async () => {
                 await page.reload();
-                await expect(page.getByTestId('eventRegisterMember').getByRole('heading', { name: 'You are registered' })).toBeVisible({ timeout: 1000 });
+                await expect(page.getByTestId('eventYoursMark')).toBeVisible({ timeout: 1000 });
                 await expect(page.getByTestId('eventPaying')).toHaveCount(0, { timeout: 1000 });
             }).toPass({ timeout: 9000 });
 
             await cancelFromPanel(page, 'Your seat is let go, and everything you paid is given back to your card.');
-            await expect(page.getByTestId('eventDone')).toContainText('$160 is given back to your card.');
+            await expect(page.getByTestId('eventDone')).toContainText('$160.00 is given back to your card.');
         });
 
         test('a full class says so in the server\'s words and offers no button', async ({ page, request }) => {
@@ -137,7 +138,7 @@ test.describe('with script off', () => {
 
         await page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register', exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`${pathOf(events.freeClass)}$`));
-        await expect(page.getByTestId('eventDone')).toHaveText('You are registered.');
+        await expect(page.getByTestId('eventYoursMark')).toBeVisible();
 
         await cancelFromPanel(page, 'Your seat is let go for someone else. There is nothing to give back.');
     });

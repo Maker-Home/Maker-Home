@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Join;
 
+use App\Http\Controllers\Public\Join\ShowPlans;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use Illuminate\Contracts\Session\Session;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -46,6 +48,43 @@ final class JoinStartTest extends JoinTestCase
         $this->assertStringNotContainsString('/join/plans/'.$approval, $html, 'A plan that needs approval has no button.');
         $this->assertStringNotContainsString('Sample desk plan', $html, 'A plan the public cannot buy is not drawn.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/plans'));
+    }
+
+    /**
+     * Agreements that hold no membership begun today: one that holds none, and one that holds them only
+     * from tomorrow.
+     *
+     * @return array<string, array{0: ?string}>
+     */
+    public static function heldFromNoneOrLater(): array
+    {
+        return ['holding none' => [null], 'holding from tomorrow' => ['+1 day']];
+    }
+
+    #[DataProvider('heldFromNoneOrLater')]
+    public function test_where_joining_asks_no_agreement_the_steps_and_the_plans_line_leave_out_signing(?string $from): void
+    {
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([$this->agreementHolding($from)]));
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+
+        $plans = (string) $this->get('/join')->assertOk()->getContent();
+        $plan = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
+
+        $this->assertStringContainsString(ShowPlans::LEAD, $plans, 'An agreement that holds no membership begun today is not asked.');
+        $this->assertStringNotContainsString('sign and pay', $plans);
+        $this->assertInOrder($plan, ['data-testid="joinSteps"', 'aria-current="step"', 'Your details</li>', 'Pay</li>', '</ol>']);
+        $this->assertStringNotContainsString('Sign the agreements', $plan);
+    }
+
+    public function test_where_an_agreement_holds_memberships_from_today_the_plans_line_and_the_steps_name_signing(): void
+    {
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([$this->agreementHolding('today')]));
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+
+        $this->assertStringContainsString(ShowPlans::LEAD_SIGNING, (string) $this->get('/join')->assertOk()->getContent());
+        $this->assertInOrder((string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent(), ['Your details</li>', 'Sign the agreements</li>', 'Pay</li>']);
     }
 
     public function test_with_no_plan_to_join_the_page_says_to_ask_an_admin(): void

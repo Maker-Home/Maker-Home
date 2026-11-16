@@ -71,7 +71,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
         $this->give($made['person'], [Permission::MoneyCreditPayOut, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $made['person']);
 
-        $this->assertSame(['A payout of 2.00 USD to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
+        $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
     }
 
     /**

@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\Agreements;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -18,6 +19,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -45,7 +47,9 @@ final readonly class ShowPlan
      * @param  SignedInSession  $signedIn  Whether a person is signed in here.
      * @param  PortalPerson  $person  The record of the person signed in, for whether it holds a date of birth.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  OrganizationTime  $organization  The organization's name, for the public layout.
+     * @param  OrganizationTime  $organization  The organization's name, for the public layout, and its time zone.
+     * @param  Agreements  $agreements  Whether joining asks an agreement, for the steps.
+     * @param  ClockInterface  $clock  Today.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
@@ -56,6 +60,8 @@ final readonly class ShowPlan
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
+        private Agreements $agreements,
+        private ClockInterface $clock,
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
@@ -84,6 +90,7 @@ final readonly class ShowPlan
         return new Response($this->views->make('public.join.plan', [
             'organizationName' => $this->organization->name(),
             'plan' => $plan instanceof Refusal ? null : $plan,
+            'asksAgreements' => ! $plan instanceof Refusal && $plan->publicCanBuy && ! $plan->needsApproval && JoinSteps::asksAgreements($this->agreements, $this->organization, $this->clock),
             'readRefusal' => $refusal,
             'signedIn' => $signedIn,
             'asksDateOfBirth' => $record instanceof Person && $record->dateOfBirth === null,

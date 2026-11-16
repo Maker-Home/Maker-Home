@@ -94,7 +94,7 @@ final readonly class RecoveryNotices
     private const array SAMPLES = [
         'name' => 'Sample Person',
         'organization' => 'Organization name',
-        'amount' => '25.00 USD',
+        'amount' => '$25.00',
         'what' => 'Monthly membership',
         'whatToDo' => 'We will try again in a few days, or you can pay now.',
         'endsOn' => 'the day access ends',

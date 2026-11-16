@@ -16,7 +16,7 @@ final class MembershipWordsTest extends TestCase
     {
         $this->assertSame('$25.00 a month', MembershipWords::price(new Money(2500, 'USD'), PlanTerm::Monthly));
         $this->assertSame('$300.00 a year', MembershipWords::price(new Money(30000, 'USD'), PlanTerm::Yearly));
-        $this->assertSame('2500 JPY a month', MembershipWords::price(new Money(2500, 'JPY'), PlanTerm::Monthly));
+        $this->assertSame('2,500 JPY a month', MembershipWords::price(new Money(2500, 'JPY'), PlanTerm::Monthly));
         $this->assertSame('€9.50 a term', MembershipWords::price(new Money(950, 'EUR'), 'fortnightly'), 'A term this client does not know is still a price.');
         $this->assertSame('-$4.05', MembershipWords::money(new Money(-405, 'usd')));
         $this->assertSame('12.500 KWD', MembershipWords::money(new Money(12500, 'KWD')));

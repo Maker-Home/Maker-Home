@@ -54,12 +54,12 @@ final class SaveLinkTest extends CheckoutTestCase
         $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('payOverdue'));
         $this->get('/saveCard?link='.self::LINK_SECRET)->assertRedirect('/saveCard/notWorking');
         $this->get('/saveCard')->assertRedirect('/saveCard/notWorking');
-        $calls = count($this->api->calls);
+        $calls = count($this->api->callsBesideTheOrganization());
 
         $this->get('/saveCard/notWorking')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('This link no longer works. If you have already saved a card, there is nothing more to do.')->assertSee('Sign in');
 
-        $this->assertCount($calls, $this->api->calls, 'The page calls nothing.');
+        $this->assertCount($calls, $this->api->callsBesideTheOrganization(), 'The page calls nothing.');
         $this->assertNull(session(LinkTokens::SESSION));
     }
 
