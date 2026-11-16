@@ -23,7 +23,7 @@ test('a member sees their membership, the calendar, and no admin card', async ({
     await expect(membership.getByTestId('standingWords')).toHaveText('Your membership is in good standing.');
     await expect(membership).toContainText('Plan: ');
     await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Coming up' })).toBeVisible();
-    await expect(page.getByTestId('waitingForYou')).toHaveCount(0);
+    await expect(page.getByTestId('adminCard')).toHaveCount(0);
     await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
 });
 
@@ -69,15 +69,15 @@ test('a guardian sees their child on the home and opens the child\'s page from i
     await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/portal/profile/children/`));
 });
 
-test('an admin sees what waits for them and goes from it to the admin home', async ({ page, request }) => {
+test('an admin sees the Admin card, how many things need attention, and goes from it to the admin home', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
     await signIn(page, admin, '/portal');
 
     await openPortalPage(page, '/portal');
-    const waiting = page.getByTestId('waitingForYou');
-    await expect(waiting).toBeVisible();
-    await expect(waiting.getByTestId('nothingWaiting').or(waiting.getByRole('list', { name: 'The fullest of your lists' }))).toBeVisible();
-    await waiting.getByRole('link', { name: 'Admin home' }).click();
+    const card = page.getByTestId('adminCard');
+    await expect(card.getByRole('heading', { name: 'Admin' })).toBeVisible();
+    await expect(card.getByTestId('adminNeeds')).toHaveText(/^(Nothing needs attention|1 thing needs attention|\d+ things need attention)$/);
+    await card.getByRole('link', { name: 'Admin home' }).click();
 
     await expect(page).toHaveURL(`${stage.frontendUrl}/admin`);
 });

@@ -40,7 +40,7 @@ final class QueueSettingsTest extends AdminTestCase
 
         $page = $this->get('/admin/queues')->assertOk();
 
-        $page->assertSee('<span class="nav-link-title">Needs attention</span>', false)->assertSee('<title>Needs attention', false);
+        $page->assertSee('<span class="nav-link-title">Needs attention</span>', false)->assertSee('<title>Needs Attention', false);
         $page->assertSee('Who sees each list, and what it sends to chat')->assertDontSee('Queue settings')->assertDontSee('Who handles each queue');
         foreach (self::queueKeys() as $key) {
             if ($key !== self::UNDECLARED) {

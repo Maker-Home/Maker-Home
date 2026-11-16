@@ -1,5 +1,5 @@
-// The admin home (docs/design.md QUE-1), on a desktop: the queues given to a role the admin holds, each
-// with its count, and the menu, which offers what the API says the admin may do, in its groups, with the
+// The admin home (docs/design.md QUE-1), on a desktop: a card for each queue given to a role the admin
+// holds that has something waiting, with its count, and the menu, which offers what the API says the admin may do, in its groups, with the
 // switch to the member's pages and the account menu in the header.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -10,15 +10,16 @@ import { menuLink, menuOffers, ownWord, signInAsAdmin } from '../adminSession.js
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
-test('the home lists the admin\'s queues with a count, and a young person without a guardian is counted', async ({ page, request }) => {
+test('a young person without a guardian is counted on the home\'s card for that list', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin');
-    const before = Number(await page.getByTestId('queue-guardianMissing').getByTestId('count').innerText().then((text) => text.replace(/\D/g, '')));
+    const card = page.getByTestId('need-guardianMissing');
+    const before = await card.count() === 0 ? 0 : Number((await card.getByTestId('count').innerText()).replace(/\D/g, ''));
 
     await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: ownWord('Young') });
     await openPage(page, '/admin');
 
-    await expect(page.getByTestId('queue-guardianMissing').getByTestId('count')).toContainText(String(before + 1));
+    await expect(page.getByTestId('need-guardianMissing').getByTestId('count')).toContainText(String(before + 1));
     await expect(await menuLink(page, 'People')).toBeVisible();
     await expect(await menuLink(page, 'Plans')).toBeVisible();
     await expect(await menuLink(page, 'Memberships')).toBeVisible();

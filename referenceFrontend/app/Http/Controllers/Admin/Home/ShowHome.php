@@ -5,120 +5,253 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Home;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Metric;
+use App\ApiClient\MetricList;
+use App\ApiClient\OrganizationDetail;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\QueueKey;
+use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\Setting;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminDashboard;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Home\HomeCard;
+use App\Support\Admin\Home\HomeNumber;
+use App\Support\Admin\Home\HomeNumbers;
+use App\Support\Admin\Home\HomeShortcut;
+use App\Support\Admin\Home\HomeShortcuts;
+use App\Support\Admin\Home\HomeTile;
+use App\Support\Admin\Home\MetricShown;
+use App\Support\Admin\HowLongAgo;
+use App\Support\Admin\QueueWords;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin`: the home of the person's roles (docs/design.md QUE-1): the queues given to a role they
- * hold, each with how many items are in it now (listQueues), paged by the API's cursor. The queues are
- * always asked for: whether a person works a queue is a relationship the API answers from the queue's
- * roles (D155), not a permission a role lists, so the home cannot know beforehand. A person the API
- * answers with no queue, or refuses as holding no permission for it, is told that no queue is given to
- * a role they hold; any other refusal is shown in the API's words, on a page answered with the status
- * that refusal has on every screen ({@see AdminAnswers::statusOf()}). A queue key this frontend's client
- * does not know, which a newer server may list, is shown with its count and without a link, since its
- * page cannot be opened here until the frontend is brought up to date.
+ * `GET /admin`: the admin's home, in three bands (docs/design.md QUE-1, D262, R582). Under the head,
+ * which says the day and how many things need attention, come the shortcuts, a link each, drawn for what
+ * the person may do as the read of who is calling answers ({@see HomeShortcuts}). Then, under the heading
+ * Needs Attention, a card for each thing that waits for a person and nothing for what does not: the
+ * organization's details nobody has set, for a person who may see the settings, as readOrganization
+ * answers them; then each queue given to a role the person holds that has items now (listQueues, read as
+ * one page of the largest size), in the list's order, with when its oldest began. With no card the band
+ * is not drawn, and the head says nothing needs attention. Last the numbers to watch, a tile for each
+ * metric listMetrics gives of the tiles whose permissions the person holds ({@see HomeNumbers}), with
+ * what each number means.
  *
- * Until the organization's name, time zone and currency are set (OPS-9, W-113 step 5), a person who
- * may see the settings is shown a card that names each one not yet set and leads to it (readSetting).
- * Times show and daily jobs run in the starting zone until then.
- *
- * Under the queues, the cards of what needs attention and what is worth a glance, each drawn only for a
- * person the API says may read it, so a small role's home is short: finding a person and the
- * people by the standing of their membership, links into the list of people that ask nothing; and the server and its backups, the
- * plugins with recent faults, the failed jobs, who is over a limit, the keys gone quiet and the last
- * import ({@see AdminDashboard}). No card shows a total that no operation gives.
+ * So the page makes four calls at most: the frame's reads of who is calling and of the organization, the
+ * queues and the metrics, and the metrics are not asked where the person may see none. A refusal for
+ * want of a permission draws no band; any other is shown in its band in the API's words, and a refusal of
+ * the queues answers the page with that refusal's status ({@see AdminAnswers::statusOf()}). A queue key
+ * this frontend's client does not know, which a newer server may list, is a card that leads nowhere,
+ * since its page cannot be opened here.
  */
 final readonly class ShowHome
 {
-    /** The settings that hold the organization's details, as the server declares them. */
-    public const array ORGANIZATION_SETTINGS = ['organizationName' => 'Its name', 'organizationTimeZone' => 'Its time zone', 'organizationCurrency' => 'Its currency'];
+    /** The setting that holds each detail of the organization, as the server declares them. */
+    public const array DETAIL_SETTINGS = ['name' => 'organizationName', 'timeZone' => 'organizationTimeZone', 'currency' => 'organizationCurrency'];
+
+    /** Each detail of the organization as a page names it. */
+    public const array DETAIL_WORDS = ['name' => 'Name', 'timeZone' => 'Time zone', 'currency' => 'Currency'];
+
+    /** How many queues, or metrics, are read: one page, as large as a list gives. */
+    public const int ONE_PAGE = 200;
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may see.
+     * @param  CurrentPerson  $person  What the person may do.
+     * @param  OrganizationTime  $organization  The organization's details and its time zone.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
-     * @param  AdminDashboard  $dashboard  The cards of what needs attention.
+     * @param  HomeShortcuts  $shortcuts  The shortcuts.
+     * @param  HomeNumbers  $numbers  The tiles of the numbers to watch.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  UrlGenerator  $urls  Makes the addresses the page leads to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
+        private CurrentPerson $person,
+        private OrganizationTime $organization,
         private RefusalsForPeople $refusals,
-        private AdminDashboard $dashboard,
+        private HomeShortcuts $shortcuts,
+        private HomeNumbers $numbers,
+        private ClockInterface $clock,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request, with the list's cursor in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(): Response
     {
-        $cursor = $request->query('cursor');
-        $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
-        $queues = $this->api->listQueues($cursor);
-        $refusal = null;
-        $status = 200;
-        if ($queues instanceof Refusal) {
-            $shown = $this->refusals->forPerson($queues, 'listQueues');
-            if ($queues->error->code !== RefusalCode::PermissionMissing->value) {
-                $refusal = $shown;
-                $status = AdminAnswers::statusOf($shown);
-            }
-            $queues = null;
-        }
+        $holds = fn (PermissionKey $permission): bool => $this->person->holds($permission);
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
+        $today = $now->format('Y-m-d');
 
-        $lastImport = $this->dashboard->lastImport();
+        $setUp = $this->setUpCard();
+        [$queueCards, $queuesRefusal] = $this->queueCards($now);
+        [$tiles, $definitions, $numbersRefusal] = $this->tiles($holds);
 
         return new Response($this->views->make('admin.home.index', [
-            'queues' => $queues,
-            'refusal' => $refusal,
-            'cursor' => $cursor,
-            'canFindPeople' => $this->access->holds(PermissionKey::MembersPersonList),
-            'unset' => $this->organizationUnset(),
-            'server' => $this->dashboard->server(),
-            'plugins' => $this->dashboard->plugins(),
-            'failedJobs' => $this->dashboard->failedJobs(),
-            'overLimits' => $this->dashboard->overLimits(),
-            'quietKeys' => $this->dashboard->quietKeys(),
-            'lastImport' => $lastImport,
-            'importWaiting' => $this->dashboard->importWaiting($lastImport),
-            'canListMemberships' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
-        ])->render(), $status);
+            'weekday' => $now->format('l'),
+            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon], $this->shortcuts->for($holds)),
+            'cards' => $setUp === null ? $queueCards : [$setUp, ...$queueCards],
+            'queuesRefusal' => $queuesRefusal,
+            'tiles' => $tiles,
+            'definitions' => $definitions,
+            'numbersRefusal' => $numbersRefusal,
+        ])->render(), $queuesRefusal === null ? 200 : AdminAnswers::statusOf($queuesRefusal));
     }
 
     /**
-     * The organization's details not yet set, for a person who may see the settings.
-     *
-     * @return array<string, string> Each setting's key with what it holds; empty where all are set, or
-     *                               the person may not see the settings, or the API does not say.
+     * The card of the organization's details nobody has set, for a person who may see the settings.
      */
-    private function organizationUnset(): array
+    private function setUpCard(): ?HomeCard
     {
-        if (! $this->access->holds(PermissionKey::SystemSettingView)) {
-            return [];
+        $organization = $this->organization->organization();
+        if ($organization === null || $organization->notSet === [] || ! $this->person->holds(PermissionKey::SystemSettingView)) {
+            return null;
         }
-        $unset = [];
-        foreach (self::ORGANIZATION_SETTINGS as $key => $holds) {
-            $setting = $this->api->readSetting($key);
-            if ($setting instanceof Setting && ! $setting->isSet) {
-                $unset[$key] = $holds;
-            } elseif ($setting instanceof Refusal) {
-                $this->refusals->forPerson($setting, 'readSetting');
+        $known = [];
+        foreach ($organization->notSet as $detail) {
+            $value = $detail instanceof OrganizationDetail ? $detail->value : $detail;
+            if (isset(self::DETAIL_SETTINGS[$value])) {
+                $known[] = $value;
             }
         }
+        if ($known === []) {
+            return null;
+        }
+        $count = count($known);
 
-        return $unset;
+        return new HomeCard(
+            'setUp',
+            $count,
+            $count === 1 ? 'Organization detail is not set' : 'Organization details are not set',
+            implode(', ', array_map(static fn (string $detail): string => self::DETAIL_WORDS[$detail], $known)),
+            $this->urls->route('admin.settings.show', ['settingKey' => self::DETAIL_SETTINGS[$known[0]]]),
+        );
+    }
+
+    /**
+     * A card for each queue of the person's that holds something, in the list's order.
+     *
+     * @param  \DateTimeImmutable  $now  The time now.
+     * @return array{0: list<HomeCard>, 1: ?ShownRefusal} The cards, and the refusal to show in the band;
+     *                                                    none where the person works no queue.
+     */
+    private function queueCards(\DateTimeImmutable $now): array
+    {
+        $queues = $this->api->listQueues(null, self::ONE_PAGE);
+        if ($queues instanceof Refusal) {
+            $shown = $this->refusals->forPerson($queues, 'listQueues');
+
+            return [[], $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+        }
+        $cards = [];
+        foreach ($queues->items as $queue) {
+            if ($queue->count < 1) {
+                continue;
+            }
+            $cards[] = $this->cardOf($queue, $now);
+        }
+
+        return [$cards, null];
+    }
+
+    /**
+     * The card of one queue that holds something.
+     *
+     * @param  QueueSummary  $queue  The queue, as listQueues answers it.
+     * @param  \DateTimeImmutable  $now  The time now.
+     */
+    private function cardOf(QueueSummary $queue, \DateTimeImmutable $now): HomeCard
+    {
+        $key = $queue->key instanceof QueueKey ? $queue->key->value : $queue->key;
+        $line = '';
+        if ($queue->oldestSince !== null) {
+            $ago = lcfirst(HowLongAgo::of($queue->oldestSince, $now));
+            $line = $queue->count === 1 ? 'From '.$ago : 'The oldest is from '.$ago;
+        }
+
+        return new HomeCard(
+            $key,
+            $queue->count,
+            QueueWords::title($queue->key, $queue->count),
+            $line,
+            $queue->key instanceof QueueKey ? $this->urls->route('admin.queues.show', ['queueKey' => $key]) : null,
+        );
+    }
+
+    /**
+     * The tiles of the numbers to watch: those of the tiles whose permissions the person holds, of the
+     * metrics listMetrics gives, asked once, and only where the person may see metrics and some tile.
+     *
+     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission.
+     * @return array{0: list<HomeTile>, 1: list<Metric>, 2: ?ShownRefusal} The tiles, the metrics given
+     *                                                                     with what each means, and the
+     *                                                                     refusal to show in the band.
+     */
+    private function tiles(\Closure $holds): array
+    {
+        if (! $holds(PermissionKey::ReportsMetricView)) {
+            return [[], [], null];
+        }
+        $numbers = $this->numbers->for($holds);
+        if ($numbers === []) {
+            return [[], [], null];
+        }
+        $keys = [];
+        foreach ($numbers as $number) {
+            foreach ($number->keys() as $key) {
+                $keys[$key] = $key;
+            }
+        }
+        $metrics = $this->api->listMetrics(implode(',', array_values($keys)), null, self::ONE_PAGE);
+        if ($metrics instanceof Refusal) {
+            $shown = $this->refusals->forPerson($metrics, 'listMetrics');
+
+            return [[], [], $metrics->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+        }
+
+        return [$this->tilesOf($numbers, $metrics), $metrics->items, null];
+    }
+
+    /**
+     * The tiles drawn of the metrics given: one for each tile whose own metric was given.
+     *
+     * @param  list<HomeNumber>  $numbers  The tiles the person may be shown.
+     * @param  MetricList  $metrics  What listMetrics gave.
+     * @return list<HomeTile>
+     */
+    private function tilesOf(array $numbers, MetricList $metrics): array
+    {
+        $given = [];
+        foreach ($metrics->items as $metric) {
+            $given[$metric->key] = $metric;
+        }
+        $tiles = [];
+        foreach ($numbers as $number) {
+            $metric = $given[$number->metricKey] ?? null;
+            if ($metric === null) {
+                continue;
+            }
+            $second = $number->secondKey === null ? null : ($given[$number->secondKey] ?? null);
+            $tiles[] = new HomeTile(
+                $metric->key,
+                $metric->name,
+                MetricShown::of($metric),
+                $second !== null && $number->secondLine !== null ? ($number->secondLine)($second) : null,
+                $number->href($this->urls),
+            );
+        }
+
+        return $tiles;
     }
 }

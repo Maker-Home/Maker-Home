@@ -7,8 +7,8 @@
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
-<x-layouts.admin title="Needs attention">
-    <x-page-header title="Needs attention" />
+<x-layouts.admin title="Needs Attention">
+    <x-page-header title="Needs Attention" />
     @include('admin.shared.done')
     <x-card title="Who sees each list, and what it sends to chat" id="queuesTitle" flush>
         <x-table label="The lists" :headings="['List', 'Waiting', 'Handled by', 'Sends to chat', 'Actions']" actions data-testid="queueSettingsList">

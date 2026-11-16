@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Home\ShowHome;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -118,21 +117,12 @@ abstract class SystemScreenTestCase extends TestCase
     }
 
     /**
-     * Script the admin home's own calls: the person has no queues to work, the organization's
-     * details, which the home reads for a person who may see the settings, are all set, and each card
-     * the home reads for a person who may see it has nothing to show and nothing wrong.
+     * Script the admin home's own calls: the person has no queues to work and no metric to show.
      */
     protected function homeWithNoQueues(): void
     {
         $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'nextCursor' => null]);
-        foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
-            $this->answer('GET', '/api/v1/settings/'.$key, 200, ['key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'text', 'keyed' => false, 'value' => 'Set', 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'default' => '']);
-        }
-        $this->answer('GET', '/api/v1/health', 200, ['status' => 'ok']);
-        $this->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastWholeStoredFiles' => null, 'lastRestoreTest' => null, 'stale' => true]);
-        foreach (['/api/v1/plugins', '/api/v1/jobQueueItems', '/api/v1/rateLimitHits', '/api/v1/integrationKeys', '/api/v1/importRuns'] as $list) {
-            $this->answer('GET', $list, 200, ['items' => [], 'nextCursor' => null]);
-        }
+        $this->answer('GET', '/api/v1/metrics', 200, ['items' => [], 'nextCursor' => null]);
     }
 
     /**

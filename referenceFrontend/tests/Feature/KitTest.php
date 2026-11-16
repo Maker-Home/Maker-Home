@@ -170,6 +170,16 @@ final class KitTest extends TestCase
         $this->assertMatchesRegularExpression('#<a class="mh-tile" href="/admin/queues/b">#', $html);
     }
 
+    public function test_a_tile_may_carry_a_second_line_and_one_with_nowhere_to_lead_is_no_link(): void
+    {
+        $html = (string) $this->blade('<x-tiles label="Needs Attention"><x-tile href="/admin/queues/a" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="need-a" /><x-tile label="Later queue" figure="1" testid="need-b" /></x-tiles>');
+
+        $this->assertMatchesRegularExpression('#<span class="mh-tile__figure" data-testid="count">3</span>\s*<span class="small text-secondary" data-testid="note">The oldest is from 6 days ago</span>\s*</a>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="need-b"\s*>\s*<div class="mh-tile">#', $html);
+        $this->assertSame(1, substr_count($html, '<a '), 'Only the tile with somewhere to lead is a link.');
+        $this->assertSame(1, substr_count($html, 'data-testid="note"'), 'A tile with no second line draws none.');
+    }
+
     public function test_an_empty_state_says_its_sentence_and_offers_one_thing_to_do(): void
     {
         $view = $this->blade('<x-empty icon="calendar-event" testid="calendarEmpty">Nothing matches.<x-slot:action><a href="/events">Show everything</a></x-slot:action></x-empty>');

@@ -5,62 +5,253 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Home\ShowHome;
+use App\Enums\EnvironmentName;
+use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 
 /**
- * The admin home (docs/design.md QUE-1): the person's queues with a count on each, and the menu, which
- * offers only what the API says the person may do.
+ * The admin's home in three bands (docs/design.md QUE-1, D262, R582): the shortcuts, each drawn for its
+ * permission; under Needs Attention a card for each thing that waits and nothing for what does not; the
+ * numbers to watch with what each means; the four calls it makes at most; and the menu, which offers
+ * only what the API says the person may do.
  */
 final class HomeTest extends AdminTestCase
 {
-    public function test_the_home_lists_the_persons_queues_with_a_count_on_each(): void
+    public function test_with_every_permission_the_home_makes_exactly_the_four_calls_and_the_development_bar_lists_four(): void
     {
-        $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'guardianMissing', 'count' => 3, 'oldestSince' => null],
-            ['key' => 'systemFaults', 'count' => 0, 'oldestSince' => null],
-        ]));
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->holding(...PermissionKey::cases());
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([]));
+
+        $html = (string) $this->get('/admin')->assertOk()->getContent();
+
+        $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
+        sort($asked);
+        $this->assertSame(['GET /api/v1/metrics', 'GET /api/v1/organization', 'GET /api/v1/queues', 'GET /api/v1/tokens/current'], $asked);
+        $this->assertSame(4, substr_count($html, 'data-testid="devBarCall"'), 'The development bar lists the same four.');
+        $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/queues')[0]['query']);
+        $this->assertSame('membersInGoodStanding,membersInGrace', $this->api->callsTo('GET', '/api/v1/metrics')[0]['query']['key'] ?? null);
+    }
+
+    public function test_without_the_permission_to_see_metrics_the_home_makes_three_calls_and_draws_no_numbers(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipList, PermissionKey::MembersPersonList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
 
-        $response->assertSeeInOrder(['Guardian missing', '3', 'System faults', '0']);
-        $response->assertSee('aria-label="Needs attention"', false)->assertDontSee('Your queues');
-        $response->assertSee('href="http://localhost/admin/queues/guardianMissing"', false);
+        $this->assertCount(3, $this->api->calls);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/metrics'));
+        $response->assertDontSee('data-testid="numbers"', false)->assertDontSee('Numbers to watch');
+    }
+
+    public function test_the_metrics_are_not_asked_where_the_person_holds_no_tile_s_permission(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $this->get('/admin')->assertOk()->assertDontSee('Numbers to watch');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/metrics'));
+    }
+
+    public function test_each_shortcut_is_drawn_only_with_its_permission_and_with_none_there_is_no_band(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::EventsEventViewAll);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $html = self::part((string) $this->get('/admin')->assertOk()->getContent(), 'shortcuts');
+
+        $this->assertStringContainsString('href="http://localhost/admin/people">', $html);
+        $this->assertStringContainsString('Find a person', $html);
+        $this->assertStringContainsString('Today\'s classes', $html);
+        $this->assertStringNotContainsString('Add a person', $html);
+        $this->assertStringNotContainsString('Add an event', $html);
+    }
+
+    public function test_with_no_shortcut_there_is_no_band(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="shortcuts"', false);
+    }
+
+    public function test_today_s_classes_carries_the_organization_s_day(): void
+    {
+        // Late in the evening in the organization's zone, when it is already tomorrow in UTC.
+        $this->travelTo(CarbonImmutable::parse('today 23:30', self::ZONE));
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $today = CarbonImmutable::now(self::ZONE)->format('Y-m-d');
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSee('href="http://localhost/admin/events?from='.$today.'&amp;until='.$today.'"', false);
+        $response->assertSee('href="http://localhost/admin/events/new"', false);
+        $response->assertSee('data-testid="homeLine">'.CarbonImmutable::now(self::ZONE)->format('l').'. Nothing needs attention.', false);
+    }
+
+    public function test_the_list_of_events_passes_its_days_to_the_api_and_keeps_them_in_its_links(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $day = self::on('+1 day');
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::page([]));
+
+        $response = $this->get('/admin/events?from='.$day.'&until='.$day)->assertOk();
+
+        $query = $this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'];
+        $this->assertSame([$day, $day], [$query['from'] ?? null, $query['until'] ?? null]);
+        $response->assertSee('data-testid="days"', false)->assertSee('Show every day');
+        $response->assertSee('from='.$day.'&amp;until='.$day, false);
+
+        $this->api->answer('GET', '/api/v1/managedEvents', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::page([]));
+        $this->get('/admin/events?from=notADay')->assertOk()->assertDontSee('data-testid="days"', false);
+        $this->assertArrayNotHasKey('from', $this->api->callsTo('GET', '/api/v1/managedEvents')[1]['query'], 'A day that is not one is let go.');
+    }
+
+    public function test_a_queue_with_nothing_draws_no_card_and_with_no_card_there_is_no_heading(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'guardianMissing', 'count' => 0, 'oldestSince' => null]]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertDontSee('data-testid="needsAttention"', false)->assertDontSee('Needs Attention')->assertSee('Nothing needs attention.');
         $response->assertHeader('Cache-Control', 'no-store, private');
         self::assertNothingInline($response);
     }
 
-    public function test_the_next_page_of_queues_is_asked_with_the_apis_cursor(): void
+    public function test_each_queue_that_holds_something_is_a_card_with_its_count_title_and_when_its_oldest_began(): void
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'unreachable', 'count' => 1, 'oldestSince' => null],
-        ], 'theNextCursor'));
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+            ['key' => 'guardianMissing', 'count' => 1, 'oldestSince' => self::at('-6 days')],
+            ['key' => 'unreachable', 'count' => 0, 'oldestSince' => null],
+            ['key' => 'paymentsToRecover', 'count' => 3, 'oldestSince' => self::at('-2 hours')],
+        ]));
 
-        $this->get('/admin')->assertSee('href="http://localhost/admin?cursor=theNextCursor"', false);
-        $this->get('/admin?cursor=theNextCursor')->assertOk()->assertSee('First page');
+        $response = $this->get('/admin')->assertOk();
+        $html = (string) $response->getContent();
 
-        $this->assertSame(['cursor' => 'theNextCursor'], $this->api->callsTo('GET', '/api/v1/queues')[1]['query']);
+        $response->assertSee('2 things need attention.');
+        $this->assertStringContainsString('<h2 class="h3 mb-3" id="needsTitle">Needs Attention <span class="badge bg-warning-lt ms-1" data-testid="needCount">2</span></h2>', $html);
+        $response->assertSeeInOrder(['data-testid="need-guardianMissing"', 'href="http://localhost/admin/queues/guardianMissing"', 'Member under 18 has no guardian', '1', 'From 6 days ago',
+            'data-testid="need-paymentsToRecover"', 'Payments failed', '3', 'The oldest is from 2 hours ago'], false);
+        $response->assertDontSee('data-testid="need-unreachable"', false);
+        self::assertNothingInline($response);
     }
 
-    public function test_a_person_who_works_no_queue_is_told_so_whether_the_api_lists_none_or_refuses(): void
+    public function test_a_queue_key_this_frontend_does_not_know_is_a_card_that_leads_nowhere(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/queues', 403, self::refusal('permissionMissing', 'You may not do that.'));
+        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, self::page([
+            ['key' => 'laterQueue', 'count' => 4, 'oldestSince' => null],
+        ]));
 
-        $this->get('/admin')->assertOk()->assertSee('data-testid="noQueues"', false)->assertSee('No list that needs attention is given to a role you hold.')->assertDontSee('No queue');
-        $this->get('/admin')->assertOk()->assertSee('data-testid="noQueues"', false)->assertDontSee('You may not do that.');
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSee('data-testid="need-laterQueue"', false)->assertSee('Later queue');
+        $this->assertStringNotContainsString('<a', self::part((string) $response->getContent(), 'need-laterQueue'));
     }
 
-    public function test_a_refusal_of_the_queues_is_shown_in_the_apis_words(): void
+    public function test_the_set_up_card_needs_the_permission_and_a_detail_not_set(): void
+    {
+        $this->holding(PermissionKey::SystemSettingView);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => ['name', 'currency']]);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSeeInOrder(['Needs Attention', 'data-testid="need-setUp"', 'href="http://localhost/admin/settings/organizationName"', 'Organization details are not set', '2', 'Name, Currency'], false);
+        $response->assertSee('1 thing needs attention.');
+        $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/settings')), 'No setting is read.');
+    }
+
+    public function test_without_the_permission_to_see_the_settings_there_is_no_set_up_card(): void
+    {
+        $this->holding();
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => ['timeZone']]);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="need-setUp"', false)->assertSee('Nothing needs attention.');
+    }
+
+    public function test_one_detail_not_set_is_named_in_the_singular(): void
+    {
+        $this->holding(PermissionKey::SystemSettingView);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'notSet' => ['timeZone']]);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $this->get('/admin')->assertOk()->assertSeeInOrder(['href="http://localhost/admin/settings/organizationTimeZone"', 'Organization detail is not set', 'Time zone'], false);
+    }
+
+    public function test_a_refusal_of_the_queues_is_shown_in_its_band(): void
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
 
-        $this->get('/admin')->assertStatus(429)->assertSee('Too many calls just now. Wait a minute.')->assertDontSee('A developer message');
+        $this->get('/admin')->assertStatus(429)->assertSeeInOrder(['Needs Attention', 'Too many calls just now. Wait a minute.'])->assertDontSee('A developer message');
+    }
+
+    public function test_a_refusal_of_the_queues_for_want_of_a_permission_draws_no_band(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues', 403, self::refusal('permissionMissing', 'You may not do that.'));
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="needsAttention"', false)->assertDontSee('You may not do that.')->assertSee('Nothing needs attention.');
+    }
+
+    public function test_each_number_given_is_a_tile_with_its_second_line_and_what_it_means(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
+            self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 1412),
+            self::metric('membersInGrace', 'Members in their grace period', 'People in grace now.', 6),
+        ]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSeeInOrder(['Numbers to watch', 'data-testid="number-membersInGoodStanding"', 'href="http://localhost/admin/people?standing=good"', 'Members in good standing', '1,412', '6 more are in their grace period'], false);
+        $response->assertDontSee('data-testid="number-membersInGrace"', false);
+        $response->assertSeeInOrder(['What these numbers mean', 'Members in good standing', 'People whose standing is good now.', 'Members in their grace period', 'People in grace now.']);
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_number_that_stopped_at_its_ceiling_reads_more_than_and_a_tile_whose_metric_is_not_given_is_not_drawn(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
+            self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 10000, true),
+        ]));
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([]));
+
+        $this->get('/admin')->assertOk()->assertSee('More than 10,000')->assertDontSee('grace period');
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="number-membersInGoodStanding"', false)->assertDontSee('Numbers to watch');
+    }
+
+    public function test_a_refusal_of_the_metrics_is_shown_in_its_band(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/metrics', 503, self::refusal('unavailable', 'The member system is busy. Try again soon.'));
+
+        $this->get('/admin')->assertOk()->assertSeeInOrder(['Numbers to watch', 'The member system is busy. Try again soon.']);
+    }
+
+    public function test_the_bands_stand_in_their_order(): void
+    {
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList, PermissionKey::MembersPersonList);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'count' => 2, 'oldestSince' => self::at('-1 day')]]));
+        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 3)]));
+
+        $this->get('/admin')->assertOk()->assertSeeInOrder(['data-testid="shortcuts"', 'data-testid="needsAttention"', 'System faults', 'data-testid="numbers"'], false);
     }
 
     public function test_the_menu_offers_each_section_only_to_a_person_the_api_says_may_use_it(): void
@@ -134,104 +325,19 @@ final class HomeTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
     }
 
-    public function test_a_queue_key_this_frontend_does_not_know_is_shown_with_its_count_and_no_link(): void
-    {
-        $this->holding();
-        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'laterQueue', 'count' => 4, 'oldestSince' => null],
-            ['key' => 'unreachable', 'count' => 1, 'oldestSince' => null],
-        ]));
-
-        $response = $this->get('/admin')->assertOk();
-
-        $response->assertSee('Later queue')->assertSee('data-testid="unknownQueue"', false)->assertSee('needs updating');
-        $response->assertDontSee('href="http://localhost/admin/queues/laterQueue"', false);
-        $response->assertSee('href="http://localhost/admin/queues/unreachable"', false);
-    }
-
-    public function test_until_the_organizations_details_are_set_the_home_leads_to_each_one_not_set(): void
-    {
-        $this->holding(PermissionKey::SystemSettingView);
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/settings/organizationName', 200, self::setting('organizationName', false, 'Organization name'));
-        $this->api->answer('GET', '/api/v1/settings/organizationTimeZone', 200, self::setting('organizationTimeZone', true, 'America/New_York'));
-        $this->api->answer('GET', '/api/v1/settings/organizationCurrency', 200, self::setting('organizationCurrency', false, 'XXX'));
-
-        $response = $this->get('/admin')->assertOk();
-
-        $response->assertSee('data-testid="organizationUnset"', false)->assertSee('Set the organization\'s details', false);
-        $response->assertSee('href="http://localhost/admin/settings/organizationName"', false)->assertSee('href="http://localhost/admin/settings/organizationCurrency"', false);
-        $response->assertDontSee('href="http://localhost/admin/settings/organizationTimeZone"', false);
-        self::assertNothingInline($response);
-    }
-
-    public function test_once_the_details_are_set_no_card_is_shown(): void
-    {
-        $this->holding(PermissionKey::SystemSettingView);
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
-        foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
-            $this->api->answer('GET', '/api/v1/settings/'.$key, 200, self::setting($key, true, 'set'));
-        }
-
-        $this->get('/admin')->assertOk()->assertDontSee('data-testid="organizationUnset"', false);
-    }
-
-    public function test_the_home_of_a_system_admin_asks_for_its_frame_its_queues_three_settings_and_its_cards(): void
-    {
-        $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
-        foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
-            $this->api->answer('GET', '/api/v1/settings/'.$key, 200, self::setting($key, true, 'set'));
-        }
-        $this->api->answer('GET', '/api/v1/health', 200, ['status' => 'ok']);
-        $this->api->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastWholeStoredFiles' => null, 'lastRestoreTest' => null, 'stale' => true]);
-        foreach (['/api/v1/plugins', '/api/v1/jobQueueItems', '/api/v1/rateLimitHits', '/api/v1/integrationKeys', '/api/v1/importRuns'] as $list) {
-            $this->api->answer('GET', $list, 200, self::page([]));
-        }
-
-        $this->get('/admin')->assertOk();
-
-        $asked = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
-        sort($asked);
-        // The settings stay one call each: no operation lists some settings by their keys.
-        $this->assertSame([
-            'GET /api/v1/backups/status',
-            'GET /api/v1/health',
-            'GET /api/v1/importRuns',
-            'GET /api/v1/integrationKeys',
-            'GET /api/v1/jobQueueItems',
-            'GET /api/v1/organization',
-            'GET /api/v1/plugins',
-            'GET /api/v1/queues',
-            'GET /api/v1/rateLimitHits',
-            'GET /api/v1/settings/organizationCurrency',
-            'GET /api/v1/settings/organizationName',
-            'GET /api/v1/settings/organizationTimeZone',
-            'GET /api/v1/tokens/current',
-        ], $asked);
-    }
-
-    public function test_no_setting_is_asked_of_a_person_who_may_not_see_the_settings(): void
-    {
-        $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
-
-        $this->get('/admin')->assertOk()->assertDontSee('data-testid="organizationUnset"', false);
-
-        $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/settings/')));
-    }
-
     /**
-     * A setting as readSetting answers it.
+     * A metric as listMetrics answers it: a count of now.
      *
      * @param  string  $key  Its key.
-     * @param  bool  $isSet  Whether a value is stored.
-     * @param  string  $value  The value it reads.
+     * @param  string  $name  Its name.
+     * @param  string  $definition  What it counts.
+     * @param  int  $value  The count.
+     * @param  bool  $valueIsMore  Whether the counting stopped at its ceiling.
      * @return array<string, mixed>
      */
-    private static function setting(string $key, bool $isSet, string $value): array
+    private static function metric(string $key, string $name, string $definition, int $value, bool $valueIsMore = false): array
     {
-        return ['key' => $key, 'secret' => false, 'isSet' => $isSet, 'type' => 'text', 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? self::at('-1 day') : null, 'default' => ''];
+        return ['key' => $key, 'name' => $name, 'definition' => $definition, 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => null, 'previousValue' => null, 'from' => null, 'until' => null, 'valueIsMore' => $valueIsMore];
     }
 
     /**

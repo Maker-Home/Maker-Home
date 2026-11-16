@@ -227,6 +227,27 @@
     </x-tiles>
 </section>
 
+<section class="mh-kit-part" aria-labelledby="homeBandsTitle" data-testid="homeBands">
+    <h2 class="mh-kit-part__title" id="homeBandsTitle">The admin's home: shortcuts, what needs attention, numbers</h2>
+    <div class="d-flex flex-wrap gap-2 mb-3" data-testid="sampleShortcuts">
+        <a class="btn btn-outline-secondary" href="{{ $here }}"><x-icon name="search" />Find a person</a>
+        <a class="btn btn-outline-secondary" href="{{ $here }}"><x-icon name="calendar-event" />Today's classes</a>
+    </div>
+    <h3 class="h3 mb-3">Needs Attention <span class="badge bg-warning-lt ms-1">2</span></h3>
+    <x-tiles label="Sample things that need attention" class="mb-3">
+        <x-tile :href="$here" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="sampleNeed" />
+        <x-tile label="A list this frontend cannot open" figure="1" note="From 2 hours ago" attention />
+    </x-tiles>
+    <x-tiles label="Sample numbers to watch">
+        <x-tile :href="$here" label="Members in good standing" figure="412" note="6 more are in their grace period" testid="sampleNumber" />
+        <x-tile label="Seats filled" figure="82%" />
+    </x-tiles>
+    <details class="mt-3">
+        <summary>What these numbers mean</summary>
+        <dl class="mt-2 mb-0"><dt>Members in good standing</dt><dd>People whose standing is good now.</dd></dl>
+    </details>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="splitTitle" data-testid="split">
     <h2 class="mh-kit-part__title" id="splitTitle">A detail page's two columns</h2>
     <x-split>

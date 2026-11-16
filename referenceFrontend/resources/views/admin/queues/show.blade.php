@@ -11,6 +11,7 @@
     page is shown above the list.
 --}}
 @use('App\Support\Admin\Words')
+@use('App\Support\Admin\QueueWords')
 @use('App\Http\Controllers\Admin\Queues\QueueItemForm')
 @inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
@@ -24,8 +25,8 @@
     $word = static fn (string $of, \BackedEnum|string $value): string => trim(view('admin.queues.words', ['of' => $of, 'value' => $value])->render());
     $gone = $answeredItem !== null && ! in_array($answeredItem, $onPage, true) ? $faults->refusalFor((string) $faults->form) : null;
 @endphp
-<x-layouts.admin :title="Words::of($queue)">
-    <x-page-header :title="Words::of($queue)" :back="route('admin.home')" back-label="Needs attention">
+<x-layouts.admin :title="QueueWords::title($queue, 2)">
+    <x-page-header :title="QueueWords::title($queue, 2)" :back="route('admin.home')" back-label="Needs Attention">
         @if ($mayManage)
             <x-slot:actions>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal>List settings</a>

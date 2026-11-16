@@ -17,11 +17,11 @@
     ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in. $balance is null where there is nothing owed,
-    overdue or in credit. $waiting is null for a person with no role, or the fullest queues given to them.
+    overdue or in credit. $waiting is null for a person with no role, or how many of the queues given to them hold something,
+    for the Admin card.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
-@use('App\Support\Admin\Words')
 @use('App\Http\Controllers\Portal\Home\ShowHome')
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
 @use('App\Http\Controllers\Portal\Membership\ShowMembership')
@@ -146,19 +146,11 @@
         @endif
 
         @if ($waiting !== null)
-            <x-card title="Waiting for you" id="waitingTitle" testid="waitingForYou" :href="route('admin.home')" more="Admin home">
+            <x-card title="Admin" id="adminTitle" testid="adminCard" :href="route('admin.home')" more="Admin home">
                 @if ($waitingRefused !== null)
                     <x-refusal :refusal="$waitingRefused" />
-                @elseif ($waiting === [])
-                    <x-empty testid="nothingWaiting">Nothing is waiting.</x-empty>
                 @else
-                    <x-tiles label="The fullest of your lists">
-                        @foreach ($waiting as $queue)
-                            @php $key = $queue->key instanceof \BackedEnum ? (string) $queue->key->value : $queue->key; @endphp
-                            <x-tile :href="$queue->key instanceof \App\ApiClient\QueueKey ? route('admin.queues.show', ['queueKey' => $key]) : route('admin.home')"
-                                    :label="Words::of($queue->key)" :figure="(string) $queue->count" attention :testid="'waiting-'.$key" />
-                        @endforeach
-                    </x-tiles>
+                    <p class="mb-0" data-testid="adminNeeds">{{ $waiting === 0 ? 'Nothing needs attention' : ($waiting === 1 ? '1 thing needs attention' : $waiting.' things need attention') }}</p>
                 @endif
             </x-card>
         @endif

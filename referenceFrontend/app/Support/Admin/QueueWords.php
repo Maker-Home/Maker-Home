@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin;
+
+use App\ApiClient\QueueKey;
+
+/**
+ * What each queue is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
+ * and a queue's own page both read, with the words for one item and for several. A queue with no words
+ * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
+ * words ({@see Words::of()}).
+ */
+final class QueueWords
+{
+    /** @var array<string, array{0: string, 1: string}> For each queue's key, its words for one item and for several. */
+    private const array TITLES = [
+        'guardianMissing' => ['Member under 18 has no guardian', 'Members under 18 have no guardian'],
+        'unreachable' => ['Person cannot be reached', 'People cannot be reached'],
+        'goneQuiet' => ['Reader or key is offline', 'Readers or keys are offline'],
+        'systemFaults' => ['System fault', 'System faults'],
+        'securityEvents' => ['Security event', 'Security events'],
+        'disputes' => ['Dispute to answer', 'Disputes to answer'],
+        'paymentsToRecover' => ['Payment failed', 'Payments failed'],
+        'paymentsWithNoMember' => ['Payment matches no member', 'Payments match no member'],
+    ];
+
+    /**
+     * A queue's title for a number of items: the words for one, or for several.
+     *
+     * @param  QueueKey|string  $key  The queue's key, as a case of the client's enum or as the text the API sent.
+     * @param  int  $count  How many items it holds.
+     */
+    public static function title(QueueKey|string $key, int $count): string
+    {
+        $value = $key instanceof QueueKey ? $key->value : $key;
+        $titles = self::TITLES[$value] ?? null;
+
+        return $titles === null ? Words::of($key) : $titles[$count === 1 ? 0 : 1];
+    }
+}

@@ -9,7 +9,6 @@ use App\ApiClient\LedgerBalance;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
-use App\ApiClient\QueueList;
 use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -53,8 +52,8 @@ use Psr\Log\LoggerInterface;
  * - **What you owe:** owed, overdue and in credit, as the person's record carries them (`readPerson`).
  *   Not drawn when all are nothing.
  * - **Your children:** each child the person is a guardian of, leading to the child's page.
- * - **Waiting for you:** for a person the API says holds any permission, the fullest queues given to a
- *   role they hold, with their counts (`listQueues`), leading to the admin home.
+ * - **Admin:** for a person the API says holds any permission, how many of the queues given to a role
+ *   they hold have something waiting (`listQueues`), as one link to the admin's home (QUE-1).
  * - The cards later packages add (App\Support\Portal\PortalSlots).
  *
  * The home is the shell every other page is reached from, so it always opens: what the API refused is
@@ -63,9 +62,6 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ShowHome
 {
-    /** How many queues the card for an admin shows: the fullest. */
-    public const int QUEUES_SHOWN = 3;
-
     /** How many queues are read: one page, as large as a list gives, which holds the whole catalogue. */
     public const int QUEUES_READ = 200;
 
@@ -142,13 +138,13 @@ final readonly class ShowHome
     }
 
     /**
-     * The fullest queues given to a role the person holds, for a person the API says holds a permission.
-     * A person whose roles give no queue is told that nothing is waiting; any other refusal is told in
-     * the API's words in the card.
+     * How many of the queues given to a role the person holds have something waiting, for a person the
+     * API says holds a permission. A person whose roles give no queue is told that nothing needs
+     * attention; any other refusal is told in the API's words in the card.
      *
      * @param  bool  $admin  Whether the API says the person holds any permission.
-     * @return array{waiting: ?list<QueueSummary>, waitingRefused: ?ShownRefusal} `waiting` is null where
-     *                                                                            the card is not drawn.
+     * @return array{waiting: ?int, waitingRefused: ?ShownRefusal} `waiting` is null where the card is not
+     *                                                             drawn.
      */
     private function waiting(bool $admin): array
     {
@@ -162,25 +158,11 @@ final readonly class ShowHome
             $queues = PortalRefusals::unreadable();
         }
         if (! $queues instanceof Refusal) {
-            return ['waiting' => self::fullest($queues), 'waitingRefused' => null];
+            return ['waiting' => count(array_filter($queues->items, static fn (QueueSummary $queue): bool => $queue->count > 0)), 'waitingRefused' => null];
         }
         $shown = $this->refusals->forPerson($queues, 'listQueues');
 
-        return ['waiting' => [], 'waitingRefused' => $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
-    }
-
-    /**
-     * The queues with items in them, the fullest first, and of equal ones the catalogue's order.
-     *
-     * @param  QueueList  $queues  The queues, in the catalogue's order.
-     * @return list<QueueSummary>
-     */
-    private static function fullest(QueueList $queues): array
-    {
-        $waiting = array_values(array_filter($queues->items, static fn (QueueSummary $queue): bool => $queue->count > 0));
-        usort($waiting, static fn (QueueSummary $one, QueueSummary $other): int => $other->count <=> $one->count);
-
-        return array_slice($waiting, 0, self::QUEUES_SHOWN);
+        return ['waiting' => 0, 'waitingRefused' => $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
     }
 
     /**

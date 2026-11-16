@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\ApiClient\Metric;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Home\HomeNumber;
+use App\Support\Admin\Home\HomeNumbers;
+use App\Support\Admin\Home\HomeShortcut;
+use App\Support\Admin\Home\HomeShortcuts;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -26,7 +31,8 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     public const int MENU_POSITION = 20;
 
     /**
-     * Add the list of people to the menu.
+     * Add the list of people to the menu, finding and adding a person to the home's shortcuts, and the
+     * members in good standing to its numbers, with those in their grace period under them.
      */
     #[\Override]
     public function register(): void
@@ -34,6 +40,35 @@ final class PeopleAdminServiceProvider extends ServiceProvider
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('People', 'admin.people.index', self::MENU_POSITION, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
         });
+        $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
+            $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, PermissionKey::MembersPersonList, 'search'));
+            $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, PermissionKey::MembersPersonCreate, 'user'));
+        });
+        $this->callAfterResolving(HomeNumbers::class, static function (HomeNumbers $numbers): void {
+            $numbers->add(new HomeNumber(
+                'membersInGoodStanding',
+                10,
+                [PermissionKey::MembersMembershipList],
+                'membersInGrace',
+                static fn (Metric $grace): string => self::inGrace($grace),
+                'admin.people.index',
+                ['standing' => 'good'],
+            ));
+        });
+    }
+
+    /**
+     * The line under the members in good standing: how many more are in their grace period.
+     *
+     * @param  Metric  $grace  The metric of the people in their grace period.
+     */
+    public static function inGrace(Metric $grace): string
+    {
+        return match (true) {
+            $grace->value === 0 && ! $grace->valueIsMore => 'No one is in their grace period',
+            $grace->value === 1 && ! $grace->valueIsMore => '1 more is in their grace period',
+            default => ($grace->valueIsMore ? 'More than ' : '').number_format($grace->value).' more are in their grace period',
+        };
     }
 
     /**

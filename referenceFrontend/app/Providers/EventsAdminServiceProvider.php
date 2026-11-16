@@ -9,6 +9,8 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Home\HomeShortcut;
+use App\Support\Admin\Home\HomeShortcuts;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -25,13 +27,17 @@ final class EventsAdminServiceProvider extends ServiceProvider
     public const int POSITION = 1;
 
     /**
-     * Add the menu entry.
+     * Add the menu entry, and today's events and a new event to the home's shortcuts.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Events', 'admin.events.index', self::POSITION, PermissionKey::EventsEventViewAll))->in(AdminMenuGroup::Events));
+        });
+        $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
+            $shortcuts->add(new HomeShortcut('Today\'s classes', 'admin.events.index', 30, PermissionKey::EventsEventViewAll, 'calendar-event', static fn (string $today): array => ['from' => $today, 'until' => $today]));
+            $shortcuts->add(new HomeShortcut('Add an event', 'admin.events.new', 40, PermissionKey::EventsEventManage, 'calendar-event'));
         });
     }
 

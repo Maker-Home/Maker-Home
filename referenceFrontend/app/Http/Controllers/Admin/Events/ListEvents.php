@@ -20,7 +20,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/events`: every event, drafts and private ones among them, by its first meeting, a page at
  * a time (listManagedEvents, docs/design.md ADM-1, W-39, W-54), filtered by plain choices that are links:
- * where an event stands, and one category. Each event shows its state as the API answers it, when it
+ * where an event stands, and one category. A list kept to some days, as the admin's home opens it for
+ * today's classes, takes them from its address as `from` and `until`, each a day, and keeps to them; a
+ * day that is not one is let go. Each event shows its state as the API answers it, when it
  * first meets, where, who it is for, how a person comes and, for an event of a run, the day its run ends.
  * The categories offered as filters are those listEventCategories answers now. New event and Hold a room
  * are offered where the API says the person may manage events; Hold a room is the same form opened with
@@ -58,7 +60,9 @@ final readonly class ListEvents
         if ($categoryId !== null && preg_match('/^[A-Za-z0-9]{22,64}$/', $categoryId) !== 1) {
             $categoryId = null;
         }
-        $events = $this->api->listManagedEvents(state: $state, categoryId: $categoryId, cursor: FormInput::query($request, 'cursor'));
+        $from = self::day(FormInput::query($request, 'from'));
+        $until = self::day(FormInput::query($request, 'until'));
+        $events = $this->api->listManagedEvents(state: $state, from: $from, until: $until, categoryId: $categoryId, cursor: FormInput::query($request, 'cursor'));
         if ($events instanceof Refusal) {
             return $this->answers->refusedPage($events, 'listManagedEvents', 'Events');
         }
@@ -68,9 +72,26 @@ final readonly class ListEvents
             'events' => $events,
             'state' => $state,
             'categoryId' => $categoryId,
+            'from' => $from,
+            'until' => $until,
             'categories' => $categories instanceof EventCategoryHeadingList ? $categories->items : [],
             'categoriesRefusal' => $categories instanceof Refusal ? $this->refusals->forPerson($categories, 'listEventCategories') : null,
             'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
         ])->render());
+    }
+
+    /**
+     * A day from the address, or null where it is not one.
+     *
+     * @param  ?string  $value  The value sent.
+     */
+    private static function day(?string $value): ?string
+    {
+        if ($value === null || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $day !== false && $day->format('Y-m-d') === $value ? $value : null;
     }
 }

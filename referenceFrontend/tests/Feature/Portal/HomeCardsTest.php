@@ -76,7 +76,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="greeting".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="waitingForYou".*data-testid="firstCard"#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="greeting".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="adminCard".*data-testid="firstCard"#s', $html);
         $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
     }
 
@@ -158,7 +158,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
-        $this->get('/portal')->assertOk()->assertSee('Waiting for you')->assertDontSee('data-testid="setUpSecondFactor"', false);
+        $this->get('/portal')->assertOk()->assertSee('data-testid="adminCard"', false)->assertDontSee('data-testid="setUpSecondFactor"', false);
     }
 
     public function test_a_second_factor_is_not_asked_of_a_member_who_holds_no_role(): void
@@ -244,11 +244,11 @@ final class HomeCardsTest extends PortalTestCase
 
         $response = $this->get('/portal');
 
-        $response->assertOk()->assertDontSee('Waiting for you')->assertDontSee('http://localhost/admin', false);
+        $response->assertOk()->assertDontSee('data-testid="adminCard"', false)->assertDontSee('http://localhost/admin', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'));
     }
 
-    public function test_a_person_with_a_role_sees_the_three_fullest_queues_with_their_counts_leading_to_the_admin_home(): void
+    public function test_a_person_with_a_role_sees_the_admin_card_counting_the_queues_that_hold_something(): void
     {
         $this->signInWithRole([
             ['key' => 'guardianMissing', 'count' => 2, 'oldestSince' => null],
@@ -261,25 +261,31 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['Waiting for you', 'href="http://localhost/admin"', 'data-testid="waiting-goneQuiet"', 'Gone quiet', '9', 'data-testid="waiting-guardianMissing"', 'Guardian missing', '2', 'data-testid="waiting-systemFaults"', 'System faults', '2'], false);
-        $response->assertSee('href="http://localhost/admin/queues/goneQuiet"', false);
-        $response->assertDontSee('data-testid="waiting-securityEvents"', false)->assertDontSee('data-testid="waiting-unreachable"', false);
+        $response->assertSeeInOrder(['data-testid="adminCard"', 'Admin', 'href="http://localhost/admin"', 'data-testid="adminNeeds"', '4 things need attention'], false);
+        $response->assertDontSee('http://localhost/admin/queues/', false);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/queues')[0]['query']['limit'] ?? null);
     }
 
-    public function test_a_person_with_a_role_and_nothing_in_their_queues_is_told_nothing_is_waiting(): void
+    public function test_one_queue_that_holds_something_is_one_thing(): void
+    {
+        $this->signInWithRole([['key' => 'guardianMissing', 'count' => 5, 'oldestSince' => null], ['key' => 'goneQuiet', 'count' => 0, 'oldestSince' => null]]);
+
+        $this->get('/portal')->assertOk()->assertSee('1 thing needs attention');
+    }
+
+    public function test_a_person_with_a_role_and_nothing_in_their_queues_is_told_nothing_needs_attention(): void
     {
         $this->signInWithRole([['key' => 'guardianMissing', 'count' => 0, 'oldestSince' => null]]);
 
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Nothing is waiting.'])->assertDontSee('data-testid="waiting-', false);
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Nothing needs attention'], false);
     }
 
-    public function test_a_person_whose_roles_give_no_queue_is_told_nothing_is_waiting(): void
+    public function test_a_person_whose_roles_give_no_queue_is_told_nothing_needs_attention(): void
     {
         $this->signInWithRole([]);
         $this->api->answer('GET', '/api/v1/queues', 403, A::refusal('permissionMissing', 'You may not do that.', [], PermissionKey::SystemQueueWork->value));
 
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Nothing is waiting.'])->assertDontSee('You may not do that.');
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Nothing needs attention'], false)->assertDontSee('You may not do that.');
     }
 
     public function test_any_other_refusal_of_the_queues_is_told_in_the_card_in_the_apis_words(): void
@@ -287,17 +293,15 @@ final class HomeCardsTest extends PortalTestCase
         $this->signInWithRole([]);
         $this->api->answer('GET', '/api/v1/queues', 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
 
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Too many requests just now. Wait a minute.'])->assertDontSee('Nothing is waiting.');
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Too many requests just now. Wait a minute.'], false)->assertDontSee('Nothing needs attention');
     }
 
-    public function test_a_queue_this_frontend_does_not_know_is_shown_leading_to_the_admin_home(): void
+    public function test_a_queue_this_frontend_does_not_know_is_counted(): void
     {
         $this->signInWithRole([]);
         $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'count' => 4, 'oldestSince' => null]]));
 
-        $response = $this->get('/portal');
-
-        $response->assertOk()->assertSeeInOrder(['data-testid="waiting-someNewQueue"', 'href="http://localhost/admin"', 'Some new queue', '4'], false);
+        $this->get('/portal')->assertOk()->assertSee('1 thing needs attention');
     }
 
     public function test_a_refused_record_reads_nothing_else_of_the_person(): void

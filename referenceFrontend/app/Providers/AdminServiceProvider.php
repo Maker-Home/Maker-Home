@@ -10,6 +10,8 @@ use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\Home\HomeNumbers;
+use App\Support\Admin\Home\HomeShortcuts;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -19,7 +21,8 @@ use Illuminate\View\View as BladeView;
  * The admin screens' frame: one menu for the application, which the admin layout is given in its groups
  * with the entries the API says the person may use, and the home page's own entry, which stands alone above
  * the groups. Each admin screen's package adds its entry the same way, in its own service provider, naming
- * its group. The layout is also told who is signed in, for the account menu, and whether to draw the switch
+ * its group, and adds its shortcuts and tiles to the home's ({@see HomeShortcuts}, {@see HomeNumbers})
+ * the same way. The layout is also told who is signed in, for the account menu, and whether to draw the switch
  * to the member's pages. What every screen leans on is bound here: who is signed in and what they may do,
  * and the organization's name and clock, each asked of the API once a request.
  */
@@ -29,13 +32,15 @@ final class AdminServiceProvider extends ServiceProvider
     public const int HOME_POSITION = 0;
 
     /**
-     * Make the menu one for the application, with the home page's entry, and who is signed in and the
+     * Make the menu, and the home's shortcuts and tiles, one for the application, with the home page's entry, and who is signed in and the
      * organization's clock one for each request.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(AdminMenu::class);
+        $this->app->singleton(HomeShortcuts::class);
+        $this->app->singleton(HomeNumbers::class);
         $this->app->scoped(CurrentPerson::class);
         $this->app->scoped(OrganizationTime::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
