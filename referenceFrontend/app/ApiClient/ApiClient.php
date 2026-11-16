@@ -8784,14 +8784,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function confirmRegistrationAddress(string $eventRegistrationId): true|Refusal
+    public function confirmRegistrationAddress(string $eventRegistrationId): RegistrationAddressConfirmation|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/addressConfirmation', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return true;
+        return RegistrationAddressConfirmation::fromArray(Decode::asObject($response->object()));
     }
 
     /**

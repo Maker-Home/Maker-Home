@@ -264,6 +264,30 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
+     * Make a record's links of one type, and the link sessions exchanged from them, go to another person,
+     * each row locked in turn and saved through the audit path.
+     *
+     * @param  SinglePurposeLinkType  $type  The type.
+     * @param  string  $recordId  The public id of the record.
+     * @param  Person  $person  The person they go to now.
+     */
+    #[\Override]
+    public function moveToPerson(SinglePurposeLinkType $type, string $recordId, Person $person): void
+    {
+        $links = SinglePurposeLink::query()->where('type', $type->value)->where('subject', $recordId)->whereNotNull('person_id');
+        foreach ((clone $links)->orderBy('id')->lockForUpdate()->get() as $link) {
+            $link->person_id = $person->id;
+            $link->save();
+        }
+        $sessions = SignInSession::query()->where('type', SignInSessionType::Link->value)
+            ->whereIn('id', LinkExchange::query()->select('sign_in_session_id')->whereIn('single_purpose_link_id', (clone $links)->select('id')));
+        foreach ($sessions->orderBy('id')->lockForUpdate()->get() as $session) {
+            $session->person_id = $person->id;
+            $session->save();
+        }
+    }
+
+    /**
      * When the last link of a type for a record was exchanged, which is how a screen says a link was
      * opened (PAY-26); null where none was.
      *

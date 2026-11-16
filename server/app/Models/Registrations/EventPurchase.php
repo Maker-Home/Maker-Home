@@ -6,6 +6,7 @@ namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Enums\Events\RegistrationAccountOutcome;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
@@ -20,18 +21,20 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The event a purchase of seats is for (docs/design.md EVT-4, EVT-6): one row for each such purchase,
- * written once when it is opened, so the seats its open purchases hold are counted with the event's own.
- * It names no person. Written only through {@see EventPurchases}.
+ * written when it is opened, so the seats its open purchases hold are counted with the event's own, and
+ * once more by the press that confirms its address, with what that press gave. It names no person.
+ * Written only through {@see EventPurchases} and the press.
  *
  * @property int $id
  * @property string $public_id
  * @property int $purchase_id
  * @property int $event_id
+ * @property ?RegistrationAccountOutcome $address_outcome What the press that confirms the address gave; null before it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_purchases')]
-#[Fillable(['purchase_id', 'event_id'])]
+#[Fillable(['purchase_id', 'event_id', 'address_outcome'])]
 final class EventPurchase extends Model implements AuditedRecord
 {
     use Audited;
@@ -50,6 +53,7 @@ final class EventPurchase extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'purchase_id' => AuditClass::Ordinary,
             'event_id' => AuditClass::Ordinary,
+            'address_outcome' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -80,6 +84,7 @@ final class EventPurchase extends Model implements AuditedRecord
         return [
             'purchase_id' => 'integer',
             'event_id' => 'integer',
+            'address_outcome' => RegistrationAccountOutcome::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

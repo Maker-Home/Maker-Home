@@ -63,6 +63,6 @@ final readonly class CancelEventRegistration
         $reason = $request->reason() ?? ($asAdmin ? 'Canceled by an admin.' : 'Canceled at the request of the person registered.');
         $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason);
 
-        return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, ! in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true));
+        return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true));
     }
 }

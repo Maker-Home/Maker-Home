@@ -20,6 +20,7 @@ final readonly class StartEventPurchaseRequest
      * @param  list<StartEventPurchaseRequestChildren>|Omitted  $children  Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.
      * @param  list<string>|Omitted  $childIds  Children on record a signed-in caller is the guardian of, registered along with them, each taking a seat. Refused from a caller nobody signed in.
      * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
+     * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase of seats at this event this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, so its seats are not counted against the new one, and stays open where this one is refused. Another event's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases there are replaced. Left out, no other purchase is touched.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -30,6 +31,7 @@ final readonly class StartEventPurchaseRequest
         public array|Omitted $children = Omitted::Field,
         public array|Omitted $childIds = Omitted::Field,
         public int|Omitted $guestCount = Omitted::Field,
+        public ReplacementForInput|Omitted $replacementFor = Omitted::Field,
     ) {}
 
     /**
@@ -50,6 +52,7 @@ final readonly class StartEventPurchaseRequest
             children: array_key_exists('children', $data) ? (array_map(static fn (mixed $item): StartEventPurchaseRequestChildren => StartEventPurchaseRequestChildren::fromArray(Decode::asObject($item)), Decode::asList($data['children']))) : Omitted::Field,
             childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
             guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
+            replacementFor: array_key_exists('replacementFor', $data) ? (ReplacementForInput::fromArray(Decode::asObject($data['replacementFor']))) : Omitted::Field,
         );
     }
 
@@ -84,6 +87,9 @@ final readonly class StartEventPurchaseRequest
         }
         if ($this->guestCount !== Omitted::Field) {
             $fields['guestCount'] = $this->guestCount;
+        }
+        if ($this->replacementFor !== Omitted::Field) {
+            $fields['replacementFor'] = $this->replacementFor->toArray();
         }
 
         return $fields;

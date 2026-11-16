@@ -31,6 +31,12 @@ use App\Support\Refusal;
 interface SignInAddresses
 {
     /**
+     * The name of the lock an address is held under while it is given, before the address in lower case:
+     * a part that decides whom an address goes to takes it first, so no change of it comes between.
+     */
+    public const string LOCK_PREFIX = 'people.signInAddress:';
+
+    /**
      * The person's sign-in address, or null when they have no sign-in.
      *
      * @param  Person  $person  The person.

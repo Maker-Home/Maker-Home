@@ -90,7 +90,7 @@ final readonly class EventPurchases
 
     /**
      * Open a purchase of seats, under the event's lock: first the caller's earlier open purchases there,
-     * refused while one is being paid and, for a buyer signed in, let go; the checks of registering, in
+     * refused while one is being paid and, for a buyer signed in or the one replaced, let go; the checks of registering, in
      * their order, asked of the people as typed or as on record; for a buyer not signed in, the bounds on
      * the seats one address holds there; each seat at the member's price for a member in good standing or
      * in grace and the nonmember's otherwise, and the materials fee; the bound on free seats for the
@@ -181,7 +181,8 @@ final readonly class EventPurchases
     /**
      * The caller's earlier open purchases of seats at the event, under its lock and before its checks: a
      * charge not settled for one refuses, and a buyer signed in has their own canceled, so their earlier
-     * hold is not counted against them. A typed buyer's are left as they are.
+     * hold is not counted against them. A typed buyer's are left as they are, but for the one whose secret
+     * they proved, which is replaced.
      *
      * @param  Event  $event  The event, locked.
      * @param  EventPurchaseAsk  $ask  The call.
@@ -197,6 +198,13 @@ final readonly class EventPurchases
             return $refusal;
         }
         $letGo = false;
+        if ($ask->replacing !== null) {
+            $replaced = $this->purchases->replace($ask->replacing);
+            if ($replaced !== null) {
+                return $replaced;
+            }
+            $letGo = true;
+        }
         foreach ($ask->buyer === null ? [] : $open as $purchase) {
             if ($purchase->buyer_person_id === $ask->buyer?->id) {
                 $this->purchases->endAsCanceled($this->purchases->locked($purchase));

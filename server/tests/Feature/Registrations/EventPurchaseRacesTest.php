@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Guardianships;
+use App\Contracts\People\SignInAddresses;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Models\People\SignInAddressChange;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Registrations\ConcurrentAddressConfirmation;
 use Tests\Support\Registrations\ConcurrentCheckoutCompletion;
 use Tests\Support\Registrations\ConcurrentEventPurchase;
 use Tests\Support\Registrations\ConcurrentFreeCompletion;
@@ -87,6 +91,28 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         sort($sorted);
         $this->assertSame(['ordered', 'paymentUnderWay'], $sorted);
         $this->assertSame(1, $this->stored(Charge::class)->whereIn('person_id', [$first->id, $second->id])->count(), 'One charge is ordered.');
+    }
+
+    public function test_two_presses_that_confirm_one_address_at_once_keep_one_outcome_and_give_the_address_once(): void
+    {
+        $event = $this->openClass(seats: 4, nonmember: 0, member: 0);
+        $started = $this->buy($event, $this->nonmember())->assertStatus(201);
+        $id = (string) $started->json('purchase.id');
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $purchase = $this->stored(Purchase::class)->where('public_id', $id)->sole();
+        $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
+        $gate = 'test.gate:twoPresses-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentAddressConfirmation::command($registration->public_id, self::CURRENCY, $gate),
+            ConcurrentAddressConfirmation::command($registration->public_id, self::CURRENCY, $gate),
+        ]);
+
+        $this->assertSame(['created', 'created'], $answers, 'Both answer the one outcome.');
+        $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
+        $this->assertNotNull($this->app->make(SignInAddresses::class)->of($buyer));
+        $this->assertSame(1, $this->stored(SignInAddressChange::class)->where('person_id', $buyer->id)->count(), 'The address is given once.');
+        $this->assertSame('created', $this->stored(EventPurchase::class)->where('purchase_id', $purchase->id)->sole()->address_outcome?->value);
     }
 
     /**

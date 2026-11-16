@@ -35,8 +35,10 @@ use Psr\Clock\ClockInterface;
  * - **The held seats:** how many, until when (`expiresAt`, in the organization's time), each agreement
  *   the purchase asks, for whom and whether it is signed, and the total it was priced at.
  * - **How it stands:** an open purchase whose time is past is one whose payment is still going through; a
- *   completed one is the confirmation, said once; one that ran out or was let go is forgotten and the
- *   form drawn again, saying so where it ran out; one paid and not given says the server's words.
+ *   completed one is the confirmation, and one paid and not given says the server's words, each drawn so
+ *   for a while and then forgotten ({@see HeldPurchases::stillShown()}); one that ran out or was let go is
+ *   forgotten and the form drawn again, saying so where it ran out.
+ * - **The address:** the held step shows back the email address typed, where the confirmation goes.
  */
 final readonly class NonmemberSides
 {
@@ -96,12 +98,17 @@ final readonly class NonmemberSides
         }
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
+        $settled = in_array($purchase->state, [PurchaseState::Completed, PurchaseState::Unfulfilled], true);
+        if ($settled && ! $this->held->stillShown($event->id, $now->getTimestamp())) {
+            return $this->form($request, $event, $closing, $refusal, $faults->done);
+        }
+
         return match ($purchase->state) {
             PurchaseState::Open => $purchase->expiresAt > $now
-                ? $this->heldStep($request, $event, $purchase, $kept['children'], $closing, $refusal, $faults->done)
+                ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $refusal, $faults->done)
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
-            PurchaseState::Completed => $this->ended($event, new NonmemberSide(NonmemberSide::DONE, $closing, null, null, email: $kept['email'])),
-            PurchaseState::Unfulfilled => $this->ended($event, new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, reason: $purchase->unfulfilledReason)),
+            PurchaseState::Completed => new NonmemberSide(NonmemberSide::DONE, $closing, null, null, purchaseId: $purchase->id, email: $kept['email']),
+            PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason),
             PurchaseState::Expired => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, NonmemberSide::RAN_OUT)),
             default => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done)),
         };
@@ -150,11 +157,12 @@ final readonly class NonmemberSides
      * @param  CalendarEvent  $event  The event.
      * @param  Purchase  $purchase  The purchase, open and within its time.
      * @param  int  $children  How many children it registers.
+     * @param  ?string  $email  The email address typed, which the confirmation goes to.
      * @param  string  $closing  The closing line.
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
      */
-    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, string $closing, ?ShownRefusal $refusal, ?string $done): NonmemberSide
+    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, ?string $email, string $closing, ?ShownRefusal $refusal, ?string $done): NonmemberSide
     {
         $total = $purchase->price->total;
         $until = $purchase->expiresAt->setTimezone($this->organization->zone())->format(self::TIME);
@@ -177,6 +185,7 @@ final readonly class NonmemberSides
                 'guardianSigns' => $agreement->guardianSigns,
             ], $purchase->agreements),
             total: $total->amount > 0 ? MoneyAmount::spoken($total->amount, $total->currency) : 'Free',
+            email: $email,
         );
     }
 

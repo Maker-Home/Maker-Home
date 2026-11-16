@@ -233,6 +233,26 @@ final readonly class Registrations
     }
 
     /**
+     * Make a registration a purchase made the record on file's, once its address is proven (docs/design.md
+     * EVT-4, D214): that record registered it now, and, where it seated the buyer, it seats that record in
+     * the buyer's place. Its price, its invoice and its payment stay as they were.
+     *
+     * @param  Registration  $registration  The registration, of a purchase.
+     * @param  Person  $onFile  The record on file.
+     * @param  bool  $seatsThem  Whether it seats that record in the buyer's place.
+     */
+    public function moveToRecordOnFile(Registration $registration, Person $onFile, bool $seatsThem): void
+    {
+        $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+        $stored->registered_by_person_id = $onFile->id;
+        if ($seatsThem) {
+            $stored->person_id = $onFile->id;
+        }
+        $stored->save();
+        $this->log->info('A registration a purchase made is now the record on file\'s', ['eventRegistrationId' => $stored->public_id, 'seated' => $seatsThem]);
+    }
+
+    /**
      * Cancel the registrations a charge was for, where it failed or was dropped: each one not yet confirmed
      * or canceled is canceled now, its seat free at once, what is left of its lines is voided so nothing is
      * owed, and whoever registered is told. Told by the charge worker inside the transaction that records

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Registrations;
 
 use App\ApiClient\Refusal;
+use App\ApiClient\RegistrationAccountOutcome;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\FormOutcome;
 use App\Services\Links\LinkApi;
@@ -17,16 +18,22 @@ use Psr\Clock\ClockInterface;
 /**
  * `POST /registrations/{eventRegistrationId}/addressConfirmation`: the press on the page the button in a
  * registration's confirmation opens (docs/design.md EVT-4, SEC-32, `confirmRegistrationAddress`). With the
- * link's token, the server marks the address proven on every registration of the same purchase, and gives
- * the person a sign-in address or joins them to the account that signs in with it. It signs nobody in.
- * It goes back to the page, which says the address is confirmed; a refusal goes back there in the
- * server's words. Where the browser holds no token for the registration, the page says to open the
- * button in the email again.
+ * link's token, the server marks the address proven on every registration of the same purchase, and says
+ * what it did with the account: gave the address as a sign-in address, moved the registrations to the
+ * account already on file, or neither. It signs nobody in. It goes back to the page with that answer
+ * kept for the next draw, and the page says it; a refusal goes back there in the server's words. Where
+ * the browser holds no token for the registration, the page says to open the button in the email again.
  */
 final readonly class ConfirmAddress
 {
     /** What the page says once the address is confirmed. */
     public const string DONE = 'Your email address is confirmed.';
+
+    /** The session key the press's answer is kept under for the page's next draw. */
+    public const string OUTCOME = 'registrationLinks.addressOutcome';
+
+    /** The answer kept where the address was not confirmed, as no longer the registration's. */
+    public const string NOT_MATCHED = 'notMatched';
 
     /**
      * @param  LinkApi  $links  The API with the link's token.
@@ -60,6 +67,9 @@ final readonly class ConfirmAddress
         if ($confirmed instanceof Refusal) {
             return $this->outcome->refused($request, $confirmed, 'confirmRegistrationAddress', ShowConfirmAddress::FORM, $page);
         }
+
+        $account = $confirmed->account instanceof RegistrationAccountOutcome ? $confirmed->account->value : $confirmed->account;
+        $request->session()->flash(self::OUTCOME, $confirmed->confirmedAt === null ? self::NOT_MATCHED : $account);
 
         return $this->outcome->done($request, $page, self::DONE);
     }

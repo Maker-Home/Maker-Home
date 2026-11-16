@@ -178,8 +178,9 @@ final readonly class MemberSides
      * saved: a charge for it not yet settled, which holds the panel to saying so with no button; its time
      * past with its payment still going through; paid; or, where it ran out, was let go or the server no
      * longer knows it, nothing, and it is forgotten. A seat still held within its time is kept, and is never
-     * paid by a later press, which opens a purchase of its own. One paid that could not be given says the
-     * server's words, and is forgotten.
+     * paid by a later press, which opens a purchase of its own. One paid, or paid and not given with the
+     * server's words, is drawn so for a while from its first such draw and then forgotten
+     * ({@see HeldPurchases::stillShown()}).
      *
      * @param  string  $eventId  The event.
      * @return string|ShownRefusal|null {@see UNDER_WAY} while its charge is not settled, {@see GOING_THROUGH}
@@ -204,13 +205,16 @@ final readonly class MemberSides
 
             return $purchase->expiresAt > \DateTimeImmutable::createFromInterface($this->clock->now()) ? null : self::GOING_THROUGH;
         }
-        $this->held->forget($eventId);
+        $settled = in_array($purchase->state, [PurchaseState::Completed, PurchaseState::Unfulfilled], true);
+        if (! $settled || ! $this->held->stillShown($eventId, $this->clock->now()->getTimestamp())) {
+            $this->held->forget($eventId);
 
-        return match ($purchase->state) {
-            PurchaseState::Completed => self::PAID,
-            PurchaseState::Unfulfilled => new ShownRefusal(PurchaseState::Unfulfilled->value, $purchase->unfulfilledReason ?? NonmemberSide::UNFULFILLED_WORDS),
-            default => null,
-        };
+            return null;
+        }
+
+        return $purchase->state === PurchaseState::Completed
+            ? self::PAID
+            : new ShownRefusal(PurchaseState::Unfulfilled->value, $purchase->unfulfilledReason ?? NonmemberSide::UNFULFILLED_WORDS);
     }
 
     /**

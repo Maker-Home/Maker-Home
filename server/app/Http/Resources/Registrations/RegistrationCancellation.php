@@ -37,6 +37,6 @@ final readonly class RegistrationCancellation implements PersonRecordAnswer
     #[\Override]
     public function belongsTo(): PublicId
     {
-        return $this->registration->person->id;
+        return $this->registration->belongsTo();
     }
 }

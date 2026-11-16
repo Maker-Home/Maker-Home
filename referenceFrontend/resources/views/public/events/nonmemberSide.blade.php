@@ -10,14 +10,15 @@
       line after. Script hides what the choice of who is coming does not fit (assets/formFits.js); with
       script off every field shows. Where an earlier hold ran out, one sentence above the form says so;
     - the held seats: the title says the seat is held, with until when under it, and the total on the
-      right; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
+      right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
       panel's window (never a tick), and that it can be signed later; then "Pay" with the amount, or
-      "Finish registering" where there is nothing to pay; and "Let my seat go";
+      "Finish registering" where there is nothing to pay, each with the tick "This address is right"; and
+      "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
       again, which assets/checkAgain.js presses by itself after a few seconds;
-    - registered: so, and what the email holds;
-    - paid and not given: the server's words.
+    - registered: so, what the email holds, and "Register someone else";
+    - paid and not given: the server's words, and "Done".
 
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it. $event is readEvent's answer, $panel its words, $faults what the last press
@@ -97,6 +98,15 @@
             <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         @endif
     @elseif ($side->state === NonmemberSide::HELD)
+        @if ($side->addressWords() !== null)
+            <div class="mb-3" data-testid="eventPurchaseAddress">
+                <p class="mb-2" data-testid="eventPurchaseAddressShown">{{ $side->addressWords() }}</p>
+                <form method="post" action="{{ route('events.purchaseAddress', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchaseChangeAddressForm">
+                    @csrf
+                    <button type="submit" class="btn btn-sm mh-btn--soft" data-testid="eventPurchaseChangeAddress">Change it</button>
+                </form>
+            </div>
+        @endif
         @if ($side->agreements !== [])
             <div class="mb-3" data-testid="eventPurchaseAgreements">
                 @if ($side->toSign())
@@ -129,6 +139,12 @@
                 <form method="post" action="{{ route('events.purchaseCheckout', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchasePay">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+                    @if ($side->addressWords() !== null)
+                        <label class="form-check mb-3" data-testid="eventPurchaseAddressRight">
+                            <input class="form-check-input" type="checkbox" name="{{ NonmemberSide::ADDRESS_RIGHT }}" value="1">
+                            <span class="form-check-label">This address is right</span>
+                        </label>
+                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
                     <p class="mh-register__after">You type your card on the next page.</p>
                 </form>
@@ -136,6 +152,12 @@
                 <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchaseFinish">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+                    @if ($side->addressWords() !== null)
+                        <label class="form-check mb-3" data-testid="eventPurchaseAddressRight">
+                            <input class="form-check-input" type="checkbox" name="{{ NonmemberSide::ADDRESS_RIGHT }}" value="1">
+                            <span class="form-check-label">This address is right</span>
+                        </label>
+                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseFinishButton">{{ NonmemberSide::FINISH }}</button>
                 </form>
             @endif
@@ -154,8 +176,16 @@
         <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
     @elseif ($side->state === NonmemberSide::DONE)
         <div class="alert alert-success" role="status" data-testid="eventNonmemberRegistered">{{ \App\Http\Controllers\Public\Events\RegisterForEvent::DONE }}</div>
-        <p class="mb-0" data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
+        <p data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
+        <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventNonmemberAgainForm">
+            @csrf
+            <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberAgain">{{ NonmemberSide::AGAIN_BUTTON }}</button>
+        </form>
     @else
-        <p class="mb-0" data-testid="eventNonmemberUnfulfilled">{{ $side->reason ?? NonmemberSide::UNFULFILLED_WORDS }}</p>
+        <p data-testid="eventNonmemberUnfulfilled">{{ $side->reason ?? NonmemberSide::UNFULFILLED_WORDS }}</p>
+        <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventNonmemberDoneForm">
+            @csrf
+            <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberDoneButton">{{ NonmemberSide::DONE_BUTTON }}</button>
+        </form>
     @endif
 </x-register.side>

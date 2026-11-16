@@ -1,6 +1,8 @@
 {{--
     The page the link that manages a registration opens (App\Http\Controllers\Public\Registrations\ShowManagedRegistration):
-    the event, who is registered, how it stands, what was paid, and when and where; then "Cancel my
+    the event, who is registered, how it stands, what was paid, and when and where; until the address the
+    confirmation went to is confirmed the server names nobody, so the card is "A seat at" the event and says
+    when the name shows in place of who is coming; then "Cancel my
     registration" behind a box that first says what is given back, where it may still be canceled, or that
     it is too late once the event has started. A move or a canceling of the event is said in one sentence.
     Where the browser holds no token for the registration, or the link has stopped, it says to open the
@@ -26,11 +28,15 @@
             <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations']) }}">Sign in</a>
         </x-card>
     @else
-        <x-card :title="$registration->eventTitle" id="manageEventTitle" testid="manageRegistration">
+        <x-card :title="$registration->person === null ? 'A seat at '.$registration->eventTitle : $registration->eventTitle" id="manageEventTitle" testid="manageRegistration">
             <p data-testid="manageState">{{ $stateWords }}</p>
             <dl class="mb-3">
-                <dt>Who is coming</dt>
-                <dd data-testid="manageWho">{{ $registration->person->name }}</dd>
+                @if ($registration->person === null)
+                    <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>
+                @else
+                    <dt>Who is coming</dt>
+                    <dd data-testid="manageWho">{{ $registration->person->name }}</dd>
+                @endif
                 @if (Guests::words($registration->guestCount) !== null)
                     <dd data-testid="manageBringing">{{ Guests::words($registration->guestCount) }}</dd>
                 @endif

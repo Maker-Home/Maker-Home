@@ -17,7 +17,7 @@ final readonly class Registration
      * @param  string  $id  The registration's id.
      * @param  string  $eventId  The event.
      * @param  string  $eventTitle  The event's title.
-     * @param  PersonSummary  $person  Who is registered.
+     * @param  PersonSummary|null  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
      * @param  PersonSummary|null  $registeredBy  Who registered them: the person, their guardian or an admin.
      * @param  RegistrationState|string  $state  Where it stands: awaiting payment, confirmed or canceled.
      * @param  EventPriceFor|string  $priceFor  Whether the seat was priced as a member's or a nonmember's.
@@ -37,7 +37,7 @@ final readonly class Registration
         public string $id,
         public string $eventId,
         public string $eventTitle,
-        public PersonSummary $person,
+        public ?PersonSummary $person,
         public ?PersonSummary $registeredBy,
         public RegistrationState|string $state,
         public EventPriceFor|string $priceFor,
@@ -67,7 +67,7 @@ final readonly class Registration
             id: Decode::asString(Decode::field($data, 'id')),
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
-            person: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: (Decode::field($data, 'person')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             registeredBy: ($data['registeredBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['registeredBy'] ?? null)),
             state: Decode::caseOrValue(RegistrationState::class, Decode::asString(Decode::field($data, 'state'))),
             priceFor: Decode::caseOrValue(EventPriceFor::class, Decode::asString(Decode::field($data, 'priceFor'))),
@@ -96,7 +96,7 @@ final readonly class Registration
         $fields['id'] = $this->id;
         $fields['eventId'] = $this->eventId;
         $fields['eventTitle'] = $this->eventTitle;
-        $fields['person'] = $this->person->toArray();
+        $fields['person'] = $this->person === null ? null : $this->person->toArray();
         $fields['registeredBy'] = $this->registeredBy === null ? null : $this->registeredBy->toArray();
         $fields['state'] = ($this->state instanceof RegistrationState ? $this->state->value : $this->state);
         $fields['priceFor'] = ($this->priceFor instanceof EventPriceFor ? $this->priceFor->value : $this->priceFor);

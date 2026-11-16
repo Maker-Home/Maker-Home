@@ -17,9 +17,11 @@ use Psr\Clock\ClockInterface;
  * `GET /registrations/{eventRegistrationId}/addressConfirmation`: the page the button in a registration's
  * confirmation opens (docs/design.md EVT-4, SEC-32, D214). It names nobody and reads nothing: the link's
  * token reaches only the press. It says what the press does, and one button confirms the address. Once
- * pressed, it says the address is confirmed and what that gave: a way to sign in with a link sent to the
- * address, and, where an account already signs in with it, that the registration is now on that account.
- * Where this browser holds no token for the registration, it says to open the button in the email again.
+ * pressed, it says the address is confirmed and what the server answered it gave: a way to sign in with a
+ * link sent to the address; that the registration is now on the account already on file, with what was
+ * not copied to it; or that the registration is reached by the link in the confirmation. Where the
+ * address is no longer the registration's, it says the link no longer matches. Where this browser holds
+ * no token for the registration, it says to open the button in the email again.
  */
 final readonly class ShowConfirmAddress
 {
@@ -53,8 +55,11 @@ final readonly class ShowConfirmAddress
     {
         $faults = FormFaults::fromSession($this->session);
 
+        $outcome = $this->session->get(ConfirmAddress::OUTCOME);
+
         return new Response($this->views->make('public.registrations.confirmAddress', [
             'eventRegistrationId' => $eventRegistrationId,
+            'outcome' => is_string($outcome) ? $outcome : null,
             'held' => $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ConfirmRegistrationAddress->value, $this->clock->now()->getTimestamp()) !== null,
             'confirmed' => $faults->done === ConfirmAddress::DONE,
             'faults' => $faults,

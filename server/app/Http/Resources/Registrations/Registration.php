@@ -27,7 +27,7 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  PublicId  $id  The registration's id.
      * @param  PublicId  $eventId  The event.
      * @param  string  $eventTitle  The event's title.
-     * @param  PersonSummary  $person  Who is registered.
+     * @param  ?PersonSummary  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
      * @param  ?PersonSummary  $registeredBy  Who registered them: the person, their guardian or an admin.
      * @param  RegistrationState  $state  Where it stands: awaiting payment, confirmed or canceled.
      * @param  EventPriceFor  $priceFor  Whether the seat was priced as a member's or a nonmember's.
@@ -43,12 +43,13 @@ final readonly class Registration implements PersonRecordAnswer
      *                           canceled and its first meeting has not started.
      * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
+     * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $eventId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $eventTitle,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PersonSummary $person,
         #[Visibility(VisibilityClass::Name)] public ?PersonSummary $registeredBy,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public RegistrationState $state,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public EventPriceFor $priceFor,
@@ -63,6 +64,7 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $mayCancel,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $mayCancelUntil,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $guestCount,
+        private PublicId $personId,
     ) {}
 
     /**
@@ -71,6 +73,6 @@ final readonly class Registration implements PersonRecordAnswer
     #[\Override]
     public function belongsTo(): PublicId
     {
-        return $this->person->id;
+        return $this->personId;
     }
 }

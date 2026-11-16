@@ -18,14 +18,15 @@ use App\Support\Api\ShownRefusal;
  *   birth where the event asks it or children come; who is coming, where children may come, with a row
  *   for each child; the emergency contact where the event asks it; one wide button. Where the hold of an
  *   earlier press ran out, one sentence above it says so.
- * - {@see HELD}: the seats are held: until when, each agreement asked with the offer to sign it now on
- *   its own page or later (never a tick), the total, and one button that pays, or finishes where there is
- *   nothing to pay; and a way to let the seats go.
+ * - {@see HELD}: the seats are held: until when, the email address the confirmation goes to with "Change
+ *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
+ *   total, and one button that pays, or finishes where there is nothing to pay, which asks the tick that
+ *   the address is right; and a way to let the seats go.
  * - {@see PAYING}: the hold's time is past and the purchase is still open, since its payment is still
  *   going through: so, and a link that checks again.
  * - {@see DONE}: the purchase is completed: they are registered, and an email was sent with a link to
- *   manage the registration and a button to confirm the address.
- * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words.
+ *   manage the registration and a button to confirm the address; and "Register someone else".
+ * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words, and "Done".
  * - {@see UNKNOWN}: the seats held could not be read just now: the server's words, and a link that
  *   checks again.
  */
@@ -115,6 +116,18 @@ final readonly class NonmemberSide
     /** The button that lets the seats go. */
     public const string LET_GO_BUTTON = 'Let my seat go';
 
+    /** The field of the tick that says the email address shown is right. */
+    public const string ADDRESS_RIGHT = 'addressRight';
+
+    /** What a press without that tick is told. */
+    public const string CHECK_ADDRESS = 'Check the email address first.';
+
+    /** The button that forgets a registration made, to register someone else. */
+    public const string AGAIN_BUTTON = 'Register someone else';
+
+    /** The button that forgets a purchase paid and not given. */
+    public const string DONE_BUTTON = 'Done';
+
     /**
      * @param  string  $state  One of the states above.
      * @param  string  $closing  The closing line, from the event's terms; empty where there are none.
@@ -133,7 +146,7 @@ final readonly class NonmemberSide
      * @param  list<array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool}>  $agreements  Each agreement asked, for whom, its page, and whether a parent or guardian signs it in the buyer's place.
      * @param  ?string  $total  The total to pay, in words; null where none is held.
      * @param  ?string  $reason  Where it could not be given, the server's words.
-     * @param  ?string  $email  Where it is done, the email address typed, which the confirmation went to; null for none kept.
+     * @param  ?string  $email  Where the seats are held or it is done, the email address typed, which the confirmation goes to; null for none kept.
      */
     public function __construct(
         public string $state,
@@ -163,6 +176,14 @@ final readonly class NonmemberSide
     public function doneWords(): string
     {
         return 'Open the email we sent to '.($this->email ?? 'your email address').'. '.self::DONE_WORDS;
+    }
+
+    /**
+     * Where the confirmation goes, as the held step says it; null where no address was kept.
+     */
+    public function addressWords(): ?string
+    {
+        return $this->email === null ? null : 'We will send your confirmation to '.$this->email.'. It is the only way to reach this registration.';
     }
 
     /**

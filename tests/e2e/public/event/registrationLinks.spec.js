@@ -26,6 +26,8 @@ test('the link that manages a registration shows it and cancels it', async ({ pa
     await expect(page).toHaveURL(new RegExp(`/registrations/${made.registrationId}$`));
     await openPage(page, `/registrations/${made.registrationId}`);
     await expect(page.getByTestId('manageState')).toHaveText('You are registered.');
+    await expect(page.getByTestId('manageNameLater')).toBeVisible();
+    await expect(page.getByTestId('manageRegistration')).not.toContainText('Sample');
 
     await page.getByText('Cancel my registration', { exact: true }).click();
     await expect(page.getByTestId('manageGivenBack')).toBeVisible();
@@ -45,7 +47,7 @@ test('the button that confirms the address names nobody, and its press says how 
 
     await page.getByTestId('confirmAddressButton').click();
 
-    await expect(page.getByTestId('confirmAddressGave')).toContainText('You can now sign in with a link sent to that address');
+    await expect(page.getByTestId('confirmAddressGave')).toContainText('You can now sign in with a link sent to this address.');
     await expect(page.getByTestId('confirmAddressSignIn')).toBeVisible();
 });
 

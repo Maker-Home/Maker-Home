@@ -8,6 +8,7 @@ use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Models\People\Person;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -39,4 +40,14 @@ final readonly class RefusingSinglePurposeLinks implements SeamDefault, SinglePu
     {
         return null;
     }
+
+    /**
+     * No link was issued here, so none moves.
+     *
+     * @param  SinglePurposeLinkType  $type  The type.
+     * @param  string  $recordId  The record.
+     * @param  Person  $person  The person they would go to.
+     */
+    #[\Override]
+    public function moveToPerson(SinglePurposeLinkType $type, string $recordId, Person $person): void {}
 }

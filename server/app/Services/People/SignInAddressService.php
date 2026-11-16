@@ -51,9 +51,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class SignInAddressService implements SignInAddresses
 {
-    /** The lock's name before the address. */
-    private const string LOCK_PREFIX = 'people.signInAddress:';
-
     /** How long a change waits for another change of the same address. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 

@@ -153,6 +153,18 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder(['Who is coming', 'Sample Visitor', 'You and 2 people you are bringing']);
     }
 
+    public function test_before_the_address_is_confirmed_the_registrations_page_names_nobody_and_still_cancels(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'person' => null]);
+        $this->scriptEvent();
+
+        $page = $this->get('/registrations/'.$this->registrationId)->assertOk();
+
+        $page->assertSeeInOrder(['A seat at Sample class', ShowManagedRegistration::NAME_LATER, 'Cancel my registration']);
+        $page->assertDontSee('Who is coming');
+    }
+
     public function test_a_refused_cancel_comes_back_in_the_servers_words_with_the_box_open(): void
     {
         $this->holdToken('manageRegistration');
@@ -211,17 +223,50 @@ final class RegistrationLinksTest extends PortalTestCase
         $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation');
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $page->assertSeeInOrder(['Confirm your email address', 'Press the button to confirm', 'action="http://localhost/registrations/'.$this->registrationId.'/addressConfirmation"', 'Confirm my email address</button>'], false);
+        $page->assertSeeInOrder(['Confirm your email address', 'Press the button to show that this email address is yours. If you did not register for a class, do nothing: someone typed your address by mistake.', 'action="http://localhost/registrations/'.$this->registrationId.'/addressConfirmation"', 'Confirm my email address</button>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId), 'It reads nothing.');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'), 'Opening it changes nothing.');
 
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 204);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 200, ['confirmedAt' => A::MOMENT, 'account' => 'created']);
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'));
         $done = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
-        $done->assertSeeInOrder([ConfirmAddress::DONE, 'You can now sign in with a link sent to that address', 'If you already had an account with this address, your registration is now on it.', 'Send me a sign-in link'], false);
+        $done->assertSeeInOrder([ConfirmAddress::DONE, 'You can now sign in with a link sent to this address.', 'Send me a sign-in link'], false);
         $done->assertDontSee('Confirm my email address</button>', false);
+    }
+
+    /**
+     * What the page says for each answer of the press.
+     *
+     * @return array<string, array{0: array<string, mixed>, 1: list<string>, 2: string}>
+     */
+    public static function outcomes(): array
+    {
+        return [
+            'linked' => [['confirmedAt' => A::MOMENT, 'account' => 'linked'], [ConfirmAddress::DONE, 'This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks for a waiver, sign it after you sign in.', '>Sign in</a>'], 'Send me a sign-in link'],
+            'not linked' => [['confirmedAt' => A::MOMENT, 'account' => 'notLinked'], [ConfirmAddress::DONE, 'To change or cancel this registration, use the link in your confirmation email.'], 'data-testid="confirmAddressSignIn"'],
+            'no longer matches' => [['confirmedAt' => null, 'account' => 'notLinked'], ['This link no longer matches the registration.'], ConfirmAddress::DONE],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $answer  What the press answers.
+     * @param  list<string>  $seen  What the page says, in order.
+     * @param  string  $unseen  What it does not say.
+     */
+    #[DataProvider('outcomes')]
+    public function test_once_pressed_the_page_says_what_the_server_answered_it_gave(array $answer, array $seen, string $unseen): void
+    {
+        $this->holdToken('confirmRegistrationAddress');
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 200, $answer);
+
+        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+
+        $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
+        $page->assertSeeInOrder($seen, false);
+        $page->assertDontSee($unseen, false);
+        $page->assertDontSee('Confirm my email address</button>', false);
     }
 
     public function test_a_refused_press_is_drawn_in_the_servers_words_above_the_button(): void

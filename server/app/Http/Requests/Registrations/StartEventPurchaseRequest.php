@@ -6,13 +6,16 @@ namespace App\Http\Requests\Registrations;
 
 use App\Contracts\People\PersonAges;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Checkouts\StartCheckoutRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Http\Requests\Purchases\PurchaseSecretRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 use App\Support\Events\GuestRule;
 use App\Support\People\EmergencyContact;
+use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Registrations\TypedChild;
 use Illuminate\Validation\Validator;
 
@@ -34,6 +37,10 @@ use Illuminate\Validation\Validator;
 #[Describes('Children on record a signed-in caller is the guardian of, registered along with them, each taking a seat. Refused from a caller nobody signed in.', field: 'childIds')]
 #[Example(['name' => 'Example Person', 'email' => 'person@example.org', 'attends' => true])]
 #[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
+#[NamedInput('replacementFor', 'replacementForInput')]
+#[Describes('The earlier purchase of seats at this event this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, so its seats are not counted against the new one, and stays open where this one is refused. Another event\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases there are replaced. Left out, no other purchase is touched.', field: 'replacementFor')]
+#[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
+#[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
 final class StartEventPurchaseRequest extends ApiRequest
 {
     /** The most children one purchase registers. */
@@ -63,6 +70,9 @@ final class StartEventPurchaseRequest extends ApiRequest
             'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
             'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            'replacementFor' => ['sometimes', 'array', 'min:1'],
+            'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
+            'replacementFor.secret' => ['required_with:replacementFor', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
         ];
     }
 
@@ -209,5 +219,16 @@ final class StartEventPurchaseRequest extends ApiRequest
         $count = $this->validated('guestCount');
 
         return is_int($count) ? $count : 0;
+    }
+
+    /**
+     * The earlier purchase this one replaces, as sent; null where none was.
+     */
+    public function replacementFor(): ?PurchaseReplacement
+    {
+        $id = $this->validated('replacementFor.purchaseId');
+        $secret = $this->validated('replacementFor.secret');
+
+        return is_string($id) && is_string($secret) ? new PurchaseReplacement($id, $secret) : null;
     }
 }

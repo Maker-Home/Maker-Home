@@ -29,7 +29,8 @@ use Psr\Clock\ClockInterface;
  * (docs/design.md EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
  * with the link's token (`readEventRegistration`), never with the token of whoever is signed in through
  * this browser: the event, who is registered, how it stands and what was paid; and when and where, from
- * the event as anyone may read it (`readEvent`). Where the registration says it may still be canceled,
+ * the event as anyone may read it (`readEvent`). Until the address the confirmation went to is confirmed,
+ * the server names nobody, and the page says where the name will show. Where the registration says it may still be canceled,
  * "Cancel my registration" opens a box that first says what is given back, by the event's terms. Once the
  * time it may be canceled until has passed, it says so and offers no cancel. Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
@@ -38,6 +39,9 @@ final readonly class ShowManagedRegistration
 {
     /** The page's title. */
     public const string TITLE = 'Your registration';
+
+    /** What the page says in place of who is coming, while the server names nobody. */
+    public const string NAME_LATER = 'The name shows once the email address is confirmed. Press the button in your confirmation email.';
 
     /** The name of the page's form, for a refusal shown above it. */
     public const string FORM = 'manageRegistration';

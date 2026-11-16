@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\SignIn;
 
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Models\People\Person;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Seams\SinglePurposeLinkTypes;
@@ -39,4 +40,17 @@ interface SinglePurposeLinks
      * @param  PublicId  $signInSessionId  The session's public id.
      */
     public function linkIdOf(PublicId $signInSessionId): ?PublicId;
+
+    /**
+     * Make a record's links of one type go to another person, inside the caller's transaction: each link
+     * issued for it, and each session of the type `link` exchanged from one, now names that person, so a
+     * link and a token already in hand go on working once the record's part says the record goes to them
+     * (docs/design.md EVT-4, SEC-32). Each row is written through the audit path. A link to an address and
+     * no person is left as it is.
+     *
+     * @param  SinglePurposeLinkType  $type  The type.
+     * @param  string  $recordId  The public id of the record.
+     * @param  Person  $person  The person they go to now.
+     */
+    public function moveToPerson(SinglePurposeLinkType $type, string $recordId, Person $person): void;
 }

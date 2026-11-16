@@ -34,6 +34,6 @@ final readonly class ReadEventRegistration
     {
         $byLink = in_array(TokenScope::ManageRegistrationLink, Caller::of($request)->scopes, true);
 
-        return $this->answers->registrations([$eventRegistrationId], ! $byLink)[0];
+        return $this->answers->registrations([$eventRegistrationId], $byLink)[0];
     }
 }

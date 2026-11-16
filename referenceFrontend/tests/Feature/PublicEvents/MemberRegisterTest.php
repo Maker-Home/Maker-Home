@@ -223,7 +223,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertInOrder($waiting, ['data-mh-check-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', ChargeOutcome::WAITING, 'Check again']);
 
         $this->assertInOrder($this->side(), ['You are registered', RegisterForEvent::DONE]);
-        $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'Forgotten once paid.');
+        $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId)['settledAt'] ?? null, 'Kept for a while once paid, from its first draw as paid.');
     }
 
     /**

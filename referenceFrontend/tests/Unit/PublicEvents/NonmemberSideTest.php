@@ -7,6 +7,9 @@ namespace Tests\Unit\PublicEvents;
 use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\NonmemberSide;
 use App\Http\Controllers\Public\Events\NonmemberSides;
+use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\KeptCheckout;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
@@ -65,12 +68,12 @@ final class NonmemberSideTest extends TestCase
 
     public function test_held_seats_are_kept_by_event_found_only_by_the_id_kept_and_forgotten(): void
     {
-        $held = new HeldPurchases(new Store('test', new ArraySessionHandler(10)));
+        $held = $this->held(new Store('test', new ArraySessionHandler(10)));
 
         $held->keep('eventOne', 'purchaseOne', 'secretOne', 1, 'visitor@example.org');
         $held->keep('eventTwo', 'purchaseTwo', 'secretTwo', 0, null);
 
-        $this->assertSame(['purchaseId' => 'purchaseOne', 'secret' => 'secretOne', 'children' => 1, 'email' => 'visitor@example.org'], $held->find('eventOne'));
+        $this->assertSame(['purchaseId' => 'purchaseOne', 'secret' => 'secretOne', 'children' => 1, 'email' => 'visitor@example.org', 'settledAt' => null], $held->find('eventOne'));
         $this->assertNull($held->find('eventTwo')['email'] ?? null);
         $this->assertSame('secretTwo', $held->secretOf('eventTwo', 'purchaseTwo'));
         $this->assertNull($held->secretOf('eventTwo', 'purchaseOne'), 'Another purchase\'s id finds nothing.');
@@ -81,12 +84,43 @@ final class NonmemberSideTest extends TestCase
 
     public function test_a_browser_keeps_a_few_and_the_oldest_goes_first(): void
     {
-        $held = new HeldPurchases(new Store('test', new ArraySessionHandler(10)));
+        $held = $this->held(new Store('test', new ArraySessionHandler(10)));
         for ($event = 0; $event <= HeldPurchases::MOST; $event++) {
             $held->keep('event'.$event, 'purchase'.$event, 'secret'.$event, 0, null);
         }
 
         $this->assertNull($held->find('event0'));
         $this->assertNotNull($held->find('event'.HeldPurchases::MOST));
+    }
+
+    public function test_a_settled_purchase_is_shown_for_a_while_from_its_first_draw_then_forgotten_with_its_checkouts(): void
+    {
+        $session = new Store('test', new ArraySessionHandler(10));
+        $held = $this->held($session);
+        $checkouts = new CheckoutSessions($session);
+        $held->keep('eventOne', 'purchaseOne', 'secretOne', 0, 'visitor@example.org');
+        $checkouts->keep(new KeptCheckout('checkoutOne', 'checkoutSecret', null, null, '/events/eventOne', 'Back to the event'));
+        $checkouts->keep(new KeptCheckout('checkoutTwo', 'checkoutSecret', null, null, '/events/eventTwo', 'Back to the event'));
+
+        $this->assertTrue($held->stillShown('eventOne', 1000), 'Its first draw.');
+        $this->assertTrue($held->stillShown('eventOne', 1000 + HeldPurchases::SETTLED_SECONDS - 1), 'A reload says it again.');
+        $this->assertNotNull($held->find('eventOne'));
+        $this->assertFalse($held->stillShown('eventOne', 1000 + HeldPurchases::SETTLED_SECONDS), 'Then it is forgotten.');
+        $this->assertNull($held->find('eventOne'));
+        $this->assertNull($checkouts->find('checkoutOne'), 'Its checkouts go with it.');
+        $this->assertNotNull($checkouts->find('checkoutTwo'), 'Another event\'s stay.');
+    }
+
+    /**
+     * The seats held, kept in a session, whose event's page is its path.
+     *
+     * @param  Store  $session  The session.
+     */
+    private function held(Store $session): HeldPurchases
+    {
+        $urls = $this->createStub(UrlGenerator::class);
+        $urls->method('route')->willReturnCallback(static fn (string $name, mixed $parameters = []): string => '/events/'.(is_array($parameters) && is_string($parameters['eventId'] ?? null) ? $parameters['eventId'] : ''));
+
+        return new HeldPurchases($session, new CheckoutSessions($session), $urls);
     }
 }

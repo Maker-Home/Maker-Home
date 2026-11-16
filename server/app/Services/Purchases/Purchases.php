@@ -679,6 +679,18 @@ final readonly class Purchases
     }
 
     /**
+     * Whether a purchase was made with an email, ignoring case and the spaces around it: its keyed digest is
+     * the one the purchase keeps. False for a purchase no email was typed for.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  string  $email  The email.
+     */
+    public function holdsEmail(Purchase $purchase, #[\SensitiveParameter] string $email): bool
+    {
+        return $purchase->email_digest !== null && hash_equals($purchase->email_digest, $this->emailDigest($email));
+    }
+
+    /**
      * The purchases open now: neither completed, canceled nor unfulfilled, and with their time ahead or a
      * charge for them not settled.
      *

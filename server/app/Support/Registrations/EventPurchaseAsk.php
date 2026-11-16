@@ -6,12 +6,14 @@ namespace App\Support\Registrations;
 
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
 use App\Support\People\EmergencyContact;
 
 /**
  * A call to buy seats at an event (docs/design.md EVT-4, R524): the event; the buyer signed in and the
  * children on record they register, or what a buyer nobody signed in typed of themselves and their
- * children; whether the buyer takes a seat; and the caller's address the purchase is counted by.
+ * children; whether the buyer takes a seat; the caller's address the purchase is counted by; and the
+ * earlier purchase a buyer nobody signed in replaces, its secret proven.
  */
 final readonly class EventPurchaseAsk
 {
@@ -27,6 +29,7 @@ final readonly class EventPurchaseAsk
      * @param  list<TypedChild>  $typedChildren  The children they typed.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @param  int  $guestCount  How many guests the buyer brings, 0 to 8.
+     * @param  ?Purchase  $replacing  The earlier purchase of seats at the event whose secret the caller proved; null for none.
      */
     public function __construct(
         public Event $event,
@@ -40,6 +43,7 @@ final readonly class EventPurchaseAsk
         public array $typedChildren,
         public string $callerAddress,
         public int $guestCount = 0,
+        public ?Purchase $replacing = null,
     ) {}
 
     /**

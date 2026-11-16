@@ -32,7 +32,7 @@ final class NonmemberRegisterScreensFixtureTest extends EventPurchasesTestCase
 
         $manage = $this->exchanged($this->secretIn(self::FRONTEND.$made['manage'], '/registrations/manage'));
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made['registrationId'], headers: $manage)->assertStatus(200)
-            ->assertJsonPath('state', 'confirmed')->assertJsonPath('person.name', 'Sample Visitor');
+            ->assertJsonPath('state', 'confirmed')->assertJsonPath('person', null);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$again['registrationId'], headers: $manage)->assertStatus(404);
         $confirm = $this->exchanged($this->secretIn(self::FRONTEND.$made['confirm'], '/registrations/confirmAddress'));
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made['registrationId'], headers: $confirm)->assertStatus(403);

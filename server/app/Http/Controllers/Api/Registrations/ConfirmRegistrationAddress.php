@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
+use App\Http\Resources\Registrations\RegistrationAddressConfirmation;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 
@@ -11,11 +12,13 @@ use App\Services\Registrations\RegistrationAddressConfirmations;
  * Prove the address a registration's confirmation went to (docs/design.md EVT-4, D214, SEC-32): the page
  * the button in that email opens calls it when the button there is pressed, with the token of that one
  * link, which reaches nothing else. Opening the link changes nothing; this press is the act. For every
- * registration of the same purchase it marks the address proven and confirms the email on the buyer's
- * record. Where no record signs in with that address it becomes the buyer's sign-in address, so they sign
- * in later with a link sent there and no password. Where one record signs in with it, the buyer's record
- * is merged into that one, keeping the record on file and its sign-in; where that merge is refused, both
- * stand for an admin to join. It signs nobody in, and a second press changes nothing.
+ * registration of the same purchase it marks the address proven, and writes nothing typed into any record
+ * but the one the purchase made. Where nobody is on file with the address, it becomes the sign-in address
+ * of that record (`created`), so they sign in later with a link sent there. Where one record is on file,
+ * the registrations are now that record's (`linked`), and the two records stand for an admin to join.
+ * Where more than one is, or the buyer's address is no longer the one the purchase was made with, nothing
+ * moves (`notLinked`), and in the last case nothing is marked. It signs nobody in, and a second press
+ * answers what the first did and does nothing.
  */
 final readonly class ConfirmRegistrationAddress
 {
@@ -29,10 +32,8 @@ final readonly class ConfirmRegistrationAddress
      *
      * @param  Registration  $eventRegistrationId  The registration the path names, which the link was issued for.
      */
-    public function __invoke(Registration $eventRegistrationId): null
+    public function __invoke(Registration $eventRegistrationId): RegistrationAddressConfirmation
     {
-        $this->confirmations->press($eventRegistrationId);
-
-        return null;
+        return RegistrationAddressConfirmation::of($this->confirmations->press($eventRegistrationId));
     }
 }

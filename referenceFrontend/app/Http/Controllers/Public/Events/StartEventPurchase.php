@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
-use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\ApiClient\ReplacementForInput;
 use App\ApiClient\StartEventPurchaseRequest;
 use App\ApiClient\StartEventPurchaseRequestChildren;
-use App\Contracts\RandomSource;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -30,10 +28,12 @@ use Illuminate\Http\Request;
  * and date of birth; and the emergency contact where it was typed. The server checks every rule and
  * prices the seats; nothing of a person is made until the purchase is completed.
  *
- * The purchase and its secret are kept in this browser's session for the event ({@see HeldPurchases}),
- * and the browser goes back to the event's page, which draws the held step. Where it asks no agreement and
- * there is nothing to pay, it is completed at once (`completePurchase`), and the page says they are
- * registered. A refusal goes back to the page in the server's words, with what was typed put back.
+ * Where this browser still keeps a purchase for the event, it is sent as the one this replaces, with its
+ * secret, so the server lets it go and its seats are not counted against the new one. The purchase and its
+ * secret are kept in this browser's session for the event ({@see HeldPurchases}), and the browser goes
+ * back to the event's page, which draws the held step: it is never completed at once, so the address typed
+ * is shown back before anything is sent to it. A refusal goes back to the page in the server's words,
+ * with what was typed put back.
  *
  * "Add another child" sends the same form with one more row asked: nothing is sent to the server, and the
  * form is drawn again with what was typed and the row.
@@ -65,14 +65,12 @@ final readonly class StartEventPurchase
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  HeldPurchases  $held  Where the purchase is kept.
      * @param  FormOutcome  $outcome  Back to the event's page.
-     * @param  RandomSource  $random  A key for completing at once.
      * @param  UrlGenerator  $urls  The event's page.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
-        private RandomSource $random,
         private UrlGenerator $urls,
     ) {}
 
@@ -98,6 +96,7 @@ final readonly class StartEventPurchase
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $email = trim(FormInput::text($request, 'email'));
+        $earlier = $this->held->find($eventId);
         $started = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             name: FormInput::text($request, 'name'),
             email: $email,
@@ -106,31 +105,14 @@ final readonly class StartEventPurchase
             attends: $who === self::CHILDREN ? false : Omitted::Field,
             children: $children === [] ? Omitted::Field : $children,
             guestCount: $who === self::CHILDREN ? Omitted::Field : Guests::chosen($request),
+            replacementFor: $earlier === null ? Omitted::Field : new ReplacementForInput($earlier['purchaseId'], $earlier['secret']),
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
-        $purchase = $started->purchase;
-        $this->held->keep($eventId, $purchase->id, $started->secret, count($children), $email);
-        if (! self::finishesAtOnce($purchase)) {
-            return new RedirectResponse($backTo, 303);
-        }
-        $completed = $this->api->completePurchase($purchase->id, new CompletePurchaseRequest($started->secret), bin2hex($this->random->bytes(16)));
-        if ($completed instanceof Refusal) {
-            return $this->outcome->refused($request, $completed, 'completePurchase', NonmemberSide::HELD_FORM, $backTo);
-        }
+        $this->held->keep($eventId, $started->purchase->id, $started->secret, count($children), $email);
 
         return new RedirectResponse($backTo, 303);
-    }
-
-    /**
-     * Whether a purchase just started is completed at once: it asks no agreement and has nothing to pay.
-     *
-     * @param  Purchase  $purchase  The purchase.
-     */
-    private static function finishesAtOnce(Purchase $purchase): bool
-    {
-        return $purchase->agreements === [] && $purchase->price->total->amount === 0;
     }
 
     /**

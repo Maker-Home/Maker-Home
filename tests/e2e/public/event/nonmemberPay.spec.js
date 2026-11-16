@@ -43,6 +43,7 @@ async function holdAndGoToPay(page, path) {
     await side.getByLabel('Your name').fill('Sample Visitor');
     await side.getByLabel('Email address').fill(ownAddress());
     await side.getByTestId('eventPurchaseButton').click();
+    await side.getByTestId('eventPurchaseAddressRight').first().check();
     await side.getByTestId('eventPurchasePayButton').click();
     await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22}$/);
     await expect(page.getByLabel('Test outcome')).toBeVisible();
