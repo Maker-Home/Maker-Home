@@ -4,6 +4,7 @@
  * The admin's payments (docs/design.md PAY-5, PAY-10, PAY-16, PAY-24, W-15, W-123): the list and one
  * payment; a refund in its two steps, the order and its confirmation, and one settled by hand; money
  * given back outside the system; the credit of a payment that could not be applied kept for its payer;
+ * the payment company's id for the charge of a payment the import brought;
  * and a charge, read and settled by hand.
  */
 
@@ -15,6 +16,7 @@ use App\Http\Controllers\Admin\Money\Payments\ListPayments;
 use App\Http\Controllers\Admin\Money\Payments\OrderRefund;
 use App\Http\Controllers\Admin\Money\Payments\RecordOutsideRefund;
 use App\Http\Controllers\Admin\Money\Payments\ReleaseCredit;
+use App\Http\Controllers\Admin\Money\Payments\SetCompanyReference;
 use App\Http\Controllers\Admin\Money\Payments\SettleCharge;
 use App\Http\Controllers\Admin\Money\Payments\SettleRefund;
 use App\Http\Controllers\Admin\Money\Payments\ShowCharge;
@@ -37,6 +39,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/payments/{paymentId}/outsideRefund', ShowOutsideRefundForm::class)->where('paymentId', $id)->name('payments.outsideRefund');
     Route::post('/payments/{paymentId}/outsideRefunds', RecordOutsideRefund::class)->where('paymentId', $id)->name('payments.recordOutsideRefund');
     Route::post('/payments/{paymentId}/creditRelease', ReleaseCredit::class)->where('paymentId', $id)->name('payments.release');
+    Route::post('/payments/{paymentId}/companyReference', SetCompanyReference::class)->where('paymentId', $id)->name('payments.companyReference');
     Route::get('/refundOrders/{refundOrderId}', ShowRefundOrder::class)->where('refundOrderId', $id)->name('refundOrders.show');
     Route::post('/refundOrders/{refundOrderId}/confirmation', ConfirmRefundOrder::class)->where('refundOrderId', $id)->name('refundOrders.confirm');
     Route::get('/refundOrders/{refundOrderId}/settle', ShowSettleRefund::class)->where('refundOrderId', $id)->name('refundOrders.settle');

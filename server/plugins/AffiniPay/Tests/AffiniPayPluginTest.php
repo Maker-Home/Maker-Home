@@ -996,10 +996,32 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
 
         $this->assertTrue($passed->passed, $passed->detail);
         $this->assertStringContainsString('test mode', $passed->detail);
-        $this->assertFalse($noPublicKey->passed);
-        $this->assertStringContainsString('public key', $noPublicKey->detail);
+        $this->assertTrue($noPublicKey->passed, 'Giving back a payment needs the secret key alone.');
+        $this->assertStringContainsString('public key', $noPublicKey->detail, 'A missing public key is said.');
         $this->assertSame([false, 'The payment gateway\'s secret key is not set.'], [$noSecret->passed, $noSecret->detail]);
         $this->assertSame([false, 'The payment gateway did not accept the secret key.'], [$wrongKey->passed, $wrongKey->detail]);
+    }
+
+    /**
+     * Its own test always says the account's mode, live, test or not said, and fails a merchant with no
+     * card account.
+     */
+    public function test_its_own_test_always_says_the_mode_and_fails_a_merchant_with_no_card_account(): void
+    {
+        $this->harness->gateway->merchantChanges = ['test_mode' => false];
+        $live = $this->harness->plugin()->selfTest();
+        $this->harness->gateway->merchantChanges = ['test_mode' => null];
+        $unsaid = $this->harness->plugin()->selfTest();
+        $this->harness->gateway->merchantChanges = ['merchant_accounts' => []];
+        $noAccount = $this->harness->plugin()->selfTest();
+
+        $this->assertTrue($live->passed);
+        $this->assertStringContainsString('in live mode', $live->detail);
+        $this->assertTrue($unsaid->passed);
+        $this->assertStringContainsString('did not say whether the account is in live or test mode', $unsaid->detail);
+        $this->assertFalse($noAccount->passed);
+        $this->assertStringContainsString('no card account', $noAccount->detail);
+        $this->assertStringContainsString('test mode', $noAccount->detail, 'Its words give the mode even where it fails.');
     }
 
     /**
@@ -1116,6 +1138,20 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     protected function chargeMadeElsewhere(int $amount): string
     {
         $charge = $this->harness->gateway->madeElsewhere('CHARGE', $amount, ['amount_refunded' => 0, 'method' => ['type' => 'card']]);
+
+        return (string) $charge['id'];
+    }
+
+    /**
+     * A charge the gateway made before the system, voided since or failed.
+     *
+     * @param  int  $amount  What it charged, in minor units.
+     * @param  string  $as  `voided` or `notTaken`.
+     */
+    #[\Override]
+    protected function chargeMadeElsewhereAs(int $amount, string $as): string
+    {
+        $charge = $this->harness->gateway->madeElsewhere('CHARGE', $amount, ['amount_refunded' => 0, 'method' => ['type' => 'card'], 'status' => $as === 'voided' ? 'VOIDED' : 'FAILED']);
 
         return (string) $charge['id'];
     }

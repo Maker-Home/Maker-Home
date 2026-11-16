@@ -7,6 +7,8 @@ namespace Plugins\AffiniPay;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
@@ -94,7 +96,7 @@ use Psr\Log\LoggerInterface;
  * adopting them is not declared until it is proven (MIG-10, MIG-12). No card number, token, key or call
  * body is ever logged.
  */
-final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceiver
+final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader, PaymentInterface, WebhookReceiver
 {
     /** The gateway's hosted fields, at the version the plugin's script is written for. */
     public const string FIELDS_SCRIPT = 'https://cdn.affinipay.com/hostedfields/1.5.3/fieldGen_1.5.3.js';
@@ -175,17 +177,18 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             return new SelfTestOutcome(false, 'The payment gateway answered the test with '.$answer->describe().'.');
         }
         $account = self::accountRefusal($merchant, $settings->accountId);
-        if ($account !== null) {
-            return new SelfTestOutcome(false, $account);
-        }
         $mode = match ($merchant['test_mode'] ?? null) {
             true => ' in test mode, so nothing it takes is real',
             false => ' in live mode',
-            default => '',
+            default => ', and did not say whether the account is in live or test mode',
         };
+        if ($account !== null) {
+            return new SelfTestOutcome(false, 'The payment gateway accepted the secret key for its merchant account'.$mode.'. '.$account);
+        }
         $fields = $settings->checkoutRefusal();
 
-        return new SelfTestOutcome($fields === null, 'The payment gateway accepted the secret key for its merchant account'.$mode.'.'.($fields === null ? '' : ' '.$fields->message));
+        // Giving back a payment needs the secret key alone; the card fields, which need the public key, are said and fail nothing.
+        return new SelfTestOutcome(true, 'The payment gateway accepted the secret key for its merchant account'.$mode.'.'.($fields === null ? '' : ' '.$fields->message));
     }
 
     /**
@@ -388,6 +391,11 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             // for one made before this system, was made by it after all and is given back as its own.
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge of the gateway\'s id the refund names was not made under the system\'s id for it, or one said to be made elsewhere carries one.');
         }
+        if ($request->chargeMadeElsewhere && ! self::givesBackAsMadeElsewhere($charge, $request, $now)) {
+            // A charge made before this system is given back only while it was taken, is not voided, and took
+            // exactly what the payment the import brought says it charged.
+            return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge made elsewhere was not taken, was voided, or took another amount than the refund says it charged.');
+        }
         $answer = $this->api->post('/v1/charges/'.$request->chargeCompanyReference.'/refund', [
             'amount' => $request->amount->amount,
             'currency' => $request->amount->currency,
@@ -422,6 +430,61 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
         }
 
         return $this->refusedOrUnknown('give the refund', $answer);
+    }
+
+    /**
+     * Read a charge the gateway made before this system, by the gateway's own id: what it took, whether it
+     * was taken and since voided, when, the card's last four digits, and whether it carries the system's
+     * own id, as a charge this system made does. A transaction that is not a charge is no such charge.
+     *
+     * @param  string  $companyReference  The gateway's own id for the charge.
+     *
+     * @throws PluginTimedOut When the gateway cannot be reached in time.
+     * @throws PluginNonsense When it answers another transaction, or one not of its reference's form.
+     */
+    #[\Override]
+    public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
+    {
+        $secretKey = $this->secretKey();
+        if ($secretKey instanceof Refusal) {
+            return $secretKey;
+        }
+        $charge = $this->transaction($companyReference, $secretKey);
+        if (! is_array($charge) || ($charge['type'] ?? null) !== 'CHARGE') {
+            return $charge instanceof Refusal ? $charge : null;
+        }
+        $standing = GatewayRecords::standing($charge, 'CHARGE', $this->clock->now());
+        $data = $charge['data'] ?? null;
+        $method = $charge['method'] ?? null;
+        $number = is_array($method) ? GatewayRecords::text($method, 'number') : null;
+
+        return new PaymentChargeMadeElsewhere(
+            $companyReference,
+            $standing['amount'],
+            $standing['captured'] ? $standing['outcome'] : PaymentOutcome::Pending,
+            ($charge['status'] ?? null) === 'VOIDED',
+            $standing['at'],
+            $number !== null && preg_match('/(\d{4})$/', $number, $match) === 1 ? $match[1] : null,
+            is_array($data) && ($data[GatewayEvent::REFERENCE_KEY] ?? null) !== null,
+        );
+    }
+
+    /**
+     * Whether a charge made before this system may be given back by a refund: it was taken, it is not
+     * voided, and it took exactly what the refund says it charged (N6).
+     *
+     * @param  array<string, mixed>  $charge  The charge, as the gateway answers it.
+     * @param  PaymentRefundRequest  $request  The refund.
+     * @param  \DateTimeImmutable  $now  The time now.
+     *
+     * @throws PluginNonsense When the charge is not of its reference's form.
+     */
+    private static function givesBackAsMadeElsewhere(array $charge, PaymentRefundRequest $request, \DateTimeImmutable $now): bool
+    {
+        $standing = GatewayRecords::standing($charge, 'CHARGE', $now);
+
+        return ($charge['status'] ?? null) !== 'VOIDED' && $standing['outcome'] === PaymentOutcome::Succeeded && $standing['captured']
+            && $standing['amount']->amount === $request->charged->amount && $standing['amount']->currency === $request->charged->currency;
     }
 
     /**
@@ -1094,7 +1157,10 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
     private static function accountRefusal(array $merchant, ?string $accountId): ?string
     {
         $accounts = $merchant['merchant_accounts'] ?? null;
-        if ($accountId === null || ! is_array($accounts)) {
+        if (! is_array($accounts) || $accounts === []) {
+            return 'The merchant has no card account, so it can take and give back no card payment.';
+        }
+        if ($accountId === null) {
             return null;
         }
         foreach ($accounts as $account) {

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Ledger;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
+use App\Services\PaymentReports\CompanyReferences;
 use App\Services\Purchases\Purchases;
 
 /**
@@ -20,8 +21,9 @@ final readonly class ReadPayment
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  Purchases  $purchases  The purchase a payment paid for.
+     * @param  CompanyReferences  $references  The payment company's own id for the payment's charge.
      */
-    public function __construct(private LedgerReader $reader, private Purchases $purchases) {}
+    public function __construct(private LedgerReader $reader, private Purchases $purchases, private CompanyReferences $references) {}
 
     /**
      * The payment.
@@ -30,6 +32,6 @@ final readonly class ReadPayment
      */
     public function __invoke(Payment $paymentId): LedgerPayment
     {
-        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id), $this->purchases->paidBy($paymentId));
+        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id), $this->purchases->paidBy($paymentId), $this->references->of($paymentId));
     }
 }

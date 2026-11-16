@@ -7393,6 +7393,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Give the payment company's own id for the charge of a payment the import brought.
+     *
+     * `PUT /api/v1/payments/{paymentId}/companyReference`, permission money.payment.refund.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  SetPaymentCompanyReferenceRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPaymentCompanyReference(string $paymentId, SetPaymentCompanyReferenceRequest $body): LedgerPayment|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/companyReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Order a refund of a payment.
      *
      * `POST /api/v1/payments/{paymentId}/refundOrders`, permission money.payment.refund.

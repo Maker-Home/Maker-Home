@@ -9,7 +9,10 @@
     sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
     receipt, each line it paid on its invoice, and its refunds, each with the dispute it answers and what
     of it nothing could take, and the purchase it paid for, where it paid one: what it bought, where that
-    stands and, for one not given, why. $left is what is left to give back.
+    stands and, for one not given, why. $left is what is left to give back. A payment the import brought
+    ($asksCompanyReference) asks for its charge's id at the payment company until one is given and
+    matched, then says so and offers to change it while nothing is refunded; a refusal of the id is the
+    server's sentence, with the way to refund it at the company and record that here.
 --}}
 @use('App\Http\Controllers\Admin\Money\Payments\ShowPayment')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -70,6 +73,33 @@
                 </div>
             @endif
         </div>
+    @endif
+    @if ($asksCompanyReference)
+        <x-card title="Refund from here" id="companyReferenceTitle" testid="companyReference">
+            @php($refusedId = $faults->refusalFor(ShowPayment::COMPANY_REFERENCE_FORM))
+            @if ($payment->companyReference !== null)
+                <p data-testid="companyReferenceMatched">Charge ID {{ $payment->companyReference }}. It matches this payment.</p>
+            @else
+                <p data-testid="companyReferenceAsked">This payment was taken before this system. To give it back from here, copy the charge's ID from the payment company's dashboard.</p>
+            @endif
+            @include('admin.shared.formRefusal', ['form' => ShowPayment::COMPANY_REFERENCE_FORM])
+            @if ($refusedId !== null)
+                <p data-testid="companyReferenceOutside">You can also refund it on the payment company's dashboard and <a href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id]) }}" data-mh-modal>record it here</a>.</p>
+            @endif
+            @if ($payment->companyReference === null || $payment->refunds === [])
+                <details @if ($payment->companyReference === null || $refusedId !== null) open @endif>
+                    @if ($payment->companyReference !== null)
+                        <summary data-testid="companyReferenceChange">Change</summary>
+                    @endif
+                    <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id]) }}" data-testid="companyReferenceForm">
+                        @csrf
+                        @include('admin.shared.field', ['form' => ShowPayment::COMPANY_REFERENCE_FORM, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'Charge ID', 'required' => true, 'value' => ''])
+                        <p class="text-secondary">You may be asked to confirm it is you.</p>
+                        <button type="submit" class="btn btn-primary" data-testid="companyReferenceCheck">Check this charge</button>
+                    </form>
+                </details>
+            @endif
+        </x-card>
     @endif
     <x-split>
         <x-slot:side>

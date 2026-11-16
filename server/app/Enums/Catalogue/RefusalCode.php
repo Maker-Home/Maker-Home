@@ -634,6 +634,11 @@ enum RefusalCode: string
     /** This membership does not renew: it was canceled, or an admin assigned it. Keep it first, or ask an admin (MEM-9, MEM-11). */
     case NotRenewing = 'notRenewing';
 
+    // The refund of a payment the old system took.
+
+    /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.companyReference` names the fact (PAY-10, D217). */
+    case ChargeNotMatched = 'chargeNotMatched';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -826,6 +831,8 @@ enum RefusalCode: string
             // The membership changes part.
             self::MembershipEnded,
             self::NotRenewing => RefusalType::Conflict,
+            // The refund of a payment the old system took.
+            self::ChargeNotMatched => RefusalType::Rule,
         };
     }
 }

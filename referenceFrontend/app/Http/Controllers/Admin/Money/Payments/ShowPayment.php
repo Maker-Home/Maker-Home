@@ -26,13 +26,19 @@ use Illuminate\Http\Response;
  * card from its credit, or keep it as credit the payer can spend ({@see ReleaseCredit}). A payment made
  * through the payment company is refunded in two steps ({@see ShowRefundForm}); money given back outside
  * the system is recorded ({@see ShowOutsideRefundForm}). A payment whose dispute is open or lost offers
- * no refund, and says why (PAY-11). It makes two calls: the payment, and the first page of the open
+ * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
+ * at the payment company is given and matches ({@see SetCompanyReference}); until then the page asks for
+ * the id, and where the server refuses one, offers to refund it at the company and record that here. It
+ * makes two calls: the payment, and the first page of the open
  * disputes, for a caller who may see disputes ({@see PaymentDisputes}).
  */
 final readonly class ShowPayment
 {
     /** The release's form on the page, as its refusal names it. */
     public const string RELEASE_FORM = 'release';
+
+    /** The form that gives the payment company's id for the charge of a payment the import brought. */
+    public const string COMPANY_REFERENCE_FORM = 'companyReference';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -76,6 +82,7 @@ final readonly class ShowPayment
             'mayRecordOutside' => $mayRefund && $left->amount > 0,
             'mayRelease' => $payment->awaitingDecision && $this->access->holds(PermissionKey::MoneyCreditPayOut),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
+            'asksCompanyReference' => $mayRefund && $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
         ])->render());
     }
 
@@ -91,12 +98,13 @@ final readonly class ShowPayment
 
     /**
      * Whether the payment goes back through the payment company that took it: one made through a
-     * payment plugin, the import's among them (D217). Cash, a check and a transfer go back by hand.
+     * payment plugin, the import's among them once its charge's id is given and matched (D217). Cash, a
+     * check and a transfer go back by hand.
      *
      * @param  LedgerPayment  $payment  The payment.
      */
     public static function refundsHere(LedgerPayment $payment): bool
     {
-        return $payment->method === LedgerPaymentMethod::Plugin;
+        return $payment->method === LedgerPaymentMethod::Plugin && (! $payment->broughtByImport || $payment->companyReference !== null);
     }
 }

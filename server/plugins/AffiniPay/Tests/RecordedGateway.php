@@ -91,6 +91,9 @@ final class RecordedGateway
     /** The merchant's card account, the one a charge goes to when it names none. */
     public const string ACCOUNT_ID = 'acct_1aB2cD3e';
 
+    /** @var array<string, mixed> What a test changes of the merchant the gateway answers, as its mode or its accounts. */
+    public array $merchantChanges = [];
+
     /** The most characters the gateway keeps as a saved card's `reference`. */
     public const int CARD_REFERENCE_MAX_LENGTH = 64;
 
@@ -362,7 +365,7 @@ final class RecordedGateway
         $body = $request->isJson() ? $request->data() : [];
 
         $answer = match (true) {
-            $route === 'GET /v1/merchant' => self::json(['id' => 'merch_1aB2cD3e', 'name' => 'A sample merchant', 'status' => 'ACTIVE', 'test_mode' => true, 'merchant_accounts' => [['id' => self::ACCOUNT_ID, 'name' => 'Operating', 'currency' => 'USD']]]),
+            $route === 'GET /v1/merchant' => self::json(array_filter([...['id' => 'merch_1aB2cD3e', 'name' => 'A sample merchant', 'status' => 'ACTIVE', 'test_mode' => true, 'merchant_accounts' => [['id' => self::ACCOUNT_ID, 'name' => 'Operating', 'currency' => 'USD']]], ...$this->merchantChanges], static fn (mixed $value): bool => $value !== null)),
             $route === 'GET /v1/transactions/source-id' => $this->bySourceAnswer(is_string($query['id'] ?? null) ? $query['id'] : ''),
             $route === 'POST /v1/charges' => $this->charged($body),
             $route === 'GET /v1/cards' => $this->cardList($query),

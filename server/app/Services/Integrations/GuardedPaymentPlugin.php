@@ -7,6 +7,8 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\PaymentAuthorizer;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
@@ -418,6 +420,26 @@ final readonly class GuardedPaymentPlugin
             'paymentInterface.readOutsidePayments',
             static fn (): PaymentOutsidePage|Refusal => $inner->readOutsidePayments($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentOutsidePage && count($answer->payments) <= $request->page->limit,
+        );
+    }
+
+    /**
+     * Read a charge the payment company made before this system, by the company's own id, guarded. It is
+     * handed as a refund is, to a plugin kept for history alone.
+     *
+     * @param  string  $companyReference  The payment company's own id for the charge.
+     *
+     * @throws \LogicException When the plugin does not declare that it refunds charges made elsewhere.
+     */
+    public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
+    {
+        $inner = $this->demand(PaymentAbility::RefundsChargesMadeElsewhere, PaymentChargeMadeElsewhereReader::class);
+
+        /** @var PaymentChargeMadeElsewhere|Refusal|null */
+        return $this->asked(
+            'paymentInterface.readChargeMadeElsewhere',
+            static fn (): PaymentChargeMadeElsewhere|Refusal|null => $inner->readChargeMadeElsewhere($companyReference),
+            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentChargeMadeElsewhere && $answer->companyReference === $companyReference),
         );
     }
 

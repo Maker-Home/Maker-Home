@@ -336,6 +336,7 @@ final class OperationReauthentications
         'listDisputes' => Reauthentication::None,
         'readDispute' => Reauthentication::None,
         'addDisputeNote' => Reauthentication::None,
+        'setPaymentCompanyReference' => Reauthentication::Recent,
         'orderRefund' => Reauthentication::None,
         'readRefundOrder' => Reauthentication::None,
         'confirmRefundOrder' => Reauthentication::Recent,

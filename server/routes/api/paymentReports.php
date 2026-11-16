@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the payment reports tag (docs/design.md PAY-10, PAY-11, PAY-16, SEC-59): a refund of a
- * payment ordered, then confirmed with a reauthentication, read until it settles, and settled by hand where it
+ * The operations of the payment reports tag (docs/design.md PAY-10, PAY-11, PAY-16, SEC-59): the payment
+ * company's id for the charge of a payment the old system took, given and checked; a refund of a payment ordered, then confirmed with a reauthentication, read until it settles, and settled by hand where it
  * is stuck; and the disputes payment companies reported, listed, read and noted. Loaded under /api/v1 in
  * the api group.
  */
@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\PaymentReports\ListDisputes;
 use App\Http\Controllers\Api\PaymentReports\OrderRefund;
 use App\Http\Controllers\Api\PaymentReports\ReadDispute;
 use App\Http\Controllers\Api\PaymentReports\ReadRefundOrder;
+use App\Http\Controllers\Api\PaymentReports\SetPaymentCompanyReference;
 use App\Http\Controllers\Api\PaymentReports\SettleRefundByHand;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -31,6 +32,15 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
+// The payment company's id for the charge of a payment the old system took, read from the company and held
+// to the payment before it is kept (PAY-10, D217). A PUT: the same id twice is the same as once.
+Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPaymentRefund),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
+]);
 Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentRefund),
     RateLimit::using(RateLimitClass::Admin),

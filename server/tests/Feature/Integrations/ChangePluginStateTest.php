@@ -237,7 +237,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
-    public function test_a_plugin_is_refused_in_use_while_a_setting_its_manifest_marks_as_needed_is_unset_and_each_is_named(): void
+    public function test_a_plugin_is_refused_every_state_it_is_handed_in_while_a_setting_its_manifest_marks_as_needed_is_unset_and_each_is_named(): void
     {
         $settings = TestPluginFolders::scriptedManifest('unused')['settings'];
         $settings[0]['needed'] = true;
@@ -251,6 +251,8 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->changeSettings($plugin->name(), ['signingSecret' => 'needed-secret', 'fromName' => '  ']);
         $oneEmpty = $this->callOperation('PUT', $address, ['state' => 'inUse'], $as);
         $closing = $this->callOperation('PUT', $address, ['state' => 'closing'], $as);
+        $history = $this->callOperation('PUT', $address, ['state' => 'historyOnly'], $as);
+        $off = $this->callOperation('PUT', $address, ['state' => 'off'], $as);
         $this->changeSettings($plugin->name(), ['fromName' => 'The sender']);
         $both = $this->callOperation('PUT', $address, ['state' => 'inUse'], $as);
 
@@ -259,7 +261,9 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->assertStringContainsString('signingSecret, fromName', (string) $neither->json('error.message'));
         $oneEmpty->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
         $this->assertSame(['fromName'], array_keys((array) $oneEmpty->json('error.fields')), 'A text of nothing but spaces is not set.');
-        $closing->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
+        $closing->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
+        $history->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonPath('error.message', 'Set fromName before the plugin is used.');
+        $off->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off');
         $both->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse');
     }
 

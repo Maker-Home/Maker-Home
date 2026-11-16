@@ -182,5 +182,7 @@ final class RefusalCodes
         // The membership changes part.
         'membershipEnded' => 409,
         'notRenewing' => 409,
+        // The refund of a payment the old system took.
+        'chargeNotMatched' => 422,
     ];
 }

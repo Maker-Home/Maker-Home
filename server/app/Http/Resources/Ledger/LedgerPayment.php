@@ -13,6 +13,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\ReadAlone;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\PaymentView;
 use App\Support\PublicId;
@@ -45,6 +46,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  ?PublicId  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
      * @param  ?LedgerPaymentPurchase  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
+     * @param  ?string  $companyReference  The payment company's own id for the charge that took it: the charge's own for a payment taken here, the one an admin gave for a payment the import brought; null where none is known. Given by the read alone.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -62,6 +64,8 @@ final readonly class LedgerPayment implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $recordedByPersonId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?LedgerPaymentPurchase $purchase,
+        /** @var string|null The payment company's own id for the charge that took it; null where none is known. Given by the read alone. */
+        #[Visibility(VisibilityClass::Admin)] #[ReadAlone] public ?string $companyReference,
     ) {}
 
     /**
@@ -70,8 +74,9 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  PaymentView  $view  The payment with what it paid.
      * @param  ?PublicId  $recordedBy  The public id of the admin who recorded it by hand.
      * @param  ?PaidPurchase  $purchase  The purchase it paid for; null for none.
+     * @param  ?string  $companyReference  The payment company's own id for its charge; null for none, and in a row of a list.
      */
-    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase): self
+    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $companyReference = null): self
     {
         $payment = $view->payment;
         $currency = $payment->currency;
@@ -92,6 +97,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
             $payment->brought_by_import,
             $recordedBy,
             $purchase === null ? null : LedgerPaymentPurchase::of($purchase),
+            $companyReference,
         );
     }
 

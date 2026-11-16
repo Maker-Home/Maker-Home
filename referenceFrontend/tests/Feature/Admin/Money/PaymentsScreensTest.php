@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -456,5 +457,70 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             ->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[2]['body']);
         $this->assertSame('The charge is recorded as not taken. What it was paying can be paid again.', session('admin.done'));
+    }
+
+    public function test_a_payment_the_import_brought_with_no_charge_id_asks_for_one_and_offers_no_refund_from_here(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => null]));
+        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
+
+        $page = $this->get('/admin/payments/'.A::id('payment'));
+
+        $page->assertOk()->assertSee('This payment was taken before this system. To give it back from here, copy the charge\'s ID from the payment company\'s dashboard.', false)
+            ->assertSee('Charge ID')->assertSee('data-testid="companyReferenceCheck">Check this charge</button>', false)
+            ->assertDontSee('data-testid="refund"', false)->assertSee('data-testid="recordOutsideRefund"', false);
+    }
+
+    public function test_a_payment_whose_charge_matched_says_so_offers_its_refund_and_a_change(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => 'ch_sampleCharge01']));
+        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
+
+        $page = $this->get('/admin/payments/'.A::id('payment'));
+
+        $page->assertOk()->assertSee('Charge ID ch_sampleCharge01. It matches this payment.')->assertSee('data-testid="refund">Refund</a>', false)
+            ->assertSee('data-testid="companyReferenceChange">Change</summary>', false)->assertDontSee('This payment was taken before this system.');
+    }
+
+    public function test_checking_a_charge_sends_its_id_through_a_reauthentication(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $path = '/api/v1/payments/'.A::id('payment').'/companyReference';
+        $from = '/admin/payments/'.A::id('payment');
+
+        $again = $this->sendThroughReauthentication('PUT', $path, 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => 'ch_sampleCharge01']), $from, 'POST', $from.'/companyReference',
+            ['companyReference' => ' ch_sampleCharge01 '], 'setPaymentCompanyReference', ['paymentId' => A::id('payment')]);
+
+        $again->assertRedirect('http://localhost'.$from);
+        $this->assertSame(['companyReference' => 'ch_sampleCharge01'], $this->api->callsTo('PUT', $path)[1]['body']);
+        $this->assertSame('The charge matches this payment, so it can be refunded from here.', session('admin.done'));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function refusedCharges(): array
+    {
+        return [
+            'a charge that does not match' => ['chargeNotMatched', 'That charge is for $45.00, and this payment is $50.00.'],
+            'a payment that cannot be refunded here' => ['notRefundableHere', 'The payment company this payment was taken through is not set up here to give payments back.'],
+        ];
+    }
+
+    #[DataProvider('refusedCharges')]
+    public function test_a_charge_refused_shows_the_server_s_sentence_and_the_way_to_refund_it_at_the_company(string $code, string $words): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('PUT', '/api/v1/payments/'.A::id('payment').'/companyReference', 422, A::refusal($code, $words, ['companyReference' => $words]));
+        $this->post('/admin/payments/'.A::id('payment').'/companyReference', ['companyReference' => 'ch_another'])->assertRedirect('http://localhost/admin/payments/'.A::id('payment'));
+        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => null]));
+        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
+
+        $page = $this->get('/admin/payments/'.A::id('payment'));
+
+        $page->assertOk()->assertSee($words)->assertSee('You can also refund it on the payment company\'s dashboard and', false)
+            ->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'/outsideRefund"', false);
     }
 }

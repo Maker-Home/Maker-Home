@@ -141,10 +141,12 @@ final readonly class PluginAdministration
     }
 
     /**
-     * Give a plugin a state (R213). Whether it fits, and whether every setting its manifest marks as
-     * needed is set, are asked only of in use, the one state that takes on new work: a plugin that does
-     * not fit is handed to nothing in any state, so it may always be wound down and switched off. The
-     * same holds for every plugin alike, whatever its manifest marks. What would be left without it is
+     * Give a plugin a state (R213). Whether it fits is asked only of in use, the one state that takes on
+     * new work: a plugin that does not fit is handed to nothing in any state, so it may always be wound
+     * down and switched off. Whether every setting its manifest marks as needed is set is asked of every
+     * state in which a plugin is handed out, in use, closing and history only, since a plugin kept for
+     * history still calls its company (N5); off is never refused for it. The same holds for every plugin
+     * alike, whatever its manifest marks. What would be left without it is
      * asked as {@see PluginDependents} says.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
@@ -152,8 +154,8 @@ final readonly class PluginAdministration
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code
      *                                 `interfaceVersionMismatch` or `realSystemInDevelopment` for one
      *                                 that does not fit and is given in use, `settingsNeeded`, naming
-     *                                 each, for one given in use while a setting its manifest marks as
-     *                                 needed is unset or empty, `stillDependedOn` for one
+     *                                 each, for one given a state in which it is handed out while a
+     *                                 setting its manifest marks as needed is unset or empty, `stillDependedOn` for one
      *                                 given a state that takes on no new work while something depends on
      *                                 it, `unavailable` when another first change of it, or another
      *                                 change of state, is being made past the wait.
@@ -169,13 +171,15 @@ final readonly class PluginAdministration
             if ($fits instanceof Refusal && ! $plugin->updateWaiting) {
                 return $fits;
             }
+        }
+        if ($state->isHanded()) {
             $unset = $this->neededUnset($plugin);
             if ($unset !== []) {
                 return new Refusal(
                     RefusalCode::SettingsNeeded,
-                    'Set '.implode(', ', $unset).' before putting the plugin in use.',
+                    'Set '.implode(', ', $unset).' before the plugin is used.',
                     'The plugin\'s manifest marks settings as needed that are not set.',
-                    array_fill_keys($unset, 'Needed before the plugin is put in use.'),
+                    array_fill_keys($unset, 'Needed before the plugin is used.'),
                 );
             }
         }

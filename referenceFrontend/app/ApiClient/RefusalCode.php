@@ -164,4 +164,5 @@ enum RefusalCode: string
     case PaymentDisputed = 'paymentDisputed';
     case MembershipEnded = 'membershipEnded';
     case NotRenewing = 'notRenewing';
+    case ChargeNotMatched = 'chargeNotMatched';
 }

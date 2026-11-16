@@ -12,6 +12,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Services\Billing\EndedTerms;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\PaymentReports\CompanyReferences;
 use App\Services\Payments\Charger;
 use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
@@ -34,6 +35,7 @@ final readonly class RecordOutsidePayment
      * @param  PersonRecords  $people  The admin.
      * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended.
      * @param  Purchases  $purchases  The purchase a payment paid for.
+     * @param  CompanyReferences  $references  The payment company's own id for the payment's charge.
      */
     public function __construct(
         private Ledger $ledger,
@@ -41,6 +43,7 @@ final readonly class RecordOutsidePayment
         private PersonRecords $people,
         private EndedTerms $endedTerms,
         private Purchases $purchases,
+        private CompanyReferences $references,
     ) {}
 
     /**
@@ -69,6 +72,6 @@ final readonly class RecordOutsidePayment
             return $payment;
         }
 
-        return LedgerPayment::of($this->reader->paymentView($payment), $by?->publicId(), $this->purchases->paidBy($payment));
+        return LedgerPayment::of($this->reader->paymentView($payment), $by?->publicId(), $this->purchases->paidBy($payment), $this->references->of($payment));
     }
 }

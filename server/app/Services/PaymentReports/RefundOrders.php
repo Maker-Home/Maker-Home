@@ -487,7 +487,7 @@ final readonly class RefundOrders
      *
      * @param  Payment  $payment  The payment, brought by the import.
      */
-    private function importedPaymentsPlugin(Payment $payment): ?InstalledPlugin
+    public function importedPaymentsPlugin(Payment $payment): ?InstalledPlugin
     {
         // The reference is the import's key of the payment, which holds its source's id between two fixed parts.
         [$before, $after] = explode("\0", MoneyImport::paymentKey("\0", ''), 2);
@@ -554,6 +554,14 @@ final readonly class RefundOrders
     private static function disputedRefusal(): Refusal
     {
         return new Refusal(RefusalCode::PaymentDisputed, 'This payment is disputed at the payment company, so it is not refunded here. The dispute decides whether the money goes back.', 'A payment whose charge has a dispute open or lost is not refunded through its plugin (PAY-11).');
+    }
+
+    /**
+     * The refusal of a payment not taken through a plugin here, for another to give where it asks the same.
+     */
+    public static function notRefundable(): Refusal
+    {
+        return self::notRefundableHere();
     }
 
     /**

@@ -123,6 +123,26 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * A charge its company made before the system, voided since or never taken.
+     *
+     * @param  int  $amount  What it charged, in minor units.
+     * @param  string  $as  `voided` or `notTaken`.
+     */
+    #[\Override]
+    protected function chargeMadeElsewhereAs(int $amount, string $as): ?string
+    {
+        if (! $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere)) {
+            return null;
+        }
+        $companyReference = $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000'), taken: $as !== 'notTaken');
+        if ($as === 'voided') {
+            $this->company->voidedElsewhere[$companyReference] = true;
+        }
+
+        return $companyReference;
+    }
+
+    /**
      * How its company shows a checkout.
      */
     #[\Override]

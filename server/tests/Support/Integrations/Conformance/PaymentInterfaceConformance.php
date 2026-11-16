@@ -9,6 +9,8 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentAuthorizer;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
@@ -555,6 +557,57 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertSame(0, $this->timesGivenBack($crossed));
     }
 
+    public function test_a_charge_made_elsewhere_is_read_by_its_company_s_id_and_one_made_here_says_so(): void
+    {
+        $plugin = $this->plugin();
+        $companyReference = $this->chargeMadeElsewhere(self::CHARGED);
+        if (! in_array(PaymentAbility::RefundsChargesMadeElsewhere, $this->abilities(), true)) {
+            $this->assertNull($companyReference, 'Only a plugin that declares it refunds a charge made elsewhere is asked to read one.');
+
+            return;
+        }
+        $this->assertInstanceOf(PaymentChargeMadeElsewhereReader::class, $plugin);
+        $this->assertNotNull($companyReference);
+
+        $read = $plugin->readChargeMadeElsewhere($companyReference);
+        $own = $this->charge($plugin, 'byCheckout', $this->reference('read-own'), PaymentOutcome::Succeeded);
+        $this->assertNotNull($own->companyReference);
+        $ownRead = $plugin->readChargeMadeElsewhere($own->companyReference);
+
+        $this->assertInstanceOf(PaymentChargeMadeElsewhere::class, $read);
+        $this->assertSame([$companyReference, self::CHARGED, self::CURRENCY, PaymentOutcome::Succeeded, false, false], [$read->companyReference, $read->amount->amount, $read->amount->currency, $read->outcome, $read->voided, $read->madeHere]);
+        $this->assertInstanceOf(PaymentChargeMadeElsewhere::class, $ownRead);
+        $this->assertTrue($ownRead->madeHere, 'A charge the system made carries one of its ids.');
+        $this->assertNull($plugin->readChargeMadeElsewhere($this->unknownCompanyReference()), 'An id the company has no charge of reads as none.');
+    }
+
+    public function test_a_charge_made_elsewhere_is_given_back_only_where_it_was_taken_whole_and_not_voided(): void
+    {
+        $plugin = $this->plugin();
+        if (! in_array(PaymentAbility::RefundsChargesMadeElsewhere, $this->abilities(), true)) {
+            $this->assertNull($this->chargeMadeElsewhereAs(self::CHARGED, 'voided'));
+
+            return;
+        }
+        $whole = new Money(self::CHARGED, self::CURRENCY);
+        $other = $this->chargeMadeElsewhere(self::CHARGED);
+        $this->assertNotNull($other);
+        $cases = [
+            'charged another amount' => [$other, new Money(self::CHARGED + 100, self::CURRENCY)],
+            'voided' => [$this->chargeMadeElsewhereAs(self::CHARGED, 'voided'), $whole],
+            'not taken' => [$this->chargeMadeElsewhereAs(self::CHARGED, 'notTaken'), $whole],
+        ];
+        foreach ($cases as $how => [$companyReference, $charged]) {
+            $this->assertNotNull($companyReference, "A plugin that declares it refunds a charge made elsewhere is given one {$how}.");
+            $reference = $this->reference('refund-elsewhere-'.str_replace(' ', '-', $how));
+            $answer = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $this->reference('import-payment'), $companyReference, $whole, $charged, chargeMadeElsewhere: true));
+
+            $this->assertInstanceOf(Refusal::class, $answer, "A charge made elsewhere {$how} is not given back.");
+            $this->assertSame(RefusalCode::NotFound, $answer->code, $how);
+            $this->assertSame(0, $this->timesGivenBack($reference), "A charge made elsewhere {$how} gives nothing back.");
+        }
+    }
+
     public function test_a_part_refund_is_made_only_where_it_is_declared(): void
     {
         $plugin = $this->plugin();
@@ -1096,6 +1149,27 @@ abstract class PaymentInterfaceConformance extends TestCase
     protected function chargeMadeElsewhere(int $amount): ?string
     {
         return null;
+    }
+
+    /**
+     * A charge the payment company made before the system that is not as one to give back, in the suite's
+     * currency: `voided`, taken and voided since, or `notTaken`, which failed. Null for a plugin that does
+     * not declare {@see PaymentAbility::RefundsChargesMadeElsewhere}; a plugin that declares it gives one.
+     *
+     * @param  int  $amount  What it charged, in minor units.
+     * @param  string  $as  `voided` or `notTaken`.
+     */
+    protected function chargeMadeElsewhereAs(int $amount, string $as): ?string
+    {
+        return null;
+    }
+
+    /**
+     * An id of the payment company's form that it holds no charge under.
+     */
+    protected function unknownCompanyReference(): string
+    {
+        return 'unknown'.bin2hex(random_bytes(6));
     }
 
     /**

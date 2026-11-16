@@ -9,6 +9,8 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentAuthorizer;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
@@ -91,7 +93,7 @@ use Psr\Clock\ClockInterface;
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
  */
-final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PluginFactReporter, WebhookReceiver
+final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PluginFactReporter, WebhookReceiver
 {
     /** The setting that holds the secret its calls are signed with. */
     public const string SECRET_SETTING = 'signingSecret';
@@ -392,9 +394,14 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         }
         $finds = $this->company->answersWrong['refund'] ?? null;
         if ($request->chargeMadeElsewhere) {
-            // A charge made before the system is found by the company's own id alone, and only where the company made it so.
+            // A charge made before the system is found by the company's own id alone, and only where the company
+            // made it so; it is given back only while it was taken, is not voided, and took exactly what the
+            // refund says it charged.
             $elsewhere = $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere) ? $this->company->madeElsewhere[$request->chargeCompanyReference] ?? null : null;
             $charge = $elsewhere === null ? null : $this->company->charges[$elsewhere];
+            if ($charge !== null && (isset($this->company->voidedElsewhere[$request->chargeCompanyReference]) || ! PaymentFields::same($charge->amount, $request->charged))) {
+                $charge = null;
+            }
         } else {
             $charge = $finds === 'byCompanyIdAlone' ? $this->company->chargeByCompanyReference($request->chargeCompanyReference) : $this->company->charges[$request->chargeReference] ?? null;
         }
@@ -453,6 +460,37 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         }
 
         return $this->company->charges[$reference] ?? null;
+    }
+
+    /**
+     * A charge by the company's own id: one it made before the system, which carries none of the system's
+     * ids, or one the system made through it, which does; null for none. A refusal with code `unavailable`
+     * where its company is told to answer one (`answersWrong['readChargeMadeElsewhere'] = 'unavailable'`).
+     *
+     * @param  string  $companyReference  The company's own id.
+     */
+    #[\Override]
+    public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
+    {
+        $this->script->before($this->context->name, 'readChargeMadeElsewhere');
+        if (($this->company->answersWrong['readChargeMadeElsewhere'] ?? null) === 'unavailable') {
+            return new Refusal(RefusalCode::Unavailable, 'The company cannot be asked now.', 'The fake was told to answer that it cannot be read now.');
+        }
+        $elsewhere = $this->company->madeElsewhere[$companyReference] ?? null;
+        $charge = $elsewhere === null ? $this->company->chargeByCompanyReference($companyReference) : $this->company->charges[$elsewhere];
+        if ($charge === null) {
+            return null;
+        }
+
+        return new PaymentChargeMadeElsewhere(
+            $companyReference,
+            $charge->amount,
+            $charge->outcome,
+            isset($this->company->voidedElsewhere[$companyReference]),
+            $charge->at,
+            $elsewhere === null ? self::CARD['lastFour'] : $this->company->madeElsewhereCards[$companyReference] ?? null,
+            $elsewhere === null,
+        );
     }
 
     /**

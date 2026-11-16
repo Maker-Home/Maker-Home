@@ -7,6 +7,7 @@ namespace Plugins\AffiniPay\Tests;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentRefund;
@@ -47,6 +48,16 @@ use Tests\TestCase;
  * (`declinedCardId`) and an event the account was sent with its type (`eventId`, `eventType`), the
  * answers to each, among them which refusal a used token under a `source_id` already taken is given
  * first. Where one fails, the recorded gateway is corrected to what it shows.
+ *
+ * Still to prove on the real account before a refund of a payment the old system took is trusted, which a
+ * test account can show only in part: the key is the live key of the organization's own merchant, and reads
+ * a charge that the old membership software made by the id the dashboard shows (`chargeMadeElsewhereId`),
+ * with its amount, its state, its day and the card's last four digits; such a charge carries none of the
+ * system's ids, and a charge this system makes carries one; it is refunded with the key, in part and
+ * whole, and a second refund under one source id is refused; for how long after a charge a refund is
+ * allowed; whether it can still be refunded once the old software's authorization is revoked; and one real
+ * refund of part of a past payment of someone who agrees, on which the ledger, the gateway and the
+ * statement agree.
  */
 #[Group('sandbox')]
 final class AffiniPaySandboxTest extends TestCase
@@ -59,6 +70,32 @@ final class AffiniPaySandboxTest extends TestCase
         $outcome = $this->plugin()->selfTest();
 
         $this->assertTrue($outcome->passed, $outcome->detail);
+    }
+
+    /**
+     * A charge made before this system is read by the id the dashboard shows: its amount, state, day and
+     * card digits, and no id of the system's; and a charge this system makes carries one.
+     */
+    public function test_a_charge_made_elsewhere_is_read_by_its_dashboard_id_and_one_made_here_says_so(): void
+    {
+        $sandbox = $this->sandbox();
+        $plugin = $this->plugin();
+        $elsewhere = $sandbox['more']['chargeMadeElsewhereId'] ?? null;
+        if ($elsewhere === null) {
+            $this->markTestSkipped('No chargeMadeElsewhereId is given: a charge another application made at the account.');
+        }
+        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+        $own = $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $sandbox['savedCardId'], new Money(100, 'USD'), 'A sandbox charge'));
+        $this->assertInstanceOf(PaymentCharge::class, $own);
+
+        $read = $plugin->readChargeMadeElsewhere($elsewhere);
+        $ownRead = $plugin->readChargeMadeElsewhere((string) $own->companyReference);
+
+        $this->assertInstanceOf(PaymentChargeMadeElsewhere::class, $read);
+        $this->assertFalse($read->madeHere, 'A charge another application made carries none of the system\'s ids.');
+        $this->assertNotNull($read->cardLastFour, 'The gateway gives the card\'s last four digits.');
+        $this->assertInstanceOf(PaymentChargeMadeElsewhere::class, $ownRead);
+        $this->assertTrue($ownRead->madeHere, 'A charge this system makes carries one of its ids.');
     }
 
     /**
@@ -321,7 +358,7 @@ final class AffiniPaySandboxTest extends TestCase
         }
 
         $more = [];
-        foreach (['usedTokenId', 'declinedCardId', 'eventId', 'eventType'] as $key) {
+        foreach (['usedTokenId', 'declinedCardId', 'eventId', 'eventType', 'chargeMadeElsewhereId'] as $key) {
             if (is_string($sandbox[$key] ?? null)) {
                 $more[$key] = $sandbox[$key];
             }

@@ -7,11 +7,11 @@
   "class": "Plugins\\AffiniPay\\AffiniPayPlugin",
   "abilities": ["chargesSavedMethod", "refundsInPart", "refundsChargesMadeElsewhere", "updatesExpiredCards", "asksBack"],
   "settings": [
-    {"key": "secretKey", "type": "text", "secret": true, "description": "The account's live secret key, from the gateway's dashboard under Developers, API keys. Every call to the gateway is made with it, as its reference says: the key as the user, with no password. A test-mode key works only with a test account."},
+    {"key": "secretKey", "type": "text", "secret": true, "needed": true, "description": "The account's live secret key, from the gateway's dashboard under Developers, API keys. Every call to the gateway is made with it, as its reference says: the key as the user, with no password. A test-mode key works only with a test account."},
     {"key": "publicKey", "type": "text", "secret": false, "description": "The account's public key, from the same page, which starts the hosted card fields on a checkout page. It can only make one-time tokens, and the page reads it."},
     {"key": "accountId", "type": "text", "secret": false, "description": "The id of the card account a charge goes to, where the merchant has more than one. Left empty, the gateway charges to the account's primary card account."}
   ],
-  "leastAuthority": "The gateway offers one secret key for an account, which can charge, refund, save and delete cards and read transactions and events; it offers none narrower, so the key is kept here alone. The account's events address is set to this plugin's address, so the gateway posts each change of a transaction and of a saved card there.",
+  "leastAuthority": "The gateway offers one secret key for an account, which can charge, refund, save and delete cards and read transactions and events; it offers none narrower, so the key is kept here alone. The account's events address is set to this plugin's address only while the plugin takes payments, so the gateway posts each change of a transaction and of a saved card there; kept for giving back payments alone, it is not set, since a refund is answered in its call.",
   "webhook": {"contractVersion": "3", "resendDays": 7},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],

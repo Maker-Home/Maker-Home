@@ -29,6 +29,7 @@ final readonly class LedgerPayment
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  string|null  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
      * @param  LedgerPaymentPurchase|null  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
+     * @param  string|null  $companyReference  The payment company's own id for the charge that took it; null where none is known. Given by the read alone.
      */
     public function __construct(
         public string $id,
@@ -46,6 +47,7 @@ final readonly class LedgerPayment
         public bool $broughtByImport,
         public ?string $recordedByPersonId,
         public ?LedgerPaymentPurchase $purchase,
+        public ?string $companyReference,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final readonly class LedgerPayment
             broughtByImport: Decode::asBool(Decode::field($data, 'broughtByImport')),
             recordedByPersonId: ($data['recordedByPersonId'] ?? null) === null ? null : Decode::asString($data['recordedByPersonId'] ?? null),
             purchase: (Decode::field($data, 'purchase')) === null ? null : LedgerPaymentPurchase::fromArray(Decode::asObject(Decode::field($data, 'purchase'))),
+            companyReference: ($data['companyReference'] ?? null) === null ? null : Decode::asString($data['companyReference'] ?? null),
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class LedgerPayment
         $fields['broughtByImport'] = $this->broughtByImport;
         $fields['recordedByPersonId'] = $this->recordedByPersonId;
         $fields['purchase'] = $this->purchase === null ? null : $this->purchase->toArray();
+        $fields['companyReference'] = $this->companyReference;
 
         return $fields;
     }

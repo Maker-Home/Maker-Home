@@ -59,6 +59,12 @@ final class FakePaymentCompany
     /** @var array<string, string> The charges it made before the system, which carry none of the system's ids: each charge's key in {@see}, by the company's own id for it. */
     public array $madeElsewhere = [];
 
+    /** @var array<string, string> The card's last four digits of each charge it made before the system, by the company's own id; none where it gives none. */
+    public array $madeElsewhereCards = [];
+
+    /** @var array<string, true> The charges it made before the system that it since voided, by the company's own id. */
+    public array $voidedElsewhere = [];
+
     /** @var array<string, int> How many times it took money, or held it, under each reference. */
     public array $taken = [];
 
@@ -263,13 +269,20 @@ final class FakePaymentCompany
      * @param  int  $amount  What it took, in minor units.
      * @param  string  $currency  Its currency.
      * @param  \DateTimeImmutable  $at  When it was taken.
+     * @param  ?string  $cardLastFour  The card's last four digits it gives; null for none.
+     * @param  bool  $taken  Whether it took the money; false for a charge that failed.
      */
-    public function chargedElsewhere(int $amount, string $currency, \DateTimeImmutable $at): string
+    public function chargedElsewhere(int $amount, string $currency, \DateTimeImmutable $at, ?string $cardLastFour = null, bool $taken = true): string
     {
         $companyReference = 'fake-elsewhere-'.bin2hex(random_bytes(8));
         $key = 'elsewhere:'.$companyReference;
-        $this->charges[$key] = new PaymentCharge($key, $companyReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at);
+        $this->charges[$key] = $taken
+            ? new PaymentCharge($key, $companyReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at)
+            : new PaymentCharge($key, $companyReference, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, new Money($amount, $currency), $at);
         $this->madeElsewhere[$companyReference] = $key;
+        if ($cardLastFour !== null) {
+            $this->madeElsewhereCards[$companyReference] = $cardLastFour;
+        }
 
         return $companyReference;
     }
