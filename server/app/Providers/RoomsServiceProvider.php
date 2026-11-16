@@ -6,9 +6,13 @@ namespace App\Providers;
 
 use App\Contracts\EventGround\RoomBook;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
 use App\Services\Rooms\RoomPathResolver;
 use App\Services\Rooms\Rooms;
+use App\Services\Rooms\RoomsSearchSource;
 use App\Support\Api\PathRecords;
+use App\Support\Search\SearchSources;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -29,10 +33,11 @@ final class RoomsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's path parameter.
+     * Register the part's path parameter, and offer the rooms to search.
      */
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('roomId', fn (): PathRecordResolver => $this->app->make(RoomPathResolver::class));
+        $this->app->make(SearchSources::class)->add(SearchGroup::Rooms, fn (): SearchSource => $this->app->make(RoomsSearchSource::class));
     }
 }

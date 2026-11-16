@@ -6,9 +6,13 @@ namespace App\Providers;
 
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
 use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\Courses;
+use App\Services\Courses\CoursesSearchSource;
 use App\Support\Api\PathRecords;
+use App\Support\Search\SearchSources;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -30,10 +34,11 @@ final class CoursesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the path parameter.
+     * Declare the path parameter, and offer the courses to search.
      */
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('courseId', fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
+        $this->app->make(SearchSources::class)->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));
     }
 }

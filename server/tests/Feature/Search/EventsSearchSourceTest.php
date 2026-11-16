@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Search;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventRegistration;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Support\Events\EventPlaceInput;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
+
+/**
+ * The events part's search source (docs/design.md ADM-13, D212, EVT-2), through the whole API layer and
+ * the real records: who finds an event and by what, as each one's own list gives it, what a line says, and
+ * that the copy follows each change.
+ */
+final class EventsSearchSourceTest extends RealSourcesTestCase
+{
+    public function test_a_draft_and_a_private_event_planted_as_published_give_no_line_but_to_an_admin_who_sees_every_event(): void
+    {
+        [, $member] = $this->member();
+        [, $nonmember] = $this->signedIn();
+        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonList]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        $word = $this->word();
+        $draft = $this->event("Tinkering {$word} draft", publish: false);
+        $private = $this->event("Tinkering {$word} private", ['private' => true, 'registration' => EventRegistration::None], publish: false);
+        $this->drain();
+        foreach ([$draft, $private] as $event) {
+            $this->planted(SearchGroup::Events, $event->public_id, ['title' => (string) $event->title, 'about' => [], 'aboutForAnyone' => [], 'published' => true, 'private' => false, 'endsAt' => CarbonImmutable::now()->getTimestamp() + 86400 * 30]);
+        }
+
+        foreach ([$member, $nonmember, $narrowAdmin] as $caller) {
+            $this->assertFindsNothing("tinkering {$word}", $caller, SearchGroup::Events);
+        }
+        $this->assertEqualsCanonicalizing([$draft->public_id, $private->public_id], $this->foundIn("tinkering {$word}", $eventsAdmin, SearchGroup::Events));
+    }
+
+    public function test_an_event_for_members_is_found_whole_by_a_member_and_by_its_title_alone_by_anyone_else(): void
+    {
+        [, $member] = $this->member();
+        [, $nonmember] = $this->signedIn();
+        $title = $this->word();
+        $about = $this->word();
+        $room = $this->ground->room('Soldering bench');
+        $event = $this->event("Social {$title}", ['audience' => EventAudience::Members, 'registration' => EventRegistration::None, 'description' => "Bring a {$about} along."], EventFixture::room($room));
+        $this->drain();
+
+        $whole = $this->lines(SearchGroup::Events, $about, $member)->assertStatus(200);
+        $short = $this->lines(SearchGroup::Events, $title, $nonmember)->assertStatus(200);
+
+        $this->assertSame([$event->public_id], array_column((array) $whole->json('items'), 'id'));
+        $this->assertStringContainsString($room->name, (string) $whole->json('items.0.detail.text'), 'A member is shown the place.');
+        $this->assertSame([$event->public_id], array_column((array) $short->json('items'), 'id'));
+        $this->assertStringNotContainsString($room->name, (string) $short->json('items.0.detail.text'), 'The short form gives no place.');
+        $this->assertSame(['text' => "Social {$title}", 'marks' => [['start' => 7, 'length' => mb_strlen($title)]]], $short->json('items.0.title'));
+        $this->assertFindsNothing($about, $nonmember, SearchGroup::Events);
+        $this->assertFindsNothing('soldering bench', $nonmember, SearchGroup::Events);
+    }
+
+    public function test_an_event_over_is_left_out_for_a_member_and_past_for_an_admin_and_a_canceled_one_is_marked(): void
+    {
+        [, $member] = $this->member();
+        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        $word = $this->word();
+        $soon = $this->event("Lathe {$word} soon", start: $this->at(1));
+        $later = $this->event("Lathe {$word} later", start: $this->at(5));
+        $this->callOperation('POST', '/api/v1/events/'.$later->public_id.'/cancellation', ['reason' => 'The lathe is away.'], $admin)->assertStatus(200);
+        $this->drain();
+        $this->travelTo($this->at(2));
+        [, $admin] = $this->signedIn([Permission::EventsEventViewAll]);
+
+        $forMember = $this->lines(SearchGroup::Events, $word, $member)->assertStatus(200);
+        $forAdmin = $this->lines(SearchGroup::Events, $word, $admin)->assertStatus(200);
+
+        $this->assertSame([$later->public_id], array_column((array) $forMember->json('items'), 'id'), 'What is over is left out.');
+        $this->assertStringEndsWith(' · Canceled', (string) $forMember->json('items.0.detail.text'));
+        $this->assertFalse($forMember->json('items.0.past'));
+        $this->assertStringNotContainsString('away', (string) json_encode($forAdmin->json()), 'No reason is shown.');
+        $past = array_column((array) $forAdmin->json('items'), 'past', 'id');
+        $this->assertSame([$soon->public_id => true, $later->public_id => true], array_intersect_key($past, [$soon->public_id => true, $later->public_id => true]));
+        $this->assertCount(2, $past);
+    }
+
+    public function test_a_change_through_the_api_and_a_change_of_its_room_leave_the_document_a_rebuild_would(): void
+    {
+        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRoomManage]);
+        $room = $this->ground->room();
+        $category = $this->ground->category();
+        $title = "Welding {$this->word()}";
+
+        $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['kind' => 'room', 'roomId' => $room->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $id = (string) $made->json('event.id');
+        $this->drain();
+        $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
+        $this->assertSame($title, $this->held(SearchGroup::Events, $id)?->fields['title'] ?? null);
+        $renamed = "Bay {$this->word()}";
+        $this->callOperation('PATCH', '/api/v1/rooms/'.$room->id, ['name' => $renamed], $admin)->assertStatus(200);
+        $this->drain();
+
+        $this->assertContains($renamed, (array) ($this->held(SearchGroup::Events, $id)?->fields['about'] ?? []), 'The event follows its room.');
+        $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
+    }
+
+    public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
+    {
+        [, $member] = $this->member();
+        $few = $this->word();
+        $many = $this->word();
+        foreach (range(1, 2) as $n) {
+            $this->event("Few {$few} {$n}", start: $this->at($n));
+        }
+        foreach (range(1, 6) as $n) {
+            $this->event("Many {$many} {$n}", start: $this->at($n));
+        }
+        $this->drain();
+        $this->lines(SearchGroup::Events, $few, $member)->assertStatus(200);
+
+        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Events, $few, $member)->assertStatus(200)->json('items'));
+        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Events, $many, $member)->assertStatus(200)->json('items'));
+
+        $this->assertCount(2, $fewLines);
+        $this->assertCount(6, $manyLines);
+        $this->assertSame($forFew, $forMany);
+        [, $admin] = $this->signedIn([Permission::EventsEventViewAll]);
+        $this->lines(SearchGroup::Events, $few, $admin)->assertStatus(200);
+        [$adminFew, $adminFewLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Events, $few, $admin)->assertStatus(200)->json('items'));
+        [$adminMany, $adminManyLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Events, $many, $admin)->assertStatus(200)->json('items'));
+        $this->assertCount(2, $adminFewLines);
+        $this->assertCount(6, $adminManyLines);
+        $this->assertSame($adminFew, $adminMany, 'The admins\' lines cost the same too.');
+    }
+
+    /**
+     * A member in good standing, signed in, and the header that names them.
+     *
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function member(): array
+    {
+        $holder = $this->people->person();
+        $this->fixture->inGoodStanding(null, $holder);
+
+        return $this->signedIn(person: $holder);
+    }
+
+    /**
+     * An event made through the part, in a place of its own, published unless told otherwise.
+     *
+     * @param  string  $title  What it is called.
+     * @param  array<string, mixed>  $facts  Other facts, as the events' fixture takes them.
+     * @param  ?EventPlaceInput  $place  Where it is; somewhere else when null.
+     * @param  ?\DateTimeImmutable  $start  When it starts; in three days when null.
+     * @param  bool  $publish  Whether it is published.
+     */
+    private function event(string $title, array $facts = [], ?EventPlaceInput $place = null, ?\DateTimeImmutable $start = null, bool $publish = true): Event
+    {
+        return $this->eventFixture->event($title, [$this->ground->category()], $place ?? new EventPlaceInput(EventPlaceKind::Elsewhere, words: 'The yard'), $start ?? $this->at(3), ['registration' => EventRegistration::None, ...$facts], publish: $publish);
+    }
+
+    /**
+     * A moment some whole days from now, at an hour of the day in UTC.
+     *
+     * @param  int  $days  How many days on.
+     * @param  int  $hour  The hour, in UTC.
+     */
+    private function at(int $days, int $hour = 18): \DateTimeImmutable
+    {
+        return CarbonImmutable::now()->utc()->startOfDay()->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
+    }
+
+    /**
+     * A moment as the API takes it.
+     *
+     * @param  \DateTimeInterface  $moment  The moment.
+     */
+    private static function iso(\DateTimeInterface $moment): string
+    {
+        return CarbonImmutable::instance($moment)->utc()->format('Y-m-d\TH:i:s\Z');
+    }
+}

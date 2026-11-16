@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Search;
+
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\SearchGroup;
+use App\Models\People\Person;
+use App\Services\People\PeopleSearchSource;
+use App\Services\People\PersonListSight;
+use App\Support\PublicId;
+use Tests\Support\Search\ContactDetailsHidden;
+
+/**
+ * The people part's search source (docs/design.md ADM-13, D212), through the whole API layer and the real
+ * records: who finds a person and by what, what a line says, and that the copy follows each change.
+ */
+final class PeopleSearchSourceTest extends RealSourcesTestCase
+{
+    public function test_a_member_finds_no_person_neither_one_under_18_nor_one_not_listed_nor_one_suspended(): void
+    {
+        [, $member] = $this->signedIn();
+        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        $word = $this->word();
+        $people = [$this->people->person(15, "Wren {$word} Young"), $this->people->person(40, "Wren {$word} Unlisted"), $this->people->suspended()];
+        $people[2] = $this->renamed($people[2], "Wren {$word} Suspended");
+        $this->drain();
+
+        foreach ($people as $person) {
+            $words = (string) $person->name;
+            $this->assertSame([$person->public_id], $this->foundIn($words, $admin, SearchGroup::People), 'The copy holds the very words.');
+            $this->assertSame(['items' => []], $this->search($words, $member)->assertStatus(200)->json(), "A member finds nobody by {$words}.");
+            $this->assertFindsNothing($words, $member, SearchGroup::People);
+        }
+    }
+
+    public function test_an_admin_finds_a_suspended_person_with_the_mark_and_one_in_good_standing_with_the_plan(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MembersPersonList, Permission::MembersMembershipView]);
+        $word = $this->word();
+        $suspended = $this->renamed($this->people->suspended(), "Hollis {$word}");
+        $holder = $this->people->person(name: "Marlow {$word}");
+        $this->fixture->inGoodStanding(null, $holder);
+        $this->drain();
+
+        $lines = (array) $this->search($word, $admin)->assertStatus(200)->json('items.0.lines.items');
+
+        $byId = array_column($lines, null, 'id');
+        $this->assertSame('Suspended', $byId[$suspended->public_id]['detail']['text'] ?? null);
+        $this->assertStringEndsWith(' · In good standing', (string) ($byId[$holder->public_id]['detail']['text'] ?? ''));
+        $this->assertStringStartsWith('Sample Plan ', (string) ($byId[$holder->public_id]['detail']['text'] ?? ''));
+        $this->assertSame(['text' => "Marlow {$word}", 'marks' => [['start' => 7, 'length' => mb_strlen($word)]]], $byId[$holder->public_id]['title']);
+    }
+
+    public function test_email_addresses_and_phone_numbers_are_searched_only_for_an_admin_who_sees_everyone_s(): void
+    {
+        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonList]);
+        [, $contacts] = $this->signedIn([Permission::MembersPersonList]);
+        $namesId = PublicId::fromText($namesPerson->public_id);
+        $this->assertInstanceOf(PublicId::class, $namesId);
+        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
+        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
+        $person = $this->people->personWithEveryDetail();
+        $this->drain();
+        $held = $this->held(SearchGroup::People, $person->public_id);
+        $this->assertNotNull($held);
+        $email = $held->fields['email'] ?? null;
+        $phone = $held->fields['phone'] ?? null;
+        $this->assertIsString($email);
+        $this->assertIsString($phone);
+
+        $this->assertFindsNothing($email, $names, SearchGroup::People);
+        $this->assertFindsNothing($phone, $names, SearchGroup::People);
+        $this->assertSame([$person->public_id], $this->foundIn($email, $contacts, SearchGroup::People));
+        $this->assertSame([$person->public_id], $this->foundIn($phone, $contacts, SearchGroup::People));
+    }
+
+    public function test_a_merged_person_has_no_document_once_the_queue_is_drained_and_gives_no_line_whatever_the_engine_holds(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        $word = $this->word();
+        $kept = $this->people->person(name: "Juniper {$word} Kept");
+        $merged = $this->people->person(name: "Juniper {$word} Merged");
+        $this->drain();
+        $this->assertNotNull($this->held(SearchGroup::People, $merged->public_id));
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged));
+        $this->drain();
+
+        $this->assertNull($this->held(SearchGroup::People, $merged->public_id), 'The merge removed the document.');
+        $this->assertSame([], $this->source(SearchGroup::People)->documents([$merged->public_id]), 'A rebuild writes none.');
+        $this->planted(SearchGroup::People, $merged->public_id, ['name' => "Juniper {$word} Merged"]);
+        $this->assertSame([$kept->public_id], $this->foundIn("juniper {$word}", $admin, SearchGroup::People));
+        $this->assertHeldAsRebuilt(SearchGroup::People, $kept->public_id);
+    }
+
+    public function test_a_change_through_the_api_leaves_the_document_a_rebuild_would(): void
+    {
+        [$person, $own] = $this->signedIn();
+        $this->drain();
+        $email = $this->word().'@example.org';
+
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => $email], $own)->assertStatus(200);
+        $this->assertGreaterThan(0, $this->waiting(), 'The change pushed the job.');
+        $this->drain();
+
+        $this->assertSame($email, $this->held(SearchGroup::People, $person->public_id)?->fields['email'] ?? null);
+        $this->assertHeldAsRebuilt(SearchGroup::People, $person->public_id);
+    }
+
+    public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MembersPersonList, Permission::MembersMembershipView]);
+        $few = $this->word();
+        $many = $this->word();
+        foreach (range(1, 2) as $n) {
+            $this->fixture->inGoodStanding(null, $this->people->person(name: "Few {$few} {$n}"));
+        }
+        foreach (range(1, 6) as $n) {
+            $this->fixture->inGoodStanding(null, $this->people->person(name: "Many {$many} {$n}"));
+        }
+        $this->drain();
+        $this->search($few, $admin)->assertStatus(200);
+
+        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->search($few, $admin, ['lineLimit' => 10])->assertStatus(200)->json('items.0.lines.items'));
+        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->search($many, $admin, ['lineLimit' => 10])->assertStatus(200)->json('items.0.lines.items'));
+
+        $this->assertCount(2, $fewLines);
+        $this->assertCount(6, $manyLines);
+        $this->assertSame($forFew, $forMany);
+    }
+
+    /**
+     * Correct a person's name, as an admin would.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $name  The name.
+     */
+    private function renamed(Person $person, string $name): Person
+    {
+        return $this->app->make(PersonRecords::class)->correctName($person, $name);
+    }
+}

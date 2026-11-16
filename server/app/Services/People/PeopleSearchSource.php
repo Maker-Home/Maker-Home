@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Contracts\Capabilities\SearchAsk;
+use App\Contracts\Capabilities\SearchCollection;
+use App\Contracts\Capabilities\SearchDocument;
+use App\Contracts\Capabilities\SearchField;
+use App\Contracts\Capabilities\SearchHit;
+use App\Contracts\Capabilities\SearchWeight;
+use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\Suspensions;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Memberships\Standing;
+use App\Enums\People\ContactPointKind;
+use App\Models\Memberships\Plan;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Audit\ChangedRecord;
+use App\Support\Search\MarkedText;
+use App\Support\Search\SearchLine;
+use Psr\Clock\ClockInterface;
+
+/**
+ * What the people part offers search (docs/design.md ADM-13, D212): the group People, found by an admin
+ * who may list everyone, as the list of people decides.
+ *
+ * A document holds the person's name and, where recorded, the email address and the phone number messages
+ * go to: the name class and the contact class, recorded facts all, and nothing else of the person. A
+ * merged person has none. The ask is made only for a caller who may list people and see everyone's name,
+ * and matches the email address and the phone number only for a caller who sees everyone's contact
+ * details, as the list of people searches the email address only for them. The lines are the final
+ * check: each person is read again, a merged one gives none, and the plan, the standing and whether the
+ * person is suspended are worked out now, shown only to a caller who sees everyone's membership.
+ */
+final readonly class PeopleSearchSource implements SearchSource
+{
+    /** The collection's name at the engine. */
+    public const string COLLECTION = 'people';
+
+    /**
+     * @param  PermissionAnswer  $permissions  Who may list people and see what of them.
+     * @param  PersonListSight  $sight  Whether a caller searches contact details.
+     * @param  MembershipStandings  $standings  Where each person stands now.
+     * @param  Suspensions  $suspensions  Who is suspended now.
+     * @param  ClockInterface  $clock  Now, for who is suspended.
+     */
+    public function __construct(
+        private PermissionAnswer $permissions,
+        private PersonListSight $sight,
+        private MembershipStandings $standings,
+        private Suspensions $suspensions,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * People.
+     */
+    #[\Override]
+    public function group(): SearchGroup
+    {
+        return SearchGroup::People;
+    }
+
+    /**
+     * The name, which forgives a mistake, and the email address and phone number, which do not.
+     */
+    #[\Override]
+    public function collection(): SearchCollection
+    {
+        return new SearchCollection(self::COLLECTION, [
+            SearchField::searchedText('name'),
+            SearchField::searchedText('email', false),
+            SearchField::searchedText('phone', false),
+        ]);
+    }
+
+    /**
+     * A person, and a contact point, whose address a document copies.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function watches(): array
+    {
+        return [(new Person)->auditRecordKind(), (new ContactPoint)->auditRecordKind()];
+    }
+
+    /**
+     * The person a changed person is, or whose contact point changed. A contact point already removed
+     * names nobody any more, and its person's document is put right by the catch-up.
+     *
+     * @param  ChangedRecord  $record  The record.
+     * @return list<string>
+     */
+    #[\Override]
+    public function fedBy(ChangedRecord $record): array
+    {
+        if ($record->kind === (new Person)->auditRecordKind()) {
+            return [$record->publicId];
+        }
+        $personKey = ContactPoint::query()->where('public_id', $record->publicId)->value('person_id');
+        if (! is_int($personKey)) {
+            return [];
+        }
+        $personId = Person::query()->whereKey($personKey)->value('public_id');
+
+        return is_string($personId) ? [$personId] : [];
+    }
+
+    /**
+     * Everyone not merged into another, in the byte order of their ids.
+     *
+     * @param  ?string  $after  The last id of the page before.
+     * @param  int  $limit  The most to answer.
+     * @return list<string>
+     */
+    #[\Override]
+    public function ids(?string $after, int $limit): array
+    {
+        $query = Person::query()->whereNull('merged_into_person_id')->orderByRaw('public_id collate "C"')->limit($limit);
+        if ($after !== null) {
+            $query->whereRaw('public_id collate "C" > ?', [$after]);
+        }
+
+        return array_values(array_map(strval(...), $query->pluck('public_id')->all()));
+    }
+
+    /**
+     * Each person not merged, by name, and by the email address and phone number messages go to.
+     *
+     * @param  list<string>  $ids  The ids.
+     * @return list<SearchDocument>
+     */
+    #[\Override]
+    public function documents(array $ids): array
+    {
+        $people = $this->standingPeople($ids);
+        $points = [];
+        if ($people !== []) {
+            $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
+                ->whereIn('kind', [ContactPointKind::Email->value, ContactPointKind::Phone->value])->where('for_messages', true)->orderBy('id');
+            foreach ($query->get() as $point) {
+                $points[$point->person_id][$point->kind === ContactPointKind::Email ? 'email' : 'phone'] ??= $point->value;
+            }
+        }
+        $documents = [];
+        foreach ($people as $person) {
+            $documents[] = new SearchDocument($person->public_id, ['name' => (string) $person->name, ...($points[$person->id] ?? [])]);
+        }
+
+        return $documents;
+    }
+
+    /**
+     * The name, and the email address and phone number for a caller who sees everyone's, for a caller who
+     * may list people and see everyone's name; null for anyone else.
+     *
+     * @param  Caller  $caller  Who asked.
+     * @param  string  $words  The words.
+     * @param  int  $limit  The most to ask for.
+     * @param  int  $offset  The place to start from.
+     */
+    #[\Override]
+    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    {
+        if (! $this->listsEveryone($caller)) {
+            return null;
+        }
+        $weights = [new SearchWeight('name', 2)];
+        if ($this->sight->searchesEmail($caller)) {
+            $weights[] = new SearchWeight('email');
+            $weights[] = new SearchWeight('phone');
+        }
+
+        return new SearchAsk($this->collection(), $words, $weights, [], $limit, $offset);
+    }
+
+    /**
+     * A line for each person found who is not merged: the name, and for a caller who sees everyone's
+     * membership the plan, the standing and the mark of a suspension.
+     *
+     * @param  Caller  $caller  Who asked.
+     * @param  list<SearchHit>  $hits  The hits.
+     * @return list<SearchLine>
+     */
+    #[\Override]
+    public function lines(Caller $caller, array $hits): array
+    {
+        if ($hits === [] || ! $this->listsEveryone($caller)) {
+            return [];
+        }
+        $people = [];
+        foreach ($this->standingPeople(array_map(static fn (SearchHit $hit): string => $hit->id, $hits)) as $person) {
+            $people[$person->public_id] = $person;
+        }
+        $details = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Account->seenWith()) === true ? $this->details(array_values($people)) : [];
+        $lines = [];
+        foreach ($hits as $hit) {
+            $person = $people[$hit->id] ?? null;
+            if ($person !== null) {
+                $detail = $details[$person->id] ?? null;
+                $lines[] = new SearchLine($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail === null ? null : new MarkedText($detail));
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Whether the caller may list people and see the name of everyone, as the list of people asks.
+     *
+     * @param  Caller  $caller  Who asked.
+     */
+    private function listsEveryone(Caller $caller): bool
+    {
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList) === true
+            && $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) === true;
+    }
+
+    /**
+     * The people of some ids who are not merged into another, in one read.
+     *
+     * @param  list<string>  $ids  The public ids.
+     * @return list<Person>
+     */
+    private function standingPeople(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_values(Person::query()->whereIn('public_id', $ids)->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * What a line says beside each person's name: the plan and the standing, now, and whether they are
+     * suspended, in a few reads for them all.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, string> By the people's row keys.
+     */
+    private function details(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $standings = $this->standings->peopleStandingsNow($people);
+        $planKeys = [];
+        foreach ($standings as $standing) {
+            if ($standing->membership !== null) {
+                $planKeys[$standing->membership->plan_id] = true;
+            }
+        }
+        $plans = $planKeys === [] ? [] : Plan::query()->whereIn('id', array_keys($planKeys))->pluck('name', 'id')->all();
+        $suspended = array_flip($this->suspensions->suspendedAt(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()));
+        $details = [];
+        foreach ($people as $person) {
+            $standing = $standings[$person->id] ?? null;
+            $planKey = $standing?->membership?->plan_id;
+            $parts = [];
+            if ($planKey !== null && is_string($plans[$planKey] ?? null)) {
+                $parts[] = $plans[$planKey];
+            }
+            if ($standing?->standing !== null && $standing->standing !== Standing::Suspended) {
+                $parts[] = self::standingWords($standing->standing);
+            }
+            if (isset($suspended[$person->id]) || $standing?->standing === Standing::Suspended) {
+                $parts[] = 'Suspended';
+            }
+            $details[$person->id] = $parts === [] ? 'No membership' : implode(' · ', $parts);
+        }
+
+        return $details;
+    }
+
+    /**
+     * A standing in a person's words.
+     *
+     * @param  Standing  $standing  The standing, other than suspended.
+     */
+    private static function standingWords(Standing $standing): string
+    {
+        return match ($standing) {
+            Standing::Pending => 'Not started yet',
+            Standing::Good => 'In good standing',
+            Standing::Grace => 'Payment overdue',
+            Standing::Lapsed => 'Lapsed',
+            Standing::Ended => 'Membership ended',
+            Standing::Suspended => 'Suspended',
+        };
+    }
+}

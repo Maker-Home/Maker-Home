@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
 use App\Services\Events\EventPathResolver;
+use App\Services\Events\EventsSearchSource;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
+use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
@@ -33,7 +37,7 @@ final class EventsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting and the path parameter.
+     * Declare the setting and the path parameter, and offer the events to search.
      */
     public function boot(): void
     {
@@ -44,5 +48,6 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(EventsSettings::FEW_SEATS, SettingChecks::atLeast(1));
 
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
+        $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
     }
 }

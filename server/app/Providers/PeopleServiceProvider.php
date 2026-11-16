@@ -19,7 +19,9 @@ use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Queues\QueueReader;
+use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\SearchGroup;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
@@ -31,6 +33,7 @@ use App\Services\People\HouseholdService;
 use App\Services\People\NoChatAccounts;
 use App\Services\People\NoContactDetailsCharge;
 use App\Services\People\PeopleReferenceHolder;
+use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonAgeService;
 use App\Services\People\PersonMergeService;
 use App\Services\People\PersonPathResolver;
@@ -48,6 +51,7 @@ use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
@@ -89,7 +93,8 @@ final class PeopleServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings and their checks, resolve the part's path parameters, register the part's own
-     * holder, and name the records whose kept-apart values in the trail are a person's fields.
+     * holder, name the records whose kept-apart values in the trail are a person's fields, and offer the
+     * people to search.
      */
     public function boot(): void
     {
@@ -111,6 +116,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->make(PersonRecordReferences::class)->add(Household::class, Guardianship::class, HouseholdMember::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));
+        $this->app->make(SearchSources::class)->add(SearchGroup::People, fn (): SearchSource => $this->app->make(PeopleSearchSource::class));
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GuardianMissing, 'Guardian missing', [QueueKey::GuardianMissing->startingRole()], fn (): QueueReader => $this->app->make(GuardianMissing::class)));
     }
