@@ -413,6 +413,8 @@ Both ways are built on the server. No screen offers either yet: the queue's page
 
 A card entered from a failed-payment link is W-6.
 
+This is built in part. A member replaces their saved method on their Payments page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the reference frontend's checkout offers Square for now (`design.md` D277). Not built yet: a choice between two payment companies on that page, and PayPal's own card fields on the checkout page.
+
 **Ends with:** the same membership, paid a different way.
 **Goes wrong:** the new method is refused (the old one stays in use and the member is told); a payment was overdue (it is charged to the new method at once).
 **Needs:** PAY-45, PAY-46, PAY-47, PAY-6, PAY-9, SEC-59.
