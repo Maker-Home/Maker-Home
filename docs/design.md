@@ -2519,6 +2519,7 @@ In the order they were made.
 | D281 | The waiver for a person under 18 takes two signatures: the child's own, and their parent's or guardian's, as the hackerspace's liability release has it in its parental consent and medical release. Changes AGR-8. |
 | D282 | On an agreement's own page a person signs by ticking that they agree and typing their full name. The system keeps the name as typed, the moment, the version and where it was signed. For a person under 18 the child and their parent or guardian each do so (D281). The page still shows the whole document, and no agreement is signed by a tick on another form (D243). |
 | D283 | Claiming is withdrawn. A person whose record was brought over from Wild Apricot gets into their account by the ordinary "forgot password": a link to set a password is sent to the email address on file. Nothing of claiming is kept: its page for admins, its invitations and their runs, its pages for a person and its operations are removed. Changes MIG-4. |
+| D284 | Shops are folded into areas. An area is the one record for a place that access is controlled to, and a shop is no record of its own: what was a shop is an area, an area can have a steward, and a tool belongs to an area. A shop steward's powers are over their own areas (D109, D126). Changes ACC-29. |
 
 ### Proposed in this draft, not yet confirmed
 
