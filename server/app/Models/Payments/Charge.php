@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $person_id Whose money: the payer.
+ * @property ?int $person_id Whose money: the payer; null for a purchase's charge until it succeeds and its buyer is on record.
  * @property int $plugin_id The plugin it goes through.
  * @property ?int $payment_method_id The saved method it is charged to; null for one a payer's entry gives.
  * @property PaymentsChargeOrigin $origin
@@ -112,12 +112,13 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * The row key of the person it belongs to: its payer.
+     * The row key of the person it belongs to: its payer; 0, which names nobody, for a purchase's charge
+     * whose buyer is not on record yet, so only a caller who may see any charge reaches it.
      */
     #[\Override]
     public function personKey(): int
     {
-        return $this->person_id;
+        return $this->person_id ?? 0;
     }
 
     /**

@@ -17,6 +17,7 @@ final readonly class CheckoutsCheckout
      * @param  string  $id  The checkout's id, which is no credential.
      * @param  CheckoutsState|string  $state  Where it stands: open waits for the payer's entry, and pending is not yet settled.
      * @param  CheckoutPurpose|string  $purpose  What it is for.
+     * @param  string|null  $purchaseId  The purchase it pays; null for one of invoices or one that only saves a method.
      * @param  string  $pluginId  The payment plugin it is at.
      * @param  Money  $amount  What it charges; nothing for one that only saves a method.
      * @param  bool  $savesMethod  Whether the method entered is saved, to be charged later.
@@ -30,6 +31,7 @@ final readonly class CheckoutsCheckout
         public string $id,
         public CheckoutsState|string $state,
         public CheckoutPurpose|string $purpose,
+        public ?string $purchaseId,
         public string $pluginId,
         public Money $amount,
         public bool $savesMethod,
@@ -53,6 +55,7 @@ final readonly class CheckoutsCheckout
             id: Decode::asString(Decode::field($data, 'id')),
             state: Decode::caseOrValue(CheckoutsState::class, Decode::asString(Decode::field($data, 'state'))),
             purpose: Decode::caseOrValue(CheckoutPurpose::class, Decode::asString(Decode::field($data, 'purpose'))),
+            purchaseId: (Decode::field($data, 'purchaseId')) === null ? null : Decode::asString(Decode::field($data, 'purchaseId')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             savesMethod: Decode::asBool(Decode::field($data, 'savesMethod')),
@@ -75,6 +78,7 @@ final readonly class CheckoutsCheckout
         $fields['id'] = $this->id;
         $fields['state'] = ($this->state instanceof CheckoutsState ? $this->state->value : $this->state);
         $fields['purpose'] = ($this->purpose instanceof CheckoutPurpose ? $this->purpose->value : $this->purpose);
+        $fields['purchaseId'] = $this->purchaseId;
         $fields['pluginId'] = $this->pluginId;
         $fields['amount'] = $this->amount->toArray();
         $fields['savesMethod'] = $this->savesMethod;

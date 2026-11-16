@@ -51,7 +51,8 @@ final readonly class PaymentsReader
     /**
      * A charge with what it pays.
      *
-     * @param  Charge  $charge  The charge.
+     * @param  Charge  $charge  The charge, with its payer on record: a purchase's charge before its buyer is
+     *                          on record is read by nobody.
      */
     public function chargeView(Charge $charge): ChargeView
     {

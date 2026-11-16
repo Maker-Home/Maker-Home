@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Purchases;
+
+/**
+ * Where a purchase stands with one agreement it asks (docs/design.md AGR-2): the version, for whom, whether
+ * it is required, and whether it is signed: kept with the purchase, or, for a buyer on record, current on
+ * their own record.
+ */
+final readonly class PurchaseAgreementState
+{
+    /**
+     * @param  string  $agreementKey  The agreement's key.
+     * @param  int  $versionNumber  The version asked.
+     * @param  string  $name  The agreement's name.
+     * @param  int  $attendee  For whom: 0 for the buyer.
+     * @param  bool  $required  Whether paying or completing waits for it.
+     * @param  bool  $signed  Whether it is signed.
+     */
+    public function __construct(
+        public string $agreementKey,
+        public int $versionNumber,
+        public string $name,
+        public int $attendee,
+        public bool $required,
+        public bool $signed,
+    ) {}
+}

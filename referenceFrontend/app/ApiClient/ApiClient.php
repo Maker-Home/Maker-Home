@@ -4968,6 +4968,121 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a purchase.
+     *
+     * `GET /api/v1/purchases/{purchaseId}`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPurchase(string $purchaseId, string $secret): Purchase|Refusal
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        $response = $this->transport->send('GET', strtr('/api/v1/purchases/{purchaseId}', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Sign an agreement a purchase asks.
+     *
+     * `POST /api/v1/purchases/{purchaseId}/agreementSignatures`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  SignPurchaseAgreementRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function signPurchaseAgreement(string $purchaseId, SignPurchaseAgreementRequest $body, ?string $idempotencyKey = null): Purchase|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/agreementSignatures', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Cancel a purchase not yet paid.
+     *
+     * `POST /api/v1/purchases/{purchaseId}/cancellation`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  CancelPurchaseRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelPurchase(string $purchaseId, CancelPurchaseRequest $body): Purchase|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/cancellation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Start a checkout of a purchase through a payment plugin.
+     *
+     * `POST /api/v1/purchases/{purchaseId}/checkouts`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  StartPurchaseCheckoutRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startPurchaseCheckout(string $purchaseId, StartPurchaseCheckoutRequest $body, string $idempotencyKey): CheckoutsStarted|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/checkouts', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CheckoutsStarted::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Complete a purchase that has nothing to pay.
+     *
+     * `POST /api/v1/purchases/{purchaseId}/completion`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  CompletePurchaseRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function completePurchase(string $purchaseId, CompletePurchaseRequest $body, ?string $idempotencyKey = null): Purchase|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/completion', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the checkout guard's alerts.
      *
      * `GET /api/v1/checkoutAlerts`, permission system.checkout.view.

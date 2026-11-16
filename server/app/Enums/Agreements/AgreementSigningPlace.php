@@ -18,4 +18,7 @@ enum AgreementSigningPlace: string
 
     /** On an admin's screen handed over to the person, which reaches only their own forms (ADM-10). */
     case HandOver = 'handOver';
+
+    /** While registering for an event without signing in, signed before the person was on record (AGR-2). */
+    case Registering = 'registering';
 }

@@ -9,12 +9,14 @@ use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\Checkouts;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
  * A checkout to begin (docs/design.md PAY-2, PAY-24, PAY-25; decisions 23 and 24 of the plan): whose
- * money, the invoices it pays (none for one that only saves a method), the plugin, what it is for, what it
+ * money, the invoices it pays (none for one that only saves a method or pays a purchase), the purchase
+ * it pays, if any, the plugin, what it is for, what it
  * does with the method entered, what the payer's statement may say, a redirect's two addresses and its
  * state, who starts it as the checkout guard counts it, the answer to the guard's challenge, the person
  * who starts it and the admin who starts it for the payer. {@see Checkouts::begin()} begins it.
@@ -22,7 +24,7 @@ use App\Support\Integrations\InstalledPlugin;
 final readonly class CheckoutBeginning
 {
     /**
-     * @param  Person  $payer  Whose money, and whose method is saved.
+     * @param  ?Person  $payer  Whose money, and whose method is saved; null only for a purchase whose buyer is not on record yet.
      * @param  list<Invoice>  $invoices  The invoices it pays, each the payer's; none for one that only saves a method.
      * @param  InstalledPlugin  $plugin  The plugin it is begun at.
      * @param  CheckoutPurpose  $purpose  What it is for.
@@ -35,11 +37,14 @@ final readonly class CheckoutBeginning
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
      * @param  ?Person  $startedBy  The person who starts it; null for a caller with no person.
      * @param  ?Person  $orderedBy  The admin who starts it for the payer; null where the payer does.
+     * @param  ?Purchase  $purchase  The purchase it pays, for its whole total; null for one of invoices or a method.
      *
-     * @throws \InvalidArgumentException When it pays nothing and saves nothing, pays invoices and saves only, or gives only some of the redirect's values.
+     * @throws \InvalidArgumentException When it pays nothing and saves nothing, pays invoices and saves only, pays a purchase
+     *                                   and invoices too, names no payer for anything but a purchase, or gives only some
+     *                                   of the redirect's values.
      */
     public function __construct(
-        public Person $payer,
+        public ?Person $payer,
         public array $invoices,
         public InstalledPlugin $plugin,
         public CheckoutPurpose $purpose,
@@ -52,8 +57,15 @@ final readonly class CheckoutBeginning
         public ?string $challengeAnswer,
         public ?Person $startedBy,
         public ?Person $orderedBy = null,
+        public ?Purchase $purchase = null,
     ) {
-        if (($purpose === CheckoutPurpose::SavedMethod) !== ($invoices === [])) {
+        if (($purpose === CheckoutPurpose::Purchase) !== ($purchase !== null) || ($purchase !== null && $invoices !== [])) {
+            throw new \InvalidArgumentException('A checkout of a purchase names the purchase and no invoice.');
+        }
+        if ($payer === null && $purpose !== CheckoutPurpose::Purchase) {
+            throw new \InvalidArgumentException('Only a checkout of a purchase may name no payer yet.');
+        }
+        if ($purpose !== CheckoutPurpose::Purchase && ($purpose === CheckoutPurpose::SavedMethod) !== ($invoices === [])) {
             throw new \InvalidArgumentException('A checkout pays invoices, or only saves a method and names none.');
         }
         if ($purpose === CheckoutPurpose::SavedMethod && ! $methodSaving->saves()) {

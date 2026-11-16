@@ -19,6 +19,7 @@ use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Payments\EntryChargeOrder;
 use App\Support\Payments\PaymentsQueue;
+use App\Support\Payments\PurchaseChargeOrder;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
@@ -201,6 +202,55 @@ final readonly class Charger
         $charge->public_id = $order->reference;
 
         return $this->order($charge, $order->parts);
+    }
+
+    /**
+     * Order a charge for a purchase before its invoice exists, with what a payer's entry gave at its
+     * checkout (PAY-2, PAY-16): the charge takes the id the checkout was begun under and names no line, and
+     * where the buyer is not on record yet it names no payer, so the worker places the purchase when it
+     * succeeds. It takes the buyer's lock where one is on record, and refuses another currency and a plugin
+     * that takes no new payment now. An order made before under the same origin key answers its charge.
+     *
+     * @param  PurchaseChargeOrder  $order  The order.
+     * @return Charge|Refusal A refusal with code `currencyRefused`; `pluginNotOffered`; `notFound` for a buyer
+     *                        merged into another person while the order was on its way.
+     *
+     * @throws \LogicException Outside a transaction, or for an origin key of another payer's charge.
+     */
+    public function chargePurchase(PurchaseChargeOrder $order): Charge|Refusal
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
+        }
+        $before = $order->payer !== null ? $this->guardPayer($order->payer, $order->originKey) : Charge::query()->where('origin_key', $order->originKey)->first();
+        if ($before !== null) {
+            return $before;
+        }
+        $currency = $this->ledger->currency();
+        if ($order->amount->currency !== $currency) {
+            return new Refusal(RefusalCode::CurrencyRefused, 'This is not in the currency the organization charges in, so it is not charged here.', "A purchase in {$order->amount->currency} is never charged while the organization charges in {$currency} (PAY-5).");
+        }
+        $plugin = $order->plugin;
+        if ($plugin->recordId === null || $plugin->fits() !== true || ! PluginWork::New->allowedIn($plugin->state)) {
+            return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is not installed, does not fit, or takes no new payment in its state (INT-15).');
+        }
+        $charge = new Charge([
+            'person_id' => $order->payer?->id,
+            'plugin_id' => $plugin->recordId,
+            'payment_method_id' => null,
+            'origin' => $order->origin,
+            'origin_key' => $order->originKey,
+            'state' => PaymentsChargeState::Ordered,
+            'amount' => $order->amount->amount,
+            'currency' => $currency,
+            'description' => $order->description,
+            'payer_present' => true,
+            'ordered_by_person_id' => $order->orderedBy?->id,
+            'ordered_at' => $this->clock->now(),
+        ]);
+        $charge->public_id = $order->reference;
+
+        return $this->order($charge, []);
     }
 
     /**

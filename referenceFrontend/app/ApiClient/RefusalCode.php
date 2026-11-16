@@ -154,4 +154,6 @@ enum RefusalCode: string
     case SearchRunInProgress = 'searchRunInProgress';
     case StillInUse = 'stillInUse';
     case LocationFull = 'locationFull';
+    case PurchaseExpired = 'purchaseExpired';
+    case PaymentNeeded = 'paymentNeeded';
 }

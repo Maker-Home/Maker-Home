@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Purchases;
+
+use App\Support\Purchases\AskedAgreement;
+use App\Support\Purchases\PlacedPurchase;
+use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseNotGiven;
+use App\Support\Purchases\PurchaseTypes;
+use App\Support\Refusal;
+
+/**
+ * What the part that sells one type of purchase answers for it (docs/design.md PAY-2): one class for each
+ * type, added to {@see PurchaseTypes} from that part's service provider. The ground keeps what is common to
+ * every purchase (its secret, its price, its signatures, its time limit, its checkout and the guard) and
+ * asks the type the rest, at fixed moments.
+ */
+interface PurchaseType
+{
+    /**
+     * Whether what it buys can be given now. Asked under the purchase's lock, after the type's own locks:
+     * before a checkout is begun, in the transaction that orders the charge, and before a purchase with
+     * nothing to pay is completed. It writes nothing.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return ?Refusal The refusal to answer, of a code in {@see PurchaseTypes::REFUSALS}; null where it can be given.
+     */
+    public function refusalNow(PurchaseFacts $purchase): ?Refusal;
+
+    /**
+     * Each agreement it asks, by agreement and then attendee, at most 25: asked by the read, and before it
+     * is paid or completed.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     * @return list<AskedAgreement>
+     */
+    public function agreementsAsked(PurchaseFacts $purchase): array;
+
+    /**
+     * Take the type's own locks for the transaction, before any payer's: the event's row, for a seat.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    public function lockForPlacing(PurchaseFacts $purchase): void;
+
+    /**
+     * Make what it bought, in the transaction that completes it and under a savepoint: the buyer where
+     * none is on record, each other person, and its own records, announcing their hooks. It never calls a
+     * plugin or the notifier. What should no longer stand is made all the same and undone by
+     * {@see placed()}.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     * @return PlacedPurchase|PurchaseNotGiven What it made, or that it cannot be given at all.
+     */
+    public function place(PurchaseFacts $purchase): PlacedPurchase|PurchaseNotGiven;
+
+    /**
+     * Told once the payment is recorded, or at once where nothing was paid, in that transaction: it pushes
+     * jobs, and cancels by its own path what should no longer stand, which gives the money back.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase, completed, with what it made.
+     */
+    public function placed(PurchaseFacts $purchase): void;
+
+    /**
+     * The public id of the event it buys seats at, which the checkout guard counts by; null for none.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    public function eventIdOf(PurchaseFacts $purchase): ?string;
+
+    /**
+     * What the payer's statement may say of it: one line of plain words, naming no person, of 1 to 200
+     * characters.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    public function description(PurchaseFacts $purchase): string;
+}

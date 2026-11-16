@@ -27,6 +27,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Purchases\Purchases;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Checkouts\CheckoutView;
 use App\Support\Checkouts\StartedCheckout;
@@ -34,8 +35,10 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Payments\EntryChargeOrder;
 use App\Support\Payments\PaymentsQueue;
+use App\Support\Payments\PurchaseChargeOrder;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
+use App\Support\Purchases\PurchaseTypes;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -88,6 +91,8 @@ final readonly class Checkouts
      * @param  RandomSource  $random  The secret.
      * @param  Dispatcher  $jobs  Pushes the completion of a checkout that only saves a method.
      * @param  PaymentsQueue  $queue  The queue it goes on.
+     * @param  Purchases  $purchases  The purchase a checkout pays, and whether it may be paid now.
+     * @param  PurchaseTypes  $purchaseTypes  The locks of a purchase's type, taken before it is charged.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -104,6 +109,8 @@ final readonly class Checkouts
         private RandomSource $random,
         private Dispatcher $jobs,
         private PaymentsQueue $queue,
+        private Purchases $purchases,
+        private PurchaseTypes $purchaseTypes,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -162,7 +169,7 @@ final readonly class Checkouts
                     return $addresses;
                 }
             }
-            $parts = $beginning->purpose === CheckoutPurpose::SavedMethod ? [] : $this->partsOf($beginning);
+            $parts = $beginning->purpose === CheckoutPurpose::Invoices ? $this->partsOf($beginning) : [];
             if ($parts instanceof Refusal) {
                 return $parts;
             }
@@ -178,14 +185,15 @@ final readonly class Checkouts
                 return $allowed;
             }
             $reference = $this->ids->next()->value;
-            $amount = new Money(array_sum(array_map(static fn (array $part): int => $part[1], $parts)), $this->ledger->currency());
+            $amount = $beginning->purchase !== null ? new Money($beginning->purchase->total_amount, $beginning->purchase->currency) : new Money(array_sum(array_map(static fn (array $part): int => $part[1], $parts)), $this->ledger->currency());
             $start = $this->beginAt($payments, $reference, $amount, $beginning->methodSaving->saves(), $beginning->description, $beginning->returnAddress, $beginning->cancelAddress, $beginning->state);
             if ($start instanceof Refusal) {
                 return $start;
             }
             $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
             $checkout = new Checkout([
-                'person_id' => $beginning->payer->id,
+                'person_id' => $beginning->payer?->id,
+                'purchase_id' => $beginning->purchase?->id,
                 'plugin_id' => $beginning->plugin->recordId,
                 'purpose' => $beginning->purpose,
                 'charge_reference' => $reference,
@@ -210,7 +218,7 @@ final readonly class Checkouts
             }
             $this->log->info('Checkout begun', ['checkoutId' => $checkout->public_id, 'purpose' => $checkout->purpose->value, 'amount' => $checkout->amount]);
 
-            return new StartedCheckout(new CheckoutView($checkout, CheckoutsState::Open, $beginning->plugin->id, null, null, $start->presentation), $secret);
+            return new StartedCheckout(new CheckoutView($checkout, CheckoutsState::Open, $beginning->plugin->id, null, null, $start->presentation, $beginning->purchase?->publicId()), $secret);
         });
     }
 
@@ -222,7 +230,9 @@ final readonly class Checkouts
      * @param  array<array-key, mixed>  $entry  What the payer's entry gave, as it came.
      * @return CheckoutView|Refusal A refusal with code `malformed` for an entry that cannot be read or holds
      *                              what could be a card's number; `nothingOwed` where what it pays is owed
-     *                              no more, or is being paid by another charge; `pluginNotOffered`,
+     *                              no more, or is being paid by another charge, or a purchase's total
+     *                              changed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or
+     *                              what its type answers, for a purchase; `pluginNotOffered`,
      *                              `currencyRefused`, `inChargeElsewhere` or `notFound` as the charger
      *                              answers its order.
      */
@@ -242,7 +252,12 @@ final readonly class Checkouts
             if ($plugin === null) {
                 return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is no longer installed.');
             }
-            if (! $fresh->savesOnly()) {
+            if ($fresh->purchase_id !== null) {
+                $charge = $this->chargePurchase($fresh, $plugin);
+                if ($charge instanceof Refusal) {
+                    return $charge;
+                }
+            } elseif (! $fresh->savesOnly()) {
                 $charge = $this->charger->chargeEntry($this->orderOf($fresh, $plugin));
                 if ($charge instanceof Refusal) {
                     return $charge;
@@ -270,7 +285,9 @@ final readonly class Checkouts
      * @param  Checkout  $checkout  The checkout, its secret proven.
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
      * @return CheckoutView|Refusal A refusal with code `notFailed` for a checkout that has not failed;
-     *                              `nothingOwed` where what it pays is owed no more; `challengeNeeded`,
+     *                              `nothingOwed` where what it pays is owed no more; for a purchase,
+     *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its
+     *                              type answers; `challengeNeeded`,
      *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one.
      */
     public function retry(Checkout $checkout, ?string $challengeAnswer): CheckoutView|Refusal
@@ -280,12 +297,9 @@ final readonly class Checkouts
             if ($this->stateOf($fresh) !== CheckoutsState::Failed) {
                 return new Refusal(RefusalCode::NotFailed, 'Only a payment that was declined is tried again.', 'The checkout has not failed, so it is not begun again.');
             }
-            $parts = $this->linesOf($fresh);
-            $figures = $this->ledger->figures(array_map(static fn (array $part): int => $part[0]->id, $parts));
-            foreach ($parts as [$line, $part]) {
-                if (! isset($figures[$line->id]) || $figures[$line->id]->owed() < $part) {
-                    return new Refusal(RefusalCode::NothingOwed, 'What is owed has changed since this payment was begun. Start it again.', 'A line owes less now than the part of it the checkout was begun for.');
-                }
+            $changed = $fresh->purchase_id !== null ? $this->purchaseRefusal($fresh) : $this->owedRefusal($fresh);
+            if ($changed !== null) {
+                return $changed;
             }
             $plugin = $this->pluginOf($fresh);
             if ($plugin === null) {
@@ -318,7 +332,7 @@ final readonly class Checkouts
             $fresh->save();
             $this->log->info('Checkout begun again', ['checkoutId' => $fresh->public_id]);
 
-            return new CheckoutView($fresh, CheckoutsState::Open, $plugin->id, null, null, $start->presentation);
+            return new CheckoutView($fresh, CheckoutsState::Open, $plugin->id, null, null, $start->presentation, $this->purchases->byKey($fresh->purchase_id)?->publicId());
         });
     }
 
@@ -345,6 +359,8 @@ final readonly class Checkouts
             $pluginId,
             $state !== CheckoutsState::Failed ? null : ($charge !== null ? $charge->failure_reason : $checkout->failure_reason),
             $payment?->publicId(),
+            null,
+            $this->purchases->byKey($checkout->purchase_id)?->publicId(),
         );
     }
 
@@ -404,6 +420,10 @@ final readonly class Checkouts
      */
     public function attemptOf(Checkout $checkout): CheckoutAttempt
     {
+        $purchase = $this->purchases->byKey($checkout->purchase_id);
+        if ($purchase !== null) {
+            return $this->purchases->attemptOf($purchase, $checkout->attempt_address, $checkout->attempt_signed_in);
+        }
         $payer = $checkout->attempt_signed_in ? Person::query()->whereKey($checkout->person_id)->value('public_id') : null;
 
         return new CheckoutAttempt($checkout->attempt_address, null, $checkout->attempt_link, null, is_string($payer) ? $payer : null);
@@ -435,7 +455,7 @@ final readonly class Checkouts
         $currency = $this->ledger->currency();
         $lines = [];
         foreach ($beginning->invoices as $invoice) {
-            if ($invoice->presentPayerKey() !== $beginning->payer->id) {
+            if ($invoice->presentPayerKey() !== $beginning->payer?->id) {
                 throw new \LogicException('A checkout pays only invoices its payer pays.');
             }
             if ($invoice->currency !== $currency) {
@@ -496,6 +516,73 @@ final readonly class Checkouts
         }
 
         return $handed;
+    }
+
+    /**
+     * Order the charge of a checkout of a purchase, in the transaction that completes it: the type's locks
+     * and the purchase's, then every check of paying it again, the checkout's amount held to the purchase's
+     * total, and the order of a charge with no lines.
+     *
+     * @param  Checkout  $checkout  The checkout, locked.
+     * @param  InstalledPlugin  $plugin  Its plugin.
+     * @return Charge|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or
+     *                        what its type answers; `nothingOwed` where the purchase's total is no longer what
+     *                        the checkout was begun for; and the charger's own.
+     */
+    private function chargePurchase(Checkout $checkout, InstalledPlugin $plugin): Charge|Refusal
+    {
+        $refused = $this->purchaseRefusal($checkout);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $purchase = $this->purchases->byKey($checkout->purchase_id) ?? throw new \LogicException('A checkout of a purchase names its purchase.');
+        $payer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
+        $starter = $checkout->started_by_person_id;
+        $orderedBy = $starter === null || $starter === $purchase->buyer_person_id ? null : Person::query()->whereKey($starter)->first();
+
+        return $this->charger->chargePurchase(new PurchaseChargeOrder($payer, $plugin, $checkout->charge_reference, new Money($checkout->amount, $checkout->currency), PaymentsChargeOrigin::Checkout, $checkout->description, CheckoutEntries::keyOf($checkout->charge_reference), $orderedBy));
+    }
+
+    /**
+     * Why the purchase a checkout pays cannot be charged now, asked under the type's locks and the
+     * purchase's; null where it can.
+     *
+     * @param  Checkout  $checkout  The checkout, locked.
+     */
+    private function purchaseRefusal(Checkout $checkout): ?Refusal
+    {
+        $purchase = $this->purchases->byKey($checkout->purchase_id) ?? throw new \LogicException('A checkout of a purchase names its purchase.');
+        if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
+            $this->purchaseTypes->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
+        }
+        $locked = $this->purchases->locked($purchase);
+        $refused = $this->purchases->refusalToPay($locked);
+        if ($refused !== null) {
+            return $refused;
+        }
+        if ($locked->total_amount !== $checkout->amount) {
+            return new Refusal(RefusalCode::NothingOwed, 'What this costs has changed since this payment was begun. Start it again.', 'The purchase\'s total is no longer the amount the checkout was begun for.');
+        }
+
+        return null;
+    }
+
+    /**
+     * Why a checkout of invoices pays more than is owed now; null where each line still owes its part.
+     *
+     * @param  Checkout  $checkout  The checkout.
+     */
+    private function owedRefusal(Checkout $checkout): ?Refusal
+    {
+        $parts = $this->linesOf($checkout);
+        $figures = $this->ledger->figures(array_map(static fn (array $part): int => $part[0]->id, $parts));
+        foreach ($parts as [$line, $part]) {
+            if (! isset($figures[$line->id]) || $figures[$line->id]->owed() < $part) {
+                return new Refusal(RefusalCode::NothingOwed, 'What is owed has changed since this payment was begun. Start it again.', 'A line owes less now than the part of it the checkout was begun for.');
+            }
+        }
+
+        return null;
     }
 
     /**

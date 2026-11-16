@@ -92,6 +92,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         'app/Services/Integrations/PluginStores.php' => 'Plugin secrets',
         'app/Services/Payments/PaymentMethodTokens.php' => 'Saved payment method tokens',
         'app/Services/Payments/PaymentMethods.php' => 'Saved payment method tokens',
+        'app/Services/Purchases/PurchaseDetailsStore.php' => 'Purchase details waiting',
         'app/Services/SecondFactor/SecondFactorService.php' => 'Authenticator app secrets',
         'app/Services/Settings/SettingsStore.php' => 'Settings',
         'app/Services/SignIn/SigningKeys.php' => 'Token signing key pair',
@@ -675,6 +676,7 @@ final class ReencryptSecretsCommandTest extends TestCase
             'Incoming call record digest key',
             'Plugin secrets',
             'Saved payment method tokens',
+            'Purchase details waiting',
             'Authenticator app secrets',
         ], $names);
         $this->assertSame([], $counted, 'A store that only counts keeps the retired key in the environment for good.');

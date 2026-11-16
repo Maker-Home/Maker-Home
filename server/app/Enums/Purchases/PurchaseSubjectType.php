@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Purchases;
+
+/**
+ * What a purchase buys from (docs/design.md PAY-2).
+ */
+enum PurchaseSubjectType: string
+{
+    /** An event, whose seats it buys. */
+    case Event = 'event';
+
+    /** A plan, whose membership it buys. */
+    case Plan = 'plan';
+}

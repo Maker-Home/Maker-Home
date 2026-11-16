@@ -24,10 +24,12 @@ use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Pricing\ClaimingOrderType;
+use App\Enums\Purchases\PurchaseType;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Pricing\ClaimingOrders;
+use App\Support\Purchases\PurchaseTypes;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Search\SearchSources;
 use App\Support\SignIn\LinkSubjects;
@@ -88,6 +90,7 @@ final readonly class WaitingSeams
      * @param  LinkSubjects  $linkSubjects  Who finds the records of each type of link.
      * @param  NotificationCatalogue  $notifications  The notifications the parts declared.
      * @param  SearchSources  $searchSources  The sources of search the parts added.
+     * @param  PurchaseTypes  $purchaseTypes  The parts that answer each type of purchase.
      * @param  SeamDefaultsMade  $made  Every default made so far.
      * @param  bool  $whole  Whether the phase is declared whole: the tree's {@see self::PHASE_WHOLE}, which
      *                       only a test of what follows from it gives otherwise.
@@ -113,6 +116,7 @@ final readonly class WaitingSeams
         private LinkSubjects $linkSubjects,
         private NotificationCatalogue $notifications,
         private SearchSources $searchSources,
+        private PurchaseTypes $purchaseTypes,
         private SeamDefaultsMade $made,
         private bool $whole = self::PHASE_WHOLE,
     ) {}
@@ -194,6 +198,11 @@ final readonly class WaitingSeams
         foreach (HoldingLimitType::cases() as $type) {
             if (! $this->limitRecords->isOwned($type)) {
                 $waiting[] = "No part answers for the records of the type {$type->value}, so no holding can be limited to one.";
+            }
+        }
+        foreach (PurchaseType::cases() as $type) {
+            if (! $this->purchaseTypes->has($type)) {
+                $waiting[] = "No part answers the purchase type {$type->value}, so nothing of it can be bought before an invoice exists.";
             }
         }
         foreach (SearchGroup::cases() as $group) {

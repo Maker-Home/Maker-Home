@@ -21,6 +21,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
 use App\Enums\Pricing\ClaimingOrderType;
+use App\Enums\Purchases\PurchaseType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Memberships\Membership;
@@ -34,6 +35,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Permissions\NoScopeSubjects;
 use App\Support\Pricing\ClaimingOrders;
+use App\Support\Purchases\PurchaseTypes;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Seams\DueItemSources;
@@ -54,6 +56,7 @@ use App\Support\SignIn\LinkSubjects;
 use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\RecordingSubscriptionReports;
 use Tests\Support\Permissions\FixedScopeSubjects;
+use Tests\Support\Purchases\TestPurchaseType;
 use Tests\Support\Seams\FakeCheckoutGuard;
 use Tests\Support\Seams\FakeDonationOffers;
 use Tests\Support\Seams\FakeGraceExtensions;
@@ -82,7 +85,7 @@ final class WaitingSeamsTest extends TestCase
         $waiting = $this->atDefaults()->waiting();
 
         $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkType::cases()) + count(ClaimingOrderType::cases()) + count(QueueKey::cases()) + count(HoldingLimitType::cases())
-            + count(SinglePurposeLinkType::cases()) + count(SearchGroup::cases()) + 1, $waiting);
+            + count(SinglePurposeLinkType::cases()) + count(PurchaseType::cases()) + count(SearchGroup::cases()) + 1, $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
@@ -104,6 +107,13 @@ final class WaitingSeamsTest extends TestCase
         $sources = $this->searchSources(except: SearchGroup::Plugins);
 
         $this->assertSame(['No part offers a source of the search group plugins, so nothing of it is found.'], $this->whole(searchSources: $sources)->waiting());
+    }
+
+    public function test_a_type_of_purchase_no_part_answers_is_named(): void
+    {
+        $types = $this->purchaseTypes(except: PurchaseType::Membership);
+
+        $this->assertSame(['No part answers the purchase type membership, so nothing of it can be bought before an invoice exists.'], $this->whole(purchaseTypes: $types)->waiting());
     }
 
     public function test_a_type_of_link_owned_and_whose_records_no_part_finds_is_named(): void
@@ -290,7 +300,7 @@ final class WaitingSeamsTest extends TestCase
             new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
             new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
             new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords,
-            new LinkSubjects, new NotificationCatalogue, new SearchSources, new SeamDefaultsMade, $whole,
+            new LinkSubjects, new NotificationCatalogue, new SearchSources, new PurchaseTypes, new SeamDefaultsMade, $whole,
         );
     }
 
@@ -308,6 +318,7 @@ final class WaitingSeamsTest extends TestCase
      * @param  ?LinkSubjects  $linkSubjects  The finders of links' records, else one for every type.
      * @param  ?NotificationCatalogue  $notifications  The notifications, else each text notice of the phase by text.
      * @param  ?SearchSources  $searchSources  The sources of search, else one for every group.
+     * @param  ?PurchaseTypes  $purchaseTypes  The types of purchase, else one class for every type.
      */
     private function whole(
         ?PriceQuotes $prices = null,
@@ -321,6 +332,7 @@ final class WaitingSeamsTest extends TestCase
         ?LinkSubjects $linkSubjects = null,
         ?NotificationCatalogue $notifications = null,
         ?SearchSources $searchSources = null,
+        ?PurchaseTypes $purchaseTypes = null,
     ): WaitingSeams {
         if ($dueItems === null) {
             $dueItems = new DueItemSources;
@@ -331,8 +343,25 @@ final class WaitingSeamsTest extends TestCase
             new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
             $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
             $dueItems, $holds ?? $this->holds(), $this->linkTypes(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(),
-            $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $made ?? new SeamDefaultsMade,
+            $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $purchaseTypes ?? $this->purchaseTypes(), $made ?? new SeamDefaultsMade,
         );
+    }
+
+    /**
+     * A class added for every type of purchase, but for one a test leaves out.
+     *
+     * @param  ?PurchaseType  $except  The one left out, if any.
+     */
+    private function purchaseTypes(?PurchaseType $except = null): PurchaseTypes
+    {
+        $types = new PurchaseTypes;
+        foreach (PurchaseType::cases() as $type) {
+            if ($type !== $except) {
+                $types->add($type, static fn (): TestPurchaseType => new TestPurchaseType);
+            }
+        }
+
+        return $types;
     }
 
     /**

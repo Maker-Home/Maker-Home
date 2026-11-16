@@ -23,4 +23,7 @@ enum PaymentsDropReason: string
 
     /** A line it pays is now billed by another system, which charges it there. */
     case BilledElsewhere = 'billedElsewhere';
+
+    /** The purchase it pays was completed or canceled before it was sent, so it pays nothing now. */
+    case PurchaseClosed = 'purchaseClosed';
 }

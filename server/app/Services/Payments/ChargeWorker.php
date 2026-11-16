@@ -33,6 +33,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Purchases\PurchasePlacing;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
@@ -124,6 +125,7 @@ final readonly class ChargeWorker
      * @param  PaymentsQueue  $queue  The queue it goes on.
      * @param  SettingsReader  $settings  The life of an order made with the payer there, and the other times.
      * @param  MembershipDays  $days  The day a payment is received on.
+     * @param  PurchasePlacing  $placing  Places the purchase a charge that succeeded pays, before its payment is recorded.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      */
@@ -142,6 +144,7 @@ final readonly class ChargeWorker
         private PaymentsQueue $queue,
         private SettingsReader $settings,
         private MembershipDays $days,
+        private PurchasePlacing $placing,
         private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
@@ -241,6 +244,9 @@ final readonly class ChargeWorker
         $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled by hand.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
         if (! $this->locks->takeForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS)) {
             return $notStuck;
+        }
+        if ($companyReference !== null) {
+            $this->placing->lockForCharge($charge);
         }
         $this->lockPayerRow($charge);
         $fresh = $this->fresh($charge);
@@ -413,6 +419,10 @@ final readonly class ChargeWorker
                 return PaymentsDropReason::MethodEnded;
             }
         }
+        $purchase = $this->placing->purchaseOfCharge($charge);
+        if ($purchase !== null && ($purchase->completed_at !== null || $purchase->canceled_at !== null || $purchase->unfulfilled_reason !== null)) {
+            return PaymentsDropReason::PurchaseClosed;
+        }
         $parts = $this->parts($charge);
         foreach ($parts as [, $line]) {
             if ($this->charger->isBilledElsewhere($line)) {
@@ -445,6 +455,10 @@ final readonly class ChargeWorker
             return;
         }
         $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved): void {
+            if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
+                // A purchase's type takes its own locks before any payer's, the order every path keeps.
+                $this->placing->lockForCharge($charge);
+            }
             $this->lockPayerRow($charge);
             $fresh = $this->fresh($charge);
             if ($fresh->state->isSettled()) {
@@ -512,6 +526,7 @@ final readonly class ChargeWorker
      */
     private function succeeded(Charge $charge, PaymentCharge $answer, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
     {
+        $placed = $this->placing->placeForCharge($charge);
         $parts = $this->parts($charge);
         $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
         $ordered = [];
@@ -519,6 +534,9 @@ final readonly class ChargeWorker
         foreach ($parts as [$part, $line]) {
             $ordered[] = $line;
             $asOrdered = $asOrdered && isset($figures[$line->id]) && $figures[$line->id]->owed() >= $part->amount;
+        }
+        if ($placed === false) {
+            $asOrdered = false;
         }
         $plugin = $this->methods->pluginIdOf($charge->plugin_id);
         $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
@@ -737,7 +755,11 @@ final readonly class ChargeWorker
      */
     private function lockPayer(Charge $charge): void
     {
-        $payer = (int) Charge::query()->whereKey($charge->id)->value('person_id');
+        $payer = Charge::query()->whereKey($charge->id)->value('person_id');
+        if (! is_int($payer)) {
+            // A purchase's charge before its buyer is on record has no payer to lock.
+            return;
+        }
         if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer), self::PAYER_LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this payer\'s payment methods took too long.');
         }

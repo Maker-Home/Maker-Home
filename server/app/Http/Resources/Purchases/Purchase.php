@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Purchases;
+
+use App\Enums\Purchases\PurchaseState;
+use App\Enums\Purchases\PurchaseType;
+use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Pricing\PricingQuote;
+use App\Support\PublicId;
+use App\Support\Purchases\PurchaseView;
+
+/**
+ * A purchase, as the API gives it (docs/design.md PAY-2): what a person buys before an invoice exists,
+ * where it stands, what it buys from and how many, its price, the agreements it asks, the checkout last
+ * begun for it and what completing it made. It carries no field of a person, so it is read with its secret
+ * alone. A read, a write's answer and the answer that made it are this one type.
+ */
+final readonly class Purchase
+{
+    /**
+     * @param  PublicId  $id  The purchase's id, which is no credential.
+     * @param  PurchaseType  $type  What it buys.
+     * @param  PurchaseState  $state  Where it stands, worked out when asked.
+     * @param  \DateTimeInterface  $expiresAt  When it stops being payable; for a seat, when the seat is let go.
+     * @param  PurchaseSubject  $subject  What it buys from.
+     * @param  int  $quantity  Seats, or 1.
+     * @param  PricingQuote  $price  Its lines with their discounts and taxes by name, and the total, as last priced.
+     * @param  bool  $discountCodeApplied  Whether a discount code is kept with it; the code itself is never given.
+     * @param  bool  $savesMethod  Whether the card entered is saved for later charges.
+     * @param  list<PurchaseAgreement>  $agreements  Each agreement it asks, by agreement, then attendee; at most 25, and none once it is completed.
+     * @param  ?PublicId  $checkoutId  The checkout last begun for it; null for none.
+     * @param  list<PurchaseMade>  $made  What completing it made; empty until then.
+     * @param  ?string  $unfulfilledReason  Why what it bought could not be given, in plain words; null unless it is unfulfilled.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  ?\DateTimeInterface  $completedAt  When it was completed; null until then.
+     * @param  ?\DateTimeInterface  $canceledAt  When it was canceled; null unless it was.
+     */
+    public function __construct(
+        public PublicId $id,
+        public PurchaseType $type,
+        public PurchaseState $state,
+        public \DateTimeInterface $expiresAt,
+        public PurchaseSubject $subject,
+        public int $quantity,
+        public PricingQuote $price,
+        public bool $discountCodeApplied,
+        public bool $savesMethod,
+        public array $agreements,
+        public ?PublicId $checkoutId,
+        public array $made,
+        public ?string $unfulfilledReason,
+        public \DateTimeInterface $createdAt,
+        public ?\DateTimeInterface $completedAt,
+        public ?\DateTimeInterface $canceledAt,
+    ) {}
+
+    /**
+     * The answer for a purchase as read.
+     *
+     * @param  PurchaseView  $view  The purchase.
+     */
+    public static function of(PurchaseView $view): self
+    {
+        $purchase = $view->purchase;
+        $nothing = new Money(0, $purchase->currency);
+
+        return new self(
+            $purchase->publicId(),
+            $purchase->type,
+            $view->state,
+            $purchase->expires_at,
+            new PurchaseSubject($purchase->subject_type, $purchase->subject_reference, $purchase->subject_name),
+            $purchase->quantity,
+            $view->lines === [] ? new PricingQuote([], $nothing, $nothing, $nothing) : PricingQuote::of($view->lines),
+            $purchase->discount_code_id !== null,
+            $purchase->saves_method,
+            array_map(PurchaseAgreement::of(...), $view->agreements),
+            $view->checkoutId,
+            array_map(PurchaseMade::of(...), $view->made),
+            $purchase->unfulfilled_reason,
+            $purchase->created_at,
+            $purchase->completed_at,
+            $purchase->canceled_at,
+        );
+    }
+}

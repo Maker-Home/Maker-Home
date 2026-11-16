@@ -595,6 +595,12 @@ enum RefusalCode: string
     /** The tool or area has as much hardware located at it as one may have, eight pieces. Move one away first. */
     case LocationFull = 'locationFull';
 
+    /** The time to pay for this purchase has run out, so it is not paid or completed now. Start again (PAY-2). */
+    case PurchaseExpired = 'purchaseExpired';
+
+    /** This purchase has something to pay, so it is completed by paying it at a checkout (PAY-2). */
+    case PaymentNeeded = 'paymentNeeded';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -772,6 +778,9 @@ enum RefusalCode: string
             // The shops, tools and areas part.
             self::StillInUse,
             self::LocationFull => RefusalType::Rule,
+            // The purchases part.
+            self::PurchaseExpired,
+            self::PaymentNeeded => RefusalType::Conflict,
         };
     }
 }

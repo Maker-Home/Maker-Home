@@ -12,7 +12,7 @@ use App\Support\PublicId;
 
 /**
  * A checkout as read (docs/design.md PAY-2, PAY-24): the record, where it stands, why it failed, the
- * payment it made and the plugin it is at, and, where it was just begun or begun again, how it is shown.
+ * payment it made, the plugin it is at and the purchase it pays, and, where it was just begun or begun again, how it is shown.
  * Nothing in it names the payer.
  */
 final readonly class CheckoutView
@@ -24,6 +24,7 @@ final readonly class CheckoutView
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
      * @param  ?PublicId  $paymentId  The payment it made on the ledger; null unless it was paid.
      * @param  ?PaymentPresentation  $presentation  How it is shown; null but where it was just begun.
+     * @param  ?PublicId  $purchaseId  The purchase it pays; null for one of invoices or a method.
      */
     public function __construct(
         public Checkout $checkout,
@@ -32,5 +33,6 @@ final readonly class CheckoutView
         public ?PaymentFailureReason $failureReason,
         public ?PublicId $paymentId,
         public ?PaymentPresentation $presentation = null,
+        public ?PublicId $purchaseId = null,
     ) {}
 }

@@ -1,0 +1,687 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Purchases;
+
+use App\Contracts\Agreements\Agreements;
+use App\Contracts\NamedLock;
+use App\Contracts\Payments\CheckoutAttempt;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
+use App\Contracts\RandomSource;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Purchases\PurchaseState;
+use App\Models\Agreements\Agreement;
+use App\Models\Checkouts\Checkout;
+use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
+use App\Models\Purchases\PurchaseLine;
+use App\Models\Purchases\PurchaseMade;
+use App\Services\Agreements\AgreementBook;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Api\StandardRefusals;
+use App\Support\Ledger\DueItem;
+use App\Support\Ledger\LineTax;
+use App\Support\Ledger\LineTerm;
+use App\Support\Ledger\PriceAdjustment;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
+use App\Support\PublicId;
+use App\Support\Purchases\KeptSignature;
+use App\Support\Purchases\NewPurchase;
+use App\Support\Purchases\PurchaseAgreementState;
+use App\Support\Purchases\PurchaseDetails;
+use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseMadeItem;
+use App\Support\Purchases\PurchasesSettings;
+use App\Support\Purchases\PurchaseTypes;
+use App\Support\Purchases\PurchaseView;
+use App\Support\Purchases\StartedPurchase;
+use App\Support\Refusal;
+use App\Support\Secrets\KeyPurpose;
+use App\Support\Secrets\Keyring;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Purchases (docs/design.md PAY-2, SEC-13, AGR-2): what a person buys before any invoice exists. The part
+ * that sells a type opens one ({@see open()}); the ground keeps its secret, its price, the signatures given
+ * before its person is on record, its time limit and the bounds on how many stand open; and where it
+ * stands is worked out each time ({@see stateOf()}), never stored.
+ *
+ * A purchase is reached by its secret alone: its id is no credential, and it carries no field of a person.
+ * What was typed is working state ({@see PurchaseDetailsStore}). Paying it is the checkouts part's, and
+ * placing it, when its charge succeeds or when it has nothing to pay, is {@see PurchasePlacing}'s.
+ */
+final readonly class Purchases
+{
+    /** How many random bytes a purchase's secret has: 256 bits. */
+    public const int SECRET_BYTES = 32;
+
+    /** The name of the keys the email and the address are digested under. */
+    public const string DIGEST_PURPOSE_NAME = 'purchaseDigests';
+
+    /** How long a write waits for the lock of an email's or an address's open purchases, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /** How a moment is handed to a query. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /** The most agreements one purchase asks. */
+    public const int MOST_AGREEMENTS = 25;
+
+    /**
+     * @param  ConnectionInterface  $database  Whether the caller's transaction is open.
+     * @param  NamedLock  $locks  The locks of the bounds on open purchases.
+     * @param  PriceQuotes  $prices  Prices what a purchase bills.
+     * @param  LedgerReader  $ledger  The organization's currency.
+     * @param  PurchaseDetailsStore  $details  What was typed.
+     * @param  PurchaseTypes  $types  Each type's part.
+     * @param  AgreementBook  $book  The agreements and their versions.
+     * @param  Agreements  $agreements  Whether a buyer on record is current.
+     * @param  Keyring  $keyring  The key the digests are made with.
+     * @param  RandomSource  $random  The secret.
+     * @param  SettingsReader  $settings  The bounds.
+     * @param  MembershipDays  $days  The time now and today.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private NamedLock $locks,
+        private PriceQuotes $prices,
+        private LedgerReader $ledger,
+        private PurchaseDetailsStore $details,
+        private PurchaseTypes $types,
+        private AgreementBook $book,
+        private Agreements $agreements,
+        private Keyring $keyring,
+        private RandomSource $random,
+        private SettingsReader $settings,
+        private MembershipDays $days,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * The fingerprint a purchase's secret is kept as.
+     *
+     * @param  string  $secret  The secret.
+     */
+    public static function fingerprint(#[\SensitiveParameter] string $secret): string
+    {
+        return hash('sha256', 'purchaseSecret:'.$secret);
+    }
+
+    /**
+     * A purchase by its public id; null for none.
+     *
+     * @param  string  $publicId  Its public id.
+     */
+    public function find(string $publicId): ?Purchase
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Purchase::query()->where('public_id', $publicId)->first() : null;
+    }
+
+    /**
+     * A purchase by its row key; null for none.
+     *
+     * @param  ?int  $key  Its row key.
+     */
+    public function byKey(?int $key): ?Purchase
+    {
+        return $key === null ? null : Purchase::query()->whereKey($key)->first();
+    }
+
+    /**
+     * Whether a secret is a purchase's own: its id alone is no credential.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  string  $secret  The secret sent.
+     */
+    public function holdsSecret(Purchase $purchase, #[\SensitiveParameter] string $secret): bool
+    {
+        return hash_equals($purchase->secret_fingerprint, self::fingerprint($secret));
+    }
+
+    /**
+     * Open a purchase, inside the caller's transaction: price what it bills, hold it to the bounds on open
+     * purchases for its email and its address, cancel an earlier open purchase of the same subject by the
+     * same buyer that no charge is paying, and keep what was typed. It makes no person, no invoice and no
+     * record of its type.
+     *
+     * @param  NewPurchase  $new  What to open.
+     * @return StartedPurchase|Refusal A refusal with code `overLimit` past either bound; `priceUnavailable`,
+     *                                 `codeRefused` or `currencyRefused` as the price quote answers.
+     *
+     * @throws \LogicException Outside a transaction, or for a type no part answers.
+     */
+    public function open(NewPurchase $new): StartedPurchase|Refusal
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A purchase is opened inside the transaction of the operation that makes it.');
+        }
+        if (! $this->types->has($new->type)) {
+            throw new \LogicException("No part answers the purchase type {$new->type->value}.");
+        }
+        $currency = $this->ledger->currency();
+        $lines = [];
+        if ($new->items !== []) {
+            $priced = $this->prices->quote(new PriceRequest($new->items, $this->days->today(), $new->buyer?->public_id));
+            if ($priced instanceof Refusal) {
+                return $priced;
+            }
+            $lines = $priced;
+        }
+        foreach ($lines as $line) {
+            if ($line->item->amount->currency !== $currency) {
+                return new Refusal(RefusalCode::CurrencyRefused, 'This is not priced in the currency the organization charges in, so it is not sold here.', 'A thing to bill is in another currency than the organization charges in (PAY-5).');
+            }
+        }
+        $emailDigest = $new->email === null ? null : $this->digest('email:'.mb_strtolower(trim($new->email)));
+        $addressDigest = $this->digest('address:'.$new->callerAddress);
+        foreach (array_filter(['purchases.email.'.$emailDigest => $emailDigest !== null, 'purchases.address.'.$addressDigest => true]) as $lock => $take) {
+            if (! $this->locks->takeForTransaction($lock, self::LOCK_WAIT_SECONDS)) {
+                throw new \RuntimeException('Another purchase of the same buyer took too long.');
+            }
+        }
+        $now = $this->days->now();
+        $this->cancelEarlier($new, $emailDigest, $now);
+        if ($emailDigest !== null && $this->openCount('email_digest', $emailDigest, $now) >= $this->settings->integer(PurchasesSettings::OPEN_PER_EMAIL)) {
+            return $this->overLimit('email');
+        }
+        if ($this->openCount('address_digest', $addressDigest, $now) >= $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS)) {
+            return $this->overLimit('address');
+        }
+        $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
+        $purchase = new Purchase([
+            'type' => $new->type,
+            'secret_fingerprint' => self::fingerprint($secret),
+            'buyer_person_id' => $new->buyer?->id,
+            'started_by_person_id' => $new->startedBy?->id,
+            'subject_type' => $new->subject->type,
+            'subject_reference' => $new->subject->id,
+            'subject_name' => $new->subject->name,
+            'quantity' => $new->quantity,
+            'email_digest' => $emailDigest,
+            'address_digest' => $addressDigest,
+            'discount_code_id' => null,
+            'saves_method' => $new->savesMethod,
+            'currency' => $currency,
+            'total_amount' => array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines)),
+            'expires_at' => $new->expiresAt,
+            'completed_at' => null,
+            'canceled_at' => null,
+            'unfulfilled_reason' => null,
+            'invoice_id' => null,
+        ]);
+        $purchase->save();
+        foreach ($lines as $position => $line) {
+            self::lineOf($purchase, $position, $line)->save();
+        }
+        $this->details->keep($purchase, new PurchaseDetails($new->name, $new->email, $new->typed), $now);
+        $this->log->info('Purchase opened', ['purchaseId' => $purchase->public_id, 'type' => $purchase->type->value, 'total' => $purchase->total_amount]);
+
+        return new StartedPurchase($this->view($purchase), $secret);
+    }
+
+    /**
+     * Where a purchase stands, worked out now, by the first that fits: unfulfilled, completed, canceled,
+     * open while its time is ahead or a charge for it is not settled, and expired for good otherwise.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public function stateOf(Purchase $purchase): PurchaseState
+    {
+        return match (true) {
+            $purchase->unfulfilled_reason !== null => PurchaseState::Unfulfilled,
+            $purchase->completed_at !== null => PurchaseState::Completed,
+            $purchase->canceled_at !== null => PurchaseState::Canceled,
+            $purchase->expires_at > $this->days->now(), $this->chargeUnderWay($purchase) => PurchaseState::Open,
+            default => PurchaseState::Expired,
+        };
+    }
+
+    /**
+     * Whether a charge for a purchase is ordered and not yet settled.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public function chargeUnderWay(Purchase $purchase): bool
+    {
+        return Charge::query()->whereIn('public_id', Checkout::query()->where('purchase_id', $purchase->id)->whereNotNull('completed_at')->select('charge_reference'))
+            ->whereIn('state', self::unsettled())->exists();
+    }
+
+    /**
+     * The purchase as it stands now, locked for the transaction.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public function locked(Purchase $purchase): Purchase
+    {
+        return Purchase::query()->whereKey($purchase->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * A purchase as its type's part is shown it.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public function facts(Purchase $purchase): PurchaseFacts
+    {
+        $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
+        $made = array_map(static fn (PurchaseMade $row): PurchaseMadeItem => new PurchaseMadeItem($row->type, $row->made_reference), array_values(PurchaseMade::query()->where('purchase_id', $purchase->id)->orderBy('position')->get()->all()));
+
+        return new PurchaseFacts($purchase, $buyer, $this->details->of($purchase), $this->linesOf($purchase), $made);
+    }
+
+    /**
+     * A purchase as read now.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public function view(Purchase $purchase): PurchaseView
+    {
+        $facts = $this->facts($purchase);
+        $checkout = Checkout::query()->where('purchase_id', $purchase->id)->orderByDesc('id')->value('public_id');
+        $checkoutId = is_string($checkout) ? PublicId::fromText($checkout) : null;
+
+        return new PurchaseView(
+            $purchase,
+            $this->stateOf($purchase),
+            $facts->lines,
+            $this->agreementStates($facts),
+            $checkoutId instanceof PublicId ? $checkoutId : null,
+            $facts->made,
+        );
+    }
+
+    /**
+     * Each agreement a purchase asks, with whether it is signed: kept with the purchase for a person it
+     * will put on record, or current on the record of a buyer on record.
+     *
+     * @param  PurchaseFacts  $facts  The purchase.
+     * @return list<PurchaseAgreementState>
+     */
+    public function agreementStates(PurchaseFacts $facts): array
+    {
+        if ($facts->purchase->completed_at !== null || $facts->purchase->unfulfilled_reason !== null) {
+            return [];
+        }
+        $states = [];
+        $now = $this->days->now();
+        foreach (array_slice($this->types->of($facts->purchase->type)->agreementsAsked($facts), 0, self::MOST_AGREEMENTS) as $asked) {
+            $agreement = $this->book->agreementOf($asked->version);
+            $signed = $asked->attendee === 0 && $facts->buyer !== null
+                ? $this->agreements->isCurrent($facts->buyer, $agreement, $now)
+                : self::keptFor($facts->details, $agreement->key, $asked->attendee) !== null;
+            $states[] = new PurchaseAgreementState($agreement->key, $asked->version->number, $agreement->name, $asked->attendee, $asked->required, $signed);
+        }
+
+        return $states;
+    }
+
+    /**
+     * Keep a signature of an agreement the purchase asks, for a person it will put on record, with the
+     * moment it is signed. Inside the caller's transaction.
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @param  string  $agreementKey  The agreement's key.
+     * @param  int  $versionNumber  The version read and signed.
+     * @param  string  $nameAsSigned  The name as typed.
+     * @param  int  $attendee  For whom: 0 for the buyer.
+     * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for a purchase no longer open;
+     *                              `malformed` for an agreement it does not ask for that attendee, or one a
+     *                              buyer on record signs on their own record; `versionNotCurrent` for a
+     *                              version that is not the current one.
+     */
+    public function sign(Purchase $purchase, string $agreementKey, int $versionNumber, string $nameAsSigned, int $attendee): PurchaseView|Refusal
+    {
+        $fresh = $this->locked($purchase);
+        if ($this->stateOf($fresh) !== PurchaseState::Open) {
+            return $this->notOpen();
+        }
+        $facts = $this->facts($fresh);
+        if ($attendee === 0 && $facts->buyer !== null) {
+            return StandardRefusals::malformed(['attendee' => 'A buyer on record signs on their own record.'], 'A buyer on record signs with signAgreement, and the purchase reads their record.');
+        }
+        $asked = null;
+        foreach ($this->types->of($fresh->type)->agreementsAsked($facts) as $one) {
+            if ($one->attendee === $attendee && $this->book->agreementOf($one->version)->key === $agreementKey) {
+                $asked = $one;
+            }
+        }
+        if ($asked === null || $facts->details === null) {
+            return StandardRefusals::malformed(['agreementKey' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
+        }
+        if ($asked->version->number !== $versionNumber) {
+            return new Refusal(
+                RefusalCode::VersionNotCurrent,
+                'A newer version of this agreement has been published. Read and sign that one.',
+                "Version {$versionNumber} of {$agreementKey} is not the current one; version {$asked->version->number} is.",
+                ['versionNumber' => "Version {$asked->version->number} is the current one."],
+            );
+        }
+        $now = $this->days->now();
+        $this->details->keep($fresh, $facts->details->withSignature(new KeptSignature($agreementKey, $versionNumber, $attendee, $nameAsSigned, $now)), $now);
+        $this->log->info('A purchase\'s agreement signed', ['purchaseId' => $fresh->public_id, 'agreementKey' => $agreementKey, 'versionNumber' => $versionNumber]);
+
+        return $this->view($fresh);
+    }
+
+    /**
+     * Cancel a purchase not yet paid, and delete what was typed. Inside the caller's transaction. One
+     * that is not open is answered as it stands.
+     *
+     * @param  Purchase  $purchase  The purchase, its secret proven.
+     * @return PurchaseView|Refusal A refusal with code `paymentUnderWay` while a charge for it is not settled.
+     */
+    public function cancel(Purchase $purchase): PurchaseView|Refusal
+    {
+        $fresh = $this->locked($purchase);
+        if ($this->stateOf($fresh) !== PurchaseState::Open) {
+            return $this->view($fresh);
+        }
+        if ($this->chargeUnderWay($fresh)) {
+            return self::underWay();
+        }
+        $this->endAsCanceled($fresh);
+
+        return $this->view($fresh);
+    }
+
+    /**
+     * Why a purchase, locked, cannot be paid or completed now; null where it can: it is not open or its
+     * time has run out, a charge for it is under way, a required agreement is not signed, or its type
+     * refuses. Whether there is something to pay is the caller's to ask.
+     *
+     * @param  Purchase  $purchase  The purchase, locked, its type's locks taken.
+     * @return ?Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` naming the
+     *                  agreements in `fields`, or what the type answers.
+     */
+    public function refusalToPay(Purchase $purchase): ?Refusal
+    {
+        $first = $this->refusalToPayFirst($purchase);
+        if ($first !== null) {
+            return $first;
+        }
+        $facts = $this->facts($purchase);
+        $missing = [];
+        foreach ($this->agreementStates($facts) as $agreement) {
+            if ($agreement->required && ! $agreement->signed) {
+                $missing[$agreement->agreementKey] = 'This agreement is to be read and signed first.';
+            }
+        }
+        if ($missing !== []) {
+            return new Refusal(RefusalCode::AgreementNeeded, 'An agreement still needs to be read and signed before this is paid.', 'A required agreement the purchase asks is not signed: read its agreements.', $missing);
+        }
+
+        return $this->types->of($purchase->type)->refusalNow($facts);
+    }
+
+    /**
+     * The first of the checks of paying a purchase, locked: that it is open with its time ahead, and that
+     * no charge for it is under way; null where both hold.
+     *
+     * @param  Purchase  $purchase  The purchase, locked.
+     * @return ?Refusal A refusal with code `purchaseExpired` or `paymentUnderWay`.
+     */
+    public function refusalToPayFirst(Purchase $purchase): ?Refusal
+    {
+        if ($this->stateOf($purchase) !== PurchaseState::Open) {
+            return $this->notOpen();
+        }
+        if ($this->chargeUnderWay($purchase)) {
+            return self::underWay();
+        }
+
+        return $purchase->expires_at <= $this->days->now() ? $this->notOpen() : null;
+    }
+
+    /**
+     * The checkout guard's attempt for paying a purchase: the caller's address, the email typed, the event
+     * it buys seats at, and, for a buyer signed in and buying for themselves, the buyer.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  string  $address  The caller's address.
+     * @param  bool  $buyerSignedIn  Whether the buyer is the person signed in and started it themselves.
+     */
+    public function attemptOf(Purchase $purchase, string $address, bool $buyerSignedIn): CheckoutAttempt
+    {
+        $facts = $this->facts($purchase);
+
+        return new CheckoutAttempt(
+            $address,
+            $facts->details?->email,
+            null,
+            $this->types->of($purchase->type)->eventIdOf($facts),
+            $buyerSignedIn ? $facts->buyer?->public_id : null,
+        );
+    }
+
+    /**
+     * End a purchase as canceled and delete what was typed.
+     *
+     * @param  Purchase  $purchase  The purchase, locked.
+     */
+    public function endAsCanceled(Purchase $purchase): void
+    {
+        $purchase->canceled_at = CarbonImmutable::instance($this->days->now());
+        $purchase->save();
+        $this->details->delete($purchase);
+        $this->log->info('Purchase canceled', ['purchaseId' => $purchase->public_id]);
+    }
+
+    /**
+     * A purchase's lines as priced, in order.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @return list<PricedLine>
+     */
+    public function linesOf(Purchase $purchase): array
+    {
+        $lines = [];
+        foreach (PurchaseLine::query()->where('purchase_id', $purchase->id)->orderBy('position')->get() as $row) {
+            $lines[] = self::pricedOf($row, $purchase->currency);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * A line priced again as it was, with what a placing made it for: its own words and term where given.
+     *
+     * @param  PricedLine  $line  The line as priced.
+     * @param  DueItem  $item  What placing made it for.
+     */
+    public static function placedLine(PricedLine $line, DueItem $item): PricedLine
+    {
+        $for = new DueItem($line->item->type, $item->forId, $item->words, $line->item->amount, $item->term ?? $line->item->term, $line->item->taxClassKey);
+
+        return new PricedLine($for, $line->adjustments, $line->taxes, $line->taxClassKey);
+    }
+
+    /**
+     * The refusal of a purchase whose time has run out, or that is no longer open.
+     */
+    public function notOpen(): Refusal
+    {
+        return new Refusal(RefusalCode::PurchaseExpired, 'The time to pay for this has run out. Start again.', 'The purchase is no longer open: its time ran out, or it was completed or canceled.');
+    }
+
+    /**
+     * The refusal of a purchase a charge is paying now.
+     */
+    public static function underWay(): Refusal
+    {
+        return new Refusal(RefusalCode::PaymentUnderWay, 'The payment for this is still going through. Wait for it to finish.', 'A charge for the purchase is ordered and not yet settled.');
+    }
+
+    /**
+     * The states of a charge not yet settled.
+     *
+     * @return list<string>
+     */
+    public static function unsettled(): array
+    {
+        return [PaymentsChargeState::Ordered->value, PaymentsChargeState::Sending->value, PaymentsChargeState::Pending->value];
+    }
+
+    /**
+     * The signature kept for an agreement and an attendee; null for none.
+     *
+     * @param  ?PurchaseDetails  $details  What was typed.
+     * @param  string  $agreementKey  The agreement's key.
+     * @param  int  $attendee  For whom.
+     */
+    public static function keptFor(?PurchaseDetails $details, string $agreementKey, int $attendee): ?KeptSignature
+    {
+        foreach ($details === null ? [] : $details->signatures as $signature) {
+            if ($signature->agreementKey === $agreementKey && $signature->attendee === $attendee) {
+                return $signature;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The agreement of a key; null for none.
+     *
+     * @param  string  $key  The key.
+     */
+    public function agreement(string $key): ?Agreement
+    {
+        return $this->book->find($key);
+    }
+
+    /**
+     * Cancel each earlier open purchase of the same subject by the same buyer that no charge is paying, so
+     * a person who goes back and presses again holds one.
+     *
+     * @param  NewPurchase  $new  The purchase to open.
+     * @param  ?string  $emailDigest  The digest of the email typed.
+     * @param  \DateTimeImmutable  $now  The time now.
+     */
+    private function cancelEarlier(NewPurchase $new, ?string $emailDigest, \DateTimeImmutable $now): void
+    {
+        if ($emailDigest === null && $new->buyer === null) {
+            return;
+        }
+        $earlier = $this->openQuery($now)->where('subject_type', $new->subject->type->value)->where('subject_reference', $new->subject->id)
+            ->where(static function (Builder $same) use ($emailDigest, $new): void {
+                $emailDigest !== null ? $same->where('email_digest', $emailDigest) : $same->where('buyer_person_id', $new->buyer?->id);
+            })->orderBy('id')->lockForUpdate()->get();
+        foreach ($earlier as $purchase) {
+            if (! $this->chargeUnderWay($purchase)) {
+                $this->endAsCanceled($purchase);
+            }
+        }
+    }
+
+    /**
+     * How many purchases stand open now with a digest.
+     *
+     * @param  string  $column  The digest's column.
+     * @param  string  $digest  The digest.
+     * @param  \DateTimeImmutable  $now  The time now.
+     */
+    private function openCount(string $column, string $digest, \DateTimeImmutable $now): int
+    {
+        return $this->openQuery($now)->where($column, $digest)->count();
+    }
+
+    /**
+     * The purchases open now: neither completed, canceled nor unfulfilled, and with their time ahead or a
+     * charge for them not settled.
+     *
+     * @param  \DateTimeImmutable  $now  The time now.
+     * @return Builder<Purchase>
+     */
+    private function openQuery(\DateTimeImmutable $now): Builder
+    {
+        $unsettled = self::unsettled();
+
+        return Purchase::query()->whereNull('completed_at')->whereNull('canceled_at')->whereNull('unfulfilled_reason')
+            ->where(static function (Builder $open) use ($now, $unsettled): void {
+                $open->where('expires_at', '>', $now->format(self::MOMENT_FORMAT))
+                    ->orWhereExists(static function (QueryBuilder $charge) use ($unsettled): void {
+                        $charge->from('checkouts')->join('charges', 'charges.public_id', '=', 'checkouts.charge_reference')
+                            ->whereColumn('checkouts.purchase_id', 'purchases.id')->whereIn('charges.state', $unsettled);
+                    });
+            });
+    }
+
+    /**
+     * The refusal past a bound on open purchases.
+     *
+     * @param  string  $which  Which bound: the email's or the address's.
+     */
+    private function overLimit(string $which): Refusal
+    {
+        $this->log->warning('A purchase was refused past the bound on open purchases', ['bound' => $which]);
+        $over = StandardRefusals::overLimit();
+
+        return new Refusal($over->code, 'Too many of these are waiting to be paid. Finish or cancel one first, or wait for it to run out.', 'The bound on open purchases for the '.$which.' is reached (SEC-13).');
+    }
+
+    /**
+     * A keyed digest of a value, so the bounds count it and the value itself is never kept.
+     *
+     * @param  string  $value  The value, with what it is in front.
+     */
+    private function digest(#[\SensitiveParameter] string $value): string
+    {
+        return hash_hmac('sha256', $value, $this->keyring->derivedKey(new KeyPurpose(self::DIGEST_PURPOSE_NAME, 1)));
+    }
+
+    /**
+     * A priced line as a line of the purchase.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     * @param  int  $position  Its place.
+     * @param  PricedLine  $line  The line.
+     */
+    private static function lineOf(Purchase $purchase, int $position, PricedLine $line): PurchaseLine
+    {
+        return new PurchaseLine([
+            'purchase_id' => $purchase->id,
+            'position' => $position,
+            'type' => $line->item->type,
+            'for_reference' => $line->item->forId,
+            'words' => $line->item->words,
+            'list_amount' => $line->item->amount->amount,
+            'starts_on' => $line->item->term?->startsOn,
+            'ends_on' => $line->item->term?->endsOn,
+            'tax_class_key' => $line->taxClassKey,
+            'adjustments' => array_map(static fn (PriceAdjustment $adjustment): array => ['amount' => $adjustment->amount->amount, 'reason' => $adjustment->reason, 'rule' => $adjustment->rule], $line->adjustments),
+            'taxes' => array_map(static fn (LineTax $tax): array => ['name' => $tax->name, 'rateMillionths' => $tax->rateMillionths, 'amount' => $tax->amount->amount], $line->taxes),
+        ]);
+    }
+
+    /**
+     * A line of a purchase as the priced line it was.
+     *
+     * @param  PurchaseLine  $row  The line.
+     * @param  string  $currency  The purchase's currency.
+     */
+    private static function pricedOf(PurchaseLine $row, string $currency): PricedLine
+    {
+        $term = $row->starts_on === null || $row->ends_on === null ? null : new LineTerm(substr($row->starts_on, 0, 10), substr($row->ends_on, 0, 10));
+        $item = new DueItem($row->type, $row->for_reference, $row->words, new Money($row->list_amount, $currency), $term);
+
+        return new PricedLine(
+            $item,
+            array_map(static fn (array $adjustment): PriceAdjustment => new PriceAdjustment(new Money($adjustment['amount'], $currency), $adjustment['reason'], $adjustment['rule']), $row->adjustments),
+            array_map(static fn (array $tax): LineTax => new LineTax($tax['name'], $tax['rateMillionths'], new Money($tax['amount'], $currency)), $row->taxes),
+            $row->tax_class_key,
+        );
+    }
+}

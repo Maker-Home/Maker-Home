@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Purchases;
+
+use App\Contracts\Purchases\PurchaseType;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
+use App\Support\Seams\WaitingSeams;
+
+/**
+ * The parts that answer each type of purchase (docs/design.md PAY-2): the part that sells a type adds its
+ * class here, from its own service provider's `boot()`, under the type's value. The ground asks it before
+ * a checkout is begun, before a charge is ordered, when the charge succeeds and when a purchase with
+ * nothing to pay is completed. A type nobody added is named by {@see WaitingSeams}, and a purchase of it
+ * cannot be made, since only its part makes one.
+ */
+final class PurchaseTypes
+{
+    /**
+     * The refusal codes a type's part may answer from {@see PurchaseType::refusalNow()}, which the ground's
+     * operations that ask it declare. A part that answers another adds its line here.
+     *
+     * @var list<RefusalCode>
+     */
+    public const array REFUSALS = [];
+
+    /** @var array<string, \Closure(): PurchaseType> Each type's class, made when first asked, by the type's value. */
+    private array $types = [];
+
+    /**
+     * Add the class of a type.
+     *
+     * @param  PurchaseTypeValue  $type  The type.
+     * @param  \Closure(): PurchaseType  $make  Makes its class.
+     *
+     * @throws \LogicException When the type is added already.
+     */
+    public function add(PurchaseTypeValue $type, \Closure $make): void
+    {
+        if (isset($this->types[$type->value])) {
+            throw new \LogicException("The purchase type {$type->value} is added twice.");
+        }
+        $this->types[$type->value] = $make;
+    }
+
+    /**
+     * Whether a type has its class.
+     *
+     * @param  PurchaseTypeValue  $type  The type.
+     */
+    public function has(PurchaseTypeValue $type): bool
+    {
+        return isset($this->types[$type->value]);
+    }
+
+    /**
+     * The class of a type.
+     *
+     * @param  PurchaseTypeValue  $type  The type.
+     *
+     * @throws \LogicException For a type nobody added, of which no purchase can have been made.
+     */
+    public function of(PurchaseTypeValue $type): PurchaseType
+    {
+        $make = $this->types[$type->value] ?? throw new \LogicException("No part answers the purchase type {$type->value}.");
+
+        return $make();
+    }
+}

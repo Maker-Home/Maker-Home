@@ -23,6 +23,8 @@ final readonly class ChargePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?Charge
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? Charge::query()->where('public_id', $value)->first() : null;
+        // A purchase's charge names no payer until its buyer is on record, and is nobody's charge to read
+        // until then: it is answered as one that does not exist.
+        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? Charge::query()->where('public_id', $value)->whereNotNull('person_id')->first() : null;
     }
 }

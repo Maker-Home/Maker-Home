@@ -24,6 +24,7 @@ final readonly class CheckoutsCheckout
      * @param  PublicId  $id  The checkout's id, which is no credential.
      * @param  CheckoutsState  $state  Where it stands: open waits for the payer's entry, and pending is not yet settled.
      * @param  CheckoutPurpose  $purpose  What it is for.
+     * @param  ?PublicId  $purchaseId  The purchase it pays; null for one of invoices or one that only saves a method.
      * @param  PublicId  $pluginId  The payment plugin it is at.
      * @param  Money  $amount  What it charges; nothing for one that only saves a method.
      * @param  bool  $savesMethod  Whether the method entered is saved, to be charged later.
@@ -37,6 +38,7 @@ final readonly class CheckoutsCheckout
         public PublicId $id,
         public CheckoutsState $state,
         public CheckoutPurpose $purpose,
+        public ?PublicId $purchaseId,
         public PublicId $pluginId,
         public Money $amount,
         public bool $savesMethod,
@@ -60,6 +62,7 @@ final readonly class CheckoutsCheckout
             $checkout->publicId(),
             $view->state,
             $checkout->purpose,
+            $view->purchaseId,
             $view->pluginId,
             new Money($checkout->amount, $checkout->currency),
             $checkout->method_saving->saves(),

@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Checkouts\CheckoutPurpose;
+use App\Jobs\Purchases\PurgePurchaseDetails;
+use App\Models\Checkouts\Checkout;
+use App\Services\Purchases\PurchaseDetailsStore;
+use App\Services\Purchases\PurchaseNotices;
+use App\Services\Purchases\PurchasePathResolver;
+use App\Services\Purchases\PurchasePlacing;
+use App\Services\Purchases\PurchasesReferenceHolder;
+use App\Support\Api\PathRecords;
+use App\Support\Checkouts\CheckoutPurposes;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Purchases\PurchasesSettings;
+use App\Support\Purchases\PurchaseTypes;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\ReencryptableStores;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The purchases part (docs/design.md PAY-2, SEC-13, AGR-2): what a person buys before an invoice exists,
+ * its operations, and its placing when its charge succeeds or when it has nothing to pay.
+ *
+ * It binds the registry the parts that sell a type add to ({@see PurchaseTypes}). It declares its
+ * settings and its notice, resolves `purchaseId`, registers what follows a paid checkout of a purchase
+ * ({@see CheckoutPurposes}), registers what was typed as a re-encryptable store, moves a merged person's
+ * purchases to the person kept, and schedules the purge of what was typed for purchases left behind.
+ */
+final class PurchasesServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's registry.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(PurchaseTypes::class);
+    }
+
+    /**
+     * Declare the settings, the notice, the path parameter, what follows a paid checkout, the store of
+     * what was typed, the holder of references to people and the purge's schedule.
+     */
+    public function boot(): void
+    {
+        foreach (PurchasesSettings::declarations() as $declaration) {
+            $this->app->make(SettingDeclarations::class)->declare($declaration);
+            $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
+        }
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (PurchaseNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+
+        $this->app->make(PathRecords::class)->register('purchaseId', fn (): PathRecordResolver => $this->app->make(PurchasePathResolver::class));
+
+        $this->app->make(CheckoutPurposes::class)->add(CheckoutPurpose::Purchase, function (Checkout $checkout): void {
+            $this->app->make(PurchasePlacing::class)->afterPaid($checkout);
+        });
+
+        // Added once every part has booted, so the settings' own store stays first in the list.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('purchaseDetails', fn (): PurchaseDetailsStore => $this->app->make(PurchaseDetailsStore::class));
+        });
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PurchasesReferenceHolder::class));
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(PurgePurchaseDetails::class)->hourly();
+        });
+    }
+}

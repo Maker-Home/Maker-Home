@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Purchases;
+
+use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\InputDefault;
+
+/**
+ * The input of signing an agreement a purchase asks (docs/design.md AGR-2, D243): the purchase's secret,
+ * the agreement and the version read, the name as typed, and for whom.
+ */
+#[Describes('The secret the purchase was made with, which is its credential: its id alone is none.', field: 'secret')]
+#[Describes('The key of the agreement signed, one the purchase\'s agreements name.', field: 'agreementKey')]
+#[Describes('The version read and signed, which is the current one.', field: 'versionNumber')]
+#[Describes('The name of whoever signs, as they typed it.', field: 'nameAsSigned')]
+#[Describes('For whom it is signed, as the purchase\'s agreements number them: 0 for the buyer. Left out, the buyer.', field: 'attendee')]
+#[InputDefault('attendee', 0)]
+final class SignPurchaseAgreementRequest extends ApiRequest
+{
+    /** The most characters a name as signed has. */
+    public const int NAME_MAX_LENGTH = 200;
+
+    /**
+     * The fields.
+     *
+     * @return array<string, list<string>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'secret' => ['required', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
+            'agreementKey' => ['required', 'string', 'regex:/^[a-z][A-Za-z0-9]{0,63}$/'],
+            'versionNumber' => ['required', 'integer', 'min:1'],
+            'nameAsSigned' => ['required', 'string', 'min:1', 'max:'.self::NAME_MAX_LENGTH],
+            'attendee' => ['sometimes', 'integer', 'min:0', 'max:24'],
+        ];
+    }
+
+    /**
+     * The purchase's secret.
+     */
+    public function secret(): string
+    {
+        return (string) $this->validated('secret');
+    }
+
+    /**
+     * The agreement's key.
+     */
+    public function agreementKey(): string
+    {
+        return (string) $this->validated('agreementKey');
+    }
+
+    /**
+     * The version signed.
+     */
+    public function versionNumber(): int
+    {
+        return (int) $this->validated('versionNumber');
+    }
+
+    /**
+     * The name as typed.
+     */
+    public function nameAsSigned(): string
+    {
+        return (string) $this->validated('nameAsSigned');
+    }
+
+    /**
+     * For whom.
+     */
+    public function attendee(): int
+    {
+        $value = $this->validated('attendee', InputDefault::of(self::class, 'attendee'));
+
+        return is_int($value) ? $value : 0;
+    }
+}

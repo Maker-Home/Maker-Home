@@ -15,6 +15,7 @@ use App\Models\Integrations\PluginRecord;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\Checkouts;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -34,11 +35,13 @@ use Illuminate\Database\Eloquent\Model;
  * waits for the worker under the keyring and is cleared once what it was given for is settled (PAY-1).
  * What the checkout guard's attempt is rebuilt from is kept with it: the caller's address, the link the
  * payment came through and whether the payer paid while signed in (SEC-12). Its payer's name is never in
- * a public answer, so it is no person's record to the permission function; a merge moves it.
+ * a public answer, so it is no person's record to the permission function; a merge moves it. One that
+ * pays a purchase names the purchase, and names no payer until the purchase's buyer is on record.
  *
  * @property int $id
  * @property string $public_id
- * @property int $person_id The payer.
+ * @property ?int $person_id The payer; null for a checkout of a purchase whose buyer is not on record yet.
+ * @property ?int $purchase_id The purchase it pays; null for one that pays invoices or saves a method.
  * @property int $plugin_id The plugin it is begun at.
  * @property CheckoutPurpose $purpose
  * @property string $charge_reference The id of the charge it orders, under which it was begun at the plugin.
@@ -66,7 +69,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('checkouts')]
-#[Fillable(['person_id', 'plugin_id', 'purpose', 'charge_reference', 'amount', 'currency', 'description', 'method_saving', 'secret_fingerprint', 'company_reference', 'return_state', 'return_address', 'cancel_address', 'expires_at', 'attempt_address', 'attempt_link', 'attempt_signed_in', 'started_by_person_id', 'encrypted_entry', 'completed_at', 'sent_at', 'settled_at', 'saved_payment_method_id', 'failure_reason'])]
+#[Fillable(['person_id', 'purchase_id', 'plugin_id', 'purpose', 'charge_reference', 'amount', 'currency', 'description', 'method_saving', 'secret_fingerprint', 'company_reference', 'return_state', 'return_address', 'cancel_address', 'expires_at', 'attempt_address', 'attempt_link', 'attempt_signed_in', 'started_by_person_id', 'encrypted_entry', 'completed_at', 'sent_at', 'settled_at', 'saved_payment_method_id', 'failure_reason'])]
 final class Checkout extends Model implements AuditedRecord
 {
     use Audited;
@@ -85,6 +88,7 @@ final class Checkout extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
+            'purchase_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'purpose' => AuditClass::Ordinary,
             'charge_reference' => AuditClass::Ordinary,
@@ -123,6 +127,7 @@ final class Checkout extends Model implements AuditedRecord
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
+            'purchase_id' => AuditReference::toRecord(Purchase::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'started_by_person_id' => AuditReference::toRecord(Person::class),
             'saved_payment_method_id' => AuditReference::toRecord(PaymentMethod::class),
@@ -147,6 +152,7 @@ final class Checkout extends Model implements AuditedRecord
     {
         return [
             'person_id' => 'integer',
+            'purchase_id' => 'integer',
             'plugin_id' => 'integer',
             'purpose' => CheckoutPurpose::class,
             'amount' => 'integer',

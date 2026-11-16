@@ -74,8 +74,8 @@ enum WorkingTable: string
     // The services part.
     case ServiceAnnouncements = 'service_announcements';
 
-    // The joining part.
-    case JoiningDrafts = 'joining_drafts';
+    // The purchases part.
+    case PurchaseDetails = 'purchase_details';
 
     // The legacy subscriptions part.
     case LegacyShadowRows = 'legacy_shadow_rows';
@@ -153,8 +153,8 @@ enum WorkingTable: string
             self::RecoveryAnnouncements => 'Which moment of a case of a failed payment was announced, so each is announced once (PAY-23).',
             // The services part.
             self::ServiceAnnouncements => 'Which moment of a holding of an extra service was announced, so each is announced once (SVC-6).',
-            // The joining part.
-            self::JoiningDrafts => 'A joining not yet paid, as it was typed, purged by age: it becomes a record only when paid (MEM-4).',
+            // The purchases part.
+            self::PurchaseDetails => 'What was typed for a purchase not yet completed, under the keyring: deleted when it is completed or canceled and purged by age otherwise, since only completing it makes records (PAY-2, MEM-4).',
             // The legacy subscriptions part.
             self::LegacyShadowRows => 'What a legacy subscription\'s notification would have recorded while the source bills, for the comparison (MIG-37).',
             // The read-in part.

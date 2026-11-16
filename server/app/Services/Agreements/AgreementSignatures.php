@@ -104,7 +104,8 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
-     * Record a signature now, inside the caller's transaction.
+     * Record a signature, inside the caller's transaction: now, or at the moment it was signed where it
+     * carries one, held to the version current at that moment.
      *
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` naming `versionNumber`;
@@ -123,7 +124,7 @@ final readonly class AgreementSignatures implements Agreements
         $this->standing->hold($signature->person, ...($signature->guardian === null ? [] : [$signature->guardian]));
         $agreement = $this->book->agreementOf($signature->version);
         $this->book->lockToSign($agreement);
-        $current = $this->book->currentVersions([$agreement])[$agreement->id];
+        $current = $signature->signedAt === null ? $this->book->currentVersions([$agreement])[$agreement->id] : $this->currentAt($signature->version, $signature->signedAt);
         if ($current->id !== $signature->version->id) {
             return new Refusal(
                 RefusalCode::VersionNotCurrent,
@@ -132,7 +133,7 @@ final readonly class AgreementSignatures implements Agreements
                 ['versionNumber' => "Version {$current->number} is the current one."],
             );
         }
-        $now = $this->days->now();
+        $now = $signature->signedAt ?? $this->days->now();
         $refusal = $this->signerRefusal($signature->person, $signature->guardian, $now);
         if ($refusal !== null) {
             return $refusal;
@@ -296,6 +297,20 @@ final readonly class AgreementSignatures implements Agreements
         }
 
         return ['byAgreement' => $byAgreement, 'numbers' => $numbers];
+    }
+
+    /**
+     * The version of an agreement that was current at a moment: the newest that had taken its place by then.
+     *
+     * @param  AgreementVersion  $version  A version of the agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private function currentAt(AgreementVersion $version, \DateTimeImmutable $at): AgreementVersion
+    {
+        $newer = AgreementVersion::query()->where('agreement_id', $version->agreement_id)->where('number', '>', $version->number)
+            ->where('created_at', '<=', $at->format(self::MOMENT_FORMAT))->orderByDesc('number')->first();
+
+        return $newer ?? $version;
     }
 
     /**

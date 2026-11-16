@@ -7,6 +7,8 @@
  * after a decline, and a checkout that saves or replaces a payment method and charges nothing. Loaded under
  * /api/v1 in the api group.
  *
+ * A checkout may pay a purchase, which completing and retrying it ask again (PAY-2).
+ *
  * Completing, reading and trying a checkout again are public: the checkout's secret, sent in the body or,
  * for the read, in the query, is the credential, and its id alone is none. The writes that start or
  * complete a checkout are counted as public payment forms are, together, by the address (SEC-12); saving
@@ -36,11 +38,15 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Support\Purchases\PurchaseTypes;
 use Illuminate\Support\Facades\Route;
 
 // The refusals of beginning a checkout at a plugin, which every start and retry can pass on: the checkout
 // guard's among them, overLimit for a source at its number, a signed-in payer's own included.
 $beginning = [RefusalCode::ReturnAddressRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable];
+
+// The refusals of paying a purchase now, which completing and retrying a checkout of one answer.
+$purchase = [RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::AgreementNeeded, ...PurchaseTypes::REFUSALS];
 
 Route::get('/paymentPlugins', [ListPaymentPlugins::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -70,7 +76,7 @@ Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, ...$purchase),
     KeepIdempotency::class,
     // A completion orders a charge (API-4, PAY-16).
     RequireIdempotencyKey::class,
@@ -87,7 +93,7 @@ Route::post('/checkouts/{checkoutId}/retries', [RetryCheckout::class, '__invoke'
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NothingOwed, ...$beginning),
+    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NothingOwed, ...$beginning, ...$purchase),
     KeepIdempotency::class,
     // A repeat sent without a key would begin the checkout a third time (API-4).
     RequireIdempotencyKey::class,

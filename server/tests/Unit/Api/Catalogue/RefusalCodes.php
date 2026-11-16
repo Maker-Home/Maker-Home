@@ -167,5 +167,8 @@ final class RefusalCodes
         'searchRunInProgress' => 409,
         'stillInUse' => 422,
         'locationFull' => 422,
+        // The purchases part.
+        'purchaseExpired' => 409,
+        'paymentNeeded' => 409,
     ];
 }

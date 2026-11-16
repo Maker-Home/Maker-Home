@@ -15,6 +15,7 @@ use App\Enums\Files\StoredFileType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
+use App\Enums\Purchases\PurchaseType;
 use App\Enums\SettingType;
 use App\Models\Files\StoredFile;
 use App\Models\Payments\PaymentMethod;
@@ -31,6 +32,7 @@ use App\Support\Api\IdempotencyClaim;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
 use App\Support\Files\FilesSettings;
+use App\Support\Purchases\PurchaseTypes;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
@@ -38,6 +40,7 @@ use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingView;
 use Database\Fixtures\CheckoutFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\PurchaseFixture;
 use Illuminate\Support\Facades\DB;
 use Plugins\LocalDisk\LocalDiskStorage;
 use PragmaRX\Google2FA\Google2FA;
@@ -47,6 +50,7 @@ use Tests\Feature\Integrations\IntegrationsTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\FakePaymentPlugin;
+use Tests\Support\Purchases\TestPurchaseType;
 
 /**
  * The census of the columns that hold values encrypted under the keyring (docs/design.md SEC-64): the
@@ -141,13 +145,17 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $saving = $checkouts->methodCheckout($owner, $payments, CheckoutMethodSaving::Replace);
                 $checkouts->completed($saving, ['checkout' => FakePaymentPlugin::checkoutId($saving->view->checkout->charge_reference), 'testOutcome' => 'succeeded']);
             });
+            $types = new PurchaseTypes;
+            $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType);
+            $this->app->instance(PurchaseTypes::class, $types);
+            $this->app->make(PurchaseFixture::class)->made([]);
             $person = $this->app->make(PersonFixture::class)->personWithEveryDetail();
             $factors = $this->app->make(SecondFactorService::class);
             $secret = $factors->newAuthenticator($person)->secret;
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
     }
 
     /**

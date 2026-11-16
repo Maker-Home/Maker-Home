@@ -18,4 +18,7 @@ enum CheckoutPurpose: string
 
     /** Saving a payment method, charging nothing. */
     case SavedMethod = 'savedMethod';
+
+    /** Paying one purchase, whose invoice and records are made when its charge succeeds (PAY-2). */
+    case Purchase = 'purchase';
 }

@@ -1,0 +1,79 @@
+<?php
+
+/*
+ * The operations of the purchases tag (docs/design.md PAY-2, AGR-2, SEC-12, SEC-13): a purchase read,
+ * an agreement it asks signed, completed with nothing to pay, canceled, and a checkout of it started.
+ * Loaded under /api/v1 in the api group. The operation that makes a purchase is its type's own.
+ *
+ * Every one is public: the purchase's secret, sent in the body or, for the read, in the query, is the
+ * credential, and its id alone is none. Starting its checkout is counted as public payment forms are, by
+ * the address (SEC-12).
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Controllers\Api\Purchases\CancelPurchase;
+use App\Http\Controllers\Api\Purchases\CompletePurchase;
+use App\Http\Controllers\Api\Purchases\ReadPurchase;
+use App\Http\Controllers\Api\Purchases\SignPurchaseAgreement;
+use App\Http\Controllers\Api\Purchases\StartPurchaseCheckout;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use App\Support\Purchases\PurchaseTypes;
+use Illuminate\Support\Facades\Route;
+
+// The refusals of paying a purchase now, which starting its checkout and completing it both answer.
+$paying = [RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::AgreementNeeded, ...PurchaseTypes::REFUSALS];
+
+// The refusals of beginning a checkout at a plugin, as the checkouts tag declares them.
+$beginning = [RefusalCode::ReturnAddressRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable];
+
+Route::get('/purchases/{purchaseId}', [ReadPurchase::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+]);
+Route::post('/purchases/{purchaseId}/agreementSignatures', [SignPurchaseAgreement::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::VersionNotCurrent),
+    KeepIdempotency::class,
+]);
+Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PaymentNeeded, ...$paying),
+    KeepIdempotency::class,
+]);
+Route::post('/purchases/{purchaseId}/cancellation', [CancelPurchase::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicWriting),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PaymentUnderWay),
+]);
+Route::post('/purchases/{purchaseId}/checkouts', [StartPurchaseCheckout::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::Checkout),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::MethodAlreadySaved, ...$paying, ...$beginning),
+    KeepIdempotency::class,
+    // A repeat sent without a key would begin a second checkout of the same purchase (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
