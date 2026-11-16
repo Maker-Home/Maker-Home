@@ -8,7 +8,8 @@ namespace Plugins\Square;
  * One answer of Square's API that the plugin reads: its status, its JSON body and the API version
  * Square says it answered under, where it says one. Square answers a
  * refused request with a status of 400 to 404 and a body whose `errors` name why, each with a
- * `category` and a `code`, and a `field` naming the request's field it is about where there is one; a declined payment may carry the failed payment beside them.
+ * `category` and a `code`, and a `field` naming the request's field it is about where there is one; a
+ * declined payment carries the failed payment beside them, as the sandbox answers one.
  */
 final readonly class SquareAnswer
 {
@@ -88,6 +89,45 @@ final readonly class SquareAnswer
         }
         foreach ($errors as $error) {
             if (is_array($error) && ($error['code'] ?? null) === 'NOT_FOUND' && in_array($error['field'] ?? null, $fields, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether Square answered that something was not found and named no field: as it answers a payment
+     * of a card on file whose customer it no longer has, and a payment of a single-use token it does not
+     * know.
+     */
+    public function notFoundOfNoField(): bool
+    {
+        $errors = $this->body['errors'] ?? null;
+        if (! is_array($errors)) {
+            return false;
+        }
+        foreach ($errors as $error) {
+            if (is_array($error) && ($error['code'] ?? null) === 'NOT_FOUND' && ! isset($error['field'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether Square refused the payer's card: an error of the category `PAYMENT_METHOD_ERROR`, as a
+     * payment's decline carries, or the code `INVALID_CARD_DATA` about the field `source_id`, which is
+     * how Square refuses to save a card it will not keep on file.
+     */
+    public function refusesTheCard(): bool
+    {
+        if ($this->hasErrorOf('PAYMENT_METHOD_ERROR')) {
+            return true;
+        }
+        foreach (is_array($this->body['errors'] ?? null) ? $this->body['errors'] : [] as $error) {
+            if (is_array($error) && ($error['code'] ?? null) === 'INVALID_CARD_DATA' && ($error['field'] ?? null) === 'source_id') {
                 return true;
             }
         }

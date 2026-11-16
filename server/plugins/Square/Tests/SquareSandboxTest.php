@@ -11,22 +11,31 @@ use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentOutsidePage;
+use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
+use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 use Illuminate\Contracts\Config\Repository;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\Square\NotificationProof;
 use Plugins\Square\NotificationReport;
+use Plugins\Square\SquareAnswer;
 use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareReading;
+use Plugins\Square\SquareSettings;
+use Plugins\Square\SquareTerms;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -36,41 +45,59 @@ use Tests\TestCase;
  * The Square plugin against Square's sandbox, in the sandbox group, which the default run leaves out:
  * run on purpose with `mh test sandbox`, with `MH_SANDBOX_SQUARE` set to a JSON object holding the
  * plugin's settings (`settings`) for a sandbox application and its sandbox seller, the sandbox setting
- * on and the API version the plugin was written to set. It saves a card from the sandbox's test token
- * `cnon:card-nonce-ok`, charges it, reads the charge by the system's reference, gives part of it back and
- * reads the location's payments of the last hour; it charges a declining test token, a card taken off
- * file, and saves a card from a payment made with no customer. Skipped when it is not set.
+ * on and the API version the Credentials page shows set. Skipped when it is not set. It uses the
+ * sandbox's own test tokens (`cnon:card-nonce-ok`, and those its documentation lists for a decline) and
+ * made-up values alone. Square's list of payments shows a payment some seconds after it was made, so a
+ * case that reads the list waits for it, a second at a time, up to a limit.
  *
- * No account has been tried yet. What only Square can show is built to its published documentation, the
- * recorded Square answers as that documentation does, and this is the plugin's list of what is still
- * to confirm, each proven here where a case can prove it:
- * - an answer names, in its `Square-Version` header, the API version it was made under (its own test);
- * - a declined payment is answered with its errors alone or beside the failed payment, and is listed;
- * - a card taken off file is charged no more, answered 404 `NOT_FOUND`, and a deleted customer's cards go with it;
- * - a card is saved from a payment made with no customer, and keeps the `reference_id` it is given,
- *   which its `card.*` notifications carry;
- * - a key Square no longer keeps makes a repeat of a payment answer `CARD_TOKEN_USED`;
+ * What only Square can show, each proven here by the case named, or still to confirm and why:
+ * - an answer names, in its `Square-Version` header, the API version it was made under: proven by
+ *   {@see test_the_test_mode_and_the_api_version_are_read_from_square_s_own_answer_before_any_write()};
+ * - the API version the plugin is proven against, as the Credentials page shows it: the same case;
+ * - a declined payment is answered 400 with its errors beside the failed payment, which is listed, and
+ *   each test token's code is named rightly; a card Square will not save is refused `INVALID_CARD_DATA`
+ *   about `source_id`, not as a decline of its category: proven by
+ *   {@see test_a_declined_card_answers_a_decline_the_plugin_names_rightly()};
+ * - a card taken off file is charged no more, answered 404 `NOT_FOUND` naming `source_id`; a deleted
+ *   customer's cards stay enabled and listed, and a payment of one is 404 `NOT_FOUND` naming no field:
+ *   proven by {@see test_a_saved_card_is_removed_at_square()} (the second half by the recorded answers,
+ *   since the plugin always takes the card off before the customer);
+ * - a card is saved from a payment made with no customer and keeps the `reference_id` it is given:
+ *   proven by {@see test_a_saved_card_is_charged_with_the_payer_away_as_a_renewal_is()}; that its
+ *   `card.*` notifications carry it is still to confirm, since no notification reaches this machine;
+ * - a key Square no longer keeps makes a repeat of a payment answer `CARD_TOKEN_USED`: still to
+ *   confirm, since the sandbox's test tokens are never used up and its keys are not let go in a run;
  * - the list of payments reads by the time a payment changed (`updated_at_begin_time`, `sort_field`
- *   `UPDATED_AT`), a year back by the time made, and answers a cursor it no longer keeps with 400;
- * - a payment's `refunded_money`, and its order's `net_amounts.tax_money` lowered by the tax given back;
- * - the customers of a page are read in one call (`customers/bulk-retrieve`), as `responses` by id;
- * - the types of a payout's entries that are a fee, and that their gross is below nothing;
- * - a refund of a payment too old or under dispute is refused with `PAYMENT_NOT_REFUNDABLE` and
- *   `PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE`;
+ *   `UPDATED_AT`), and answers a cursor it does not take with 400 `BAD_REQUEST` naming `cursor`: proven by
+ *   {@see test_a_payment_and_a_refund_made_at_square_outside_the_plugin_are_read_back()} and
+ *   {@see test_a_cursor_square_does_not_take_is_answered_so_the_period_is_read_again()}; a cursor Square
+ *   let go with time, and a year back by the time made, are still to confirm, since a run lasts minutes;
+ * - a payment's `refunded_money` counts a refund still pending; a refund of an amount makes a return
+ *   order of its own whose `return_amounts.tax_money` is nothing, and leaves the sale's order and its
+ *   `net_amounts` as they were: proven by the case of payments made outside; the tax of an itemized
+ *   return at the register is still to confirm, since the API makes no itemized return;
+ * - the customers of a page are read in one call (`customers/bulk-retrieve`), as `responses` by id:
+ *   proven by the case of payments made outside;
+ * - a payout is `SENT` before it is `PAID`, and its entries' fees add up to what it paid: proven by
+ *   {@see test_a_payout_square_paid_adds_up_from_its_entries()}; the entries that are themselves a fee,
+ *   and their gross below nothing, are still to confirm, since the sandbox's payouts hold none;
+ * - a refund of a payment too old or under dispute is refused `PAYMENT_NOT_REFUNDABLE` and
+ *   `PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE`: still to confirm, since the sandbox's payments cannot age and
+ *   no dispute was made;
  * - Square's card fields draw and take a card under the checkout page's policy, with the style and font
- *   hosts the manifest names;
- * - the API version the plugin is proven against, set as the application's Credentials page shows it;
- * - the list of payments cuts by the time a payment was made, `begin_time` and `end_time` taking in the
- *   payments made between them, oldest first with `sort_order` `ASC`, so a charge is found within the
- *   stretch it was sent in;
- * - a payment lists every refund made of it in `refund_ids`, and a refund keeps the `reason` it was asked
- *   with, so a refund asked again under another key is found and made once;
- * - a customer made moments before is found by `customers/search` with its `reference_id` exactly, which
- *   Square says can lag, and its cards by `cards` with `customer_id` and `reference_id`, so a save-only
- *   checkout whose token Square says was used is answered with the card it saved (no case here: the
- *   sandbox's test tokens are not used up);
- * - a payment of a card on file Square does not have, or of its customer, is refused `NOT_FOUND` naming
- *   the field `source_id` or `customer_id`, and one of a location it does not have names `location_id`.
+ *   hosts the manifest names: still to confirm in a browser, which this suite does not drive;
+ * - the list of payments cuts by the time a payment was made, oldest first with `sort_order` `ASC`, and
+ *   shows a new payment only some seconds late: proven by
+ *   {@see test_a_lost_charge_is_found_within_the_stretch_it_was_sent_in_and_a_location_square_lacks_is_not_the_card_gone()};
+ * - a payment lists every refund made of it in `refund_ids`, a refund keeps the `reason` it was asked
+ *   with, and a refund asked again under its key for another amount is `CONFLICTING_PARAMETERS`: proven
+ *   by {@see test_a_part_refund_then_the_rest_then_one_sent_twice_makes_one_refund_each()} (the last by
+ *   the recorded answers);
+ * - a customer made moments before is found by `customers/search` with its `reference_id` exactly: seen
+ *   at once in the sandbox; the save-only checkout whose token Square says was used is still to confirm,
+ *   since the sandbox's test tokens are not used up;
+ * - a payment of a location Square does not have is 400 `BAD_REQUEST` naming `location_id`: proven by the
+ *   case of the lost charge.
  */
 #[Group('sandbox')]
 final class SquareSandboxTest extends TestCase
@@ -78,93 +105,293 @@ final class SquareSandboxTest extends TestCase
     /** The sandbox's single-use token of a card that is taken. */
     private const string GOOD_TOKEN = 'cnon:card-nonce-ok';
 
-    /** The sandbox's single-use token of a card that is declined. */
-    private const string DECLINED_TOKEN = 'cnon:card-nonce-declined';
+    /** The most seconds a case waits for Square's list to show what was just made. */
+    private const int WAIT_SECONDS = 45;
+
+    /** How long a wait sleeps between two looks, in microseconds. */
+    private const int LOOK_EVERY = 1_000_000;
 
     /**
-     * Its own test passes with the sandbox's settings.
+     * The test mode and the api version are read from square s own answer before any write.
      */
-    public function test_its_own_test_passes_with_the_sandbox_s_settings(): void
+    public function test_the_test_mode_and_the_api_version_are_read_from_square_s_own_answer_before_any_write(): void
     {
         $outcome = $this->plugin()->selfTest();
+        $answer = $this->api()->get(SquareApi::path('locations', (string) $this->squareSettings()->locationId), [], $this->squareSettings());
 
         $this->assertTrue($outcome->passed, $outcome->detail);
+        $this->assertStringContainsString('in the sandbox', $outcome->detail);
+        $this->assertStringNotContainsString('did not name the API version', $outcome->detail);
+        $this->assertInstanceOf(SquareAnswer::class, $answer);
+        $this->assertSame($this->squareSettings()->squareVersion, $answer->version, 'Square answers under the version the Credentials page shows.');
     }
 
     /**
-     * A card saved from a token is charged read back and refunded in part.
+     * A card is saved with no charge.
      */
-    public function test_a_card_saved_from_a_token_is_charged_read_back_and_refunded_in_part(): void
+    public function test_a_card_is_saved_with_no_charge(): void
     {
         $plugin = $this->plugin();
-        $run = bin2hex(random_bytes(6));
+        $run = self::runId();
 
-        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-save-'.$run, 'sbx-save-'.$run, new Money(0, 'USD'), true, 'Sandbox card'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-save-'.$run, 'sbx-save-'.$run, new Money(0, 'USD'), true, 'Sandbox card', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
+        $saved = $this->checkout($plugin, 'sbx-save-'.$run, 0, true, self::GOOD_TOKEN);
+
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
-        $this->assertNotNull($saved->savedMethod);
-        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-charge-'.$run, 'sbx-charge-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox charge'));
-        $this->assertInstanceOf(PaymentCharge::class, $charge);
-        $read = $plugin->readCharge('sbx-charge-'.$run);
-        $refund = $plugin->refund(new PaymentRefundRequest('sbx-refund-'.$run, 'sbx-refund-'.$run, 'sbx-charge-'.$run, (string) $charge->companyReference, new Money(50, 'USD'), new Money(100, 'USD')));
-        $now = $this->app->make(ClockInterface::class)->now();
-        $outside = $plugin->readOutsidePayments(new PaymentPeriodRequest($now->modify('-1 hour'), $now->modify('+1 minute')));
-
-        $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
-        $this->assertInstanceOf(PaymentCharge::class, $read);
-        $this->assertSame($charge->companyReference, $read->companyReference);
-        $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $this->assertInstanceOf(PaymentOutsidePage::class, $outside);
+        $this->assertNull($saved->charge, 'Nothing is charged.');
+        $this->assertInstanceOf(PaymentSavedMethod::class, $saved->savedMethod);
+        $parts = SquareTerms::tokenParts($saved->savedMethod->token);
+        $this->assertNotNull($parts);
+        [$customer, $card] = $parts;
+        $read = $this->api()->get(SquareApi::path('cards', $card), [], $this->squareSettings());
+        $this->assertInstanceOf(SquareAnswer::class, $read);
+        $this->assertSame([true, $customer, SquareTerms::cardMark((string) $this->squareSettings()->applicationId, $customer)], [$read->object('card')['enabled'] ?? null, $read->object('card')['customer_id'] ?? null, $read->object('card')['reference_id'] ?? null]);
         $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
     }
 
     /**
-     * A declining token fails with its reason and a card taken off file is charged no more.
+     * A saved card is charged with the payer away as a renewal is.
      */
-    public function test_a_declining_token_fails_with_its_reason_and_a_card_taken_off_file_is_charged_no_more(): void
+    public function test_a_saved_card_is_charged_with_the_payer_away_as_a_renewal_is(): void
     {
         $plugin = $this->plugin();
-        $run = bin2hex(random_bytes(6));
+        $run = self::runId();
+        $kept = $this->checkout($plugin, 'sbx-keep-'.$run, 150, true, self::GOOD_TOKEN);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $kept);
+        $this->assertInstanceOf(PaymentSavedMethod::class, $kept->savedMethod, 'A card is saved from a payment made with no customer.');
 
-        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-decline-'.$run, 'sbx-decline-'.$run, new Money(100, 'USD'), false, 'Sandbox decline'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
-        $declined = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-decline-'.$run, 'sbx-decline-'.$run, new Money(100, 'USD'), false, 'Sandbox decline', ['sourceId' => self::DECLINED_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
-        $kept = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-keep-'.$run, 'sbx-keep-'.$run, new Money(100, 'USD'), true, 'Sandbox save and pay'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $kept);
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-keep-'.$run, 'sbx-keep-'.$run, new Money(100, 'USD'), true, 'Sandbox save and pay', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $kept->companyReference], $kept->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
-        $this->assertNotNull($saved->savedMethod, 'A card is saved from a payment made with no customer.');
-        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
-        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-after-'.$run, 'sbx-after-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox after'));
+        $renewal = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-renew-'.$run, 'sbx-renew-'.$run, $kept->savedMethod->token, new Money(4500, 'USD'), 'Sandbox renewal'));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined);
-        $this->assertNotNull($declined->charge);
-        $this->assertSame(PaymentOutcome::Failed, $declined->charge->outcome);
-        $this->assertNotNull($declined->charge->failureReason);
-        $this->assertInstanceOf(PaymentCharge::class, $after);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason]);
+        $this->assertInstanceOf(PaymentCharge::class, $renewal);
+        $this->assertSame([PaymentOutcome::Succeeded, 4500], [$renewal->outcome, $renewal->amount->amount]);
+        $payment = $this->api()->get(SquareApi::path('payments', (string) $renewal->companyReference), [], $this->squareSettings());
+        $this->assertInstanceOf(SquareAnswer::class, $payment);
+        $this->assertSame(['ON_FILE', 'sbx-renew-'.$run, explode('|', $kept->savedMethod->token)[0]], [$payment->object('payment')['card_details']['entry_method'] ?? null, $payment->object('payment')['reference_id'] ?? null, $payment->object('payment')['customer_id'] ?? null]);
+        $this->assertTrue($plugin->removeMethod($kept->savedMethod->token));
     }
 
     /**
-     * A part refund asked again under another key is found among the payment's refunds and made once.
+     * A declined card answers a decline the plugin names rightly.
      */
-    public function test_a_part_refund_asked_again_under_another_key_is_found_among_the_payment_s_refunds_and_made_once(): void
+    public function test_a_declined_card_answers_a_decline_the_plugin_names_rightly(): void
     {
         $plugin = $this->plugin();
-        $run = bin2hex(random_bytes(6));
-        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-refunded-'.$run, 'sbx-refunded-'.$run, new Money(300, 'USD'), false, 'Sandbox refund'));
+        $run = self::runId();
+        $tokens = [
+            'cnon:card-nonce-declined' => [PaymentFailureReason::TryAgainLater, 'GENERIC_DECLINE'],
+            'cnon:card-nonce-rejected-cvv' => [PaymentFailureReason::PayerMustAct, 'CVV_FAILURE'],
+            'cnon:card-nonce-rejected-postalcode' => [PaymentFailureReason::PayerMustAct, 'ADDRESS_VERIFICATION_FAILURE'],
+            'cnon:card-nonce-rejected-expiration' => [PaymentFailureReason::PayerMustAct, 'INVALID_EXPIRATION'],
+        ];
+        $place = 0;
+        foreach ($tokens as $token => [$reason, $code]) {
+            $declined = $this->checkout($plugin, 'sbx-decline-'.$place++.'-'.$run, 100, false, $token);
+
+            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined);
+            $this->assertNotNull($declined->charge);
+            $this->assertSame([PaymentOutcome::Failed, $reason, $code], [$declined->charge->outcome, $declined->charge->failureReason, $declined->charge->detail], "{$token} is declined with its reason.");
+            $this->assertNotNull($declined->charge->companyReference, 'The failed payment is answered beside the errors.');
+        }
+        $unsaved = $this->checkout($plugin, 'sbx-unsaved-'.$run, 0, true, 'cnon:card-nonce-declined');
+        $unknown = $this->checkout($plugin, 'sbx-unknown-'.$run, 100, false, 'cnon:no-such-token-here');
+        $listed = $this->waitFor(fn (): ?PaymentCharge => ($read = $this->plugin()->readCharge('sbx-decline-0-'.$run)) instanceof PaymentCharge ? $read : null);
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $unsaved);
+        $this->assertSame([null, null, PaymentFailureReason::NeverWorks], [$unsaved->charge, $unsaved->savedMethod, $unsaved->failureReason], 'A card Square will not save is the payer\'s card, refused as invalid card data.');
+        $this->assertInstanceOf(Refusal::class, $unknown, 'A token Square does not know is the entry to make again.');
+        $this->assertSame(RefusalCode::Malformed, $unknown->code);
+        $this->assertSame(PaymentOutcome::Failed, $listed->outcome, 'The declined payment is listed under its reference.');
+    }
+
+    /**
+     * A send repeated under the same key makes no second payment.
+     */
+    public function test_a_send_repeated_under_the_same_key_makes_no_second_payment(): void
+    {
+        $plugin = $this->plugin();
+        $run = self::runId();
+        $reference = 'sbx-repeat-'.$run;
+        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, $reference, new Money(250, 'USD'), true, 'Sandbox repeat'));
         $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
-        $paid = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-refunded-'.$run, 'sbx-refunded-'.$run, new Money(300, 'USD'), false, 'Sandbox refund', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
+        $completion = new PaymentCheckoutCompletion($reference, $reference, new Money(250, 'USD'), true, 'Sandbox repeat', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference);
+
+        $first = $plugin->completeCheckout($completion);
+        $again = $this->plugin()->completeCheckout($completion);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
+        $this->assertNotNull($first->savedMethod);
+        $renewal = new PaymentChargeRequest('sbx-repeat-renew-'.$run, 'sbx-repeat-renew-'.$run, $first->savedMethod->token, new Money(300, 'USD'), 'Sandbox repeat renewal');
+        $charged = $plugin->chargeSavedMethod($renewal);
+        $chargedAgain = $this->plugin()->chargeSavedMethod($renewal);
+
+        $this->assertSame($first->charge?->companyReference, $again->charge?->companyReference, 'The repeat answers the payment the first made.');
+        $this->assertSame($first->savedMethod->token, $again->savedMethod?->token, 'The repeat answers the card the first saved.');
+        $this->assertInstanceOf(PaymentCharge::class, $charged);
+        $this->assertInstanceOf(PaymentCharge::class, $chargedAgain);
+        $this->assertSame($charged->companyReference, $chargedAgain->companyReference);
+        $this->waitFor(fn (): ?bool => $this->paymentsUnder($reference) > 0 && $this->paymentsUnder('sbx-repeat-renew-'.$run) > 0 ? true : null);
+        $this->assertSame([1, 1], [$this->paymentsUnder($reference), $this->paymentsUnder('sbx-repeat-renew-'.$run)], 'Square holds one payment under each reference.');
+        $this->assertTrue($plugin->removeMethod($first->savedMethod->token));
+    }
+
+    /**
+     * A part refund then the rest then one sent twice makes one refund each.
+     */
+    public function test_a_part_refund_then_the_rest_then_one_sent_twice_makes_one_refund_each(): void
+    {
+        $plugin = $this->plugin();
+        $run = self::runId();
+        $paid = $this->checkout($plugin, 'sbx-refunded-'.$run, 300, false, self::GOOD_TOKEN);
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
-        $this->assertNotNull($paid->charge?->companyReference);
+        $payment = (string) $paid->charge?->companyReference;
+        $part = new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-a-'.$run, 'sbx-refunded-'.$run, $payment, new Money(100, 'USD'), new Money(300, 'USD'));
+        $rest = new PaymentRefundRequest('sbx-rest-'.$run, 'sbx-rest-'.$run, 'sbx-refunded-'.$run, $payment, new Money(200, 'USD'), new Money(300, 'USD'));
 
-        $first = $plugin->refund(new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-a-'.$run, 'sbx-refunded-'.$run, $paid->charge->companyReference, new Money(100, 'USD'), new Money(300, 'USD')));
-        $again = $plugin->refund(new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-b-'.$run, 'sbx-refunded-'.$run, $paid->charge->companyReference, new Money(100, 'USD'), new Money(300, 'USD')));
+        $first = $plugin->refund($part);
+        $partAgain = $plugin->refund(new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-b-'.$run, 'sbx-refunded-'.$run, $payment, new Money(100, 'USD'), new Money(300, 'USD')));
+        $theRest = $plugin->refund($rest);
+        $restAgain = $this->plugin()->refund($rest);
+        $past = $plugin->refund(new PaymentRefundRequest('sbx-past-'.$run, 'sbx-past-'.$run, 'sbx-refunded-'.$run, $payment, new Money(1, 'USD'), new Money(300, 'USD')));
+        $read = $this->api()->get(SquareApi::path('payments', $payment), [], $this->squareSettings());
 
         $this->assertInstanceOf(PaymentRefund::class, $first);
-        $this->assertInstanceOf(PaymentRefund::class, $again);
-        $this->assertSame($first->companyReference, $again->companyReference, 'The refund the payment lists under the same reference is the answer.');
+        $this->assertInstanceOf(PaymentRefund::class, $partAgain);
+        $this->assertInstanceOf(PaymentRefund::class, $theRest);
+        $this->assertInstanceOf(PaymentRefund::class, $restAgain);
+        $this->assertNotSame(PaymentOutcome::Failed, $first->outcome, 'Square answers a refund pending, and completes it seconds later.');
+        $this->assertSame($first->companyReference, $partAgain->companyReference, 'The refund the payment lists under the same reference is the answer.');
+        $this->assertSame($theRest->companyReference, $restAgain->companyReference);
+        $this->assertInstanceOf(PaymentRefund::class, $past);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$past->outcome, $past->failureReason, $past->companyReference], 'Nothing is left to give back.');
+        $this->assertInstanceOf(SquareAnswer::class, $read);
+        $this->assertCount(2, (array) ($read->object('payment')['refund_ids'] ?? null), 'One refund each.');
+        $this->assertSame(300, $read->object('payment')['refunded_money']['amount'] ?? null);
+    }
+
+    /**
+     * A payment and a refund made at square outside the plugin are read back.
+     */
+    public function test_a_payment_and_a_refund_made_at_square_outside_the_plugin_are_read_back(): void
+    {
+        $settings = $this->squareSettings();
+        $run = self::runId();
+        $location = (string) $settings->locationId;
+        $from = $this->now()->modify('-1 minute');
+        $order = $this->made('orders', ['idempotency_key' => 'sbx-order-'.$run, 'order' => ['location_id' => $location, 'line_items' => [['name' => 'Sample day pass', 'quantity' => '1', 'base_price_money' => ['amount' => 1000, 'currency' => 'USD'], 'applied_taxes' => [['tax_uid' => 'sample-tax']]]], 'taxes' => [['uid' => 'sample-tax', 'name' => 'Sample tax', 'percentage' => '7.5', 'scope' => 'LINE_ITEM']]]], 'order');
+        $customer = $this->made('customers', ['idempotency_key' => 'sbx-buyer-'.$run, 'given_name' => 'Sample', 'family_name' => 'Buyer', 'email_address' => 'sample.buyer.'.$run.'@example.org'], 'customer');
+        $payment = $this->made('payments', ['idempotency_key' => 'sbx-desk-'.$run, 'source_id' => self::GOOD_TOKEN, 'amount_money' => ['amount' => 1075, 'currency' => 'USD'], 'order_id' => $order, 'customer_id' => $customer, 'location_id' => $location, 'autocomplete' => true], 'payment');
+        $this->made('refunds', ['idempotency_key' => 'sbx-desk-refund-'.$run, 'payment_id' => $payment, 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'reason' => 'Sample return'], 'refund');
+
+        $read = $this->waitFor(fn (): ?PaymentOutsidePayment => $this->outsidePayment($payment, $from));
+        $orders = $this->api()->post(SquareApi::path('orders', 'batch-retrieve'), ['location_id' => $location, 'order_ids' => [$order]], $settings, false);
+        $this->api()->delete(SquareApi::path('customers', $customer), $settings);
+
+        $this->assertNull($read->reference, 'A payment made outside the plugin carries no reference of the system\'s.');
+        $this->assertSame([1075, 75, 500, null], [$read->amount->amount, $read->tax?->amount, $read->givenBack?->amount, $read->givenBackTax], 'A refund of an amount gives back no tax by Square\'s own reckoning.');
+        $this->assertSame(['sample.buyer.'.$run.'@example.org', $customer], [$read->payerAddress, $read->companyCustomerReference], 'The customer is read for the address.');
+        $this->assertInstanceOf(SquareAnswer::class, $orders);
+        $this->assertSame(75, $orders->body['orders'][0]['net_amounts']['tax_money']['amount'] ?? null, 'The sale\'s order is left as it was.');
+    }
+
+    /**
+     * A cursor square does not take is answered so the period is read again.
+     */
+    public function test_a_cursor_square_does_not_take_is_answered_so_the_period_is_read_again(): void
+    {
+        $now = $this->now();
+
+        $page = $this->plugin()->readOutsidePayments(new PaymentPeriodRequest($now->modify('-1 hour'), $now, new PaymentPageRequest('0:no-such-cursor')));
+
+        $this->assertInstanceOf(Refusal::class, $page);
+        $this->assertSame(RefusalCode::Unavailable, $page->code);
+    }
+
+    /**
+     * A saved card is removed at square.
+     */
+    public function test_a_saved_card_is_removed_at_square(): void
+    {
+        $plugin = $this->plugin();
+        $run = self::runId();
+        $saved = $this->checkout($plugin, 'sbx-remove-'.$run, 0, true, self::GOOD_TOKEN);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentSavedMethod::class, $saved->savedMethod);
+        $parts = SquareTerms::tokenParts($saved->savedMethod->token);
+        $this->assertNotNull($parts);
+        [$customer, $card] = $parts;
+
+        $removed = $plugin->removeMethod($saved->savedMethod->token);
+        $read = $this->api()->get(SquareApi::path('cards', $card), [], $this->squareSettings());
+        $customerRead = $this->api()->get(SquareApi::path('customers', $customer), [], $this->squareSettings());
+        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-after-'.$run, 'sbx-after-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox after'));
+        $again = $plugin->removeMethod($saved->savedMethod->token);
+
+        $this->assertTrue($removed);
+        $this->assertInstanceOf(SquareAnswer::class, $read);
+        $this->assertFalse($read->object('card')['enabled'] ?? null, 'Square holds the card disabled.');
+        $this->assertInstanceOf(SquareAnswer::class, $customerRead);
+        $this->assertSame(404, $customerRead->status, 'The customer it was kept under is deleted.');
+        $this->assertInstanceOf(PaymentCharge::class, $after);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A card taken off file is charged no more, and fails for good.');
+        $this->assertTrue($again, 'A card taken off already is done already.');
+    }
+
+    /**
+     * What square lists for the hour equals what the plugin recorded to the cent.
+     */
+    public function test_what_square_lists_for_the_hour_equals_what_the_plugin_recorded_to_the_cent(): void
+    {
+        $plugin = $this->plugin();
+        $run = self::runId();
+        $from = $this->now()->modify('-1 minute');
+        $sale = $this->checkout($plugin, 'sbx-hour-sale-'.$run, 1234, true, self::GOOD_TOKEN);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $sale);
+        $this->assertNotNull($sale->charge);
+        $this->assertNotNull($sale->savedMethod);
+        $renewal = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-hour-renew-'.$run, 'sbx-hour-renew-'.$run, $sale->savedMethod->token, new Money(567, 'USD'), 'Sandbox hour'));
+        $this->assertInstanceOf(PaymentCharge::class, $renewal);
+        $refund = $plugin->refund(new PaymentRefundRequest('sbx-hour-refund-'.$run, 'sbx-hour-refund-'.$run, 'sbx-hour-sale-'.$run, (string) $sale->charge->companyReference, new Money(200, 'USD'), new Money(1234, 'USD')));
+        $this->assertInstanceOf(PaymentRefund::class, $refund);
+        $recorded = [(string) $sale->charge->companyReference => $sale->charge, (string) $renewal->companyReference => $renewal];
+
+        $listed = $this->waitFor(function () use ($recorded, $from): ?array {
+            $own = array_filter($this->outsidePayments($from), static fn (PaymentOutsidePayment $payment): bool => isset($recorded[$payment->companyReference]));
+
+            return count($own) === count($recorded) ? array_values($own) : null;
+        });
+
+        foreach ($listed as $payment) {
+            $charge = $recorded[$payment->companyReference];
+            $this->assertSame([$charge->reference, $charge->amount->amount, $charge->amount->currency], [$payment->reference, $payment->amount->amount, $payment->amount->currency], 'Each payment Square lists carries the system\'s reference and the amount recorded.');
+        }
+        $this->assertSame(1234 + 567, array_sum(array_map(static fn (PaymentOutsidePayment $payment): int => $payment->amount->amount, $listed)));
+        $this->assertSame($refund->amount->amount, array_sum(array_map(static fn (PaymentOutsidePayment $payment): int => $payment->givenBack->amount ?? 0, $listed)), 'What was given back is what the refund recorded.');
+        $this->assertTrue($plugin->removeMethod($sale->savedMethod->token));
+    }
+
+    /**
+     * A payout square paid adds up from its entries.
+     */
+    public function test_a_payout_square_paid_adds_up_from_its_entries(): void
+    {
+        $settings = $this->squareSettings();
+        $payouts = $this->api()->get('payouts', ['location_id' => (string) $settings->locationId, 'limit' => 20], $settings);
+        $this->assertInstanceOf(SquareAnswer::class, $payouts);
+        $paid = array_values(array_filter((array) ($payouts->body['payouts'] ?? []), static fn (mixed $payout): bool => is_array($payout) && ($payout['status'] ?? null) === 'PAID'));
+        if ($paid === []) {
+            $this->markTestSkipped('The sandbox seller has no payout Square paid yet.');
+        }
+        $at = SquareTerms::time($paid[0]['created_at'] ?? null);
+        $this->assertNotNull($at);
+
+        $page = $this->plugin()->readSettlements(new PaymentPeriodRequest($at->modify('-1 second'), $at->modify('+1 second')));
+
+        $this->assertInstanceOf(PaymentSettlementPage::class, $page);
+        $found = array_values(array_filter($page->settlements, static fn (object $settlement): bool => $settlement->companyReference === $paid[0]['id']));
+        $this->assertCount(1, $found);
+        $settlement = $found[0];
+        $this->assertSame($paid[0]['amount_money']['amount'] ?? null, $settlement->net->amount);
+        $this->assertSame($settlement->net->amount, $settlement->gross->amount - ($settlement->returned->amount ?? 0) - $settlement->fees->amount + ($settlement->adjustments->amount ?? 0), 'What it paid out is what its charges took, less what was given back and its fees.');
+        $this->assertNull($settlement->adjustments, 'Its entries account for all it paid out.');
     }
 
     /**
@@ -173,23 +400,171 @@ final class SquareSandboxTest extends TestCase
     public function test_a_lost_charge_is_found_within_the_stretch_it_was_sent_in_and_a_location_square_lacks_is_not_the_card_gone(): void
     {
         $store = new MemoryPluginStore;
-        $run = bin2hex(random_bytes(6));
+        $run = self::runId();
         $plugin = $this->plugin($store);
-        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-stretch-'.$run, 'sbx-stretch-'.$run, new Money(0, 'USD'), true, 'Sandbox card'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-stretch-'.$run, 'sbx-stretch-'.$run, new Money(0, 'USD'), true, 'Sandbox card', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
+        $saved = $this->checkout($plugin, 'sbx-stretch-'.$run, 0, true, self::GOOD_TOKEN);
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-stretch-charge-'.$run, 'sbx-stretch-charge-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox charge'));
         $this->assertInstanceOf(PaymentCharge::class, $charge);
 
-        $found = $this->plugin($store)->readCharge('sbx-stretch-charge-'.$run);
+        $soon = $this->plugin($store)->readCharge('sbx-stretch-charge-'.$run);
+        $found = $this->waitFor(fn (): ?PaymentCharge => ($read = $this->plugin($store)->readCharge('sbx-stretch-charge-'.$run)) instanceof PaymentCharge ? $read : null);
         $elsewhere = $this->plugin($store, ['locationId' => 'LNOSUCHLOCATION1'])->chargeSavedMethod(new PaymentChargeRequest('sbx-elsewhere-'.$run, 'sbx-elsewhere-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox elsewhere'));
 
-        $this->assertInstanceOf(PaymentCharge::class, $found, 'Its id forgotten, the charge is read from the payments made while it was sent.');
-        $this->assertSame($charge->companyReference, $found->companyReference);
-        $this->assertNotInstanceOf(PaymentCharge::class, $elsewhere, 'A location Square does not have is never the card gone for good.');
+        $this->assertNotNull($soon, 'Moments after it was sent, a charge Square\'s list may not show yet is never answered as none.');
+        $this->assertSame($charge->companyReference, $found->companyReference, 'Its id forgotten, the charge is read from the payments made while it was sent.');
+        $this->assertInstanceOf(Refusal::class, $elsewhere, 'A location Square does not have is never the card gone for good.');
+        $this->assertSame(RefusalCode::Unavailable, $elsewhere->code);
         $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+    }
+
+    /**
+     * Begin and complete a checkout with one of the sandbox's test tokens.
+     *
+     * @param  SquarePlugin  $plugin  The plugin.
+     * @param  string  $reference  The checkout's reference, its key too.
+     * @param  int  $cents  What it charges.
+     * @param  bool  $save  Whether it saves the card.
+     * @param  string  $token  The sandbox's test token.
+     */
+    private function checkout(SquarePlugin $plugin, string $reference, int $cents, bool $save, string $token): PaymentCheckoutOutcome|Refusal
+    {
+        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, $reference, new Money($cents, 'USD'), $save, 'Sandbox checkout'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
+
+        return $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, $reference, new Money($cents, 'USD'), $save, 'Sandbox checkout', ['sourceId' => $token, 'checkout' => $begun->companyReference], $begun->companyReference));
+    }
+
+    /**
+     * Make something at Square outside the plugin, as the register or another tool would, and answer its id.
+     *
+     * @param  string  $path  The endpoint.
+     * @param  array<string, mixed>  $body  Its body.
+     * @param  string  $field  The answer's field that holds what was made.
+     */
+    private function made(string $path, array $body, string $field): string
+    {
+        $answer = $this->api()->post($path, $body, $this->squareSettings());
+        $this->assertInstanceOf(SquareAnswer::class, $answer);
+        $this->assertTrue($answer->succeeded(), "Square made the {$field} ({$answer->describe()}).");
+
+        return (string) ($answer->object($field)['id'] ?? '');
+    }
+
+    /**
+     * Every payment the plugin reads in from a moment to now, every page.
+     *
+     * @param  \DateTimeImmutable  $from  The moment.
+     * @return list<PaymentOutsidePayment>
+     */
+    private function outsidePayments(\DateTimeImmutable $from): array
+    {
+        $until = $this->now()->modify('+1 minute');
+        $payments = [];
+        $cursor = null;
+        do {
+            $page = $this->plugin()->readOutsidePayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor)));
+            $this->assertInstanceOf(PaymentOutsidePage::class, $page);
+            $payments = [...$payments, ...$page->payments];
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        return $payments;
+    }
+
+    /**
+     * The payment the plugin reads in by Square's id, made since a moment; null while it is not listed.
+     *
+     * @param  string  $id  Square's id for the payment.
+     * @param  \DateTimeImmutable  $from  The moment.
+     */
+    private function outsidePayment(string $id, \DateTimeImmutable $from): ?PaymentOutsidePayment
+    {
+        foreach ($this->outsidePayments($from) as $payment) {
+            if ($payment->companyReference === $id) {
+                return $payment;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * How many payments of the last hour Square lists under a reference.
+     *
+     * @param  string  $reference  The reference.
+     */
+    private function paymentsUnder(string $reference): int
+    {
+        $settings = $this->squareSettings();
+        $query = ['location_id' => (string) $settings->locationId, 'begin_time' => SquareTerms::timeText($this->now()->modify('-1 hour')), 'limit' => 100];
+        $count = 0;
+        do {
+            $answer = $this->api()->get('payments', $query, $settings);
+            $this->assertInstanceOf(SquareAnswer::class, $answer);
+            foreach ((array) ($answer->body['payments'] ?? []) as $payment) {
+                $count += is_array($payment) && ($payment['reference_id'] ?? null) === $reference ? 1 : 0;
+            }
+            $cursor = SquareTerms::text($answer->body, 'cursor');
+            $query['cursor'] = (string) $cursor;
+        } while ($cursor !== null);
+
+        return $count;
+    }
+
+    /**
+     * Wait for Square's list to show what was just made: look again a second apart until a look answers
+     * something, and fail past the limit.
+     *
+     * @template T
+     *
+     * @param  \Closure(): ?T  $look  One look; null while it is not shown.
+     * @return T
+     */
+    private function waitFor(\Closure $look): mixed
+    {
+        $deadline = microtime(true) + self::WAIT_SECONDS;
+        do {
+            $found = $look();
+            if ($found !== null) {
+                return $found;
+            }
+            usleep(self::LOOK_EVERY);
+        } while (microtime(true) < $deadline);
+        $this->fail('Square\'s list did not show it within '.self::WAIT_SECONDS.' seconds.');
+    }
+
+    /**
+     * The time now, from the clock the plugin is given.
+     */
+    private function now(): \DateTimeImmutable
+    {
+        return $this->app->make(ClockInterface::class)->now();
+    }
+
+    /**
+     * A run's own part of its references: random, in letters alone, so no run of digits reads as a card's number.
+     */
+    private static function runId(): string
+    {
+        return strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop');
+    }
+
+    /**
+     * Square's API, as the plugin calls it.
+     */
+    private function api(): SquareApi
+    {
+        return $this->app->make(SquareApi::class);
+    }
+
+    /**
+     * The sandbox's settings, read as the plugin reads them.
+     */
+    private function squareSettings(): SquareSettings
+    {
+        return SquareSettings::read(new PluginSettings($this->settings()));
     }
 
     /**
@@ -200,7 +575,7 @@ final class SquareSandboxTest extends TestCase
      */
     private function plugin(?MemoryPluginStore $store = null, array $changes = []): SquarePlugin
     {
-        $api = $this->app->make(SquareApi::class);
+        $api = $this->api();
         $clock = $this->app->make(ClockInterface::class);
 
         return new SquarePlugin(

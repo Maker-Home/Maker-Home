@@ -29,8 +29,8 @@ Every call the plugin makes names a version of Square's API, in its `Square-Vers
 
 Square shows the version an application is set to on the application's Credentials page in its Developer Console. Production and the sandbox each have their own. A call that names no version is answered under that one, and every answer says, in its own `Square-Version` header, the version it was made under (Square's guide to versioning, `https://developer.squareup.com/docs/build-basics/versioning-overview`). Read the version on that page, for the environment the plugin is set to, and enter it in the `squareVersion` setting exactly as Square writes it.
 
-The plugin's own test reads the version Square answered under. It fails, and says both versions, when that is not the version set. Which version the plugin has been proven against is still to confirm: no plugin has yet been run against a real account or a sandbox (`docs/design.md` section 8.2, R365).
+The plugin's own test reads the version Square answered under. It fails, and says both versions, when that is not the version set. The plugin has been run against Square's sandbox under the version its Credentials page showed, and not yet against a real account (`docs/design.md` section 8.2, R365).
 
-## What is still to confirm
+## What is proven, and what is still to confirm
 
-The points that only Square can show are listed in the header of `Tests/SquareSandboxTest.php`, each with the case that proves it on the day a sandbox account is used. Those cases run with `mh test sandbox`, as that file says.
+The points that only Square can show are listed in the header of `Tests/SquareSandboxTest.php`, each with the case that proves it against the sandbox, or why the sandbox cannot show it. Those cases run with `mh test sandbox`, as that file says.

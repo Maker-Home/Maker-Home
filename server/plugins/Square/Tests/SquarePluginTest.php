@@ -846,6 +846,108 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * A card square will not save at a save only checkout is a decline of the card and no refusal.
+     */
+    public function test_a_card_square_will_not_save_at_a_save_only_checkout_is_a_decline_of_the_card_and_no_refusal(): void
+    {
+        $plugin = $this->harness->plugin();
+
+        $declined = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('save-declined'), 0, true), PaymentOutcome::Failed, PaymentFailureReason::NeverWorks));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined, 'Square refuses the card as invalid card data, which is the payer\'s card and not the account.');
+        $this->assertSame([null, null, PaymentFailureReason::NeverWorks], [$declined->charge, $declined->savedMethod, $declined->failureReason]);
+        $this->assertSame([], $this->harness->square->customers, 'The customer made for the card is deleted.');
+    }
+
+    /**
+     * A saved card whose customer square deleted fails for good though square keeps the card enabled.
+     */
+    public function test_a_saved_card_whose_customer_square_deleted_fails_for_good_though_square_keeps_the_card_enabled(): void
+    {
+        $plugin = $this->harness->plugin();
+        $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('customer-gone'), 0, true), PaymentOutcome::Succeeded));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertNotNull($saved->savedMethod);
+        [$customer, $card] = explode('|', $saved->savedMethod->token);
+        $this->harness->square->customers = [];
+
+        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('renewal-customer-gone'), $this->reference('key-customer-gone'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+
+        $this->assertTrue($this->harness->square->cards[$card]['enabled'], 'Square leaves the card enabled when its customer is deleted.');
+        $this->assertInstanceOf(PaymentCharge::class, $charge);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason], 'A not-found that names no field, of a customer Square no longer has, is the card gone for good.');
+        $this->assertCount(1, $this->harness->square->requestsTo('GET', 'customers/'.$customer), 'The customer is read to tell it.');
+    }
+
+    /**
+     * A charge sent moments ago that square s list does not show is unavailable and none once the list has settled.
+     */
+    public function test_a_charge_sent_moments_ago_that_square_s_list_does_not_show_is_unavailable_and_none_once_the_list_has_settled(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = new PaymentChargeRequest($this->reference('moments-ago'), $this->reference('key-moments-ago'), 'CUSTNONE|ccof:NONE', new Money(4500, 'USD'), 'Renewal');
+        $this->harness->square->failingOn = ['POST payments'];
+        try {
+            $plugin->chargeSavedMethod($request);
+            $this->fail('An answer that cannot say whether Square acted is never answered.');
+        } catch (PluginFailure) {
+        }
+        $this->harness->square->failingOn = [];
+
+        $soon = $plugin->readCharge($request->reference);
+        $this->harness->clock->advance(SquarePlugin::LIST_SETTLES_SECONDS);
+        $settled = $plugin->readCharge($request->reference);
+
+        $this->assertInstanceOf(Refusal::class, $soon, 'Square\'s list shows a payment some seconds late, so its absence moments after the charge was sent says nothing.');
+        $this->assertSame(RefusalCode::Unavailable, $soon->code);
+        $this->assertNull($settled, 'Once the list has settled, a charge it does not show was not made.');
+    }
+
+    /**
+     * A refund asked under a key square holds for another amount is thrown as not known.
+     */
+    public function test_a_refund_asked_under_a_key_square_holds_for_another_amount_is_thrown_as_not_known(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout($this->reference('conflicting'), 3000);
+        $made = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $payment = (string) $made->charge?->companyReference;
+        [$first, $second, $key] = [$this->reference('refund-a'), $this->reference('refund-b'), $this->reference('key-conflicting')];
+        $plugin->refund(new PaymentRefundRequest($first, $key, $request->reference, $payment, new Money(1000, 'USD'), new Money(3000, 'USD')));
+
+        try {
+            $plugin->refund(new PaymentRefundRequest($second, $key, $request->reference, $payment, new Money(500, 'USD'), new Money(3000, 'USD')));
+            $this->fail('A refund Square holds under the key is never answered as nothing done.');
+        } catch (PluginFailure) {
+        }
+
+        $this->assertSame([1, 0], [$this->timesGivenBack($first), $this->timesGivenBack($second)]);
+    }
+
+    /**
+     * A save and pay repeated once square forgot its keys answers the card saved from the payment and keeps one.
+     */
+    public function test_a_save_and_pay_repeated_once_square_forgot_its_keys_answers_the_card_saved_from_the_payment_and_keeps_one(): void
+    {
+        $plugin = $this->harness->plugin();
+        $completion = $this->completion($plugin, $this->checkout($this->reference('save-pay-again'), 2500, true), PaymentOutcome::Succeeded);
+        $first = $plugin->completeCheckout($completion);
+        $this->harness->square->forgetKeys();
+
+        $again = $plugin->completeCheckout($completion);
+        $enabled = array_values(array_filter($this->harness->square->cards, static fn (array $card): bool => $card['enabled'] === true));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
+        $this->assertNotNull($first->savedMethod);
+        $this->assertSame($first->savedMethod->token, $again->savedMethod?->token, 'Square says the payment was used to save a card already: that card is the answer.');
+        $this->assertCount(1, $enabled);
+        $this->assertSame([(string) $enabled[0]['customer_id']], array_keys($this->harness->square->customers), 'The customer the repeat made is deleted.');
+        $this->assertSame(1, $this->timesTaken($completion->reference));
+    }
+
+    /**
      * Its sample calls keep no detail of a card, and each gives its report.
      */
     public function test_its_sample_calls_keep_no_detail_of_a_card_and_each_gives_its_report(): void

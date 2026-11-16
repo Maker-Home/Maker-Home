@@ -177,6 +177,10 @@ final readonly class SquareReading
         if ($orders instanceof Refusal) {
             return $orders;
         }
+        $returnedTax = $this->returnedTax($completed, $orders, $location, $settings);
+        if ($returnedTax instanceof Refusal) {
+            return $returnedTax;
+        }
         $addresses = $this->customerAddresses($completed, $settings);
         if ($addresses instanceof Refusal) {
             return $addresses;
@@ -187,7 +191,7 @@ final readonly class SquareReading
         }
         $payments = [];
         foreach ($completed as $payment) {
-            $payments[] = $this->outsidePayment($payment, $orders, $addresses, $names, $settings);
+            $payments[] = $this->outsidePayment($payment, $orders, $returnedTax, $addresses, $names, $settings);
         }
 
         return new PaymentOutsidePage($payments, self::next($index, SquareTerms::text($answer->body, 'cursor'), 2 * count($locations)));
@@ -320,18 +324,20 @@ final readonly class SquareReading
     }
 
     /**
-     * A completed payment as one taken outside: with its share of its order's tax and of the tax given
-     * back, what was given back of it, and the buyer's address, else its customer's.
+     * A completed payment as one taken outside: with its share of its order's tax, what was given back
+     * of it, its share of the tax its order's return orders gave back ({@see givenBackShareOf()}), and the
+     * buyer's address, else its customer's.
      *
      * @param  array<array-key, mixed>  $payment  The payment.
-     * @param  array<string, array{tax: ?Money, givenBackTax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each order says, by its id.
+     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each order says, by its id.
+     * @param  array<string, Money>  $returnedTax  The tax given back of each sale's order, by the order's id.
      * @param  array<string, string>  $addresses  Each customer's email address, by the customer's id.
      * @param  array<string, string>  $names  Each location's name, by its id.
      * @param  SquareSettings  $settings  The settings.
      *
      * @throws PluginNonsense When the payment is not of the form Square documents.
      */
-    private function outsidePayment(array $payment, array $orders, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
+    private function outsidePayment(array $payment, array $orders, array $returnedTax, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
     {
         $id = SquareTerms::text($payment, 'id');
         $amount = SquareTerms::money($payment['total_money'] ?? null) ?? SquareTerms::money($payment['amount_money'] ?? null);
@@ -343,14 +349,14 @@ final readonly class SquareReading
         $read = $order === null ? null : ($orders[$order] ?? null);
         $tax = $read === null ? null : self::shareOf($read['tax'], $read['tenders'], $id);
         $givenBack = SquareTerms::money($payment['refunded_money'] ?? null);
-        $givenBackTax = $read === null || $tax === null ? null : self::givenBackShareOf($read['tax'], $read['givenBackTax'], $read['tenders'], $id);
         $location = SquareTerms::text($payment, 'location_id');
         $email = SquareTerms::text($payment, 'buyer_email_address');
         $customer = SquareTerms::text($payment, 'customer_id');
         $email = self::isAddress($email) ? $email : ($customer === null ? null : ($addresses[$customer] ?? null));
         $tax = $tax !== null && $tax->currency === $amount->currency ? $tax : null;
         $givenBack = $givenBack !== null && $givenBack->amount > 0 && $givenBack->currency === $amount->currency ? $givenBack : null;
-        $givenBackTax = $tax !== null && $givenBackTax !== null && $givenBackTax->amount > 0 && $givenBackTax->currency === $amount->currency ? $givenBackTax : null;
+        $givenBackTax = $read === null || $tax === null ? null : self::givenBackShareOf($read['tax'], $returnedTax[$order] ?? null, $read['tenders'], $id);
+        $givenBackTax = $givenBackTax !== null && $givenBackTax->amount > 0 && $givenBackTax->currency === $amount->currency ? $givenBackTax : null;
 
         return new PaymentOutsidePayment(
             $id,
@@ -431,13 +437,14 @@ final readonly class SquareReading
     }
 
     /**
-     * What each payment's order says, read in one call: the tax it collected, the tax given back of it
-     * (what it collected less what it now holds, its net), and its payments, each its id and amount.
+     * What each payment's order says, read in one call: the tax it collected and its payments, each its
+     * id and amount. What is given back is never read from it: Square keeps a return in an order of its
+     * own, and leaves the sale's order as it was ({@see returnedTax()}).
      *
      * @param  list<array<array-key, mixed>>  $payments  The payments.
      * @param  string  $location  Their location.
      * @param  SquareSettings  $settings  The settings.
-     * @return array<string, array{tax: ?Money, givenBackTax: ?Money, tenders: list<array{0: string, 1: int}>}>|Refusal By the order's id.
+     * @return array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>|Refusal By the order's id.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
@@ -463,8 +470,6 @@ final readonly class SquareReading
             }
             $tax = SquareTerms::money($order['total_tax_money'] ?? null);
             $tax = $tax !== null && $tax->amount >= 0 ? $tax : null;
-            $net = SquareTerms::money(SquareTerms::part($order, 'net_amounts')['tax_money'] ?? null);
-            $givenBack = $tax !== null && $net !== null && $net->currency === $tax->currency && $net->amount >= 0 && $net->amount < $tax->amount ? new Money($tax->amount - $net->amount, $tax->currency) : null;
             $tenders = [];
             foreach (is_array($order['tenders'] ?? null) ? $order['tenders'] : [] as $tender) {
                 $payment = is_array($tender) ? SquareTerms::text($tender, 'payment_id') : null;
@@ -473,10 +478,81 @@ final readonly class SquareReading
                     $tenders[] = [$payment, $paid->amount];
                 }
             }
-            $orders[$id] = ['tax' => $tax, 'givenBackTax' => $givenBack, 'tenders' => $tenders];
+            $orders[$id] = ['tax' => $tax, 'tenders' => $tenders];
         }
 
         return $orders;
+    }
+
+    /**
+     * The tax given back of the sale's order of each payment that lists refunds, by the order's id. Square
+     * keeps the return a refund makes in an order of its own, the refund's `order_id`, whose
+     * `return_amounts.tax_money` is the tax given back, and leaves the sale's order as it was: so each
+     * refund the payment lists is read, a refund that failed or was rejected left out, and the return
+     * orders read in one call for each hundred. A payment whose order collected no tax is not read for it.
+     *
+     * @param  list<array<array-key, mixed>>  $payments  The payments.
+     * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each sale's order says, by its id.
+     * @param  string  $location  Their location.
+     * @param  SquareSettings  $settings  The settings.
+     * @return array<string, Money>|Refusal By the sale's order; a refusal with code `unavailable` where a
+     *                                      refund or a return order could not be read.
+     *
+     * @throws PluginTimedOut When Square cannot be reached in time.
+     * @throws PluginFailure When its answer is cut off past the size limit.
+     * @throws PluginNonsense When a payment lists a refund by an id not of Square's form.
+     */
+    private function returnedTax(array $payments, array $orders, string $location, SquareSettings $settings): array|Refusal
+    {
+        $byOrder = [];
+        foreach ($payments as $payment) {
+            $sale = SquareTerms::text($payment, 'order_id');
+            if ($sale === null || ($orders[$sale]['tax']->amount ?? 0) <= 0) {
+                continue;
+            }
+            foreach (is_array($payment['refund_ids'] ?? null) ? $payment['refund_ids'] : [] as $refundId) {
+                if (! is_string($refundId) || preg_match('/^[A-Za-z0-9:_-]{1,255}$/', $refundId) !== 1) {
+                    throw new PluginNonsense('Square listed a refund of a payment by an id not of its form.');
+                }
+                $answer = $this->api->get(SquareApi::path('refunds', $refundId), [], $settings);
+                if ($answer instanceof Refusal) {
+                    return $answer;
+                }
+                $refund = $answer->object('refund');
+                if (! $answer->succeeded() || $refund === null) {
+                    return self::refused('showing a refund of a payment', $answer);
+                }
+                $order = SquareTerms::text($refund, 'order_id');
+                if ($order === null || in_array(SquareTerms::text($refund, 'status'), ['FAILED', 'REJECTED'], true)) {
+                    continue;
+                }
+                $byOrder[$order] = $sale;
+            }
+        }
+        $returned = [];
+        foreach (array_chunk(array_keys($byOrder), 100) as $ids) {
+            $answer = $this->api->post(SquareApi::path('orders', 'batch-retrieve'), ['location_id' => $location, 'order_ids' => array_map('strval', $ids)], $settings, false);
+            if ($answer instanceof Refusal) {
+                return $answer;
+            }
+            if (! $answer->succeeded()) {
+                return self::refused('reading the refunds\' return orders', $answer);
+            }
+            foreach (is_array($answer->body['orders'] ?? null) ? $answer->body['orders'] : [] as $order) {
+                $id = is_array($order) ? SquareTerms::text($order, 'id') : null;
+                $tax = is_array($order) ? SquareTerms::money(SquareTerms::part($order, 'return_amounts')['tax_money'] ?? null) : null;
+                if ($id === null || $tax === null || $tax->amount <= 0 || ! isset($byOrder[$id])) {
+                    continue;
+                }
+                $sale = $byOrder[$id];
+                $before = $returned[$sale] ?? null;
+                if ($before === null || $before->currency === $tax->currency) {
+                    $returned[$sale] = new Money(($before === null ? 0 : $before->amount) + $tax->amount, $tax->currency);
+                }
+            }
+        }
+
+        return $returned;
     }
 
     /**
