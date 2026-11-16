@@ -8,6 +8,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerPaymentMethod;
@@ -19,6 +20,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
+use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\Payments\Charge;
@@ -62,9 +64,14 @@ use Psr\Log\LoggerInterface;
  * after the setting's days, worked out from when it was ordered, and nothing is stored. Whether the
  * member's paid-through day moves back is part of the order (D223, R567): a yes is taken only for an order
  * that gives back the whole of what each line it names charged, every one a term of a membership, and
- * counts once the money went back ({@see RefundedTerms}). Every write takes
+ * counts once the money went back ({@see RefundedTerms}). A payment that paid no line, kept whole as
+ * credit awaiting a decision, is given back of that credit: what may go back is what of it still awaits,
+ * less what every refund of it under way holds. A payment whose charge is disputed, the dispute open or
+ * lost, is not refunded here: the payment company gives it back, or has. Every write takes
  * the payer's ledger lock, so an order, a confirmation and the recording of a refund never overlap. The
  * same confirmation made twice is answered with the order as it stands, and gives nothing back twice.
+ * What refunds under way hold is answered to the ledger's writer, which voids no line and releases no
+ * credit that one holds ({@see RefundHolds}).
  */
 final readonly class RefundOrders
 {
@@ -82,6 +89,7 @@ final readonly class RefundOrders
      * @param  SettingsReader  $settings  How long an order can be confirmed in, and the plugin of each import source's payments.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  RefundHolds  $holds  What refunds under way hold of a payment's credit.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -94,6 +102,7 @@ final readonly class RefundOrders
         private SettingsReader $settings,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private RefundHolds $holds,
     ) {}
 
     /**
@@ -183,7 +192,8 @@ final readonly class RefundOrders
      * @param  bool  $movesPaidThroughBack  Whether the term it gives back no longer counts toward the
      *                                      paid-through day once the money went back.
      * @return RefundOrder|Refusal A refusal with code `notRefundableHere` for a payment not taken through a
-     *                             plugin here, `pluginNotOffered` where its plugin can no longer be asked,
+     *                             plugin here, `paymentDisputed` for one whose charge is disputed, open or
+     *                             lost, `pluginNotOffered` where its plugin can no longer be asked,
      *                             `currencyRefused` for another currency, `unknownReference` for a line the
      *                             payment did not pay, `refundTooLarge` for more than is left of it,
      *                             `partRefundNotOffered` for less than its charge took where the plugin
@@ -205,10 +215,17 @@ final readonly class RefundOrders
                 return $from;
             }
             $plugin = $from->plugin;
+            if ($this->disputed($from->charge)) {
+                return self::disputedRefusal();
+            }
             if ($amount->currency !== $payment->currency) {
                 return new Refusal(RefusalCode::CurrencyRefused, "A refund of this payment is in {$payment->currency}.", 'A refund is in the currency of the payment it gives back of.', ['amount.currency' => "The payment's currency is {$payment->currency}."]);
             }
-            $parts = $lines === null ? $this->spread($payment, $amount->amount) : $this->named($payment, $lines);
+            $fromCredit = $this->paidLines($payment) === [] ? $amount->amount : 0;
+            if ($fromCredit > $this->creditLeftOf($payment)) {
+                return self::tooLarge();
+            }
+            $parts = $fromCredit > 0 && $lines === null ? [] : ($lines === null ? $this->spread($payment, $amount->amount) : $this->named($payment, $lines));
             if ($parts instanceof Refusal) {
                 return $parts;
             }
@@ -227,6 +244,7 @@ final readonly class RefundOrders
                 'plugin_id' => $from->pluginRecordId,
                 'person_id' => $payment->payer_person_id,
                 'amount' => $amount->amount,
+                'credit_amount' => $fromCredit,
                 'currency' => $amount->currency,
                 'reason' => $reason,
                 'ordered_by_person_id' => $by->id,
@@ -250,8 +268,10 @@ final readonly class RefundOrders
      *
      * @param  RefundOrder  $order  The order.
      * @param  Person  $by  The admin who confirms it.
-     * @return RefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has lapsed, or
-     *                             `refundTooLarge` where what it gives back is no longer left of its payment.
+     * @return RefundOrder|Refusal A refusal with code `refundOrderLapsed` for an order that has lapsed,
+     *                             `paymentDisputed` where its payment's charge was disputed since it was
+     *                             ordered, or `refundTooLarge` where what it gives back is no longer left
+     *                             of its payment.
      *
      * @throws \LogicException When its payment is not on file, which a foreign key prevents.
      */
@@ -270,11 +290,17 @@ final readonly class RefundOrders
 
                 return new Refusal(RefusalCode::RefundOrderLapsed, "That refund was ordered more than {$days} days ago and can no longer be confirmed. Order it again.", "An order to give money back can be confirmed for {$days} days after it is ordered.");
             }
+            if ($this->disputed($fresh->charge_id === null ? null : Charge::query()->whereKey($fresh->charge_id)->first())) {
+                return self::disputedRefusal();
+            }
             $left = $this->leftOf($payment);
             foreach ($this->linesOf($fresh) as $line) {
                 if ($line->amount > ($left[$line->invoice_line_id] ?? 0)) {
                     return self::tooLarge();
                 }
+            }
+            if ($fresh->credit_amount > $this->creditLeftOf($payment)) {
+                return self::tooLarge();
             }
             $fresh->fill(['state' => PaymentReportsRefundState::Ordered, 'confirmed_by_person_id' => $by->id, 'confirmed_at' => $this->clock->now()]);
             $fresh->save();
@@ -310,6 +336,20 @@ final readonly class RefundOrders
         }
 
         return $left;
+    }
+
+    /**
+     * What may go back of the credit a payment left awaiting a decision: what of it still awaits, less what
+     * every refund of it under way holds. A credit released is the payer's to spend, and is not given back
+     * as the payment's. Read under the payer's lock to be relied on.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    public function creditLeftOf(Payment $payment): int
+    {
+        $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $this->ledger->creditsOf($payment)));
+
+        return max(0, $awaiting - $this->holds->creditHeldOf($payment));
     }
 
     /**
@@ -494,6 +534,26 @@ final readonly class RefundOrders
         }
 
         return $installed;
+    }
+
+    /**
+     * Whether a charge is disputed so that its payment is not refunded here: a dispute of it whose newest
+     * report says it is open or lost (PAY-11). A won one holds nothing back.
+     *
+     * @param  ?Charge  $charge  The charge; null for a payment with none here, which is disputed at none.
+     */
+    private function disputed(?Charge $charge): bool
+    {
+        return $charge !== null && Dispute::query()->where('charge_id', $charge->id)
+            ->whereRaw(Disputes::STATUS_SQL.' in (?, ?)', [PaymentDisputeState::Opened->value, PaymentDisputeState::Lost->value])->exists();
+    }
+
+    /**
+     * The refusal of a payment whose charge is disputed.
+     */
+    private static function disputedRefusal(): Refusal
+    {
+        return new Refusal(RefusalCode::PaymentDisputed, 'This payment is disputed at the payment company, so it is not refunded here. The dispute decides whether the money goes back.', 'A payment whose charge has a dispute open or lost is not refunded through its plugin (PAY-11).');
     }
 
     /**

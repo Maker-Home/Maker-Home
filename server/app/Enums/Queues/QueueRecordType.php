@@ -65,6 +65,6 @@ enum QueueRecordType: string
 
     // The ledger part.
 
-    /** A credit in a payer's favor, awaiting a decision. */
-    case Credit = 'credit';
+    /** A payment kept as credit awaiting a decision, read at `/payments/{id}` (PAY-41). */
+    case Payment = 'payment';
 }

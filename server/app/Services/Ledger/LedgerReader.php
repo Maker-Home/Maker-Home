@@ -12,6 +12,7 @@ use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -20,7 +21,9 @@ use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
+use App\Models\PaymentReports\Dispute;
 use App\Models\People\Person;
 use App\Services\Imports\MoneyImport;
 use App\Services\Memberships\MembershipDays;
@@ -58,7 +61,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * What a line comes to, whether it is paid in full or void, and where an invoice stands are decided in one
  * place, {@see LineFigures()}, which every figure and every list reads through. A refund gives money back
  * and leaves what is owed where it was. A payer owes the sum of what is owed on their lines; their credit
- * is their credits, but those awaiting a decision, less each use of them.
+ * is their credits, but those awaiting a decision, less each use of them and what refunds took back of
+ * them. A credit awaits a decision while it is marked so and has no release, less what refunds took of it.
  */
 final readonly class LedgerReader
 {
@@ -301,12 +305,128 @@ final readonly class LedgerReader
                 $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $allocation->amount - (int) ($givenBack[$line->id] ?? 0));
             }
         }
-        $refunds = [];
-        foreach (Refund::query()->where('payment_id', $payment->id)->orderBy('id')->get() as $refund) {
-            $refunds[] = ['refund' => $refund, 'amount' => (int) RefundLine::query()->where('refund_id', $refund->id)->sum('amount')];
+        $refundRows = array_values(Refund::query()->where('payment_id', $payment->id)->orderBy('id')->get()->all());
+        $totals = $this->refundTotals(array_map(static fn (Refund $refund): int => $refund->id, $refundRows));
+        $disputes = Dispute::query()->whereIn('id', array_values(array_filter(array_map(static fn (Refund $refund): ?int => $refund->dispute_id, $refundRows))))->get()->keyBy('id');
+        $refunds = array_map(static fn (Refund $refund): array => ['refund' => $refund, 'amount' => $totals[$refund->id] ?? 0, 'disputeId' => $refund->dispute_id === null ? null : $disputes->get($refund->dispute_id)?->publicId()], $refundRows);
+        $credits = $this->creditsOf($payment);
+        $takenBack = (int) RefundCredit::query()->whereIn('credit_id', array_map(static fn (array $credit): int => $credit['credit']->id, $credits))->sum('amount');
+        $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $credits));
+
+        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first(), array_sum(array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)), $takenBack, $awaiting);
+    }
+
+    /**
+     * The credits a payment left, the oldest first: what it paid beyond what was owed, what voids of the
+     * lines it paid gave back of it, or the whole of it where it could not be applied. Each comes with what
+     * is left of it and whether it awaits a decision. One that awaits is left all it was, less what
+     * refunds took of it; any other is left what is left of it to spend ({@see creditsToSpend()}).
+     *
+     * @param  Payment  $payment  The payment.
+     * @return list<array{credit: Credit, left: int, awaiting: bool}>
+     */
+    public function creditsOf(Payment $payment): array
+    {
+        $credits = array_values(Credit::query()->where('from_payment_id', $payment->id)->orderBy('id')->get()->all());
+        if ($credits === []) {
+            return [];
+        }
+        $keys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
+        $released = array_flip(array_map(static fn (mixed $key): int => (int) $key, CreditRelease::query()->whereIn('credit_id', $keys)->pluck('credit_id')->all()));
+        $taken = $this->takenBack($keys);
+        $spendable = [];
+        foreach (array_unique(array_map(static fn (Credit $credit): int => $credit->payer_person_id, $credits)) as $payerKey) {
+            $payer = Person::query()->whereKey($payerKey)->first();
+            foreach ($payer === null ? [] : $this->creditsToSpend($payer) as ['credit' => $credit, 'left' => $left]) {
+                $spendable[$credit->id] = $left;
+            }
+        }
+        $answer = [];
+        foreach ($credits as $credit) {
+            $awaiting = $credit->awaiting_decision && ! isset($released[$credit->id]);
+            $left = $awaiting ? max(0, $credit->amount - ($taken[$credit->id] ?? 0)) : ($spendable[$credit->id] ?? 0);
+            $answer[] = ['credit' => $credit, 'left' => $left, 'awaiting' => $awaiting && $left > 0];
         }
 
-        return new PaymentView($payment, $payer, $paid, $refunds, Credit::query()->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->first(), array_sum(array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)));
+        return $answer;
+    }
+
+    /**
+     * The release of a credit awaiting a decision; null while it is not released.
+     *
+     * @param  Credit  $credit  The credit.
+     */
+    public function releaseOf(Credit $credit): ?CreditRelease
+    {
+        return CreditRelease::query()->where('credit_id', $credit->id)->first();
+    }
+
+    /**
+     * The payments whose credit awaits a decision now, the oldest first (docs/design.md PAY-41, QUE-3): a
+     * credit marked so, with no release, of which refunds have not taken the whole. Nothing is stored to
+     * say a payment awaits: it is worked out from the rows when asked.
+     *
+     * @return Builder<Payment>
+     */
+    public function paymentsAwaitingDecision(): Builder
+    {
+        $awaiting = Credit::query()->select('from_payment_id')->whereNotNull('from_payment_id')->where('awaiting_decision', true)
+            ->whereNotIn('id', CreditRelease::query()->select('credit_id'))
+            ->whereRaw('credits.amount > coalesce((select sum(rc.amount) from refund_credits rc where rc.credit_id = credits.id), 0)');
+
+        return Payment::query()->whereIn('id', $awaiting)->orderBy('id');
+    }
+
+    /**
+     * What a refund gave back in all, in minor units: what it gave back of lines, what it took back of
+     * credit, and what neither could take.
+     *
+     * @param  Refund  $refund  The refund.
+     */
+    public function refundTotal(Refund $refund): int
+    {
+        return $this->refundTotals([$refund->id])[$refund->id] ?? 0;
+    }
+
+    /**
+     * What refunds took back of each of some credits, by the credit's row key.
+     *
+     * @param  list<int>  $creditKeys  The credits' row keys.
+     * @return array<int, int> In minor units; a credit refunds took nothing of is left out.
+     */
+    private function takenBack(array $creditKeys): array
+    {
+        if ($creditKeys === []) {
+            return [];
+        }
+        $taken = [];
+        foreach (RefundCredit::query()->whereIn('credit_id', $creditKeys)->selectRaw('credit_id, sum(amount) as amount')->groupBy('credit_id')->get() as $row) {
+            $taken[(int) $row->getAttribute('credit_id')] = (int) $row->getAttribute('amount');
+        }
+
+        return $taken;
+    }
+
+    /**
+     * What each of some refunds gave back in all, by the refund's row key: what it gave back of lines, what
+     * it took back of credit, and what neither could take.
+     *
+     * @param  list<int>  $refundKeys  The refunds' row keys.
+     * @return array<int, int> In minor units.
+     */
+    private function refundTotals(array $refundKeys): array
+    {
+        if ($refundKeys === []) {
+            return [];
+        }
+        $lines = RefundLine::query()->whereIn('refund_id', $refundKeys)->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id')->pluck('amount', 'refund_id')->all();
+        $credits = RefundCredit::query()->whereIn('refund_id', $refundKeys)->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id')->pluck('amount', 'refund_id')->all();
+        $totals = [];
+        foreach (Refund::query()->whereIn('id', $refundKeys)->get(['id', 'unapplied_amount']) as $refund) {
+            $totals[$refund->id] = (int) ($lines[$refund->id] ?? 0) + (int) ($credits[$refund->id] ?? 0) + $refund->unapplied_amount;
+        }
+
+        return $totals;
     }
 
     /**
@@ -331,33 +451,40 @@ final readonly class LedgerReader
             }
         }
         $credits = Credit::query()->where('payer_person_id', $payer->id);
-        $given = (int) (clone $credits)->where('awaiting_decision', false)->sum('amount');
-        $held = (int) (clone $credits)->where('awaiting_decision', true)->sum('amount');
+        $spendable = $this->spendable(clone $credits);
+        $awaiting = (clone $credits)->where('awaiting_decision', true)->whereNotIn('id', CreditRelease::query()->select('credit_id'));
+        $given = (int) (clone $spendable)->sum('amount');
+        $held = (int) (clone $awaiting)->sum('amount') - (int) RefundCredit::query()->whereIn('credit_id', (clone $awaiting)->select('id'))->sum('amount');
         $used = (int) PaymentAllocation::query()->whereIn('credit_id', (clone $credits)->select('id'))->sum('amount');
+        $takenBack = (int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount');
         $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount');
 
-        return new PayerBalance(new Money($owed, $currency), new Money($overdue, $currency), new Money($given - $used - $paidOut, $currency), new Money($held, $currency));
+        return new PayerBalance(new Money($owed, $currency), new Money($overdue, $currency), new Money($given - $used - $takenBack - $paidOut, $currency), new Money($held, $currency));
     }
 
     /**
      * The credits of a payer that still have something to spend, the oldest first, each with what is left
-     * of it. A payout is taken from the oldest first, as a spend is. A credit an import brought is left out:
-     * it is spent on nothing and paid out to nobody until the design says it may be (MIG-2, PAY-41).
+     * of it: what it was, less what was spent of it and what refunds took back of it. A payout is taken
+     * from the oldest first, as a spend is. A credit awaiting a decision is left out until it is released
+     * (PAY-41). A credit an import brought is left out: it is spent on nothing and paid out to nobody until
+     * the design says it may be (MIG-2, PAY-41).
      *
      * @param  Person  $payer  The payer.
      * @return list<array{credit: Credit, left: int}>
      */
     public function creditsToSpend(Person $payer): array
     {
-        $credits = array_values(Credit::query()->where('payer_person_id', $payer->id)->where('awaiting_decision', false)->where('brought_by_import', false)->orderBy('id')->get()->all());
-        $used = PaymentAllocation::query()->whereIn('credit_id', array_map(static fn (Credit $credit): int => $credit->id, $credits))
+        $credits = array_values($this->spendable(Credit::query()->where('payer_person_id', $payer->id))->where('brought_by_import', false)->orderBy('id')->get()->all());
+        $keys = array_map(static fn (Credit $credit): int => $credit->id, $credits);
+        $used = PaymentAllocation::query()->whereIn('credit_id', $keys)
             ->selectRaw('credit_id, sum(amount) as used')->groupBy('credit_id')->pluck('used', 'credit_id')->all();
+        $taken = $this->takenBack($keys);
         $paidOut = (int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount');
         $left = [];
         foreach ($credits as $credit) {
-            $remaining = $credit->amount - (int) ($used[$credit->id] ?? 0);
+            $remaining = $credit->amount - (int) ($used[$credit->id] ?? 0) - ($taken[$credit->id] ?? 0);
             $fromPayouts = min($remaining, $paidOut);
             $paidOut -= $fromPayouts;
             $remaining -= $fromPayouts;
@@ -535,7 +662,7 @@ final readonly class LedgerReader
 
     /**
      * What a short line shows of each of some payments (docs/design.md ADM-13): the payment, who paid it
-     * and what its refunds gave back, in three statements however many there are.
+     * and what its refunds gave back, in six statements however many there are.
      *
      * @param  list<string>  $publicIds  The payments' ids; one not on file is left out.
      * @return array<string, PaymentSummary> By the payment's id.
@@ -547,9 +674,12 @@ final readonly class LedgerReader
         }
         $payments = Payment::query()->whereIn('public_id', $publicIds)->get()->all();
         $keys = array_map(static fn (Payment $payment): int => $payment->id, $payments);
-        $refunded = $this->database->table('refund_lines')->join('refunds', 'refunds.id', '=', 'refund_lines.refund_id')
-            ->whereIn('refunds.payment_id', $keys)->groupBy('refunds.payment_id')
-            ->selectRaw('refunds.payment_id, sum(refund_lines.amount) as amount')->pluck('amount', 'payment_id')->all();
+        $refunds = array_values(Refund::query()->whereIn('payment_id', $keys)->get(['id', 'payment_id'])->all());
+        $totals = $this->refundTotals(array_map(static fn (Refund $refund): int => $refund->id, $refunds));
+        $refunded = [];
+        foreach ($refunds as $refund) {
+            $refunded[$refund->payment_id] = ($refunded[$refund->payment_id] ?? 0) + ($totals[$refund->id] ?? 0);
+        }
         $payers = Person::query()->whereIn('id', array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))->get()->keyBy('id');
         $summaries = [];
         foreach ($payments as $payment) {
@@ -659,6 +789,17 @@ final readonly class LedgerReader
         }
 
         return $grouped;
+    }
+
+    /**
+     * Keep a query of credits to those the payer may spend: not marked as awaiting a decision, or released.
+     *
+     * @param  Builder<Credit>  $credits  A query of credits.
+     * @return Builder<Credit>
+     */
+    private function spendable(Builder $credits): Builder
+    {
+        return $credits->where(static fn (Builder $query): Builder => $query->where('awaiting_decision', false)->orWhereIn('id', CreditRelease::query()->select('credit_id')));
     }
 
     /**

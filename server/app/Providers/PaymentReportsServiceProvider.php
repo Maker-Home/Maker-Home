@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\Memberships\TermsGivenBack;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -21,6 +22,7 @@ use App\Services\PaymentReports\KeptPaymentReports;
 use App\Services\PaymentReports\PaymentReportsReferenceHolder;
 use App\Services\PaymentReports\PaymentReportTaker;
 use App\Services\PaymentReports\RefundedTerms;
+use App\Services\PaymentReports\RefundHolds;
 use App\Services\PaymentReports\RefundOrderPathResolver;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundReauthenticationWords;
@@ -46,7 +48,8 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds its taker of reports in place of the stand-in that takes none ({@see PaymentReports}), and the
  * reader of the terms given back with the paid-through day moved back, which standing asks
- * ({@see TermsGivenBack}); declares
+ * ({@see TermsGivenBack}), and what refunds under way hold, which the ledger's writer asks
+ * ({@see RefundsUnderWay}); declares
  * how long a refund order can be confirmed in; resolves `refundOrderId` and `disputeId`; declares the
  * treasurer's queue of disputes; gives the reauthentication's page the words of a refund order, its amount and
  * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10); keeps a plugin
@@ -69,6 +72,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $this->app->singleton(PaymentReportTaker::class);
         $this->app->singleton(PaymentReports::class, PaymentReportTaker::class);
         $this->app->singleton(TermsGivenBack::class, RefundedTerms::class);
+        $this->app->singleton(RefundsUnderWay::class, RefundHolds::class);
     }
 
     /**

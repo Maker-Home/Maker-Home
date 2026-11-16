@@ -18,6 +18,7 @@ final readonly class PaymentReportsRefundOrder
      * @param  PersonSummary  $payer  The person the money goes back to, named whole.
      * @param  string  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
+     * @param  Money  $creditAmount  What of it is taken of the credit the payment left: the whole of a refund of a payment that could not be applied, which paid no line; nothing otherwise.
      * @param  list<PaymentReportsRefundLine>  $lines  What goes back of each line, in order.
      * @param  string  $reason  Why.
      * @param  PaymentReportsRefundState|string  $state  Where it stands now.
@@ -36,6 +37,7 @@ final readonly class PaymentReportsRefundOrder
         public PersonSummary $payer,
         public string $paymentId,
         public Money $amount,
+        public Money $creditAmount,
         public array $lines,
         public string $reason,
         public PaymentReportsRefundState|string $state,
@@ -64,6 +66,7 @@ final readonly class PaymentReportsRefundOrder
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             paymentId: Decode::asString(Decode::field($data, 'paymentId')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
+            creditAmount: Money::fromArray(Decode::asObject(Decode::field($data, 'creditAmount'))),
             lines: array_map(static fn (mixed $item): PaymentReportsRefundLine => PaymentReportsRefundLine::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'lines'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             state: Decode::caseOrValue(PaymentReportsRefundState::class, Decode::asString(Decode::field($data, 'state'))),
@@ -91,6 +94,7 @@ final readonly class PaymentReportsRefundOrder
         $fields['payer'] = $this->payer->toArray();
         $fields['paymentId'] = $this->paymentId;
         $fields['amount'] = $this->amount->toArray();
+        $fields['creditAmount'] = $this->creditAmount->toArray();
         $fields['lines'] = array_map(static fn (PaymentReportsRefundLine $item): array => $item->toArray(), $this->lines);
         $fields['reason'] = $this->reason;
         $fields['state'] = ($this->state instanceof PaymentReportsRefundState ? $this->state->value : $this->state);

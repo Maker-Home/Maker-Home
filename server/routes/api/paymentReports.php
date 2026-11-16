@@ -36,7 +36,7 @@ Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::PaidThroughStays),
+    DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::PaidThroughStays, RefusalCode::PaymentDisputed),
     KeepIdempotency::class,
     // A repeat sent without a key would order the refund twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -53,7 +53,7 @@ Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RefundOrderLapsed, RefusalCode::RefundTooLarge),
+    DeclareRefusals::using(RefusalCode::RefundOrderLapsed, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed),
     KeepIdempotency::class,
     // A repeat sent without a key would be asked of the payment company again (PAY-16).
     RequireIdempotencyKey::class,

@@ -159,4 +159,6 @@ enum RefusalCode: string
     case PaymentNeeded = 'paymentNeeded';
     case AccountExists = 'accountExists';
     case AlreadyMember = 'alreadyMember';
+    case RefundUnderWay = 'refundUnderWay';
+    case PaymentDisputed = 'paymentDisputed';
 }

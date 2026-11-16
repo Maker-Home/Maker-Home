@@ -615,6 +615,14 @@ enum RefusalCode: string
     /** The person holds a membership that has not ended, so they do not join again (MEM-4). */
     case AlreadyMember = 'alreadyMember';
 
+    // The money fixes to the ledger.
+
+    /** A refund of this is on its way at the payment company, so it is not voided or decided now. Wait until the refund is settled (PAY-10). */
+    case RefundUnderWay = 'refundUnderWay';
+
+    /** The payment's charge is disputed at the payment company, open or lost, so it is not refunded here (PAY-11). */
+    case PaymentDisputed = 'paymentDisputed';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -800,6 +808,9 @@ enum RefusalCode: string
             self::AlreadyMember => RefusalType::Conflict,
             // The money fixes to billing.
             self::TermEnded => RefusalType::Conflict,
+            // The money fixes to the ledger.
+            self::RefundUnderWay,
+            self::PaymentDisputed => RefusalType::Conflict,
         };
     }
 }

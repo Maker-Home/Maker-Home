@@ -16,6 +16,7 @@ use App\Models\PaymentReports\DisputeEvent;
 use App\Models\PaymentReports\DisputeNote;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Ledger\Ledger;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -31,22 +32,26 @@ use Psr\Log\LoggerInterface;
  * The disputes payment companies report (docs/design.md PAY-11, INT-16): each recorded once, the first
  * time any report of it arrives, announced as `payment.disputed`, and in the treasurer's queue while it is
  * opened and not decided. Every report of where it stands is kept, once, and the newest by the payment
- * company's own time is where it stands, so a late report never undoes a newer one. Nothing is done to the
- * member: no standing, no membership and no ledger row changes. Admins note what they did.
+ * company's own time is where it stands, so a late report never undoes a newer one. A dispute lost is money
+ * the payment company took back, so it is on the ledger as a refund of the payment that names it, written
+ * the first time a report leaves it lost and never again ({@see Ledger::refundAsMade()}). Nothing else is
+ * done to the member: no standing and no membership changes. Admins note what they did.
  */
 final readonly class Disputes
 {
     /** The state of a dispute's newest report, as SQL over the row `disputes`. */
-    private const string STATUS_SQL = '(select e.state from dispute_events e where e.dispute_id = disputes.id order by e.happened_at desc, e.id desc limit 1)';
+    public const string STATUS_SQL = '(select e.state from dispute_events e where e.dispute_id = disputes.id order by e.happened_at desc, e.id desc limit 1)';
 
     /**
      * @param  HookAnnouncer  $hooks  Announces a dispute opened.
      * @param  CursorPager  $pager  Pages the list.
+     * @param  Ledger  $ledger  Records a dispute lost as a refund.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private HookAnnouncer $hooks,
         private CursorPager $pager,
+        private Ledger $ledger,
         private LoggerInterface $log,
     ) {}
 
@@ -62,7 +67,8 @@ final readonly class Disputes
 
     /**
      * Record one report of a dispute of a charge: the dispute the first time, announced, and the report
-     * where it is not kept already. Called in the incoming call's transaction.
+     * where it is not kept already; and, where it now stands lost, the refund it is on the ledger, once.
+     * Called in the incoming call's transaction.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose company reported it, with a record.
      * @param  Charge  $charge  The charge it disputes.
@@ -92,8 +98,34 @@ final readonly class Disputes
             (new DisputeEvent(['dispute_id' => $dispute->id, 'state' => $state, 'happened_at' => $at, 'amount' => $amount?->amount, 'currency' => $amount?->currency]))->save();
             $this->log->info('A dispute\'s report was recorded', ['disputeId' => $dispute->public_id, 'state' => $state->value]);
         }
+        if ($this->statusOf($dispute) === PaymentDisputeState::Lost) {
+            $this->recordLost($dispute, $amount);
+        }
 
         return $dispute;
+    }
+
+    /**
+     * Put a dispute lost on the ledger as a refund of its payment that names it, under the reference
+     * `dispute:` and its id, so a second report writes none. It is of the amount the dispute names, where
+     * that is in the payment's currency, and of the whole payment otherwise.
+     *
+     * @param  Dispute  $dispute  The dispute, lost.
+     * @param  ?Money  $amount  The amount its report names.
+     */
+    private function recordLost(Dispute $dispute, ?Money $amount): void
+    {
+        $payment = $this->paymentOf($dispute);
+        if ($payment === null) {
+            $this->log->warning('A dispute was lost of a charge whose payment is not on the ledger yet', ['disputeId' => $dispute->public_id]);
+
+            return;
+        }
+        $taken = $amount !== null && $amount->amount > 0 && $amount->currency === $payment->currency ? $amount->amount : $payment->amount;
+        $recorded = $this->ledger->refundAsMade($payment, 'dispute:'.$dispute->public_id, 'Taken back by the payment company: a dispute lost.', $taken, disputeKey: $dispute->id);
+        if ($recorded instanceof Refusal) {
+            $this->log->error('A dispute lost could not be recorded on the ledger, and waits for an admin', ['disputeId' => $dispute->public_id, 'code' => $recorded->code->value]);
+        }
     }
 
     /**

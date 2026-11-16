@@ -55,7 +55,8 @@ enum QueueKey: string
 
     /**
      * A payment a plugin reported that matched nobody or arrived after the member moved to another method,
-     * or a credit waiting for a decision (PAY-54, PAY-55, PAY-59, R163).
+     * or a payment kept as credit awaiting a decision (PAY-41, PAY-54, PAY-55, PAY-59, R163). The ledger
+     * part declares it, and its item is the payment.
      */
     case PaymentsWithNoMember = 'paymentsWithNoMember';
 

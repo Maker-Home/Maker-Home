@@ -10,6 +10,7 @@ use App\Models\Concerns\KeptAsWritten;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Payment;
@@ -20,8 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The ledger's references to people, for a merge (docs/design.md MEM-14, PAY-5, R246): who pays an
- * invoice, a payment, a credit and a payout, and the admin who raised, recorded, adjusted, refunded,
- * ordered or confirmed one. Each column is moved to the person kept through the row's audit path
+ * invoice, a payment, a credit and a payout, and the admin who raised, recorded, adjusted, released,
+ * refunded, ordered or confirmed one. Each column is moved to the person kept through the row's audit path
  * ({@see KeptAsWritten::movePersonReference()}): it is the one change a ledger row is ever given, and no
  * amount, day or state moves with it. Both people's rows are kept, so what the kept person owes is the
  * two together. Nothing here stops a merge.
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class LedgerReferenceHolder implements PersonReferenceHolder
 {
     /** The ledger's records that name a person. */
-    private const array RECORDS = [Invoice::class, InvoiceAdjustment::class, Payment::class, Credit::class, Refund::class, CreditPayoutOrder::class, CreditPayout::class];
+    private const array RECORDS = [Invoice::class, InvoiceAdjustment::class, Payment::class, Credit::class, CreditRelease::class, Refund::class, CreditPayoutOrder::class, CreditPayout::class];
 
     /** How long a merge waits for a write of either payer's rows, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
@@ -74,7 +75,7 @@ final readonly class LedgerReferenceHolder implements PersonReferenceHolder
         }
         foreach (self::RECORDS as $record) {
             $columns = $record::personColumns();
-            /** @var Builder<Invoice|InvoiceAdjustment|Payment|Credit|Refund|CreditPayoutOrder|CreditPayout> $query */
+            /** @var Builder<Invoice|InvoiceAdjustment|Payment|Credit|CreditRelease|Refund|CreditPayoutOrder|CreditPayout> $query */
             $query = $record::query();
             $rows = $query->where(static function (Builder $query) use ($columns, $from): void {
                 foreach ($columns as $column) {

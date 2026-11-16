@@ -30,6 +30,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * @param  PersonSummary  $payer  The person the money goes back to, named whole.
      * @param  PublicId  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
+     * @param  Money  $creditAmount  What of it is taken of the credit the payment left: the whole of a refund of a payment that could not be applied, which paid no line; nothing otherwise.
      * @param  list<PaymentReportsRefundLine>  $lines  What goes back of each line, in order.
      * @param  string  $reason  Why.
      * @param  PaymentReportsRefundState  $state  Where it stands now.
@@ -48,6 +49,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $creditAmount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reason,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentReportsRefundState $state,
@@ -77,6 +79,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
             PersonSummary::of($view->payer),
             $view->paymentId,
             new Money($order->amount, $order->currency),
+            new Money($order->credit_amount, $order->currency),
             $lines,
             $order->reason,
             $view->state,

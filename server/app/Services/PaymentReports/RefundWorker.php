@@ -17,6 +17,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\Payments\Charge;
@@ -25,7 +26,6 @@ use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
@@ -49,8 +49,10 @@ use Psr\Log\LoggerInterface;
  * pending is sent again the same way until it settles. A refusal with `unavailable` says nothing was done
  * and leaves it as it is, to be sent again; any other, of a refund the company never took, is a refund that
  * can never be made, recorded as failed. A refund that succeeded is recorded on the ledger under the
- * order's id, by the admin who ordered it, split between each line's price and taxes, so a refund recorded
- * twice gives back once. It moves no paid-through day itself: an order whose admin answered that the
+ * order's id, by the admin who ordered it, split between each line's price and taxes, and what it takes of
+ * the payment's credit, so a refund recorded twice gives back once; money that went back is always
+ * recorded, whole ({@see Ledger::refundAsMade()}), and an order reads succeeded only with its row on the
+ * ledger: one that could not be written leaves the order as it was, logged at error. It moves no paid-through day itself: an order whose admin answered that the
  * day moves back is read as such by {@see RefundedTerms} once it succeeded. A refund sent or pending past the payments part's
  * age for a stuck charge since it was first sent is stuck: the settling job reports it at error on each run, and an admin settles it
  * by hand ({@see settleByHand()}) from what the payment company's own records show.
@@ -296,9 +298,17 @@ final readonly class RefundWorker
             }
         }
         $madeBy = Person::query()->whereKey($order->ordered_by_person_id)->first();
-        $recorded = $this->ledger->refund(new NewRefund($payment, $order->public_id, $order->reason, $parts, $madeBy));
-        if ($recorded instanceof Refusal) {
-            $this->log->error('A refund went back at its payment company and the ledger refused it; it waits for an admin', ['refundOrderId' => $order->public_id, 'code' => $recorded->code->value]);
+        try {
+            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy);
+        } catch (\Throwable $thrown) {
+            $recorded = $thrown;
+        }
+        if (! $recorded instanceof Refund) {
+            // The money went back and is not yet on the ledger: the order stays as it was, to be recorded
+            // when it is worked again or settled by hand, and never reads succeeded without its row.
+            $this->log->error('A refund went back at its payment company and could not be recorded on the ledger; it stays as it was and waits for an admin', ['refundOrderId' => $order->public_id, 'failure' => $recorded instanceof Refusal ? $recorded->code->value : $recorded->getMessage()]);
+
+            return;
         }
         $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'company_reference' => $companyReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
         $order->save();

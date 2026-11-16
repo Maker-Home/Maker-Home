@@ -3,8 +3,9 @@
 /*
  * The operations of the ledger tag (docs/design.md PAY-5, PAY-12, PAY-13, PAY-19, PAY-41, P7): invoices
  * and what they come to, payments with their receipts, what a person owes and has in credit, an invoice
- * raised by hand, a void or an amount waived, a payment made outside, and a payout of credit ordered, then
- * confirmed, and read back with where it stands. Loaded under /api/v1 in the api group.
+ * raised by hand, a void or an amount waived, a payment made outside, a refund made outside, a payment's
+ * credit awaiting a decision released, and a payout of credit ordered, then confirmed, and read back with
+ * where it stands. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -28,6 +29,8 @@ use App\Http\Controllers\Api\Ledger\ReadInvoice;
 use App\Http\Controllers\Api\Ledger\ReadInvoiceNeighbors;
 use App\Http\Controllers\Api\Ledger\ReadPayment;
 use App\Http\Controllers\Api\Ledger\RecordOutsidePayment;
+use App\Http\Controllers\Api\Ledger\RecordOutsideRefund;
+use App\Http\Controllers\Api\Ledger\ReleasePaymentCredit;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -77,7 +80,7 @@ Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invok
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::RefundUnderWay),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -112,6 +115,25 @@ Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middlewar
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::post('/payments/{paymentId}/creditReleases', [ReleasePaymentCredit::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyCreditPayOut),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RefundUnderWay),
+    KeepIdempotency::class,
+]);
+Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPaymentRefund),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::RefundTooLarge, RefusalCode::UnknownReference),
+    KeepIdempotency::class,
+    // A repeat sent without a key would record the money as gone back twice (PAY-16).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([

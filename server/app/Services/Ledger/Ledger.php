@@ -6,6 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\ActorOrigin;
@@ -17,6 +18,7 @@ use App\Jobs\Ledger\SendLedgerNotice;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -25,6 +27,7 @@ use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Support\Api\StandardRefusals;
@@ -38,6 +41,7 @@ use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PaidLineHandlerFailed;
 use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
+use App\Support\Ledger\RefundPart;
 use App\Support\Ledger\RefundShares;
 use App\Support\Memberships\Money;
 use App\Support\PublicIdGenerator;
@@ -78,6 +82,12 @@ use Psr\Log\LoggerInterface;
  * amount waived, a void or a line priced at nothing, is rolled back and the failure thrown: nothing was
  * received.
  *
+ * A payment that could not be applied waits as credit until the treasurer decides it: refunded from that
+ * credit, or released for the payer to spend, each a row of its own. Money that went back is always
+ * recorded, whole ({@see refundAsMade()}): what the lines and the payment's credit cannot take is kept on
+ * the refund as not applied. A line is not voided while a refund of it is on its way
+ * ({@see RefundsUnderWay}), and what a void gives back goes to each who paid the line.
+ *
  * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
  * each pushes the job that sends its notice; an invoice raised here whose charge is not ordered with it
  * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
@@ -103,6 +113,7 @@ final readonly class Ledger
      * @param  PublicIdGenerator  $ids  The reference of a payment made outside.
      * @param  LoggerInterface  $log  The log.
      * @param  SettingsReader  $settings  How long a payout order can be confirmed in.
+     * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a line or a payment's credit.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -116,6 +127,7 @@ final readonly class Ledger
         private PublicIdGenerator $ids,
         private LoggerInterface $log,
         private SettingsReader $settings,
+        private RefundsUnderWay $underWay,
     ) {}
 
     /**
@@ -259,15 +271,17 @@ final readonly class Ledger
     }
 
     /**
-     * Record a refund of a payment (PAY-10, PAY-69): what goes back of each line, split between the line's
-     * price and each of its taxes in the shares they hold of the line's total, the rounding left on the
-     * price. It moves no paid-through day and changes what is owed on no line (R164).
+     * Record a refund of a payment (PAY-10, PAY-41, PAY-69): what goes back of each line, split between the
+     * line's price and each of its taxes in the shares they hold of the line's total, the rounding left on
+     * the price; and what it takes back of the credit the payment left, the oldest credit first, a row for
+     * each. It moves no paid-through day and changes what is owed on no line (R164).
      *
      * @param  NewRefund  $refund  The refund.
      * @return Refund|Refusal A refusal with code `refundTooLarge` where a line is given back more than the
-     *                        payment paid of it and earlier refunds and voids left, or `notFound` for a
-     *                        payer merged into another person while it was on its way. One recorded before
-     *                        with the same reference is answered as it is.
+     *                        payment paid of it and earlier refunds and voids left, or more is taken of
+     *                        credit than the payment left and is still unspent, or `notFound` for a payer
+     *                        merged into another person while it was on its way. One recorded before with
+     *                        the same reference is answered as it is.
      *
      * @throws \LogicException When an import run calls it, or the reference is used again for another payment.
      */
@@ -296,19 +310,208 @@ final readonly class Ledger
                         return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to give back.', "The line {$part->line->public_id} has {$left} left of this payment to give back.");
                     }
                 }
-                $row = $this->create(new Refund, [
-                    'payment_id' => $refund->payment->id,
-                    'reference' => $refund->reference,
-                    'reason' => $refund->reason,
-                    'made_by_person_id' => $refund->madeBy?->id,
-                ]);
+                $credits = $this->creditLeftOf($refund->payment);
+                $inCredit = array_sum($credits);
+                if ($refund->fromCredit > $inCredit) {
+                    return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to give back.', "The payment has {$inCredit} left as credit to give back.");
+                }
+                $row = $this->refundRow($refund->payment, $refund->reference, $refund->reason, $refund->madeBy, null, 0, null);
                 foreach ($refund->parts as $part) {
                     $this->refundLine($row, $part->line, $part->amount);
                 }
-                $this->hooks->announce(HookName::PaymentRefunded, ['paymentId' => $refund->payment->public_id, 'refundId' => $row->public_id, 'personId' => $payer->public_id]);
-                $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::REFUND_MADE, $row->public_id));
+                $this->takeCredit($row, $credits, $refund->fromCredit);
+                $this->refunded($row, $refund->payment, $payer, true);
 
                 return $row;
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Record money of a payment that has already gone back (PAY-10, PAY-11): a refund the payment company
+     * made, one ordered here that went back, a lost dispute, or one an admin records by hand. The money is
+     * gone, so it is always recorded, whole: the amount is applied to the parts named where their lines
+     * still take them, then to what is left of the lines the payment paid, in the order it paid them, then
+     * to the credit the payment left, the oldest first, and what none of them can take is kept on the
+     * refund as an amount not applied, logged at error once. Where it is asked, the credit is taken before
+     * the lines, as for a payment recorded by mistake. It moves no paid-through day and changes what is
+     * owed on no line (R164). It announces `payment.refunded`, and tells the payer unless it answers a
+     * dispute, which the payer began.
+     *
+     * @param  Payment  $payment  The payment it gave back of.
+     * @param  string  $reference  The system's own reference for it, unique: the same refund recorded again is the first one.
+     * @param  string  $reason  Why.
+     * @param  int  $amount  What went back, in minor units of the payment's currency, above nothing.
+     * @param  ?list<RefundPart>  $parts  What went back of each line as it was ordered; null for none named.
+     * @param  ?int  $disputeKey  The row key of the dispute it answers; null for none.
+     * @param  ?Person  $by  The admin who made or recorded it; null for the system.
+     * @param  bool  $creditFirst  Whether the credit the payment left is taken before its lines.
+     * @param  ?string  $givenBackOn  The day it went back, `Y-m-d`, where an admin recorded it by hand.
+     * @return Refund|Refusal A refusal with code `notFound` for a payer merged into another person while it
+     *                        was on its way, and no other. One recorded before with the same reference is
+     *                        answered as it is.
+     *
+     * @throws \LogicException When an import run calls it, the amount is not above nothing, the payment's
+     *                         payer is not on file, or the reference names a refund of another payment.
+     */
+    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?Person $by = null, bool $creditFirst = false, ?string $givenBackOn = null): Refund|Refusal
+    {
+        $this->refuseImport();
+        if ($amount <= 0) {
+            throw new \LogicException('Money that went back is above nothing.');
+        }
+        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('A payment\'s payer is always on file.');
+        }
+
+        try {
+            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn): Refund {
+                $this->lock($payer);
+                $existing = Refund::query()->where('reference', $reference)->first();
+                if ($existing !== null) {
+                    if ($existing->payment_id !== $payment->id) {
+                        throw new \LogicException('A refund\'s reference names one refund of one payment.');
+                    }
+
+                    return $existing;
+                }
+                $credits = $this->creditLeftOf($payment);
+                $rest = $amount;
+                $fromCredit = 0;
+                $take = static function (int $room) use (&$rest): int {
+                    $part = max(0, min($room, $rest));
+                    $rest -= $part;
+
+                    return $part;
+                };
+                if ($creditFirst) {
+                    $fromCredit += $take(array_sum($credits));
+                }
+                [$lines, $back] = [[], []];
+                foreach ($parts ?? [] as $part) {
+                    $lines[$part->line->id] = $part->line;
+                    $back[$part->line->id] = ($back[$part->line->id] ?? 0) + $take(min($part->amount, $this->leftToRefund($payment, $part->line) - ($back[$part->line->id] ?? 0)));
+                }
+                foreach ($this->reader->paymentView($payment)->paid as $share) {
+                    $line = $share->line;
+                    $lines[$line->id] = $line;
+                    $back[$line->id] = ($back[$line->id] ?? 0) + $take($this->leftToRefund($payment, $line) - ($back[$line->id] ?? 0));
+                }
+                if (! $creditFirst) {
+                    $fromCredit += $take(array_sum($credits));
+                }
+                $row = $this->refundRow($payment, $reference, $reason, $by, $disputeKey, $rest, $givenBackOn);
+                foreach ($back as $lineKey => $part) {
+                    if ($part > 0) {
+                        $this->refundLine($row, $lines[$lineKey], $part);
+                    }
+                }
+                $this->takeCredit($row, $credits, $fromCredit);
+                if ($rest > 0) {
+                    $this->log->error('Money went back of a payment that its lines and its credit could not take, and is kept on the refund as not applied', ['paymentId' => $payment->public_id, 'refundId' => $row->public_id, 'unapplied' => $rest]);
+                }
+                $this->refunded($row, $payment, $payer, $disputeKey === null);
+
+                return $row;
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Record by hand money of a payment that went back outside the system and that no report brought
+     * (PAY-10, PAY-12): cash handed back, a refund made in the payment company's own pages, or a chargeback.
+     * What the payment left as credit is given back first, then what it paid of its lines, so a payment
+     * recorded by mistake is undone with nothing left to spend; what neither can take is kept as not
+     * applied ({@see refundAsMade()}).
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  Money  $amount  What went back, above nothing.
+     * @param  string  $givenBackOn  The day it went back, `Y-m-d`.
+     * @param  string  $reason  Why.
+     * @param  ?int  $disputeKey  The row key of the dispute it answers; null for none.
+     * @param  ?Person  $by  The admin who records it.
+     * @return Refund|Refusal A refusal with code `currencyRefused` for an amount in another currency than
+     *                        the payment's, `refundTooLarge` for more than the payment less what its
+     *                        refunds gave back, or `notFound` for a payer merged into another person while
+     *                        it was on its way.
+     *
+     * @throws \LogicException When an import run calls it, the amount is not above nothing, or the
+     *                         payment's payer is not on file.
+     */
+    public function recordOutsideRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ?Person $by): Refund|Refusal
+    {
+        $this->refuseImport();
+        if ($amount->amount <= 0) {
+            throw new \LogicException('Money that went back is above nothing.');
+        }
+        if ($amount->currency !== $payment->currency) {
+            return new Refusal(RefusalCode::CurrencyRefused, "A refund of this payment is in {$payment->currency}.", 'A refund is in the currency of the payment it gives back of.', ['amount.currency' => "The payment's currency is {$payment->currency}."]);
+        }
+        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('A payment\'s payer is always on file.');
+        }
+
+        try {
+            return $this->database->transaction(function () use ($payment, $payer, $amount, $givenBackOn, $reason, $disputeKey, $by): Refund|Refusal {
+                $this->lock($payer);
+                $left = $payment->amount - $this->reader->paymentView($payment)->refunded();
+                if ($amount->amount > $left) {
+                    $words = LedgerAmounts::words(new Money(max(0, $left), $payment->currency));
+
+                    return new Refusal(RefusalCode::RefundTooLarge, "Only {$words} of this payment has not gone back already.", "The payment less what its refunds gave back is {$left}.", ['amount' => 'At most '.max(0, $left).'.']);
+                }
+
+                return $this->refundAsMade($payment, 'outside.'.$this->ids->next()->value, $reason, $amount->amount, null, $disputeKey, $by, creditFirst: true, givenBackOn: $givenBackOn);
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Release the credit a payment left awaiting a decision, as credit its payer may spend (PAY-41): a row
+     * that names the credit, why and the admin. A credit is released once; one with nothing awaiting is
+     * left as it stands.
+     *
+     * @param  Payment  $payment  The payment whose credit awaits a decision.
+     * @param  string  $reason  Why.
+     * @param  Person  $by  The admin who releases it.
+     * @return CreditRelease|Refusal|null The release; null where nothing of the payment awaits a decision,
+     *                                    which writes nothing. A refusal with code `refundUnderWay` while a
+     *                                    refund of its credit is on its way at a payment company, or
+     *                                    `notFound` for a payer merged into another person while it was on
+     *                                    its way.
+     *
+     * @throws \LogicException When an import run calls it, or the payment's payer is not on file.
+     */
+    public function releaseCredit(Payment $payment, string $reason, Person $by): CreditRelease|Refusal|null
+    {
+        $this->refuseImport();
+        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('A payment\'s payer is always on file.');
+        }
+
+        try {
+            return $this->database->transaction(function () use ($payment, $payer, $reason, $by): CreditRelease|Refusal|null {
+                $this->lock($payer);
+                $awaiting = array_values(array_filter($this->reader->creditsOf($payment), static fn (array $credit): bool => $credit['awaiting']));
+                if ($awaiting === []) {
+                    return null;
+                }
+                if ($this->underWay->creditHeldOf($payment) > 0) {
+                    return new Refusal(RefusalCode::RefundUnderWay, 'A refund of this payment is on its way at the payment company, so its credit is not released now. Decide once the refund is settled.', 'A refund confirmed and not yet settled holds part of the credit awaiting a decision.');
+                }
+                $release = $this->create(new CreditRelease, ['credit_id' => $awaiting[0]['credit']->id, 'reason' => $reason, 'released_by_person_id' => $by->id]);
+                $this->log->info('A credit awaiting a decision was released for its payer to spend', ['paymentId' => $payment->public_id, 'releaseId' => $release->public_id]);
+
+                return $release;
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
@@ -335,8 +538,10 @@ final readonly class Ledger
      * @return InvoiceAdjustment|Refusal A refusal with code `nothingOwed` for waiving more than the line
      *                                   owes (what was paid is given back by a refund or a void), a void of
      *                                   more than is left of the line, a line that gives back or one void
-     *                                   already; or `notFound` for a payer merged into another person while
-     *                                   it was on its way.
+     *                                   already; `refundUnderWay` for a void of a line while a refund of it is
+     *                                   on its way at a payment company, which might give the same money back
+     *                                   twice; or `notFound` for a payer merged into another person while it
+     *                                   was on its way.
      *
      * @throws \LogicException When an import run calls it, the line is not the invoice's or the amount is
      *                         not above nothing.
@@ -355,16 +560,19 @@ final readonly class Ledger
 
         try {
             return $this->database->transaction(function () use ($line, $type, $amount, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal {
-                $present = Person::query()->whereKey($invoice->presentPayerKey())->first();
-                // A household's invoice is paid by its present payer, under that payer's lock: both are
-                // taken, in the order of their keys, so an adjustment and a payment of it never overlap.
-                foreach ($present === null || $present->id === $payer->id ? [$payer] : ($present->id < $payer->id ? [$present, $payer] : [$payer, $present]) as $held) {
+                // A household's invoice is paid by its present payer, and what a void gives back goes to each
+                // who paid it: every one of them is locked, in the order of their keys, so an adjustment and a
+                // payment of it never overlap.
+                foreach ($this->payersOf($invoice, $line, $payer) as $held) {
                     $this->lock($held);
                 }
                 $figures = $this->reader->figures([$line->id])[$line->id];
                 $refusal = $this->adjustmentRefusal($figures, $type, $amount, $invoice->currency);
                 if ($refusal !== null) {
                     return $refusal;
+                }
+                if ($type === LedgerAdjustmentType::Void && $this->underWay->heldOf($line) > 0) {
+                    return new Refusal(RefusalCode::RefundUnderWay, 'A refund of this line is on its way at the payment company, so it is not voided now. Void it once the refund is settled.', 'A refund confirmed and not yet settled holds part of the line; a void now could give the same money back twice.');
                 }
                 $row = $this->create(new InvoiceAdjustment, [
                     'invoice_line_id' => $line->id,
@@ -986,11 +1194,12 @@ final readonly class Ledger
 
     /**
      * Give back as credit what was paid of a line just voided beyond what it now stands at: from what paid
-     * it last first, a credit for each payment, line that gives back or credit, each naming the line and,
-     * where a payment or a line paid it, that one. What a refund gave back, or an earlier void, is not
-     * given again.
+     * it last first, a credit for each payment, line that gives back or payer's credit, each naming the line
+     * and, where a payment or a line paid it, that one. Each credit goes to who paid: a payment's to the
+     * payment's payer, credit spent to the payer whose credit it was, and a line that gives back to the
+     * payer the invoice was raised for (D218). What a refund gave back, or an earlier void, is not given again.
      *
-     * @param  Person  $payer  The payer.
+     * @param  Person  $payer  Who the invoice was raised for.
      * @param  InvoiceLine  $line  The line.
      */
     private function giveBack(Person $payer, InvoiceLine $line): void
@@ -1000,23 +1209,26 @@ final readonly class Ledger
         if ($excess <= 0) {
             return;
         }
+        $allocations = PaymentAllocation::query()->where('invoice_line_id', $line->id)->orderBy('id')->get();
+        $creditPayers = Credit::query()->whereIn('id', $allocations->pluck('credit_id')->filter()->all())->pluck('payer_person_id', 'id')->all();
         $left = [];
         $newest = [];
-        foreach (PaymentAllocation::query()->where('invoice_line_id', $line->id)->orderBy('id')->get() as $allocation) {
-            $source = self::sourceOf($allocation->payment_id, $allocation->from_line_id);
+        foreach ($allocations as $allocation) {
+            $source = self::sourceOf($allocation->payment_id, $allocation->from_line_id, $allocation->credit_id === null ? null : (int) ($creditPayers[$allocation->credit_id] ?? 0));
             $left[$source] = ($left[$source] ?? 0) + $allocation->amount;
             $newest[$source] = $allocation->id;
         }
         foreach (Credit::query()->where('given_back_of_line_id', $line->id)->get() as $given) {
-            $source = self::sourceOf($given->from_payment_id, $given->from_line_id);
+            $source = self::sourceOf($given->from_payment_id, $given->from_line_id, $given->payer_person_id);
             $left[$source] = ($left[$source] ?? 0) - $given->amount;
         }
         $refunded = RefundLine::query()->where('refund_lines.invoice_line_id', $line->id)->join('refunds', 'refunds.id', '=', 'refund_lines.refund_id')
             ->selectRaw('refunds.payment_id, sum(refund_lines.amount) as amount')->groupBy('refunds.payment_id')->pluck('amount', 'payment_id')->all();
         foreach ($refunded as $paymentKey => $amount) {
-            $source = self::sourceOf((int) $paymentKey, null);
+            $source = self::sourceOf((int) $paymentKey, null, null);
             $left[$source] = ($left[$source] ?? 0) - (int) $amount;
         }
+        $paymentPayers = Payment::query()->whereIn('id', $allocations->pluck('payment_id')->filter()->all())->pluck('payer_person_id', 'id')->all();
         arsort($newest);
         foreach (array_keys($newest) as $source) {
             $part = min($excess, max(0, $left[$source] ?? 0));
@@ -1024,7 +1236,12 @@ final readonly class Ledger
                 continue;
             }
             [$type, $key] = explode(':', $source);
-            $this->create(new Credit, ['payer_person_id' => $payer->id, 'amount' => $part, 'currency' => $this->reader->currency(), 'reason' => "Given back of a line voided: {$line->words}", 'from_payment_id' => $type === 'payment' ? (int) $key : null, 'from_line_id' => $type === 'line' ? (int) $key : null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
+            $to = match ($type) {
+                'payment' => (int) ($paymentPayers[(int) $key] ?? $payer->id),
+                'credit' => (int) $key,
+                default => $payer->id,
+            };
+            $this->create(new Credit, ['payer_person_id' => $to, 'amount' => $part, 'currency' => $this->reader->currency(), 'reason' => "Given back of a line voided: {$line->words}", 'from_payment_id' => $type === 'payment' ? (int) $key : null, 'from_line_id' => $type === 'line' ? (int) $key : null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
             $excess -= $part;
             if ($excess === 0) {
                 return;
@@ -1033,17 +1250,18 @@ final readonly class Ledger
     }
 
     /**
-     * The key of what paid part of a line: a payment, a line that gives back, or credit.
+     * The key of what paid part of a line: a payment, a line that gives back, or the credit of one payer.
      *
      * @param  ?int  $paymentKey  The payment's row key, where a payment paid it.
      * @param  ?int  $lineKey  The row key of the line that gives back, where one paid it.
+     * @param  ?int  $creditPayerKey  The row key of the payer whose credit paid it, where credit did.
      */
-    private static function sourceOf(?int $paymentKey, ?int $lineKey): string
+    private static function sourceOf(?int $paymentKey, ?int $lineKey, ?int $creditPayerKey): string
     {
         return match (true) {
             $paymentKey !== null => "payment:{$paymentKey}",
             $lineKey !== null => "line:{$lineKey}",
-            default => 'credit:0',
+            default => 'credit:'.($creditPayerKey ?? 0),
         };
     }
 
@@ -1069,6 +1287,110 @@ final readonly class Ledger
         return $type === LedgerAdjustmentType::Waive
             ? new Refusal(RefusalCode::NothingOwed, "Only {$words} is owed on that line. What was paid is given back by a refund or a void.", "The line owes {$most}; an amount waived forgives no more than is owed.", ['amount' => "At most {$most}."])
             : new Refusal(RefusalCode::NothingOwed, "Only {$words} is left of that line to void.", "The line has {$most} that is not voided; a void takes no more.", ['amount' => "At most {$most}."]);
+    }
+
+    /**
+     * What is left of each credit a payment left to take back, by the credit's row key, the oldest first
+     * ({@see LedgerReader::creditsOf()}).
+     *
+     * @param  Payment  $payment  The payment.
+     * @return array<int, int> In minor units; a credit with nothing left is left out.
+     */
+    private function creditLeftOf(Payment $payment): array
+    {
+        $left = [];
+        foreach ($this->reader->creditsOf($payment) as ['credit' => $credit, 'left' => $room]) {
+            if ($room > 0) {
+                $left[$credit->id] = $room;
+            }
+        }
+
+        return $left;
+    }
+
+    /**
+     * Write what a refund takes back of a payment's credit, the oldest credit first, a row for each.
+     *
+     * @param  Refund  $refund  The refund.
+     * @param  array<int, int>  $credits  What is left of each credit, by row key, the oldest first.
+     * @param  int  $amount  What it takes in all, in minor units, no more than they hold.
+     */
+    private function takeCredit(Refund $refund, array $credits, int $amount): void
+    {
+        foreach ($credits as $creditKey => $room) {
+            if ($amount === 0) {
+                return;
+            }
+            $part = min($room, $amount);
+            $this->create(new RefundCredit, ['refund_id' => $refund->id, 'credit_id' => $creditKey, 'amount' => $part]);
+            $amount -= $part;
+        }
+    }
+
+    /**
+     * A refund's row.
+     *
+     * @param  Payment  $payment  The payment it gives back of.
+     * @param  string  $reference  The system's own reference for it.
+     * @param  string  $reason  Why.
+     * @param  ?Person  $by  The admin; null for the system.
+     * @param  ?int  $disputeKey  The dispute it answers; null for none.
+     * @param  int  $unapplied  What of it nothing could take, in minor units.
+     * @param  ?string  $givenBackOn  The day it went back, where an admin recorded it by hand.
+     */
+    private function refundRow(Payment $payment, string $reference, string $reason, ?Person $by, ?int $disputeKey, int $unapplied, ?string $givenBackOn): Refund
+    {
+        return $this->create(new Refund, [
+            'payment_id' => $payment->id,
+            'reference' => $reference,
+            'reason' => $reason,
+            'made_by_person_id' => $by?->id,
+            'dispute_id' => $disputeKey,
+            'unapplied_amount' => $unapplied,
+            'given_back_on' => $givenBackOn,
+        ]);
+    }
+
+    /**
+     * Announce a refund, and push the job that tells its payer where asked.
+     *
+     * @param  Refund  $refund  The refund.
+     * @param  Payment  $payment  Its payment.
+     * @param  Person  $payer  The payment's payer.
+     * @param  bool  $tell  Whether the payer is told.
+     */
+    private function refunded(Refund $refund, Payment $payment, Person $payer, bool $tell): void
+    {
+        $this->hooks->announce(HookName::PaymentRefunded, ['paymentId' => $payment->public_id, 'refundId' => $refund->public_id, 'personId' => $payer->public_id]);
+        if ($tell) {
+            $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::REFUND_MADE, $refund->public_id));
+        }
+    }
+
+    /**
+     * Everyone whose ledger rows an adjustment of a line may write, in the order of their keys: who the
+     * invoice was raised for, who pays it now, and each who paid the line by a payment or by credit, since
+     * what a void gives back goes to each of them.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @param  InvoiceLine  $line  Its line.
+     * @param  Person  $payer  Who it was raised for.
+     * @return list<Person>
+     */
+    private function payersOf(Invoice $invoice, InvoiceLine $line, Person $payer): array
+    {
+        $paidBy = PaymentAllocation::query()->where('invoice_line_id', $line->id)->whereNotNull('payment_id')->pluck('payment_id')->all();
+        $spentFrom = PaymentAllocation::query()->where('invoice_line_id', $line->id)->whereNotNull('credit_id')->pluck('credit_id')->all();
+        $keys = [
+            $payer->id,
+            $invoice->presentPayerKey(),
+            ...array_map(static fn (mixed $key): int => (int) $key, Payment::query()->whereIn('id', $paidBy)->pluck('payer_person_id')->all()),
+            ...array_map(static fn (mixed $key): int => (int) $key, Credit::query()->whereIn('id', $spentFrom)->pluck('payer_person_id')->all()),
+        ];
+        $keys = array_values(array_unique($keys));
+        sort($keys);
+
+        return array_values(Person::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
     }
 
     /**
@@ -1212,7 +1534,7 @@ final readonly class Ledger
     /**
      * Save a new row.
      *
-     * @template TModel of Invoice|InvoiceLine|InvoiceLinePriceChange|InvoiceLineTax|InvoiceAdjustment|Payment|PaymentAllocation|Credit|Refund|RefundLine|CreditPayoutOrder|CreditPayout
+     * @template TModel of Invoice|InvoiceLine|InvoiceLinePriceChange|InvoiceLineTax|InvoiceAdjustment|Payment|PaymentAllocation|Credit|CreditRelease|Refund|RefundLine|RefundCredit|CreditPayoutOrder|CreditPayout
      *
      * @param  TModel  $row  A new model.
      * @param  array<string, mixed>  $values  Its columns.

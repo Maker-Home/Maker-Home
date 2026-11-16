@@ -190,6 +190,8 @@ final class OperationReauthentications
         'recordOutsidePayment' => Reauthentication::Recent,
         'listPayments' => Reauthentication::None,
         'readPayment' => Reauthentication::None,
+        'releasePaymentCredit' => Reauthentication::Recent,
+        'recordOutsideRefund' => Reauthentication::Recent,
         'listPersonCreditPayoutOrders' => Reauthentication::None,
         'orderCreditPayout' => Reauthentication::None,
         'listPersonInvoices' => Reauthentication::None,

@@ -12,14 +12,11 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Jobs\PaymentReports\CarryOutRefund;
 use App\Jobs\Payments\CarryOutCharge;
 use App\Models\Ledger\Payment;
-use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Ledger\NewRefund;
-use App\Support\Ledger\RefundPart;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -36,8 +33,8 @@ use Psr\Log\LoggerInterface;
  * way.
  *
  * A refund made at the payment company, of a payment a plugin took here, is recorded on the ledger by
- * itself, spread over what is left of the lines the payment paid, under a reference made from the
- * company's own id for it, so the same report twice gives back once; while a refund ordered here of the
+ * itself, whole, over what is left of the lines the payment paid and then the credit it left, under a
+ * reference made from the company's own id for it, so the same report twice gives back once; while a refund ordered here of the
  * same charge is under way, it waits, since it may be that one. A dispute is recorded, announced and
  * queued ({@see Disputes}). A method the payment company updated, such as an expired card it renewed, has
  * its hints brought up to date, and one it removed is ended (PAY-20); a report of a method that matches none
@@ -52,7 +49,6 @@ final readonly class PaymentReportTaker implements PaymentReports
     /**
      * @param  ConnectionInterface  $database  The transaction a kept report is taken again in.
      * @param  KeptPaymentReports  $kept  The reports that matched no charge.
-     * @param  RefundOrders  $refunds  The refunds ordered here, and what is left of a payment.
      * @param  Disputes  $disputes  The disputes.
      * @param  PaymentMethods  $methods  The saved methods.
      * @param  Ledger  $ledger  Records a refund made at the payment company.
@@ -63,7 +59,6 @@ final readonly class PaymentReportTaker implements PaymentReports
     public function __construct(
         private ConnectionInterface $database,
         private KeptPaymentReports $kept,
-        private RefundOrders $refunds,
         private Disputes $disputes,
         private PaymentMethods $methods,
         private Ledger $ledger,
@@ -196,8 +191,10 @@ final readonly class PaymentReportTaker implements PaymentReports
     }
 
     /**
-     * Record a refund made at the payment company on the ledger, spread over what is left of the lines its
-     * payment paid, by the system.
+     * Record a refund made at the payment company on the ledger, by the system: over what is left of the
+     * lines its payment paid, then the credit the payment left, as a void leaves it, and what neither can
+     * take kept on the refund as not applied ({@see Ledger::refundAsMade()}). The money is gone, so it is
+     * always recorded.
      *
      * @param  InstalledPlugin  $plugin  Its plugin.
      * @param  PaymentReport  $report  The report, of a refund that succeeded.
@@ -206,23 +203,12 @@ final readonly class PaymentReportTaker implements PaymentReports
     private function madeAtCompany(InstalledPlugin $plugin, PaymentReport $report, Payment $payment): void
     {
         $context = ['pluginId' => $plugin->id->value, 'paymentId' => $payment->public_id];
-        if ($report->amount === null || $report->amount->amount === 0 || $report->amount->currency !== $payment->currency) {
+        if ($report->amount === null || $report->amount->amount <= 0 || $report->amount->currency !== $payment->currency) {
             $this->log->error('A refund made at a payment company names no amount this payment can give back, and waits for an admin', $context);
 
             return;
         }
-        $this->refunds->lockPayer($payment);
-        $reference = 'company:'.$plugin->id->value.':'.$report->companyReference;
-        if (Refund::query()->where('reference', $reference)->exists()) {
-            return;
-        }
-        $parts = $this->refunds->spread($payment, $report->amount->amount);
-        if ($parts instanceof Refusal) {
-            $this->log->error('A refund made at a payment company is more than is left of its payment, and waits for an admin', $context);
-
-            return;
-        }
-        $recorded = $this->ledger->refund(new NewRefund($payment, $reference, 'Given back at the payment company.', array_map(static fn (array $part): RefundPart => new RefundPart($part[0], $part[1]), $parts)));
+        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->companyReference, 'Given back at the payment company.', $report->amount->amount);
         if ($recorded instanceof Refusal) {
             $this->log->error('A refund made at a payment company could not be recorded, and waits for an admin', [...$context, 'code' => $recorded->code->value]);
 

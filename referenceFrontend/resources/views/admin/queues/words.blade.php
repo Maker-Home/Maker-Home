@@ -32,7 +32,7 @@
             'serviceHolding' => 'An extra service',
             'dispute' => 'A payment dispute',
             'heldPayment' => 'A payment with no member',
-            'credit' => 'Credit waiting for a decision',
+            'payment' => 'A payment waiting for a decision',
         ],
         'per' => [
             'address' => 'IP address',

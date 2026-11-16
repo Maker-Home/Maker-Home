@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PaymentReports;
+
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Integrations\PaymentDisputeState;
+use App\Enums\Integrations\PaymentReportType;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
+use App\Models\Ledger\RefundLine;
+use App\Models\PaymentReports\Dispute;
+use App\Models\People\Person;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Memberships\Money;
+use Tests\Support\Api\HidingPermissionAnswer;
+
+/**
+ * recordOutsideRefund (docs/design.md PAY-10, PAY-11, PAY-12): an admin records by hand money that went back
+ * outside the system and that no report brought, once for one key, naming the dispute it answers where there
+ * is one. What the payment left as credit is given back first, then what it paid of its lines, so a payment
+ * recorded by mistake is undone with no credit left to spend.
+ */
+final class OutsideRefundOperationsTest extends PaymentReportsTestCase
+{
+    public function test_a_payment_recorded_twice_by_mistake_is_given_back_its_credit_first_and_leaves_none(): void
+    {
+        [, $as] = $this->refunder();
+        $invoice = $this->ledgerRows->invoice(amounts: [1000]);
+        $payer = $this->stored(Person::class)->whereKey($invoice->payer_person_id)->sole();
+        $cash = ['method' => 'cash', 'amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
+        [, $recorder] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $cash, [...$recorder, ...$this->key()])->assertStatus(201);
+        $second = (string) $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', $cash, [...$recorder, ...$this->key()])->assertStatus(201)->json('id');
+        $this->assertSame(200, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount);
+        $headers = [...$as, ...$this->key()];
+        $body = ['amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'The same cash was recorded twice.'];
+
+        $made = $this->callOperation('POST', $this->path($second), $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('amount.amount', 600)->assertJsonPath('givenBackOn', $this->ledgerRows->day(0))->assertJsonPath('disputeId', null)->assertJsonPath('unappliedAmount.amount', 0);
+        $this->callOperation('POST', $this->path($second), $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
+
+        $refund = $this->stored(Refund::class)->where('public_id', $made->json('id'))->sole();
+        $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $refund->payment_id)->count(), 'A repeat records no second refund.');
+        $this->assertSame([200, 400], [(int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'), (int) $this->stored(RefundLine::class)->where('refund_id', $refund->id)->sum('amount')]);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount, 'No credit is left to spend.');
+        $this->callOperation('POST', $this->path($second), [...$body, 'amount' => ['amount' => 1, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'refundTooLarge');
+    }
+
+    public function test_a_refund_names_the_dispute_of_its_own_payment_and_no_other(): void
+    {
+        $paid = $this->paid([1800]);
+        $other = $this->paid([900]);
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.$paid['charge']->public_id, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
+        $dispute = $this->stored(Dispute::class)->where('charge_id', $paid['charge']->id)->sole();
+        [, $as] = $this->refunder();
+        $body = ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(-1), 'reason' => 'The chargeback was taken at the bank.', 'disputeId' => $dispute->public_id];
+
+        $this->callOperation('POST', $this->path($other['payment']->public_id), [...$body, 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]], [...$as, ...$this->key()])->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $other['payment']->id)->count());
+        $this->callOperation('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('disputeId', $dispute->public_id);
+
+        $this->assertSame($dispute->id, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->sole()->dispute_id);
+    }
+
+    public function test_a_member_an_unknown_payment_another_currency_a_day_ahead_an_undeclared_field_and_a_missing_key_are_refused(): void
+    {
+        $paid = $this->paid([1800]);
+        [, $own] = $this->signedIn(person: $paid['payer']);
+        [, $as] = $this->refunder();
+        $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Back.'];
+        $path = $this->path($paid['payment']->public_id);
+
+        $this->callOperation('POST', $path, $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
+        $this->callOperation('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperation('POST', $path, [...$body, 'amount' => ['amount' => 100, 'currency' => 'EUR']], [...$as, ...$this->key()])->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperation('POST', $path, [...$body, 'givenBackOn' => $this->ledgerRows->day(1)], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['givenBackOn']]]);
+        $this->callOperation('POST', $path, [...$body, 'lines' => []], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->freshKeyForEachWrite = false;
+        $this->callOperation('POST', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+
+        $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
+    }
+
+    public function test_a_payer_whose_money_the_caller_may_not_see_is_answered_as_an_unknown_id(): void
+    {
+        [, $as] = $this->refunder();
+        // The answer is the payer's money and names nobody, so it is the money the caller must see.
+        foreach ([VisibilityClass::Money] as $class) {
+            $paid = $this->paid([1800]);
+            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
+            $hiding->hide($paid['payer']->publicId(), $class);
+            $this->app->instance(PermissionAnswer::class, $hiding);
+            $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Back.'];
+
+            $made = $this->callOperation('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()]);
+            $unknown = $this->callOperation('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()]);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $made->getContent(), $class->value);
+            $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
+            $this->app->forgetInstance(PermissionAnswer::class);
+        }
+    }
+
+    /**
+     * An admin who may refund a payment and be given every payer.
+     *
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function refunder(): array
+    {
+        return $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+    }
+
+    /**
+     * The path that records a refund made outside of a payment.
+     *
+     * @param  string  $paymentId  The payment's id.
+     */
+    private function path(string $paymentId): string
+    {
+        return '/api/v1/payments/'.$paymentId.'/outsideRefunds';
+    }
+}

@@ -4171,6 +4171,54 @@ final readonly class ApiClient
     }
 
     /**
+     * Release a payment kept as credit awaiting a decision, so its payer may spend it.
+     *
+     * `POST /api/v1/payments/{paymentId}/creditReleases`, permission money.credit.payOut.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  ReleasePaymentCreditRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function releasePaymentCredit(string $paymentId, ReleasePaymentCreditRequest $body, ?string $idempotencyKey = null): LedgerPayment|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/creditReleases', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record by hand money of a payment that went back outside the system and that no report brought.
+     *
+     * `POST /api/v1/payments/{paymentId}/outsideRefunds`, permission money.payment.refund.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  RecordOutsideRefundRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordOutsideRefund(string $paymentId, RecordOutsideRefundRequest $body, string $idempotencyKey): LedgerRefund|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/outsideRefunds', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerRefund::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the orders to pay a person's credit out, the newest first, each with where it stands.
      *
      * `GET /api/v1/people/{personId}/creditPayoutOrders`, permission money.credit.payOut.

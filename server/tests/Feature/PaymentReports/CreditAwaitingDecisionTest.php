@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PaymentReports;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Queues\QueueRecordType;
+use App\Models\Ledger\Credit;
+use App\Models\Ledger\CreditRelease;
+use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
+use App\Models\Payments\Charge;
+use App\Models\People\Person;
+use App\Services\Ledger\LedgerReader;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Memberships\Money;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Refusal;
+use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\Ledger\RecordingPaidLineHandler;
+
+/**
+ * A payment kept as credit awaiting a decision, and its way out (docs/design.md PAY-41, PAY-54, QUE-3): it is
+ * in the treasurer's queue until it is decided; refunded to where it came from, whole or in part, by an
+ * order that takes the amount from its credit; or released as credit the payer can spend, once. Each is a
+ * new row, and neither is taken while the other holds it.
+ */
+final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
+{
+    /** The handler of seats, registered once for the test. */
+    private ?RecordingPaidLineHandler $seats = null;
+
+    public function test_a_payment_that_could_not_be_applied_is_refunded_whole_from_its_credit_and_leaves_the_queue(): void
+    {
+        $awaiting = $this->awaiting();
+        $payment = $awaiting['payment'];
+        $item = $this->queue()->reader()->find($payment->publicId());
+        $this->assertNotNull($item, 'It is in the treasurer\'s queue.');
+        $this->assertSame([QueueRecordType::Payment, $awaiting['payer']->id], [$item->type, $item->person?->id]);
+
+        $order = $this->confirmed($payment, 1800);
+        $this->assertSame(1800, $this->fresh($order)->credit_amount, 'The order takes the amount from the payment\'s credit.');
+        $this->work();
+
+        $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
+        $refund = $this->stored(Refund::class)->where('payment_id', $payment->id)->sole();
+        $this->assertSame(1800, (int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'));
+        $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
+        $this->assertSame([0, 0], [$balance->awaitingDecision->amount, $balance->inCredit->amount]);
+        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Decided, it leaves the queue.');
+        $again = $this->orders()->order($payment, new Money(1, self::CURRENCY), null, 'Once more.', $this->admin()[0]);
+        $this->assertInstanceOf(Refusal::class, $again);
+        $this->assertSame(RefusalCode::RefundTooLarge, $again->code);
+        [, $as] = $this->admin();
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('awaitingDecision', false)->assertJsonPath('refunded.amount', 1800)->assertJsonPath('leftAsCredit.amount', 0);
+    }
+
+    public function test_part_of_it_refunded_leaves_the_rest_awaiting(): void
+    {
+        $awaiting = $this->awaiting();
+
+        $this->confirmed($awaiting['payment'], 500);
+        $this->work();
+
+        $this->assertSame(1300, $this->app->make(LedgerReader::class)->balance($awaiting['payer'])->awaitingDecision->amount);
+        $this->assertNotNull($this->queue()->reader()->find($awaiting['payment']->publicId()));
+        $tooLarge = $this->orders()->order($awaiting['payment'], new Money(1301, self::CURRENCY), null, 'Too much.', $this->admin()[0]);
+        $this->assertInstanceOf(Refusal::class, $tooLarge);
+        $this->assertSame(RefusalCode::RefundTooLarge, $tooLarge->code);
+    }
+
+    public function test_a_payment_that_could_not_be_applied_is_released_as_credit_the_payer_spends_once(): void
+    {
+        $awaiting = $this->awaiting();
+        $payment = $awaiting['payment'];
+        [$admin, $as] = $this->releaser();
+        $releases = $this->stored(CreditRelease::class)->count();
+
+        $this->callOperation('POST', $this->releasePath($payment), ['reason' => 'Kept for the next term, as the payer asked.'], [...$as, ...$this->key()])->assertStatus(200)
+            ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $payment->public_id)->assertJsonPath('awaitingDecision', false)->assertJsonPath('leftAsCredit.amount', 1800);
+        $this->callOperation('POST', $this->releasePath($payment), ['reason' => 'Pressed again.'], [...$as, ...$this->key()])->assertStatus(200)->assertJsonPath('awaitingDecision', false);
+
+        $this->assertSame($releases + 1, $this->stored(CreditRelease::class)->count(), 'A second release writes nothing.');
+        $release = $this->stored(CreditRelease::class)->where('released_by_person_id', $admin->id)->sole();
+        $this->assertSame('Kept for the next term, as the payer asked.', $release->reason);
+        $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
+        $this->assertSame([0, 1800], [$balance->awaitingDecision->amount, $balance->inCredit->amount]);
+        $this->assertNull($this->queue()->reader()->find($payment->publicId()));
+        $next = $this->ledgerRows->invoice($awaiting['payer'], [1000]);
+        $this->assertSame(1000, $this->ledger()->spendCredit($next), 'Released, the payer spends it.');
+        $this->assertSame(800, $this->app->make(LedgerReader::class)->balance($awaiting['payer'])->inCredit->amount);
+    }
+
+    public function test_a_credit_is_not_released_while_a_refund_of_it_is_under_way_nor_refunded_once_released(): void
+    {
+        $awaiting = $this->awaiting(refunds: 'pending');
+        $this->confirmed($awaiting['payment'], 800);
+        $this->work();
+        [, $as] = $this->releaser();
+
+        $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
+        $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
+
+        $other = $this->awaiting();
+        $this->callOperation('POST', $this->releasePath($other['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(200);
+        $refused = $this->orders()->order($other['payment'], new Money(100, self::CURRENCY), null, 'Back.', $this->admin()[0]);
+        $this->assertInstanceOf(Refusal::class, $refused, 'Released credit is the payer\'s to spend, and is not refunded as the payment\'s.');
+    }
+
+    public function test_one_with_nothing_awaiting_is_answered_as_it_stands_and_writes_nothing(): void
+    {
+        $paid = $this->paid([500]);
+        [, $as] = $this->releaser();
+        $releases = $this->stored(CreditRelease::class)->count();
+
+        $this->callOperation('POST', $this->releasePath($paid['payment']), ['reason' => 'Nothing to release.'], [...$as, ...$this->key()])->assertStatus(200)->assertJsonPath('awaitingDecision', false);
+
+        $this->assertSame($releases, $this->stored(CreditRelease::class)->count());
+    }
+
+    public function test_a_member_an_unknown_payment_an_undeclared_field_a_blank_reason_and_a_missing_key_are_refused(): void
+    {
+        $awaiting = $this->awaiting();
+        [, $own] = $this->signedIn(person: $awaiting['payer']);
+        [, $as] = $this->releaser();
+        $body = ['reason' => 'Keep it.'];
+
+        $this->callOperation('POST', $this->releasePath($awaiting['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.credit.payOut');
+        $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/creditReleases', $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperation('POST', $this->releasePath($awaiting['payment']), [...$body, 'amount' => 5], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
+        $this->assertTrue(Permission::MoneyCreditPayOut->personOnly(), 'No key is given it.');
+    }
+
+    public function test_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void
+    {
+        [, $as] = $this->releaser();
+        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+            $awaiting = $this->awaiting();
+            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
+            $hiding->hide($awaiting['payer']->publicId(), $class);
+            $this->app->instance(PermissionAnswer::class, $hiding);
+
+            $released = $this->callOperation('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
+            $unknown = $this->callOperation('POST', '/api/v1/payments/'.$this->unknownId()->value.'/creditReleases', ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $released->getContent(), $class->value);
+            $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
+            $this->app->forgetInstance(PermissionAnswer::class);
+        }
+    }
+
+    /**
+     * A payment a fake plugin took through a charge that succeeded, whose line's handler threw, so it is
+     * kept whole as credit awaiting a decision.
+     *
+     * @param  string  $refunds  How a refund of the charge ends at the company.
+     * @return array{payment: Payment, plugin: InstalledPlugin, payer: Person}
+     */
+    private function awaiting(string $refunds = 'succeeded'): array
+    {
+        $plugin = $this->fakePlugin();
+        $payer = $this->people->person(name: 'Awaiting Payer');
+        $method = $this->fakeMethod();
+        $this->company->methodRefundsEnd[$method->token] = $refunds;
+        $this->payments->savedMethod($payer, $plugin, $method);
+        $invoice = $this->ledgerRows->invoice($payer, [1800], type: InvoiceLineType::ClassSeat, forId: 'SampleSeat'.substr($this->unknownId()->value, 0, 12));
+        $handler = $this->seats ??= $this->handlerOf(InvoiceLineType::ClassSeat);
+        $handler->throws = true;
+        $charge = $this->payments->charge($invoice);
+        $this->work();
+        $handler->throws = false;
+        $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
+        $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
+        $this->assertTrue($this->creditOf($payment)->awaiting_decision);
+
+        return ['payment' => $payment, 'plugin' => $plugin, 'payer' => $payer];
+    }
+
+    /**
+     * The credit a payment left.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    private function creditOf(Payment $payment): Credit
+    {
+        return $this->stored(Credit::class)->where('from_payment_id', $payment->id)->whereNull('given_back_of_line_id')->sole();
+    }
+
+    /**
+     * The treasurer's queue of payments with no member.
+     */
+    private function queue(): QueueDeclaration
+    {
+        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
+        $this->assertNotNull($queue);
+
+        return $queue;
+    }
+
+    /**
+     * An admin who may release credit and be given every payer.
+     *
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function releaser(): array
+    {
+        return $this->signedIn([Permission::MoneyCreditPayOut, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+    }
+
+    /**
+     * The path that releases a payment's credit.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    private function releasePath(Payment $payment): string
+    {
+        return '/api/v1/payments/'.$payment->public_id.'/creditReleases';
+    }
+}

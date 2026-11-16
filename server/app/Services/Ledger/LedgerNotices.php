@@ -12,7 +12,6 @@ use App\Enums\Notifications\Timing;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
-use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerReferences;
@@ -164,7 +163,7 @@ final readonly class LedgerNotices
         if ($refund === null || $payment === null || $payer === null) {
             return null;
         }
-        $amount = (int) RefundLine::query()->where('refund_id', $refund->id)->sum('amount');
+        $amount = $this->reader->refundTotal($refund);
 
         return [$payer, [
             'reference' => LedgerReferences::of($payment->public_id),
