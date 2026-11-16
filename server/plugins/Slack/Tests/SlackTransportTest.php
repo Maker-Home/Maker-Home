@@ -121,7 +121,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $posts = $this->harness->slack->requestsTo('chat.postMessage');
         $this->assertCount(1, $posts);
         $this->assertTrue($posts[0]->hasHeader('Authorization', 'Bearer '.RecordedSlack::TOKEN));
-        $this->assertSame(['channel' => RecordedSlack::ACCOUNT, 'text' => "Your renewal\nPlain words.", 'mrkdwn' => false, 'unfurl_links' => false, 'unfurl_media' => false], $posts[0]->data());
+        $this->assertSame(['channel' => RecordedSlack::ACCOUNT, 'text' => "Your renewal\nPlain words.", 'blocks' => self::shown("Your renewal\nPlain words."), 'unfurl_links' => false, 'unfurl_media' => false], $posts[0]->data());
     }
 
     /**
@@ -149,28 +149,48 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * A mention of everyone and a link in the subject and the text are escaped, and Slack's formatting is
-     * off, so every character the core handed over shows as written.
+     * What is shown is one plain run of rich text holding the subject and the text as written, which
+     * Slack draws with no formatting, link or mention, since it reads the `text` as markup even with
+     * `mrkdwn` off; the words a notification shows have a mention of everyone and a link escaped.
      */
-    public function test_a_mention_of_everyone_and_a_link_are_escaped_and_formatting_is_off(): void
+    public function test_marks_mentions_and_links_are_shown_as_written_and_escaped_in_the_notification(): void
     {
-        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'A & <!here> *2*3*', 'Hello <!channel> and <https://example.org|here>, *not bold* & _not italic_ in C_programming_101, ~not struck~ and `not code`.'));
+        $subject = 'A & <!here> *2*3*';
+        $text = 'Hello <!channel> and <https://example.org|here>, *not bold* & _not italic_ in C_programming_101, ~not struck~ and `not code`.';
+        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), $subject, $text));
 
         $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
-        $this->assertSame("A &amp; &lt;!here&gt; *2*3*\nHello &lt;!channel&gt; and &lt;https://example.org|here&gt;, *not bold* &amp; _not italic_ in C_programming_101, ~not struck~ and `not code`.", $posted['text'], 'The subject is a line of its own, with no markup around it.');
-        $this->assertFalse($posted['mrkdwn'], 'Slack reads no `*` or `_` as formatting.');
+        $this->assertSame(self::shown($subject."\n".$text), $posted['blocks'], 'The subject is a line of its own, and every character shows as written.');
+        $this->assertSame("A &amp; &lt;!here&gt; *2*3*\nHello &lt;!channel&gt; and &lt;https://example.org|here&gt;, *not bold* &amp; _not italic_ in C_programming_101, ~not struck~ and `not code`.", $posted['text']);
+        $this->assertArrayNotHasKey('mrkdwn', $posted, 'Slack does not heed it for the text, so it is not sent.');
         $this->assertFalse($posted['unfurl_links']);
+        $this->assertFalse($posted['unfurl_media']);
     }
 
     /**
-     * Text the core already escaped would show its escapes, so text arrives here as written and is
-     * escaped once.
+     * Text the core already escaped would show its escapes, so text arrives here as written: it is shown
+     * as written and escaped once for the notification.
      */
     public function test_text_is_escaped_once(): void
     {
         $this->harness->transport()->send(new OutgoingMessage('message-escaped-once', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Fish &amp; chips'));
 
-        $this->assertSame('Fish &amp;amp; chips', $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['text'], 'An ampersand written by a person shows as written.');
+        $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
+        $this->assertSame('Fish &amp;amp; chips', $posted['text'], 'An ampersand written by a person shows as written.');
+        $this->assertSame(self::shown('Fish &amp; chips'), $posted['blocks']);
+    }
+
+    /**
+     * Blocks Slack finds too long or not of its form refuse the message, so the core tries another channel.
+     */
+    public function test_blocks_slack_refuses_have_no_working_channel(): void
+    {
+        $this->harness->slack->postError = 'msg_blocks_too_long';
+
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-blocks', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Words.'));
+
+        $this->assertInstanceOf(Refusal::class, $sent);
+        $this->assertSame([RefusalCode::NoWorkingChannel, 'Slack refused the message (msg_blocks_too_long).'], [$sent->code, $sent->devMessage]);
     }
 
     /**
@@ -242,7 +262,21 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
 
         $this->assertInstanceOf(Refusal::class, $sent);
         $this->assertSame(RefusalCode::Unavailable, $sent->code);
-        $this->assertSame('Slack\'s chat.postMessage is over its rate limit for 30 seconds.', $sent->message);
+        $this->assertSame('Slack\'s chat.postMessage is over its rate limit for 30 seconds.', $sent->message, 'The wait is read from the Retry-After header.');
+    }
+
+    /**
+     * Slack over its limit without saying how long is unavailable all the same.
+     */
+    public function test_slack_over_its_limit_without_saying_how_long_is_unavailable_all_the_same(): void
+    {
+        $this->harness->slack->overLimit = true;
+        $this->harness->slack->retryAfter = null;
+
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-11b', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Words.'));
+
+        $this->assertInstanceOf(Refusal::class, $sent);
+        $this->assertSame([RefusalCode::Unavailable, 'Slack\'s chat.postMessage is over its rate limit.'], [$sent->code, $sent->message]);
     }
 
     /**
@@ -383,6 +417,17 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         foreach (['Private', RecordedSlack::TOKEN, RecordedSlack::ACCOUNT_EMAIL] as $secret) {
             $this->assertStringNotContainsString($secret, $logged);
         }
+    }
+
+    /**
+     * The blocks a message is shown with: one plain run of rich text.
+     *
+     * @param  string  $words  The words as written.
+     * @return list<array<string, mixed>>
+     */
+    private static function shown(string $words): array
+    {
+        return [['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [['type' => 'text', 'text' => $words]]]]]];
     }
 
     /**

@@ -27,10 +27,11 @@ use Psr\Log\LoggerInterface;
  * It carries chat to one person, as a direct message from the app to their account (the account's id is
  * the address, as the core ties it), and to a shared place, as a post to a channel that its settings
  * name and to no other. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
- * text (R82), so every character is to show as written: the text is escaped as Slack documents, so that
- * nothing in it is read as a mention of everyone, a channel or a link, Slack's own formatting is
- * switched off for the message, so that a `*` or a `_` is not read as bold or italic, and no preview is
- * unfurled. It keeps no answer of its own: the core records what each post answered, and never hands one
+ * text (R82), so every character is to show as written. Slack reads a message's `text` as its markup
+ * even when told not to (`mrkdwn` off still draws a `*` as bold), so what is shown is one block of rich
+ * text holding the text as written, which Slack draws with no formatting, no link and no mention. The
+ * `text` is kept as the words a notification shows, escaped as Slack documents so that nothing in it is
+ * read as a mention of everyone, a channel or a link, and no preview is unfurled. It keeps no answer of its own: the core records what each post answered, and never hands one
  * message over twice (R101); Slack takes no idempotency key. An account or a channel Slack refuses is
  * `noWorkingChannel`, so the
  * core tries the next channel; Slack over its limit, refusing the token or failing is `unavailable`, so
@@ -46,7 +47,7 @@ use Psr\Log\LoggerInterface;
 final readonly class SlackTransport implements MessageTransportInterface, WebhookReceiver
 {
     /** Slack's errors of chat.postMessage that refuse the recipient or the message, as against the app or the call. */
-    private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'no_text'];
+    private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'msg_blocks_too_long', 'invalid_blocks', 'no_text'];
 
     /** The events that say the app's token no longer works. */
     private const array TOKEN_GONE = ['app_uninstalled', 'tokens_revoked'];
@@ -127,7 +128,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
         $answer = $this->api->write('chat.postMessage', [
             'channel' => $to,
             'text' => self::text($message),
-            'mrkdwn' => false,
+            'blocks' => self::blocks($message),
             'unfurl_links' => false,
             'unfurl_media' => false,
         ], (string) $settings->botToken);
@@ -265,18 +266,40 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
     }
 
     /**
-     * A message's text as Slack takes it: its subject on a line of its own, then its text, each with `&`,
-     * `<` and `>` escaped as Slack documents, so nothing in either is read as a mention, a channel or a
-     * link. The message is posted with Slack's formatting off, so nothing else needs escaping.
+     * The words a notification of the message shows: its subject on a line of its own, then its text,
+     * each with `&`, `<` and `>` escaped as Slack documents, so nothing in either is read as a mention, a
+     * channel or a link.
      *
      * @param  OutgoingMessage  $message  The message.
      */
     private static function text(OutgoingMessage $message): string
     {
-        $escape = static fn (string $text): string => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text);
-        $subject = $message->subject === null || trim($message->subject) === '' ? '' : $escape(trim($message->subject))."\n";
+        return str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], self::shown($message));
+    }
 
-        return $subject.$escape($message->text);
+    /**
+     * What the message shows: one block of rich text with one plain run of text, which Slack draws as
+     * written, every character of it, with nothing read as formatting, a link or a mention, and nothing
+     * to escape.
+     *
+     * @param  OutgoingMessage  $message  The message.
+     * @return list<array{type: string, elements: list<array{type: string, elements: list<array{type: string, text: string}>}>}>
+     */
+    private static function blocks(OutgoingMessage $message): array
+    {
+        return [['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [['type' => 'text', 'text' => self::shown($message)]]]]]];
+    }
+
+    /**
+     * A message's words as written: its subject on a line of its own, then its text.
+     *
+     * @param  OutgoingMessage  $message  The message.
+     */
+    private static function shown(OutgoingMessage $message): string
+    {
+        $subject = $message->subject === null || trim($message->subject) === '' ? '' : trim($message->subject)."\n";
+
+        return $subject.$message->text;
     }
 
     /**

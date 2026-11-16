@@ -17,7 +17,8 @@ use Psr\Http\Message\ResponseInterface;
 /**
  * Slack's Web API, as the vendor documents it, and only the methods this plugin uses: each method is
  * `https://slack.com/api/<method>`, called by POST with the bot token as a bearer token, its arguments as
- * JSON for a method that writes and as a form for one that reads; every answer is HTTP 200 with a JSON
+ * JSON in UTF-8, which is said in the body's type, for a method that writes and as a form for one that
+ * reads; every answer is HTTP 200 with a JSON
  * body whose `ok` says whether the method did it, and whose `error` names why not; an app over a
  * method's rate limit is answered 429 with `Retry-After`. Only that one fixed address is called, never one
  * from a setting.
@@ -33,6 +34,9 @@ final readonly class SlackApi
 {
     /** The Web API's address; a method's name follows it. */
     public const string ADDRESS = 'https://slack.com/api/';
+
+    /** The type of a body of JSON: Slack warns of one that does not name its character set. */
+    public const string JSON = 'application/json; charset=utf-8';
 
     /** The most seconds one request may take, inside the registry's limit on one plugin call. */
     public const int TIMEOUT_SECONDS = 10;
@@ -62,7 +66,7 @@ final readonly class SlackApi
      * Call a method that writes, with its arguments as JSON.
      *
      * @param  string  $method  The method's name, such as chat.postMessage.
-     * @param  array<string, string|int|bool>  $arguments  Its arguments.
+     * @param  array<string, string|int|bool|list<array<string, mixed>>>  $arguments  Its arguments; a list is one of objects, such as `blocks`.
      * @param  string  $token  The bot token.
      * @return array<array-key, mixed>|Refusal The answer's body, whatever `ok` says; a refusal with code `unavailable`.
      *
@@ -70,7 +74,7 @@ final readonly class SlackApi
      */
     public function write(string $method, array $arguments, #[\SensitiveParameter] string $token): array|Refusal
     {
-        return $this->answerOf($this->send($method, $token, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asJson()->post($address, $arguments)), $method);
+        return $this->answerOf($this->send($method, $token, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asJson()->contentType(self::JSON)->post($address, $arguments)), $method);
     }
 
     /**

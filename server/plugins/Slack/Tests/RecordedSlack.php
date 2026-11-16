@@ -10,8 +10,10 @@ use Plugins\Slack\SlackApi;
 
 /**
  * Slack's Web API as the vendor's method references document it, faked in Laravel's HTTP client from
- * recorded shapes: `auth.test`, `chat.postMessage` (JSON in, answering the channel and the message's
- * `ts`, a direct message under the id of the app's conversation with the account) and
+ * the shapes a workspace kept for testing answered, field for field, every id and value made up:
+ * `auth.test`, `chat.postMessage` (JSON in, answering the channel, the message's `ts` and the message as
+ * posted with the blocks it was given, a direct message under the id of the app's conversation with the
+ * account) and
  * `users.lookupByEmail` (a form in, answering the account or `users_not_found`). Every answer is HTTP
  * 200 with `ok`, and `error` when it is false; a token it did not issue is `invalid_auth`; over the limit
  * it answers 429 with `Retry-After`. Every request is kept, and nothing leaves the process.
@@ -41,6 +43,12 @@ final class RecordedSlack
 
     /** Whether every request is answered over the limit. */
     public bool $overLimit = false;
+
+    /** The seconds the answer over the limit says to wait, in its Retry-After header; null for none. */
+    public ?string $retryAfter = '30';
+
+    /** The error every post is refused with; null for none. */
+    public ?string $postError = null;
 
     /** Whether every request fails to connect. */
     public bool $unreachable = false;
@@ -89,14 +97,14 @@ final class RecordedSlack
             return Factory::failedConnection('Could not resolve host: slack.com')($request);
         }
         if ($this->overLimit) {
-            return Factory::response('{"ok":false,"error":"ratelimited"}', 429, ['Content-Type' => 'application/json; charset=utf-8', 'Retry-After' => '30']);
+            return Factory::response('{"ok":false,"error":"ratelimited"}', 429, ['Content-Type' => 'application/json; charset=utf-8', ...($this->retryAfter === null ? [] : ['Retry-After' => $this->retryAfter])]);
         }
         if ($request->method() !== 'POST' || ! $request->hasHeader('Authorization', 'Bearer '.self::TOKEN)) {
             return self::json(['ok' => false, 'error' => 'invalid_auth']);
         }
 
         return match ($request->url()) {
-            SlackApi::ADDRESS.'auth.test' => self::json(['ok' => true, 'url' => 'https://example-workspace.slack.com/', 'team' => 'Example Workspace', 'user' => 'notices', 'team_id' => 'T0123ABCDE', 'user_id' => 'U0999NOTICE', 'bot_id' => 'B0123ABCDE', 'is_enterprise_install' => false]),
+            SlackApi::ADDRESS.'auth.test' => self::json(['ok' => true, 'url' => 'https://example-workspace.slack.com/', 'team' => 'Example Workspace', 'user' => 'notices', 'team_id' => 'T0123ABCDE', 'user_id' => 'U0999NOTICE', 'bot_id' => 'B0123ABCDE', 'enterprise_id' => 'E0123ABCDE', 'is_enterprise_install' => false]),
             SlackApi::ADDRESS.'chat.postMessage' => $this->posted($request),
             SlackApi::ADDRESS.'users.lookupByEmail' => $this->lookedUp($request),
             default => self::json(['ok' => false, 'error' => 'unknown_method']),
@@ -125,6 +133,9 @@ final class RecordedSlack
             self::OTHER_CHANNEL => null,
             default => false,
         };
+        if ($this->postError !== null) {
+            return self::json(['ok' => false, 'error' => $this->postError]);
+        }
         if ($conversation === null) {
             return self::json(['ok' => false, 'error' => 'not_in_channel']);
         }
@@ -133,8 +144,23 @@ final class RecordedSlack
         }
         $this->taken++;
         $ts = sprintf('1800000000.%06d', $this->taken);
+        $message = ['user' => 'U0999NOTICE', 'type' => 'message', 'ts' => $ts, 'bot_id' => 'B0123ABCDE', 'app_id' => 'A0123ABCDE', 'text' => $text, 'team' => 'T0123ABCDE', 'bot_profile' => [
+            'id' => 'B0123ABCDE',
+            'deleted' => false,
+            'name' => 'Notices',
+            'updated' => 1800000000,
+            'app_id' => 'A0123ABCDE',
+            'user_id' => 'U0999NOTICE',
+            'icons' => ['image_36' => 'https://a.slack-edge.com/img/plugins/app/bot_36.png', 'image_48' => 'https://a.slack-edge.com/img/plugins/app/bot_48.png', 'image_72' => 'https://a.slack-edge.com/img/plugins/app/service_72.png'],
+            'team_id' => 'T0123ABCDE',
+        ]];
+        $blocks = $data['blocks'] ?? null;
+        if (is_array($blocks)) {
+            $message['blocks'] = array_map(static fn (mixed $block): mixed => is_array($block) ? ['type' => $block['type'] ?? null, 'block_id' => 'AbCd1', ...$block] : $block, $blocks);
+        }
+        $message['language'] = ['locale' => 'en', 'is_reliable' => true];
 
-        return self::json(['ok' => true, 'channel' => $conversation, 'ts' => $ts, 'message' => ['type' => 'message', 'subtype' => 'bot_message', 'text' => $text, 'ts' => $ts, 'username' => 'notices', 'bot_id' => 'B0123ABCDE']]);
+        return self::json(['ok' => true, 'channel' => $conversation, 'ts' => $ts, 'message' => $message]);
     }
 
     /**

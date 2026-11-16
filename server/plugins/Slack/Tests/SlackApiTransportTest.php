@@ -66,6 +66,7 @@ final class SlackApiTransportTest extends TestCase
         $this->assertCount(1, $requests);
         $this->assertSame('POST /api/chat.postMessage HTTP/1.1', $requests[0]['line']);
         $this->assertSame('Bearer '.RecordedSlack::TOKEN, $requests[0]['headers']['authorization'] ?? null);
+        $this->assertSame('application/json; charset=utf-8', $requests[0]['headers']['content-type'] ?? null, 'Slack warns of JSON that does not name its character set.');
         $this->assertSame(['channel' => 'U0123ABCDE', 'text' => 'Hello', 'mrkdwn' => false], json_decode($requests[0]['body'], true));
     }
 
