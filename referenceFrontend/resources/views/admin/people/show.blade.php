@@ -8,9 +8,12 @@
     Only the fields the API answered are shown: the client reads a field the caller may not see as null,
     so a group of fields is shown when the field of that group the API always sends with it is there
     (contactPoints for the contact details, secondFactorSetUp for the sign-in, suspended for the account,
-    createdAt for the admin's). The household and the roles are the record's own, null where the API gave
-    none. Each other part beside the record is null when the person may not see it, a ShownRefusal when the
-    API refused it, and otherwise the API's answer. $may holds each permission the
+    createdAt for the admin's). The household, the roles and the memberships not ended ($membershipsNow)
+    are the record's own, null where the API gave none. $duplicates and $messages are the two includes read
+    beside the record: null where the caller may not be given one, which draws no card, an IncludeStatus
+    where it waits or could not be read, a ShownRefusal where a later page of the messages was refused,
+    and otherwise the page. $memberships is every membership ever held, read only where $allMemberships
+    says the page shows the ended ones too: null otherwise, a ShownRefusal when the API refused it. $may holds each permission the
     person has, and $showsHistory whether the ways to the person's history on the audit trail's screen are
     offered: the page reads no entry of the trail itself (R582). $chatTransports is null when no chat account can be tied here, and otherwise the chat
     plugins (listChatTransports), each with whether it takes a tie now; $refreshRun is the run a refresh
@@ -21,6 +24,7 @@
 @use('App\ApiClient\TiedBy')
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\IncludeStatus')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -28,8 +32,12 @@
     $pageQuery = static fn (string $part, ?string $cursor): array => array_filter([
         'personId' => $person->id,
         ...array_combine(array_values(ShowPerson::CURSORS), array_values($cursors)),
+        ...($allMemberships ? ShowPerson::ALL_MEMBERSHIPS : []),
         ShowPerson::CURSORS[$part] => $cursor,
     ], static fn (?string $value): bool => $value !== null);
+    $membershipRows = $allMemberships
+        ? ($memberships !== null && ! $memberships instanceof ShownRefusal ? $memberships->items : [])
+        : ($membershipsNow ?? []);
     $mayMerge = $may['members.person.merge'] || $may['members.person.mergeWithSignIn'];
     $imported = $person->inChargeElsewhere === true;
     $chatPoints = array_values(array_filter($person->contactPoints ?? [], static fn ($point): bool => $point->pluginId !== null));
@@ -50,8 +58,7 @@
     }
     $chosenTransport = $faults->form === 'chatAccount' ? old('pluginId') : null;
     $mayCorrectBirth = $may['members.person.correct'] && $may['members.person.viewAge'];
-    $importedMemberships = $memberships !== null && ! $memberships instanceof ShownRefusal
-        ? array_values(array_filter($memberships->items, static fn ($membership): bool => $membership->inChargeElsewhere === true)) : [];
+    $importedMemberships = array_values(array_filter($membershipRows, static fn ($membership): bool => $membership->inChargeElsewhere === true));
     $membershipImported = $importedMemberships !== [];
     $maySuspend = $may['members.person.suspend'] && $person->suspended !== null;
     $mayReset = $person->secondFactorSetUp === true && $may['members.secondFactor.reset'];
@@ -191,7 +198,7 @@
         </x-slot:side>
 
         <div class="space-y">
-            @if ($memberships !== null)
+            @if ($allMemberships ? $memberships !== null : $membershipsNow !== null)
                 <section class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
                     <div class="card-header">
                         <h2 class="card-title" id="membershipsTitle">Memberships</h2>
@@ -201,11 +208,11 @@
                     </div>
                     @if ($memberships instanceof ShownRefusal)
                         <div class="card-body"><x-refusal :refusal="$memberships" /></div>
-                    @elseif ($memberships->items === [])
-                        <x-empty testid="noMemberships">No membership, now or before.</x-empty>
+                    @elseif ($membershipRows === [])
+                        <x-empty testid="noMemberships">{{ $allMemberships ? 'No membership, now or before.' : 'No membership now.' }}</x-empty>
                     @else
                         <x-table label="Memberships" :headings="['Plan', 'Standing', 'Started', 'Paid through', 'Ends']">
-                            @foreach ($memberships->items as $membership)
+                            @foreach ($membershipRows as $membership)
                                 <tr>
                                     <td>
                                         <a href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}">{{ $membership->plan->name }}</a>
@@ -221,8 +228,10 @@
                             @endforeach
                         </x-table>
                     @endif
-                    @if (! $memberships instanceof ShownRefusal)
+                    @if ($allMemberships && $memberships !== null && ! $memberships instanceof ShownRefusal)
                         <x-admin.pager footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery('memberships', null)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery('memberships', $memberships->nextCursor)) : null" label="Pages of the memberships" />
+                    @elseif (! $allMemberships && $may['members.membership.view'])
+                        <div class="card-footer"><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-testid="endedMemberships">Show memberships that have ended</a></div>
                     @endif
                 </section>
             @endif
@@ -547,8 +556,8 @@
 
                 @if ($duplicates !== null)
                     <x-card title="Possible duplicates" id="duplicatesTitle" testid="duplicates">
-                        @if ($duplicates instanceof ShownRefusal)
-                            <x-refusal :refusal="$duplicates" />
+                        @if ($duplicates instanceof IncludeStatus)
+                            <p class="mb-0" data-testid="duplicatesNotShown">{{ $duplicates->sentence() }}</p>
                         @elseif ($duplicates->items === [])
                             <p class="mb-0">Nobody on record looks like this person.</p>
                         @else
@@ -570,7 +579,9 @@
             @if ($messages !== null)
                 <section class="card" aria-labelledby="messagesTitle" data-testid="messages">
                     <div class="card-header"><h2 class="card-title" id="messagesTitle">Messages</h2></div>
-                    @if ($messages instanceof ShownRefusal)
+                    @if ($messages instanceof IncludeStatus)
+                        <div class="card-body"><p class="mb-0" data-testid="messagesNotShown">{{ $messages->sentence() }}</p></div>
+                    @elseif ($messages instanceof ShownRefusal)
                         <div class="card-body"><x-refusal :refusal="$messages" /></div>
                     @elseif ($messages->items === [])
                         <x-empty testid="noMessages">No message was sent.</x-empty>
@@ -591,7 +602,7 @@
                             @endforeach
                         </x-table>
                     @endif
-                    @if (! $messages instanceof ShownRefusal)
+                    @if (! $messages instanceof ShownRefusal && ! $messages instanceof IncludeStatus)
                         <x-admin.pager footer :first="$cursors['messages'] !== null ? route('admin.people.show', $pageQuery('messages', null)) : null" :next="$messages->nextCursor !== null ? route('admin.people.show', $pageQuery('messages', $messages->nextCursor)) : null" label="Pages of the messages" />
                     @endif
                 </section>

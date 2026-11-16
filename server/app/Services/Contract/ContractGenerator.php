@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
+use App\Contracts\Includes\RecordInclude;
+use App\Services\Includes\RecordIncludes;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
@@ -27,6 +29,14 @@ use Illuminate\Routing\Route;
  * parameter of the frame (`cursor`, `limit`) is a problem: it would replace the one every list refers to.
  * So are two paths that are equal once their parameters' names are taken out, which OpenAPI holds to be
  * one path that a client cannot tell apart.
+ *
+ * A read that takes includes is written from the includes added for it ({@see RecordIncludes}, R578):
+ * its `x-includable`, each include by name in the order of its enum with its type, permission, fresh
+ * proof, scopes and largest number of statements, and for a list its size and the operation that goes
+ * on from it. The record's schema of its includes, `<record>Included`, is written with the record
+ * ({@see TypeSchemas}). The generator stops at a case of the enum that no part added, a list whose
+ * operation is not among the routes, a read with includes that takes no `include`, and an operation
+ * that takes `include` and has no includes.
  */
 final readonly class ContractGenerator
 {
@@ -39,6 +49,7 @@ final readonly class ContractGenerator
      * @param  CatalogueBlock  $catalogues  Writes `x-catalogues`.
      * @param  OutgoingWebhooks  $webhooks  The calls the server makes to outside addresses.
      * @param  TypeSchemas  $types  Writes each webhook's body.
+     * @param  RecordIncludes  $includes  Every read's includes.
      */
     public function __construct(
         private OperationDeclarations $declarations,
@@ -46,6 +57,7 @@ final readonly class ContractGenerator
         private CatalogueBlock $catalogues,
         private OutgoingWebhooks $webhooks,
         private TypeSchemas $types,
+        private RecordIncludes $includes,
     ) {}
 
     /**
@@ -98,6 +110,8 @@ final readonly class ContractGenerator
             }
             $described[] = $operation;
         }
+        [$described, $includeProblems] = $this->withIncludes($described);
+        $problems = [...$problems, ...$includeProblems];
         $webhooks = [];
         $writtenTags = array_flip(array_column($described, 'tag'));
         foreach ($this->webhooks->all() as $name => $webhook) {
@@ -144,6 +158,101 @@ final readonly class ContractGenerator
         }
 
         return $this->document($catalogues, $described, $frame, $registry, $tagOrder, $webhooks);
+    }
+
+    /**
+     * The operations with each read's includes written in, and the problems found doing it.
+     *
+     * @param  list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>  $described  The operations.
+     * @return array{0: list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>, 1: list<string>}
+     */
+    private function withIncludes(array $described): array
+    {
+        $problems = [];
+        $byId = [];
+        $written = [];
+        foreach ($described as $index => $operation) {
+            $byId[$operation['operationId']] = $index;
+        }
+        $reads = $this->includes->reads();
+        foreach ($described as $index => $operation) {
+            if (self::takesInclude($operation['operation']) && ! in_array($operation['operationId'], $reads, true)) {
+                $problems[] = "{$operation['operationId']}: it takes include, and no include is added for it";
+            }
+        }
+        foreach ($reads as $read) {
+            if (! isset($byId[$read])) {
+                continue;
+            }
+            $index = $byId[$read];
+            $operation = $described[$index]['operation'];
+            if (! self::takesInclude($operation)) {
+                $problems[] = "{$read}: includes are added for it, and its request takes no include";
+            }
+            try {
+                $includes = $this->includes->of($read);
+            } catch (\LogicException $error) {
+                $problems[] = "{$read}: {$error->getMessage()}";
+
+                continue;
+            }
+            $first = $includes[0]->name();
+            $added = array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes);
+            foreach ($first::cases() as $case) {
+                if (! in_array((string) $case->value, $added, true)) {
+                    $problems[] = "{$read}: the include {$case->value} of ".$first::class.' is added by no part';
+                }
+            }
+            $includable = [];
+            foreach ($includes as $include) {
+                $entry = [
+                    'type' => $include->continuedBy() === null ? 'object' : 'list',
+                    'permission' => $include->permission()->value,
+                    'freshProof' => $include->proof()->value,
+                    'scopes' => array_map(static fn (\BackedEnum $scope): string => (string) $scope->value, $include->scopes()),
+                    'statements' => $include->statements(),
+                ];
+                $continuedBy = $include->continuedBy();
+                if ($continuedBy !== null) {
+                    $entry['size'] = $include->size();
+                    $entry['continuedBy'] = $continuedBy;
+                    if (! isset($byId[$continuedBy])) {
+                        $problems[] = "{$read}: the include {$include->name()->value} is continued by {$continuedBy}, which is not among the operations written";
+                    }
+                }
+                $includable[(string) $include->name()->value] = $entry;
+            }
+            $placed = [];
+            foreach ($operation as $key => $value) {
+                if ($key === 'security') {
+                    $placed['x-includable'] = $includable;
+                }
+                $placed[$key] = $value;
+            }
+            $written[$index] = $placed;
+        }
+        $with = [];
+        foreach ($described as $index => $operation) {
+            $with[] = isset($written[$index]) ? [...$operation, 'operation' => $written[$index]] : $operation;
+        }
+
+        return [$with, $problems];
+    }
+
+    /**
+     * Whether an operation takes the query field `include`.
+     *
+     * @param  array<string, mixed>  $operation  The operation as written.
+     */
+    private static function takesInclude(array $operation): bool
+    {
+        foreach (is_array($operation['parameters'] ?? null) ? $operation['parameters'] : [] as $parameter) {
+            if (is_array($parameter) && ($parameter['in'] ?? null) === 'query' && ($parameter['name'] ?? null) === 'include') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

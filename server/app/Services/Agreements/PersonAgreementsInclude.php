@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Agreements;
+
+use App\Contracts\Includes\RecordInclude;
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\People\PersonInclude;
+use App\Http\Resources\Agreements\AgreementSignature;
+use App\Http\Resources\Agreements\PersonAgreement;
+use App\Http\Resources\Agreements\PersonAgreementList;
+use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Api\Caller;
+use App\Support\Api\PageRequest;
+use App\Support\Refusal;
+
+/**
+ * Where a person stands in each agreement, as an include of their read (docs/design.md API-25, R577,
+ * AGR-2, AGR-3, AGR-8): the first page of the list of their agreements, by the agreements' keys, fifty to
+ * a page, which is the list's own default page. No rule caps the agreements, and the statements do not grow with them.
+ * listPersonAgreements goes on from it. Both build their page here, so a page and its cursor are the
+ * same wherever they are read.
+ */
+final readonly class PersonAgreementsInclude implements RecordInclude
+{
+    /**
+     * @param  AgreementBook  $book  The agreements.
+     * @param  AgreementSignatures  $signatures  Where the person stands in each.
+     * @param  MembershipDays  $days  The time now.
+     */
+    public function __construct(
+        private AgreementBook $book,
+        private AgreementSignatures $signatures,
+        private MembershipDays $days,
+    ) {}
+
+    /**
+     * One page of where the person stands in each agreement, by the agreements' keys.
+     *
+     * @param  Person  $person  The person.
+     * @param  PageRequest  $page  The page asked for.
+     * @return PersonAgreementList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(Person $person, PageRequest $page): PersonAgreementList|Refusal
+    {
+        $agreements = $this->book->page($page);
+        if ($agreements instanceof Refusal) {
+            return $agreements;
+        }
+        $states = $this->signatures->statesOf($person, $agreements->items, $this->days->now());
+        $signed = [];
+        foreach ($states as $state) {
+            $signed = [...$signed, ...$state->signatures];
+        }
+        $people = $this->signatures->peopleNamedBy($signed);
+        $items = [];
+        foreach ($states as $state) {
+            $signatures = [];
+            foreach ($state->signatures as $signature) {
+                $signatures[] = AgreementSignature::of($signature, $state->agreement->key, $state->versionNumbers[$signature->agreement_version_id], $people);
+            }
+            $items[] = new PersonAgreement($person->publicId(), $state->agreement->key, $state->agreement->name, $state->currentVersion->number, $state->current, $signatures);
+        }
+
+        return new PersonAgreementList($items, $agreements->nextCursor);
+    }
+
+    /**
+     * Its name: agreements.
+     */
+    #[\Override]
+    public function name(): PersonInclude
+    {
+        return PersonInclude::Agreements;
+    }
+
+    /**
+     * The list's own permission.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::MembersAgreementView;
+    }
+
+    /**
+     * It asks no proof.
+     */
+    #[\Override]
+    public function proof(): FreshProof
+    {
+        return FreshProof::None;
+    }
+
+    /**
+     * The list's own scopes.
+     *
+     * @return non-empty-list<TokenScope>
+     */
+    #[\Override]
+    public function scopes(): array
+    {
+        return [TokenScope::Everything, TokenScope::PersonalToken];
+    }
+
+    /**
+     * The statements that read the page, which do not grow with the number of agreements or signatures:
+     * the agreements, their current versions, the person's signatures, the versions they signed, and the
+     * people the signatures name.
+     */
+    #[\Override]
+    public function statements(): int
+    {
+        return 5;
+    }
+
+    /**
+     * The list that goes on from its cursor.
+     */
+    #[\Override]
+    public function continuedBy(): string
+    {
+        return 'listPersonAgreements';
+    }
+
+    /**
+     * Fifty, the list's own default page.
+     */
+    #[\Override]
+    public function size(): int
+    {
+        return PageRequest::DEFAULT_LIMIT;
+    }
+
+    /**
+     * None: it is a list.
+     */
+    #[\Override]
+    public function resource(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The first page of where the person stands in each agreement.
+     *
+     * @param  object  $record  The person, a {@see Person}.
+     * @param  Caller  $caller  Who is calling.
+     *
+     * @throws \LogicException When the record is not a person.
+     */
+    #[\Override]
+    public function give(object $record, Caller $caller): PersonAgreementList|Refusal
+    {
+        if (! $record instanceof Person) {
+            throw new \LogicException('The agreements are an include of a person.');
+        }
+
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT));
+    }
+}

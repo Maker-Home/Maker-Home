@@ -46,6 +46,9 @@ final readonly class Person
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
      * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here.
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
+     * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a fresh proof (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,
@@ -80,6 +83,9 @@ final readonly class Person
         public ?array $memberships,
         public ?array $roles,
         public ?LedgerBalance $balance,
+        public ?PersonIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -124,6 +130,9 @@ final readonly class Person
             memberships: ($data['memberships'] ?? null) === null ? null : array_map(static fn (mixed $item): Membership => Membership::fromArray(Decode::asObject($item)), Decode::asList($data['memberships'] ?? null)),
             roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): GivenRole => GivenRole::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
             balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
+            included: ($data['included'] ?? null) === null ? null : PersonIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -167,6 +176,9 @@ final readonly class Person
         $fields['memberships'] = $this->memberships === null ? null : array_map(static fn (Membership $item): array => $item->toArray(), $this->memberships);
         $fields['roles'] = $this->roles === null ? null : array_map(static fn (GivenRole $item): array => $item->toArray(), $this->roles);
         $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

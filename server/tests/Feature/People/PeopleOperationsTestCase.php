@@ -28,6 +28,7 @@ use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Requests\People\MergePeopleRequest;
 use App\Http\Requests\People\MergePeopleWithSignInRequest;
 use App\Http\Requests\People\ReadPersonNeighborsRequest;
+use App\Http\Requests\People\ReadPersonRequest;
 use App\Http\Requests\People\SuspendPersonRequest;
 use App\Http\Requests\People\UpdatePersonDetailsRequest;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
@@ -72,7 +73,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     private const array FORM_REQUESTS = [
         PagedListRequest::class, ListPeopleRequest::class, CreatePersonRequest::class, UpdatePersonDetailsRequest::class,
         ChangePersonNameRequest::class, ChangePersonDateOfBirthRequest::class, MergePeopleRequest::class,
-        MergePeopleWithSignInRequest::class, SuspendPersonRequest::class, ChangeSignInAddressForPersonRequest::class, ReadPersonNeighborsRequest::class,
+        MergePeopleWithSignInRequest::class, SuspendPersonRequest::class, ChangeSignInAddressForPersonRequest::class, ReadPersonNeighborsRequest::class, ReadPersonRequest::class,
     ];
 
     protected ScriptedCallerIdentifier $callers;

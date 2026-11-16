@@ -121,12 +121,14 @@ final readonly class PersonListing
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @param  \Closure(Person): bool  $given  Whether a candidate may be given to the caller.
+     * @param  \Closure(list<Person>): list<Person>  $given  The candidates that may be given to the caller, asked of them all at once.
      * @return Page<PossibleDuplicate>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function duplicates(Person $person, PageRequest $page, \Closure $given): Page|Refusal
     {
-        $candidates = array_values(array_filter($this->duplicates->of($person, self::MOST_DUPLICATES), static fn (PossibleDuplicate $duplicate): bool => $given($duplicate->person)));
+        $found = $this->duplicates->of($person, self::MOST_DUPLICATES);
+        $kept = array_flip(array_map(static fn (Person $candidate): int => $candidate->id, $given(array_map(static fn (PossibleDuplicate $duplicate): Person => $duplicate->person, $found))));
+        $candidates = array_values(array_filter($found, static fn (PossibleDuplicate $duplicate): bool => isset($kept[$duplicate->person->id])));
 
         /** @var Page<PossibleDuplicate>|Refusal */
         return $this->sections->page([$candidates], $page);

@@ -208,8 +208,7 @@ final class PeopleTest extends AdminTestCase
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersMembershipView);
-        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Suspend', 'secondFactorSetUp' => true, 'standing' => 'good']));
-        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER.'/memberships', 200, self::page([]));
+        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Suspend', 'secondFactorSetUp' => true, 'standing' => 'good', 'memberships' => []]));
         $this->api->answer('PUT', self::PEOPLE.'/'.self::OTHER.'/suspension', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
@@ -333,18 +332,23 @@ final class PeopleTest extends AdminTestCase
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedByPersonId' => self::ME],
             'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']], 'plan' => null],
             'roles' => [A::givenRole('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
+            'memberships' => [self::membership('MemberMemberMember0001')],
+            'included' => [
+                'messages' => self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]),
+                'possibleDuplicates' => self::page([['id' => self::THIRD, 'name' => 'Near Twin']]),
+            ],
+            'includable' => ['messages', 'possibleDuplicates'],
+            'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', $person.'/possibleDuplicates', 200, self::page([['id' => self::THIRD, 'name' => 'Near Twin']]));
-        $this->api->answer('GET', $person.'/memberships', 200, self::page([self::membership('MemberMemberMember0001')], 'moreMemberships'));
-        $this->api->answer('GET', $person.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSee('Left the door propped open.')->assertSee('Near Twin')->assertSee('The Payer')->assertSee('Membership lapsed')->assertSee('Bounced');
         $page->assertSee('Sample front desk role')->assertSee('Assign a membership');
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal>Assign a membership</a>', false);
-        $page->assertSee('membershipsCursor=moreMemberships', false);
+        $page->assertSee('Show memberships that have ended');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
+        $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/givenRoles'), 'So do the roles they hold.');
         $page->assertDontSee('data-testid="suspensionForm"', false)->assertDontSee('data-testid="correctForms"', false);
         self::assertNothingInline($page);

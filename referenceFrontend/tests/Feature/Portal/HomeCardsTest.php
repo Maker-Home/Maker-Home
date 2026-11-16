@@ -170,8 +170,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_only_an_agreement_the_person_is_not_current_in_is_left_to_finish(): void
     {
-        $this->signInAsMember();
-        $this->api->answer('GET', $this->path('agreements'), 200, A::list([
+        $this->signInAsMember(self::agreementsIncluded([
             self::agreementAnswer('liabilityWaiver', 'the liability waiver', true),
             self::agreementAnswer('codeOfConduct', 'the code of conduct', false),
         ]));
@@ -180,18 +179,19 @@ final class HomeCardsTest extends PortalTestCase
 
         $response->assertOk()->assertSee('You have not signed the current version of the code of conduct.');
         $response->assertDontSee('the liability waiver');
-        $this->assertSame('50', $this->api->callsTo('GET', $this->path('agreements'))[0]['query']['limit'] ?? null);
+        $this->assertSame([['include' => 'agreements']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'query'), 'The record is read once, with the agreements included.');
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')), 'The list of agreements is not called.');
     }
 
-    public function test_refused_agreements_are_told_in_the_card_in_the_apis_words(): void
+    public function test_agreements_offered_and_not_given_are_told_in_the_card(): void
     {
-        $this->signInAsMember();
-        $this->api->answer('GET', $this->path('agreements'), 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
+        $this->signInAsMember(self::agreementsNotGiven());
 
         $response = $this->get('/portal');
 
-        $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system is busy. Try again soon.'], false);
+        $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system gave an answer this page cannot read. Try again in a minute.'], false);
         $response->assertSee('Your membership');
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
     }
 
     public function test_a_balance_with_nothing_in_it_draws_no_card(): void

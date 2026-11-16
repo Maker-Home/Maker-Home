@@ -19,8 +19,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 abstract class PortalTestCase extends AdminScreenTestCase
 {
     /**
-     * Give what the home reads of every member, which a test of one of its cards scripts itself only to
-     * say something else: no agreement.
+     * Give what a page that lists a person's agreements reads of every member, which a test scripts
+     * itself only to say something else: no agreement. The home and the profile read them with the
+     * record ({@see self::agreementsIncluded()}).
      */
     #[\Override]
     protected function setUp(): void
@@ -59,9 +60,32 @@ abstract class PortalTestCase extends AdminScreenTestCase
      */
     protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
     {
-        $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...$fields]);
+        $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
         $this->signInHolding($permissions, 'UTC', (string) $record['name'], is_string($record['signInAddress']) ? $record['signInAddress'] : null);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
+    }
+
+    /**
+     * What a person's own record carries when it is read with their agreements included: the
+     * agreements' first page, and the two includes a person may be given of themselves.
+     *
+     * @param  list<array<string, mixed>>  $agreements  Where they stand in each agreement, as listPersonAgreements answers it.
+     * @return array<string, mixed>
+     */
+    protected static function agreementsIncluded(array $agreements): array
+    {
+        return ['included' => ['agreements' => A::list($agreements)], 'includable' => ['messages', 'agreements'], 'includeWaiting' => []];
+    }
+
+    /**
+     * What a person's own record carries when it is read with their agreements included and the server
+     * could not read them just then: offered, and not given.
+     *
+     * @return array<string, mixed>
+     */
+    protected static function agreementsNotGiven(): array
+    {
+        return ['included' => new \stdClass, 'includable' => ['messages', 'agreements'], 'includeWaiting' => []];
     }
 
     /**

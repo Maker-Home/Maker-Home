@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Includes;
+
+use App\Contracts\Includes\RecordInclude;
+use App\Contracts\Includes\RecordIncludeName;
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Support\Api\Caller;
+
+/**
+ * An include made to order, for the tests of the registry, the reader and the walk: it declares what it
+ * is given, and gives what its closure answers, counting each time it is asked.
+ */
+final class SampleRecordInclude implements RecordInclude
+{
+    /** How many times it was asked to give. */
+    public int $given = 0;
+
+    /**
+     * @param  RecordIncludeName  $name  Its name.
+     * @param  Permission  $permission  Its permission.
+     * @param  \Closure(object, Caller): object  $give  What it gives.
+     * @param  FreshProof  $proof  The proof it asks.
+     * @param  non-empty-list<TokenScope>  $scopes  Its scopes.
+     * @param  ?string  $continuedBy  The list that goes on from it; null for an object.
+     * @param  ?int  $size  Its size; null for an object.
+     * @param  ?class-string  $resource  Its resource class; null for a list.
+     */
+    public function __construct(
+        private readonly RecordIncludeName $name,
+        private readonly Permission $permission,
+        private readonly \Closure $give,
+        private readonly FreshProof $proof = FreshProof::None,
+        private readonly array $scopes = [TokenScope::Everything, TokenScope::PersonalToken],
+        private readonly ?string $continuedBy = 'listPersonMessages',
+        private readonly ?int $size = 10,
+        private readonly ?string $resource = null,
+    ) {}
+
+    /**
+     * Its name.
+     */
+    #[\Override]
+    public function name(): RecordIncludeName
+    {
+        return $this->name;
+    }
+
+    /**
+     * Its permission.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return $this->permission;
+    }
+
+    /**
+     * The proof it asks.
+     */
+    #[\Override]
+    public function proof(): FreshProof
+    {
+        return $this->proof;
+    }
+
+    /**
+     * Its scopes.
+     *
+     * @return non-empty-list<TokenScope>
+     */
+    #[\Override]
+    public function scopes(): array
+    {
+        return $this->scopes;
+    }
+
+    /**
+     * One statement.
+     */
+    #[\Override]
+    public function statements(): int
+    {
+        return 1;
+    }
+
+    /**
+     * The list that goes on from it.
+     */
+    #[\Override]
+    public function continuedBy(): ?string
+    {
+        return $this->continuedBy;
+    }
+
+    /**
+     * Its size.
+     */
+    #[\Override]
+    public function size(): ?int
+    {
+        return $this->size;
+    }
+
+    /**
+     * Its resource class.
+     *
+     * @return ?class-string
+     */
+    #[\Override]
+    public function resource(): ?string
+    {
+        return $this->resource;
+    }
+
+    /**
+     * What its closure answers.
+     *
+     * @param  object  $record  The record.
+     * @param  Caller  $caller  Who is calling.
+     */
+    #[\Override]
+    public function give(object $record, Caller $caller): object
+    {
+        $this->given++;
+
+        return ($this->give)($record, $caller);
+    }
+}

@@ -10,6 +10,7 @@ use App\ApiClient\LedgerBalance;
 use App\ApiClient\Membership;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreementList;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
@@ -23,7 +24,9 @@ use Psr\Log\LoggerInterface;
  * in use ({@see CurrentPerson}), their own record as `readPerson` answers it, with the fields their
  * relationship to it lets them see, with their memberships not ended and what they owe and have in
  * credit, which that record carries, and whether they are current in each agreement as
- * `listPersonAgreements` answers it.
+ * `listPersonAgreements` answers it. A page that draws the agreements beside the record says so before it
+ * asks for the record ({@see self::drawsAgreements()}), and the record is then read with its agreements
+ * included, in one call.
  *
  * One instance serves one request, so each answer is asked for once in a request and never kept past it.
  * Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the log
@@ -45,6 +48,9 @@ final class PortalPerson
 
     /** The agreements, once read. */
     private PersonAgreementList|Refusal|null $agreements = null;
+
+    /** Whether the page draws the agreements beside the record, so the record is read with them. */
+    private bool $drawsAgreements = false;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -76,6 +82,16 @@ final class PortalPerson
     }
 
     /**
+     * Say that the page draws the agreements beside the record, before the record is first asked for:
+     * the record is then read with the agreements included, and {@see self::agreements()} answers them
+     * from it, in one call.
+     */
+    public function drawsAgreements(): void
+    {
+        $this->drawsAgreements = true;
+    }
+
+    /**
      * The person's own record.
      *
      * @return Person|Refusal|null Null when nobody is signed in.
@@ -93,7 +109,7 @@ final class PortalPerson
             return $this->record;
         }
         try {
-            $this->record = $this->api->readPerson($token->personId);
+            $this->record = $this->api->readPerson($token->personId, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The person\'s own record could not be read', ['reason' => $failure->getMessage()]);
             $this->record = PortalRefusals::unreadable();
@@ -129,7 +145,9 @@ final class PortalPerson
     }
 
     /**
-     * Each agreement and whether the person is current in it now.
+     * Each agreement and whether the person is current in it now: from the record where the page draws
+     * them beside it, and `unexpected` where they were offered there and not given; otherwise from the
+     * list of the person's agreements.
      *
      * @return PersonAgreementList|Refusal|null Null when nobody is signed in.
      */
@@ -139,6 +157,18 @@ final class PortalPerson
             return $this->agreements;
         }
         $this->agreementsRead = true;
+        $record = $this->drawsAgreements ? $this->record() : null;
+        if ($record instanceof Person && $record->included?->agreements !== null) {
+            $this->agreements = $record->included->agreements;
+
+            return $this->agreements;
+        }
+        if ($record instanceof Person && self::offered($record, PersonInclude::Agreements)) {
+            // It may be given and was not: the server could not read it just now.
+            $this->agreements = PortalRefusals::unreadable();
+
+            return $this->agreements;
+        }
         $token = $this->token();
         if (! $token instanceof CurrentToken) {
             $this->agreements = $token;
@@ -153,6 +183,23 @@ final class PortalPerson
         }
 
         return $this->agreements;
+    }
+
+    /**
+     * Whether a record's read offered an include.
+     *
+     * @param  Person  $record  The record, as read.
+     * @param  PersonInclude  $include  The include.
+     */
+    private static function offered(Person $record, PersonInclude $include): bool
+    {
+        foreach ($record->includable ?? [] as $offered) {
+            if ($offered === $include || $offered === $include->value) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

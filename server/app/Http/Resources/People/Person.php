@@ -8,6 +8,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
+use App\Enums\People\PersonInclude;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Http\Resources\Directory\ProfileFieldValue;
 use App\Http\Resources\Ledger\LedgerBalance;
@@ -18,7 +19,9 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
+use App\Support\Includes\Included;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
 use App\Support\People\ReachablePoint;
@@ -168,13 +171,26 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::Money)] #[ReadAlone]
     public ?LedgerBalance $balance;
 
+    /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
+    #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
+    public ?array $included;
+
+    /** @var list<PersonInclude> Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`. */
+    #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
+    public ?array $includable;
+
+    /** @var list<PersonInclude> The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a fresh proof (R579). Given only by a read that sent `include`. */
+    #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
+    public ?array $includeWaiting;
+
     /**
      * The answer for a person as read: whole where the view was read whole, and as a row of a list
      * otherwise, the fields read alone then null.
      *
      * @param  PersonView  $view  The person with what is read about them.
+     * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
      */
-    public function __construct(PersonView $view)
+    public function __construct(PersonView $view, ?Included $included = null)
     {
         $person = $view->person;
         $this->id = $person->publicId();
@@ -216,16 +232,24 @@ final readonly class Person implements PersonRecordAnswer
         $this->memberships = $whole?->has(VisibilityClass::Account) === true ? array_map(Membership::of(...), $whole->memberships) : null;
         $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->nameable), $whole->roles) : null;
         $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
+        $this->included = $included?->values;
+        /** @var ?list<PersonInclude> $includable */
+        $includable = $included?->includable;
+        $this->includable = $includable;
+        /** @var ?list<PersonInclude> $waiting */
+        $waiting = $included?->waiting;
+        $this->includeWaiting = $waiting;
     }
 
     /**
      * The answer for a person as read.
      *
      * @param  PersonView  $view  The person with what is read about them.
+     * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
      */
-    public static function of(PersonView $view): self
+    public static function of(PersonView $view, ?Included $included = null): self
     {
-        return new self($view);
+        return new self($view, $included);
     }
 
     /**

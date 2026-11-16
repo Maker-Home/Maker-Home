@@ -12,11 +12,13 @@ use Tests\Unit\Api\RouteWalkTest;
  * and a declaration changed on a route is changed here too, on purpose. A row holds `namesPerson`
  * always, and says the classes of its path's person it asks (`pathPersonClasses`), its answer status,
  * `firstParty`, `ownTransactions`, `rateLimitTarget` and `idempotencyKeyRequired` only where they hold:
- * one it leaves out reads as the walk's default.
+ * one it leaves out reads as the walk's default. A read that takes includes holds each under
+ * `includable`, by name: its permission, fresh proof, scopes, largest number of statements, and for a
+ * list its size and the operation that goes on from it.
  */
 final class People
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool, includable?: array<string, array{permission: string, freshProof: string, scopes: list<string>, statements: int, size?: int, continuedBy?: string}>}> */
     public const array OPERATIONS = [
         'addGuardian' => [
             'permission' => 'members.guardian.manage',
@@ -125,6 +127,11 @@ final class People
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => [],
+            'includable' => [
+                'messages' => ['permission' => 'messages.record.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listPersonMessages'],
+                'agreements' => ['permission' => 'members.agreement.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 5, 'size' => 50, 'continuedBy' => 'listPersonAgreements'],
+                'possibleDuplicates' => ['permission' => 'members.person.list', 'freshProof' => 'none', 'scopes' => ['everything'], 'statements' => 11, 'size' => 10, 'continuedBy' => 'listPossibleDuplicates'],
+            ],
         ],
         'readPersonNeighbors' => [
             'permission' => 'members.person.list',

@@ -421,14 +421,16 @@ final readonly class AuditPath
     /**
      * Record that a record was read where its reading is recorded (AUD-2), such as an admin opening
      * another person's record: an entry of the kind `sensitiveRead`, by whoever is acting, naming the
-     * record and no field or value. It is written at commit like any other entry, so a read whose call is
-     * refused or fails records nothing.
+     * record and no field or value, and, as ordinary facts beside it, what else the caller names, such as
+     * the includes given with it (R579). It is written at commit like any other entry, so a read whose
+     * call is refused or fails records nothing.
      *
      * @param  Model  $model  The record read, which implements {@see AuditedRecord}.
+     * @param  array<string, string>  $facts  Other facts of the reading, by camelCase name; none by default.
      *
      * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
      */
-    public function recordSensitiveRead(Model $model): void
+    public function recordSensitiveRead(Model $model, array $facts = []): void
     {
         $record = $this->recordOf($model);
         $connection = $this->connectionOf($model);
@@ -445,7 +447,7 @@ final readonly class AuditPath
             $record->auditRecordKind(),
             $publicId,
             $this->tableOf($model),
-            [],
+            array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts)),
         ));
     }
 

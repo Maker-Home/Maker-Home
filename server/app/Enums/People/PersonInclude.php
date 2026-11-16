@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\People;
+
+use App\Contracts\Includes\RecordIncludeName;
+
+/**
+ * The includes of a person's read (docs/design.md API-25, R577): what a caller may ask for by name in
+ * `include`, answered beside the person under `included`. Each is the first page of a list that has an
+ * operation of its own, which goes on from the page's `nextCursor`.
+ */
+enum PersonInclude: string implements RecordIncludeName
+{
+    /** The messages sent to the person, newest first, ten to a page, as listPersonMessages lists them. */
+    case Messages = 'messages';
+
+    /** Where the person stands in each agreement, by the agreements' keys, fifty to a page, as listPersonAgreements lists them. */
+    case Agreements = 'agreements';
+
+    /** The people the person looks like, by name, ten to a page, as listPossibleDuplicates lists them. */
+    case PossibleDuplicates = 'possibleDuplicates';
+
+    /**
+     * The person's read.
+     */
+    #[\Override]
+    public static function read(): string
+    {
+        return 'readPerson';
+    }
+}

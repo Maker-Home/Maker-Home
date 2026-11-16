@@ -7,11 +7,9 @@ namespace App\Http\Controllers\Api\People;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
-use App\Services\People\PersonListing;
-use App\Services\People\PersonViews;
+use App\Services\People\PersonPossibleDuplicatesInclude;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
-use App\Support\People\PossibleDuplicate;
 use App\Support\Refusal;
 
 /**
@@ -19,18 +17,15 @@ use App\Support\Refusal;
  * name and date of birth, an email address, a phone number or a postal address, for an admin to review
  * and merge. It decides nothing. A person the caller may not name is in no page and no count, and a
  * caller who may not name the person the path names is answered not found, as for an id that names
- * nobody (R129).
+ * nobody (R129). Its first ten are also an include of the person's read, `possibleDuplicates`, whose
+ * cursor this list goes on from.
  */
 final readonly class ListPossibleDuplicates
 {
     /**
-     * @param  PersonListing  $listing  Pages the candidates.
-     * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  PersonPossibleDuplicatesInclude  $duplicates  Builds a page, as the include of the person's read does.
      */
-    public function __construct(
-        private PersonListing $listing,
-        private PersonViews $views,
-    ) {}
+    public function __construct(private PersonPossibleDuplicatesInclude $duplicates) {}
 
     /**
      * One page of the candidates.
@@ -41,12 +36,6 @@ final readonly class ListPossibleDuplicates
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $caller = Caller::of($request);
-        $page = $this->listing->duplicates($personId, $request->page(), fn (Person $candidate): bool => $this->views->mayName($candidate, $caller));
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-
-        return new Page(array_map(static fn (PossibleDuplicate $duplicate): PersonSummary => PersonSummary::of($duplicate->person), $page->items), $page->nextCursor);
+        return $this->duplicates->page($personId, Caller::of($request), $request->page());
     }
 }

@@ -286,8 +286,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_each_agreement_has_one_line_signed_with_the_day_or_not_signed_with_the_page_that_signs_it(): void
     {
-        $this->signInReadEveryTime();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([$this->agreementLine('liabilityWaiver', 'Liability waiver', true), $this->agreementLine('toolRules', 'Tool rules', false)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', true), $this->agreementLine('toolRules', 'Tool rules', false)]));
 
         $this->get('/portal/profile')->assertOk()
             ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2">Sign it</a>'], false);
@@ -295,8 +294,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_waiver_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
     {
-        $this->signInReadEveryTime();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([$this->agreementLine('liabilityWaiver', 'Liability waiver', false)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', false)]));
 
         $unsigned = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
@@ -304,12 +302,21 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringNotContainsString('signed on', $unsigned);
     }
 
-    public function test_agreements_refused_are_told_in_the_card_in_the_servers_words(): void
+    public function test_agreements_offered_and_not_given_are_told_in_the_card(): void
     {
-        $this->signInReadEveryTime();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
+        $this->signInReadEveryTime(self::agreementsNotGiven());
 
-        $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Agreements', 'The member system is busy. Try again soon.']);
+        $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Agreements', 'The member system gave an answer this page cannot read. Try again in a minute.']);
+    }
+
+    public function test_the_profile_reads_the_record_with_its_agreements_and_never_calls_the_list(): void
+    {
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', true)]));
+
+        $this->get('/portal/profile')->assertOk()->assertSee('Liability waiver:');
+
+        $this->assertSame([['include' => 'agreements']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'query'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'));
     }
 
     /**

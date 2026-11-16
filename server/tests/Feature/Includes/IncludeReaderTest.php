@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Includes;
+
+use App\Contracts\Includes\RecordInclude;
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Models\People\Person;
+use App\Services\Includes\IncludeReader;
+use App\Services\Includes\RecordIncludes;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Includes\Included;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\People\PeopleOperationsTestCase;
+use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\Includes\RecordPermissionsByKey;
+use Tests\Support\Includes\SampleInclude;
+use Tests\Support\Includes\SampleIncludedObject;
+use Tests\Support\Includes\SampleRecordInclude;
+use Tests\Support\MemoryLogger;
+
+/**
+ * The reader of includes, with sample includes (docs/design.md API-25, R578, R579): each outcome of its
+ * steps, in the order of the enum: the permission for the record, the token's scope, whether it was
+ * named, the proof it asks, and what it gives, read under a savepoint that is rolled back.
+ */
+final class IncludeReaderTest extends PeopleOperationsTestCase
+{
+    private RecordPermissionsByKey $held;
+
+    private ScriptedFreshProofs $proven;
+
+    private MemoryLogger $log;
+
+    private Person $record;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->held = new RecordPermissionsByKey;
+        $this->proven = new ScriptedFreshProofs;
+        $this->log = new MemoryLogger;
+        $this->record = $this->person();
+    }
+
+    public function test_each_include_held_is_given_in_the_order_of_the_enum_and_offered(): void
+    {
+        $this->held->hold(Permission::MembersPersonList);
+        $this->held->hold(Permission::MembersPersonView);
+
+        $included = $this->read([$this->sample(SampleInclude::Second, Permission::MembersPersonView), $this->sample(SampleInclude::First, Permission::MembersPersonList)], [SampleInclude::Second, SampleInclude::First]);
+
+        $this->assertSame(['first', 'second'], array_keys($included->values));
+        $this->assertSame([SampleInclude::First, SampleInclude::Second], $included->includable);
+        $this->assertSame([], $included->waiting);
+        $this->assertInstanceOf(SampleIncludedObject::class, $included->values['first']);
+    }
+
+    public function test_an_include_not_held_is_in_nothing_and_one_held_only_by_a_role_whose_powers_are_not_live_waits_if_named(): void
+    {
+        $this->held->holdNotLive(Permission::MembersPersonList);
+        $this->held->holdNotLive(Permission::MembersPersonView);
+        $first = $this->sample(SampleInclude::First, Permission::MembersPersonList);
+        $third = $this->sample(SampleInclude::Third, Permission::MessagesRecordView);
+
+        $included = $this->read([$first, $this->sample(SampleInclude::Second, Permission::MembersPersonView), $third], [SampleInclude::First, SampleInclude::Third]);
+
+        $this->assertSame([], $included->values);
+        $this->assertSame([SampleInclude::First, SampleInclude::Second], $included->includable, 'Held by a role whose powers are not live, it may be given, named or not; not held, it is in nothing.');
+        $this->assertSame([SampleInclude::First], $included->waiting, 'Only one named waits.');
+        $this->assertSame(0, $first->given + $third->given, 'Neither is asked.');
+    }
+
+    public function test_a_token_without_its_scope_leaves_it_out_and_a_key_alone_consults_no_scope(): void
+    {
+        $this->held->hold(Permission::MembersPersonList);
+        $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonList, scopes: [TokenScope::Everything])];
+        $personal = new Caller(CredentialKind::PersonalToken, $this->record->publicId(), $this->ids->next(), [TokenScope::PersonalToken]);
+        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->ids->next());
+
+        $byToken = $this->read($includes, [SampleInclude::First], $personal);
+        $byKey = $this->read($includes, [SampleInclude::First], $key);
+
+        $this->assertSame([[], []], [$byToken->includable, array_keys($byToken->values)]);
+        $this->assertSame([[SampleInclude::First], ['first']], [$byKey->includable, array_keys($byKey->values)]);
+    }
+
+    public function test_one_not_named_is_offered_and_not_asked(): void
+    {
+        $this->held->hold(Permission::MembersPersonList);
+        $this->held->hold(Permission::MembersPersonView);
+        $first = $this->sample(SampleInclude::First, Permission::MembersPersonList);
+
+        $included = $this->read([$first, $this->sample(SampleInclude::Second, Permission::MembersPersonView)], [SampleInclude::Second]);
+
+        $this->assertSame([[SampleInclude::First, SampleInclude::Second], ['second'], []], [$included->includable, array_keys($included->values), $included->waiting]);
+        $this->assertSame(0, $first->given);
+    }
+
+    public function test_one_that_asks_a_recent_proof_waits_without_it_is_given_with_it_and_the_proof_is_asked_once_a_call(): void
+    {
+        $this->held->hold(Permission::MembersPersonList);
+        $this->held->hold(Permission::MembersPersonView);
+        $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonList, FreshProof::Recent), $this->sample(SampleInclude::Second, Permission::MembersPersonView, FreshProof::Recent)];
+
+        $without = $this->read($includes, [SampleInclude::First, SampleInclude::Second]);
+        $this->assertSame([SampleInclude::First, SampleInclude::Second], $without->waiting);
+        $this->assertSame([], $without->values);
+        $this->assertSame([[FreshProof::Recent, 'listPeople', [$this->record->public_id]]], $this->proven->asked, 'Asked once a call, of the read and its record.');
+
+        $this->proven->given = true;
+        $with = $this->read($includes, [SampleInclude::First, SampleInclude::Second]);
+        $this->assertSame([[], ['first', 'second']], [$with->waiting, array_keys($with->values)]);
+    }
+
+    public function test_one_that_throws_or_refuses_is_left_out_and_logged_while_the_others_answer(): void
+    {
+        $this->held->hold(Permission::MembersPersonList);
+        $this->held->hold(Permission::MembersPersonView);
+        $this->held->hold(Permission::MessagesRecordView);
+        $throws = new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, static fn (): object => throw new \RuntimeException('A secret in the message.'));
+        $refuses = new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonView, static fn (): object => StandardRefusals::notFound());
+
+        $included = $this->read([$throws, $refuses, $this->sample(SampleInclude::Third, Permission::MessagesRecordView)], [SampleInclude::First, SampleInclude::Second, SampleInclude::Third]);
+
+        $this->assertSame(['third'], array_keys($included->values));
+        $this->assertSame([SampleInclude::First, SampleInclude::Second, SampleInclude::Third], $included->includable, 'One that failed may be asked for again.');
+        $this->assertSame([], $included->waiting);
+        $this->assertSame([
+            ['level' => 'error', 'message' => 'An include failed and is left out', 'context' => ['include' => 'first', 'fault' => \RuntimeException::class]],
+            ['level' => 'error', 'message' => 'An include failed and is left out', 'context' => ['include' => 'second', 'fault' => 'App\Support\Refusal:notFound']],
+        ], $this->log->entries());
+        $this->assertStringNotContainsString('secret', (string) json_encode($this->log->entries()));
+    }
+
+    public function test_what_an_include_writes_is_rolled_back_and_the_call_s_transaction_goes_on(): void
+    {
+        $this->held->hold(Permission::MembersPersonList);
+        $this->held->hold(Permission::MembersPersonView);
+        $written = 'Sample Written Person '.$this->ids->next()->value;
+        $writes = new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, function () use ($written): object {
+            $this->fixture->person(name: $written);
+
+            return new SampleIncludedObject('It wrote.');
+        });
+        $throwsAfterWriting = new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonView, function () use ($written): object {
+            $this->fixture->person(name: $written);
+
+            throw new \RuntimeException('After writing.');
+        });
+        $own = 'Sample Own Person '.$this->ids->next()->value;
+
+        $level = null;
+        $included = $this->asSomeone(function () use ($writes, $throwsAfterWriting, $own, &$level): Included {
+            return DB::transaction(function () use ($writes, $throwsAfterWriting, $own, &$level): Included {
+                $read = $this->read([$writes, $throwsAfterWriting], [SampleInclude::First, SampleInclude::Second]);
+                $level = DB::transactionLevel();
+                $this->fixture->person(name: $own);
+
+                return $read;
+            });
+        });
+
+        $this->assertSame(['first'], array_keys($included->values), 'It is given what it answered.');
+        $this->assertSame(1, $level, 'The call\'s own transaction is where it was.');
+        $this->assertSame(0, $this->stored(Person::class)->where('name', $written)->count(), 'Nothing either include wrote is kept.');
+        $this->assertSame(1, $this->stored(Person::class)->where('name', $own)->count(), 'What the call wrote itself is kept.');
+    }
+
+    /**
+     * What the reader gives, with these includes added.
+     *
+     * @param  list<RecordInclude>  $includes  The includes.
+     * @param  non-empty-list<SampleInclude>  $named  The names asked for.
+     * @param  ?Caller  $caller  Who calls; the record's own person with a token of every scope when null.
+     */
+    private function read(array $includes, array $named, ?Caller $caller = null): Included
+    {
+        $registry = new RecordIncludes;
+        foreach ($includes as $include) {
+            /** @var SampleInclude $name */
+            $name = $include->name();
+            $registry->add($name, static fn (): RecordInclude => $include);
+        }
+        $reader = new IncludeReader($registry, $this->held, $this->proven, $this->app->make(ConnectionInterface::class), $this->log);
+        $caller ??= new Caller(CredentialKind::Token, $this->record->publicId(), $this->ids->next(), [TokenScope::Everything]);
+
+        return $reader->read($caller, $this->record, $this->record->publicId(), $named);
+    }
+
+    /**
+     * A sample include that gives an object.
+     *
+     * @param  SampleInclude  $name  Its name.
+     * @param  Permission  $permission  Its permission.
+     * @param  FreshProof  $proof  The proof it asks.
+     * @param  non-empty-list<TokenScope>  $scopes  Its scopes.
+     */
+    private function sample(SampleInclude $name, Permission $permission, FreshProof $proof = FreshProof::None, array $scopes = [TokenScope::Everything, TokenScope::PersonalToken]): SampleRecordInclude
+    {
+        return new SampleRecordInclude($name, $permission, static fn (): object => new SampleIncludedObject('A note.'), $proof, $scopes);
+    }
+}

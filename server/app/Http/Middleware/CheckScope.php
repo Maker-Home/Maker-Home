@@ -50,15 +50,26 @@ final readonly class CheckScope
      */
     public function handle(Request $request, Closure $next, string ...$scopes): Response
     {
-        $caller = Caller::of($request);
-        $declared = array_map(static fn (string $scope): TokenScope => TokenScope::from($scope), array_filter($scopes, static fn (string $scope): bool => $scope !== ''));
-        if ($declared !== [] && $caller->hasToken() && array_intersect(
-            array_map(static fn (TokenScope $scope): string => $scope->value, $caller->scopes),
-            array_map(static fn (TokenScope $scope): string => $scope->value, $declared),
-        ) === []) {
+        $declared = array_values(array_map(static fn (string $scope): TokenScope => TokenScope::from($scope), array_filter($scopes, static fn (string $scope): bool => $scope !== '')));
+        if (! self::admits(Caller::of($request), $declared)) {
             return new RefusalResponse(StandardRefusals::scopeExcludes());
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether a caller's credential reaches what these scopes include: a person's token that holds one
+     * of them, and any caller with no token, whom no scope consults. No scope declared shuts no one out.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<TokenScope>  $scopes  The scopes that include it.
+     */
+    public static function admits(Caller $caller, array $scopes): bool
+    {
+        return $scopes === [] || ! $caller->hasToken() || array_intersect(
+            array_map(static fn (TokenScope $scope): string => $scope->value, $caller->scopes),
+            array_map(static fn (TokenScope $scope): string => $scope->value, $scopes),
+        ) !== [];
     }
 }

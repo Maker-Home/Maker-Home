@@ -13,6 +13,7 @@ use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\FieldPresence;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Files\StoredFileDownload;
@@ -49,7 +50,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * Each item of a page of a list ({@see Page}) is a row, and a row leaves out every field marked
  * {@see ReadAlone} without reading it, so a list builds its rows without those fields, null in PHP. Anywhere
  * else such a field is written as any other, and one the caller may see that is null where its `@var` says
- * it holds a value is a mistake.
+ * it holds a value is a mistake. A field marked {@see IncludeDependent} is left out of every row, and
+ * wherever it is null, which it is unless the call sent `include`.
  *
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
  * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
@@ -210,7 +212,8 @@ final readonly class AnswerWriter
                 throw new \LogicException($class->getName().'::$'.$property->getName().': every field of a person carries a visibility class, and no other field does; a person record implements PersonRecordAnswer.');
             }
             $readAlone = $property->getAttributes(ReadAlone::class) !== [];
-            if ($readAlone && $row) {
+            $includeDependent = $property->getAttributes(IncludeDependent::class) !== [];
+            if (($readAlone || $includeDependent) && $row) {
                 continue;
             }
             $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
@@ -226,7 +229,7 @@ final readonly class AnswerWriter
             if ($readAlone && $value === null && ! $this->types->allowsNull($property)) {
                 throw new \LogicException($class->getName().'::$'.$property->getName().': a field read alone is given a value wherever the record is answered but in a row of a list.');
             }
-            if ($value === null && $mayBeLeftOut) {
+            if ($value === null && ($mayBeLeftOut || $includeDependent)) {
                 continue;
             }
             $written = match (true) {

@@ -57,6 +57,8 @@ final readonly class ShowProfile
      */
     public function __invoke(): Response
     {
+        // The page draws the agreements beside the record, so they come with it in one call.
+        $this->person->drawsAgreements();
         $record = $this->person->record();
         if (! $record instanceof Person) {
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', 'Profile');

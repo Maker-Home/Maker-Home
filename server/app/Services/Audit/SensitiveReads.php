@@ -64,14 +64,15 @@ final readonly class SensitiveReads
      * @param  Caller  $caller  Who reads.
      * @param  Person  $person  Whose fields.
      * @param  list<VisibilityClass>  $shown  The classes shown.
+     * @param  list<string>  $included  The names of the includes given beside the record (R579), which the entry names as one fact, `included`; none for a read that gave none.
      * @return bool Whether it was recorded.
      */
-    public function record(Caller $caller, Person $person, array $shown): bool
+    public function record(Caller $caller, Person $person, array $shown, array $included = []): bool
     {
         if (! $this->isRecorded($caller, $person, $shown)) {
             return false;
         }
-        $this->audit->recordSensitiveRead($person);
+        $this->audit->recordSensitiveRead($person, $included === [] ? [] : ['included' => implode(',', $included)]);
 
         return true;
     }

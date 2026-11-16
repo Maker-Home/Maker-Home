@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordAnswer;
+use App\Services\Includes\RecordIncludes;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\OpaqueAnswer;
+use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ServedDocument;
@@ -18,12 +21,15 @@ use App\Support\Contract\DocType;
 use App\Support\Contract\Example;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Files\StoredFileDownload;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Illuminate\Routing\Route;
+use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -39,7 +45,9 @@ use Symfony\Component\HttpFoundation\Response;
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. A field that a row of a list leaves out says
- * {@see ReadAlone}, and the contract marks it `x-readAlone`. Each class is one named schema, named for the
+ * {@see ReadAlone}, and the contract marks it `x-readAlone`. A field that only a read that sent `include`
+ * carries says {@see IncludeDependent}, is never required, and a map of what was given is the record's
+ * schema of its includes, `<name>Included`. Each class is one named schema, named for the
  * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
  * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
  * catalogue whose values `x-catalogues` explains ({@see CatalogueBlock::explainsValues()}); a {@see Page} of a class is the schema
@@ -55,10 +63,16 @@ final readonly class TypeSchemas
     /**
      * @param  DeclaredTypes  $types  Reads doc comment types.
      * @param  CatalogueBlock  $catalogues  How an enum's field is written.
+     * @param  RecordIncludes  $includes  Every read's includes, for a record's schema of them.
+     * @param  Router  $router  The application's routes, where a list include's operation is found.
+     * @param  OperationDeclarations  $declarations  Says which route is which operation.
      */
     public function __construct(
         private DeclaredTypes $types,
         private CatalogueBlock $catalogues,
+        private RecordIncludes $includes,
+        private Router $router,
+        private OperationDeclarations $declarations,
     ) {}
 
     /**
@@ -200,6 +214,92 @@ final readonly class TypeSchemas
 
             return $schema;
         });
+    }
+
+    /**
+     * A reference to the schema of what a record's read gives for its includes, written the first time:
+     * an object of each include added for the read, by name, none required; a list include is its list's
+     * own answer, as the operation that goes on from it declares it, and an object include its resource.
+     *
+     * @param  \ReflectionClass<covariant object>  $record  The record's resource class.
+     * @param  class-string<RecordIncludeName>  $names  The enum of its includes.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When a list include's operation is not among the routes, or an include cannot be written.
+     */
+    private function includedSchema(\ReflectionClass $record, string $names, SchemaRegistry $registry): array
+    {
+        $read = $names::read();
+
+        return $registry->reference(self::includedSchemaName($record), 'the includes of '.$read, function () use ($read, $registry): array {
+            $properties = [];
+            $problems = [];
+            foreach ($this->includes->of($read) as $include) {
+                $name = (string) $include->name()->value;
+                $continuedBy = $include->continuedBy();
+                if ($continuedBy === null) {
+                    $resource = (string) $include->resource();
+                    if (! class_exists($resource)) {
+                        $problems[] = "the include {$name} of {$read} answers {$resource}, which is not a class";
+
+                        continue;
+                    }
+                    $properties[$name] = $this->resource($resource, $registry);
+
+                    continue;
+                }
+                $controller = $this->controllerOf($continuedBy);
+                $answer = $controller === null ? null : $this->answerOf(new \ReflectionMethod($controller, '__invoke'), $registry)['schema'];
+                if ($answer === null) {
+                    $problems[] = "the include {$name} of {$read} is continued by {$continuedBy}, which is no operation that answers a body";
+
+                    continue;
+                }
+                $properties[$name] = $answer;
+            }
+            if ($problems !== []) {
+                throw new ContractError($problems);
+            }
+
+            return [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'description' => 'What the read gave for the includes named, each under its name: given only by a read that sent include.',
+                'properties' => $properties === [] ? new \stdClass : $properties,
+            ];
+        });
+    }
+
+    /**
+     * The controller of an operation, by its id, among the application's routes.
+     *
+     * @param  string  $operationId  The operation's id.
+     * @return ?class-string Null where no operation has that id.
+     */
+    private function controllerOf(string $operationId): ?string
+    {
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            if ($this->declarations->isOperation($route) && $this->declarations->operationId($route) === $operationId) {
+                $controller = $route->getControllerClass();
+
+                return is_string($controller) && class_exists($controller) && method_exists($controller, '__invoke') ? $controller : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The name of the schema of what a record's read gives for its includes: the record's schema name
+     * with `Included` after it, as `personIncluded`.
+     *
+     * @param  \ReflectionClass<covariant object>  $record  The record's resource class.
+     */
+    public static function includedSchemaName(\ReflectionClass $record): string
+    {
+        return lcfirst($record->getShortName()).'Included';
     }
 
     /**
@@ -422,7 +522,11 @@ final readonly class TypeSchemas
         } else {
             [$name, $nullable] = $this->nativeType($type, $where);
             $context = $property->getDeclaringClass();
-            if ($name === 'array') {
+            if ($name === 'array' && $doc !== null && $property->getAttributes(IncludeDependent::class) !== [] && preg_replace('/\s+/', '', $doc['type']) === 'array<string,object>') {
+                // What a read gave for the includes named: the record's own schema of its includes, which
+                // the generator writes from the includes added for its read.
+                $schema = $this->includedSchema($context, $property->getAttributes(IncludeDependent::class)[0]->newInstance()->names, $registry);
+            } elseif ($name === 'array') {
                 $union = $doc === null ? [] : $this->parse($doc['type'], $context, $where);
                 $schema = $this->docSchema(array_values(array_filter($union, static fn (DocType $alternative): bool => $alternative->name !== 'null')), $context, $registry, $where);
             } else {
@@ -440,7 +544,7 @@ final readonly class TypeSchemas
                 throw new ContractError(["{$where}: a format is declared on text alone, or on a list of text, where it is each item's"]);
             }
         }
-        if ($property->getAttributes(ReadAlone::class) !== []) {
+        if ($property->getAttributes(ReadAlone::class) !== [] || $property->getAttributes(IncludeDependent::class) !== []) {
             // A field read alone is null in PHP in a row, which leaves it out: its `@var` says what an answer holds.
             if ($this->types->property($property) === null) {
                 throw new ContractError(["{$where}: a field read alone says with @var what an answer holds, since a row leaves it null"]);

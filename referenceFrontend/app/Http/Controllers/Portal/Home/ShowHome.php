@@ -101,6 +101,8 @@ final readonly class ShowHome
      */
     public function __invoke(Request $request): Response
     {
+        // The page draws the agreements beside the record, so they come with it in one call.
+        $this->person->drawsAgreements();
         $record = $this->person->record();
         $person = $record instanceof Person ? $record : null;
         $memberships = $person !== null ? $this->person->memberships() : null;

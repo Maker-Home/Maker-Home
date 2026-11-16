@@ -10,6 +10,7 @@ use App\ApiClient\ChatTransportList;
 use App\ApiClient\ImportRun;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -17,18 +18,24 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\IncludeStatus;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}`: one person's page (docs/design.md ADM-2, readPerson), with only the
- * fields the API answers for this caller, among them the household and the roles the person holds now,
- * which the record carries, and beside them what the API gives of the person to a caller who may see it:
- * the people they look like (listPossibleDuplicates), their memberships (listPersonMemberships) and
- * messages (listPersonMessages), each paged by its own cursor. Each part is asked only of a person who
- * holds its permission, and a part the API refuses shows its refusal in its place.
+ * `GET /admin/people/{personId}`: one person's page (docs/design.md ADM-2, API-25, readPerson), with only
+ * the fields the API answers for this caller, among them the household, the memberships not ended and the
+ * roles the person holds now, which the record carries. The record is read with two includes beside it,
+ * the people the person looks like and the first ten of their messages, and the page always names both
+ * and asks no permission of its own for either: the answer says which this caller may be given. One given
+ * is drawn; one that waits for the caller to confirm it is them, or that the server could not read just
+ * then, says so in its card; one the caller may not be given draws no card. A later page of the messages
+ * (`messagesCursor`) names only the look-alikes and reads that page from listPersonMessages, ten at a
+ * time. Every membership ever held (listPersonMemberships) is read only when the page is opened to show
+ * the memberships that have ended (`memberships=all`), or at a later page of them; a part the API refuses
+ * shows its refusal in its place.
  *
  * The actions are offered as the person's permissions allow: their details changed, the link that
  * confirms their email address sent again while it is not confirmed (SEC-14), their name and date
@@ -65,8 +72,11 @@ final readonly class ShowPerson
     /** How many chat transports one call of the list reads: the largest page the API gives. */
     private const int TRANSPORTS = 200;
 
-    /** How many people the duplicates and the search show. */
+    /** How many people the duplicates and the search show, and how many messages a page of them shows. */
     private const int FEW = 10;
+
+    /** The query's name of the choice that shows every membership, ended ones among them, and its value. */
+    public const array ALL_MEMBERSHIPS = ['memberships' => 'all'];
 
     /** The kind of record a person is in the audit trail. */
     public const string PERSON_RECORD = 'person';
@@ -98,15 +108,17 @@ final readonly class ShowPerson
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
-        if ($person instanceof Refusal) {
-            return $this->pages->refusedPage($person, 'readPerson', 'Person');
-        }
         $cursors = [];
         foreach (self::CURSORS as $part => $name) {
             $value = $request->query($name);
             $cursors[$part] = is_string($value) && $value !== '' ? $value : null;
         }
+        $includes = $cursors['messages'] === null ? [PersonInclude::Messages, PersonInclude::PossibleDuplicates] : [PersonInclude::PossibleDuplicates];
+        $person = $this->api->readPerson($personId, implode(',', array_map(static fn (PersonInclude $include): string => $include->value, $includes)));
+        if ($person instanceof Refusal) {
+            return $this->pages->refusedPage($person, 'readPerson', 'Person');
+        }
+        $allMemberships = $request->query(array_key_first(self::ALL_MEMBERSHIPS)) === self::ALL_MEMBERSHIPS['memberships'] || $cursors['memberships'] !== null;
         $find = $request->query('find');
         $find = is_string($find) && $find !== '' ? $find : null;
         $findCursor = $request->query(self::FIND_CURSOR);
@@ -117,6 +129,10 @@ final readonly class ShowPerson
         }
         $seesMemberships = $this->access->holds(PermissionKey::MembersMembershipView);
         $listsPeople = $this->access->holds(PermissionKey::MembersPersonList);
+        $messages = self::included($person, PersonInclude::Messages, $person->included?->messages);
+        if ($cursors['messages'] !== null && $messages !== null) {
+            $messages = $this->part($this->api->listPersonMessages($personId, $cursors['messages'], self::FEW), 'listPersonMessages');
+        }
 
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
@@ -125,16 +141,16 @@ final readonly class ShowPerson
             'find' => $find,
             'findCursor' => $findCursor,
             'looksLike' => self::looksLike($request),
-            'duplicates' => $listsPeople
-                ? $this->part($this->api->listPossibleDuplicates($personId, null, self::FEW), 'listPossibleDuplicates') : null,
+            'duplicates' => self::included($person, PersonInclude::PossibleDuplicates, $person->included?->possibleDuplicates),
             'found' => $find !== null && $listsPeople
                 ? $this->part($this->api->listPeople($find, cursor: $findCursor, limit: self::FEW), 'listPeople') : null,
             'household' => $person->household,
-            'memberships' => $seesMemberships
+            'allMemberships' => $allMemberships,
+            'memberships' => $allMemberships && $seesMemberships
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
+            'membershipsNow' => $person->memberships,
             'roles' => $person->roles,
-            'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
-                ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
+            'messages' => $messages,
             'showsHistory' => $this->access->holds(PermissionKey::SystemAuditView),
             'chatTransports' => $this->chatTransports($person),
             'refreshRun' => $this->refreshRun($request, $personId),
@@ -142,6 +158,46 @@ final readonly class ShowPerson
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
         ])->render());
+    }
+
+    /**
+     * One include of the person as the read answered it: what was given, why it was not where the caller
+     * may be given it, or null where the caller may not, which draws no card.
+     *
+     * @template T of object
+     *
+     * @param  Person  $person  The person as read.
+     * @param  PersonInclude  $include  The include.
+     * @param  T|null  $given  What the read gave of it; null where it gave none.
+     * @return T|IncludeStatus|null
+     */
+    private static function included(Person $person, PersonInclude $include, ?object $given): ?object
+    {
+        if ($given !== null) {
+            return $given;
+        }
+        if (self::among($person->includeWaiting ?? [], $include)) {
+            return IncludeStatus::Waiting;
+        }
+
+        return self::among($person->includable ?? [], $include) ? IncludeStatus::Failed : null;
+    }
+
+    /**
+     * Whether a list of includes, as the read answered it, holds one.
+     *
+     * @param  list<PersonInclude|string>  $includes  The list.
+     * @param  PersonInclude  $include  The include.
+     */
+    private static function among(array $includes, PersonInclude $include): bool
+    {
+        foreach ($includes as $named) {
+            if ($named === $include || $named === $include->value) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

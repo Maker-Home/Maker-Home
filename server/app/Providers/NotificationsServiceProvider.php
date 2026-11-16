@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\TextReplies;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\NotificationPreferences;
@@ -20,6 +21,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Channel;
+use App\Enums\People\PersonInclude;
 use App\Jobs\Notifications\MatchChatAccounts;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Listeners\Notifications\MatchChatAccountsOnSignInAddress;
@@ -29,6 +31,7 @@ use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
 use App\Models\Notifications\TextConsent;
 use App\Models\Notifications\UntiedChatAccount;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountMatches;
@@ -40,6 +43,7 @@ use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationReferenceHolder;
+use App\Services\Notifications\PersonMessagesInclude;
 use App\Services\Notifications\QueuedJobTries;
 use App\Services\Notifications\RecordedNotificationPreferences;
 use App\Services\Notifications\TextConsentBook;
@@ -132,6 +136,7 @@ final class NotificationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::Messages, fn (): RecordInclude => $this->app->make(PersonMessagesInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (NotificationSettings::declarations() as $declaration) {
             $settings->declare($declaration);

@@ -16,7 +16,8 @@ namespace App\Services\Contract;
  * the server does with an input left out. An answer keeps the names of its headers, in lower case. A person's record keeps its
  * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` is read
  * as true where it is written true and false otherwise, and `x-namesPerson` as the classes it lists,
- * sorted, none where it is not written. The security is each
+ * sorted, none where it is not written. `x-includable` is each include by name, without what it costs.
+ * The security is each
  * alternative as its schemes' names joined by `+`, the empty name for no credential.
  */
 final readonly class CallerView
@@ -133,11 +134,43 @@ final readonly class CallerView
             'x-scopes' => $scopes,
             'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,
             'x-namesPerson' => self::classList(is_array($operation['x-namesPerson'] ?? null) ? $operation['x-namesPerson'] : []),
+            'x-includable' => self::includable($operation['x-includable'] ?? null),
             'security' => $this->security($operation['security'] ?? null),
             'parameters' => $parameters,
             'body' => $this->body($contract, $operation['requestBody'] ?? null, ! $sent),
             'responses' => $this->responses($contract, is_array($operation['responses'] ?? null) ? $operation['responses'] : []),
         ];
+    }
+
+    /**
+     * A read's includes as a caller depends on them, by name: each one's type, permission, fresh proof
+     * and scopes, sorted, and for a list its size and the operation that goes on from it. What it costs
+     * is not among them. None where the read takes none.
+     *
+     * @param  array<mixed>|scalar|null  $written  The operation's `x-includable`.
+     * @return array<string, array<string, mixed>>
+     */
+    private static function includable(mixed $written): array
+    {
+        $includes = [];
+        foreach (is_array($written) ? $written : [] as $name => $include) {
+            if (! is_array($include)) {
+                continue;
+            }
+            $scopes = is_array($include['scopes'] ?? null) ? array_values(array_map('strval', $include['scopes'])) : [];
+            sort($scopes);
+            $includes[(string) $name] = [
+                'type' => $include['type'] ?? null,
+                'permission' => $include['permission'] ?? null,
+                'freshProof' => $include['freshProof'] ?? null,
+                'scopes' => $scopes,
+                'size' => $include['size'] ?? null,
+                'continuedBy' => $include['continuedBy'] ?? null,
+            ];
+        }
+        ksort($includes, SORT_STRING);
+
+        return $includes;
     }
 
     /**

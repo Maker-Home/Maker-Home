@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Includes;
+
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\Includes\RecordInclude;
+use App\Contracts\Includes\RecordIncludeName;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\CheckScope;
+use App\Support\Api\Caller;
+use App\Support\Includes\Included;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The one class that gives a record's includes (docs/design.md API-25, R578, R579, PRM-11): a read's
+ * controller hands it the caller, the record and the names asked for, and asks no include's permission,
+ * scope or proof itself.
+ *
+ * For every include of the read, in the order of its enum: the one permission function is asked for its
+ * permission on the record. Held, it goes on. Held by a role whose powers are not live, it may be given
+ * and waits on the second factor. Otherwise it is left out of everything. A person's token that holds
+ * none of its scopes leaves it out too; a key alone consults no scope. It may then be given, and one not
+ * named stops there. One that asks a recent proof waits for it where the caller has not given one for
+ * the read and the record, which is asked once a call. The rest are given.
+ *
+ * An include reads and never writes, and that is held: each is asked under a savepoint inside the
+ * caller's transaction, which is rolled back whatever it answers. One that throws, or answers a refusal,
+ * is left out, logged at error with its name and the class of what went wrong and never its message
+ * (LOG-3), while the others answer; it may still be given, so a caller may ask for it again.
+ */
+final readonly class IncludeReader
+{
+    /**
+     * @param  RecordIncludes  $includes  Every read's includes.
+     * @param  PermissionAnswer  $permissions  Whether the caller holds an include's permission for the record.
+     * @param  FreshProofVerifier  $proofs  Whether the caller has given a recent proof.
+     * @param  ConnectionInterface  $database  The connection each include is asked under a savepoint of.
+     * @param  LoggerInterface  $log  Where an include's fault is written.
+     */
+    public function __construct(
+        private RecordIncludes $includes,
+        private PermissionAnswer $permissions,
+        private FreshProofVerifier $proofs,
+        private ConnectionInterface $database,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * The includes of a record for a caller.
+     *
+     * @param  Caller  $caller  Who is calling, already let read the record.
+     * @param  object  $record  The record the read answers.
+     * @param  PublicId  $recordId  The record's id, as the read's path names it.
+     * @param  list<RecordIncludeName>  $named  The includes asked for, each once, all of one read's enum.
+     *
+     * @throws \LogicException When a name is of no read an include is added for.
+     */
+    public function read(Caller $caller, object $record, PublicId $recordId, array $named): Included
+    {
+        $read = $named === [] ? null : $named[0]::read();
+        $values = [];
+        $includable = [];
+        $waiting = [];
+        $proven = null;
+        foreach ($read === null ? [] : $this->includes->of($read) as $include) {
+            $name = $include->name();
+            $held = $this->permissions->forRecord($caller, $include->permission(), $record);
+            if ($held instanceof Refusal) {
+                if ($held->code === RefusalCode::SecondFactorNeeded && CheckScope::admits($caller, $include->scopes())) {
+                    $includable[] = $name;
+                    if (in_array($name, $named, true)) {
+                        $waiting[] = $name;
+                    }
+                }
+
+                continue;
+            }
+            if (! CheckScope::admits($caller, $include->scopes())) {
+                continue;
+            }
+            $includable[] = $name;
+            if (! in_array($name, $named, true)) {
+                continue;
+            }
+            if ($include->proof() === FreshProof::Recent) {
+                $proven ??= $this->proofs->hasProof($caller, FreshProof::Recent, $read, [$recordId->value]);
+                if (! $proven) {
+                    $waiting[] = $name;
+
+                    continue;
+                }
+            }
+            $given = $this->given($include, $record, $caller);
+            if ($given !== null) {
+                $values[(string) $name->value] = $given;
+            }
+        }
+
+        return new Included($values, $includable, $waiting);
+    }
+
+    /**
+     * What an include gives, asked under a savepoint that is rolled back whatever it answers; null where
+     * it threw or refused, its fault logged.
+     *
+     * @param  RecordInclude  $include  The include.
+     * @param  object  $record  The record.
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function given(RecordInclude $include, object $record, Caller $caller): ?object
+    {
+        $before = $this->database->transactionLevel();
+        $this->database->beginTransaction();
+        try {
+            $given = $include->give($record, $caller);
+        } catch (\Throwable $fault) {
+            $this->rollBackTo($before);
+            $this->log->error('An include failed and is left out', ['include' => $include->name()->value, 'fault' => $fault::class]);
+
+            return null;
+        }
+        $this->rollBackTo($before);
+        if ($given instanceof Refusal) {
+            $this->log->error('An include failed and is left out', ['include' => $include->name()->value, 'fault' => Refusal::class.':'.$given->code->value]);
+
+            return null;
+        }
+
+        return $given;
+    }
+
+    /**
+     * Roll back every level above the one the call found, so nothing an include wrote is kept.
+     *
+     * @param  int  $level  The level of transactions the call found.
+     */
+    private function rollBackTo(int $level): void
+    {
+        while ($this->database->transactionLevel() > $level) {
+            $this->database->rollBack();
+        }
+    }
+}

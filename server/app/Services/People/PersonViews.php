@@ -16,6 +16,7 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Models\Memberships\Plan;
@@ -67,6 +68,7 @@ final readonly class PersonViews
      * @param  MembershipStandings  $standings  Where the person stands now.
      * @param  TextConsents  $consents  Whether the person may be texted now.
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
+     * @param  VisibleClassesOfMany  $many  Whose names the caller may see, of many people at once.
      */
     public function __construct(
         private PersonRecords $people,
@@ -82,6 +84,7 @@ final readonly class PersonViews
         private MembershipStandings $standings,
         private TextConsents $consents,
         private PersonWholeFields $wholeFields,
+        private VisibleClassesOfMany $many,
     ) {}
 
     /**
@@ -180,7 +183,7 @@ final readonly class PersonViews
     }
 
     /**
-     * The people of a list whose name the caller may see, in its order.
+     * The people of a list whose name the caller may see, in its order, asked of them all at once.
      *
      * @param  list<Person>  $people  The people.
      * @param  Caller  $caller  Who is asking.
@@ -188,7 +191,12 @@ final readonly class PersonViews
      */
     public function nameable(array $people, Caller $caller): array
     {
-        return array_values(array_filter($people, fn (Person $person): bool => $this->mayName($person, $caller)));
+        if ($people === []) {
+            return [];
+        }
+        $classes = $this->many->visibleClassesOfMany($caller, $people);
+
+        return array_values(array_filter($people, static fn (Person $person): bool => in_array(VisibilityClass::Name, $classes[$person->public_id] ?? [], true)));
     }
 
     /**

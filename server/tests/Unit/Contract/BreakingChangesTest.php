@@ -400,6 +400,39 @@ final class BreakingChangesTest extends TestCase
         $this->assertSame([], $this->find($released, $less));
     }
 
+    public function test_an_include_taken_away_or_asking_more_breaks_a_client_and_one_added_or_grown_does_not(): void
+    {
+        $released = self::released();
+        $read = &$released['paths']['/api/v1/notes/{noteId}']['get'];
+        $read['parameters'][] = ['name' => 'include', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'pattern' => '^(?:pages)$']];
+        $read['x-includable'] = [
+            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'freshProof' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listNotes'],
+            'author' => ['type' => 'object', 'permission' => 'members.person.view', 'freshProof' => 'none', 'scopes' => ['everything'], 'statements' => 1],
+        ];
+        unset($read);
+        $grown = $released;
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['parameters'][1]['schema']['pattern'] = '^(?:pages|tags)(?:,(?:pages|tags))*$';
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['pages']['size'] = 20;
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['pages']['statements'] = 3;
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['author']['scopes'][] = 'personalToken';
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['tags'] = ['type' => 'object', 'permission' => 'members.person.view', 'freshProof' => 'recent', 'scopes' => ['everything'], 'statements' => 1];
+        $stricter = $released;
+        $includes = &$stricter['paths']['/api/v1/notes/{noteId}']['get']['x-includable'];
+        unset($includes['author']);
+        $includes['pages'] = ['type' => 'list', 'permission' => 'members.person.list', 'freshProof' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'continuedBy' => 'listPages'];
+        unset($includes);
+
+        $this->assertSame([], $this->find($released, $grown), 'An include added, a size grown, a scope added, its cost changed and the pattern of include changed break nobody.');
+        $this->assertSame([
+            'removed  readNote (GET /api/v1/notes/{noteId})  x-includable.author  released "author"  generated (none)',
+            'typeChanged  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.continuedBy  released "listNotes"  generated "listPages"',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.permission  released "members.person.view"  generated "members.person.list"',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.scopes  released ["everything","personalToken"]  generated ["everything"]',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.freshProof  released "none"  generated "recent"',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.size  released 10  generated 5',
+        ], $this->find($released, $stricter));
+    }
+
     public function test_a_change_that_only_adds_breaks_nobody(): void
     {
         $grown = self::released();

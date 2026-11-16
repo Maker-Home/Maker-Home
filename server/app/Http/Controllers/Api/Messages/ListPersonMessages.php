@@ -6,22 +6,22 @@ namespace App\Http\Controllers\Api\Messages;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\MessageRecord;
-use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Notifications\MessageRecords;
+use App\Services\Notifications\PersonMessagesInclude;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
  * List the messages to a person (docs/design.md MSG-8, NTF-8): every one, with its channel and delivery
- * state, the newest first. A person reads their own; who else may is the permission function's.
+ * state, the newest first. A person reads their own; who else may is the permission function's. Its
+ * first ten are also an include of the person's read, `messages`, whose cursor this list goes on from.
  */
 final readonly class ListPersonMessages
 {
     /**
-     * @param  MessageRecords  $records  The messages.
+     * @param  PersonMessagesInclude  $messages  Builds a page, as the include of the person's read does.
      */
-    public function __construct(private MessageRecords $records) {}
+    public function __construct(private PersonMessagesInclude $messages) {}
 
     /**
      * One page of the person's messages.
@@ -32,12 +32,6 @@ final readonly class ListPersonMessages
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $page = $this->records->pageFor($personId, $request->page());
-        if ($page instanceof Refusal) {
-            return $page;
-        }
-        $owner = $personId->publicId();
-
-        return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner), $page->items), $page->nextCursor);
+        return $this->messages->page($personId, $request->page());
     }
 }

@@ -24,6 +24,11 @@ use Illuminate\Database\Eloquent\Builder;
  * worked out in PHP for the person and in SQL for everyone else. Postal addresses compare by the first
  * line ignoring case and the postal code ignoring case and spaces. Only people who stand are
  * candidates.
+ *
+ * It costs a fixed number of statements, whatever the number of the person's contact points (R602): one
+ * for the name, one for their contact points, one for all their email addresses, one for all their phone
+ * keys, one for the postal address and one for the candidates. The comparisons by phone and by postal
+ * address have no index.
  */
 final readonly class PossibleDuplicateFinder implements PossibleDuplicates
 {
@@ -36,6 +41,9 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
     /** A stored phone number's key in SQL, as {@see self::phoneKey()} works it out in PHP. */
     private const string PHONE_KEY_SQL = "CASE WHEN length(regexp_replace(value, '[^0-9]', '', 'g')) >= ".self::PHONE_TRAILING_DIGITS
         ." THEN right(regexp_replace(value, '[^0-9]', '', 'g'), ".self::PHONE_TRAILING_DIGITS.") ELSE regexp_replace(value, '[^0-9]', '', 'g') END";
+
+    /** The condition that an address is one of a JSON list of them, compared without case. */
+    private const string LOWER_IN = 'lower(value) in (select lower(listed) from json_array_elements_text(?::json) as listed)';
 
     /** The most candidates one call answers. */
     private const int MOST = 200;
@@ -70,24 +78,40 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
             $add(Person::query()->whereRaw('lower(btrim(name)) = lower(btrim(?))', [$person->name])
                 ->where('date_of_birth', $person->date_of_birth)->pluck('id'), DuplicateReason::NameAndDateOfBirth);
         }
-        $points = ContactPoint::query()->where('person_id', $person->id)->get();
-        foreach ($points as $point) {
+        // One statement for all the email addresses and one for all the phone keys, however many the
+        // person has: an address used to sign in matches one known to be its owner's, one not confirmed
+        // matches one not used to sign in, and a confirmed one matches any.
+        $emails = ['signIn' => [], 'unconfirmed' => [], 'confirmed' => []];
+        $phoneKeys = [];
+        foreach (ContactPoint::query()->where('person_id', $person->id)->get() as $point) {
             if ($point->kind === ContactPointKind::Email) {
-                $same = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->whereRaw('lower(value) = lower(?)', [$point->value]);
-                if ($point->for_sign_in) {
-                    $same->where(static fn (Builder $known): Builder => $known->where('for_sign_in', true)->orWhereNotNull('confirmed_at'));
-                } elseif ($point->confirmed_at === null) {
-                    $same->where('for_sign_in', false);
-                }
-                $add($same->pluck('person_id'), DuplicateReason::Email);
+                $emails[$point->for_sign_in ? 'signIn' : ($point->confirmed_at === null ? 'unconfirmed' : 'confirmed')][] = $point->value;
 
                 continue;
             }
             $key = self::phoneKey($point->value);
             if ($key !== null) {
-                $add(ContactPoint::query()->where('kind', ContactPointKind::Phone->value)
-                    ->whereRaw(self::PHONE_KEY_SQL.' = ?', [$key])->pluck('person_id'), DuplicateReason::Phone);
+                $phoneKeys[$key] = $key;
             }
+        }
+        if ($emails !== ['signIn' => [], 'unconfirmed' => [], 'confirmed' => []]) {
+            $same = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->where(static function (Builder $any) use ($emails): void {
+                if ($emails['signIn'] !== []) {
+                    $any->orWhere(static fn (Builder $known): Builder => $known->whereRaw(self::LOWER_IN, [self::listed($emails['signIn'])])
+                        ->where(static fn (Builder $owned): Builder => $owned->where('for_sign_in', true)->orWhereNotNull('confirmed_at')));
+                }
+                if ($emails['unconfirmed'] !== []) {
+                    $any->orWhere(static fn (Builder $unknown): Builder => $unknown->whereRaw(self::LOWER_IN, [self::listed($emails['unconfirmed'])])->where('for_sign_in', false));
+                }
+                if ($emails['confirmed'] !== []) {
+                    $any->orWhereRaw(self::LOWER_IN, [self::listed($emails['confirmed'])]);
+                }
+            });
+            $add($same->pluck('person_id'), DuplicateReason::Email);
+        }
+        if ($phoneKeys !== []) {
+            $add(ContactPoint::query()->where('kind', ContactPointKind::Phone->value)
+                ->whereRaw(self::PHONE_KEY_SQL.' in (select json_array_elements_text(?::json))', [self::listed(array_values($phoneKeys))])->pluck('person_id'), DuplicateReason::Phone);
         }
         if ($person->postal_line_1 !== null && $person->postal_code !== null) {
             $add(Person::query()->whereRaw('lower(btrim(postal_line_1)) = lower(btrim(?))', [$person->postal_line_1])
@@ -106,6 +130,17 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
         }
 
         return $candidates;
+    }
+
+    /**
+     * Some values as one parameter, a JSON list, which a statement reads as rows of text: so a statement
+     * that compares with any number of values is the same statement.
+     *
+     * @param  list<string>  $values  The values.
+     */
+    private static function listed(array $values): string
+    {
+        return json_encode($values, JSON_THROW_ON_ERROR);
     }
 
     /**

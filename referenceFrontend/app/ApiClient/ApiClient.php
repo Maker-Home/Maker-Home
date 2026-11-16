@@ -1126,12 +1126,17 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}`, permission members.person.view.
      *
      * @param  string  $personId  The person's id.
+     * @param  string|null  $include  The includes to give beside the person, by name with a comma between and each once, as `messages,agreements`. Left out, the person alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPerson(string $personId): Person|Refusal
+    public function readPerson(string $personId, ?string $include = null): Person|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

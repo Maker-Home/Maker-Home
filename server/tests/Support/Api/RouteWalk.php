@@ -8,8 +8,11 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Requests\TakesInclude;
 use App\Models\People\Person;
+use App\Services\Includes\RecordIncludes;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use Illuminate\Foundation\Application;
@@ -23,7 +26,9 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * operation, a path parameter that nothing resolves, an operation declared twice, and the rules of the
  * declarations made where they apply, first-party only and keeping its own transactions
  * ({@see OperationDeclarations}). A file named `frontend*.php` is loaded under the first-party
- * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says.
+ * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says. Only a GET of one record takes
+ * `include`, and a list include is continued by a list under its read's path with the include's own
+ * permission, proof and scopes.
  *
  * It also holds a census of the operations about a person (R129, SEC-10, R255): an operation whose
  * controller is given a person, or a record of one person, for a parameter of its path names that person,
@@ -110,7 +115,82 @@ final readonly class RouteWalk
             }
         }
 
+        return [...$findings, ...$this->includeFindings($operations, $routes)];
+    }
+
+    /**
+     * What is wrong with the includes of the reads among some routes (R577, R578): only a GET of one
+     * record takes `include`, and a list include is continued by a list under its read's path that asks
+     * the same permission, proof and scopes as the include.
+     *
+     * @param  OperationDeclarations  $operations  The reader of declarations.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function includeFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $includes = $this->app->make(RecordIncludes::class);
+        $byId = [];
+        foreach ($routes as $route) {
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            $byId[$declared->operationId] = $declared;
+        }
+        $findings = [];
+        foreach ($byId as $id => $declared) {
+            $reads = in_array($id, $includes->reads(), true);
+            if (! $reads && ! self::requestTakesInclude($declared->controller)) {
+                continue;
+            }
+            if ($declared->method !== 'GET' || preg_match('/\{[^}]+\}$/', $declared->path) !== 1) {
+                $findings[] = "{$id}: takes include, and only a GET of one record does";
+            }
+            foreach ($reads ? $includes->of($id) : [] as $include) {
+                $name = (string) $include->name()->value;
+                $continuedBy = $include->continuedBy();
+                if ($continuedBy === null) {
+                    continue;
+                }
+                $list = $byId[$continuedBy] ?? null;
+                if ($list === null || $list->method !== 'GET' || ! str_starts_with($continuedBy, 'list') || ! str_starts_with($list->path, $declared->path.'/')) {
+                    $findings[] = "{$id}: its include {$name} is continued by {$continuedBy}, which is not a list under its path";
+
+                    continue;
+                }
+                $scopes = array_map(static fn (TokenScope $scope): string => $scope->value, $include->scopes());
+                $listScopes = array_map(static fn (TokenScope $scope): string => $scope->value, $list->scopes);
+                sort($scopes);
+                sort($listScopes);
+                if ($list->permission !== $include->permission() || $list->freshProof !== $include->proof() || $scopes !== $listScopes) {
+                    $findings[] = "{$id}: its include {$name} asks another permission, proof or scopes than {$continuedBy}, which continues it";
+                }
+            }
+        }
+
         return $findings;
+    }
+
+    /**
+     * Whether an operation's form request takes `include`.
+     *
+     * @param  string  $controller  The operation's controller.
+     */
+    private static function requestTakesInclude(string $controller): bool
+    {
+        if (! class_exists($controller) || ! method_exists($controller, '__invoke')) {
+            return false;
+        }
+        foreach ((new \ReflectionMethod($controller, '__invoke'))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if ($type instanceof \ReflectionNamedType && class_exists($type->getName()) && in_array(TakesInclude::class, class_uses($type->getName()) ?: [], true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

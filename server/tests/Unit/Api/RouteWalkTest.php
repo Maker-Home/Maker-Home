@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
+use App\Contracts\Includes\RecordInclude;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\People\PersonInclude;
 use App\Http\Middleware\CheckPermission;
+use App\Services\Includes\RecordIncludes;
+use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
 use Tests\Support\Api\RouteWalk;
+use Tests\Support\Includes\SampleInclude;
+use Tests\Support\Includes\SampleRecordInclude;
 use Tests\TestCase;
 
 /**
@@ -37,7 +44,11 @@ use Tests\TestCase;
  * its limit is also counted by, as `field:address`, `pathRecord:eventId` or `caller` (none), and whether
  * it is refused without an `Idempotency-Key` (false).
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool}
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool, includable?: array<string, array<string, mixed>>}
+ *
+ * A read that takes includes holds each in its row under `includable`, by name, with the facts of the
+ * contract's `x-includable` but its type: an include with no row, a row with no include and each fact
+ * that differs fail by the read's name and the include's.
  */
 final class RouteWalkTest extends TestCase
 {
@@ -178,6 +189,45 @@ final class RouteWalkTest extends TestCase
 
             $this->assertSame(["giveRole: {$fact} is {$declared}, where its row says {$said}"], $this->differences($routes, $tables), $fact);
         }
+    }
+
+    public function test_the_tables_find_an_include_with_no_row_a_row_with_no_include_and_each_fact_that_differs(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $routes = $walk->load(base_path('routes/api'));
+        $tables = self::tables();
+        $includes = $tables['readPerson']['includable'] ?? [];
+        unset($includes['agreements']);
+        $includes['messages'] = [...$includes['messages'], 'size' => 20, 'scopes' => ['everything']];
+        $includes['photos'] = ['permission' => 'members.person.view', 'freshProof' => 'none', 'scopes' => ['everything'], 'statements' => 1];
+        $tables['readPerson'] = [...$tables['readPerson'], 'includable' => $includes];
+
+        $this->assertSame([
+            'readPerson: its include messages has scopes ["everything","personalToken"], where its row says ["everything"]',
+            'readPerson: its include messages has size 10, where its row says 20',
+            'readPerson: its include agreements has no row',
+            "readPerson: its row's include photos is no include",
+        ], $this->differences($routes, $tables));
+    }
+
+    public function test_the_walk_fails_include_on_a_list_and_a_list_include_continued_by_what_does_not_continue_it(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $includes = new RecordIncludes;
+        $give = static fn (object $record, Caller $caller): object => new \stdClass;
+        $includes->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: 'listPersonMessages'));
+        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, $give, continuedBy: 'listPersonMemberships'));
+        $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementView, $give, continuedBy: 'readHousehold'));
+        $includes->add(PersonInclude::PossibleDuplicates, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::PossibleDuplicates, Permission::MembersPersonList, $give, scopes: [TokenScope::Everything], continuedBy: 'listPossibleDuplicates'));
+        $this->app->instance(RecordIncludes::class, $includes);
+
+        $findings = $walk->findings($walk->load(base_path('routes/api')));
+
+        $this->assertContains('listPeople: takes include, and only a GET of one record does', $findings);
+        $this->assertContains('listPeople: its include first asks another permission, proof or scopes than listPersonMessages, which continues it', $findings);
+        $this->assertContains('readPerson: its include messages asks another permission, proof or scopes than listPersonMemberships, which continues it', $findings);
+        $this->assertContains('readPerson: its include agreements is continued by readHousehold, which is not a list under its path', $findings);
+        $this->assertCount(4, $findings, 'An include continued by its own list, with its permission, proof and scopes, passes.');
     }
 
     public function test_the_operations_the_application_serves_are_the_ones_the_walk_loads(): void
@@ -350,9 +400,51 @@ final class RouteWalkTest extends TestCase
                     $differences[] = "{$id}: {$fact} is ".self::text($value).', where its row says '.self::text($said);
                 }
             }
+            $differences = [...$differences, ...$this->includeDifferences($id, $row['includable'] ?? [])];
         }
         foreach ($tables as $id => $row) {
             $differences[] = "{$id}: has a row in tests/Unit/Api/Declarations/".$row['table'].'.php and no operation';
+        }
+
+        return $differences;
+    }
+
+    /**
+     * Where a read's includes differ from its row.
+     *
+     * @param  string  $id  The read's operation id.
+     * @param  array<string, array<string, mixed>>  $rows  The row's includes, by name.
+     * @return list<string> One line for each difference.
+     */
+    private function includeDifferences(string $id, array $rows): array
+    {
+        $differences = [];
+        foreach ($this->app->make(RecordIncludes::class)->of($id) as $include) {
+            $name = (string) $include->name()->value;
+            $row = $rows[$name] ?? null;
+            unset($rows[$name]);
+            if ($row === null) {
+                $differences[] = "{$id}: its include {$name} has no row";
+
+                continue;
+            }
+            $scopes = array_map(static fn (TokenScope $scope): string => $scope->value, $include->scopes());
+            sort($scopes);
+            $facts = ['permission' => $include->permission()->value, 'freshProof' => $include->proof()->value, 'scopes' => $scopes, 'statements' => $include->statements()];
+            if ($include->continuedBy() !== null) {
+                $facts += ['size' => $include->size(), 'continuedBy' => $include->continuedBy()];
+            }
+            foreach ([...$facts, ...array_diff_key($row, $facts)] as $fact => $value) {
+                $said = $row[$fact] ?? null;
+                $is = $facts[$fact] ?? null;
+                if ($said !== $is) {
+                    /** @var array<mixed>|bool|int|string|null $said */
+                    $differences[] = "{$id}: its include {$name} has {$fact} ".self::text($is).', where its row says '.self::text($said);
+                }
+            }
+        }
+        foreach (array_keys($rows) as $name) {
+            $differences[] = "{$id}: its row's include {$name} is no include";
         }
 
         return $differences;

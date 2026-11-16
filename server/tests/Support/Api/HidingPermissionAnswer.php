@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Support\Api;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -15,8 +17,10 @@ use App\Support\Refusal;
  * The real permission function, with classes of some people's fields hidden from every caller: for a test
  * of a caller who may do something to a person and may not see what an answer would need of them, which
  * the catalogue's levels never give together today. Every other question is the real function's answer.
+ * It answers for many people at once as it answers for each, so a test that hides a class binds it as
+ * both contracts.
  */
-final class HidingPermissionAnswer implements PermissionAnswer
+final class HidingPermissionAnswer implements PermissionAnswer, VisibleClassesOfMany
 {
     /** @var array<string, list<VisibilityClass>> A person's id to the classes hidden of them. */
     private array $hidden = [];
@@ -87,5 +91,23 @@ final class HidingPermissionAnswer implements PermissionAnswer
         $hidden = $this->hidden[$personId->value] ?? [];
 
         return array_values(array_filter($this->inner->visibleClasses($caller, $personId), static fn (VisibilityClass $class): bool => ! in_array($class, $hidden, true)));
+    }
+
+    /**
+     * The answer for each person, as {@see visibleClasses()} gives it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Person>  $people  The people.
+     * @return array<string, list<VisibilityClass>> By each person's public id.
+     */
+    #[\Override]
+    public function visibleClassesOfMany(Caller $caller, array $people): array
+    {
+        $answers = [];
+        foreach ($people as $person) {
+            $answers[$person->public_id] = $this->visibleClasses($caller, $person->publicId());
+        }
+
+        return $answers;
     }
 }

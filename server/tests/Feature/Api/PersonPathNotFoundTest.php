@@ -8,6 +8,7 @@ use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
@@ -605,6 +606,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     {
         $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
         $this->app->instance(PermissionAnswer::class, $hiding);
+        $this->app->instance(VisibleClassesOfMany::class, $hiding);
 
         return $hiding;
     }

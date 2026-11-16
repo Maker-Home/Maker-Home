@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Includes;
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Services\Includes\RecordIncludes;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * One include of a record's read (docs/design.md API-25, R577, R578, P12): a part of the record that a
+ * client asks for by name and that is answered beside the record. It declares itself as an operation
+ * does, and the part that keeps its records adds it to {@see RecordIncludes} from its own
+ * service provider, so the read names no other part.
+ *
+ * An include is one of two types. A list is the first page of a list that has an operation of its own,
+ * in that operation's answer and order, which continues it with the page's `nextCursor`. An object is
+ * one resource, given whole. It reads and never writes: whatever it wrote is rolled back.
+ */
+interface RecordInclude
+{
+    /**
+     * Its name, which a caller sends in `include`.
+     */
+    public function name(): RecordIncludeName;
+
+    /**
+     * The permission that gives it, asked of the caller for the record: for a list, its list's own.
+     */
+    public function permission(): Permission;
+
+    /**
+     * The fresh proof it asks: none, or a recent one. Never a proof for each call, which the layer
+     * claims before the read's code runs.
+     */
+    public function proof(): FreshProof;
+
+    /**
+     * The scopes of a person's token that include it: for a list, its list's own.
+     *
+     * @return non-empty-list<TokenScope>
+     */
+    public function scopes(): array;
+
+    /**
+     * The most statements {@see give()} runs, whatever the record holds.
+     *
+     * @return positive-int
+     */
+    public function statements(): int;
+
+    /**
+     * For a list, the operation id of the list that continues it; null for an object.
+     */
+    public function continuedBy(): ?string;
+
+    /**
+     * For a list, how many items its first page holds, from 1 to 200; null for an object.
+     */
+    public function size(): ?int;
+
+    /**
+     * For an object, the resource class it answers; null for a list.
+     *
+     * @return ?class-string
+     */
+    public function resource(): ?string;
+
+    /**
+     * What it gives for a record, read and never written: the first page of its list, or its object.
+     *
+     * @param  object  $record  The record its read answers, which the caller may read.
+     * @param  Caller  $caller  Who is calling, who holds its permission for the record.
+     * @return object The page or the resource; a {@see Refusal} where it cannot be given, which leaves it out.
+     */
+    public function give(object $record, Caller $caller): object;
+}

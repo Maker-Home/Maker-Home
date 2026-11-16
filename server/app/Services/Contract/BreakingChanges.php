@@ -42,6 +42,11 @@ use App\Support\Contract\BreakingChange;
  * value) without breaking anyone, and so may a new operation, webhook, schema or catalogue key, and an
  * operation made public. A refusal code no longer named under a status asks less of a caller, and is not
  * a break.
+ *
+ * A read's includes (`x-includable`) break a client when one is removed, its type or the operation that
+ * goes on from it changes, its permission changes, a scope is taken from it, its proof is made stricter
+ * or its size smaller; one added, a size grown, a scope added or what it costs changed does not. The
+ * pattern of the query field `include` is not compared, since every include added changes it.
  */
 final readonly class BreakingChanges
 {
@@ -570,7 +575,70 @@ final readonly class BreakingChanges
             $changes[] = $this->change($proof === null || $wasProof === null ? BreakingKind::TypeChanged : BreakingKind::Stricter, $label, 'x-freshProof', $was['x-freshProof'], $is['x-freshProof']);
         }
 
+        return [...$changes, ...$this->includes($label, is_array($was['x-includable'] ?? null) ? $was['x-includable'] : [], is_array($is['x-includable'] ?? null) ? $is['x-includable'] : [])];
+    }
+
+    /**
+     * What a read's includes ask of a caller (R578): an include removed, its type or the operation that
+     * goes on from it changed, its permission changed, a scope taken away, its proof made stricter, or
+     * its size made smaller breaks a client. One added, a size grown, a scope added or what it costs
+     * changed does not.
+     *
+     * @param  string  $label  The operation.
+     * @param  array<mixed>  $was  The released includes, by name, as {@see CallerView} reads them.
+     * @param  array<mixed>  $is  The generated includes, by name.
+     * @return list<BreakingChange>
+     */
+    private function includes(string $label, array $was, array $is): array
+    {
+        $changes = [];
+        foreach ($was as $name => $before) {
+            $where = 'x-includable.'.$name;
+            $after = $is[$name] ?? null;
+            if (! is_array($before)) {
+                continue;
+            }
+            if (! is_array($after)) {
+                $changes[] = $this->change(BreakingKind::Removed, $label, $where, (string) $name, null);
+
+                continue;
+            }
+            foreach (['type', 'continuedBy'] as $fact) {
+                if (($before[$fact] ?? null) !== ($after[$fact] ?? null)) {
+                    $changes[] = $this->change(BreakingKind::TypeChanged, $label, $where.'.'.$fact, self::scalar($before[$fact] ?? null), self::scalar($after[$fact] ?? null));
+                }
+            }
+            if (($before['permission'] ?? null) !== ($after['permission'] ?? null)) {
+                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.permission', self::scalar($before['permission'] ?? null), self::scalar($after['permission'] ?? null));
+            }
+            $scopes = is_array($before['scopes'] ?? null) ? $before['scopes'] : [];
+            $kept = is_array($after['scopes'] ?? null) ? $after['scopes'] : [];
+            if (array_diff($scopes, $kept) !== []) {
+                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.scopes', $scopes, $kept);
+            }
+            $proof = self::proofRank($after['freshProof'] ?? null);
+            $wasProof = self::proofRank($before['freshProof'] ?? null);
+            if ($proof === null || $wasProof === null || $proof > $wasProof) {
+                $changes[] = $this->change($proof === null || $wasProof === null ? BreakingKind::TypeChanged : BreakingKind::Stricter, $label, $where.'.freshProof', self::scalar($before['freshProof'] ?? null), self::scalar($after['freshProof'] ?? null));
+            }
+            $size = $before['size'] ?? null;
+            $newSize = $after['size'] ?? null;
+            if (is_int($size) && is_int($newSize) && $newSize < $size) {
+                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.size', $size, $newSize);
+            }
+        }
+
         return $changes;
+    }
+
+    /**
+     * A fact of an include as a change shows it: its text, or nothing where it is not one.
+     *
+     * @param  array<mixed>|scalar|null  $value  The fact as written.
+     */
+    private static function scalar(mixed $value): string|int|null
+    {
+        return is_string($value) || is_int($value) ? $value : null;
     }
 
     /**
@@ -606,6 +674,10 @@ final readonly class BreakingChanges
         $after = $is['parameters'];
         foreach ($before as $name => $parameter) {
             $where = 'parameters.'.$name;
+            if ($name === 'query:include' && isset($after[$name])) {
+                // The pattern of `include` names every include, so one added changes it.
+                unset($parameter['schema']['pattern'], $after[$name]['schema']['pattern']);
+            }
             if (! isset($after[$name])) {
                 $changes[] = $this->change(BreakingKind::Removed, $label, $where, $parameter, null);
 

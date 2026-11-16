@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Agreements\Agreements;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Memberships\StandingCondition;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\People\PersonInclude;
 use App\Models\Agreements\AgreementSignature;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementPathResolver;
@@ -15,6 +17,8 @@ use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
 use App\Services\Agreements\AgreementVersionPathResolver;
+use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
 use App\Support\Agreements\AgreementsSettings;
@@ -59,6 +63,7 @@ final class AgreementsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (AgreementsSettings::declarations() as $declaration) {
             $settings->declare($declaration);
