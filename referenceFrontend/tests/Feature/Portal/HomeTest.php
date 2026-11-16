@@ -10,6 +10,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
 use App\Support\Portal\PortalSlots;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -105,18 +106,59 @@ final class HomeTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSee('You have no membership.')->assertDontSee('has ended')->assertDontSee('Plan:');
     }
 
-    public function test_a_person_with_no_membership_or_one_ended_is_offered_to_join_as_themselves(): void
+    public function test_a_person_no_membership_ever_covered_is_offered_to_become_a_member(): void
+    {
+        $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
+
+        $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Become a member</a>', false)
+            ->assertDontSee('data-testid="standingManage"', false);
+    }
+
+    public function test_a_person_whose_memberships_all_ended_is_offered_to_join_again_as_themselves(): void
     {
         $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
 
-        $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Become a member</a>', false);
+        $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Join again</a>', false)
+            ->assertDontSee('data-testid="standingManage"', false);
     }
 
-    public function test_a_member_whose_membership_has_not_ended_is_not_offered_to_join(): void
+    public function test_a_member_whose_membership_lapsed_is_offered_to_join_again_and_to_manage_it(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('lapsed')]);
 
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="standingJoin"', false);
+        $this->get('/portal')->assertOk()->assertSee('data-testid="standingJoin">Join again</a>', false)->assertSee('data-testid="standingManage"', false);
+    }
+
+    public function test_a_member_in_good_standing_is_not_offered_to_join_and_is_led_to_manage_their_membership(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="standingJoin"', false)->assertSeeText('Paid through')
+            ->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/membership" data-testid="standingManage">Manage membership</a>', false)
+            ->assertDontSee('data-testid="standingKeep"', false);
+    }
+
+    public function test_a_canceled_membership_says_the_day_it_ends_and_offers_to_keep_it(): void
+    {
+        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
+
+        $page = $this->get('/portal')->assertOk();
+
+        $page->assertSee('data-testid="endsOn">Ends on '.CarbonImmutable::now('UTC')->modify('+20 days')->format('j F Y').'</p>', false)->assertDontSee('data-testid="paidThrough"', false);
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="standingKeep">.*name="_method" value="DELETE".*name="from" value="home".*Keep membership</button>#s', $html);
+    }
+
+    public function test_keeping_from_the_home_sends_it_and_comes_back_to_the_home(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $path = '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
+        $this->api->answer('DELETE', $path, 200, self::membershipAnswer('good'));
+
+        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'home'])->assertStatus(303)->assertRedirect('/portal');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path));
+        $this->get('/portal')->assertSeeText('Your membership is kept. It renews as before.');
     }
 
     public function test_a_refused_record_is_shown_in_the_apis_words_and_nothing_is_kept(): void

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The memberships part's references to people, for a merge (docs/design.md MEM-14): who holds a
- * membership, who pays for it and who assigned it. Each row moves to the
+ * membership, who pays for it, who assigned it and who canceled it. Each row moves to the
  * person kept through its own audit path, every column of a row in one write. Both people's memberships
  * are kept, so both histories stay, and standing is derived afresh from them. A merge changes no date
  * of a membership, so a membership the import source is in charge of is moved like any other.
@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class MembershipReferenceHolder implements PersonReferenceHolder
 {
     /** The columns of a membership that name a person. */
-    private const array MEMBERSHIP_COLUMNS = ['person_id', 'payer_person_id', 'assigned_by_person_id'];
+    private const array MEMBERSHIP_COLUMNS = ['person_id', 'payer_person_id', 'assigned_by_person_id', 'canceled_by_person_id'];
 
     /**
      * Nothing here stops a merge.

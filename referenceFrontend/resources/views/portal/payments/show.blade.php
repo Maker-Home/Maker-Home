@@ -2,7 +2,7 @@
     The member's Payments page (App\Http\Controllers\Portal\Payments\ShowPayments): what they owe and the
     next charge; each invoice still owed on, with Pay with your saved card and Pay with a new card; the
     saved card with Replace and Remove, or Save a card; and the invoices and the payments, which are the
-    receipts. Every form works with script switched off; typing a card, on the checkout page the forms
+    receipts. A membership canceled ($canceled) is said to be charged no more, with the day it ends. Every form works with script switched off; typing a card, on the checkout page the forms
     lead to, does not. A list the API refused says so in its place.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
@@ -38,8 +38,11 @@
                         @endforeach
                     </ul>
                     <p class="mb-0 fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="paymentsNextChargeTotal">{{ $money($account->nextCharge->total) }}</span></p>
-                @else
+                @elseif ($canceled === null)
                     <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due to be charged next.</p>
+                @endif
+                @if ($canceled !== null)
+                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsCanceled">{{ $account->nextCharge === null ? 'No further charges.' : 'Your membership is not charged again.' }} Your membership ends on {{ MembershipWords::day($canceled->endsOn) }}.</p>
                 @endif
             @endif
         </x-card>

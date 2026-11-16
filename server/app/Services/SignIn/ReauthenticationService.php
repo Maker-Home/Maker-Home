@@ -87,7 +87,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * Whether a reauthentication that counts is there for this call; one for `each` is named to be used.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  ReauthenticationAsked  $asked  `each` or `recent`.
+     * @param  ReauthenticationAsked  $asked  `each`, or `recent` and `recentForOthers` alike: a recent one.
      * @param  string  $operationId  The operation.
      * @param  list<string>  $recordIds  The ids in its path, in order.
      */
@@ -106,10 +106,11 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         if ($session === null) {
             return false;
         }
-        $within = $asked === ReauthenticationAsked::Recent ? SignInSettings::REAUTHENTICATION_SECONDS : SignInSettings::ONE_CALL_REAUTHENTICATION_SECONDS;
+        $recent = $asked === ReauthenticationAsked::Recent || $asked === ReauthenticationAsked::RecentForOthers;
+        $within = $recent ? SignInSettings::REAUTHENTICATION_SECONDS : SignInSettings::ONE_CALL_REAUTHENTICATION_SECONDS;
         $given = Reauthentication::query()->where('sign_in_session_id', $session->id)->whereNotNull('given_at')
             ->where('given_at', '>=', $this->now()->subSeconds($this->settings->integer($within))->format(SignInSessionService::MOMENT_FORMAT));
-        if ($asked === ReauthenticationAsked::Recent) {
+        if ($recent) {
             return $given->whereIn('operation', $this->operationsAsking(ReauthenticationAsked::Recent))->exists();
         }
         $candidates = $given->where('operation', $operationId)
@@ -338,16 +339,18 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     }
 
     /**
-     * The operations that ask for a type of reauthentication, by the names the contract gives them.
+     * The operations that ask for a type of reauthentication, by the names the contract gives them. Those that ask
+     * a recent one of others alone are counted with those that ask a recent one, since what they are given is one.
      *
      * @param  ReauthenticationAsked  $asked  The type.
      * @return list<string>
      */
     private function operationsAsking(ReauthenticationAsked $asked): array
     {
+        $asking = $asked === ReauthenticationAsked::Recent ? [ReauthenticationAsked::Recent, ReauthenticationAsked::RecentForOthers] : [$asked];
         $operationIds = [];
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            if ($this->operations->isOperation($route) && $this->operations->read($route)->reauthentication === $asked) {
+            if ($this->operations->isOperation($route) && in_array($this->operations->read($route)->reauthentication, $asking, true)) {
                 $operationIds[] = $this->operations->read($route)->operationId;
             }
         }

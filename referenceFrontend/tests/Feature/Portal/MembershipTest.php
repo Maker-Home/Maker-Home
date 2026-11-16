@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use Carbon\CarbonImmutable;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The member's Manage membership (docs/design.md MEM-9, POR-6), with the client faked: the page with the
+ * membership's standing, plan and last day, and what it offers in each state; the page that says what
+ * canceling means, with the day it would end and the extra services still held; the press that cancels and
+ * the one that keeps, each with the API's refusal in its own words.
+ */
+final class MembershipTest extends PortalTestCase
+{
+    /**
+     * The membership's cancellation at the API.
+     */
+    private static function cancellation(): string
+    {
+        return '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
+    }
+
+    /**
+     * A day in words, some time from today, as the pages write it.
+     *
+     * @param  string  $relative  How far from today.
+     */
+    private static function words(string $relative): string
+    {
+        return CarbonImmutable::now('UTC')->modify($relative)->format('j M Y');
+    }
+
+    /**
+     * The membership canceled, as the API answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function canceled(): array
+    {
+        return ['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good');
+    }
+
+    /**
+     * One extra service the person holds.
+     *
+     * @return array<string, mixed>
+     */
+    private function holding(): array
+    {
+        return ['id' => A::id('holding'), 'holder' => A::personSummary('signedIn', 'Sample Member'), 'payer' => null, 'serviceId' => A::id('service'),
+            'serviceName' => 'Sample storage', 'term' => 'monthly', 'unit' => ['id' => A::id('unit'), 'number' => 'T-12', 'location' => 'the sample rack'],
+            'state' => 'active', 'startedOn' => self::day('-10 days'), 'paidThrough' => self::day('+20 days'), 'nextDueOn' => self::day('+21 days'),
+            'endingAskedAt' => null, 'unitReleasedAt' => null, 'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null,
+            'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    public function test_the_page_shows_a_membership_that_renews_with_its_last_paid_day_and_leads_to_cancel_it(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good', 'Sample monthly')]);
+
+        $page = $this->get('/portal/membership');
+
+        self::assertPortalPage($page);
+        $this->assertStringContainsString('<span class="nav-link-title">Membership</span>', self::barOf($page), 'The member\'s menu offers the page.');
+        $page->assertSeeText('Your membership is in good standing.')->assertSeeText('Sample monthly')->assertSeeText('Paid through')->assertSeeText(self::words('+20 days'))
+            ->assertSee('<a class="btn btn-outline-danger" href="http://localhost/portal/membership/cancel" data-testid="cancelMembershipLink">Cancel membership</a>', false)
+            ->assertDontSee('data-testid="keepMembershipForm"', false);
+    }
+
+    public function test_a_canceled_membership_says_when_it_ends_and_offers_to_keep_it_and_not_to_cancel_again(): void
+    {
+        $this->signInAsMember([], [self::canceled()]);
+
+        $page = $this->get('/portal/membership')->assertOk();
+
+        $page->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.')
+            ->assertDontSee('data-testid="cancelMembershipLink"', false);
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="keepMembershipForm">.*value="DELETE".*Keep membership</button>#s', (string) $page->getContent());
+    }
+
+    public function test_one_an_admin_gave_does_not_renew_and_has_no_cancel_page(): void
+    {
+        $this->signInAsMember([], [['assignment' => ['type' => 'volunteer']] + self::membershipAnswer('good')]);
+        $this->get('/portal/membership')->assertOk()->assertSeeText('An admin gave you this membership, so it does not renew')->assertDontSee('data-testid="cancelMembershipLink"', false);
+        $this->signInAsMember([], [['assignment' => ['type' => 'volunteer']] + self::membershipAnswer('good')]);
+        $this->get('/portal/membership/cancel')->assertStatus(303)->assertRedirect('/portal/membership');
+    }
+
+    public function test_one_that_lapsed_offers_to_join_again(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('lapsed')]);
+
+        $this->get('/portal/membership')->assertOk()->assertSee('data-testid="membershipJoin">Join again</a>', false)->assertDontSee('data-testid="cancelMembershipLink"', false);
+    }
+
+    public function test_a_person_with_none_is_offered_to_become_a_member(): void
+    {
+        $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
+
+        $this->get('/portal/membership')->assertOk()->assertSeeText('You have no membership.')->assertSee('data-testid="membershipJoin">Become a member</a>', false);
+    }
+
+    public function test_the_cancel_page_says_the_last_paid_day_and_what_is_still_held_before_anything_is_done(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/serviceHoldings', 200, A::list([$this->holding()]));
+
+        $page = $this->get('/portal/membership/cancel');
+
+        self::assertPortalPage($page);
+        $page->assertSeeText('Your membership will end on '.self::words('+20 days').'. You will not be charged again.')
+            ->assertSeeText('Sample storage, T-12 at the sample rack')
+            ->assertSee('<a class="btn btn-link" href="http://localhost/portal/membership" data-testid="keepMembershipLink">Keep membership</a>', false);
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="cancelMembershipForm">.*value="PUT".*Cancel membership</button>#s', (string) $page->getContent());
+        $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()), 'Opening the page cancels nothing.');
+    }
+
+    public function test_canceled_in_grace_it_ends_today(): void
+    {
+        $this->signInAsMember([], [['paidThrough' => self::day('-3 days')] + self::membershipAnswer('grace')]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/serviceHoldings', 200, A::list([]));
+
+        $this->get('/portal/membership/cancel')->assertOk()->assertSeeText('Your membership will end on today. You will not be charged again.')->assertDontSee('data-testid="cancelHoldings"', false);
+    }
+
+    public function test_canceling_sends_it_once_and_says_the_day_it_ends(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->api->answer('PUT', self::cancellation(), 200, self::canceled());
+
+        $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertStatus(303)->assertRedirect('/portal/membership');
+
+        $this->assertCount(1, $this->api->callsTo('PUT', self::cancellation()));
+        $this->signInAsMember([], [self::canceled()]);
+        $this->get('/portal/membership')->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.');
+    }
+
+    public function test_keeping_one_that_has_ended_shows_the_servers_words(): void
+    {
+        $this->signInAsMember([], [self::canceled()]);
+        $this->api->answer('DELETE', self::cancellation(), 409, A::refusal('membershipEnded', 'This membership has ended, so it can no longer be kept. To come back, join again.'));
+
+        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'membership'])->assertRedirect('/portal/membership');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::cancellation()));
+        $this->signInAsMember([], [self::canceled()]);
+        $this->get('/portal/membership')->assertSeeText('This membership has ended, so it can no longer be kept. To come back, join again.');
+    }
+
+    public function test_the_pages_ask_a_sign_in(): void
+    {
+        $this->get('/portal/membership')->assertRedirect();
+        $this->get('/portal/membership/cancel')->assertRedirect();
+        $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertRedirect();
+        $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()));
+    }
+}

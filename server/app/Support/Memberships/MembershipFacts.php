@@ -66,7 +66,8 @@ final readonly class MembershipFacts
         if ($this->endsOn !== null && $day > $this->endsOn) {
             return Standing::Ended;
         }
-        if ($this->canceledOn !== null && $day > max($this->paidThrough() ?? $this->canceledOn, $this->canceledOn)) {
+        $canceledLastDay = $this->canceledLastDay();
+        if ($canceledLastDay !== null && $day > $canceledLastDay) {
             return Standing::Ended;
         }
         foreach ($this->spans as $span) {
@@ -124,8 +125,9 @@ final readonly class MembershipFacts
         if ($this->endsOn !== null) {
             $days[] = self::addDays($this->endsOn, 1);
         }
-        if ($this->canceledOn !== null) {
-            $days[] = self::addDays(max($this->paidThrough() ?? $this->canceledOn, $this->canceledOn), 1);
+        $canceledLastDay = $this->canceledLastDay();
+        if ($canceledLastDay !== null) {
+            $days[] = self::addDays($canceledLastDay, 1);
         }
         $days = array_values(array_unique($days));
         sort($days, SORT_STRING);
@@ -165,6 +167,30 @@ final readonly class MembershipFacts
         }
 
         return $this->endsOn === null ? $last : min($last, $this->endsOn);
+    }
+
+    /**
+     * The last day it runs (MEM-9, MEM-11): the day it ends where one is set, and for one canceled the later of
+     * its last paid day and the day it was canceled, the earlier of the two where both hold. Null for a
+     * membership with neither.
+     */
+    public function lastDay(): ?string
+    {
+        $canceled = $this->canceledLastDay();
+        if ($this->endsOn === null || $canceled === null) {
+            return $this->endsOn ?? $canceled;
+        }
+
+        return min($this->endsOn, $canceled);
+    }
+
+    /**
+     * The last day a canceled membership runs: the later of its last paid day and the day it was canceled.
+     * Null for one not canceled.
+     */
+    private function canceledLastDay(): ?string
+    {
+        return $this->canceledOn === null ? null : max($this->paidThrough() ?? $this->canceledOn, $this->canceledOn);
     }
 
     /**

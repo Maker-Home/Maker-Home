@@ -3,26 +3,47 @@
     action leads, in the page's header: $mayEnd offers "End membership" for one that has not ended,
     assigned or paid for, the "are you sure" box of admin.memberships.endForm. $heldFor is why its
     renewal is on hold, a term refunded or voided, or null: then the hold is said under the header, with
-    "Resume renewal" where $mayResume and the end box beside it in place of the header's. The summary
+    "Resume renewal" where $mayResume and the end box beside it in place of the header's. $mayCancel offers
+    "Cancel membership" for one that renews, the box of admin.memberships.cancelForm; one canceled says when it
+    ends, with "Keep membership" where $mayKeep. The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; why an admin
     assigned it and why one ended it early, where one did, and who assigned it, each only where the API
     shows it to the caller (SEC-10).
 --}}
 @use('App\ApiClient\RenewalHoldReason')
+@use('App\Http\Controllers\Admin\Memberships\CancelMembership')
 @use('App\Http\Controllers\Admin\Memberships\ResumeRenewal')
+@use('App\Support\Portal\MembershipChoices')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\Words')
 <x-layouts.admin title="Membership">
     <x-page-header :title="$membership->plan->name" :back="route('admin.people.show', ['personId' => $membership->person->id])" :back-label="$membership->person->name">
         <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
-        @if ($mayEnd && $heldFor === null)
+        @if (($mayEnd && $heldFor === null) || $mayCancel)
             <x-slot:actions>
-                @include('admin.memberships.endForm')
+                @if ($mayCancel)
+                    @include('admin.memberships.cancelForm')
+                @endif
+                @if ($mayEnd && $heldFor === null)
+                    @include('admin.memberships.endForm')
+                @endif
             </x-slot:actions>
         @endif
     </x-page-header>
     @include('admin.shared.done')
+    @if (MembershipChoices::isCanceled($membership))
+        <div class="alert alert-info" role="status" data-testid="canceled">
+            <p @class(['mb-0' => ! $mayKeep]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
+            @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])
+            @if ($mayKeep)
+                <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm">
+                    @csrf
+                    <button type="submit" class="btn btn-primary">Keep membership</button>
+                </form>
+            @endif
+        </div>
+    @endif
     @if ($heldFor !== null)
         <div class="alert alert-warning" role="status" data-testid="renewalHold">
             <p @class(['mb-0' => ! $mayResume && ! $mayEnd]) data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>

@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Memberships;
+
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\Households;
+use App\Contracts\People\PersonAges;
+use App\Contracts\SettingsReader;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Notifications\Wording;
+use App\Support\System\SystemSettings;
+
+/**
+ * The two notices of a membership canceled and kept (docs/design.md MEM-9, PAY-28, MSG-2): to every adult on
+ * the plan, its payer always and each other person on it known to be 18 or older, a membership canceled, with
+ * its last day and that nothing more is charged; and a cancellation taken back, so that it renews again. Each
+ * is sent by a job pushed in the transaction that caused it, so a change rolled back tells nobody, and checks
+ * when it is sent that its reason still holds: a cancellation taken back since tells nothing of it, and one
+ * made again since tells nothing of the keeping. Neither may be switched off, since each is about the
+ * person's own money and access (NTF-3). The notifier sends nothing twice for one cause, and each
+ * cancellation is a cause of its own, named by the moment it was made.
+ */
+final readonly class MembershipNotices
+{
+    /** A membership canceled. */
+    public const string CANCELED = 'membership.canceled';
+
+    /** A cancellation taken back: the membership is kept. */
+    public const string REACTIVATED = 'membership.reactivated';
+
+    /** How the moment a cancellation was made is written, in the job and in the cause. */
+    public const string MOMENT_FORMAT = 'Y-m-d\TH:i:s.uP';
+
+    /** The made-up values a preview and a test send are filled with. */
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'plan' => 'Sample Plan', 'endsOn' => 'the last day'];
+
+    /**
+     * @param  Notifier  $notifier  Sends them.
+     * @param  Households  $households  The people on a household's plan, and its payer.
+     * @param  PersonAges  $ages  Who of them is known to be an adult.
+     * @param  StandingService  $standings  The membership's last day.
+     * @param  MembershipDays  $days  Today.
+     * @param  SettingsReader  $settings  The organization's name.
+     */
+    public function __construct(
+        private Notifier $notifier,
+        private Households $households,
+        private PersonAges $ages,
+        private StandingService $standings,
+        private MembershipDays $days,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The two, as the catalogue of notifications holds them.
+     *
+     * @return list<NotificationEntry>
+     */
+    public static function entries(): array
+    {
+        return [
+            self::entry(self::CANCELED, 'Your membership with {organization} is canceled',
+                'Hello {name}. The {plan} membership with {organization} is canceled. It ends after {endsOn}, and nothing more is charged for it. To keep it, choose Keep membership on the membership page before then.'),
+            self::entry(self::REACTIVATED, 'Your membership with {organization} is kept',
+                'Hello {name}. The {plan} membership with {organization} is no longer canceled. It renews as before.'),
+        ];
+    }
+
+    /**
+     * Send one notice about a membership to every adult on its plan, where its reason still holds.
+     *
+     * @param  string  $key  One of the two keys.
+     * @param  string  $membershipId  The membership's public id.
+     * @param  string  $canceledAt  The moment the cancellation it is about was made, in {@see MOMENT_FORMAT}.
+     * @return bool Whether it was handed to the notifier: false for a membership gone, and for one that no
+     *              longer stands as the notice says.
+     *
+     * @throws \LogicException For a key that is not one of the two, or a transaction open.
+     */
+    public function send(string $key, string $membershipId, string $canceledAt): bool
+    {
+        if (! in_array($key, [self::CANCELED, self::REACTIVATED], true)) {
+            throw new \LogicException("The memberships send no notice {$key}.");
+        }
+        $membership = Membership::query()->where('public_id', $membershipId)->first();
+        if ($membership === null) {
+            return false;
+        }
+        $now = $membership->canceled_at?->format(self::MOMENT_FORMAT);
+        if ($key === self::CANCELED ? $now !== $canceledAt : $now !== null) {
+            return false;
+        }
+        $plan = Plan::query()->whereKey($membership->plan_id)->firstOrFail();
+        $parameters = [
+            'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
+            'plan' => $plan->name,
+            'endsOn' => $this->standings->factsOf([$membership])[$membership->id]->lastDay() ?? '',
+        ];
+        $origin = $key.'.'.$membershipId.'.'.$canceledAt;
+        foreach ($this->adultsOn($membership) as $person) {
+            $this->notifier->send($key, new NotificationTarget(Recipient::person($person), ['name' => $person->name, ...$parameters]), $origin);
+        }
+
+        return true;
+    }
+
+    /**
+     * Every adult on a membership's plan today: its payer, and each other person on it known to be 18 or
+     * older. A membership of one person is its holder's, who is told where they pay for it or are an adult.
+     *
+     * @param  Membership  $membership  The membership.
+     * @return list<Person>
+     */
+    public function adultsOn(Membership $membership): array
+    {
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $this->households->payer($household);
+        $people = $household === null ? Person::query()->whereKey($membership->person_id)->get()->all() : $this->households->peopleOn($household, $this->days->today());
+        $told = $payer === null ? [] : [$payer->id => $payer];
+        foreach ($people as $person) {
+            if (! array_key_exists($person->id, $told) && $this->ages->isKnownAdult($person)) {
+                $told[$person->id] = $person;
+            }
+        }
+
+        return array_values($told);
+    }
+
+    /**
+     * One notice to a person on the plan, by email or a direct chat message.
+     *
+     * @param  string  $key  Its key.
+     * @param  string  $subject  Its email's subject.
+     * @param  string  $body  Its words.
+     */
+    private static function entry(string $key, string $subject, string $body): NotificationEntry
+    {
+        $named = [];
+        preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
+
+        return new NotificationEntry(
+            key: $key,
+            hook: null,
+            receivers: null,
+            audience: Audience::Person,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long($subject, $body), Wording::short($body)],
+            samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),
+            typedParameters: ['name' => 'there'],
+        );
+    }
+}

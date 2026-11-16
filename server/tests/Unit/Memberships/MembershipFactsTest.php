@@ -55,6 +55,18 @@ final class MembershipFactsTest extends TestCase
         $this->assertSame(Standing::Lapsed, $facts->standingOn($this->day(self::LAST + 1), false));
     }
 
+    public function test_the_last_day_is_the_end_set_or_for_one_canceled_the_later_of_its_last_paid_day_and_the_day_canceled(): void
+    {
+        $grace = GracePeriods::always(14);
+
+        $this->assertNull((new MembershipFacts([$this->span()], $grace))->lastDay());
+        $this->assertSame($this->day(self::LAST), (new MembershipFacts([$this->span()], $grace, canceledOn: $this->day(5)))->lastDay(), 'Canceled while paid, it runs to its last paid day.');
+        $this->assertSame($this->day(self::LAST + 3), (new MembershipFacts([$this->span()], $grace, canceledOn: $this->day(self::LAST + 3)))->lastDay(), 'Canceled in grace, it runs to the day it was canceled.');
+        $this->assertSame($this->day(10), (new MembershipFacts([$this->span()], $grace, $this->day(10), $this->day(5)))->lastDay(), 'An end set earlier stands.');
+        $this->assertSame($this->day(12), (new MembershipFacts([], $grace, $this->day(12)))->lastDay());
+        $this->assertSame(Standing::Ended, (new MembershipFacts([$this->span()], $grace, canceledOn: $this->day(self::LAST + 3)))->standingOn($this->day(self::LAST + 4), false));
+    }
+
     public function test_a_membership_with_no_span_is_pending_and_has_no_dates(): void
     {
         $facts = new MembershipFacts([], GracePeriods::always(14));

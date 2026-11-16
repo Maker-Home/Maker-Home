@@ -46,7 +46,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property MembershipBiller $billed_by
  * @property string $biller_since The day its present biller took charge of it, `Y-m-d`.
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
- * @property ?CarbonImmutable $canceled_at
+ * @property ?CarbonImmutable $canceled_at When it was canceled, where it was and the cancellation stands.
+ * @property ?int $canceled_by_person_id Who canceled it: its payer, or an admin acting for them.
  * @property ?AssignmentType $assignment_type
  * @property ?string $assignment_reason
  * @property ?int $assigned_by_person_id
@@ -55,7 +56,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'assignment_type', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'canceled_by_person_id', 'assignment_type', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -81,6 +82,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'biller_since' => AuditClass::Ordinary,
             'ends_on' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
+            'canceled_by_person_id' => AuditClass::Ordinary,
             'assignment_type' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Sensitive,
             'assigned_by_person_id' => AuditClass::Ordinary,
@@ -104,6 +106,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'payer_person_id' => AuditReference::toOwner(Person::class),
             'household_id' => AuditReference::toRecord(Household::class),
             'assigned_by_person_id' => AuditReference::toRecord(Person::class),
+            'canceled_by_person_id' => AuditReference::toRecord(Person::class),
         ];
     }
 
@@ -149,6 +152,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'canceled_at' => 'immutable_datetime',
             'assignment_type' => AssignmentType::class,
             'assigned_by_person_id' => 'integer',
+            'canceled_by_person_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

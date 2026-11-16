@@ -20,8 +20,8 @@ final readonly class Membership
      * @param  string|null  $householdId  The household it covers, where it covers one.
      * @param  string|null  $startedOn  The day the membership started. Null while it is pending.
      * @param  string|null  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end.
-     * @param  string|null  $endsOn  The day the membership ends, where one is set.
-     * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was.
+     * @param  string|null  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
+     * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  Standing|string  $standing  Where it stands now.
      * @param  MembershipAssignment|null  $assignment  Why it was assigned without charge, where it was.
      * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).

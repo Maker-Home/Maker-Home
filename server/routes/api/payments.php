@@ -6,9 +6,8 @@
  * charge read until it is settled, a stuck charge settled by hand, and saved methods handed over between
  * payment companies. Loaded under /api/v1 in the api group.
  *
- * payInvoiceWithSavedMethod declares no reauthentication on its route, because the payer paying their own
- * invoice is asked for none; an admin who charges it for the payer is asked for a recent one by the
- * operation itself, which answers `reauthenticationNeeded` as the layer's step would (D197, SEC-59).
+ * payInvoiceWithSavedMethod asks a recent reauthentication of others alone: the payer paying their own invoice
+ * is asked none, and an admin who charges it for the payer is asked a recent one (D197, SEC-59).
  */
 
 declare(strict_types=1);
@@ -51,9 +50,9 @@ Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMeth
     CheckPermission::using(Permission::MoneyInvoicePay),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ReauthenticationNeeded, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded),
     KeepIdempotency::class,
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,

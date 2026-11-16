@@ -623,6 +623,14 @@ enum RefusalCode: string
     /** The payment's charge is disputed at the payment company, open or lost, so it is not refunded here (PAY-11). */
     case PaymentDisputed = 'paymentDisputed';
 
+    // The membership changes part.
+
+    /** This membership has ended, so it is not changed now. A person whose membership ended joins again (MEM-9, MEM-4). */
+    case MembershipEnded = 'membershipEnded';
+
+    /** This membership does not renew: it was canceled, or an admin assigned it. Keep it first, or ask an admin (MEM-9, MEM-11). */
+    case NotRenewing = 'notRenewing';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -811,6 +819,9 @@ enum RefusalCode: string
             // The money fixes to the ledger.
             self::RefundUnderWay,
             self::PaymentDisputed => RefusalType::Conflict,
+            // The membership changes part.
+            self::MembershipEnded,
+            self::NotRenewing => RefusalType::Conflict,
         };
     }
 }

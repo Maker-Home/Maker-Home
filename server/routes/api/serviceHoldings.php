@@ -82,10 +82,10 @@ Route::post('/people/{personId}/serviceHoldings', [TakeService::class, '__invoke
     CheckPermission::namingPerson(Permission::MembersServiceHoldingTake),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
-    // Only a caller who does not pay for the holder is asked a recent reauthentication, so the operation asks it.
-    CheckReauthentication::using(Reauthentication::None),
+    // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::NoUnitFree, RefusalCode::ReauthenticationNeeded, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::NoUnitFree, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would take the service, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,

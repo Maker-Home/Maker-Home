@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\ActorContext;
+use App\Contracts\HookAnnouncer;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Enums\ActorOrigin;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
+use App\Jobs\Memberships\SendMembershipNotice;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
@@ -34,6 +37,8 @@ use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -41,7 +46,7 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * Memberships (docs/design.md MEM-2, MEM-6, MEM-11, MIG-14, MIG-25, R66): the one place a
- * membership is opened, given a paid span, a span corrected, ended early, ended by the import, handed
+ * membership is opened, given a paid span, a span corrected, ended early, canceled and kept, ended by the import, handed
  * to another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
  * given a correction, and everything that reads a span's last paid day reads its latest correction.
  *
@@ -89,6 +94,8 @@ final readonly class MembershipService implements Memberships
      * @param  PeriodCorrections  $corrections  The day each span now ends, while its table is there.
      * @param  MembershipImportFreshness  $freshness  When the import source last brought a membership.
      * @param  RenewalHolds  $holds  Why the billing schedule does not renew a membership by itself.
+     * @param  HookAnnouncer  $hooks  Announces a cancellation.
+     * @param  Dispatcher  $jobs  Pushes the notices of a cancellation and its taking back.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -102,6 +109,8 @@ final readonly class MembershipService implements Memberships
         private PeriodCorrections $corrections,
         private MembershipImportFreshness $freshness,
         private RenewalHolds $holds,
+        private HookAnnouncer $hooks,
+        private Dispatcher $jobs,
     ) {}
 
     /**
@@ -229,6 +238,123 @@ final readonly class MembershipService implements Memberships
 
             return $stored;
         });
+    }
+
+    /**
+     * Cancel a membership.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  Person  $by  Who cancels it.
+     */
+    #[\Override]
+    public function cancel(Membership $membership, Person $by): Membership|Refusal
+    {
+        return $this->database->transaction(function () use ($membership, $by): Membership|Refusal {
+            [$stored, $holder] = $this->heldForCancellation($membership, $by);
+            $refusal = $this->cancellationRefusal($stored, true);
+            if ($refusal !== null || $stored->canceled_at !== null) {
+                // One canceled already is answered as it stands, and nothing is written or told again.
+                $membership->setRawAttributes($stored->getAttributes(), true);
+
+                return $refusal ?? $stored;
+            }
+            $stored->canceled_at = CarbonImmutable::instance($this->days->now());
+            $stored->canceled_by_person_id = $by->id;
+            $stored->save();
+            $canceledAt = $stored->canceled_at->format(MembershipNotices::MOMENT_FORMAT);
+            $this->hooks->announce(HookName::MembershipCanceled, [
+                'membershipId' => $stored->public_id,
+                'personId' => $holder->public_id,
+                'endsOn' => $this->standings->factsOf([$stored])[$stored->id]->lastDay(),
+            ]);
+            $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::CANCELED, $stored->public_id, $canceledAt));
+            $membership->setRawAttributes($stored->getAttributes(), true);
+
+            return $stored;
+        });
+    }
+
+    /**
+     * Take a cancellation back.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  Person  $by  Who takes it back.
+     */
+    #[\Override]
+    public function reactivate(Membership $membership, Person $by): Membership|Refusal
+    {
+        return $this->database->transaction(function () use ($membership, $by): Membership|Refusal {
+            [$stored] = $this->heldForCancellation($membership, $by);
+            $refusal = $this->cancellationRefusal($stored, false);
+            if ($refusal !== null || $stored->canceled_at === null) {
+                // One not canceled is answered as it stands.
+                $membership->setRawAttributes($stored->getAttributes(), true);
+
+                return $refusal ?? $stored;
+            }
+            $canceledAt = $stored->canceled_at->format(MembershipNotices::MOMENT_FORMAT);
+            $stored->canceled_at = null;
+            $stored->canceled_by_person_id = null;
+            $stored->save();
+            $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::REACTIVATED, $stored->public_id, $canceledAt));
+            $membership->setRawAttributes($stored->getAttributes(), true);
+
+            return $stored;
+        });
+    }
+
+    /**
+     * A membership's row and its holder, read again under locks for a cancellation or its taking back: the
+     * people first, then the membership, the order a merge takes them in.
+     *
+     * @param  Membership  $membership  The membership as the caller holds it.
+     * @param  Person  $by  Who acts.
+     * @return array{0: Membership, 1: Person}
+     *
+     * @throws RecordGone When a person was merged, or the membership moved to another person meanwhile.
+     */
+    private function heldForCancellation(Membership $membership, Person $by): array
+    {
+        $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
+        $holder = Person::query()->whereKey($holderId)->firstOrFail();
+        $this->people->hold($holder, $by);
+        $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+        if ($stored->person_id !== $holder->id) {
+            throw new RecordGone('The membership was moved to another person while its cancellation was being written.');
+        }
+
+        return [$stored, $holder];
+    }
+
+    /**
+     * Why a membership is not canceled, or its cancellation not taken back: the biller guard first, then an
+     * end that has come, then, for a cancellation, an assignment, which never renews; null where nothing stops it.
+     *
+     * @param  Membership  $stored  The membership as stored, under its lock.
+     * @param  bool  $canceling  Whether it is being canceled, not kept.
+     */
+    private function cancellationRefusal(Membership $stored, bool $canceling): ?Refusal
+    {
+        $refusal = $this->guard($stored, $this->writerOf(MembershipWriter::Payment));
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        if ($this->standings->factsOf([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
+            return new Refusal(
+                RefusalCode::MembershipEnded,
+                $canceling ? 'This membership has ended already, so there is nothing to cancel.' : 'This membership has ended, so it can no longer be kept. To come back, join again.',
+                'A membership whose last day has passed is neither canceled nor kept (MEM-9).',
+            );
+        }
+        if ($canceling && $stored->assignment_type !== null) {
+            return new Refusal(
+                RefusalCode::NotRenewing,
+                'An admin gave this membership, so it does not renew and there is nothing to cancel. Ask an admin to end it.',
+                'An assigned membership renews never, so it is ended (endMembership), not canceled (MEM-11).',
+            );
+        }
+
+        return null;
     }
 
     /**

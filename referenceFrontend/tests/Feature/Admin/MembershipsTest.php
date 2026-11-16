@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\MembershipWords;
 
 /**
  * Plans listed, made and changed, and memberships listed, read and assigned (docs/design.md MEM-3,
@@ -480,6 +481,67 @@ final class MembershipsTest extends AdminTestCase
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('Renewal is on hold: the last term was voided.')
             ->assertDontSee('data-testid="resumeRenewalForm"', false)->assertDontSee('data-testid="endForm"', false);
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="renewalHold"', false);
+    }
+
+    public function test_an_admin_cancels_a_membership_for_its_payer_through_a_recent_reauthentication_in_an_are_you_sure_box(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('PUT', $path.'/cancellation', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'action' => 'Cancel membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
+        $this->api->answer('PUT', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
+
+        $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel')->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
+            ->assertSessionHas('admin.done', 'The membership is canceled. It ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.');
+
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="cancelMembership" data-mh-confirm-action\s+data-testid="cancelForm"\s*>#', (string) $page->getContent());
+        $page->assertSee('<summary class="btn btn-outline-danger">Cancel membership</summary>', false)->assertSee('Nothing is refunded')->assertSee('data-mh-modal-close>Keep membership</a>', false)
+            ->assertDontSee('data-testid="keepForm"', false);
+        self::assertEveryFormCarriesTheToken($page);
+        $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
+        $this->assertIsArray($reauthentication);
+        $this->assertSame(['cancelMembership', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
+        $this->assertCount(2, $this->api->callsTo('PUT', $path.'/cancellation'));
+    }
+
+    public function test_a_canceled_membership_says_when_it_ends_and_offers_to_keep_it(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $canceled = self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]);
+        $this->api->answer('GET', $path, 200, $canceled);
+
+        $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
+
+        $page->assertSee('Canceled: it ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.')
+            ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/keep" data-testid="keepForm"', false)->assertDontSee('data-testid="cancelForm"', false);
+    }
+
+    public function test_who_may_not_change_a_membership_is_offered_neither_to_cancel_nor_to_keep_it(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
+
+        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('data-testid="canceled"', false)->assertDontSee('data-testid="keepForm"', false);
+        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="cancelForm"', false);
+    }
+
+    public function test_keeping_a_membership_sends_it_and_says_it_renews(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->answer('DELETE', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP));
+
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/keep')->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
+            ->assertSessionHas('admin.done', 'The membership is kept. It renews as before.');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/cancellation'));
     }
 
     /**

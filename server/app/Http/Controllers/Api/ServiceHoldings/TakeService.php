@@ -6,9 +6,7 @@ namespace App\Http\Controllers\Api\ServiceHoldings;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
-use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\ServiceHoldings\TakeServiceRequest;
 use App\Http\Resources\ServiceHoldings\ServiceHoldingTaken;
@@ -31,24 +29,21 @@ use App\Support\Services\ServiceTake;
  * priced at nothing orders no charge.
  *
  * Only the payer's own method is charged, by the payer: anyone else orders the charge only where they hold
- * the permission to charge every record, as an admin's role gives it, with a recent reauthentication, and the charge
- * is recorded under them; so a member of a household who does not pay for it takes nothing that costs
+ * the permission to charge every record, as an admin's role gives it, and the charge is recorded under them. A
+ * caller who is neither the holder nor the person who pays for them is asked a recent reauthentication by the
+ * layer; so a member of a household who does not pay for it takes nothing that costs
  * money by themselves (PRM-14, D197). Two people taking the last unit at once: one holds it and the other
  * is answered that none is free. A service only admins give is not taken this way. It is refused without an
  * `Idempotency-Key` (API-4).
  */
 final readonly class TakeService
 {
-    /** The operation's id, for the reauthentication it asks of an admin. */
-    private const string OPERATION_ID = 'takeService';
-
     /**
      * @param  Services  $services  The term.
      * @param  ServiceHoldings  $holdings  Takes it.
      * @param  ServiceHoldingAnswers  $answers  The answer.
      * @param  PersonRecords  $people  The caller.
      * @param  PermissionAnswer  $permissions  Whether a caller who does not pay holds the permission to charge every record.
-     * @param  ReauthenticationVerifier  $reauthentications  Whether such a caller gave a recent reauthentication.
      */
     public function __construct(
         private Services $services,
@@ -56,7 +51,6 @@ final readonly class TakeService
         private ServiceHoldingAnswers $answers,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
-        private ReauthenticationVerifier $reauthentications,
     ) {}
 
     /**
@@ -69,8 +63,7 @@ final readonly class TakeService
      *                                     `notInGoodStanding` for a person not in good standing;
      *                                     `noUnitFree` where every unit is taken; `permissionMissing` for a
      *                                     caller who does not pay for the holder and may not charge every
-     *                                     record; `reauthenticationNeeded` for such an admin without a recent
-     *                                     reauthentication; what the price quote, the ledger and the charger refuse,
+     *                                     record; what the price quote, the ledger and the charger refuse,
      *                                     `noSavedMethod` among them.
      */
     public function __invoke(TakeServiceRequest $request, Person $personId): ServiceHoldingTaken|Refusal
@@ -92,9 +85,6 @@ final readonly class TakeService
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
                 return $everyRecord;
-            }
-            if (! $this->reauthentications->hasReauthentication($caller, Reauthentication::Recent, self::OPERATION_ID, [$personId->public_id])) {
-                return StandardRefusals::reauthenticationNeeded();
             }
         }
         $taken = $this->holdings->take(new ServiceTake($personId, $found[0], $by));

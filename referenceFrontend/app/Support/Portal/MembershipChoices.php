@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Portal;
+
+use App\ApiClient\Membership;
+use App\ApiClient\Standing;
+
+/**
+ * What a member may do with their membership, read from what the API answers of it (docs/design.md MEM-9,
+ * MEM-4, section 4 of the membership changes): cancel one that renews, keep one canceled until its last day
+ * has passed, and join again once it has lapsed or ended. Nothing is worked out here that the API does not
+ * give: a membership's last day is the API's `endsOn`, and the day one would end if canceled now is its last
+ * paid day while it is in good standing, and today otherwise, as the API's standing says.
+ */
+final class MembershipChoices
+{
+    /**
+     * Whether a membership is canceled and has not ended yet, so it may still be kept.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    public static function isCanceled(Membership $membership): bool
+    {
+        return $membership->canceledAt !== null && $membership->standing !== Standing::Ended;
+    }
+
+    /**
+     * Whether a membership may be canceled: one that renews by itself, so not canceled already, not ended,
+     * not given by an admin, and not managed by the system being left.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    public static function mayCancel(Membership $membership): bool
+    {
+        return $membership->canceledAt === null && $membership->standing !== Standing::Ended && $membership->assignment === null && ! $membership->inChargeElsewhere;
+    }
+
+    /**
+     * Whether the person is offered to join again: their membership lapsed or ended.
+     *
+     * @param  ?Membership  $membership  The membership told; null for none.
+     */
+    public static function mayJoinAgain(?Membership $membership): bool
+    {
+        return $membership !== null && in_array($membership->standing, [Standing::Lapsed, Standing::Ended], true);
+    }
+
+    /**
+     * The last day a membership would run if it were canceled now: its last paid day while it is in good
+     * standing, since it runs to the end of what is paid; null for today, where nothing is paid past it.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    public static function lastDayIfCanceled(Membership $membership): ?string
+    {
+        return $membership->standing === Standing::Good ? $membership->paidThrough : null;
+    }
+}

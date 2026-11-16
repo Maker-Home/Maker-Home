@@ -33,8 +33,8 @@ final readonly class Membership implements PersonRecordAnswer
      * @param  ?PublicId  $householdId  The household it covers, where it covers one.
      * @param  ?string  $startedOn  The day the membership started. Null while it is pending.
      * @param  ?string  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end.
-     * @param  ?string  $endsOn  The day the membership ends, where one is set.
-     * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was.
+     * @param  ?string  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
+     * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  Standing  $standing  Where it stands now.
      * @param  ?MembershipAssignment  $assignment  Why it was assigned without charge, where it was.
      * @param  ?string  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
@@ -84,7 +84,7 @@ final readonly class Membership implements PersonRecordAnswer
             $view->householdId,
             $view->facts->startedOn(),
             $view->facts->paidThrough(),
-            $membership->ends_on,
+            $view->facts->lastDay(),
             $membership->canceled_at,
             $view->standing,
             $assignment,

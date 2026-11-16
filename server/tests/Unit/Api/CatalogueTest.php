@@ -50,7 +50,7 @@ final class CatalogueTest extends TestCase
     ];
 
     /** The types of reauthentication, in the catalogue's order. */
-    private const array REAUTHENTICATION = ['none', 'each', 'recent'];
+    private const array REAUTHENTICATION = ['none', 'each', 'recent', 'recentForOthers'];
 
     /** @var array<string, mixed> */
     private array $catalogues;

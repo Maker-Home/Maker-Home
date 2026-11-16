@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Contracts\CatalogueEntryInPath;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Support\Api\Caller;
@@ -24,17 +26,24 @@ use Symfony\Component\HttpFoundation\Response;
  * a call that is otherwise good; that call claims it at the start of its transaction
  * ({@see WrapInTransaction}).
  *
+ * `recentForOthers` is a recent reauthentication asked only of a caller who reaches none of the path's records
+ * through a relationship the permission's catalogue row names, so one who passes by a role: a member acting on
+ * their own record, or the payer on the record of a person they pay for, is asked none, and an admin acting
+ * for them is asked a recent one, as the permission function says how each record was reached.
+ *
  * Declared on a route as `CheckReauthentication::using(Reauthentication::Each)`.
  */
 final readonly class CheckReauthentication
 {
     /**
      * @param  ReauthenticationVerifier  $reauthentications  The records of reauthentications.
-     * @param  OperationDeclarations  $operations  Names the operation.
+     * @param  OperationDeclarations  $operations  Names the operation, and reads the permission it declares.
+     * @param  RecordReach  $reach  Through which relationships the caller reaches each record of the path.
      */
     public function __construct(
         private ReauthenticationVerifier $reauthentications,
         private OperationDeclarations $operations,
+        private RecordReach $reach,
     ) {}
 
     /**
@@ -58,11 +67,38 @@ final readonly class CheckReauthentication
     {
         $asked = Reauthentication::from($reauthentication);
         $route = $request->route();
+        if ($asked === Reauthentication::RecentForOthers && $route instanceof Route) {
+            $asked = $this->reachesAsOwn($request, $route) ? Reauthentication::None : Reauthentication::Recent;
+        }
         if ($asked !== Reauthentication::None && $route instanceof Route
             && ! $this->reauthentications->hasReauthentication(Caller::of($request), $asked, (string) $this->operations->operationId($route), ResolvedPath::of($request)->ids)) {
             return new RefusalResponse(StandardRefusals::reauthenticationNeeded());
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether the caller reaches a record of the path through a relationship, as its holder or the person who
+     * pays for them, and not only by a role. A path that names no record, and an operation that declares no
+     * permission, give no relationship anything to reach.
+     *
+     * @param  Request  $request  The request, its path resolved.
+     * @param  Route  $route  Its route.
+     */
+    private function reachesAsOwn(Request $request, Route $route): bool
+    {
+        $permission = $this->operations->read($route)->permission;
+        if ($permission === null) {
+            return false;
+        }
+        $caller = Caller::of($request);
+        foreach (ResolvedPath::of($request)->records as $record) {
+            if (! $record instanceof CatalogueEntryInPath && $this->reach->reachedThrough($caller, $permission, $record) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -17,9 +17,9 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * Writing memberships (docs/design.md MEM-6, MEM-11, MIG-14, MIG-25, R66): the one way a membership
- * is opened, given a paid span, a paid span corrected, ended early, ended by the import or handed to
- * another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
+ * Writing memberships (docs/design.md MEM-6, MEM-9, MEM-11, MIG-14, MIG-25, R66): the one way a membership
+ * is opened, given a paid span, a paid span corrected, ended early, canceled and kept, ended by the import or
+ * handed to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
  * span is never changed once recorded: a span that ends earlier than recorded is given a correction, and is
  * read by its latest one.
  *
@@ -90,6 +90,40 @@ interface Memberships
      *                    moved to another person meanwhile.
      */
     public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal;
+
+    /**
+     * Cancel a membership (MEM-9): it runs to the later of its last paid day and today, and then ends. Nothing
+     * more is charged for it: a term not paid in full is no longer collected, and the ledger's own part voids
+     * what is left of it once the cancellation can no longer be taken back (D269). No money moves here, and a
+     * refund is an act of its own. Who canceled it is kept beside the moment. `membership.canceled` is
+     * announced with its last day, and every adult on the plan is told. One canceled already is answered as
+     * it stands, and nothing is written or told again.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  Person  $by  Who cancels it: its payer, or an admin acting for them.
+     * @return Membership|Refusal A refusal: `inChargeElsewhere` from the biller guard, `membershipEnded` for
+     *                            one that has ended, or `notRenewing` for one an admin assigned, which
+     *                            renews by itself never and is ended instead.
+     *
+     * @throws RecordGone When the holder or the person canceling was merged into another, or the membership
+     *                    was moved to another person meanwhile.
+     */
+    public function cancel(Membership $membership, Person $by): Membership|Refusal;
+
+    /**
+     * Take a cancellation back (MEM-9), until the membership's last day has passed: it renews again as it
+     * did, and a term the cancellation stopped collecting is collected again. No hook is announced, and every
+     * adult on the plan is told. One not canceled is answered as it stands.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  Person  $by  Who takes it back: its payer, or an admin acting for them.
+     * @return Membership|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `membershipEnded`
+     *                            for one that has ended.
+     *
+     * @throws RecordGone When the holder or the person was merged into another, or the membership was moved
+     *                    to another person meanwhile.
+     */
+    public function reactivate(Membership $membership, Person $by): Membership|Refusal;
 
     /**
      * End a membership the import source bills, for the import alone (MIG-3, MIG-25): the source has

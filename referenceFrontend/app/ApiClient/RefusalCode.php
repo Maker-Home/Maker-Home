@@ -161,4 +161,6 @@ enum RefusalCode: string
     case AlreadyMember = 'alreadyMember';
     case RefundUnderWay = 'refundUnderWay';
     case PaymentDisputed = 'paymentDisputed';
+    case MembershipEnded = 'membershipEnded';
+    case NotRenewing = 'notRenewing';
 }

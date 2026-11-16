@@ -6,9 +6,7 @@ namespace App\Http\Controllers\Api\Payments;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
-use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -30,23 +28,19 @@ use Illuminate\Http\Request;
  * the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with
  * no reauthentication. Anyone else charges it only where they hold the permission for every record, as an
  * admin's role gives it: a household's payer never charges another person's saved method, and is
- * answered that the invoice is not found. That admin is asked for a recent reauthentication, and the charge is
- * recorded under them. Charging is for a person only: no integration key is given the permission
+ * answered that the invoice is not found. That admin is asked for a recent reauthentication by the layer, as
+ * one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. Charging is for a person only: no integration key is given the permission
  * (PRM-14, R306). It is refused without an `Idempotency-Key`, and an invoice whose lines a charge not yet
  * settled is already paying is answered with that charge, so a second press charges nothing more (API-4,
  * PAY-16).
  */
 final readonly class PayInvoiceWithSavedMethod
 {
-    /** The operation's id, for the reauthentication it asks of an admin. */
-    private const string OPERATION_ID = 'payInvoiceWithSavedMethod';
-
     /**
      * @param  Charger  $charger  Orders the charge.
      * @param  LedgerReader  $ledger  The invoice's lines and its payer.
      * @param  PaymentsReader  $reader  Reads the charge back for the answer.
      * @param  PersonRecords  $people  The caller.
-     * @param  ReauthenticationVerifier  $reauthentications  Whether an admin gave a recent reauthentication.
      * @param  PermissionAnswer  $permissions  Whether a caller who is not the payer holds the permission for every record.
      */
     public function __construct(
@@ -54,7 +48,6 @@ final readonly class PayInvoiceWithSavedMethod
         private LedgerReader $ledger,
         private PaymentsReader $reader,
         private PersonRecords $people,
-        private ReauthenticationVerifier $reauthentications,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -66,7 +59,6 @@ final readonly class PayInvoiceWithSavedMethod
      * @return PaymentsCharge|Refusal A refusal with code `notFound` for a caller who is not the invoice's
      *                                payer and does not hold the permission for every record;
      *                                `secondFactorNeeded` where only their powers are not live;
-     *                                `reauthenticationNeeded` for an admin who has not given a recent reauthentication;
      *                                `currencyRefused` for an invoice in another currency than the
      *                                organization charges in now; `nothingOwed` for an invoice nothing
      *                                is owed on;
@@ -88,9 +80,6 @@ final readonly class PayInvoiceWithSavedMethod
             if ($everyRecord !== true) {
                 return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
             }
-        }
-        if ($forPayer && ! $this->reauthentications->hasReauthentication($caller, Reauthentication::Recent, self::OPERATION_ID, [$invoiceId->public_id])) {
-            return StandardRefusals::reauthenticationNeeded();
         }
         $lines = array_values(array_filter($this->ledger->linesOf($invoiceId), static fn (InvoiceLine $line): bool => $line->amount > 0));
         if ($lines === []) {

@@ -6,6 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
+use Carbon\CarbonImmutable;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -117,6 +118,21 @@ final class PaymentsTest extends CheckoutTestCase
             $this->assertCount(1, $this->api->callsTo('GET', $this->person().$read), $read.' is read once.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'The page asks nothing it does not draw.');
+    }
+
+    public function test_a_canceled_membership_is_said_to_be_charged_no_more_with_the_day_it_ends(): void
+    {
+        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->answer('GET', $this->person().'/invoices', 200, A::list([]));
+        $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
+        $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
+
+        $this->get('/portal/payments')->assertOk()
+            ->assertSee('data-testid="paymentsCanceled">No further charges. Your membership ends on '.CarbonImmutable::now('UTC')->modify('+20 days')->format('j M Y').'.</p>', false)
+            ->assertDontSee('data-testid="paymentsNoNextCharge"', false);
     }
 
     public function test_with_no_saved_card_the_page_offers_to_save_one_and_to_save_the_card_paid_with(): void

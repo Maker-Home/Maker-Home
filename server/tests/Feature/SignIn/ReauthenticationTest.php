@@ -105,6 +105,25 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'readIncomingWebhook', ['Inc0mingWebhook0000000a']));
     }
 
+    public function test_an_operation_that_asks_a_recent_one_of_others_alone_is_asked_by_its_name_and_what_is_given_is_a_recent_reauthentication(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $verifier = $this->app->make(ReauthenticationVerifier::class);
+        $caller = $this->callerOf($signedIn['headers']);
+        $membership = ['membershipId' => 'Membership000000000000a'];
+
+        $this->ask($signedIn, 'payInvoiceWithSavedMethod', ['invoiceId' => 'Invoice00000000000000a'])->assertStatus(201);
+        $this->ask($signedIn, 'takeService', ['personId' => $signedIn['person']->public_id])->assertStatus(201);
+        $this->ask($signedIn, 'reactivateMembership', $membership)->assertStatus(201);
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)), 'Asked for and not given, it counts for nothing.');
+
+        $this->give($this->ask($signedIn, 'cancelMembership', $membership));
+
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'payInvoiceWithSavedMethod', ['Invoice00000000000000b']));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'raiseInvoice', []), 'It stands for every action that asks a recent one.');
+    }
+
     public function test_of_two_calls_holding_one_reauthentication_the_second_finds_it_claimed_and_is_refused(): void
     {
         $signedIn = $this->callers->signedIn();

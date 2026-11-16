@@ -178,5 +178,8 @@ final class RefusalCodes
         // The money fixes to the ledger.
         'refundUnderWay' => 409,
         'paymentDisputed' => 409,
+        // The membership changes part.
+        'membershipEnded' => 409,
+        'notRenewing' => 409,
     ];
 }

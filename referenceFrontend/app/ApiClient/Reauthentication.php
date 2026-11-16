@@ -14,4 +14,5 @@ enum Reauthentication: string
     case None = 'none';
     case Each = 'each';
     case Recent = 'recent';
+    case RecentForOthers = 'recentForOthers';
 }

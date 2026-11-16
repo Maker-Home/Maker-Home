@@ -12,6 +12,7 @@ use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\Standing;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Portal\MembershipChoices;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -25,7 +26,9 @@ use Illuminate\Http\Response;
  * ends one that has not ended, assigned or paid for ({@see EndMembership}), which is how a wrong
  * assignment is undone. A paid membership whose renewal is on hold because its last term was refunded
  * or voided says so, and offers, to whoever may run billing, to resume it ({@see ResumeRenewal}), and
- * beside it the end (PAY-6, PAY-10, R567).
+ * beside it the end (PAY-6, PAY-10, R567). A holder of the permission to change memberships is offered to cancel
+ * one that renews for its payer ({@see CancelMembership}), and to keep one canceled that has not ended
+ * ({@see ReactivateMembership}), as the member is offered on their own page (MEM-9).
  */
 final readonly class ShowMembership
 {
@@ -59,6 +62,8 @@ final readonly class ShowMembership
             'mayEnd' => $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipAssign),
             'heldFor' => self::heldFor($membership),
             'mayResume' => $this->access->holds(PermissionKey::MoneyBillingRun),
+            'mayCancel' => MembershipChoices::mayCancel($membership) && $this->access->holds(PermissionKey::MembersMembershipChange),
+            'mayKeep' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipChange),
         ])->render());
     }
 

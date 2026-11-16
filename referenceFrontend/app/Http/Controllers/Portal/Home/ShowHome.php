@@ -22,6 +22,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -37,9 +38,11 @@ use Psr\Log\LoggerInterface;
  * membership and what is left to finish come first, then the calendar, then the rest. Each card shows
  * what one operation answers:
  *
- * - **Your membership:** where it stands in plain words, its plan and the last day paid for
- *   (`readPerson`, which carries the memberships not ended, and the standing, plan and paid-through day
- *   of a membership that has ended; a person no membership ever covered is told they have none). The card hands the name and the standing to the portal's own
+ * - **Your membership:** where it stands in plain words, its plan and the last day paid for, or the day it
+ *   ends where it has one (`readPerson`, which carries the memberships not ended, and the standing, plan and
+ *   paid-through day of a membership that has ended; a person no membership ever covered is told they have
+ *   none), with "Manage membership" for one that has not ended. One canceled offers "Keep membership"
+ *   (`reactivateMembership`); one that lapsed or ended offers "Join again"; with none, "Become a member". The card hands the name and the standing to the portal's own
  *   script, which keeps them on the phone for the offline page (POR-3).
  * - **The calendar:** the events the server lists for the person, those for members among them, each
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
@@ -119,8 +122,12 @@ final readonly class ShowHome
             'told' => $told,
             'standing' => is_array($memberships) ? ($ended ? StandingWords::ENDED : StandingWords::sentence($told)) : null,
             'planName' => $told?->plan->name ?? ($ended ? $person->plan?->name : null),
-            'mayJoin' => is_array($memberships) && $told === null,
+            'mayJoin' => is_array($memberships) && $told === null && ! $ended,
+            'mayJoinAgain' => $ended || MembershipChoices::mayJoinAgain($told),
             'paidThrough' => self::dayInWords($told !== null ? $told->paidThrough : ($ended ? $person->paidThrough : null)),
+            'endsOn' => $told !== null && $told->standing !== Standing::Ended ? self::dayInWords($told->endsOn) : null,
+            'mayManage' => $told !== null && $told->standing !== Standing::Ended,
+            'toKeep' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
             'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],

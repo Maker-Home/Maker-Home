@@ -1486,6 +1486,44 @@ final readonly class ApiClient
     }
 
     /**
+     * Cancel a membership.
+     *
+     * `PUT /api/v1/memberships/{membershipId}/cancellation`, permission members.membership.change.
+     *
+     * @param  string  $membershipId  The membership's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelMembership(string $membershipId): Membership|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a cancellation back.
+     *
+     * `DELETE /api/v1/memberships/{membershipId}/cancellation`, permission members.membership.change.
+     *
+     * @param  string  $membershipId  The membership's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reactivateMembership(string $membershipId): Membership|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * End a membership early.
      *
      * `PUT /api/v1/memberships/{membershipId}/end`, permission members.membership.assign.

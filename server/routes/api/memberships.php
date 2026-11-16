@@ -1,9 +1,9 @@
 <?php
 
 /*
- * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-11, PRM-15, D175): plans,
- * memberships with their standing derived when read, an admin's assignment without charge and its end,
- * and joining online. Loaded under /api/v1 in the api group.
+ * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-9, MEM-11, PRM-15, D175): plans,
+ * memberships with their standing derived when read, an admin's assignment without charge and its end, a
+ * membership canceled and kept, and joining online. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -14,12 +14,14 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
+use App\Http\Controllers\Api\Memberships\CancelMembership;
 use App\Http\Controllers\Api\Memberships\ChangePlan;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
 use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ListMemberships;
 use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
+use App\Http\Controllers\Api\Memberships\ReactivateMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
@@ -117,6 +119,22 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
+]);
+// Canceling and keeping a membership (MEM-9): its payer, or an admin acting for them, who alone is asked a
+// recent reauthentication. Another adult on the account reaches it not, and is answered not found (PRM-15).
+Route::put('/memberships/{membershipId}/cancellation', [CancelMembership::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipChange),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing),
+]);
+Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipChange),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([

@@ -651,8 +651,9 @@ final readonly class BreakingChanges
     {
         return match (is_string($value) ? Reauthentication::tryFrom($value) : null) {
             Reauthentication::None => 0,
-            Reauthentication::Recent => 1,
-            Reauthentication::Each => 2,
+            Reauthentication::RecentForOthers => 1,
+            Reauthentication::Recent => 2,
+            Reauthentication::Each => 3,
             null => null,
         };
     }

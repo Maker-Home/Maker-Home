@@ -15,6 +15,7 @@ use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Models\Memberships\Membership;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipNotices;
 use App\Services\Memberships\MembershipPathResolver;
 use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\MembershipService;
@@ -27,6 +28,7 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
@@ -39,8 +41,8 @@ use Illuminate\Support\ServiceProvider;
  * dates make true, daily as the organization's day turns.
  *
  * It binds the writer and the standing by the contracts later parts call, resolves the path parameters
- * `planId` and `membershipId`, registers its holder of references to people for a merge, and registers
- * and schedules its announcing job.
+ * `planId` and `membershipId`, registers its holder of references to people for a merge and the notices of a
+ * membership canceled and kept, and registers and schedules its announcing job.
  */
 final class MembershipsServiceProvider extends ServiceProvider
 {
@@ -75,6 +77,11 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(Membership::class);
         $this->app->make(PersonRecordReferences::class)->add(Membership::class);
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (MembershipNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

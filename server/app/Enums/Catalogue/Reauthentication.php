@@ -20,4 +20,10 @@ enum Reauthentication: string
 
     /** A reauthentication given in the last few minutes is enough. How many minutes is a setting. */
     case Recent = 'recent';
+
+    /**
+     * A recent reauthentication, asked only of a caller who reaches the record by a role and not as their own, as
+     * its holder or the person who pays for them. A person acting on their own record is asked none.
+     */
+    case RecentForOthers = 'recentForOthers';
 }
