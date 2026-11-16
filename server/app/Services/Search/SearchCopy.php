@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Search;
 
-use App\Contracts\Capabilities\SearchCollection;
-use App\Contracts\Capabilities\SearchDocument;
 use App\Contracts\NamedLock;
+use App\Contracts\Search\SearchEngine;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
-use App\Services\Integrations\GuardedSearchPlugin;
 use App\Support\Refusal;
+use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCopyOutcome;
+use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
 use Psr\Log\LoggerInterface;
 
@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * hold a claim while they work, so a second run ends at once. {@see compare()} compares and writes
  * nothing.
  *
- * With no search plugin in use nothing is kept: the catch-up fills the copy once one is.
+ * Where search is not set up nothing is kept: the catch-up fills the copy once it is.
  */
 final readonly class SearchCopy
 {
@@ -41,23 +41,23 @@ final readonly class SearchCopy
 
     /**
      * @param  SearchSources  $sources  What can be searched.
-     * @param  SearchPlugins  $plugins  The search plugin used.
+     * @param  SearchEngine  $engine  The search engine.
      * @param  NamedLock  $locks  The claim of a run.
      * @param  LoggerInterface  $log  Where a document the engine refused is noted.
      */
     public function __construct(
         private SearchSources $sources,
-        private SearchPlugins $plugins,
+        private SearchEngine $engine,
         private NamedLock $locks,
         private LoggerInterface $log,
     ) {}
 
     /**
-     * Whether a search plugin is in use, so that a copy is kept at all.
+     * Whether search is set up, so that a copy is kept at all.
      */
     public function isKept(): bool
     {
-        return $this->plugins->used() !== null;
+        return $this->engine->isSetUp();
     }
 
     /**
@@ -66,7 +66,7 @@ final readonly class SearchCopy
      *
      * @param  SearchGroup  $group  The group.
      * @param  list<string>  $ids  The records' public ids.
-     * @return true|Refusal True also where no search plugin is in use or no source answers the group, and
+     * @return true|Refusal True also where search is not set up or no source answers the group, and
      *                      nothing is kept; a refusal with code `unavailable` when the engine cannot take
      *                      them now, so they are tried again.
      */
@@ -76,26 +76,23 @@ final readonly class SearchCopy
         if ($source === null || $ids === [] || ! $this->isKept()) {
             return true;
         }
-        $plugin = $this->plugins->plugin();
-        if ($plugin instanceof Refusal) {
-            return $plugin;
-        }
+        $engine = $this->engine;
         $collection = $source->collection();
         $documents = $source->documents(array_values(array_unique($ids)));
         $given = array_map(static fn (SearchDocument $document): string => $document->id, $documents);
         $gone = array_values(array_diff(array_unique($ids), $given));
-        $done = $this->written($plugin, $group, $collection, $documents);
+        $done = $this->written($engine, $group, $collection, $documents);
         if ($done instanceof Refusal && $done->code === RefusalCode::NotFound) {
-            $fitted = $plugin->fit($collection);
+            $fitted = $engine->fit($collection);
             if ($fitted instanceof Refusal) {
                 return $fitted;
             }
-            $done = $this->written($plugin, $group, $collection, $documents);
+            $done = $this->written($engine, $group, $collection, $documents);
         }
         if ($done instanceof Refusal) {
             return $done;
         }
-        $removed = $gone === [] ? true : $plugin->remove($collection, $gone);
+        $removed = $gone === [] ? true : $engine->remove($collection, $gone);
 
         // A collection not fitted holds no document to remove.
         return $removed instanceof Refusal && $removed->code !== RefusalCode::NotFound ? $removed : true;
@@ -106,12 +103,12 @@ final readonly class SearchCopy
      *
      * @param  ?SearchGroup  $group  One group; null for every group that has a source.
      * @return list<SearchCopyOutcome>|Refusal|null Null when another run is at work, and nothing was done; a
-     *                                              refusal with code `unavailable` when no search plugin is in
-     *                                              use or the engine cannot answer.
+     *                                              refusal with code `unavailable` when search is not set up or
+     *                                              the engine cannot answer.
      */
     public function catchUp(?SearchGroup $group = null): array|Refusal|null
     {
-        return $this->claimed(fn (GuardedSearchPlugin $plugin): array|Refusal => $this->run($plugin, $group, true, false));
+        return $this->claimed(fn (SearchEngine $engine): array|Refusal => $this->run($engine, $group, true, false));
     }
 
     /**
@@ -122,66 +119,53 @@ final readonly class SearchCopy
      */
     public function rebuild(?SearchGroup $group = null): array|Refusal|null
     {
-        return $this->claimed(fn (GuardedSearchPlugin $plugin): array|Refusal => $this->run($plugin, $group, true, true));
+        return $this->claimed(fn (SearchEngine $engine): array|Refusal => $this->run($engine, $group, true, true));
     }
 
     /**
      * Compare each group's copy with its records, writing nothing. A collection not yet fitted holds nothing.
      *
-     * @return list<SearchCopyOutcome>|Refusal A refusal with code `unavailable` when no search plugin is in
-     *                                         use or the engine cannot answer.
+     * @return list<SearchCopyOutcome>|Refusal A refusal with code `unavailable` when search is not set up or
+     *                                         the engine cannot answer.
      */
     public function compare(): array|Refusal
     {
-        $plugin = $this->plugin();
+        $engine = $this->engine();
 
-        return $plugin instanceof Refusal ? $plugin : $this->run($plugin, null, false, false);
+        return $engine instanceof Refusal ? $engine : $this->run($engine, null, false, false);
     }
 
     /**
-     * Whether the engine answers its plugin's own test now.
+     * Whether the engine is up and takes the key now.
      *
      * @return true|Refusal A refusal with code `unavailable`, saying why.
      */
     public function answers(): true|Refusal
     {
-        $plugin = $this->plugin();
-        if ($plugin instanceof Refusal) {
-            return $plugin;
-        }
-        $tested = $plugin->selfTest();
-        if ($tested instanceof Refusal) {
-            return $tested;
-        }
-
-        return $tested->passed ? true : new Refusal(RefusalCode::Unavailable, 'The search engine does not answer as it should: '.$tested->detail, 'The search plugin\'s own test failed.');
+        return $this->engine->answers();
     }
 
     /**
-     * The search plugin used, or why there is none.
+     * The search engine, or why there is none.
      *
-     * @return GuardedSearchPlugin|Refusal A refusal with code `unavailable`.
+     * @return SearchEngine|Refusal A refusal with code `unavailable` where search is not set up.
      */
-    private function plugin(): GuardedSearchPlugin|Refusal
+    private function engine(): SearchEngine|Refusal
     {
-        if (! $this->isKept()) {
-            return new Refusal(RefusalCode::Unavailable, 'Search is not set up yet: no search plugin is in use.', 'No search plugin is in use.');
-        }
-
-        return $this->plugins->plugin();
+        return $this->isKept() ? $this->engine : NoSearchEngine::refusal();
     }
 
     /**
-     * A run under the claim, with the plugin.
+     * A run under the claim, with the engine.
      *
-     * @param  \Closure(GuardedSearchPlugin): (list<SearchCopyOutcome>|Refusal)  $work  The run.
+     * @param  \Closure(SearchEngine): (list<SearchCopyOutcome>|Refusal)  $work  The run.
      * @return list<SearchCopyOutcome>|Refusal|null Null when the claim is held by another run.
      */
     private function claimed(\Closure $work): array|Refusal|null
     {
-        $plugin = $this->plugin();
-        if ($plugin instanceof Refusal) {
-            return $plugin;
+        $engine = $this->engine();
+        if ($engine instanceof Refusal) {
+            return $engine;
         }
         if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
             $this->log->info('Another run that keeps the search copy is at work, so this one does nothing');
@@ -189,7 +173,7 @@ final readonly class SearchCopy
             return null;
         }
         try {
-            return $work($plugin);
+            return $work($engine);
         } finally {
             $this->locks->releaseSession(self::RUN_LOCK);
         }
@@ -198,20 +182,20 @@ final readonly class SearchCopy
     /**
      * Compare each group, and write where asked.
      *
-     * @param  GuardedSearchPlugin  $plugin  The plugin.
+     * @param  SearchEngine  $engine  The engine.
      * @param  ?SearchGroup  $group  One group; null for every group.
      * @param  bool  $write  Whether to fit, write and remove, or only compare.
      * @param  bool  $everything  Whether to write every document, the same or not.
      * @return list<SearchCopyOutcome>|Refusal
      */
-    private function run(GuardedSearchPlugin $plugin, ?SearchGroup $group, bool $write, bool $everything): array|Refusal
+    private function run(SearchEngine $engine, ?SearchGroup $group, bool $write, bool $everything): array|Refusal
     {
         $outcomes = [];
         foreach ($this->sources->all() as $source) {
             if ($group !== null && $source->group() !== $group) {
                 continue;
             }
-            $outcome = $this->runOne($plugin, $source, $write, $everything);
+            $outcome = $this->runOne($engine, $source, $write, $everything);
             if ($outcome instanceof Refusal) {
                 return $outcome;
             }
@@ -224,22 +208,22 @@ final readonly class SearchCopy
     /**
      * Compare one group, and write where asked.
      *
-     * @param  GuardedSearchPlugin  $plugin  The plugin.
+     * @param  SearchEngine  $engine  The engine.
      * @param  SearchSource  $source  The group's source.
      * @param  bool  $write  Whether to fit, write and remove.
      * @param  bool  $everything  Whether to write every document.
      */
-    private function runOne(GuardedSearchPlugin $plugin, SearchSource $source, bool $write, bool $everything): SearchCopyOutcome|Refusal
+    private function runOne(SearchEngine $engine, SearchSource $source, bool $write, bool $everything): SearchCopyOutcome|Refusal
     {
         $collection = $source->collection();
         $fit = null;
         if ($write) {
-            $fit = $plugin->fit($collection);
+            $fit = $engine->fit($collection);
             if ($fit instanceof Refusal) {
                 return $fit;
             }
         }
-        $held = $this->heldDigests($plugin, $collection);
+        $held = $this->heldDigests($engine, $collection);
         if ($held instanceof Refusal) {
             return $held;
         }
@@ -279,13 +263,13 @@ final readonly class SearchCopy
             if (! $write) {
                 continue;
             }
-            $done = $this->written($plugin, $source->group(), $collection, $toWrite);
+            $done = $this->written($engine, $source->group(), $collection, $toWrite);
             if ($done instanceof Refusal) {
                 return $done;
             }
             $written += count($toWrite) - $done;
             $failed += $done;
-            $removedNow = $this->removed($plugin, $collection, $gone);
+            $removedNow = $this->removed($engine, $collection, $gone);
             if ($removedNow instanceof Refusal) {
                 return $removedNow;
             }
@@ -293,7 +277,7 @@ final readonly class SearchCopy
         }
         $extra += count($held);
         if ($write) {
-            $removedNow = $this->removed($plugin, $collection, array_map(strval(...), array_keys($held)));
+            $removedNow = $this->removed($engine, $collection, array_map(strval(...), array_keys($held)));
             if ($removedNow instanceof Refusal) {
                 return $removedNow;
             }
@@ -306,16 +290,16 @@ final readonly class SearchCopy
     /**
      * The digest of every document a collection holds, by its id. A collection not fitted holds none.
      *
-     * @param  GuardedSearchPlugin  $plugin  The plugin.
+     * @param  SearchEngine  $engine  The engine.
      * @param  SearchCollection  $collection  The collection.
      * @return array<string, string>|Refusal A refusal with code `unavailable` when the engine cannot list now.
      */
-    private function heldDigests(GuardedSearchPlugin $plugin, SearchCollection $collection): array|Refusal
+    private function heldDigests(SearchEngine $engine, SearchCollection $collection): array|Refusal
     {
         $held = [];
         $after = null;
         do {
-            $page = $plugin->held($collection, $after, self::BATCH);
+            $page = $engine->held($collection, $after, self::BATCH);
             if ($page instanceof Refusal) {
                 return $page->code === RefusalCode::NotFound ? [] : $page;
             }
@@ -331,18 +315,18 @@ final readonly class SearchCopy
     /**
      * Write documents, a batch at a time, and note each the engine refused.
      *
-     * @param  GuardedSearchPlugin  $plugin  The plugin.
+     * @param  SearchEngine  $engine  The engine.
      * @param  SearchGroup  $group  Their group, for the log.
      * @param  SearchCollection  $collection  The collection.
      * @param  list<SearchDocument>  $documents  The documents.
      * @return int|Refusal How many the engine refused; a refusal with code `notFound` for a collection not
      *                     fitted, `unavailable` when the engine cannot take them now.
      */
-    private function written(GuardedSearchPlugin $plugin, SearchGroup $group, SearchCollection $collection, array $documents): int|Refusal
+    private function written(SearchEngine $engine, SearchGroup $group, SearchCollection $collection, array $documents): int|Refusal
     {
         $refused = 0;
         foreach (array_chunk($documents, self::BATCH) as $batch) {
-            $done = $plugin->write($collection, $batch);
+            $done = $engine->write($collection, $batch);
             if ($done instanceof Refusal) {
                 return $done;
             }
@@ -358,15 +342,15 @@ final readonly class SearchCopy
     /**
      * Remove documents, a batch at a time.
      *
-     * @param  GuardedSearchPlugin  $plugin  The plugin.
+     * @param  SearchEngine  $engine  The engine.
      * @param  SearchCollection  $collection  The collection.
      * @param  list<string>  $ids  The ids.
      * @return int|Refusal How many were removed; a refusal with code `unavailable` when the engine cannot now.
      */
-    private function removed(GuardedSearchPlugin $plugin, SearchCollection $collection, array $ids): int|Refusal
+    private function removed(SearchEngine $engine, SearchCollection $collection, array $ids): int|Refusal
     {
         foreach (array_chunk($ids, self::BATCH) as $batch) {
-            $done = $plugin->remove($collection, $batch);
+            $done = $engine->remove($collection, $batch);
             if ($done instanceof Refusal) {
                 return $done;
             }

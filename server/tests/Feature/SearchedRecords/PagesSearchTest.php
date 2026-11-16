@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -22,6 +21,7 @@ use App\Support\Pages\PageWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\Search\SearchDocument;
 
 /**
  * Searching pages (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2), through the whole API layer and the

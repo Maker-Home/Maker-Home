@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Integrations\PluginState;
 use App\Models\People\Person;
-use App\Services\Integrations\PluginAdministration;
-use App\Services\Integrations\PluginRegistry;
 use App\Services\People\PersonListSight;
 use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
 use App\Support\PublicId;
-use Illuminate\Support\Facades\DB;
+use App\Support\Search\SearchDocument;
 use Tests\Support\Search\ContactDetailsHidden;
 use Tests\Support\Search\PeopleTestSource;
 
@@ -26,8 +22,8 @@ use Tests\Support\Search\PeopleTestSource;
  * Searching every group at once (docs/design.md ADM-13, D212), through the whole API layer: the groups
  * that have lines in the fixed order, each with its first page in the type of one group's lines; the
  * marks of a match; a cursor only where a further line passed the final check; words matching nothing
- * the caller may read answered as words matching nothing; and a search refused as unavailable with no
- * search plugin in use or the engine down.
+ * the caller may read answered as words matching nothing; and a search refused as unavailable where search
+ * is not set up or the engine is down.
  */
 final class SearchGroupsTest extends SearchTestCase
 {
@@ -197,7 +193,7 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertCount(SearchAnswers::DEEPEST, array_unique($seen));
     }
 
-    public function test_with_the_engine_down_or_no_search_plugin_in_use_both_refuse_as_unavailable_in_a_plain_sentence(): void
+    public function test_with_the_engine_down_or_search_not_set_up_both_refuse_as_unavailable_in_a_plain_sentence(): void
     {
         [, $member] = $this->signedIn();
         $this->engine->breakDown();
@@ -208,13 +204,13 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertSame(['unavailable', SearchAnswers::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
         $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->engine->mend();
-        $administration = $this->app->make(PluginAdministration::class);
-        $installed = $this->app->make(PluginRegistry::class)->find($this->plugin->id->value);
-        $this->assertNotNull($installed);
-        DB::transaction(fn (): mixed => $administration->changeState($installed, PluginState::Off));
-        $this->readFolders();
-        $this->search('lathe', $member)->assertStatus(503)->assertJsonPath('error.message', 'Search is not set up yet.');
+        $calls = $this->engine->calls;
+        $this->bindNoEngine();
+        $notSetUp = $this->search('lathe', $member)->assertStatus(503);
+        $this->assertAnswersAsDeclared($notSetUp);
+        $this->assertSame(['unavailable', 'Search is not set up yet.'], [$notSetUp->json('error.code'), $notSetUp->json('error.message')]);
         $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.message', 'Search is not set up yet.');
+        $this->assertSame($calls, $this->engine->calls, 'Where search is not set up, no engine is asked.');
     }
 
     public function test_the_input_is_held_to_its_declaration(): void

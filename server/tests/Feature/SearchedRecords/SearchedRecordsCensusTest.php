@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Contracts\Capabilities\SearchDocument;
-use App\Contracts\Capabilities\SearchHit;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Area;
@@ -39,6 +37,8 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Pages\PageWriting;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchHit;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 

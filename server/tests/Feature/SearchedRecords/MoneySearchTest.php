@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
@@ -30,6 +29,7 @@ use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
+use App\Support\Search\SearchDocument;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;

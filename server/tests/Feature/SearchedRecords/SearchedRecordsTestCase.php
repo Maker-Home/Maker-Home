@@ -4,22 +4,31 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Contracts\Capabilities\SearchDocument;
-use App\Contracts\Capabilities\SearchHit;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Integrations\PluginState;
 use App\Models\People\Person;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
 use App\Services\Search\SearchCopy;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Refusal;
+use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchHit;
 use App\Support\Search\SearchSources;
+use Illuminate\Support\Facades\DB;
+use Psr\Log\LoggerInterface;
 use Tests\Feature\Search\SearchTestCase;
+use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Search\PeopleTestSource;
 
 /**
  * The base of the tests of the sources of money, pages and the system's own records (docs/design.md
  * ADM-13, ADM-14, ADM-15): the search part's own base, with the real sources of those groups searched
- * beside its two test sources, each made as the part's own service provider added it. A test makes the
- * words it searches its own, since the run's database keeps what other tests made.
+ * beside its two test sources, each made as the part's own service provider added it, and a plugin of the
+ * test's own in use, in folders of its own, for the source of plugins to find. A test makes the words it
+ * searches its own, since the run's database keeps what other tests made.
  */
 abstract class SearchedRecordsTestCase extends SearchTestCase
 {
@@ -31,6 +40,21 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
 
     /** The registry as the service providers filled it. */
     protected ?SearchSources $registered = null;
+
+    /** A plugin of the test's own, in use. */
+    protected InstalledPlugin $plugin;
+
+    /** The test's plugin folders. */
+    private TestPluginFolders $folders;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->folders = new TestPluginFolders;
+        $this->readFolders();
+        $this->plugin = $this->placeInUse();
+    }
 
     /**
      * Search through the two test sources and the real sources of these groups, each made afresh from the
@@ -54,20 +78,39 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
     }
 
     /**
-     * Place a fake search plugin in use as the base does, and make the sources afresh after it, so the
-     * source of plugins reads the folders as they are now.
-     *
-     * @param  array<string, mixed>  $changes  What its manifest has beside the fake's own.
+     * Place a plugin of the test's own in its folders and put it in use as an admin would, then make the
+     * sources afresh, so the source of plugins reads the folders as they are now.
      */
-    #[\Override]
-    protected function placeInUse(array $changes = []): InstalledPlugin
+    protected function placeInUse(): InstalledPlugin
     {
-        $placed = parent::placeInUse($changes);
+        $name = $this->folders->place();
+        $this->readFolders();
+        $installed = null;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                $installed = $plugin;
+            }
+        }
+        $this->assertNotNull($installed, 'The test\'s plugin is installed.');
+        $administration = $this->app->make(PluginAdministration::class);
+        $changed = DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($installed, PluginState::InUse));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
+        $this->readFolders();
+
+        return $changed;
+    }
+
+    /**
+     * Read the test's plugin folders afresh, and make the sources and the listeners again from them.
+     */
+    private function readFolders(): void
+    {
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
         if (isset($this->peopleSource)) {
             $this->useSources($this->peopleSource);
         }
-
-        return $placed;
+        $this->listenAfresh();
     }
 
     /**

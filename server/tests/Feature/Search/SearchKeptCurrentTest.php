@@ -4,27 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Integrations\PluginState;
-use App\Enums\Integrations\SearchFitOutcome;
+use App\Enums\Search\SearchFitOutcome;
 use App\Jobs\Search\CatchUpSearch;
 use App\Models\People\Person;
-use App\Services\Integrations\PluginAdministration;
-use App\Services\Integrations\PluginRegistry;
 use App\Services\Search\SearchCopy;
 use App\Support\Search\SearchCopyOutcome;
+use App\Support\Search\SearchDocument;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Integrations\FakeSearchPlugin;
+use Tests\Support\Search\FakeSearchEngine;
 
 /**
  * Keeping the engine's copy in step with the records (docs/design.md ADM-13, D212, AUD-1): a change
  * pushes one job in its own transaction, and the job, once the queue is drained, leaves the document a
- * rebuild would; a change rolled back pushes nothing, and with no search plugin in use nothing is pushed;
+ * rebuild would; a change rolled back pushes nothing, and where search is not set up nothing is pushed;
  * the catch-up converges an outage and a change of a collection's fields; a merged person's document is
  * removed, and a rebuild writes none; and the commands say what they did.
  */
@@ -50,7 +47,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertFalse($this->outcome($compared, SearchGroup::People)->differed(), 'The copy is what a rebuild would write.');
     }
 
-    public function test_a_change_rolled_back_pushes_nothing_and_with_no_search_plugin_in_use_nothing_is_pushed(): void
+    public function test_a_change_rolled_back_pushes_nothing_and_where_search_is_not_set_up_nothing_is_pushed(): void
     {
         $person = $this->people->person(name: 'Marlow Kept');
         $this->peopleSource->offer($person);
@@ -68,10 +65,10 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertSame($before, $this->waiting(), 'A change rolled back pushes nothing.');
         $records->correctName($person, 'Marlow Kept Again');
         $this->assertSame($before + 1, $this->waiting(), 'The same change committed pushes one job.');
-        $this->turnOff();
+        $this->bindNoEngine();
         $records->correctName($person, 'Marlow Unsearched');
 
-        $this->assertSame($before + 1, $this->waiting(), 'With no search plugin in use no job is pushed.');
+        $this->assertSame($before + 1, $this->waiting(), 'Where search is not set up no job is pushed.');
     }
 
     public function test_an_outage_is_converged_by_the_catch_up_and_the_status_fails_until_it_is(): void
@@ -128,7 +125,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->drain();
 
         $this->assertNull($this->held($merged->public_id));
-        $this->assertSame([], array_filter($this->engine->documents('testPeople'), static fn (SearchDocument $document): bool => in_array('quenby', FakeSearchPlugin::wordsOf(implode(' ', array_filter($document->fields, is_string(...)))), true)), 'No document holds the merged person\'s words.');
+        $this->assertSame([], array_filter($this->engine->documents('testPeople'), static fn (SearchDocument $document): bool => in_array('quenby', FakeSearchEngine::wordsOf(implode(' ', array_filter($document->fields, is_string(...)))), true)), 'No document holds the merged person\'s words.');
         $this->rebuilt();
         $this->assertNull($this->held($merged->public_id), 'A rebuild writes none.');
         $this->assertSame(['items' => []], $this->search('quenby', $admin)->assertStatus(200)->json());
@@ -165,17 +162,17 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertSame([0, "people: 0 written, 0 removed, 0 failed.\nevents: 0 written, 0 removed, 0 failed."], [$caughtUp, trim($nothingToDo)]);
     }
 
-    public function test_the_catch_up_is_scheduled_hourly_and_does_nothing_with_no_search_plugin_in_use(): void
+    public function test_the_catch_up_is_scheduled_hourly_and_does_nothing_where_search_is_not_set_up_and_the_status_names_the_variable(): void
     {
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (object $event): bool => ($event->description ?? null) === CatchUpSearch::key()));
         $this->assertCount(1, $events);
         $this->assertSame('0 * * * *', $events[0]->expression);
-        $this->turnOff();
+        $this->bindNoEngine();
 
         [$status, $said] = $this->runCommand('mh:search:status');
 
         $this->assertSame(1, $status);
-        $this->assertStringContainsString('Search is not set up yet', $said);
+        $this->assertStringContainsString('Search is not set up yet: set MH_SEARCH_KEY in the server\'s environment.', $said);
         $calls = $this->engine->calls;
         [$ran, $output] = $this->runCommand('mh:scheduling:run-job', ['job' => CatchUpSearch::key()]);
         $this->assertSame(0, $ran, $output);
@@ -222,16 +219,5 @@ final class SearchKeptCurrentTest extends SearchTestCase
             }
         }
         $this->fail("No outcome of {$group->value}.");
-    }
-
-    /**
-     * Turn the search plugin off, as an admin would.
-     */
-    private function turnOff(): void
-    {
-        $installed = $this->app->make(PluginRegistry::class)->find($this->plugin->id->value);
-        $this->assertNotNull($installed);
-        DB::transaction(fn (): mixed => $this->app->make(PluginAdministration::class)->changeState($installed, PluginState::Off));
-        $this->readFolders();
     }
 }

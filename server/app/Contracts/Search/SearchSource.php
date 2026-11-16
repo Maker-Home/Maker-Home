@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Contracts\Search;
 
-use App\Contracts\Capabilities\SearchAsk;
-use App\Contracts\Capabilities\SearchCollection;
-use App\Contracts\Capabilities\SearchDocument;
-use App\Contracts\Capabilities\SearchHit;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
+use App\Support\Search\SearchAsk;
+use App\Support\Search\SearchCollection;
+use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchHit;
 use App\Support\Search\SearchLine;
 use App\Support\Search\SearchSources;
 
 /**
  * What one part offers search of one kind of record (docs/design.md ADM-13, D212): added in its own
  * service provider through {@see SearchSources::add()}, one source for each group. The search part names
- * no part, and a plugin names no kind: a source says everything about its kind.
+ * no part, and the engine names no kind: a source says everything about its kind.
  *
  * A source keeps three rules. A document holds recorded facts only (P6), and of a person only the name and,
  * where they are searched, the contact details: never a field of another visibility class. An ask is made

@@ -39,8 +39,12 @@ x-serverEnvironment: &serverEnvironment
     MH_ENCRYPTION_KEY: "1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     # The backups' own key, a development key only, in the same form; never the master key (OPS-30).
     MH_BACKUP_KEY: "1:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
-    # The services of the system's own the server may call, as host:port (SEC-65): the search engine.
-    MH_OWN_SERVICES: mh-search:8108
+    # The search engine, a service of the system's own (D261): its host and port on the search network,
+    # and its key, the development engine's own, a development value only, the same as mh-search's
+    # TYPESENSE_API_KEY below.
+    MH_SEARCH_HOSTNAME: mh-search
+    MH_SEARCH_PORT: "8108"
+    MH_SEARCH_KEY: developmentSearchKeyForDevelopmentOnly
 
 # The development stage of the one PHP image, built once by mh-server and run by every PHP service.
 x-developmentImage: &developmentImage makerhome/php:development
@@ -212,8 +216,8 @@ services:
         volumes:
             - .:/srv/makerhome
 
-    # The development engine's first key, a development value only; the samples set the search plugin up
-    # with it (mh db load-samples). No port is published: only the server's services reach the engine.
+    # The development engine's key, a development value only, which the server's block above holds as
+    # MH_SEARCH_KEY. No port is published: only the server's services reach the engine.
     mh-search:
         environment:
             TYPESENSE_API_KEY: developmentSearchKeyForDevelopmentOnly

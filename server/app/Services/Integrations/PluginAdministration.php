@@ -7,7 +7,6 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
-use App\Contracts\OwnServiceHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginSettingType;
@@ -58,7 +57,6 @@ final readonly class PluginAdministration
      * @param  PluginSettingValues  $settings  Their settings.
      * @param  PluginDependents  $dependents  What still depends on each.
      * @param  SettingAddressCheck  $addresses  Checks an address as it is saved.
-     * @param  OwnServiceHttp  $ownServices  Checks the address of a service of the system's own as it is saved.
      * @param  PluginResumption  $resumption  What goes on once a plugin is handed out again.
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  LoggerInterface  $log  The log.
@@ -74,7 +72,6 @@ final readonly class PluginAdministration
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
         private NamedLock $locks,
-        private OwnServiceHttp $ownServices,
     ) {}
 
     /**
@@ -116,12 +113,6 @@ final readonly class PluginAdministration
                 $checked = $this->addresses->check($value, $key);
                 if ($checked instanceof Refusal) {
                     return $checked;
-                }
-            }
-            if (is_string($value) && $plugin->manifest->setting($key)?->type === PluginSettingType::OwnServiceAddress) {
-                $checked = $this->ownServices->check($value);
-                if ($checked instanceof Refusal) {
-                    return new Refusal($checked->code, 'That address is not one of a service of this system\'s own.', $checked->devMessage, ['settings.'.$key => 'This address is not one of a service of this system\'s own.']);
                 }
             }
         }

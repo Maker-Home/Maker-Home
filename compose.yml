@@ -258,19 +258,22 @@ services:
         restart: unless-stopped
 
     # The search engine: Typesense, which holds a copy of what can be found and answers the server's
-    # searches (docs/design.md ADM-13, D212). The copy is never the record: the server draws every line
+    # searches (docs/design.md ADM-13, D212, D261), a service of the system's own as the database is. The
+    # copy is never the record: the server draws every line
     # from the record itself, and rebuilds the copy whenever it is lost.
     # Depends on: nothing at start, and nothing depends on it: while it is down, search says it is not
     # working and every list keeps its own filter.
     # Trips a newcomer: it publishes no port in any environment and sits on the search network alone,
     # which is internal: only mh-server, mh-scheduler and mh-worker join it (each in the development file
     # and in production's), so neither a browser nor the frontend reaches it, and it reaches nothing
-    # outside. Its first key is TYPESENSE_API_KEY, the engine's own name for it; the server calls it at
-    # http://mh-search:8108 with a key of its own (production/README.md). It holds its index in memory, two
+    # outside. Its key is TYPESENSE_API_KEY, the engine's own name for it; the server calls it at
+    # http://mh-search:8108 with the same key, from MH_SEARCH_HOSTNAME, MH_SEARCH_PORT and MH_SEARCH_KEY
+    # in the server's environment block (production/README.md). It holds its index in memory, two
     # to three times the size of the text it searches by its own rule, so it is capped well above what the
     # system's records need; its documentation asks for two processors. The tag is raised in a commit, and
     # mh update restarts it.
-    # Production: the same image, its first key from the host's search.env and nowhere else.
+    # Production: the same image, its key from the host's search.env, and the server's copy of it from
+    # server.env.
     mh-search:
         image: typesense/typesense:30.2
         command: ["--data-dir", "/data"]

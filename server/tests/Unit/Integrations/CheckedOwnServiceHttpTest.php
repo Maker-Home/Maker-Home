@@ -148,10 +148,9 @@ final class CheckedOwnServiceHttpTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $http->check('http://mh-search:8108/health'));
     }
 
-    public function test_a_plugin_may_be_given_it_and_it_is_no_way_out(): void
+    public function test_no_plugin_may_be_given_it_and_the_server_binds_the_checked_one(): void
     {
-        $this->assertContains(OwnServiceHttp::class, PluginFolders::SERVICES);
-        $this->assertNotContains(OwnServiceHttp::class, PluginFolders::OUTSIDE_SERVICES);
+        $this->assertNotContains(OwnServiceHttp::class, PluginFolders::SERVICES, 'The search engine is the server\'s own, so no plugin is given the way to it.');
         $this->assertInstanceOf(CheckedOwnServiceHttp::class, $this->app->make(OwnServiceHttp::class));
     }
 

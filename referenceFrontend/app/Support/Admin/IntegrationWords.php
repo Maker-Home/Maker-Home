@@ -68,13 +68,6 @@ final readonly class IntegrationWords
         'removes' => 'Deletes old backups',
     ];
 
-    /** What a search plugin can do, by the value the API sends. */
-    private const array SEARCH_ABILITIES = [
-        'forgivesTypos' => 'Finds words typed with a mistake',
-        'reportsMatches' => 'Shows which words matched',
-        'makesNarrowKey' => 'Makes a key for itself that can do only what it needs',
-    ];
-
     /**
      * A capability, as what a plugin of it does: a key this client does not know, such as
      * `calendarInterface`, reads "Calendar".
@@ -95,7 +88,6 @@ final readonly class IntegrationWords
             Capability::AccessControllerInterface => 'Door system',
             Capability::AccountingExporterInterface => 'Accounting',
             Capability::AgreementSignerInterface => 'Agreement signing',
-            Capability::SearchInterface => 'Search',
             default => Words::of((string) preg_replace('/Interface$/', '', $capability)),
         };
     }
@@ -192,7 +184,6 @@ final readonly class IntegrationWords
             Capability::ChallengeInterface => $ability === 'passesWithoutAsking' ? 'Lets most people through without asking them anything' : null,
             Capability::BackupDestinationInterface => self::BACKUP_ABILITIES[$ability] ?? null,
             Capability::StorageInterface => $ability === 'lists' ? 'Lists the files it keeps' : null,
-            Capability::SearchInterface => self::SEARCH_ABILITIES[$ability] ?? null,
             default => null,
         };
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -19,6 +18,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
+use App\Support\Search\SearchDocument;
 
 /**
  * Searching plans, roles, integration keys, registered clients and plugins (docs/design.md ADM-13,
@@ -59,7 +59,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         $this->assertSame([[$client->public_id, 'Works', false]], array_map(static fn (array $line): array => [$line['id'], $line['detail']['text'] ?? null, $line['past']], $this->linesOf(SearchGroup::Clients, $word, $admin)));
         $plugin = $this->linesOf(SearchGroup::Plugins, $this->plugin->name(), $admin);
         $this->assertSame([[$this->plugin->id->value, 'On', false]], array_map(static fn (array $line): array => [$line['id'], $line['detail']['text'] ?? null, $line['past']], $plugin));
-        $this->assertContains($this->plugin->id->value, array_column($this->linesOf(SearchGroup::Plugins, 'answers searches', $admin), 'id'), 'Found by what it does.');
+        $this->assertContains($this->plugin->id->value, array_column($this->linesOf(SearchGroup::Plugins, 'sends messages', $admin), 'id'), 'Found by what it does.');
     }
 
     public function test_a_caller_who_may_not_view_a_kind_finds_none_of_it_and_a_retired_role_or_a_removed_client_gives_no_line_whatever_the_copy_holds(): void

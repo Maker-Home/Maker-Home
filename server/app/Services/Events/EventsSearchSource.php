@@ -4,13 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\Capabilities\SearchAsk;
-use App\Contracts\Capabilities\SearchCollection;
-use App\Contracts\Capabilities\SearchCondition;
-use App\Contracts\Capabilities\SearchDocument;
-use App\Contracts\Capabilities\SearchField;
-use App\Contracts\Capabilities\SearchHit;
-use App\Contracts\Capabilities\SearchWeight;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RoomBook;
@@ -20,7 +13,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceKind;
-use App\Enums\Integrations\SearchFieldType;
+use App\Enums\Search\SearchFieldType;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Models\Events\EventCategoryLink;
@@ -29,7 +22,14 @@ use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Events\CalendarViewer;
 use App\Support\Search\MarkedText;
+use App\Support\Search\SearchAsk;
+use App\Support\Search\SearchCollection;
+use App\Support\Search\SearchCondition;
+use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchField;
+use App\Support\Search\SearchHit;
 use App\Support\Search\SearchLine;
+use App\Support\Search\SearchWeight;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 

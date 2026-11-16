@@ -13,7 +13,6 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginInterface;
-use App\Contracts\Capabilities\SearchInterface;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -270,36 +269,6 @@ final readonly class PluginRegistry
         $made = $this->make($plugin, Capability::StorageInterface, $work);
 
         return $made instanceof StorageInterface ? new GuardedStoragePlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
-    }
-
-    /**
-     * A search plugin, guarded.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  PluginWork  $work  What it is wanted for: keeping the copy and answering a search are new
-     *                            work, so a plugin winding down is handed to neither.
-     * @return GuardedSearchPlugin|Refusal As {@see messageTransport()}.
-     */
-    public function searchPlugin(InstalledPlugin $plugin, PluginWork $work = PluginWork::New): GuardedSearchPlugin|Refusal
-    {
-        $made = $this->make($plugin, Capability::SearchInterface, $work);
-
-        return $made instanceof SearchInterface ? new GuardedSearchPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
-    }
-
-    /**
-     * A search plugin, guarded, in whatever state it is, to set it up before it is put in use, as its own
-     * test is made: for the one call that makes its key at the engine ({@see GuardedSearchPlugin::narrowKey()}),
-     * which a plugin with a needed key cannot be put in use without.
-     *
-     * @param  InstalledPlugin  $plugin  The plugin, which has a record.
-     * @return GuardedSearchPlugin|Refusal As {@see messageTransport()}.
-     */
-    public function searchPluginToSetUp(InstalledPlugin $plugin): GuardedSearchPlugin|Refusal
-    {
-        $made = $this->make($plugin, Capability::SearchInterface, null);
-
-        return $made instanceof SearchInterface ? new GuardedSearchPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
 
     /**

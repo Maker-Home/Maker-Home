@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
+use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Search\ListSearchGroupsRequest;
 use App\Http\Requests\Search\ListSearchLinesRequest;
-use App\Services\Integrations\PluginAdministration;
-use App\Services\Integrations\PluginFolders;
-use App\Services\Integrations\PluginRegistry;
-use App\Services\Search\SearchPlugins;
+use App\Services\Search\GuardedSearchEngine;
+use App\Services\Search\NoSearchEngine;
 use App\Support\Audit\ChangedRecordsListeners;
-use App\Support\Integrations\InstalledPlugin;
-use App\Support\Refusal;
+use App\Support\Search\SearchEngineConfiguration;
 use App\Support\Search\SearchQueue;
 use App\Support\Search\SearchSources;
 use Illuminate\Support\Facades\DB;
@@ -23,21 +20,20 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakeSearchEngine;
-use Tests\Support\Integrations\FakeSearchPlugin;
-use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Search\EventsTestSource;
+use Tests\Support\Search\FakeSearchEngine;
+use Tests\Support\Search\FakeSearchEngineState;
 use Tests\Support\Search\PeopleTestSource;
 
 /**
  * The base of the search part's own tests (docs/design.md ADM-13), on the memberships part's base: real
- * callers and the real permission function, a fake search plugin of the test's own in use over a fake
- * engine in memory, and two sources of the test's own in place of the parts' real ones: people over real
+ * callers and the real permission function, the search engine bound as the fake in memory inside the
+ * guard the server puts around the real one, and two sources of the test's own in place of the parts' real ones: people over real
  * records, and events in memory. The part's jobs go on a queue of the test's own, which the test drains.
  */
 abstract class SearchTestCase extends MembershipsTestCase
 {
-    protected FakeSearchEngine $engine;
+    protected FakeSearchEngineState $engine;
 
     protected PeopleTestSource $peopleSource;
 
@@ -45,25 +41,18 @@ abstract class SearchTestCase extends MembershipsTestCase
 
     protected SearchSources $sources;
 
-    /** The search plugin in use. */
-    protected InstalledPlugin $plugin;
-
     /** The test's own queue for the part's jobs. */
     protected string $queue;
-
-    private TestPluginFolders $folders;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->engine = new FakeSearchEngine;
-        $this->app->instance(FakeSearchEngine::class, $this->engine);
+        $this->engine = new FakeSearchEngineState;
+        $this->app->instance(FakeSearchEngineState::class, $this->engine);
         $this->queue = 'test-'.$this->ids->next()->value;
         $this->app->instance(SearchQueue::class, new SearchQueue($this->queue));
-        $this->folders = new TestPluginFolders;
-        $this->readFolders();
-        $this->plugin = $this->placeInUse();
+        $this->bindEngine(new GuardedSearchEngine(new FakeSearchEngine($this->engine), $this->app->make(LoggerInterface::class)));
         $this->eventsSource = $this->app->make(EventsTestSource::class);
         $this->useSources($this->app->make(PeopleTestSource::class));
     }
@@ -154,14 +143,25 @@ abstract class SearchTestCase extends MembershipsTestCase
     }
 
     /**
-     * Read the test's plugin folders afresh, and forget what was made from the plugins read before.
+     * Bind a search engine, and make the controllers and the listeners to changed records again with it.
+     *
+     * @param  SearchEngine  $engine  The engine.
      */
-    protected function readFolders(): void
+    protected function bindEngine(SearchEngine $engine): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(PluginRegistry::class);
-        $this->app->forgetInstance(SearchPlugins::class);
+        $this->app->instance(SearchEngine::class, $engine);
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
         $this->listenAfresh();
+    }
+
+    /**
+     * Bind the engine of a server with no search engine set up: its key is empty.
+     */
+    protected function bindNoEngine(): void
+    {
+        $this->bindEngine(new NoSearchEngine(SearchEngineConfiguration::KEY_VARIABLE));
     }
 
     /**
@@ -172,33 +172,5 @@ abstract class SearchTestCase extends MembershipsTestCase
         (function (): void {
             $this->made = [];
         })->call($this->app->make(ChangedRecordsListeners::class));
-    }
-
-    /**
-     * Place a fake search plugin in the test's folders and put it in use as an admin would.
-     *
-     * @param  array<string, mixed>  $changes  What its manifest has beside the fake's own.
-     */
-    protected function placeInUse(array $changes = []): InstalledPlugin
-    {
-        $name = 'Search'.bin2hex(random_bytes(5));
-        mkdir($this->folders->root.'/'.$name);
-        file_put_contents($this->folders->root.'/'.$name.'/manifest.json', json_encode([...FakeSearchPlugin::manifest($name), ...$changes], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->readFolders();
-        $installed = null;
-        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
-            if ($plugin->name() === $name) {
-                $installed = $plugin;
-            }
-        }
-        $this->assertNotNull($installed, 'The fake search plugin is installed.');
-        $administration = $this->app->make(PluginAdministration::class);
-        $changed = DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($installed, PluginState::InUse));
-        $this->assertInstanceOf(InstalledPlugin::class, $changed);
-        $this->app->forgetInstance(PluginRegistry::class);
-        $this->app->forgetInstance(SearchPlugins::class);
-        $this->listenAfresh();
-
-        return $changed;
     }
 }

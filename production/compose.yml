@@ -253,9 +253,9 @@ services:
             - serverStorage:/var/lib/makerhome/storage
         logging: *journal
 
-    # The search engine, as in compose.yml, no port published, on the search network alone. Its first key
-    # is TYPESENSE_API_KEY in search.env, which no other service reads: the server keeps only the narrow
-    # key it makes from it, encrypted, as the plugin's secret (production/README.md).
+    # The search engine, as in compose.yml, no port published, on the search network alone. Its key is
+    # TYPESENSE_API_KEY in search.env, which no other service reads; the server's services hold the same
+    # value as MH_SEARCH_KEY in server.env (production/README.md).
     # Trips a newcomer: its volume is not backed up. An engine that will not start on its old data after
     # an update has its volume removed, and the server rebuilds its copy from the records.
     mh-search:

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Requests\Events\CreateEventRequest;
@@ -12,6 +11,7 @@ use App\Services\Courses\CoursesSearchSource;
 use App\Services\Events\EventsSearchSource;
 use App\Services\People\PeopleSearchSource;
 use App\Services\Rooms\RoomsSearchSource;
+use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
 use Database\Fixtures\EventFixture;
 use Illuminate\Database\Events\QueryExecuted;

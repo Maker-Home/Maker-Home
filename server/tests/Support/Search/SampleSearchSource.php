@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Support\Search;
 
-use App\Contracts\Capabilities\SearchAsk;
-use App\Contracts\Capabilities\SearchCollection;
-use App\Contracts\Capabilities\SearchDocument;
-use App\Contracts\Capabilities\SearchField;
-use App\Contracts\Capabilities\SearchHit;
-use App\Contracts\Capabilities\SearchWeight;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
+use App\Support\Search\SearchAsk;
+use App\Support\Search\SearchCollection;
+use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchField;
+use App\Support\Search\SearchHit;
 use App\Support\Search\SearchLine;
+use App\Support\Search\SearchWeight;
 
 /**
  * A source of search for a test that needs one added and asks little of it (docs/design.md ADM-13): it

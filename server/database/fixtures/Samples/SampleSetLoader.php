@@ -41,7 +41,7 @@ final readonly class SampleSetLoader
      * @param  RestSamples  $rest  The rest.
      * @param  CardSamples  $cards  The paying members' saved cards.
      * @param  RegistrationSamples  $registrations  The registrations for events.
-     * @param  SearchSamples  $search  The search engine of a development site, put in use.
+     * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
     public function __construct(
         private ConnectionInterface $database,

@@ -8,17 +8,10 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of search (docs/design.md ADM-13, INT-13, SEC-48): which search plugin is used, and how
- * long one search may take at the engine.
+ * The settings of search (docs/design.md ADM-13, SEC-48): how long one search may take at the engine.
  */
 final readonly class SearchSettings
 {
-    /**
-     * The id of the search plugin used. Empty means the first search plugin in use, in name order. One
-     * search plugin is used at a time.
-     */
-    public const string PLUGIN = 'searchPlugin';
-
     /**
      * The seconds one call that finds may take at the engine before it is a fault and the search is
      * answered as not working now: the largest cost of a search is held to it (SEC-48).
@@ -39,7 +32,6 @@ final readonly class SearchSettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::PLUGIN, SettingType::Text, ''),
             new SettingDeclaration(self::FIND_SECONDS, SettingType::Integer, self::DEFAULT_FIND_SECONDS),
         ];
     }

@@ -9,9 +9,9 @@ use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Support\Payments\PaymentsQueue;
-use Database\Fixtures\Samples\SearchSamples;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
+use Tests\Unit\Search\TypesenseLiveEngineTest;
 
 /**
  * What can be known of production's files without a host (production/): no secret is committed, each
@@ -245,19 +245,25 @@ final class ProductionFilesTest extends TestCase
             $this->assertSame(['server', 'search'], self::networks($production[$service]), "{$service} reaches the engine in production.");
         }
         $this->assertSame([], self::networks($override['mh-frontend']), 'The frontend is on the default network alone in development.');
-        $this->assertStringContainsString('env_file: /etc/makerhome/search.env', $production['mh-search'], 'Its first key is from the host alone.');
+        $this->assertStringContainsString('env_file: /etc/makerhome/search.env', $production['mh-search'], 'Its key is from the host alone.');
         $this->assertStringContainsString('logging: *journal', $production['mh-search']);
         foreach (self::SERVER_SERVICES as $service) {
-            $this->assertStringNotContainsString('search.env', $production[$service], 'No server service reads the first key.');
+            $this->assertStringNotContainsString('search.env', $production[$service], 'No server service reads the engine\'s own file.');
         }
-        $this->assertSame(['TYPESENSE_API_KEY' => ''], self::assignments(self::template('search')), 'The first key, and nothing else, is in the template, with no value.');
-        $this->assertSame('mh-search:8108', self::assignments(self::template('server'))['MH_OWN_SERVICES'], 'The server may call the engine as a service of its own.');
-        $this->assertSame(1, preg_match('/^    MH_OWN_SERVICES: mh-search:8108$/m', $files['compose.override.yml']), 'Development names the engine as production does.');
+        $this->assertSame(['TYPESENSE_API_KEY' => ''], self::assignments(self::template('search')), 'The key, and nothing else, is in the template, with no value.');
+        $server = self::assignments(self::template('server'));
+        $this->assertSame(['mh-search', '8108', ''], [$server['MH_SEARCH_HOSTNAME'] ?? null, $server['MH_SEARCH_PORT'] ?? null, $server['MH_SEARCH_KEY'] ?? null], 'The server reaches the engine by its host and port, and its key is left empty.');
+        foreach ([...$files, 'server.env.template' => self::template('server'), 'search.env.template' => self::template('search')] as $name => $text) {
+            $this->assertStringNotContainsString('MH_OWN_SERVICES', $text, "{$name}: the engine is named by the search variables alone.");
+        }
+        if (preg_match('/^    MH_SEARCH_HOSTNAME: mh-search\n    MH_SEARCH_PORT: "8108"\n    MH_SEARCH_KEY: (\S+)$/m', $files['compose.override.yml'], $serverKey) !== 1) {
+            $this->fail('Development names the engine by its host, its port and its key, as production does.');
+        }
         if (preg_match('/^            TYPESENSE_API_KEY: (\S+)$/m', $override['mh-search'], $key) !== 1) {
-            $this->fail('Development gives the engine no first key.');
+            $this->fail('Development gives the engine no key.');
         }
-        $this->assertSame(SearchSamples::DEVELOPMENT_KEY, $key[1], 'The samples set the plugin up with the development engine\'s key.');
-        $this->assertSame('http://mh-search:8108', SearchSamples::DEVELOPMENT_ADDRESS);
+        $this->assertSame($key[1], $serverKey[1], 'The development server\'s key is the development engine\'s.');
+        $this->assertSame([TypesenseLiveEngineTest::HOSTNAME, TypesenseLiveEngineTest::PORT, TypesenseLiveEngineTest::KEY], ['mh-search', 8108, $key[1]], 'The test against the development engine calls it as the development server does.');
     }
 
     public function test_the_composer_tool_writes_the_two_vendor_folders_and_nothing_else_of_the_checkout(): void

@@ -128,6 +128,10 @@ final class TestRun
             'MH_DB' => $name,
             'MH_ENCRYPTION_KEY' => '1:'.bin2hex(random_bytes(32)),
             'MH_ENCRYPTION_KEY_PREVIOUS' => '',
+            // No search engine: a run and the browser stage have none, and one database alone, the
+            // development site's, writes the engine's collections.
+            'MH_SEARCH_HOSTNAME' => '',
+            'MH_SEARCH_KEY' => '',
             'LARAVEL_STORAGE_PATH' => $storage,
             'APP_SERVICES_CACHE' => $storage.'/bootstrapCache/services.php',
             'APP_PACKAGES_CACHE' => $storage.'/bootstrapCache/packages.php',

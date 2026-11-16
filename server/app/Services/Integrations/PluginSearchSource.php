@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\Capabilities\SearchAsk;
-use App\Contracts\Capabilities\SearchCollection;
-use App\Contracts\Capabilities\SearchDocument;
-use App\Contracts\Capabilities\SearchField;
-use App\Contracts\Capabilities\SearchHit;
-use App\Contracts\Capabilities\SearchWeight;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
@@ -21,7 +15,13 @@ use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Search\MarkedText;
+use App\Support\Search\SearchAsk;
+use App\Support\Search\SearchCollection;
+use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchField;
+use App\Support\Search\SearchHit;
 use App\Support\Search\SearchLine;
+use App\Support\Search\SearchWeight;
 
 /**
  * Installed plugins, for search (docs/design.md ADM-13, INT-2): every plugin whose folder is in place,
@@ -200,7 +200,6 @@ final readonly class PluginSearchSource implements SearchSource
             Capability::AccessControllerInterface => 'Tells an outside door system who may enter',
             Capability::AccountingExporterInterface => 'Sends money totals to the bookkeeping system',
             Capability::AgreementSignerInterface => 'Collects signatures on agreements',
-            Capability::SearchInterface => 'Answers searches',
         };
     }
 

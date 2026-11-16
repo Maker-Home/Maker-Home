@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Search;
 
-use App\Contracts\Capabilities\SearchAsk;
-use App\Contracts\Capabilities\SearchFound;
+use App\Contracts\Search\SearchEngine;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
-use App\Services\Integrations\GuardedSearchPlugin;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
+use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCursors;
+use App\Support\Search\SearchFound;
 use App\Support\Search\SearchGroupPage;
 use App\Support\Search\SearchLinePage;
 use App\Support\Search\SearchSources;
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * call to the engine, held to the search's own limit, and one batched read for each group that found
  * something: those are its largest cost.
  *
- * With no search plugin in use, or with the engine down, both answer `unavailable` in a plain sentence,
+ * Where search is not set up, or with the engine down, both answer `unavailable` in a plain sentence,
  * and nothing else notices.
  */
 final readonly class SearchAnswers
@@ -52,13 +52,13 @@ final readonly class SearchAnswers
 
     /**
      * @param  SearchSources  $sources  What can be searched.
-     * @param  SearchPlugins  $plugins  The search plugin used.
+     * @param  SearchEngine  $engine  The search engine.
      * @param  SearchCursors  $cursors  Seals and opens the cursors of lines.
      * @param  LoggerInterface  $log  Where an ask that failed alone is noted.
      */
     public function __construct(
         private SearchSources $sources,
-        private SearchPlugins $plugins,
+        private SearchEngine $engine,
         private SearchCursors $cursors,
         private LoggerInterface $log,
     ) {}
@@ -70,13 +70,13 @@ final readonly class SearchAnswers
      * @param  string  $words  The words typed, checked by the form request.
      * @param  ?list<SearchGroup>  $groups  Only these groups; null for every group.
      * @param  int  $lineLimit  The most lines of each group, from 1.
-     * @return list<SearchGroupPage>|Refusal A refusal with code `unavailable` when no search plugin is in use or the engine cannot answer.
+     * @return list<SearchGroupPage>|Refusal A refusal with code `unavailable` when search is not set up or the engine cannot answer.
      */
     public function groups(Caller $caller, string $words, ?array $groups, int $lineLimit): array|Refusal
     {
-        $plugin = $this->plugin();
-        if ($plugin instanceof Refusal) {
-            return $plugin;
+        $engine = $this->engine();
+        if ($engine instanceof Refusal) {
+            return $engine;
         }
         $asked = [];
         foreach ($this->sources->all() as $source) {
@@ -91,7 +91,7 @@ final readonly class SearchAnswers
         if ($asked === []) {
             return [];
         }
-        $found = $plugin->find(array_map(static fn (array $one): SearchAsk => $one[1], $asked));
+        $found = $engine->find(array_map(static fn (array $one): SearchAsk => $one[1], $asked));
         if ($found instanceof Refusal) {
             return $this->notWorking();
         }
@@ -121,8 +121,8 @@ final readonly class SearchAnswers
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      * @param  int  $limit  The most lines, from 1.
      * @return SearchLinePage|Refusal A refusal with code `malformed` for a cursor not given for this group
-     *                                and these words, `unavailable` when no search plugin is in use or the
-     *                                engine cannot answer.
+     *                                and these words, `unavailable` when search is not set up or the engine
+     *                                cannot answer.
      */
     public function lines(Caller $caller, SearchGroup $group, string $words, ?string $cursor, int $limit): SearchLinePage|Refusal
     {
@@ -134,16 +134,16 @@ final readonly class SearchAnswers
             }
             $offset = $opened;
         }
-        $plugin = $this->plugin();
-        if ($plugin instanceof Refusal) {
-            return $plugin;
+        $engine = $this->engine();
+        if ($engine instanceof Refusal) {
+            return $engine;
         }
         $source = $this->sources->source($group);
         $ask = $source?->ask($caller, $words, min($limit + self::LOOKAHEAD, self::DEEPEST - $offset), $offset);
         if ($source === null || $ask === null) {
             return new SearchLinePage([], null);
         }
-        $found = $plugin->find([$ask]);
+        $found = $engine->find([$ask]);
         $one = $found instanceof Refusal ? $found : $found[0];
         if ($one instanceof Refusal) {
             return $this->notWorking();
@@ -153,18 +153,13 @@ final readonly class SearchAnswers
     }
 
     /**
-     * The search plugin, or why there is none to ask.
+     * The search engine, or why there is none to ask.
      *
-     * @return GuardedSearchPlugin|Refusal A refusal with code `unavailable`.
+     * @return SearchEngine|Refusal A refusal with code `unavailable` where search is not set up.
      */
-    private function plugin(): GuardedSearchPlugin|Refusal
+    private function engine(): SearchEngine|Refusal
     {
-        if ($this->plugins->used() === null) {
-            return new Refusal(RefusalCode::Unavailable, 'Search is not set up yet.', 'No search plugin is in use.');
-        }
-        $plugin = $this->plugins->plugin();
-
-        return $plugin instanceof Refusal ? $this->notWorking() : $plugin;
+        return $this->engine->isSetUp() ? $this->engine : NoSearchEngine::refusal();
     }
 
     /**

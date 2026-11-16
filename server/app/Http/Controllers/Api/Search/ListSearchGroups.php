@@ -22,8 +22,8 @@ use App\Support\Refusal;
  * see for every record of it. Each line is read from its record as the record's own operation would give
  * it to the caller, and a record the caller may not be given makes no line, so words that match nothing
  * the caller may read are answered as words that match nothing. It gives no count. A search is held to
- * a short limit at the engine; with no search plugin in use, or with the engine down, it is refused as
- * unavailable, and every list's own filter still works.
+ * a short limit at the engine; where search is not set up, or with the engine down, it is refused
+ * as unavailable, and every list's own filter still works.
  */
 final readonly class ListSearchGroups
 {
@@ -36,7 +36,7 @@ final readonly class ListSearchGroups
      * The groups with their first lines.
      *
      * @param  ListSearchGroupsRequest  $request  The words, the groups and the limit.
-     * @return SearchGroupList|Refusal `unavailable` when no search plugin is in use or the engine cannot answer now.
+     * @return SearchGroupList|Refusal `unavailable` when search is not set up or the engine cannot answer now.
      */
     public function __invoke(ListSearchGroupsRequest $request): SearchGroupList|Refusal
     {

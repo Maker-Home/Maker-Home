@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
-use App\Contracts\Capabilities\SearchDocument;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Events\EventPlaceKind;
@@ -17,6 +16,7 @@ use App\Services\People\PeopleSearchSource;
 use App\Services\Rooms\RoomsSearchSource;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
+use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;

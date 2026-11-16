@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  *
  * The search part's service provider schedules it hourly; it takes no parameters, so a person may also
  * schedule it, or run it with `mh search catch-up`. It runs in the tick and calls the engine there, under
- * a claim: a run started while another is at work ends at once. With no search plugin in use it does
+ * a claim: a run started while another is at work ends at once. Where search is not set up it does
  * nothing.
  */
 final readonly class CatchUpSearch implements SchedulableJob
@@ -65,7 +65,7 @@ final readonly class CatchUpSearch implements SchedulableJob
     }
 
     /**
-     * Catch up, where a search plugin is in use.
+     * Catch up, where search is set up.
      *
      * @param  SearchCopy  $copy  Keeps the copy.
      * @param  LoggerInterface  $log  The log.

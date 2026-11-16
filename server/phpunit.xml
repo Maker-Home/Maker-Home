@@ -45,8 +45,8 @@
                    naming the group longRun).
         sampleSet: the whole sample set loaded into a database of its own and held to its bound
                    (mh test phpunit integration, naming the group sampleSet).
-        engine:    the search plugin against the development site's own search engine, inside the
-                   server's container with the containers up (mh test phpunit unit, naming the group engine).
+        engine:    the search engine's code against the development site's own search engine, inside
+                   the server's container with the containers up (mh test phpunit unit, naming the group engine).
     -->
     <groups>
         <exclude>

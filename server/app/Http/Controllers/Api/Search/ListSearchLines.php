@@ -19,8 +19,8 @@ use App\Support\Refusal;
  *
  * The group is asked only for a caller who may list its records: for any other caller, as for words that
  * match nothing, the list is empty. Each line is read from its record as the record's own operation would
- * give it to the caller, and a record the caller may not be given makes no line. With no search plugin in
- * use, or with the engine down, it is refused as unavailable.
+ * give it to the caller, and a record the caller may not be given makes no line. Where search is not set
+ * up, or with the engine down, it is refused as unavailable.
  */
 final readonly class ListSearchLines
 {
@@ -34,7 +34,7 @@ final readonly class ListSearchLines
      *
      * @param  ListSearchLinesRequest  $request  The words and the page.
      * @param  SearchGroup  $searchGroupKey  The group the path names.
-     * @return SearchLineList|Refusal `malformed` for a cursor not given for this group and these words, `unavailable` when no search plugin is in use or the engine cannot answer now.
+     * @return SearchLineList|Refusal `malformed` for a cursor not given for this group and these words, `unavailable` when search is not set up or the engine cannot answer now.
      */
     public function __invoke(ListSearchLinesRequest $request, SearchGroup $searchGroupKey): SearchLineList|Refusal
     {

@@ -103,7 +103,7 @@ Then fill in each empty value, with `sudoedit /etc/makerhome/<block>.env`. Each 
 | `MH_DB_PASSWORD` in `server.env`, and `POSTGRES_PASSWORD` in `database.env`, a different one | `openssl rand -hex 24` |
 | `MH_SESSION_STORE_KEY` in `frontend.env` | `openssl rand -hex 32` |
 | `TUNNEL_TOKEN` in `tunnel.env` | The tunnel's own page in the front's account |
-| `TYPESENSE_API_KEY` in `search.env`, the search engine's first key | `openssl rand -hex 32`. It stays in `search.env` alone: the server keeps only the narrow key it makes from it (step 13) |
+| `TYPESENSE_API_KEY` in `search.env`, the search engine's key, and `MH_SEARCH_KEY` in `server.env`, the same value | `openssl rand -hex 32`, once, written in both files |
 
 `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` in `frontend.env` stay empty until step 8. `MH_FRONTEND_ADDRESSES` in `frontend.env` is `https://<the frontend's host name>`, the address the frontend states to the server when it signs a person in, and the origin of its client's return address; where the frontend is served on more than one name, each is listed, separated by commas, and each is the origin of one of the client's return addresses. Copy the certificates and their keys into `/etc/makerhome/certificates` with the four names above, owned by root, mode `0640`.
 
@@ -211,20 +211,14 @@ The search engine, `mh-search`, started with every service in step 7. It is on a
 docker compose -f compose.yml -f production/compose.yml ps mh-search
 ```
 
-On the admin screens, under Plugins, open the search plugin, set its address to `http://mh-search:8108` and save it, and leave it off. Then make the server's own key from the engine's first key, `TYPESENSE_API_KEY` in `search.env`, which the command asks for without showing it:
-
-```
-./mh search make-key --for=<the admin's person id>
-```
-
-The plugin makes a key that may make, fill, search and remove the system's own collections and may not make keys, and keeps it as its secret setting, encrypted. The first key is used for that one call and kept nowhere else but `search.env`. Switch the plugin on, on its page, then build the engine's copy of the records and read how it stands:
+The server reaches it at `MH_SEARCH_HOSTNAME` and `MH_SEARCH_PORT` in `server.env`, with the key `MH_SEARCH_KEY` from step 3, and nothing is set on the admin screens. Build the engine's copy of the records and read how it stands:
 
 ```
 ./mh search rebuild
 ./mh search status
 ```
 
-The rebuild says, for each kind of record, how many documents it wrote, removed and could not write. The status says whether the engine answers and, for each kind, its documents against the records, and fails while they differ. From here each change keeps the copy in step, and the scheduler's hourly catch-up mends what a change could not. Until the plugin is on, search says it is not set up, and every list keeps its own filter.
+The rebuild says, for each type of record, how many documents it wrote, removed and could not write. The status says whether the engine answers and, for each type, its documents against the records, and fails while they differ. From here each change keeps the copy in step, and the scheduler's hourly catch-up mends what a change could not. While the host or the key is empty, search says it is not set up, the status names the empty variable, and every list keeps its own filter.
 
 Nothing in the engine is the record, so no backup carries it: an engine that will not start on its old data, after an update, has its volume removed and its copy is rebuilt from the records. While it reads its data back after a restart it answers that it is starting, and a search says it is not working, for a few seconds at this size.
 

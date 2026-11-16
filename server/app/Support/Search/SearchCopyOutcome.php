@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Integrations\SearchFitOutcome;
+use App\Enums\Search\SearchFitOutcome;
 
 /**
  * How one group's copy at the engine stood against its records, and what a run did to it (docs/design.md

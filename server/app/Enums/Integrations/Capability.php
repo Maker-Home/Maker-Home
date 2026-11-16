@@ -11,7 +11,6 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginInterface;
-use App\Contracts\Capabilities\SearchInterface;
 use App\Contracts\Capabilities\StorageInterface;
 
 /**
@@ -36,7 +35,6 @@ enum Capability: string
     case AccessControllerInterface = 'accessControllerInterface';
     case AccountingExporterInterface = 'accountingExporterInterface';
     case AgreementSignerInterface = 'agreementSignerInterface';
-    case SearchInterface = 'searchInterface';
 
     /**
      * The contract a plugin of this capability implements; null while it is not built.
@@ -52,7 +50,6 @@ enum Capability: string
             self::ChallengeInterface => ChallengeInterface::class,
             self::BackupDestinationInterface => BackupDestinationInterface::class,
             self::StorageInterface => StorageInterface::class,
-            self::SearchInterface => SearchInterface::class,
             default => null,
         };
     }
@@ -69,7 +66,6 @@ enum Capability: string
             self::ChallengeInterface => ChallengeInterface::VERSION,
             self::BackupDestinationInterface => BackupDestinationInterface::VERSION,
             self::StorageInterface => StorageInterface::VERSION,
-            self::SearchInterface => SearchInterface::VERSION,
             default => null,
         };
     }
@@ -88,7 +84,6 @@ enum Capability: string
             self::ChallengeInterface => ChallengeAbility::cases(),
             self::BackupDestinationInterface => BackupDestinationAbility::cases(),
             self::StorageInterface => StorageAbility::cases(),
-            self::SearchInterface => SearchAbility::cases(),
             default => [],
         };
     }
