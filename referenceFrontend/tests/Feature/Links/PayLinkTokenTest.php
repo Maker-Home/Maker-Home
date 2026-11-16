@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Links;
+
+use App\Services\Links\LinkTokens;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\TestCase;
+
+/**
+ * A call from a pay link's page carries the link's token and never the token of the member signed in
+ * through the same browser (docs/design.md SEC-32; decision 57 of the phase 2 plan), and the exchange of
+ * the link carries neither. The frontend's own transport is used whole, over a faked HTTP client, so the
+ * test reads the Authorization header each call really sent.
+ */
+final class PayLinkTokenTest extends TestCase
+{
+    private const string MEMBER_TOKEN = 'theSignedInMembersOwnToken';
+
+    private const string LINK_TOKEN = 'theLinksOwnTokenGivenOnce';
+
+    private string $caseId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->caseId = A::id('recoveryCase');
+        $personId = A::id('signedIn');
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
+        $money = ['amount' => 2500, 'currency' => 'USD'];
+        Http::fake(function (SentRequest $sent) use ($personId, $money): PromiseInterface {
+            $path = (string) parse_url($sent->url(), PHP_URL_PATH);
+
+            return match (true) {
+                str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
+                str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
+                    'forId' => A::id('membership'), 'cause' => 'tryAgainLater', 'standing' => 'waitingOnMember', 'openedAt' => A::MOMENT, 'owed' => $money,
+                    'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Monthly membership', 'owed' => $money]],
+                    'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null]),
+                str_ends_with($path, '/checkoutState') => Http::response(['state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]),
+                str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
+                str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
+                default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
+            };
+        });
+    }
+
+    public function test_a_links_page_opened_by_a_signed_in_member_calls_with_the_links_token_and_never_the_members(): void
+    {
+        $this->get('/pay?link=aPayLinkSecretOfAtLeastOneHundredTwentyEightBits0123')->assertRedirect('/pay/'.$this->caseId);
+        $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('Pay 25.00 USD');
+
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/recoveryCases/'.$this->caseId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/checkoutState') && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
+        Http::assertNotSent(fn (SentRequest $sent): bool => (str_contains($sent->url(), '/recoveryCases/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/checkoutState'))
+            && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
+        $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');
+        $this->assertIsArray(session(LinkTokens::SESSION));
+    }
+}

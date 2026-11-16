@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\CheckoutWait;
+use Tests\Feature\Checkout\CheckoutTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The member's Payments page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
+ * reads when it opens, paying an invoice with the saved card and waiting for the charge, paying with a new
+ * card through the checkout, and saving, replacing and removing the saved card with the reauthentication each asks.
+ */
+final class PaymentsTest extends CheckoutTestCase
+{
+    private string $invoiceId;
+
+    private string $methodId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->invoiceId = A::id('invoice');
+        $this->methodId = A::id('method');
+    }
+
+    /**
+     * The member's path at the API.
+     */
+    private function person(): string
+    {
+        return '/api/v1/people/'.$this->personId;
+    }
+
+    /**
+     * An invoice of the member's, as the ledger gives it.
+     *
+     * @param  int  $owed  What is still owed on it, in cents.
+     * @return array<string, mixed>
+     */
+    private function invoice(int $owed = 2500): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+
+        return [
+            'id' => $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'renewal',
+            'state' => $owed > 0 ? 'open' : 'paid', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('-3 days'), 'overdue' => $owed > 0,
+            'blocksRegistrations' => false,
+            'lines' => [[
+                'id' => A::id('line'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),
+                'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),
+                'adjustments' => [], 'paid' => $money(2500 - $owed), 'refunded' => $money(0), 'owed' => $money($owed), 'state' => $owed > 0 ? 'open' : 'paid',
+            ]],
+            'total' => $money(2500), 'tax' => $money(0), 'paid' => $money(2500 - $owed), 'owed' => $money($owed), 'payments' => [], 'broughtByImport' => false,
+            'raisedByPersonId' => null,
+        ];
+    }
+
+    /**
+     * The member's saved card.
+     *
+     * @return array<string, mixed>
+     */
+    private function method(): array
+    {
+        return ['id' => $this->methodId, 'personId' => $this->personId, 'pluginId' => $this->pluginId, 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
+            'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
+    }
+
+    /**
+     * A charge to the saved card.
+     *
+     * @param  string  $state  Its state.
+     * @param  ?string  $reason  Why it failed.
+     * @return array<string, mixed>
+     */
+    private function charge(string $state, ?string $reason = null): array
+    {
+        return ['id' => A::id('charge'), 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'amount' => ['amount' => 2500, 'currency' => 'USD'],
+            'description' => 'Monthly membership', 'lines' => [], 'paymentMethodId' => $this->methodId, 'orderedAt' => A::MOMENT, 'settledAt' => null,
+            'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null];
+    }
+
+    /**
+     * Script what the page reads.
+     *
+     * @param  bool  $withMethod  Whether a card is saved.
+     */
+    private function scriptPage(bool $withMethod = true): void
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->api->answer('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'billingDay' => null,
+            'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'tax' => $money(0), 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'total' => $money(2500)],
+            'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->answer('GET', $this->person().'/invoices', 200, A::list([$this->invoice(), $this->invoice(0)]));
+        $this->api->answer('GET', $this->person().'/payments', 200, A::list([]));
+        $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
+    }
+
+    public function test_the_page_shows_what_is_owed_the_invoice_to_pay_and_the_saved_card_from_its_four_reads(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage();
+
+        $page = $this->get('/portal/payments');
+
+        self::assertPortalPage($page);
+        $this->assertStringContainsString('<span class="nav-link-title">Payments</span>', self::barOf($page), 'The member\'s menu offers the page.');
+        $page->assertSee('Visa ending in 4242')->assertSee('Invoice INV-7Q2M: 25.00 USD owed')->assertSee('with your saved card')
+            ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges').'"', false)->assertDontSee('Also save the card');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');
+        foreach (['/account', '/invoices', '/payments', '/paymentMethods'] as $read) {
+            $this->assertCount(1, $this->api->callsTo('GET', $this->person().$read), $read.' is read once.');
+        }
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'The page asks nothing it does not draw.');
+    }
+
+    public function test_with_no_saved_card_the_page_offers_to_save_one_and_to_save_the_card_paid_with(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(false);
+
+        $this->get('/portal/payments')->assertOk()->assertSee('Save a card')->assertSee('Also save the card for renewals')->assertDontSee('with your saved card');
+    }
+
+    public function test_paying_with_the_saved_card_orders_the_charge_once_and_shows_what_came_of_it(): void
+    {
+        $this->signInAsMember();
+        $key = str_repeat('cd', 16);
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, $this->charge('ordered'));
+        $chargeId = A::id('charge');
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['idempotencyKey' => $key])
+            ->assertStatus(303)->assertRedirect('/portal/payments/charges/'.$chargeId);
+        $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges')[0]['headers']['Idempotency-Key']);
+
+        $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, $this->charge('pending'));
+        $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, $this->charge('failed', 'payerMustAct'));
+        $page = $this->get('/portal/payments/charges/'.$chargeId);
+
+        self::assertPortalPage($page);
+        $page->assertSee('Your bank declined the card')->assertDontSee('payerMustAct');
+        $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
+    }
+
+    public function test_a_charge_still_not_settled_says_so_and_checks_again_by_itself(): void
+    {
+        $this->signInAsMember();
+        $chargeId = A::id('charge');
+        $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, $this->charge('sending'));
+
+        $this->get('/portal/payments/charges/'.$chargeId)->assertOk()->assertSee('data-mh-check-again', false)->assertSee('/assets/checkAgain.js', false);
+        $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
+    }
+
+    public function test_an_invoice_of_someone_elses_is_answered_as_one_that_does_not_exist(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 404, A::refusal('notFound', 'There is no such invoice.'));
+
+        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges')->assertRedirect('/portal/payments');
+        $this->scriptPage();
+
+        $this->get('/portal/payments')->assertSee('There is no such invoice.');
+    }
+
+    public function test_paying_with_a_new_card_starts_the_checkout_and_keeps_it_for_the_checkout_page(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(['invoiceIds' => [$this->invoiceId], 'pluginId' => $this->pluginId, 'saveMethod' => true], $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']);
+        $kept = session(CheckoutSessions::SESSION);
+        $this->assertIsArray($kept);
+        $this->assertSame(self::SECRET, $kept[$this->checkoutId]['secret'] ?? null);
+        $this->assertSame('/portal/payments', $kept[$this->checkoutId]['backTo'] ?? null);
+    }
+
+    public function test_a_plugin_at_the_companys_own_page_is_given_the_two_fixed_addresses_and_a_state(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins('redirect'));
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started());
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts')->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $body = $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayNotHasKey('saveMethod', $body);
+        $this->assertIsArray($body['redirect']);
+        $this->assertStringEndsWith('/checkout/return', $body['redirect']['returnAddress']);
+        $this->assertStringEndsWith('/checkout/cancel', $body['redirect']['cancelAddress']);
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{16,200}$/', $body['redirect']['state']);
+        $kept = session(CheckoutSessions::SESSION);
+        $this->assertIsArray($kept);
+        $this->assertSame($body['redirect']['state'], $kept[$this->checkoutId]['returnState'] ?? null);
+    }
+
+    public function test_with_no_plugin_on_offer_the_page_says_so_and_starts_nothing(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
+
+        $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts')->assertRedirect('/portal/payments');
+        $this->scriptPage();
+
+        $this->get('/portal/payments')->assertSee('No way to pay is set up here yet');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/checkouts'));
+    }
+
+    public function test_saving_a_card_starts_a_checkout_that_saves_with_no_reauthentication(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
+
+        $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $this->assertSame(['pluginId' => $this->pluginId], $this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']);
+    }
+
+    public function test_replacing_the_card_asks_the_reauthentication_first_and_keeps_the_saved_card_until_then(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->answer('POST', $this->person().'/paymentMethodReplacements', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+
+        $this->from('/portal/payments')->post('/portal/payments/methodReplacements', ['idempotencyKey' => str_repeat('ef', 16)])->assertRedirect('/portal/payments');
+
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'The reauthentication is begun.');
+        $this->assertNull(session(CheckoutSessions::SESSION), 'No checkout is kept until the reauthentication is given.');
+        $this->assertSame([], $this->api->callsTo('DELETE', $this->person().'/paymentMethods/'.$this->methodId));
+    }
+
+    public function test_removing_the_card_says_renewals_are_no_longer_charged_to_it(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', $this->person().'/paymentMethods/'.$this->methodId, 204, null);
+
+        $this->delete('/portal/payments/methods/'.$this->methodId)->assertRedirect('/portal/payments');
+        $this->scriptPage(false);
+
+        $this->get('/portal/payments')->assertSee('Your saved card was removed.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/paymentMethods/'.$this->methodId));
+    }
+
+    public function test_the_page_asks_a_sign_in(): void
+    {
+        $this->get('/portal/payments')->assertRedirect();
+        $this->assertSame([], $this->api->callsTo('GET', $this->person().'/account'));
+    }
+}

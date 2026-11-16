@@ -1,0 +1,33 @@
+<?php
+
+/*
+ * The member's own Payments page (docs/design.md POR-6, PAY-36, PAY-16, D222): what they owe and the next
+ * charge, their invoices and payments, paying an invoice with the saved card or with a new one, the page
+ * that says what came of a charge, and saving, replacing and removing the saved card. Every route passes
+ * the sign-in door. Paying with a new card and saving a card go on to the checkout page under /checkout
+ * (routes/web/checkout.php), which comes back here. The server's messages that ask a member to save a
+ * card lead here, to /portal/payments.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Portal\Payments\PayWithNewCard;
+use App\Http\Controllers\Portal\Payments\PayWithSavedMethod;
+use App\Http\Controllers\Portal\Payments\RemoveMethod;
+use App\Http\Controllers\Portal\Payments\SaveMethod;
+use App\Http\Controllers\Portal\Payments\ShowCharge;
+use App\Http\Controllers\Portal\Payments\ShowPayments;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+$id = '[A-Za-z0-9]{22}';
+
+Route::prefix('portal/payments')->middleware(RequireSignIn::ALIAS)->name('portal.payments')->group(function () use ($id): void {
+    Route::get('/', ShowPayments::class);
+    Route::post('/invoices/{invoiceId}/savedMethodCharges', PayWithSavedMethod::class)->where('invoiceId', $id)->name('.payWithSavedMethod');
+    Route::post('/invoices/{invoiceId}/checkouts', PayWithNewCard::class)->where('invoiceId', $id)->name('.payWithNewCard');
+    Route::get('/charges/{chargeId}', ShowCharge::class)->where('chargeId', $id)->name('.charge');
+    Route::post('/methodSaves', SaveMethod::class)->name('.saveMethod');
+    Route::post('/methodReplacements', SaveMethod::class)->defaults(SaveMethod::REPLACES, true)->name('.replaceMethod');
+    Route::delete('/methods/{paymentMethodId}', RemoveMethod::class)->where('paymentMethodId', $id)->name('.removeMethod');
+});

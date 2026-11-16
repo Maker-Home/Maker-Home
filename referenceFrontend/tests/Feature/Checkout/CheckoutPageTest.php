@@ -1,0 +1,291 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Checkout;
+
+use App\Http\Middleware\ContentSecurityHeaders;
+use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\CheckoutWait;
+use Illuminate\Contracts\Session\Session;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The checkout page and its routes (docs/design.md PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the
+ * phase 2 plan), with the client faked: each state the checkout stands in, the completion that passes the
+ * fields' entry on unread with the secret this session holds, the retry, the two addresses a company's
+ * page comes back to, the plugin's script served from here, and a checkout of another session answered as
+ * one that does not exist.
+ */
+final class CheckoutPageTest extends CheckoutTestCase
+{
+    /**
+     * The checkout page's path.
+     */
+    private function path(): string
+    {
+        return '/checkout/'.$this->checkoutId;
+    }
+
+    /**
+     * The checkout's path at the API.
+     */
+    private function api(): string
+    {
+        return '/api/v1/checkouts/'.$this->checkoutId;
+    }
+
+    public function test_an_open_checkout_of_fields_mounts_the_plugins_script_from_here_and_allows_only_the_hosts_it_names(): void
+    {
+        $presentation = self::fields(['https://js.pay.example.com'], [['address' => 'https://js.pay.example.com/v3.js', 'integrity' => 'sha384-outsideValue']]);
+        $this->keepCheckout($presentation);
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(['script' => [], 'frame' => ['https://frames.pay.example.com'], 'connect' => [], 'image' => [], 'style' => [], 'font' => []]));
+
+        $page = $this->get($this->path());
+
+        $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('src="/checkout/plugins/'.$this->pluginId.'/script.js" integrity="sha384-sampleIntegrityValueOfTheScript"', $html);
+        $this->assertStringContainsString('src="https://js.pay.example.com/v3.js"  integrity="sha384-outsideValue" crossorigin="anonymous"', $html);
+        $this->assertStringContainsString('data-mh-checkout-fields', $html);
+        $this->assertStringContainsString('autocomplete="off"', $html);
+        $this->assertStringContainsString('Pay 25.00 USD', $html);
+        $this->assertStringNotContainsString(self::SECRET, $html, 'The browser never holds the secret.');
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        $policy = (string) $page->headers->get(ContentSecurityHeaders::HEADER);
+        $this->assertStringContainsString("script-src 'self' https://js.pay.example.com;", $policy);
+        $this->assertStringContainsString("frame-src 'self' https://frames.pay.example.com;", $policy);
+        $this->assertStringContainsString("connect-src 'self';", $policy);
+        $this->assertStringContainsString("frame-ancestors 'none'", $policy);
+        $this->assertSame([['secret' => self::SECRET]], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', $this->api())));
+    }
+
+    public function test_an_open_checkout_at_the_companys_own_page_is_a_link_the_payer_presses_and_the_policy_stays_strict(): void
+    {
+        $this->keepCheckout(self::redirect(), 'aReturnStateOfSixteenOrMore');
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+
+        $page = $this->get($this->path());
+
+        $page->assertOk()->assertSee('href="https://pay.example.com/checkout/abc" rel="noreferrer"', false)->assertDontSee('data-mh-checkout-form', false);
+        $page->assertHeader(ContentSecurityHeaders::HEADER, ContentSecurityHeaders::POLICY);
+    }
+
+    public function test_a_pending_checkout_is_read_until_the_reads_run_out_and_then_checks_again_by_itself(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('pending'));
+
+        $page = $this->get($this->path());
+
+        $page->assertOk()->assertSee('data-mh-check-again="3"', false)->assertSee('/assets/checkAgain.js', false)->assertSee('Do not pay again.');
+        $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', $this->api()));
+        $this->assertCount(CheckoutWait::READS - 1, $this->pause->asked);
+    }
+
+    public function test_a_checkout_that_settles_on_the_second_read_says_it_is_paid_before_the_person_moves_on(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('pending'));
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('succeeded'));
+
+        $page = $this->get($this->path());
+
+        $page->assertOk()->assertSee('data-testid="checkoutSucceeded"', false)->assertSee('Paid. Thank you.')->assertSee('href="/portal/payments"', false);
+        $this->assertCount(2, $this->api->callsTo('GET', $this->api()));
+    }
+
+    public function test_a_checkout_that_only_saves_a_card_says_the_card_is_saved(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('succeeded', null, null, true, 0));
+
+        $this->get($this->path())->assertOk()->assertSee('Your card is saved.')->assertDontSee('Amount');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function declines(): array
+    {
+        return [
+            'for now' => ['tryAgainLater', 'The card was declined for now'],
+            'for good' => ['neverWorks', 'will not work for this payment'],
+            'the bank asks' => ['payerMustAct', 'Call the number on the back of the card'],
+            'the company' => ['companyFault', 'could not take the payment just now'],
+        ];
+    }
+
+    #[DataProvider('declines')]
+    public function test_a_decline_says_why_in_plain_words_and_offers_another_try(string $reason, string $words): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', $reason));
+
+        $page = $this->get($this->path());
+
+        $page->assertOk()->assertSee($words)->assertSee('action="/checkout/'.$this->checkoutId.'/retries"', false)->assertSee('Try again');
+        $page->assertDontSee($reason);
+    }
+
+    public function test_a_dropped_checkout_says_nothing_was_charged_and_offers_the_way_back(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('dropped'));
+
+        $this->get($this->path())->assertOk()->assertSee('nothing was charged')->assertDontSee('/retries', false);
+    }
+
+    public function test_a_checkout_this_session_did_not_start_is_not_found_and_nothing_is_called(): void
+    {
+        $this->keepCheckout(self::fields());
+        $other = A::id('otherCheckout');
+
+        $this->get('/checkout/'.$other)->assertNotFound();
+        $this->post('/checkout/'.$other.'/completions', ['entry' => '{"testOutcome":"succeeded"}'])->assertNotFound();
+        $this->post('/checkout/'.$other.'/retries')->assertNotFound();
+
+        $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/checkouts'))));
+    }
+
+    public function test_the_completion_passes_the_entry_on_unread_with_the_sessions_secret_and_keeps_none_of_it(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/completions', 202, $this->checkout('pending'));
+        $key = str_repeat('ab', 16);
+
+        $sent = $this->post($this->path().'/completions', ['entry' => '{"checkout":"sample-co-1","testOutcome":"succeeded","nested":{"a":"anEntryMarkerNeverKept"}}', 'idempotencyKey' => $key]);
+
+        $sent->assertStatus(303)->assertRedirect($this->path());
+        $call = $this->api->callsTo('POST', $this->api().'/completions')[0];
+        $this->assertSame(['secret' => self::SECRET, 'entry' => ['checkout' => 'sample-co-1', 'testOutcome' => 'succeeded', 'nested' => ['a' => 'anEntryMarkerNeverKept']]], self::asSent($call['body']));
+        $this->assertSame($key, $call['headers']['Idempotency-Key']);
+        $this->assertStringContainsString(self::SECRET, (string) json_encode($this->app->make(Session::class)->all()), 'The session read is the one that keeps the checkout.');
+        $this->assertStringNotContainsString('anEntryMarkerNeverKept', (string) json_encode($this->app->make(Session::class)->all()), 'The entry is kept nowhere.');
+    }
+
+    public function test_a_completion_whose_fields_gave_nothing_is_refused_without_a_call(): void
+    {
+        $this->keepCheckout(self::fields());
+
+        $this->post($this->path().'/completions', ['entry' => '[1,2]'])->assertStatus(303)->assertRedirect($this->path());
+
+        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/completions'));
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+        $this->get($this->path())->assertSee('The payment fields sent nothing');
+    }
+
+    public function test_a_refused_completion_shows_the_servers_words_on_the_checkout_page(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/completions', 422, A::refusal('currencyRefused', 'This payment company does not take that currency.'));
+
+        $this->post($this->path().'/completions', ['entry' => '{"testOutcome":"succeeded"}'])->assertRedirect($this->path());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+
+        $this->get($this->path())->assertSee('This payment company does not take that currency.');
+    }
+
+    public function test_a_refused_retry_shows_the_servers_sentence_and_keeps_the_page_it_had(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/retries', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+
+        $this->post($this->path().'/retries')->assertRedirect($this->path());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
+
+        $this->get($this->path())->assertSee('alert-title h4">The payment for this is still going through. Wait for it to finish.<', false);
+    }
+
+    public function test_a_retry_keeps_the_fresh_presentation_for_the_page(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('POST', $this->api().'/retries', 200, $this->checkout('open', null, self::fields(['https://new.pay.example.com'])));
+
+        $this->post($this->path().'/retries')->assertStatus(303)->assertRedirect($this->path());
+
+        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', $this->api().'/retries')[0]['body']);
+        $kept = session(CheckoutSessions::SESSION);
+        $this->assertIsArray($kept);
+        $this->assertSame(['https://new.pay.example.com'], $kept[$this->checkoutId]['presentation']['hosts']['script'] ?? null);
+    }
+
+    public function test_coming_back_from_the_companys_page_completes_the_checkout_its_state_names_with_the_query(): void
+    {
+        $this->keepCheckout(self::redirect(), 'aReturnStateOfSixteenOrMore');
+        $this->api->answer('POST', $this->api().'/completions', 202, $this->checkout('pending'));
+
+        $this->get('/checkout/return?state=aReturnStateOfSixteenOrMore&token=companyToken')->assertStatus(303)->assertRedirect($this->path());
+
+        $this->assertSame(['secret' => self::SECRET, 'entry' => ['state' => 'aReturnStateOfSixteenOrMore', 'token' => 'companyToken']], self::asSent($this->api->callsTo('POST', $this->api().'/completions')[0]['body']));
+    }
+
+    public function test_a_state_this_session_did_not_start_is_not_found_on_either_way_back(): void
+    {
+        $this->keepCheckout(self::redirect(), 'aReturnStateOfSixteenOrMore');
+
+        $this->get('/checkout/return?state=someoneElsesStateValue')->assertNotFound();
+        $this->get('/checkout/cancel?state=someoneElsesStateValue')->assertNotFound();
+        $this->get('/checkout/return')->assertNotFound();
+
+        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/completions'));
+    }
+
+    public function test_turning_back_on_the_companys_page_completes_nothing_and_says_nothing_was_charged(): void
+    {
+        $this->keepCheckout(self::redirect(), 'aReturnStateOfSixteenOrMore');
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
+
+        $this->get('/checkout/cancel?state=aReturnStateOfSixteenOrMore')->assertRedirect($this->path());
+
+        $this->get($this->path())->assertSee('You came back without paying');
+        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/completions'));
+    }
+
+    public function test_the_plugins_own_script_is_served_from_here_and_one_with_none_is_not_found(): void
+    {
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
+        $other = A::id('otherPlugin');
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$other.'/checkoutScript', 404, A::refusal('notFound', 'There is no such script.'));
+
+        $served = $this->get('/checkout/plugins/'.$this->pluginId.'/script.js');
+
+        $served->assertOk()->assertHeader('Content-Type', 'text/javascript; charset=utf-8');
+        $this->assertStringStartsWith('window.mhCheckoutPlugin', (string) $served->getContent());
+        $this->get('/checkout/plugins/'.$other.'/script.js')->assertNotFound();
+    }
+
+    public function test_the_payments_page_keeps_the_strict_policy_whatever_its_request_carries(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPaymentsPage();
+
+        $this->get('/portal/payments')->assertOk()->assertHeader(ContentSecurityHeaders::HEADER, ContentSecurityHeaders::POLICY);
+    }
+
+    /**
+     * A call's body as it travels, in JSON, read back as arrays.
+     *
+     * @param  array<string, mixed>|string|null  $body  The body the client gave the transport.
+     */
+    private static function asSent(array|string|null $body): mixed
+    {
+        return json_decode((string) json_encode($body, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Script what the Payments page reads, all empty.
+     */
+    private function scriptPaymentsPage(): void
+    {
+        $person = '/api/v1/people/'.$this->personId;
+        $this->api->answer('GET', $person.'/account', 200, ['personId' => $this->personId, 'billingDay' => null, 'nextCharge' => null, 'owed' => ['amount' => 0, 'currency' => 'USD'], 'overdue' => ['amount' => 0, 'currency' => 'USD'], 'inCredit' => ['amount' => 0, 'currency' => 'USD'], 'savedMethod' => null, 'things' => []]);
+        $this->api->answer('GET', $person.'/invoices', 200, A::list([]));
+        $this->api->answer('GET', $person.'/payments', 200, A::list([]));
+        $this->api->answer('GET', $person.'/paymentMethods', 200, A::list([]));
+    }
+}

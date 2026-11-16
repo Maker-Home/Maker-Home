@@ -137,6 +137,18 @@ final readonly class HttpApiTransport implements ApiTransport
     ) {}
 
     /**
+     * The same transport, for the same request, sending other tokens than the signed-in person's: a page
+     * opened from a link calls with the link's token and never the person's (App\Services\Links\LinkApi,
+     * decision 57 of the phase 2 plan).
+     *
+     * @param  AccessTokens  $tokens  The tokens to send in their place.
+     */
+    public function withTokens(AccessTokens $tokens): self
+    {
+        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle);
+    }
+
+    /**
      * Send one call and give back its answer, whatever its status.
      *
      * @param  string  $method  The HTTP method.

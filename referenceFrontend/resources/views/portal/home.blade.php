@@ -92,7 +92,7 @@
         </x-slot:first>
 
         @if ($balance !== null)
-            <x-card title="What you owe" id="balanceTitle" testid="balance">
+            <x-card title="What you owe" id="balanceTitle" testid="balance" :href="route('portal.payments')" more="Payments">
                 <dl class="row mb-0">
                     <dt class="col-7">You owe</dt>
                     <dd class="col-5 text-end" data-testid="owed">{{ MoneyAmount::shown($balance->owed->amount, $balance->owed->currency) }}</dd>

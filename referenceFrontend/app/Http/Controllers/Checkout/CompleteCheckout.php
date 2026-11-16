@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Checkout;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CompleteCheckoutRequest;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
+use App\Contracts\RandomSource;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\KeptCheckout;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `POST /checkout/{checkoutId}/completions`: the press that pays (decisions 23 and 58 of the phase 2
+ * plan, docs/design.md PAY-2, D222). The checkout page's script puts what the payment company's fields gave
+ * into the form's one field, `entry`, as the plugin's own script answered it, and this passes it on to
+ * `completeCheckout` unread, with the checkout's secret from this browser's session. The browser goes back
+ * to the checkout page, which waits for the payment and says what came of it. The entry is kept nowhere and
+ * drawn back nowhere; it never holds a card's number, since card details are typed only into the payment
+ * company's own fields. A checkout this browser's session did not start is not found. The same press twice
+ * completes it once: the API answers a checkout completed already as it stands.
+ */
+final readonly class CompleteCheckout
+{
+    /** The form's field that carries what the fields gave, as JSON. */
+    public const string ENTRY_FIELD = 'entry';
+
+    /** The longest entry passed on, in bytes. */
+    public const int LONGEST_ENTRY = 20000;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CheckoutSessions  $checkouts  The checkouts this session started.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  AdminFeedback  $feedback  The refusal for the checkout page.
+     * @param  UrlGenerator  $urls  The checkout page.
+     * @param  RandomSource  $random  A fresh key, where the form sent none.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CheckoutSessions $checkouts,
+        private RefusalsForPeople $refusals,
+        private AdminFeedback $feedback,
+        private UrlGenerator $urls,
+        private RandomSource $random,
+    ) {}
+
+    /**
+     * Complete the checkout.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $checkoutId  The checkout's id.
+     *
+     * @throws NotFoundHttpException When this session did not start the checkout.
+     */
+    public function __invoke(Request $request, string $checkoutId): RedirectResponse
+    {
+        $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
+        $given = $request->request->get(self::ENTRY_FIELD);
+        $entry = is_string($given) && strlen($given) <= self::LONGEST_ENTRY ? json_decode($given) : null;
+        if (! $entry instanceof \stdClass) {
+            return $this->refused($kept, self::nothingEntered());
+        }
+
+        return self::complete($this->api, $this->refusals, $this->feedback, $this->urls, $kept, $entry, $this->keyOf($request));
+    }
+
+    /**
+     * Pass an entry on to `completeCheckout`, and send the browser to the checkout page, with the refusal
+     * where there is one.
+     *
+     * @param  ApiClient  $api  The API.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  AdminFeedback  $feedback  The refusal for the checkout page.
+     * @param  UrlGenerator  $urls  The checkout page.
+     * @param  KeptCheckout  $kept  The checkout, with its secret.
+     * @param  \stdClass  $entry  What the fields, or the company's page, gave, as one object.
+     * @param  string  $idempotencyKey  The key the completion is sent once under.
+     */
+    public static function complete(ApiClient $api, RefusalsForPeople $refusals, AdminFeedback $feedback, UrlGenerator $urls, KeptCheckout $kept, #[\SensitiveParameter] \stdClass $entry, string $idempotencyKey): RedirectResponse
+    {
+        $completed = $api->completeCheckout($kept->id, new CompleteCheckoutRequest($kept->secret, $entry), $idempotencyKey);
+        if ($completed instanceof Refusal) {
+            $feedback->refused($refusals->forPerson($completed, 'completeCheckout'), ShowCheckout::FORM);
+        }
+
+        return new RedirectResponse($urls->route('checkout.show', ['checkoutId' => $kept->id], false), 303);
+    }
+
+    /**
+     * The key the form sent, where it is one of the form's own, and otherwise a fresh one.
+     *
+     * @param  Request  $request  The form.
+     */
+    private function keyOf(Request $request): string
+    {
+        $sent = $request->request->get(IdempotencyKeys::FIELD);
+
+        return is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
+    }
+
+    /**
+     * Back to the checkout page with a refusal.
+     *
+     * @param  KeptCheckout  $kept  The checkout.
+     * @param  Refusal  $refusal  The refusal.
+     */
+    private function refused(KeptCheckout $kept, Refusal $refusal): RedirectResponse
+    {
+        $this->feedback->refused($this->refusals->forPerson($refusal, 'completeCheckout'), ShowCheckout::FORM);
+
+        return new RedirectResponse($this->urls->route('checkout.show', ['checkoutId' => $kept->id], false), 303);
+    }
+
+    /**
+     * The refusal of a press whose fields gave nothing, as when the page's script did not run.
+     */
+    private static function nothingEntered(): Refusal
+    {
+        return new Refusal(new RefusalError(
+            RefusalCode::Malformed->value,
+            'The payment fields sent nothing, so nothing was charged. Fill them in and press the button again. The fields need script switched on.',
+            'The form carried no entry that is a JSON object.',
+            [],
+            null,
+            null,
+        ));
+    }
+}

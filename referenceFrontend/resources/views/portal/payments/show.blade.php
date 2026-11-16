@@ -1,0 +1,165 @@
+{{--
+    The member's Payments page (App\Http\Controllers\Portal\Payments\ShowPayments): what they owe and the
+    next charge; each invoice still owed on, with Pay with your saved card and Pay with a new card; the
+    saved card with Replace and Remove, or Save a card; and the invoices and the payments, which are the
+    receipts. Every form works with script switched off; typing a card, on the checkout page the forms
+    lead to, does not. A list the API refused says so in its place.
+--}}
+@use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\MembershipWords')
+@use('App\Support\Admin\MoneyAmount')
+@use('App\Http\Controllers\Portal\Payments\ShowPayments')
+@use('App\Http\Controllers\Portal\Payments\PayWithNewCard')
+@use('App\Http\Controllers\Portal\Payments\PaymentWords')
+@php
+    $money = static fn (\App\ApiClient\Money $amount): string => MoneyAmount::shown($amount->amount, $amount->currency);
+@endphp
+<x-layouts.portal :title="ShowPayments::TITLE">
+    <x-page-header :title="ShowPayments::TITLE" />
+    @include('admin.shared.done')
+    <x-grid>
+        <x-card title="What you owe" id="owedTitle" testid="paymentsOwed">
+            @if ($accountRefused !== null)
+                <x-refusal :refusal="$accountRefused" />
+            @else
+                <dl class="row mb-0">
+                    <dt class="col-7">You owe</dt>
+                    <dd class="col-5 text-end" data-testid="paymentsOwedAmount">{{ $money($account->owed) }}</dd>
+                    <dt class="col-7">Of that, overdue</dt>
+                    <dd class="col-5 text-end" data-testid="paymentsOverdue">{{ $money($account->overdue) }}</dd>
+                    <dt class="col-7">In credit</dt>
+                    <dd class="col-5 text-end" data-testid="paymentsInCredit">{{ $money($account->inCredit) }}</dd>
+                </dl>
+                @if ($account->nextCharge !== null)
+                    <h3 class="h4 mt-3">Next charge, on {{ MembershipWords::day($account->nextCharge->dueOn) }}</h3>
+                    <ul class="list-unstyled mb-2" data-testid="paymentsNextCharge">
+                        @foreach ($account->nextCharge->lines as $line)
+                            <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ $money($line->total) }}</span></li>
+                        @endforeach
+                    </ul>
+                    <p class="mb-0 fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="paymentsNextChargeTotal">{{ $money($account->nextCharge->total) }}</span></p>
+                @else
+                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due to be charged next.</p>
+                @endif
+            @endif
+        </x-card>
+
+        <x-card title="Your saved card" id="methodTitle" testid="paymentsMethod">
+            @if ($faults->refusalFor(ShowPayments::METHOD_FORM) !== null)
+                <x-refusal :refusal="$faults->refusalFor(ShowPayments::METHOD_FORM)" />
+            @endif
+            @if ($methodsRefused !== null)
+                <x-refusal :refusal="$methodsRefused" />
+            @elseif ($method === null)
+                <p data-testid="paymentsNoMethod">No card is saved, so renewals are not charged by themselves. Save one to have them charged to it.</p>
+                <form method="post" action="{{ route('portal.payments.saveMethod') }}" data-testid="saveMethodForm">
+                    @csrf
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
+                    <button type="submit" class="btn btn-primary">Save a card</button>
+                </form>
+            @else
+                <p class="mb-1 fw-bold" data-testid="paymentsMethodHints">{{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}</p>
+                @if ($method->expiryMonth !== null && $method->expiryYear !== null)
+                    <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
+                @endif
+                @if ($method->runsOutBeforeNextRenewal)
+                    <p class="text-warning" data-testid="paymentsMethodRunsOut">This card expires before your next renewal. Replace it so the renewal goes through.</p>
+                @endif
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <form method="post" action="{{ route('portal.payments.replaceMethod') }}" data-testid="replaceMethodForm">
+                        @csrf
+                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
+                        <button type="submit" class="btn btn-primary">Replace the card</button>
+                    </form>
+                    <x-confirm-action id="removeMethod" testid="removeMethod" label="Remove the card" title="Remove your saved card?"
+                                      confirm="Remove the card" :action="route('portal.payments.removeMethod', ['paymentMethodId' => $method->id])" method="delete">
+                        <p class="mb-0">Renewals will no longer be charged to it. You then pay each one here when it falls due.</p>
+                    </x-confirm-action>
+                </div>
+                <p class="form-hint mt-2 mb-0">You may be asked to confirm it is you before the card is replaced or removed. The card stays saved until a new one is.</p>
+            @endif
+        </x-card>
+    </x-grid>
+
+    <x-card title="To pay" id="toPayTitle" testid="paymentsToPay" flush>
+        @if ($faults->refusalFor(ShowPayments::PAY_FORM) !== null)
+            <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor(ShowPayments::PAY_FORM)" /></div>
+        @endif
+        @if ($invoicesRefused !== null)
+            <div class="card-body"><x-refusal :refusal="$invoicesRefused" /></div>
+        @elseif ($toPay === [])
+            <div class="card-body"><x-empty icon="inbox" testid="paymentsNothingToPay">Nothing is waiting to be paid.</x-empty></div>
+        @else
+            <div class="list-group list-group-flush">
+                @foreach ($toPay as $invoice)
+                    <div class="list-group-item" data-testid="invoiceToPay">
+                        <p class="mb-1 fw-bold">Invoice {{ $invoice->reference }}: {{ $money($invoice->owed) }} owed</p>
+                        <p class="mb-1">{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerInvoiceLine $line): string => $line->words, $invoice->lines)) }}</p>
+                        <p @class(['mb-2', 'text-danger' => $invoice->overdue, 'text-secondary' => ! $invoice->overdue])>{{ $invoice->overdue ? 'Overdue since' : 'Due' }} {{ MembershipWords::day($invoice->dueOn) }}</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            @if ($method !== null)
+                                <form method="post" action="{{ route('portal.payments.payWithSavedMethod', ['invoiceId' => $invoice->id]) }}" data-testid="payWithSavedMethodForm">
+                                    @csrf
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKey }}">
+                                    <button type="submit" class="btn btn-primary">Pay {{ $money($invoice->owed) }} with your saved card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
+                                </form>
+                            @endif
+                            <form method="post" action="{{ route('portal.payments.payWithNewCard', ['invoiceId' => $invoice->id]) }}" data-testid="payWithNewCardForm">
+                                @csrf
+                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKey }}">
+                                @if ($method === null && $methodsRefused === null)
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}">
+                                        <label class="form-check-label" for="saveMethod{{ $invoice->id }}">Also save the card for renewals</label>
+                                    </div>
+                                @endif
+                                <button type="submit" @class(['btn', 'btn-primary' => $method === null, 'btn-outline-primary' => $method !== null])>Pay with a new card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </x-card>
+
+    <x-card title="Invoices" id="invoicesTitle" testid="paymentsInvoices" flush>
+        @if ($invoicesRefused !== null)
+            <div class="card-body"><x-refusal :refusal="$invoicesRefused" /></div>
+        @elseif ($invoices === [])
+            <div class="card-body"><x-empty icon="inbox" testid="paymentsNoInvoices">You have no invoices yet.</x-empty></div>
+        @else
+            <x-table label="Your invoices" :headings="['Invoice', 'For', 'Due', 'Total', 'Owed', 'Status']">
+                @foreach ($invoices as $invoice)
+                    <tr data-testid="invoice">
+                        <td>{{ $invoice->reference }}</td>
+                        <td>{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerInvoiceLine $line): string => $line->words, $invoice->lines)) }}</td>
+                        <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
+                        <td>{{ $money($invoice->total) }}</td>
+                        <td>{{ $money($invoice->owed) }}</td>
+                        <td>{{ PaymentWords::invoiceState($invoice->state) }}</td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+    </x-card>
+
+    <x-card title="Payments and receipts" id="receiptsTitle" testid="paymentsReceipts" flush>
+        @if ($paymentsRefused !== null)
+            <div class="card-body"><x-refusal :refusal="$paymentsRefused" /></div>
+        @elseif ($payments === [])
+            <div class="card-body"><x-empty icon="inbox" testid="paymentsNoPayments">You have made no payments yet.</x-empty></div>
+        @else
+            <x-table label="Your payments" :headings="['Receipt', 'Received', 'Amount', 'How', 'What it paid']">
+                @foreach ($payments as $payment)
+                    <tr data-testid="receipt">
+                        <td>{{ $payment->reference }}</td>
+                        <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
+                        <td>{{ $money($payment->amount) }}@if ($payment->refunded->amount > 0)<span class="d-block text-secondary">{{ $money($payment->refunded) }} given back</span>@endif</td>
+                        <td>{{ PaymentWords::paidBy($payment->method) }}</td>
+                        <td>{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerPaidLine $line): string => $line->words.' ('.$money($line->amount).')', $payment->paidLines)) }}@if ($payment->leftAsCredit->amount > 0)<span class="d-block text-secondary">{{ $money($payment->leftAsCredit) }} kept as credit</span>@endif</td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+    </x-card>
+</x-layouts.portal>
