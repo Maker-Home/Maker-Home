@@ -155,10 +155,10 @@ The last column gives the requirement, decision, section or question in `design.
 | Out of service: one step, shown at the tool | Launch | Useful | ACC-12 |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 |
 | Hardware is one thing with kinds: a reader, a check-in tablet, a station, a who's-here screen. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D249, D38 |
-| A piece of hardware's key has the fixed shape of its kind: for a reader, a reader's own work for what it is placed at, and nothing else | Launch | Safe | ACC-24, HW-2 |
-| The shop steward sets up the tools and areas of their own shop, and adds and cuts off their hardware; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 |
+| A piece of hardware's key has the fixed shape of its kind: for a reader, a reader's own work for what it is located at, and nothing else | Launch | Safe | ACC-24, HW-2 |
+| The shop steward sets up the tools and areas of their own shop, and adds and revokes their hardware; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 |
 | A piece of hardware's key is made for it by the system, as it is added and set up with a code that works once. Nobody registers an app or makes a key by hand for hardware | Launch | Asked | HW-3, HW-4, D250 |
-| One Hardware page for all of it, with the heartbeat of each piece seen. A tool's page and an area's page show the hardware placed there | Launch | Asked | ADM-16, D249 |
+| One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, D249 |
 | Hardware talks with the server by plain requests alone. Its heartbeat is a call made every so often, and each answer carries what the server wants of it | Launch | Asked | HW-7, D260 |
 | A connection that hardware holds open, as a second and optional way to hear the server at once | Future | Asked | HW-8, D260, `design.md` section 22.6 |
 | What a piece of hardware shows while it waits, typed by an admin; and a demonstration, in which a reader plays by itself and lets nobody in | Launch | Asked | HW-9, D240 |
@@ -284,6 +284,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | Lists with search, filters, saved views, export | Launch | WA | ADM-1 |
+| One search box across the system: it finds people, events, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, D212, D264 |
 | The person page | Launch | WA | ADM-2 |
 | Admin roles with a level in each area: view, work, manage | Launch | Asked | PRM-2, PRM-3 |
 | Roles limited to one shop, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 |
@@ -433,14 +434,14 @@ The phases, in the order decided (D151):
 | 1. Foundation | Sign-in, roles, messages, the to-do lists, backups, and a copy of Wild Apricot's people, plans and memberships kept up to date. The copy grows as each later phase is built | In use |
 | 2. Membership and billing | Joining, dues, storage, failed payments, the member page, mailing lists, money reports | Billing moves, in groups |
 | 3. Events | The calendar, registration, check-in, waivers, sign-offs, no-shows. Its first slice is built beside phase 2 (D207) | Events move |
-| 4. Access | Doors, machines, the phone badge. A first slice is built ahead of the phase, for the reference reader (D209), and a second is decided, for hardware (D256) | Until now the access cards work as they do today |
+| 4. Access | Doors, machines, the phone badge. A first slice is built ahead of the phase, for the reference reader (D209), and so is the first part of a second, which is hardware (D256) | Until now the access cards work as they do today |
 | 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
 
 Two slices are built ahead of their phases:
 
 - **The first slice of events** is being built beside phase 2, so that the calendar on the landing page shows real events. It builds rooms, categories, courses and events for admins, the public list of events and the page of one event. A member's registration, a nonmember's registration with its checkout, and the waitlist follow as phase 2's checkout lands (D207).
-- **A first slice of access** is decided and not yet built. An admin makes a printed code for a person, and the reference reader on a bench scans it, asks the real server and acts on a real answer, which is worked out from that person's standing (D209).
-- **A second slice of access** is decided and not built yet. Hardware becomes one thing with kinds, and the system makes its key. Tools and areas become records. A who's-here screen shows who is in the building. Hardware talks with the server by plain requests alone (D248 to D258, D260).
+- **A first slice of access** is built. An admin makes a printed code for a person, and the reference reader on a bench scans it, asks the real server and acts on a real answer, which is worked out from that person's standing (D209).
+- **A second slice of access** is decided, and its first part is built: hardware is one thing with types, the reader is the first, and the system makes a piece's key as it is set up. A piece is online, offline, revoked, not set up or retired, and its key works only from the building's own network. Hardware talks with the server by plain requests alone. Not built yet: tools and areas as records, and the who's-here screen that shows who is in the building (D248 to D258, D260).
 
 The rest of each phase keeps its place, and the order of the move off Wild Apricot does not change. Nothing changes at the hackerspace's doors until phase 4.
 

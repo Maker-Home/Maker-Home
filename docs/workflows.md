@@ -533,37 +533,37 @@ The first slice of access answers the reasons that come from a person's standing
 **Who:** the shop steward of the shop the tool or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's.
 1. Before the first hardware, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no hardware's key works from anywhere.
 2. The steward or the system admin sets up the tool or area, a door to the shop included: the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down.
-3. On the Hardware page they add the reader, with a fresh proof (W-108): its kind, its name and where it is placed. Nothing else is chosen. A reader's shape is fixed by its kind, and so is how often it is expected to be heard.
+3. On the Hardware page they add the reader, with a fresh proof (W-108): its type, its name and its location. Nothing else is chosen. A reader's shape is fixed by its type, and so is its pace, which is how often it is expected to call.
 4. The page shows a set-up code once, as text and as a QR code. It works once, and for ten minutes.
 5. They hold the code up to the reader's own scanner. The reader hands the code in and is given its key, which no person sees.
-6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its place, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat.
-7. The Hardware page shows the reader as working, with its heartbeat and with the name and version of the program that its calls state. System admins see the new key in their daily summary.
+6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its location, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat.
+7. The Hardware page shows the reader as online, with when it was last seen and the version of its software. System admins see the new key in their daily summary.
 8. A test scan with an admin's badge confirms the relay acts.
 
-Building a reader is W-89. Hardware is not built yet (`design.md` section 10.8). Until it is, the first slice of access gives a reader a general key that a system admin makes (W-116).
+Building a reader is W-89. This is built, with no location for the reader: tools and areas as records, a location, and a shop steward's own shop are not built yet (`design.md` section 10.8).
 
-**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused); the reader is not heard in its expected time (the page shows it as overdue, and it is announced and queued).
+**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
 **Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
 
 ### W-89 An admin builds a reader for the laser cutter
 **Who:** an admin, who builds the reader, and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
 1. The builder gathers the parts listed in `design.md` section 10.7.
 2. The shop steward sets up the laser as a tool in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
-3. The shop steward adds the reader on the Hardware page, placed at that laser, with a fresh proof, and shows the builder its set-up code (W-32).
+3. The shop steward adds the reader on the Hardware page, located at that laser, with a fresh proof, and shows the builder its set-up code (W-32).
 4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the reader's program, which is the reference reader (`design.md` D205, which answers question 19). The reader scans the set-up code and is given its key. The program checks the server's certificate, trusting the authority that issues it.
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
-6. The reader shows on the Hardware page with its heartbeat and what its program last said of itself, and the laser's sessions start to appear on its record.
+6. The reader shows on the Hardware page as online, with when it was last seen and the version of its software, and the laser's sessions start to appear on its record.
 
-This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access, with a printed code and a general key (W-116).
+This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access, with a printed code (W-116).
 
 **Ends with:** a laser that runs only for members signed off on it, and a record of who used it and for how long.
-**Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (the steward cuts it off, W-70).
+**Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (the steward revokes it, W-70).
 **Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, HW-3, HW-4, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
 
 ### W-116 An admin makes a printed code for a person, and a reader checks it
-**Who:** an admin who holds the permission to make printed codes; a system admin, who makes the reader's key; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first kind of credential built, in the first slice of access, which lets the reference reader ask the real server.
-1. Until hardware is built (W-32), a system admin makes an integration key that holds the access check, with a fresh proof (W-108). It is a general key: it holds the check only while its maker's roles give it, and it works from any address. The key is shown once and loaded into the reader.
-2. The reader reads its key's own state, and so learns before any scan whether it may check. The list of integration keys shows when the key last called, and the name and version of the program that its calls state.
+**Who:** an admin who holds the permission to make printed codes; a system admin, who adds the reader as hardware; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first kind of credential built, in the first slice of access, which lets the reference reader ask the real server.
+1. A system admin adds the reader as hardware and sets it up with its code (W-32). The system makes the reader's key, which holds the access check and works only from the building's own network.
+2. The reader reads its key's own state, and so learns before any scan whether it may check. The Hardware page shows when the reader was last seen, and the version of its software.
 3. An admin opens the person and makes a printed code for them, with a label that the admin types and a fresh proof (W-108).
 4. The code is shown once, as text and as a QR image. The admin prints it or hands it over. The server keeps its fingerprint alone.
 5. The person holds the code to the reader. The reader sends what it scanned, in one request.
@@ -572,11 +572,11 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 8. Each check for a scan is recorded: who asked, the person if known, the kind of credential if known, the moment, the answer and the reason. What was scanned is never kept.
 9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
 
-The slice is decided and not yet built (`design.md` D209). What it builds of each requirement is said in `design.md` section 10, and the choices behind it are proposals there (R504 to R520). Nothing changes at the hackerspace's doors. Tools, areas, hardware with the key that the system makes for it, sessions, the badge, cards and the cap on unknown codes are not built by this slice (W-26, W-27, W-32, W-112).
+The slice is built (`design.md` D209). What it builds of each requirement is said in `design.md` section 10, and the choices behind it are proposals there (R504 to R520). Nothing changes at the hackerspace's doors. Tools, areas, sessions, the badge, cards and the cap on unknown codes are not built by this slice (W-26, W-27, W-112).
 
 **Ends with:** a person allowed or refused by the one decider, from their standing, and a record of the check.
-**Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the key's maker no longer holds the role that gives the check (the key no longer holds it, and the reader learns so from its key's own state, before a scan); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and nothing caps unknown codes until phase 4, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
-**Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, ACC-25, API-22, INT-14, PRM-12, PRM-14, SEC-59, NTF-9, AUD-1.
+**Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the reader calls from outside the building's own network (refused, and it alerts, W-32); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and nothing caps unknown codes until phase 4, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
+**Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, ACC-25, API-22, HW-3, HW-4, INT-14, PRM-12, PRM-14, SEC-59, SEC-60, NTF-9, AUD-1.
 
 ### W-117 An admin types what a reader shows while it waits (*Proposed*)
 **Who:** an admin who may manage hardware. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
@@ -584,7 +584,7 @@ The slice is decided and not yet built (`design.md` D209). What it builds of eac
 2. The words are kept with the hardware, and the change is recorded as any change to hardware is.
 3. The reader learns them when it reads its own state (W-32), and shows them until a person scans. After an answer it goes back to them.
 
-This is proposed, and is not built yet (`design.md` HW-9, R519). The words that the server works out itself, and a screen's name on the access check's answer, wait for tools and areas.
+This is proposed, and is built (`design.md` HW-9, R519). The words that the server works out itself, and a screen's name on the access check's answer, wait for tools and areas.
 
 **Ends with:** a reader that says what the hackerspace wants said, with the words kept on the server and not in each reader.
 **Goes wrong:** no words are set (the reader shows the words in its own settings); the reader's program does not know the screen's name (it shows the lines it was given, plainly). Both are the reader's own rules (`referenceReader/README.md`).
@@ -1260,7 +1260,7 @@ A signed-in member paying their own invoice is never asked a challenge and never
 **Needs:** SEC-7, SEC-12, SEC-15, SEC-28, SEC-29, SEC-63.
 
 ### W-70 A reader is stolen or a key leaks
-1. The key is revoked in one step. For a reader, or any other hardware, the shop steward of its shop or a system admin cuts it off on the Hardware page, which revokes its key. For any other key a system admin revokes it.
+1. The key is revoked in one step. For a reader, or any other hardware, the shop steward of its shop or a system admin revokes it on the Hardware page, which revokes its key. For any other key a system admin revokes it.
 2. The entries made with a reader's key since it was last known good are marked doubtful on the access record.
 3. For a reader on a cached list, the list is treated as the cards themselves: every card on it is replaced (W-30).
 4. The audit trail shows what the key did.
