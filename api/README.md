@@ -27,7 +27,7 @@ Every operation carries four:
 |---|---|
 | `x-permission` | A permission key, or `public` |
 | `x-rateLimitClass` | A rate limit class |
-| `x-freshProof` | `none`, `each` or `recent` |
+| `x-reauthentication` | `none`, `each` or `recent` |
 | `x-scopes` | The scopes of token that include the operation. Empty for a public operation |
 
 The others:

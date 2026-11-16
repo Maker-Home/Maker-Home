@@ -100,7 +100,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-61 | Addressing a notification to a Slack channel | System admin |
 | **Sign-in, directory and pages** | | |
 | W-107 | Signing in | Member, admin |
-| W-108 | An action that asks for proof again | Member, admin |
+| W-108 | An action that asks for a reauthentication | Member, admin |
 | W-109 | Setting up, losing and resetting a second factor | Member, admin, system admin |
 | W-110 | Changing a sign-in address | Member, admin |
 | W-111 | A member makes a personal token for a script | Member |
@@ -221,7 +221,7 @@ A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 A legacy PayPal subscriber's payment is W-101.
 
 **Ends with:** nothing for anyone to do.
-**Goes wrong:** the payment company never answers a charge that was sent (it is never charged again; past a set age it is reported as a fault on every run, and an admin settles it by hand, with a fresh proof, W-108: they state what the payment company's own records show, taken, with its reference and the day, or not taken, PAY-16).
+**Goes wrong:** the payment company never answers a charge that was sent (it is never charged again; past a set age it is reported as a fault on every run, and an admin settles it by hand, with a reauthentication, W-108: they state what the payment company's own records show, taken, with its reference and the day, or not taken, PAY-16).
 **Needs:** PAY-5, PAY-6, PAY-7, PAY-13, PAY-16.
 
 ### W-6 A renewal fails and is recovered
@@ -236,7 +236,7 @@ A legacy PayPal subscriber's payment is W-101.
 8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue on the account is tried on it at once, each case closing as its part is paid.
 9. Standing is **good** again. The case closes. Every pending message is dropped.
 
-Replacing a saved card any other way asks for a fresh proof, and is W-8.
+Replacing a saved card any other way asks for a reauthentication, and is W-8.
 
 **Ends with:** dues collected and a record of what it took.
 **Goes wrong:** the link is opened after the case was paid (it no longer works); the new card is also declined (the case stays open, the reason is shown); card after card is tried through one link (the declines are counted against that link, which is refused past its number until the window passes, and in the one count of every public payment form together, W-69); the member says they will pay on a certain day (admins record the promise and the sequence holds until then).
@@ -258,14 +258,14 @@ Replacing a saved card any other way asks for a fresh proof, and is W-8.
 **Who:** a member. **Starts when:** the saved card's expiry falls before the next renewal, or the member opens their payment page.
 1. For an expiring card, the member is told ahead of time.
 2. Signed in (W-107), the member opens their payment page in the portal.
-3. Replacing or removing a saved method asks for a fresh proof (W-108). Saving a method where none is saved asks for none.
+3. Replacing or removing a saved method asks for a reauthentication (W-108). Saving a method where none is saved asks for none.
 4. The member enters a new method in the payment company's fields. It becomes the saved one, and the old token is removed at the payment company.
 5. Anything overdue on the account is tried on it at once, each thing on its own case.
 
-A renewal that has already failed is W-6: the card entered from its link is saved with no proof asked. Moving to a different payment company is W-90.
+A renewal that has already failed is W-6: the card entered from its link is saved with no reauthentication asked. Moving to a different payment company is W-90.
 
 **Ends with:** a working method before the renewal needs it.
-**Goes wrong:** the member cannot give the proof (the saved method stays as it was); it is tried in a hand-over or with a personal token (a saved method cannot be replaced there, W-76, W-111).
+**Goes wrong:** the member cannot reauthenticate (the saved method stays as it was); it is tried in a hand-over or with a personal token (a saved method cannot be replaced there, W-76, W-111).
 **Needs:** PAY-3, PAY-9, PAY-20, PAY-36, SEC-33, SEC-59, API-18.
 
 ### W-9 Changing plan
@@ -310,9 +310,9 @@ A membership cannot be paused (`design.md` D241).
 ### W-14 Suspending and reinstating a person
 **Who:** a board member. **Starts when:** the board decides to suspend.
 1. The board member opens the person's page, chooses Suspend and gives the reason.
-2. They give a fresh proof (W-108), and the suspension takes effect at once.
+2. They reauthenticate (W-108), and the suspension takes effect at once.
 3. Every reader refuses the person from that moment. Every sign-in session of theirs ends, and their personal tokens stop working. Their badge enrollments are not revoked. While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
-4. To reinstate, the same in reverse, with a fresh proof again. Standing returns to whatever the dates give, and the badge works again. While Wild Apricot is still used, their membership there is made to match that standing again (MIG-42).
+4. To reinstate, the same in reverse, with a reauthentication again. Standing returns to whatever the dates give, and the badge works again. While Wild Apricot is still used, their membership there is made to match that standing again (MIG-42).
 
 **Goes wrong:** the person is already suspended (refused; their page shows the suspension that holds, with its reason and who gave it).
 **Needs:** MEM-10, ACC-2, ACC-28, API-18, SEC-2, SEC-3, SEC-21, SEC-59, MIG-42.
@@ -320,8 +320,8 @@ A membership cannot be paused (`design.md` D241).
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.
 1. For cash or a check: open the invoice, record the payment with a note. The paid-through date moves as for any payment.
-2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. For a refund of the whole of a term's dues, the form asks whether the member's paid-through day moves back, and left as it is offered the day does not move. Where the membership should also stop, it is ended as a second act (PAY-10).
-3. To correct an invoice: open it and adjust the line, with a fresh proof (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5).
+2. For a refund: open the payment and choose the amount. A refund asks for a reauthentication (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. For a refund of the whole of a term's dues, the form asks whether the member's paid-through day moves back, and left as it is offered the day does not move. Where the membership should also stop, it is ended as a second act (PAY-10).
+3. To correct an invoice: open it and adjust the line, with a reauthentication (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5).
 
 **Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back; proposed and not yet built, PAY-10).
 **Needs:** PAY-10, PAY-12, PAY-5, PAY-16, MIG-23, SEC-2, SEC-59.
@@ -346,7 +346,7 @@ A membership cannot be paused (`design.md` D241).
 
 ### W-90 A member moves to another payment company
 **Who:** a member. **Starts when:** they choose a different way to pay on their payment page in the portal. A link in a message takes them to that page, where they sign in (W-107).
-1. The move replaces a saved method, so they give a fresh proof (W-108).
+1. The move replaces a saved method, so they reauthenticate (W-108).
 2. They pick the other payment company and enter a payment method in that company's own fields.
 3. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old payment company.
 4. Nothing else about the membership changes (PAY-45). Their next charge goes through the new payment company.
@@ -383,7 +383,7 @@ A card entered from a failed-payment link is W-6.
 ### W-102 A legacy PayPal subscriber moves to a saved card
 **Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, from the portal or from an invitation.
 1. The portal shows that they pay through PayPal, what they pay and when the next payment is expected.
-2. Signed in, they save a card in the payment company's fields. No method was saved before, so no fresh proof is asked (PAY-9). Nothing is charged: the first charge is set for the day they are paid through to.
+2. Signed in, they save a card in the payment company's fields. No method was saved before, so no reauthentication is asked (PAY-9). Nothing is charged: the first charge is set for the day they are paid through to.
 3. They are shown how to cancel the subscription at PayPal, with a link to the right page. If the hackerspace's PayPal account can cancel it for them, it is canceled in the same step.
 4. From then on they renew like everyone else.
 
@@ -536,14 +536,14 @@ An area is marked and returned in the same way. The mark, the refusal and what t
 **Who:** the shop steward of the shop the tool or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's. A system admin makes each shop on the Shops page, and gives its steward a role limited to that shop (W-65).
 1. Before the first hardware, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no hardware's key works from anywhere.
 2. The steward or the system admin sets up the tool or area on the Tools page or the Areas page, a door to the shop included: its name, the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down. A tool also names the area it stands in, and an area is marked where it is an outside door of the building.
-3. On the Hardware page, or from the tool's or the area's own page, they add the reader, with a fresh proof (W-108): its type, its name and its location. Nothing else is chosen. A reader's shape is fixed by its type, and so is its pace, which is how often it is expected to call.
+3. On the Hardware page, or from the tool's or the area's own page, they add the reader, with a reauthentication (W-108): its type, its name and its location. Nothing else is chosen. A reader's shape is fixed by its type, and so is its pace, which is how often it is expected to call.
 4. The page shows a set-up code once, as text and as a QR code. It works once, and for ten minutes.
 5. They hold the code up to the reader's own scanner. The reader hands the code in and is given its key, which no person sees.
 6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its location, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat.
 7. The Hardware page shows the reader as online, with when it was last seen and the version of its software. System admins see the new key in their daily summary.
 8. A test scan with an admin's badge confirms the relay acts.
 
-Building a reader is W-89. A reader is moved to another tool or area with Move on the Hardware page, and a proof that it is them: its key does not change, and each earlier scan keeps the place it was made at. This is built: shops, tools and areas are records, a reader is located at one, and a shop steward sees and adds only in their own shop (`design.md` section 10.8). What a tool or an area requires, which credentials it accepts and what it does when the network is down are phase 4's.
+Building a reader is W-89. A reader is moved to another tool or area with Move on the Hardware page, and a reauthentication: its key does not change, and each earlier scan keeps the place it was made at. This is built: shops, tools and areas are records, a reader is located at one, and a shop steward sees and adds only in their own shop (`design.md` section 10.8). What a tool or an area requires, which credentials it accepts and what it does when the network is down are phase 4's.
 
 **Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a type of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused, as for a place that does not exist); the tool or area already has eight pieces of hardware (refused: one is moved away first); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
 **Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
@@ -552,7 +552,7 @@ Building a reader is W-89. A reader is moved to another tool or area with Move o
 **Who:** an admin, who builds the reader, and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
 1. The builder gathers the parts listed in `design.md` section 10.7.
 2. The shop steward sets up the laser as a tool in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
-3. The shop steward adds the reader on the Hardware page, located at that laser, with a fresh proof, and shows the builder its set-up code (W-32).
+3. The shop steward adds the reader on the Hardware page, located at that laser, with a reauthentication, and shows the builder its set-up code (W-32).
 4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the reader's program, which is the reference reader (`design.md` D205, which answers question 19). The reader scans the set-up code and is given its key. The program checks the server's certificate, trusting the authority that issues it.
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
 6. The reader shows on the Hardware page as online, with when it was last seen and the version of its software, and the laser's sessions start to appear on its record.
@@ -567,7 +567,7 @@ This is a reader as phase 4 delivers it. Before then a reader on a bench is trie
 **Who:** an admin who holds the permission to make printed codes; a system admin, who adds the reader as hardware; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first type of credential built, in the first slice of access, which lets the reference reader ask the real server.
 1. A system admin adds the reader as hardware and sets it up with its code (W-32). The system makes the reader's key, which holds the access check and works only from the building's own network.
 2. The reader reads its key's own state, and so learns before any scan whether it may check. The Hardware page shows when the reader was last seen, and the version of its software.
-3. An admin opens the person and makes a printed code for them, with a label that the admin types and a fresh proof (W-108).
+3. An admin opens the person and makes a printed code for them, with a label that the admin types and a reauthentication (W-108).
 4. The code is shown once, as text and as a QR image. The admin prints it or hands it over. The server keeps its fingerprint alone.
 5. The person holds the code to the reader. The reader sends what it scanned, in one request.
 6. The one decider answers from the person's standing. Good standing and grace allow. A suspended person is refused. So are a pending and a lapsed membership, and a person with no membership, each with a reason of its own. An admin role lets nobody in yet.
@@ -1013,36 +1013,36 @@ A person with no sign-in yet sets one up from a link sent to them: on joining (W
 **Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (after the first few for one address from one place, the next answer from that place is refused unchecked and says how long to wait, a few seconds at first and half a minute at most; someone who guesses from elsewhere does not make the person wait; a browser that has signed in before as that person is not held to it, a sign-in by an emailed link never is, and nobody is locked out); an address is guessed at from many places (past a day's ceiling for the address, a password is checked only in a browser that has signed in before as that person, and an emailed link still signs them in); the password is right but shorter than the least length that applies to the person now (the page says so, and they come in by an emailed link and choose a longer one); wrong second-factor codes are repeated (after the first few, the next answer waits, a minute at first and an hour at most, and a browser where the second factor was already given is not held to it); the link has run out or was already used (they ask for another); they ask for a second link while the first still works (a second one is sent and is never dropped as a repeat, and the first goes on working); the button on the link's page is pressed twice (it counts as one press); the button is pressed on a page whose link is no longer the one open in that browser, because another link was opened since (nothing changes, and the page is drawn again and names the link now open; ruled and not yet built, SEC-20); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the page that sets a new one; the new password ends every other sign-in session, and the person is told); the browser is already signed in (it is not asked again); the person's only passkeys were made at another address (the step says so, and offers a recovery code); the frontend's own key may not sign people in (a plain page says so, and names the admin's step that mends it, W-113).
 **Needs:** API-13 to API-17, SEC-2, SEC-16, SEC-20, SEC-21, SEC-63, NTF-7, POR-16, ACC-28, MSG-2.
 
-### W-108 An action that asks for proof again
-**Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a fresh proof. The two tables in SEC-59 are the list, and they say which of the actions ask each time.
+### W-108 An action that asks for a reauthentication
+**Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a reauthentication, which is a person proving again who they are. The two tables in SEC-59 are the list, and they say which of the actions ask each time.
 1. The person starts the action: a member replaces their saved card, or an admin makes a refund.
-2. Where a proof that they gave a little while ago still stands, the action is done at once and nothing is asked. A proof stands for a set time, which starts at one hour, in the browser and the sign-in session it was given in.
+2. Where a reauthentication that they gave a little while ago still stands, the action is done at once and nothing is asked. A reauthentication stands for a set time, which starts at one hour, in the browser and the sign-in session it was given in.
 3. Otherwise a dialog opens over the page they are on (`design.md` D200). It says in the server's own words what is about to be done: "Refund this amount to this person".
 4. They prove again who they are, once, in the dialog. An admin gives their second factor. A member gives theirs where they have one, and otherwise their password, or asks for a new emailed link and opens it in the same browser.
-5. On a right answer the action is done at once, with no further press. The proof then stands, and covers every other action that asks for one, so a person who does several such things in a row is asked once.
-6. The actions that change how the person signs in are the exception, and ask each time: changing a password, changing the sign-in address, setting up or removing a second factor, and making new recovery codes. A proof given for one of them counts for that one action and never stands, and no standing proof covers one.
-7. The proof, and what it was for, are recorded. For the few actions of highest impact, the board's role is also told afterwards.
+5. On a right answer the action is done at once, with no further press. The reauthentication then stands, and covers every other action that asks for one, so a person who does several such things in a row is asked once.
+6. The actions that change how the person signs in are the exception, and ask each time: changing a password, changing the sign-in address, setting up or removing a second factor, and making new recovery codes. A reauthentication given for one of them counts for that one action and never stands, and no standing reauthentication covers one.
+7. The reauthentication, and what it was for, are recorded. For the few actions of highest impact, the board's role is also told afterwards.
 
-A change of password or of sign-in address asks for its proof in the page's own form, with the password in use beside it. A client that is not the reference frontend sends the person to the server's proof page and brings them back.
+A change of password or of sign-in address asks for its reauthentication in the page's own form, with the password in use beside it. A client that is not the reference frontend sends the person to the server's reauthentication page and brings them back.
 
-That a proof stands for a while is decided and not yet built (`design.md` D208). As built, most of the actions ask each time, where the proof counts for one action and no other, and some everyday ones take a proof given in the last few minutes.
+That a reauthentication stands for a while is decided and not yet built (`design.md` D208). As built, most of the actions ask each time, where the reauthentication counts for one action and no other, and some everyday ones take one given in the last few minutes.
 
 **Ends with:** the action done by a person who was there to prove it, and a record that says so.
-**Goes wrong:** the person cannot give the proof (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the proof was given in another browser, or in another sign-in session (it does not stand here, and they are asked); the browser is no longer signed in to the session that asked (it gives no proof; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token, from a link in a message or in a hand-over (refused: none of those can give a proof); an admin has lost their second factor (W-109).
+**Goes wrong:** the person cannot reauthenticate (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the reauthentication was given in another browser, or in another sign-in session (it does not stand here, and they are asked); the browser is no longer signed in to the session that asked (it gives no reauthentication; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token, from a link in a message or in a hand-over (refused: none of those can reauthenticate); an admin has lost their second factor (W-109).
 **Needs:** SEC-59, SEC-2, API-10, API-13, API-15, API-24, AUD-3, NTF-5.
 
 ### W-109 Setting up, losing and resetting a second factor
 **Who:** an admin or a member; a system admin for a reset. **Starts when:** a person is given a role (W-65), a member chooses to turn a second factor on, or a person has lost theirs.
 1. A person given a role is told so. The next time they sign in they are led to the page that sets a second factor up, before they are sent on to where they were going. The role's powers do not start until they have set one up. A member who wants one turns it on from the sign-in and security page of the portal.
-2. On the portal's own security pages (`design.md` D199) they give a fresh proof and choose the type: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the proof is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
+2. On the portal's own security pages (`design.md` D199) they reauthenticate and choose the type: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the reauthentication is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
 3. They are shown recovery codes, once.
 4. From then on they sign in with it (W-107). They are told that it was set up.
 5. A person who has lost theirs asks a system admin.
-6. The system admin opens the person and resets it, with a fresh proof of their own. The reset takes effect at once.
+6. The system admin opens the person and resets it, with a reauthentication of their own. The reset takes effect at once.
 7. The person is told on every channel they have, and every system admin is told. Every other sign-in session of the person ends.
 8. The person signs in and sets up a new one.
 
-A member who no longer wants theirs turns it off from the same page, with a fresh proof, asked each time as setting one up is. Making new recovery codes asks the same way.
+A member who no longer wants theirs turns it off from the same page, with a reauthentication, asked each time as setting one up is. Making new recovery codes asks the same way.
 
 **Ends with:** a second factor that only its holder has, and a record of each time one was set up, removed or reset.
 **Goes wrong:** the person who lost theirs is a system admin (another system admin resets it; where no system admin can sign in, it is the command line tool on the server, W-113); the person has no second factor set up (the reset is refused, and nobody is signed out or told); the person did not ask for the reset (the notices on every channel are how they hear of it, and every system admin hears too).
@@ -1050,8 +1050,8 @@ A member who no longer wants theirs turns it off from the same page, with a fres
 
 ### W-110 Changing a sign-in address
 **Who:** a member; or an admin who holds the permission, for a person standing in front of them. **Starts when:** a person's email address changes, or the address on file is dead or is shared with someone else.
-1. By the member: signed in, they choose to change the address they sign in with. On the portal's security pages they enter the new address, with the password in use where they have one, and give a fresh proof in the same form. This proof is asked each time, whatever proof was given before (W-108).
-2. At the door, for a person who cannot do that: the admin checks a photo ID against the person in front of them, records the type of ID seen, and enters the new address with a fresh proof of their own.
+1. By the member: signed in, they choose to change the address they sign in with. On the portal's security pages they enter the new address, with the password in use where they have one, and reauthenticate in the same form. This reauthentication is asked each time, whatever was given before (W-108).
+2. At the door, for a person who cannot do that: the admin checks a photo ID against the person in front of them, records the type of ID seen, and enters the new address with a reauthentication of their own.
 3. Either way a message goes to the new address, and nothing changes until the change is confirmed from there. The link in it opens a page of the server, in any browser.
 4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends, and every link sent to them before stops working.
 5. Where the member made the change, a message to the old address carries a link that undoes it, for a set time. The page it opens, which is the server's, says what it does. A press there puts the old address back and ends every sign-in session of the person.
@@ -1064,7 +1064,7 @@ This is also how a person who cannot claim their record by email is given a sign
 
 ### W-111 A member makes a personal token for a script
 **Who:** a member who writes their own scripts. **Starts when:** they want a script to act for them.
-1. Signed in, they open the sign-in and security page of the portal and make a personal token. They give a fresh proof (W-108).
+1. Signed in, they open the sign-in and security page of the portal and make a personal token. They reauthenticate (W-108).
 2. The token is shown once, with the date it ends. They keep it wherever their script runs.
 3. The script calls the published API with it. It reads the member's own records and the public calendar, and acts for the member: registering for an event, canceling a registration, updating their own details.
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
@@ -1073,7 +1073,7 @@ This is also how a person who cannot claim their record by email is given a sign
 An app that other people use is W-100.
 
 **Ends with:** a script that acts for its author inside a fixed, narrow scope.
-**Goes wrong:** the member cannot give the proof (no token is made); the script tries something that asks for a fresh proof, such as changing the payment method, changing the sign-in address or making another token (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
+**Goes wrong:** the member cannot reauthenticate (no token is made); the script tries something that asks for a reauthentication, such as changing the payment method, changing the sign-in address or making another token (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
 **Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, SEC-59, AUD-1.
 
 ### W-79 Signing in to a connected service through the member system (*Future*)
@@ -1119,8 +1119,8 @@ Pages and their files are built on the server and have no screen yet. The marks,
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
 2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
 3. The item leaves the queue when the fact behind it changes.
-4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a fresh proof, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards.
-5. An action that asks for a fresh proof asks only where none stands: a proof that was given covers, for a set time, every other action that asks for one. The actions that change how a person signs in ask each time (W-108).
+4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a reauthentication, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards.
+5. An action that asks for a reauthentication asks only where none stands: one that was given covers, for a set time, every other action that asks for one. The actions that change how a person signs in ask each time (W-108).
 
 Which roles work a queue, and whether and where it posts, are set on the queue's settings screen, by an admin who holds the permission for it. The screen that lists every queue leads there, also for an admin who works none.
 
@@ -1129,7 +1129,7 @@ A screen that is refused for a missing permission says which permission was miss
 **Needs:** QUE-1 to QUE-4, API-13, SEC-2, SEC-21, SEC-59, PRM-8.
 
 ### W-63 The monthly board summary
-1. An admin who holds the permissions for it makes the schedule once: the report or a saved view of it, monthly, to the board role and to the board's channel. A saved view's parameters are copied onto the schedule, so a later change to the view changes nothing that is sent. Where the report holds personal data, making the schedule asks for a fresh proof (W-108), and the board's role is told.
+1. An admin who holds the permissions for it makes the schedule once: the report or a saved view of it, monthly, to the board role and to the board's channel. A saved view's parameters are copied onto the schedule, so a later change to the view changes nothing that is sent. Where the report holds personal data, making the schedule asks for a reauthentication (W-108), and the board's role is told.
 2. On its schedule the summary is built and sent to the board role and posted to the board's channel. Who is in the role is worked out when it is sent. A post to the channel for a report that holds personal data carries the report's name and its day, and no count.
 3. At every send the schedule checks its maker again: that they are on file, are not suspended, and still hold the permissions the schedule needs.
 4. Each number links to the report behind it, which can be run for any past date.
@@ -1141,7 +1141,7 @@ The reports engine and its schedules are built on the server and have no screen 
 
 ### W-64 The voting roll
 1. A board member runs the roll for the day of the meeting: who may vote and who may stand, by the rules on continuous good standing.
-2. They export it. The roll is personal data about many people, so the export needs the permission for that and a fresh proof (W-108), and it is recorded.
+2. They export it. The roll is personal data about many people, so the export needs the permission for that and a reauthentication (W-108), and it is recorded.
 3. The vote itself is run outside the member system (`design.md` section 22).
 
 **Goes wrong:** the rule reaches back to days before the first import run that brought a membership (the import claims no paid day before that run, so the history here does not hold those days, which is ruled and not yet built, MIG-2; how far back a person's past standing must be right, and where the earlier days then come from, is question 82).
@@ -1158,7 +1158,7 @@ The reports engine and its schedules are built on the server and have no screen 
 
 A frontend whose key has no mark cannot sign anyone in, and nobody can then sign in on it to make a new key on a screen. On the server, `mh client add-key` makes a marked key for the client on file, for a named system admin, and offers to revoke that client's other frontend keys in the same step. The new key is put in the frontend's environment. As built, the command gives the mark only where its option asks for it. Three things are ruled and not yet built: the command makes a marked key unless an option asks for an unmarked one, and never offers to revoke a marked key while it makes an unmarked one (OPS-31); every system admin is told the first time a marked key is used, and from where (SEC-28); and the board's role is told when a marked key is made (SEC-59).
 
-A later client is registered, changed or removed by a signed-in system admin, with a fresh proof (W-108, API-14). On a development machine the sample data makes a sample system admin, who signs in at once with nothing to set up (OPS-37). On a real host these steps are part of the install, which is written with the production arrangement, in the folder `production/` (OPS-19).
+A later client is registered, changed or removed by a signed-in system admin, with a reauthentication (W-108, API-14). On a development machine the sample data makes a sample system admin, who signs in at once with nothing to set up (OPS-37). On a real host these steps are part of the install, which is written with the production arrangement, in the folder `production/` (OPS-19).
 
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
@@ -1181,7 +1181,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
 2. The screen shows what the role allows: its level in each area (view, work or manage).
 3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary.
-4. They give a fresh proof (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
+4. They reauthenticate (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
 5. The person sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
 
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
@@ -1194,7 +1194,7 @@ When a role ends or its holder is suspended, an integration key they made with c
 1. They open the permission screen: roles and age bands across the top, areas down the side.
 2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as opening identity documents.
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, room or class. The lines for one particular tool, room or class are set on that thing (W-34).
-4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a fresh proof (W-108).
+4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
 
 The bands' default lines are not built yet. Until they are, a band with no line of its own on a course or an event reads as alone (AGE-3).
@@ -1232,7 +1232,7 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 
 ### W-66 Adding a plugin
 1. A volunteer developer writes the plugin against the interface, starting from the fake, until the conformance suite passes. Its manifest states the least authority its key needs at the outside system, and where the outside system gives no narrower key it says that in plain words (INT-6). A plugin that has been tried against no real account lists what is still to confirm (`design.md` section 8.2).
-2. A system admin installs it and enters its settings and secrets, with a fresh proof (W-108). The set-up screen says what authority the key should have, such as a mail key that can only send.
+2. A system admin installs it and enters its settings and secrets, with a reauthentication (W-108). The set-up screen says what authority the key should have, such as a mail key that can only send.
 3. They run its test and enable it. Nothing in the core changed.
 4. A change to a plugin's keys is told to the board's role afterwards.
 
@@ -1240,7 +1240,7 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 **Needs:** INT-1 to INT-6, INT-12, SEC-25, SEC-59, SEC-65.
 
 ### W-67 Telling an outside system when something happens
-1. A system admin adds a webhook, with a fresh proof (W-108): the address and the hooks it should receive.
+1. A system admin adds a webhook, with a reauthentication (W-108): the address and the hooks it should receive.
 2. A delivery carries ids and the names of the fields that changed, and no personal values.
 3. To send personal values, the subscription is marked as carrying personal data, which needs the permission to export it. Each delivery then counts as an export, and the board's role is told afterwards that data goes to a new outside address.
 4. Each delivery is signed with a secret of that subscription, over the body and the time, and is retried on failure. It is listed in the delivery log, where an admin with the permission can replay it. Changing the subscription's address makes a new secret, which is shown once.
@@ -1249,10 +1249,10 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 **Needs:** INT-7, INT-8, REP-7, PRM-8, SEC-59, SEC-65.
 
 ### W-68 A person asks for their data, or to be forgotten
-1. The person requests a copy from the portal, signed in, and gives a fresh proof (W-108). They receive a download. It lists their identity documents and includes the images, where the hackerspace keeps them.
+1. The person requests a copy from the portal, signed in, and reauthenticates (W-108). They receive a download. It lists their identity documents and includes the images, where the hackerspace keeps them.
 2. For deletion, a system admin reviews what must be kept and confirms. Personal details are removed, and what the ledger and the law require remains, detached from the person. Every liability waiver the person signed is kept as it is, with the name as signed: deleting a person's data never deletes one (SEC-5). The audit trail keeps its entries, without the values that were kept apart from them.
 
-**Goes wrong:** the copy is asked for with a personal token, from a link in a message or in a hand-over (refused: none of those can give the proof).
+**Goes wrong:** the copy is asked for with a personal token, from a link in a message or in a hand-over (refused: none of those can reauthenticate).
 **Needs:** SEC-5, SEC-3, SEC-35, SEC-59, AUD-8. **Open:** question 37.
 
 ### W-69 Someone is testing stolen cards on the checkout
@@ -1276,7 +1276,7 @@ A signed-in member paying their own invoice is never asked a challenge and never
 
 A hardware's key works only from the building's own network, so one carried away opens nothing from outside (W-99).
 
-A key that has not been taken, and whose secret is to change, is replaced and not revoked: in one step, with a fresh proof (W-108). Whoever replaces it becomes its maker, and system admins see the replacement in their daily summary (PRM-12, SEC-28).
+A key that has not been taken, and whose secret is to change, is replaced and not revoked: in one step, with a reauthentication (W-108). Whoever replaces it becomes its maker, and system admins see the replacement in their daily summary (PRM-12, SEC-28).
 
 **Needs:** SEC-22, SEC-28, SEC-29, SEC-3, SEC-59, SEC-60, ACC-11, ACC-13, ACC-18, HW-6, PRM-12.
 
@@ -1311,13 +1311,13 @@ The caps are phase 4. The first slice of access counts the access check by the k
 
    One person's sign-in in the wrong hands is not one of these. That person is suspended, which ends every sign-in session they have, or their second factor is reset (W-14, W-109).
 2. They make the response, the narrowest one first. Each is one action, and none waits for a second person. What each is, as it is built:
-   - **Revoke a key.** *Who:* a system admin, with a fresh proof (W-108). *Action:* on the admin screens, Integration keys, the key's page, "Revoke the key". *Ends:* that key, at once and for good. It stays on the list as revoked. *Does not end:* any other key, any token or any sign-in session. *Undone:* it is not. A new key is made and put where the program keeps it. A frontend whose own key is revoked stops working until that is done, and nobody can sign in on it meanwhile. So for a frontend's key the new one is made first, on the server, with `mh client add-key`, which offers to revoke the old one in the same step (W-113).
+   - **Revoke a key.** *Who:* a system admin, with a reauthentication (W-108). *Action:* on the admin screens, Integration keys, the key's page, "Revoke the key". *Ends:* that key, at once and for good. It stays on the list as revoked. *Does not end:* any other key, any token or any sign-in session. *Undone:* it is not. A new key is made and put where the program keeps it. A frontend whose own key is revoked stops working until that is done, and nobody can sign in on it meanwhile. So for a frontend's key the new one is made first, on the server, with `mh client add-key`, which offers to revoke the old one in the same step (W-113).
    - **Sign everyone out.** *Who:* a system admin with a shell on the server. No screen, no operation and no permission does it. *Action:* `mh admin sign-everyone-out --for=<person id>`, naming the system admin it is run for. On a terminal it asks to confirm. *Ends:* every sign-in session and every personal token, with every token, renewal value and one-time code issued under them. It also uses up every unused link of the sign-in pages (SEC-20). *Does not end:* any integration key, a frontend's included, any client's secret or any plugin's keys. *Undone:* it is not. Everyone signs in again, admins with their second factor, and a member makes their personal tokens again.
    - **Replace the key pair that signs tokens.** *Who:* a system admin with a shell on the server. *Action:* `mh signIn make-signing-key --replace`. *Ends:* every token and every personal token, at once, because the server checks a token against the one public key. *Does not end:* sign-in sessions, renewal values or keys. A client renews and carries on, and nobody signs in again. *Undone:* it is not. A member makes their personal tokens again.
    - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version, and a sealed copy of it is put where the old one's is kept before it is used. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server service is made again, with `--force-recreate`, because a service that is only restarted keeps the environment it was made with. `mh oneoff reencrypt-secrets <new version>` first says which master key its process holds, and refuses to go on where that is not the new version. It lists what is still kept under the old key, and `mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<person id>` encrypts it again. The run encrypts again every store of encrypted values, the values the audit trail keeps apart (AUD-9) and the kept answers of idempotent calls among them. The run counts every process that can write a secret, each worker and the scheduler, and prints each one it heard from with the key it holds. The operator compares that list with the containers that are running. The run never says that a key can leave while no scheduler and no worker was heard from on the new version. When a dry run then lists nothing left under the old key and says that the retired key can leave, the old key is taken out of the environment, every server service is made again the same way, and the sealed copies are replaced. A value that names a version of the master key that the process does not hold is never removed as unreadable: `mh oneoff remove-unreadable-value` refuses it and names the version to put back, unless the operator says that key is lost and names its version. The sealed copy of the old key is kept until no kept backup was made before the run. The same steps are written with the server's configuration, where an operator finds them (SEC-64). *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a plugin's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
-   - **Disable a plugin.** *Who:* a system admin, with a fresh proof (W-108). *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). Giving up a call that was never proven clears what was kept of it, and it cannot be replayed afterwards, which the confirm says (ruled and not yet built, INT-9). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
-   - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no fresh proof is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
-   - **Pause public checkout.** *Who:* an admin who holds the permission to manage checkout. No fresh proof is asked, so that the response is never held up (SEC-59). *Action:* the operation `pausePublicCheckout`. It is built on the server and no screen offers it yet, and there is no public checkout to pause until the phase's checkout is built (W-69, SEC-12). *Ends:* every start of a checkout on a public payment form, from then on. *Does not end:* a signed-in member paying their own invoice. *Undone:* the operation `resumePublicCheckout`, which ends the pause that holds, whether an admin or the guard made it.
+   - **Disable a plugin.** *Who:* a system admin, with a reauthentication (W-108). *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). Giving up a call that was never proven clears what was kept of it, and it cannot be replayed afterwards, which the confirm says (ruled and not yet built, INT-9). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
+   - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no reauthentication is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
+   - **Pause public checkout.** *Who:* an admin who holds the permission to manage checkout. No reauthentication is asked, so that the response is never held up (SEC-59). *Action:* the operation `pausePublicCheckout`. It is built on the server and no screen offers it yet, and there is no public checkout to pause until the phase's checkout is built (W-69, SEC-12). *Ends:* every start of a checkout on a public payment form, from then on. *Does not end:* a signed-in member paying their own invoice. *Undone:* the operation `resumePublicCheckout`, which ends the pause that holds, whether an admin or the guard made it.
    - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet. *Ends:* every request from outside the building, calls from outside systems included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
 3. They read what was done with the credential while it was in the wrong hands, in the audit trail and the logs, and tell the board. Where a frontend's host was read, a one-off command lists from the audit trail every person who signed in, set a password or was shown a new secret or recovery codes through that frontend's key since a moment (ruled and not yet built, `design.md` R455).
 4. They put back what the response took away: a new key in its program's settings, a frontend given its new key, people told to sign in again.
@@ -1342,7 +1342,7 @@ This is built (`design.md` R602).
 **Who:** a member or an admin who is not at the hackerspace. **Starts when:** they do something from home or from their phone.
 1. Their request goes through the filtering front, which turns away bad traffic and bots. The front is a Cloudflare tunnel that the server opens outward, and it is the only route in: the building accepts nothing from the internet.
 2. The request reaches the server in the building and is handled exactly as it would be from inside: the same sign-in, the same permission and the same rate limit decide. Where it came from grants nothing.
-3. An admin gives their second factor at sign-in (W-107), and a fresh proof for a sensitive action such as a refund or opening an identity document (W-108).
+3. An admin gives their second factor at sign-in (W-107), and a reauthentication for a sensitive action such as a refund or opening an identity document (W-108).
 
 **Ends with:** people doing from anywhere what they are allowed to do.
 **Goes wrong:** the internet or the front is down (people outside wait; inside, requests go straight to the server, so doors, readers and check-in carry on); a hardware's key or the card system's key is used from outside the building (refused, not slowed: those keys work only from the building's own network; the refusal alerts, and the key is revoked, W-70); the system has to come off the internet (a system admin stops the tunnel's connector, which is one step, and everything inside the building carries on).
@@ -1365,7 +1365,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 ### W-106 The treasurer sets what is taxed
 **Who:** the treasurer. **Starts when:** the accountant has confirmed what is taxable, or a rate changes.
 1. The treasurer opens the tax table. Every type of charge is listed, each marked taxed or not. At the start nothing is taxed.
-2. They name the taxes that apply to class materials, with their rates and the day they start, and then mark the class as taxed. They note on whose advice, and save the change with a fresh proof (W-108). A class is marked taxed only once it has a rate (PAY-66).
+2. They name the taxes that apply to class materials, with their rates and the day they start, and then mark the class as taxed. They note on whose advice, and save the change with a reauthentication (W-108). A class is marked taxed only once it has a rate (PAY-66).
 3. From that day a checkout that includes a materials fee shows the tax as its own amount, and so does the receipt.
 4. At the end of the period the tax report gives the figures for the return (PAY-69), with the register's sales beside them.
 
@@ -1386,7 +1386,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 
 Steps 2, 3 and 5 as they stand here, and what the import keeps of the source's word, are ruled from the check of the import against the real account. They are not yet built (MIG-2, MIG-3).
 
-**Goes wrong:** the source switches a membership off (a membership here that the source bills is ended at once, on the day before the run or on its last paid day where that is earlier, and it reads ended and never in grace; one that this system bills is left and listed; switched on again, the record is placed afresh as a new membership); a membership's days before the first run that brought it are asked for (the import claims none of them, no lapse filled in and no first day joined: how far back a person's past standing must be right is question 82); the source's refunds are wanted in the ledger (whether the import brings them is question 84); the source cannot show one of its lists whole (the run fails and counts nothing as gone); the source has allocated a payment since it was brought (it is listed as refused, saying so, since the import never rewrites a row of the ledger); a source record's email address is held here only as an address a person typed for their own messages, or by two people (the record is listed as not placed, and a system admin links it to a person from the list of the newest whole run, with a fresh proof, W-108; the next run brings the person up to date from it, and the link is refused while a run is under way); a record was linked to the wrong person (a system admin undoes the link, with a fresh proof; the person's details stay as they stand, and the source is no longer in charge of them; where the record had put them in a household and they are not its payer, the undo takes them out of it and names the household, and it unties a chat account that the record's own id had tied); a run is cut short (it is failed, and the next run brings what it missed); a person or a membership here is no longer given by the source (the run lists it by name and ends nothing, and an admin settles it; a household's membership is not listed because one member left it; a read that failed lists nothing); the source shortens a paid period it gave before (the period stays as written, and a correction says when it now ends); a member changes level at the source (a new membership is opened, and the old one ends on the day the source says); the person who pays for a household leaves it (they lose standing through it from their last day, and the membership stays with the household and its new payer).
+**Goes wrong:** the source switches a membership off (a membership here that the source bills is ended at once, on the day before the run or on its last paid day where that is earlier, and it reads ended and never in grace; one that this system bills is left and listed; switched on again, the record is placed afresh as a new membership); a membership's days before the first run that brought it are asked for (the import claims none of them, no lapse filled in and no first day joined: how far back a person's past standing must be right is question 82); the source's refunds are wanted in the ledger (whether the import brings them is question 84); the source cannot show one of its lists whole (the run fails and counts nothing as gone); the source has allocated a payment since it was brought (it is listed as refused, saying so, since the import never rewrites a row of the ledger); a source record's email address is held here only as an address a person typed for their own messages, or by two people (the record is listed as not placed, and a system admin links it to a person from the list of the newest whole run, with a reauthentication, W-108; the next run brings the person up to date from it, and the link is refused while a run is under way); a record was linked to the wrong person (a system admin undoes the link, with a reauthentication; the person's details stay as they stand, and the source is no longer in charge of them; where the record had put them in a household and they are not its payer, the undo takes them out of it and names the household, and it unties a chat account that the record's own id had tied); a run is cut short (it is failed, and the next run brings what it missed); a person or a membership here is no longer given by the source (the run lists it by name and ends nothing, and an admin settles it; a household's membership is not listed because one member left it; a read that failed lists nothing); the source shortens a paid period it gave before (the period stays as written, and a correction says when it now ends); a member changes level at the source (a new membership is opened, and the old one ends on the day the source says); the person who pays for a household leaves it (they lose standing through it from their last day, and the membership stays with the household and its new payer).
 **Needs:** MIG-2, MIG-3, MIG-6, MIG-9, MIG-22, MIG-23, MIG-25, MIG-29, MIG-30, MEM-2, MEM-17, SEC-59, MSG-11, DIR-5, CNT-6, CERT-12. **Open:** questions 82 and 84.
 
 ### W-72 Members claim their records
@@ -1457,7 +1457,7 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 
 ### W-73 A saved card that cannot be taken over
 1. The member is asked to enter a card, by the same widening sequence as a failed payment (W-6). The message carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
-2. On that page they save a card in the payment company's fields. No method was saved before, so no fresh proof is asked (PAY-9). They are told that a card was saved.
+2. On that page they save a card in the payment company's fields. No method was saved before, so no reauthentication is asked (PAY-9). They are told that a card was saved.
 3. Until they do, their membership stays billed by Wild Apricot, or is handled by the membership role if Wild Apricot is about to be shut down. Meanwhile they are an item of the "Payments to recover" queue.
 
 **Needs:** MIG-5, PAY-9, PAY-23, PAY-26, PAY-49, SEC-32, QUE-3.
