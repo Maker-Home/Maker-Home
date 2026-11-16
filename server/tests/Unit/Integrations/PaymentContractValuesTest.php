@@ -346,6 +346,16 @@ final class PaymentContractValuesTest extends TestCase
         $make();
     }
 
+    public function test_a_checkout_host_s_wildcard_stands_only_before_two_labels(): void
+    {
+        $this->assertTrue(PaymentCheckoutHosts::isHost('*.pay.example'));
+        foreach (['*.com', '*.example', '*', 'pay.*.example'] as $wide) {
+            $this->assertFalse(PaymentCheckoutHosts::isHost($wide), "{$wide} covers too much.");
+        }
+        $this->expectException(PluginNonsense::class);
+        new PaymentCheckoutHosts(['*.com']);
+    }
+
     public function test_values_of_their_shape_are_held_as_given(): void
     {
         $at = new \DateTimeImmutable('@1800000000');

@@ -11,6 +11,7 @@ use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
+use App\Services\Purchases\Purchases;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -31,6 +32,7 @@ final readonly class ListPayments
      * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  Purchases  $purchases  The purchase a payment paid for.
      */
     public function __construct(
         private LedgerReader $reader,
@@ -38,6 +40,7 @@ final readonly class ListPayments
         private PayerSight $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private Purchases $purchases,
     ) {}
 
     /**
@@ -73,6 +76,6 @@ final readonly class ListPayments
             return $page;
         }
 
-        return new Page(array_map(fn (Payment $payment): LedgerPayment => LedgerPayment::of($this->reader->paymentView($payment), $this->reader->personId($payment->recorded_by_person_id)), $page->items), $page->nextCursor);
+        return new Page(array_map(fn (Payment $payment): LedgerPayment => LedgerPayment::of($this->reader->paymentView($payment), $this->reader->personId($payment->recorded_by_person_id), $this->purchases->paidBy($payment)), $page->items), $page->nextCursor);
     }
 }

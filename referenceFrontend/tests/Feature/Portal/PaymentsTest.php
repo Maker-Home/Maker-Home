@@ -219,6 +219,26 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertSame($body['redirect']['state'], $kept[$this->checkoutId]['returnState'] ?? null);
     }
 
+    public function test_the_same_press_twice_for_a_plugin_at_the_companys_own_page_sends_one_body(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins('redirect'));
+        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started());
+        $key = str_repeat('ab', 16);
+
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['idempotencyKey' => $key])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['idempotencyKey' => $key])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
+
+        $calls = $this->api->callsTo('POST', '/api/v1/checkouts');
+        $this->assertCount(3, $calls);
+        $this->assertSame($calls[0]['body'], $calls[1]['body'], 'A repeat under one key sends the same state, so the server\'s first answer still fits it.');
+        $this->assertIsArray($calls[0]['body']);
+        $this->assertIsArray($calls[2]['body']);
+        $this->assertNotSame($calls[0]['body']['redirect']['state'], $calls[2]['body']['redirect']['state'], 'Another press has another state.');
+        $this->assertStringNotContainsString($key, (string) json_encode($calls[0]['body']), 'The key is not the state.');
+    }
+
     public function test_with_no_plugin_on_offer_the_page_says_so_and_starts_nothing(): void
     {
         $this->signInAsMember();

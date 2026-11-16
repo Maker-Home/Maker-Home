@@ -69,8 +69,8 @@ final readonly class SaveMethod
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowPayments::METHOD_FORM, $backTo);
         }
-        $redirect = $this->starts->redirectFor($plugin, $request);
         $key = PaymentForms::keyOf($request, $this->keys);
+        $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $replaces === true
             ? $this->api->replacePaymentMethod($token->personId, new ReplacePaymentMethodRequest($plugin->id, $redirect), $key)
             : $this->api->savePaymentMethod($token->personId, new SavePaymentMethodRequest($plugin->id, $redirect), $key);

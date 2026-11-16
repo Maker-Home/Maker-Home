@@ -11,7 +11,6 @@ use App\ApiClient\CheckoutsStarted;
 use App\ApiClient\Omitted;
 use App\ApiClient\PaymentPresentationType;
 use App\ApiClient\Refusal;
-use App\Contracts\RandomSource;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
@@ -19,8 +18,9 @@ use Illuminate\Http\Request;
 /**
  * What every paying page does around the operation that starts its checkout (decision 23 of the phase 2
  * plan): it picks the payment plugin to pay through, gives a plugin that sends the payer to its company's
- * own page the two fixed addresses they come back to, with a fresh value that names the checkout on the
- * way back, and keeps what the start answered in this browser's session, with where the person goes once
+ * own page the two fixed addresses they come back to, with a value that names the checkout on the way
+ * back, made from the press's idempotency key under the frontend's own key, so a repeat of the press sends
+ * the same body and the server's first answer still fits it, and keeps what the start answered in this browser's session, with where the person goes once
  * it is done, so the checkout page under `/checkout` takes it from there. The start itself is the paying
  * page's own operation: startCheckout, savePaymentMethod or replacePaymentMethod.
  */
@@ -32,18 +32,16 @@ final readonly class CheckoutStarts
     /** The fixed path a payment company's page sends the payer back to after turning back. */
     public const string CANCEL_PATH = '/checkout/cancel';
 
-    /** How many random bytes the value that names a checkout on the way back holds. */
-    private const int STATE_BYTES = 24;
+    /** What the value that names a checkout on the way back is made for, so it is like no other value made under the key. */
+    private const string STATE_PURPOSE = 'checkoutReturnState:';
 
     /**
      * @param  CheckoutSessions  $checkouts  The checkouts this session started.
-     * @param  RandomSource  $random  The value that names a checkout on the way back.
-     * @param  FrontendWiring  $wiring  The frontend's own addresses.
+     * @param  FrontendWiring  $wiring  The frontend's own addresses, and its key the value naming a checkout is made under.
      * @param  UrlGenerator  $urls  The checkout page's address.
      */
     public function __construct(
         private CheckoutSessions $checkouts,
-        private RandomSource $random,
         private FrontendWiring $wiring,
         private UrlGenerator $urls,
     ) {}
@@ -75,19 +73,22 @@ final readonly class CheckoutStarts
 
     /**
      * The addresses a plugin that sends the payer to its company's own page brings them back to, with a
-     * fresh value naming the checkout; nothing for a plugin that shows its fields here.
+     * value naming the checkout: the keyed digest of the press's idempotency key, which no one without the
+     * frontend's key can work out, and which a repeat of the same press makes again. Nothing for a plugin
+     * that shows its fields here.
      *
      * @param  CheckoutsPlugin  $plugin  The plugin paid through.
      * @param  Request  $request  The request, whose address the frontend states as its own.
+     * @param  string  $idempotencyKey  The key the press's start is sent under.
      */
-    public function redirectFor(CheckoutsPlugin $plugin, Request $request): CheckoutRedirectInput|Omitted
+    public function redirectFor(CheckoutsPlugin $plugin, Request $request, #[\SensitiveParameter] string $idempotencyKey): CheckoutRedirectInput|Omitted
     {
         if ($plugin->presents !== PaymentPresentationType::Redirect) {
             return Omitted::Field;
         }
         $origin = $this->wiring->addressToState($request->getSchemeAndHttpHost());
 
-        return new CheckoutRedirectInput($origin.self::RETURN_PATH, $origin.self::CANCEL_PATH, rtrim(strtr(base64_encode($this->random->bytes(self::STATE_BYTES)), '+/', '-_'), '='));
+        return new CheckoutRedirectInput($origin.self::RETURN_PATH, $origin.self::CANCEL_PATH, rtrim(strtr(base64_encode(hash_hmac('sha256', self::STATE_PURPOSE.$idempotencyKey, $this->wiring->frontendKey(), true)), '+/', '-_'), '='));
     }
 
     /**

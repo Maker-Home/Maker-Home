@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Ledger;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Purchases\Purchases;
 
 /**
  * Read one payment (docs/design.md PAY-5, PAY-10, PAY-13): what it paid, with the receipt's facts, each
@@ -18,8 +19,9 @@ final readonly class ReadPayment
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
+     * @param  Purchases  $purchases  The purchase a payment paid for.
      */
-    public function __construct(private LedgerReader $reader) {}
+    public function __construct(private LedgerReader $reader, private Purchases $purchases) {}
 
     /**
      * The payment.
@@ -28,6 +30,6 @@ final readonly class ReadPayment
      */
     public function __invoke(Payment $paymentId): LedgerPayment
     {
-        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id));
+        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id), $this->purchases->paidBy($paymentId));
     }
 }

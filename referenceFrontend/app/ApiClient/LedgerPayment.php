@@ -28,6 +28,7 @@ final readonly class LedgerPayment
      * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered, until it is refunded or released.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  string|null  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
+     * @param  LedgerPaymentPurchase|null  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
      */
     public function __construct(
         public string $id,
@@ -44,6 +45,7 @@ final readonly class LedgerPayment
         public bool $awaitingDecision,
         public bool $broughtByImport,
         public ?string $recordedByPersonId,
+        public ?LedgerPaymentPurchase $purchase,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ final readonly class LedgerPayment
             awaitingDecision: Decode::asBool(Decode::field($data, 'awaitingDecision')),
             broughtByImport: Decode::asBool(Decode::field($data, 'broughtByImport')),
             recordedByPersonId: ($data['recordedByPersonId'] ?? null) === null ? null : Decode::asString($data['recordedByPersonId'] ?? null),
+            purchase: (Decode::field($data, 'purchase')) === null ? null : LedgerPaymentPurchase::fromArray(Decode::asObject(Decode::field($data, 'purchase'))),
         );
     }
 
@@ -95,6 +98,7 @@ final readonly class LedgerPayment
         $fields['awaitingDecision'] = $this->awaitingDecision;
         $fields['broughtByImport'] = $this->broughtByImport;
         $fields['recordedByPersonId'] = $this->recordedByPersonId;
+        $fields['purchase'] = $this->purchase === null ? null : $this->purchase->toArray();
 
         return $fields;
     }

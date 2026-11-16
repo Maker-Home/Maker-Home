@@ -46,7 +46,7 @@ final readonly class PurchaseCheckouts
         if (! $plugin instanceof CheckoutsPlugin) {
             return $plugin ?? CheckoutWords::noWayToPay();
         }
-        $redirect = $this->starts->redirectFor($plugin, $request);
+        $redirect = $this->starts->redirectFor($plugin, $request, $idempotencyKey);
         $started = $api->startPurchaseCheckout($purchase->id, new StartPurchaseCheckoutRequest($purchase->secret, $plugin->id, Omitted::Field, $redirect), $idempotencyKey);
         if ($started instanceof Refusal) {
             return $started;

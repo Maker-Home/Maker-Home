@@ -68,8 +68,9 @@ final readonly class PayWithNewCard
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowPayments::PAY_FORM, $backTo);
         }
-        $redirect = $this->starts->redirectFor($plugin, $request);
-        $started = $this->api->startCheckout(new StartCheckoutRequest([$invoiceId], $plugin->id, $save ? true : Omitted::Field, $redirect), PaymentForms::keyOf($request, $this->keys));
+        $key = PaymentForms::keyOf($request, $this->keys);
+        $redirect = $this->starts->redirectFor($plugin, $request, $key);
+        $started = $this->api->startCheckout(new StartCheckoutRequest([$invoiceId], $plugin->id, $save ? true : Omitted::Field, $redirect), $key);
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'startCheckout', ShowPayments::PAY_FORM, $backTo);
         }

@@ -16,12 +16,15 @@ use App\Support\Contract\Format;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\PaymentView;
 use App\Support\PublicId;
+use App\Support\Purchases\PaidPurchase;
 
 /**
  * A payment, as the API gives it (docs/design.md PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
  * when it was received, and the receipt's facts, each line it paid with its taxes; then each refund of it,
  * what is left of it as credit, and whether it waits for the treasurer's decision. Every field is the
- * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10). The payer is
+ * payer's money (D187), and the admin who recorded it by hand is the admin class (SEC-10). A payment of a
+ * purchase names it, with where it stands and why it was not given, so a payment that could not be applied
+ * says what it was for. The payer is
  * named whole, by id and name, so it is given only to a caller who may see both (R129).
  */
 final readonly class LedgerPayment implements PersonRecordAnswer
@@ -41,6 +44,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered, until it is refunded or released.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
      * @param  ?PublicId  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
+     * @param  ?LedgerPaymentPurchase  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -57,6 +61,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $awaitingDecision,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $recordedByPersonId,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?LedgerPaymentPurchase $purchase,
     ) {}
 
     /**
@@ -64,8 +69,9 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      *
      * @param  PaymentView  $view  The payment with what it paid.
      * @param  ?PublicId  $recordedBy  The public id of the admin who recorded it by hand.
+     * @param  ?PaidPurchase  $purchase  The purchase it paid for; null for none.
      */
-    public static function of(PaymentView $view, ?PublicId $recordedBy): self
+    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase): self
     {
         $payment = $view->payment;
         $currency = $payment->currency;
@@ -85,6 +91,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
             $view->awaiting > 0,
             $payment->brought_by_import,
             $recordedBy,
+            $purchase === null ? null : LedgerPaymentPurchase::of($purchase),
         );
     }
 

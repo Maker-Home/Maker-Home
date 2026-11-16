@@ -12,11 +12,13 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\Agreements\Agreement;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -36,6 +38,7 @@ use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Purchases\KeptSignature;
 use App\Support\Purchases\NewPurchase;
+use App\Support\Purchases\PaidPurchase;
 use App\Support\Purchases\PurchaseAgreementState;
 use App\Support\Purchases\PurchaseDetails;
 use App\Support\Purchases\PurchaseFacts;
@@ -278,6 +281,22 @@ final readonly class Purchases
         $invoice = $purchase->invoice_id === null ? null : Invoice::query()->whereKey($purchase->invoice_id)->first();
 
         return $invoice === null || $this->ledger->view($invoice)->owed() === 0;
+    }
+
+    /**
+     * The purchase a payment paid for, with where it stands now: the one whose checkout's charge the
+     * payment records; null for a payment of no purchase.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    public function paidBy(Payment $payment): ?PaidPurchase
+    {
+        if ($payment->method !== LedgerPaymentMethod::Plugin) {
+            return null;
+        }
+        $purchase = Purchase::query()->whereIn('id', Checkout::query()->where('charge_reference', $payment->reference)->whereNotNull('purchase_id')->select('purchase_id'))->first();
+
+        return $purchase === null ? null : new PaidPurchase($purchase, $this->stateOf($purchase));
     }
 
     /**

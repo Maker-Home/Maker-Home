@@ -10,6 +10,7 @@ use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -27,11 +28,13 @@ final readonly class ReleasePaymentCredit
      * @param  Ledger  $ledger  Writes the release.
      * @param  LedgerReader  $reader  Reads the payment back for the answer.
      * @param  PersonRecords  $people  The admin.
+     * @param  Purchases  $purchases  The purchase a payment paid for.
      */
     public function __construct(
         private Ledger $ledger,
         private LedgerReader $reader,
         private PersonRecords $people,
+        private Purchases $purchases,
     ) {}
 
     /**
@@ -57,6 +60,6 @@ final readonly class ReleasePaymentCredit
             return $released;
         }
 
-        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id));
+        return LedgerPayment::of($this->reader->paymentView($paymentId), $this->reader->personId($paymentId->recorded_by_person_id), $this->purchases->paidBy($paymentId));
     }
 }

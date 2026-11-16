@@ -13,6 +13,7 @@ use App\Services\Billing\EndedTerms;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
+use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -32,12 +33,14 @@ final readonly class RecordOutsidePayment
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  PersonRecords  $people  The admin.
      * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended.
+     * @param  Purchases  $purchases  The purchase a payment paid for.
      */
     public function __construct(
         private Ledger $ledger,
         private LedgerReader $reader,
         private PersonRecords $people,
         private EndedTerms $endedTerms,
+        private Purchases $purchases,
     ) {}
 
     /**
@@ -66,6 +69,6 @@ final readonly class RecordOutsidePayment
             return $payment;
         }
 
-        return LedgerPayment::of($this->reader->paymentView($payment), $by?->publicId());
+        return LedgerPayment::of($this->reader->paymentView($payment), $by?->publicId(), $this->purchases->paidBy($payment));
     }
 }

@@ -15,8 +15,8 @@ use Illuminate\Http\Request;
  * fonts. The checkout page names the hosts on its own request ({@see allow()}), and the one middleware that
  * writes the policy ({@see ContentSecurityHeaders}) asks for it here, for a page under `/checkout` alone:
  * every other page keeps the strict policy whatever its request carries. A host is taken only as an HTTPS
- * address of a host, with a port where it names one, so nothing a plugin names can open the policy wider
- * than that host.
+ * address of a host, with a port where it names one, and a wildcard only before two labels or more, so
+ * nothing a plugin names can open the policy wider than that host or the hosts under one domain.
  */
 final class CheckoutPageHosts
 {
@@ -36,8 +36,12 @@ final class CheckoutPageHosts
         'font' => 'font-src',
     ];
 
-    /** What a host must be to be allowed: an HTTPS address of a host, with a port where it names one. */
-    private const string HOST = '#^https://(?:\*\.)?[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::[0-9]{1,5})?$#';
+    /**
+     * What a host must be to be allowed: an HTTPS address of a host, with a port where it names one, and a
+     * wildcard only as its first label and only before at least two labels more, so it never covers a
+     * whole top-level domain.
+     */
+    private const string HOST = '#^https://(?:\*\.(?=[a-z0-9-]+\.[a-z0-9]))?[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::[0-9]{1,5})?$#';
 
     /**
      * Let the answer to this request allow the hosts given, in addition to any named already.

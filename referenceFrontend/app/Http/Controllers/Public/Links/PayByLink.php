@@ -80,9 +80,9 @@ final readonly class PayByLink
             return $this->refused($plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page);
         }
         $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $case->lines)));
-        $redirect = $this->starts->redirectFor($plugin, $request);
         $sent = $request->request->get(IdempotencyKeys::FIELD);
         $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
+        $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, $plugin->savesMethod ? true : Omitted::Field, $redirect), $key);
         if ($started instanceof Refusal) {
             return $this->refused($started, 'startCheckout', $page);

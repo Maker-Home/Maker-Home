@@ -51,6 +51,17 @@ final class CheckoutPageHostsTest extends TestCase
         }
     }
 
+    public function test_a_wildcard_is_let_in_only_before_two_labels(): void
+    {
+        $request = Request::create('/checkout/Kq7mZx2NvR9tLb4WpY8sHd');
+        CheckoutPageHosts::allow($request, new CheckoutsHosts(['https://*.com', 'https://*.com:443', 'https://*.pay.example.com', 'https://*.example.org'], [], [], [], [], []));
+
+        $policy = CheckoutPageHosts::for($request);
+
+        $this->assertStringContainsString("script-src 'self' https://*.pay.example.com https://*.example.org;", $policy);
+        $this->assertStringNotContainsString('https://*.com', $policy);
+    }
+
     public function test_a_checkout_page_that_names_no_host_has_the_strict_policy(): void
     {
         $request = Request::create('/checkout/Kq7mZx2NvR9tLb4WpY8sHd');
