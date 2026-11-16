@@ -89,6 +89,7 @@ enum RefusalCode: string
     case GuardianNeeded = 'guardianNeeded';
     case AgreementKeyTaken = 'agreementKeyTaken';
     case AgreementNeeded = 'agreementNeeded';
+    case GuestsNotAllowed = 'guestsNotAllowed';
     case NoUnitFree = 'noUnitFree';
     case OfferRanOut = 'offerRanOut';
     case UnitNumberTaken = 'unitNumberTaken';

@@ -144,6 +144,15 @@ final class RegistrationLinksTest extends PortalTestCase
         $after->assertDontSee('Cancel my registration</summary>', false);
     }
 
+    public function test_the_registrations_page_says_how_many_people_the_person_brings(): void
+    {
+        $this->holdToken('manageRegistration');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'guestCount' => 2]);
+        $this->scriptEvent();
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder(['Who is coming', 'Sample Visitor', 'You and 2 people you are bringing']);
+    }
+
     public function test_a_refused_cancel_comes_back_in_the_servers_words_with_the_box_open(): void
     {
         $this->holdToken('manageRegistration');
@@ -281,7 +290,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
             'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
-            'mayCancelUntil' => $mayCancelUntil,
+            'mayCancelUntil' => $mayCancelUntil, 'guestCount' => 0,
         ];
     }
 }

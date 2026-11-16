@@ -39,6 +39,7 @@ final readonly class CalendarEvent
      * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
      * @param  string|null  $note  A word for this one event, as plain text; left out for none, and of the short answer.
+     * @param  int|null  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
      */
     public function __construct(
         public string $id,
@@ -66,6 +67,7 @@ final readonly class CalendarEvent
         public ?CalendarTerms $terms,
         public ?CalendarYours $yours,
         public ?string $note,
+        public ?int $guestLimit,
     ) {}
 
     /**
@@ -103,6 +105,7 @@ final readonly class CalendarEvent
             terms: ($data['terms'] ?? null) === null ? null : CalendarTerms::fromArray(Decode::asObject($data['terms'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : CalendarYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             note: ($data['note'] ?? null) === null ? null : Decode::asString($data['note'] ?? null),
+            guestLimit: ($data['guestLimit'] ?? null) === null ? null : Decode::asInt($data['guestLimit'] ?? null),
         );
     }
 
@@ -139,6 +142,7 @@ final readonly class CalendarEvent
         $fields['terms'] = $this->terms === null ? null : $this->terms->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['note'] = $this->note;
+        $fields['guestLimit'] = $this->guestLimit;
 
         return $fields;
     }

@@ -103,6 +103,7 @@ final readonly class EventInput
             return $prices;
         }
         $seats = $this->fits($registration) ? $this->whole('seats', $faults) : null;
+        $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $meetings = $this->firstMeeting($faults);
         if ($meetings instanceof Refusal) {
             return $meetings;
@@ -129,6 +130,7 @@ final readonly class EventInput
             note: $this->text('note') === '' ? Omitted::Field : $this->text('note'),
             registration: $registration ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
+            guestLimit: $guests ?? Omitted::Field,
             prices: $prices ?? Omitted::Field,
             waiverAsked: $waiver ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -155,6 +157,7 @@ final readonly class EventInput
         $private = $this->yesOrNo('private', $faults);
         $fits = $this->fits($registration);
         $seats = $fits ? $this->whole('seats', $faults) : null;
+        $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $prices = $fits ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
@@ -174,6 +177,7 @@ final readonly class EventInput
             note: $this->changed('note') ? ($this->text('note') === '' ? null : $this->text('note')) : Omitted::Field,
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             seats: $fits && $this->changed('seats') ? $seats : Omitted::Field,
+            guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             prices: $prices,
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,

@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Enums\Events\EventAudience;
+use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
+use App\Services\Events\EventBook;
+use App\Support\Events\EventInput;
+use App\Support\Events\MeetingInput;
+use App\Support\Events\SeatsTaken;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Registrations\ConcurrentRegistration;
@@ -62,6 +69,32 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $this->assertSame(['alreadyRegistered', 'registered'], $sorted);
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+    }
+
+    public function test_two_members_with_guests_who_together_pass_the_seats_left_one_is_refused(): void
+    {
+        $book = $this->app->make(EventBook::class);
+        $start = $this->at(10);
+        $event = $book->create(new EventInput(
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked', 'guestLimit'],
+            title: 'Sample open night', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 3,
+            memberPrice: $this->money(0), nonmemberPrice: $this->money(0), waiverAsked: false, ageLines: [], guestLimit: 2,
+        ), null, EventFixture::room($this->ground->room()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $this->assertInstanceOf(Event::class, $event);
+        $this->assertInstanceOf(Event::class, $book->publish($event));
+        $first = $this->member();
+        $second = $this->member();
+        $gate = 'test.gate:guests-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, 1),
+            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, 1),
+        ]);
+
+        $sorted = $answers;
+        sort($sorted);
+        $this->assertSame(['eventFull', 'registered'], $sorted);
+        $this->assertSame([$event->id => 2], $this->app->make(SeatsTaken::class)->of([$event->id]));
     }
 
     /**

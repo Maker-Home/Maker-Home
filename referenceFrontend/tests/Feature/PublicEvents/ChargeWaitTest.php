@@ -197,7 +197,7 @@ final class ChargeWaitTest extends PortalTestCase
                 'id' => A::id('registration'), 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
                 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
                 'state' => 'awaitingPayment', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
-                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => null,
+                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => null, 'guestCount' => 0,
             ]],
             'charge' => $this->charge($state),
         ];

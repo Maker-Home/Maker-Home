@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $nonmember_price_amount
  * @property ?string $nonmember_price_currency
  * @property ?int $materials_fee_amount
+ * @property int $guest_limit How many guests one registration may bring, as set; taken only while the event qualifies.
  * @property ?string $materials_fee_currency
  * @property ?int $length_seconds How long a meeting lasts where its end is not given.
  * @property ?bool $waiver_asked Whether a general event asks the liability waiver; null for a class.
@@ -69,7 +70,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit'])]
 final class Event extends Model implements AuditedRecord
 {
     use Audited;
@@ -85,7 +86,7 @@ final class Event extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -165,6 +166,7 @@ final class Event extends Model implements AuditedRecord
             'member_price_amount' => 'integer',
             'nonmember_price_amount' => 'integer',
             'materials_fee_amount' => 'integer',
+            'guest_limit' => 'integer',
             'length_seconds' => 'integer',
             'waiver_asked' => 'boolean',
             'published_at' => 'immutable_datetime',

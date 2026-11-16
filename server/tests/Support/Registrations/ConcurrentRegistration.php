@@ -42,11 +42,12 @@ final class ConcurrentRegistration
      * @param  string  $waiverKey  The key of the agreement the test names as the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
+     * @param  int  $guestCount  How many guests the person brings.
      */
-    public static function command(string $personId, string $eventId, string $currency, string $waiverKey, string $folders, string $gate): string
+    public static function command(string $personId, string $eventId, string $currency, string $waiverKey, string $folders, string $gate, int $guestCount = 0): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $waiverKey, $folders, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $waiverKey, $folders, $gate])).', '.$guestCount.');';
     }
 
     /**
@@ -58,10 +59,11 @@ final class ConcurrentRegistration
      * @param  string  $waiverKey  The key of the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
+     * @param  int  $guestCount  How many guests the person brings.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $personId, string $eventId, string $currency, string $waiverKey, string $folders, string $gate): void
+    public static function run(string $personId, string $eventId, string $currency, string $waiverKey, string $folders, string $gate, int $guestCount = 0): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -85,7 +87,7 @@ final class ConcurrentRegistration
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $person));
+        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $person, guestCount: $guestCount));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'registered');
     }
 }

@@ -36,6 +36,7 @@ final readonly class EventFacts
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything; null for the settings'.
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent; null for the settings'.
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null for when the first meeting starts.
+     * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the event qualifies.
      */
     public function __construct(
         public ?string $title,
@@ -55,6 +56,7 @@ final readonly class EventFacts
         public ?int $cancelHoursBefore = null,
         public ?int $refundPercentAfter = null,
         public ?\DateTimeImmutable $registrationClosesAt = null,
+        public int $guestLimit = 0,
     ) {}
 
     /**
@@ -96,6 +98,7 @@ final readonly class EventFacts
             $this->cancelHoursBefore,
             $this->refundPercentAfter,
             $this->registrationClosesAt,
+            $this->guestLimit,
         );
     }
 
@@ -106,6 +109,6 @@ final readonly class EventFacts
      */
     public function closingAt(?\DateTimeImmutable $closesAt): self
     {
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->waiverAsked, $this->private, $this->note, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->waiverAsked, $this->private, $this->note, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit);
     }
 }

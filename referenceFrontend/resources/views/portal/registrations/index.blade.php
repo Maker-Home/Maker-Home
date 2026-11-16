@@ -8,6 +8,7 @@
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list.
     $cancelKey is the idempotency key each cancel box carries.
 --}}
+@use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Portal\Registrations\CancelRegistration')
 @use('App\Http\Controllers\Portal\Registrations\RegistrationsReader')
 @use('App\Http\Controllers\Portal\Registrations\ShowRegistrations')
@@ -37,6 +38,9 @@
                     <li class="list-group-item" data-testid="comingRegistration">
                         <p class="mb-1"><a class="fw-bold" href="{{ $row['href'] }}">{{ $row['title'] }}</a></p>
                         <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
+                        @if (($bringing[$row['registrationId']] ?? null) !== null)
+                            <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>
+                        @endif
                         @if ($row['paying'])
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
@@ -70,7 +74,7 @@
                 @foreach ($earlier as $registration)
                     <tr data-testid="earlierRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>
-                        <td>{{ $registration->person->name }}</td>
+                        <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
                         <td>{{ $moments->show($registration->createdAt) }}</td>
                     </tr>

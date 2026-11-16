@@ -47,6 +47,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.', field: 'refundPercentAfter')]
 #[Describes('When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]
+#[Describes('How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.', field: 'guestLimit')]
 final class ChangeEventRequest extends ApiRequest
 {
     /**

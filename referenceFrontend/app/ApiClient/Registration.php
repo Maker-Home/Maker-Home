@@ -31,6 +31,7 @@ final readonly class Registration
      * @param  string|null  $cancelReason  Why it was canceled, in plain words; null while it stands.
      * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not canceled and its first meeting has not started.
      * @param  \DateTimeImmutable|null  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
+     * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
      */
     public function __construct(
         public string $id,
@@ -50,6 +51,7 @@ final readonly class Registration
         public ?string $cancelReason,
         public bool $mayCancel,
         public ?\DateTimeImmutable $mayCancelUntil,
+        public int $guestCount,
     ) {}
 
     /**
@@ -79,6 +81,7 @@ final readonly class Registration
             cancelReason: (Decode::field($data, 'cancelReason')) === null ? null : Decode::asString(Decode::field($data, 'cancelReason')),
             mayCancel: Decode::asBool(Decode::field($data, 'mayCancel')),
             mayCancelUntil: (Decode::field($data, 'mayCancelUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'mayCancelUntil')),
+            guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
         );
     }
 
@@ -107,6 +110,7 @@ final readonly class Registration
         $fields['cancelReason'] = $this->cancelReason;
         $fields['mayCancel'] = $this->mayCancel;
         $fields['mayCancelUntil'] = $this->mayCancelUntil === null ? null : Decode::moment($this->mayCancelUntil);
+        $fields['guestCount'] = $this->guestCount;
 
         return $fields;
     }

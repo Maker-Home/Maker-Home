@@ -19,6 +19,7 @@ final readonly class StartEventPurchaseRequest
      * @param  bool|Omitted  $attends  Whether the buyer takes a seat themselves. A parent who only registers a child sends false.
      * @param  list<StartEventPurchaseRequestChildren>|Omitted  $children  Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.
      * @param  list<string>|Omitted  $childIds  Children on record a signed-in caller is the guardian of, registered along with them, each taking a seat. Refused from a caller nobody signed in.
+     * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -28,6 +29,7 @@ final readonly class StartEventPurchaseRequest
         public bool|Omitted $attends = Omitted::Field,
         public array|Omitted $children = Omitted::Field,
         public array|Omitted $childIds = Omitted::Field,
+        public int|Omitted $guestCount = Omitted::Field,
     ) {}
 
     /**
@@ -47,6 +49,7 @@ final readonly class StartEventPurchaseRequest
             attends: array_key_exists('attends', $data) ? (Decode::asBool($data['attends'])) : Omitted::Field,
             children: array_key_exists('children', $data) ? (array_map(static fn (mixed $item): StartEventPurchaseRequestChildren => StartEventPurchaseRequestChildren::fromArray(Decode::asObject($item)), Decode::asList($data['children']))) : Omitted::Field,
             childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
+            guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
         );
     }
 
@@ -78,6 +81,9 @@ final readonly class StartEventPurchaseRequest
         }
         if ($this->childIds !== Omitted::Field) {
             $fields['childIds'] = $this->childIds;
+        }
+        if ($this->guestCount !== Omitted::Field) {
+            $fields['guestCount'] = $this->guestCount;
         }
 
         return $fields;

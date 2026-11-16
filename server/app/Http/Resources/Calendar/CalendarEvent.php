@@ -54,6 +54,7 @@ final readonly class CalendarEvent
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
      * @param  ?string  $note  A word for this one event, as plain text; left out for none, and of the short answer.
+     * @param  ?int  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
      */
     public function __construct(
         public PublicId $id,
@@ -81,5 +82,6 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarTerms $terms = null,
         #[MayBeLeftOut] public ?CalendarYours $yours = null,
         #[MayBeLeftOut] public ?string $note = null,
+        #[MayBeLeftOut] public ?int $guestLimit = null,
     ) {}
 }

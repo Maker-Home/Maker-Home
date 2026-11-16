@@ -28,6 +28,7 @@ final readonly class ChangeEventRequest
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.
+     * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,
@@ -44,6 +45,7 @@ final readonly class ChangeEventRequest
         public int|Omitted $cancelHoursBefore = Omitted::Field,
         public int|Omitted $refundPercentAfter = Omitted::Field,
         public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
+        public int|Omitted $guestLimit = Omitted::Field,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ final readonly class ChangeEventRequest
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
             registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
+            guestLimit: array_key_exists('guestLimit', $data) ? (Decode::asInt($data['guestLimit'])) : Omitted::Field,
         );
     }
 
@@ -122,6 +125,9 @@ final readonly class ChangeEventRequest
         }
         if ($this->registrationClosesAt !== Omitted::Field) {
             $fields['registrationClosesAt'] = $this->registrationClosesAt === null ? null : Decode::moment($this->registrationClosesAt);
+        }
+        if ($this->guestLimit !== Omitted::Field) {
+            $fields['guestLimit'] = $this->guestLimit;
         }
 
         return $fields;

@@ -14,10 +14,12 @@ final readonly class RegisterForEventRequest
      *
      * @param  string  $eventId  The event to register for.
      * @param  list<string>|Omitted  $childIds  Children the caller is guardian of, registered along with the person in the same call, each taking a seat on the same invoice. A child whose age comes with a guardian is registered this way, with the guardian. Left out for none.
+     * @param  int|Omitted  $guestCount  How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.
      */
     public function __construct(
         public string $eventId,
         public array|Omitted $childIds = Omitted::Field,
+        public int|Omitted $guestCount = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class RegisterForEventRequest
         return new self(
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             childIds: array_key_exists('childIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['childIds']))) : Omitted::Field,
+            guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
         );
     }
 
@@ -46,6 +49,9 @@ final readonly class RegisterForEventRequest
         $fields['eventId'] = $this->eventId;
         if ($this->childIds !== Omitted::Field) {
             $fields['childIds'] = $this->childIds;
+        }
+        if ($this->guestCount !== Omitted::Field) {
+            $fields['guestCount'] = $this->guestCount;
         }
 
         return $fields;

@@ -42,7 +42,8 @@ final readonly class RegistrationReader
     }
 
     /**
-     * The seats the registrations not canceled take of some events, as {@see SeatsTaken} asks: one each.
+     * The seats the registrations not canceled take of some events, as {@see SeatsTaken} asks: one each,
+     * and one for each guest it brings.
      *
      * @param  list<int>  $eventKeys  The events' row keys.
      * @return array<int, int> By row key; an event with none is left out.
@@ -54,7 +55,7 @@ final readonly class RegistrationReader
         }
 
         return array_map(static fn (mixed $count): int => (int) $count, Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
-            ->selectRaw('event_id, count(*) as taken')->groupBy('event_id')->pluck('taken', 'event_id')->all());
+            ->selectRaw('event_id, count(*) + sum(guest_count) as taken')->groupBy('event_id')->pluck('taken', 'event_id')->all());
     }
 
     /**

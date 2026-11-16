@@ -127,11 +127,28 @@ final readonly class EventPurchaseNotices
         }
         $this->notifier->send(self::CONFIRMED, new NotificationTarget(
             Recipient::address($address),
-            [...$this->notices->eventFacts($event), 'seats' => count($live) === 1 ? 'one seat' : count($live).' seats'],
+            [...$this->notices->eventFacts($event), 'seats' => self::seatWords(count($live), $live[0]->guest_count)],
             ['manage' => implode(' ', $manage), 'confirm' => $confirm],
         ), self::CONFIRMED.'.'.$purchase->public_id);
         $this->log->info('Confirmation of seats passed on to be sent', ['purchaseId' => $purchase->public_id]);
 
         return true;
+    }
+
+    /**
+     * The seats a confirmation names: one seat, some seats, or the buyer and the guests they bring, who
+     * are never named.
+     *
+     * @param  int  $registrations  How many registrations stand.
+     * @param  int  $guests  How many guests the first brings.
+     */
+    public static function seatWords(int $registrations, int $guests): string
+    {
+        $bringing = $guests === 1 ? '1 person you are bringing' : "{$guests} people you are bringing";
+        if ($guests > 0) {
+            return $registrations === 1 ? "you and {$bringing}" : "{$registrations} seats, and {$bringing}";
+        }
+
+        return $registrations === 1 ? 'one seat' : "{$registrations} seats";
     }
 }

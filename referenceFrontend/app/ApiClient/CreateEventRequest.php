@@ -26,6 +26,7 @@ final readonly class CreateEventRequest
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event's, else the setting eventCancelHoursBefore.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event's, else the setting eventRefundAfterDeadline.
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.
+     * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Left out, it is the previous event's, or 0. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.
      * @param  string|Omitted  $fromEventId  A previous event to start from: its course, prices, seats, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come and the waiver. Its meetings and its note are not taken.
      * @param  CreateEventRequestPlace|Omitted  $place  Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
      * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its room, and one at a time the room is held is refused with roomClash.
@@ -45,6 +46,7 @@ final readonly class CreateEventRequest
         public int|Omitted $cancelHoursBefore = Omitted::Field,
         public int|Omitted $refundPercentAfter = Omitted::Field,
         public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
+        public int|Omitted $guestLimit = Omitted::Field,
         public string|Omitted $fromEventId = Omitted::Field,
         public CreateEventRequestPlace|Omitted $place = Omitted::Field,
         public array|Omitted $meetings = Omitted::Field,
@@ -74,6 +76,7 @@ final readonly class CreateEventRequest
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
             registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
+            guestLimit: array_key_exists('guestLimit', $data) ? (Decode::asInt($data['guestLimit'])) : Omitted::Field,
             fromEventId: array_key_exists('fromEventId', $data) ? (Decode::asString($data['fromEventId'])) : Omitted::Field,
             place: array_key_exists('place', $data) ? (CreateEventRequestPlace::fromArray(Decode::asObject($data['place']))) : Omitted::Field,
             meetings: array_key_exists('meetings', $data) ? (array_map(static fn (mixed $item): CreateEventRequestMeetings => CreateEventRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList($data['meetings']))) : Omitted::Field,
@@ -129,6 +132,9 @@ final readonly class CreateEventRequest
         }
         if ($this->registrationClosesAt !== Omitted::Field) {
             $fields['registrationClosesAt'] = $this->registrationClosesAt === null ? null : Decode::moment($this->registrationClosesAt);
+        }
+        if ($this->guestLimit !== Omitted::Field) {
+            $fields['guestLimit'] = $this->guestLimit;
         }
         if ($this->fromEventId !== Omitted::Field) {
             $fields['fromEventId'] = $this->fromEventId;

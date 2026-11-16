@@ -56,7 +56,7 @@ final class ClassRulesOnCourseMigrationTest extends TestCase
                 $event = static function (?int $course, string $audience, bool $waiver, array $marks, int $minutesAgo, ?int $nonmember = null) use ($ids, $now, $categories): int {
                     $at = $now->subMinutes($minutesAgo);
                     $key = (int) DB::table('events')->insertGetId(['public_id' => $ids->next()->value, 'title' => 'Event '.$ids->next()->value, 'description' => 'Its text.', 'course_id' => $course, 'audience' => $audience,
-                        'registration' => 'here', 'waiver_asked' => $waiver, 'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', 'created_at' => $at, 'updated_at' => $at]);
+                        'registration' => 'here', 'waiver_asked' => $waiver, 'nonmember_price_amount' => $nonmember, 'nonmember_price_currency' => $nonmember === null ? null : 'USD', 'guest_limit' => 0, 'created_at' => $at, 'updated_at' => $at]);
                     foreach ($marks as $mark) {
                         DB::table('event_category_links')->insert(['public_id' => $ids->next()->value, 'event_id' => $key, 'event_category_id' => $categories[$mark], 'created_at' => $at, 'updated_at' => $at]);
                     }

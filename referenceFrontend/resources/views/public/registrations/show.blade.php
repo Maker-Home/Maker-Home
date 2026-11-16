@@ -6,6 +6,7 @@
     Where the browser holds no token for the registration, or the link has stopped, it says to open the
     link from the email again, or to sign in.
 --}}
+@use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.public :title="ShowManagedRegistration::TITLE" width="reading" :site-name="$organizationName">
@@ -30,6 +31,9 @@
             <dl class="mb-3">
                 <dt>Who is coming</dt>
                 <dd data-testid="manageWho">{{ $registration->person->name }}</dd>
+                @if (Guests::words($registration->guestCount) !== null)
+                    <dd data-testid="manageBringing">{{ Guests::words($registration->guestCount) }}</dd>
+                @endif
                 @if ($when !== [])
                     <dt>When and where</dt>
                     <dd data-testid="manageWhen">{{ implode(' · ', $when) }}</dd>

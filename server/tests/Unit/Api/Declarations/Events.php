@@ -35,7 +35,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['ageBandUnknown', 'courseFixed', 'currencyRefused', 'eventCanceled', 'privateNotPublished', 'setOnTheCourse', 'unknownReference'],
+            'refusals' => ['ageBandUnknown', 'courseFixed', 'currencyRefused', 'eventCanceled', 'guestsNotAllowed', 'privateNotPublished', 'setOnTheCourse', 'unknownReference'],
         ],
         'createEvent' => [
             'permission' => 'events.event.manage',
@@ -45,7 +45,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['ageBandUnknown', 'currencyRefused', 'roomClash', 'setOnTheCourse', 'unknownReference'],
+            'refusals' => ['ageBandUnknown', 'currencyRefused', 'guestsNotAllowed', 'roomClash', 'setOnTheCourse', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

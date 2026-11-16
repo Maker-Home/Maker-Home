@@ -1,7 +1,8 @@
 {{--
     The seats being held at an event, on the admins' page of it (admin/events/show.blade.php, SEC-13),
     drawn only for an admin the API says may see every registration ($holds['shown'],
-    App\Http\Controllers\Admin\Events\EventHolds): each open purchase of seats with its seats, since and
+    App\Http\Controllers\Admin\Events\EventHolds): each open purchase of seats with its seats, the guests
+    it brings among them, since and
     until when, and whether it is being paid, the newest first. It names nobody. For an admin who may
     manage registrations, "Let go" on each, an "are you sure" box. A refusal of the list or of letting one
     go is drawn in the server's words.

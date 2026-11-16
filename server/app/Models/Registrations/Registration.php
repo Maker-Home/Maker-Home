@@ -56,11 +56,12 @@ use Illuminate\Database\Eloquent\Model;
  *                             with a card not saved; null for one registered otherwise.
  * @property ?CarbonImmutable $address_confirmed_at When the address its purchase's confirmation went to was
  *                                                  proven by the button in it; null until then.
+ * @property int $guest_count How many guests it brings, 0 to 8: each takes a seat, and none is named.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at'])]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count'])]
 final class Registration extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -80,7 +81,7 @@ final class Registration extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -176,6 +177,7 @@ final class Registration extends Model implements AuditedRecord, RecordOfPerson
             'refund_order_id' => 'integer',
             'purchase_id' => 'integer',
             'address_confirmed_at' => 'immutable_datetime',
+            'guest_count' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

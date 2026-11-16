@@ -254,6 +254,21 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertStringContainsString('This event is full.', $this->side());
     }
 
+    public function test_where_the_event_takes_guests_a_visitor_chooses_how_many_people_they_bring_and_they_are_sent(): void
+    {
+        $this->scriptEvent(['guestLimit' => 3, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['People you are bringing', '<option value="3"', 'Each takes a seat. We do not need their names.']);
+        $this->assertStringNotContainsString('guest', strtolower(strip_tags($side)), 'A nonmember\'s side never says guest.');
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0), 'quantity' => 3]));
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'guestCount' => '2'])->assertStatus(303);
+
+        $this->assertSame(2, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']['guestCount'] ?? null);
+    }
+
     public function test_a_free_event_with_nothing_to_sign_is_registered_at_once_and_says_what_the_email_holds_once(): void
     {
         $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);

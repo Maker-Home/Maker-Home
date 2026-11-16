@@ -15,11 +15,13 @@ final readonly class RegisterPersonForEventRequest
      * @param  string  $personId  The person to register.
      * @param  string  $reason  Why the admin registers them, kept with the registration.
      * @param  bool  $withoutCharge  True to give the seat at no charge, which confirms the registration at once. False raises an invoice to the person for the seat and the materials, left for them to pay; nobody's saved method is charged.
+     * @param  int|Omitted  $guestCount  How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.
      */
     public function __construct(
         public string $personId,
         public string $reason,
         public bool $withoutCharge,
+        public int|Omitted $guestCount = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class RegisterPersonForEventRequest
             personId: Decode::asString(Decode::field($data, 'personId')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             withoutCharge: Decode::asBool(Decode::field($data, 'withoutCharge')),
+            guestCount: array_key_exists('guestCount', $data) ? (Decode::asInt($data['guestCount'])) : Omitted::Field,
         );
     }
 
@@ -49,6 +52,9 @@ final readonly class RegisterPersonForEventRequest
         $fields['personId'] = $this->personId;
         $fields['reason'] = $this->reason;
         $fields['withoutCharge'] = $this->withoutCharge;
+        if ($this->guestCount !== Omitted::Field) {
+            $fields['guestCount'] = $this->guestCount;
+        }
 
         return $fields;
     }

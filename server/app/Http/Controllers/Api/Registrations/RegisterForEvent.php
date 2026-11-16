@@ -92,7 +92,7 @@ final readonly class RegisterForEvent
             }
             $children[] = $child;
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by));
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount()));
 
         return $made instanceof Refusal ? $made : $this->answers->made($made);
     }

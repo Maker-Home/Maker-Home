@@ -21,6 +21,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
 use App\Support\Api\StandardRefusals;
+use App\Support\Events\GuestRule;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\NewPurchase;
@@ -126,12 +127,18 @@ final readonly class EventPurchases
         if ($ask->seats() === 0) {
             return StandardRefusals::malformed(['attends' => 'At least one seat is asked: the buyer\'s, a child\'s, or both.'], 'The buyer does not attend and no child is named.');
         }
+        if ($ask->guestCount > 0 && ! $ask->attends) {
+            return StandardRefusals::malformed(['guestCount' => 'Guests come with a buyer who attends.'], 'A buyer who does not attend brings no guests.');
+        }
+        if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
+            return StandardRefusals::malformed(['guestCount' => 'One purchase seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.');
+        }
         $earlier = $this->letGoEarlier($event, $ask);
         if ($earlier instanceof Refusal) {
             return $earlier;
         }
         $undo = static fn (Refusal $refusal): Refusal => $earlier ? throw new RegistrationRefused($refusal) : $refusal;
-        $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer);
+        $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer, $ask->guestCount);
         if ($refusal !== null) {
             return $undo($refusal);
         }
@@ -446,7 +453,7 @@ final readonly class EventPurchases
             $attendees[] = new TypedAttendee($child->name, $child->dateOfBirth, false, "children.{$place}");
         }
 
-        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends);
+        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount);
     }
 
     /**
@@ -506,6 +513,7 @@ final readonly class EventPurchases
             $priceFor,
             $prices,
             $lineAttendees,
+            $ask->guestCount,
         );
     }
 
@@ -540,7 +548,8 @@ final readonly class EventPurchases
     /**
      * The refusal past the free seats one address is given at one event in a day (SEC-13): the seats of
      * every purchase from that address at that event with nothing to pay, completed or still open, made
-     * within the span, and the ones asked now.
+     * within the span, and the ones asked now, guests among them. The bound is the setting, or one
+     * registration with all the guests the event takes where that is more.
      *
      * @param  Event  $event  The event, locked, so two calls from one address count in turn.
      * @param  EventPurchaseAsk  $ask  The call.
@@ -557,7 +566,8 @@ final readonly class EventPurchases
             ->where(static function (Builder $given) use ($now): void {
                 $given->whereNotNull('purchases.completed_at')->orWhere('purchases.expires_at', '>', $now->format(self::MOMENT_FORMAT));
             })->sum('purchases.quantity');
-        if ($given + $ask->seats() <= $this->settings->integer(RegistrationSettings::FREE_SEATS_PER_ADDRESS)) {
+        $bound = max($this->settings->integer(RegistrationSettings::FREE_SEATS_PER_ADDRESS), 1 + GuestRule::limitOf($event, $this->events->rulesOf($event)));
+        if ($given + $ask->seats() <= $bound) {
             return null;
         }
         $this->log->warning('Free seats refused past the bound for one address', ['eventId' => $event->public_id]);

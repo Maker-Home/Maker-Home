@@ -56,6 +56,9 @@
                         @endforeach
                     </fieldset>
                 @endif
+                @if (($event->guestLimit ?? 0) > 0)
+                    @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventGuestCount'])
+                @endif
                 @if ($side->paid)
                     @php
                         $chosenMethod = old('method');

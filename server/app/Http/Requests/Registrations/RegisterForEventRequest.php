@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Events\GuestRule;
 
 /**
  * The input of registering for an event (docs/design.md EVT-3, AGE-6): the event and the children
@@ -17,6 +18,7 @@ use App\Support\Contract\Example;
 #[Describes('The event to register for.', field: 'eventId')]
 #[Describes('Children the caller is guardian of, registered along with the person in the same call, each taking a seat on the same invoice. A child whose age comes with a guardian is registered this way, with the guardian. Left out for none.', field: 'childIds')]
 #[Example(['eventId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'childIds' => ['Bn3vXc8LmQ2wRt6YpK9sJf']])]
+#[Describes('How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
 final class RegisterForEventRequest extends ApiRequest
 {
     /** The most children registered along in one call. */
@@ -34,6 +36,7 @@ final class RegisterForEventRequest extends ApiRequest
             'eventId' => ['required', 'string', PlanFields::ID_PATTERN],
             'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
             'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
+            'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
         ];
     }
 
@@ -55,5 +58,15 @@ final class RegisterForEventRequest extends ApiRequest
         $ids = $this->validated('childIds');
 
         return is_array($ids) ? array_values(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', $ids)) : [];
+    }
+
+    /**
+     * How many guests the first person registered brings; 0 where none was sent.
+     */
+    public function guestCount(): int
+    {
+        $count = $this->validated('guestCount');
+
+        return is_int($count) ? $count : 0;
     }
 }

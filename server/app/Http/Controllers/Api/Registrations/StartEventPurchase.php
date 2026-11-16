@@ -116,6 +116,7 @@ final readonly class StartEventPurchase
             $request->emergencyContact(),
             $request->children(),
             AddressFacts::of($request)->callerAddress(),
+            $request->guestCount(),
         ));
 
         return $started instanceof Refusal ? $started : PurchaseStarted::of($started);

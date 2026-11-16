@@ -42,6 +42,7 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not
      *                           canceled and its first meeting has not started.
      * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
+     * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -61,6 +62,7 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $cancelReason,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $mayCancel,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $mayCancelUntil,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $guestCount,
     ) {}
 
     /**

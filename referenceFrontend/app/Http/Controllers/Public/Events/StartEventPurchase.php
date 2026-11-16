@@ -105,6 +105,7 @@ final readonly class StartEventPurchase
             emergencyContact: self::emergencyContact($request),
             attends: $who === self::CHILDREN ? false : Omitted::Field,
             children: $children === [] ? Omitted::Field : $children,
+            guestCount: $who === self::CHILDREN ? Omitted::Field : Guests::chosen($request),
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($started instanceof Refusal) {
             return $this->outcome->refused($request, $started, 'startEventPurchase', NonmemberSide::START_FORM, $backTo);

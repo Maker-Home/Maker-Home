@@ -97,7 +97,7 @@ final readonly class RegisterForEvent
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds),
+            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $personId === $token->personId ? Guests::chosen($request) : Omitted::Field),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($made instanceof Refusal) {
@@ -133,6 +133,7 @@ final readonly class RegisterForEvent
         $purchase = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
             childIds: $childIds === [] ? Omitted::Field : $childIds,
+            guestCount: in_array($ownId, $coming, true) ? Guests::chosen($request) : Omitted::Field,
         ), $key);
         if ($purchase instanceof Refusal) {
             return $this->outcome->refused($request, $purchase, 'startEventPurchase', MemberSide::REGISTER_FORM, $backTo);

@@ -241,6 +241,26 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertSame([['whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]]]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 
+    public function test_the_change_form_asks_the_guests_each_person_may_bring_and_sends_them_only_where_changed(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->scriptChoices();
+        $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'guestLimit' => 2]);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $general);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
+        $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '2', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+        $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn];
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
+        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'guestLimit' => '4']);
+
+        $this->assertStringContainsString('Guests each person may bring', $html);
+        $this->assertMatchesRegularExpression('#name="guestLimit"[^>]*value="2"|value="2"[^>]*name="guestLimit"#', $html);
+        $this->assertSame([['guestLimit' => 4]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+    }
+
     public function test_a_published_event_is_not_offered_private_keeps_its_course_and_a_refusal_comes_back_to_the_form(): void
     {
         $this->holding(PermissionKey::EventsEventManage);

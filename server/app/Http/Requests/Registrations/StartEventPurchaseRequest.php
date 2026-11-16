@@ -11,6 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Events\GuestRule;
 use App\Support\People\EmergencyContact;
 use App\Support\Registrations\TypedChild;
 use Illuminate\Validation\Validator;
@@ -32,6 +33,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Children a caller nobody signed in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused from a caller signed in.', field: 'children', checkedBeyondRules: true)]
 #[Describes('Children on record a signed-in caller is the guardian of, registered along with them, each taking a seat. Refused from a caller nobody signed in.', field: 'childIds')]
 #[Example(['name' => 'Example Person', 'email' => 'person@example.org', 'attends' => true])]
+#[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
 final class StartEventPurchaseRequest extends ApiRequest
 {
     /** The most children one purchase registers. */
@@ -60,6 +62,7 @@ final class StartEventPurchaseRequest extends ApiRequest
             'children.*.dateOfBirth' => ['required', 'string', PlanFields::DAY_FORMAT],
             'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
             'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
+            'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
         ];
     }
 
@@ -196,5 +199,15 @@ final class StartEventPurchaseRequest extends ApiRequest
     private static function day(string $day): ?\DateTimeImmutable
     {
         return \DateTimeImmutable::createFromFormat('!Y-m-d', $day, new \DateTimeZone('UTC')) ?: null;
+    }
+
+    /**
+     * How many guests the first person registered brings; 0 where none was sent.
+     */
+    public function guestCount(): int
+    {
+        $count = $this->validated('guestCount');
+
+        return is_int($count) ? $count : 0;
     }
 }

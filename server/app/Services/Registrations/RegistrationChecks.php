@@ -23,6 +23,7 @@ use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Events\EventsForMembers;
+use App\Support\Events\GuestRule;
 use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -80,12 +81,14 @@ final readonly class RegistrationChecks
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  Who would be registered, the person the call names first.
      * @param  Person  $registrar  Who registers them.
+     * @param  int  $guestCount  How many guests the first person brings.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
      *                  the event; `audienceExcludes`, `ageLineExcludes` or `guardianNeeded` naming the
-     *                  person; `agreementNeeded` where the event asks a waiver that is not set up;
-     *                  `alreadyRegistered`; `eventFull`.
+     *                  person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
+     *                  `agreementNeeded` where the event asks a waiver that is not set up;
+     *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
-    public function firstRefusal(Event $event, array $people, Person $registrar): ?Refusal
+    public function firstRefusal(Event $event, array $people, Person $registrar, int $guestCount = 0): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings);
@@ -105,12 +108,16 @@ final readonly class RegistrationChecks
                 return $refusal;
             }
         }
+        $refusal = $this->guests($event, $guestCount);
+        if ($refusal !== null) {
+            return $refusal;
+        }
         $version = $this->waiverVersion($event);
         if ($version instanceof Refusal) {
             return $version;
         }
 
-        return $this->twiceOrFull($event, $people, $registrar);
+        return $this->twiceOrFull($event, $people, $registrar, $guestCount);
     }
 
     /**
@@ -122,9 +129,10 @@ final readonly class RegistrationChecks
      * @param  Event  $event  The event.
      * @param  list<TypedAttendee>  $attendees  Who would be registered, as typed: the buyer first where they attend, then each child.
      * @param  bool  $buyerAttends  Whether the buyer takes a seat, and so comes as each child's guardian.
+     * @param  int  $guestCount  How many guests the buyer brings.
      * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; never `alreadyRegistered`.
      */
-    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends): ?Refusal
+    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends, int $guestCount = 0): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings);
@@ -145,12 +153,16 @@ final readonly class RegistrationChecks
                 return $refusal;
             }
         }
+        $refusal = $this->guests($event, $guestCount);
+        if ($refusal !== null) {
+            return $refusal;
+        }
         $version = $this->waiverVersion($event);
         if ($version instanceof Refusal) {
             return $version;
         }
 
-        return $this->full($event, count($attendees));
+        return $this->full($event, count($attendees) + $guestCount);
     }
 
     /**
@@ -360,8 +372,9 @@ final readonly class RegistrationChecks
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  The people.
      * @param  Person  $registrar  Who registers them.
+     * @param  int  $guestCount  How many guests come with them.
      */
-    private function twiceOrFull(Event $event, array $people, Person $registrar): ?Refusal
+    private function twiceOrFull(Event $event, array $people, Person $registrar, int $guestCount): ?Refusal
     {
         $live = $this->registrations->liveOfPeople($event->id, array_map(static fn (Person $person): int => $person->id, $people));
         foreach ($people as $place => $person) {
@@ -372,7 +385,28 @@ final readonly class RegistrationChecks
             }
         }
 
-        return $this->full($event, count($people));
+        return $this->full($event, count($people) + $guestCount);
+    }
+
+    /**
+     * Whether the event takes this many guests now (R569).
+     *
+     * @param  Event  $event  The event.
+     * @param  int  $guestCount  How many guests are asked.
+     * @return ?Refusal `guestsNotAllowed` naming `guestCount`.
+     */
+    private function guests(Event $event, int $guestCount): ?Refusal
+    {
+        if ($guestCount === 0) {
+            return null;
+        }
+        $limit = GuestRule::limitOf($event, $this->events->rulesOf($event));
+        if ($guestCount <= $limit) {
+            return null;
+        }
+        $words = $limit === 0 ? 'This event takes no guests.' : ($limit === 1 ? 'Each person may bring one guest to this event.' : "Each person may bring up to {$limit} guests to this event.");
+
+        return new Refusal(RefusalCode::GuestsNotAllowed, $words, "Guests asked: {$guestCount}; this event takes {$limit}.", ['guestCount' => $words]);
     }
 
     /**

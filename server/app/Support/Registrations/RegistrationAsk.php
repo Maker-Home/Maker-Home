@@ -10,7 +10,7 @@ use App\Models\People\Person;
 /**
  * A call to register for an event (docs/design.md EVT-3, AGE-6; proposals N4 to N6 of the plan): the event,
  * the person, the children registered along with them, who registers, and, for an admin's registration,
- * why and whether it is given at no charge. A person's own registration is paid from the saved method of
+ * why and whether it is given at no charge, and how many guests the person brings. A person's own registration is paid from the saved method of
  * whoever registers; an admin's never charges anyone. Nothing is signed in it: the waiver is signed on its
  * own (AGR-5).
  */
@@ -23,6 +23,7 @@ final readonly class RegistrationAsk
      * @param  Person  $registrar  Who registers: the person, their guardian, or an admin.
      * @param  ?string  $adminReason  Why an admin registers the person; null for a person's own registration.
      * @param  bool  $withoutCharge  Whether an admin gives it at no charge; an admin's otherwise leaves an invoice to pay.
+     * @param  int  $guestCount  How many guests the person the call names brings, 0 to 8; none is named.
      *
      * @throws \InvalidArgumentException When a person's own registration is given at no charge, or a child is
      *                                   named twice or is the person.
@@ -34,6 +35,7 @@ final readonly class RegistrationAsk
         public Person $registrar,
         public ?string $adminReason = null,
         public bool $withoutCharge = false,
+        public int $guestCount = 0,
     ) {
         if ($withoutCharge && $adminReason === null) {
             throw new \InvalidArgumentException('Only an admin gives a registration at no charge.');
@@ -42,6 +44,14 @@ final readonly class RegistrationAsk
         if (count(array_unique($keys)) !== count($keys)) {
             throw new \InvalidArgumentException('Each person is registered once in a call.');
         }
+    }
+
+    /**
+     * How many seats it asks: one for each person, and one for each guest.
+     */
+    public function seats(): int
+    {
+        return count($this->children) + 1 + $this->guestCount;
     }
 
     /**

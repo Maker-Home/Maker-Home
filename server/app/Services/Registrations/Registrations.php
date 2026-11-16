@@ -32,6 +32,8 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
+use App\Support\Api\StandardRefusals;
+use App\Support\Events\GuestRule;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
@@ -177,8 +179,9 @@ final readonly class Registrations
      * @param  EventPriceFor  $for  Whether the seat was priced as a member's or a nonmember's.
      * @param  Money  $price  The seat's price the purchase gave.
      * @param  int  $purchaseKey  The purchase's row key.
+     * @param  int  $guestCount  How many guests the person brings: the buyer's, and none for a child.
      */
-    public function makeForPurchase(Event $event, Person $person, Person $registrar, EventPriceFor $for, Money $price, int $purchaseKey): Registration
+    public function makeForPurchase(Event $event, Person $person, Person $registrar, EventPriceFor $for, Money $price, int $purchaseKey, int $guestCount = 0): Registration
     {
         $registration = new Registration([
             'event_id' => $event->id,
@@ -191,6 +194,7 @@ final readonly class Registrations
             'without_charge' => false,
             'reason' => null,
             'purchase_id' => $purchaseKey,
+            'guest_count' => $guestCount,
         ]);
         $registration->save();
         $this->log->info('Registration made by a purchase', ['eventRegistrationId' => $registration->public_id]);
@@ -352,12 +356,15 @@ final readonly class Registrations
     {
         $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
         $people = $ask->people();
-        $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar);
+        if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
+            throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
+        }
+        $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
         $registrations = [];
-        foreach ($people as $person) {
+        foreach ($people as $place => $person) {
             $for = $this->checks->priceFor($person);
             $price = $ask->withoutCharge ? null : ($for === EventPriceFor::Member ? $event->memberPrice() : ($event->nonmemberPrice() ?? $event->memberPrice()));
             $currency = $price === null ? ($event->member_price_currency ?? $this->ledgerReader->currency()) : $price->currency;
@@ -371,6 +378,7 @@ final readonly class Registrations
                 'invoice_id' => null,
                 'without_charge' => $ask->withoutCharge,
                 'reason' => $ask->adminReason,
+                'guest_count' => $place === 0 ? $ask->guestCount : 0,
             ]);
             $registration->save();
             $registrations[] = [$registration, $person];

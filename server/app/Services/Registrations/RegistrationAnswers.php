@@ -105,6 +105,7 @@ final readonly class RegistrationAnswers
                 $registration->cancel_reason,
                 $registration->canceled_at === null && $terms[$event->id]->personMayCancelAt($now),
                 $terms[$event->id]->startsAt,
+                $registration->guest_count,
             );
         }, $registrations);
     }
@@ -162,6 +163,7 @@ final readonly class RegistrationAnswers
                 $registration->state(),
                 $asked ? ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)) : null,
                 $registration->created_at,
+                $registration->guest_count,
             );
         }, $registrations);
     }

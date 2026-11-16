@@ -26,6 +26,7 @@ final readonly class EventPurchaseAsk
      * @param  ?EmergencyContact  $emergencyContact  The emergency contact they typed; null for none.
      * @param  list<TypedChild>  $typedChildren  The children they typed.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     * @param  int  $guestCount  How many guests the buyer brings, 0 to 8.
      */
     public function __construct(
         public Event $event,
@@ -38,13 +39,14 @@ final readonly class EventPurchaseAsk
         public ?EmergencyContact $emergencyContact,
         public array $typedChildren,
         public string $callerAddress,
+        public int $guestCount = 0,
     ) {}
 
     /**
-     * How many seats it asks: the buyer's where they attend, and one for each child.
+     * How many seats it asks: the buyer's where they attend, one for each child, and one for each guest.
      */
     public function seats(): int
     {
-        return ($this->attends ? 1 : 0) + count($this->children) + count($this->typedChildren);
+        return ($this->attends ? 1 : 0) + count($this->children) + count($this->typedChildren) + $this->guestCount;
     }
 }

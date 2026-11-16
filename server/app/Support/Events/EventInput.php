@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
     public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'waiverAsked'];
@@ -39,6 +39,7 @@ final readonly class EventInput
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named, sent in who can come.
      * @param  ?bool  $private  Whether it is a private use of a room.
      * @param  ?string  $note  A word for this one event; null, sent, for none.
+     * @param  ?int  $guestLimit  How many guests one registration may bring, 0 to 8.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything.
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent.
      * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null, sent, for when the first meeting starts.
@@ -64,6 +65,7 @@ final readonly class EventInput
         public ?\DateTimeImmutable $registrationClosesAt = null,
         public ?bool $private = null,
         public ?string $note = null,
+        public ?int $guestLimit = null,
     ) {
         if (array_diff($sent, self::FIELDS) !== []) {
             throw new \InvalidArgumentException('Only the facts of an event are sent.');

@@ -37,6 +37,7 @@ use App\Support\EventGround\RegistrationFact;
 use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
 use App\Support\Events\EventRuleSet;
+use App\Support\Events\GuestRule;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionInterface;
 
@@ -182,6 +183,7 @@ final readonly class EventAnswers
                 terms: $this->termsAnswer($event, $own),
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
                 note: $event->note,
+                guestLimit: GuestRule::limitOf($event, $set),
             );
         }, $events);
     }

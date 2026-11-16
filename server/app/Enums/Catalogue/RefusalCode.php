@@ -284,6 +284,9 @@ enum RefusalCode: string
     /** An agreement this needs has not been signed (MEM-4, MEM-12). */
     case AgreementNeeded = 'agreementNeeded';
 
+    /** The event takes no guests, or not that many: only one registered for here, with nothing to pay, no waiver and every age alone, takes them (R569). */
+    case GuestsNotAllowed = 'guestsNotAllowed';
+
     // The services part.
 
     /** No unit of the service is free. A place in the wait for one can be taken (SVC-10). */
@@ -720,7 +723,8 @@ enum RefusalCode: string
             self::VersionNotCurrent,
             self::AgreementKeyTaken => RefusalType::Conflict,
             self::GuardianNeeded,
-            self::AgreementNeeded => RefusalType::Rule,
+            self::AgreementNeeded,
+            self::GuestsNotAllowed => RefusalType::Rule,
             // The services part.
             self::NoUnitFree,
             self::OfferRanOut,

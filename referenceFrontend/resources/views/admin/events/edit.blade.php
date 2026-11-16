@@ -24,6 +24,7 @@
         'private' => $managed->private ? '1' : '0',
         'registration' => $event->registration instanceof \BackedEnum ? $event->registration->value : (string) $event->registration,
         'seats' => $event->seats?->limit === null ? '' : (string) $event->seats->limit,
+        'guestLimit' => (string) ($event->guestLimit ?? 0),
         'prices.member' => $typed($event->prices?->member),
         'prices.nonmember' => $typed($event->prices?->nonmember),
         'prices.materialsFee' => $typed($event->prices?->materialsFee),

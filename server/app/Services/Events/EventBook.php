@@ -32,6 +32,7 @@ use App\Support\Events\EventPlace;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\GuestRule;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\MeetingSpan;
 use App\Support\Events\Spans;
@@ -527,6 +528,7 @@ final readonly class EventBook
             $event->cancel_hours_before,
             $event->refund_percent_after,
             $event->registration_closes_at?->toDateTimeImmutable(),
+            $event->guest_limit,
         );
     }
 
@@ -639,7 +641,7 @@ final readonly class EventBook
     {
         $facts = $this->factsOf($from);
 
-        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->waiverAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->memberPrice, $facts->nonmemberPrice, $facts->materialsFee, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt);
+        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->waiverAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->memberPrice, $facts->nonmemberPrice, $facts->materialsFee, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt, $facts->guestLimit);
     }
 
     /**
@@ -654,8 +656,8 @@ final readonly class EventBook
     private static function fromCourse(EventFacts $base, CourseFacts $course, bool $arrangements): EventFacts
     {
         return $arrangements
-            ? new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt)
-            : new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, $base->seats, $base->memberPrice, $base->nonmemberPrice, $base->materialsFee, $base->lengthSeconds, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt);
+            ? new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, $course->seats, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->lengthSeconds, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit)
+            : new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, $base->seats, $base->memberPrice, $base->nonmemberPrice, $base->materialsFee, $base->lengthSeconds, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit);
     }
 
     /**
@@ -749,7 +751,7 @@ final readonly class EventBook
         $whoCanCome ??= new WhoCanCome(EventAudience::Everyone, new AgeLines([]));
         $audience = $course === null ? $whoCanCome->audience : $course->whoCanCome->audience;
 
-        return (new EventFacts(
+        $settled = (new EventFacts(
             $title,
             $description ?? '',
             $categoryKeys,
@@ -767,7 +769,21 @@ final readonly class EventBook
             $input->has('cancelHoursBefore') && $input->cancelHoursBefore !== null ? $input->cancelHoursBefore : $base->cancelHoursBefore,
             $input->has('refundPercentAfter') && $input->refundPercentAfter !== null ? $input->refundPercentAfter : $base->refundPercentAfter,
             $input->has('registrationClosesAt') ? $input->registrationClosesAt : $base->registrationClosesAt,
+            $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
         ))->settled($currency, $audience);
+        if ($settled->guestLimit > 0) {
+            $inTheWay = GuestRule::inTheWay(
+                $settled->registration,
+                ['prices.member' => $settled->memberPrice, 'prices.nonmember' => $settled->nonmemberPrice, 'prices.materialsFee' => $settled->materialsFee],
+                $course === null ? ($settled->waiverAsked ?? true) : $course->waiverAsked,
+                ($course === null ? $whoCanCome : $course->whoCanCome)->ageLines,
+            );
+            if ($inTheWay !== []) {
+                return new Refusal(RefusalCode::GuestsNotAllowed, 'Guests come only to an event registered for here, with nothing to pay, no waiver, and open to every age alone.', 'The event as it would stand takes no guests: '.implode(', ', array_keys($inTheWay)).'.', ['guestLimit' => 'Set it to 0, or change what stands in the way.', ...$inTheWay]);
+            }
+        }
+
+        return $settled;
     }
 
     /**
@@ -910,6 +926,7 @@ final readonly class EventBook
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'refund_percent_after' => $facts->refundPercentAfter,
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
+            'guest_limit' => $facts->guestLimit,
         ]);
     }
 
@@ -991,6 +1008,7 @@ final readonly class EventBook
             'waiverAsked' => $before->waiverAsked !== $after->waiverAsked,
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
             'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
+            'guestLimit' => $before->guestLimit !== $after->guestLimit,
         ];
 
         return array_keys(array_filter($changed));

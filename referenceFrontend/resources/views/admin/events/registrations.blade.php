@@ -2,7 +2,7 @@
     Who is registered, on the admins' page of an event (admin/events/show.blade.php, ADM-1), drawn only
     for an admin the API says may see every registration ($registrants['shown'],
     App\Http\Controllers\Admin\Events\EventRegistrants): each person by name, how their registration
-    stands, whether they have signed the waiver, and when they registered, the first registered first, a
+    stands, how many guests they bring, whether they have signed the waiver, and when they registered, the first registered first, a
     page at a time. For an admin who may manage registrations, "Add a person", which leads to finding them
     and then to the form in a modal, and on each registration not canceled "Cancel", an "are you sure" box
     with a reason. A refusal of the list or of a cancel is drawn in the server's words. $registrantKey is
@@ -32,11 +32,12 @@
         @elseif ($registrants['list']->items === [])
             <div class="card-body"><x-empty icon="user" testid="noRegistrants">Nobody is registered yet.</x-empty></div>
         @else
-            <x-table label="Who is registered" :headings="$registrants['manage'] ? ['Name', 'Status', 'Waiver', 'Registered', 'Cancel'] : ['Name', 'Status', 'Waiver', 'Registered']" :actions="$registrants['manage']">
+            <x-table label="Who is registered" :headings="$registrants['manage'] ? ['Name', 'Status', 'Guests', 'Waiver', 'Registered', 'Cancel'] : ['Name', 'Status', 'Guests', 'Waiver', 'Registered']" :actions="$registrants['manage']">
                 @foreach ($registrants['list']->items as $registrant)
                     <tr data-testid="registrant">
                         <td><a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a></td>
                         <td>{{ EventRegistrants::state($registrant->state) }}</td>
+                        <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>
                         <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>
                         <td><x-moment :at="$registrant->createdAt" /></td>
                         @if ($registrants['manage'])

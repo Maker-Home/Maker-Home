@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
+use App\Http\Controllers\Public\Events\Guests;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -59,6 +60,7 @@ final readonly class ShowRegistrations
             'earlierRefused' => $all instanceof RegistrationList ? null : $all,
             'faults' => FormFaults::fromSession($this->session),
             'cancelKey' => $this->keys->forForm($request, CancelRegistration::FORM),
+            'bringing' => $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, Guests::words($registration->guestCount)], $all->items), 1, 0) : [],
         ])->render());
     }
 }

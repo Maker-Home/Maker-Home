@@ -7,7 +7,8 @@
     course, with a link to the course where they are changed ($class, the class as the API answered it).
     Then what is the event's own: whether it is a private use of a room, its registration (required here,
     not needed, or on another site, each a radio button with a short line where it needs one), and, where
-    people register here, its prices and its seats; and a note for this one event. A field left empty is
+    people register here, its prices, its seats and the guests each person may bring; and a note for this
+    one event. A field left empty is
     sent as no value, so the server fills it.
 
     $form is the form's name, which its refusal names; $values the value of each field as the page is
@@ -191,6 +192,7 @@
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.nonmember', 'name' => 'prices[nonmember]', 'label' => 'A nonmember\'s price', 'value' => $values['prices.nonmember'] ?? '', 'autocomplete' => 'off', 'hint' => 'Only for an event for members and nonmembers.'])
     @include('admin.shared.field', ['form' => $form, 'field' => 'prices.materialsFee', 'name' => 'prices[materialsFee]', 'label' => 'A materials fee', 'value' => $values['prices.materialsFee'] ?? '', 'autocomplete' => 'off', 'hint' => 'Beside either price, where one is charged.'])
     @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may come. An instructor never takes a seat. '.($form === 'event' ? 'Left empty, it is the course\'s, or no limit.' : 'Empty is no limit.')])
+    @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, asks no waiver and is open to every age alone takes guests.'])
 </fieldset>
 
 @include('admin.shared.field', ['form' => $form, 'field' => 'note', 'name' => 'note', 'label' => 'A note for this one', 'type' => 'textarea', 'value' => $values['note'] ?? '', 'hint' => 'Plain text, shown with this event alone, such as what to bring this time. Left empty, there is none.'])

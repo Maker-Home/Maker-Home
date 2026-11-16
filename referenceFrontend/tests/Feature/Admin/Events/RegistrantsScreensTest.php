@@ -24,7 +24,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Who is registered', 'Sample Member', 'Registered', 'Signed', 'Second Person', 'Waiting for payment', 'Not signed', 'Gone Person', 'Canceled', 'Not asked']);
+        $page->assertSeeInOrder(['Who is registered', 'Guests', 'Sample Member', 'Registered', '2', 'Signed', 'Second Person', 'Waiting for payment', 'Not signed', 'Gone Person', 'Canceled', 'Not asked']);
         $page->assertDontSee('Add a person')->assertDontSee('data-testid="cancelRegistrant"', false);
         $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/registrations')[0]['query']['limit']);
     }
@@ -94,7 +94,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
             'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'mayCancel' => false, 'mayCancelUntil' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
@@ -111,9 +111,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT],
-            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT],
-            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT],
+            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2],
+            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT, 'guestCount' => 0],
+            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
     }

@@ -344,6 +344,29 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('<button', $side);
     }
 
+    public function test_where_the_event_takes_guests_the_panel_asks_how_many_people_and_sends_them(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['guestLimit' => 2]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['People you are bringing', '<option value="0" selected', '<option value="1"', '<option value="2"', 'Each takes a seat. We do not need their names.', '>Register</button>']);
+        $this->assertStringNotContainsString('<option value="3"', $side);
+        $this->assertStringNotContainsString('guest', strtolower(strip_tags($side)), 'The panel never says guest.');
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ab', 16), 'guestCount' => '2'])->assertStatus(303);
+        $this->assertSame(['eventId' => $this->eventId, 'guestCount' => 2], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body']);
+    }
+
+    public function test_where_the_event_takes_no_guests_the_panel_asks_none(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['guestLimit' => 0]);
+
+        $this->assertStringNotContainsString('People you are bringing', $this->side());
+    }
+
     public function test_registering_sends_nothing_of_the_waiver_and_the_confirmation_reminds_once_of_the_waiver_still_to_sign(): void
     {
         $this->signInAsMember();
@@ -611,7 +634,7 @@ final class MemberRegisterTest extends PortalTestCase
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
-            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0,
         ];
     }
 

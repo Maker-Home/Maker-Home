@@ -90,6 +90,7 @@ final class RefusalCodes
         'guardianNeeded' => 422,
         'agreementKeyTaken' => 409,
         'agreementNeeded' => 422,
+        'guestsNotAllowed' => 422,
         'noUnitFree' => 409,
         'offerRanOut' => 409,
         'unitNumberTaken' => 409,

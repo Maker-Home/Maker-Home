@@ -46,6 +46,20 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame('true', $calls[count($calls) - 1]['query']['coming']);
     }
 
+    public function test_a_registration_that_brings_people_says_how_many_coming_up_and_in_the_past(): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            [...self::registration('coming', 'Coming class', 'confirmed'), 'guestCount' => 2],
+            [...self::registration('old', 'An old class', 'confirmed'), 'guestCount' => 1],
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['Coming class', 'You and 2 people you are bringing', 'Past and canceled', 'An old class', 'You and 1 person you are bringing']);
+    }
+
     public function test_a_registration_the_server_says_may_be_canceled_no_more_says_it_is_too_late_and_offers_no_cancel(): void
     {
         $this->signInAsMember();
@@ -162,7 +176,7 @@ final class RegistrationsTest extends PortalTestCase
             'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0,
         ];
     }
 

@@ -81,6 +81,9 @@
                     @include('public.events.purchaseField', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'How they know you (optional)'])
                 </fieldset>
             @endif
+            @if (($event->guestLimit ?? 0) > 0)
+                @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventPurchaseGuestCount'])
+            @endif
             <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseButton">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
             <p class="mh-register__after" data-testid="eventPurchaseAfter">{{ $side->paid ? NonmemberSide::AFTER_PAID : NonmemberSide::AFTER_FREE }}</p>
             @if ($side->takesChildren && $side->childRows < NonmemberSide::MOST_CHILDREN)
