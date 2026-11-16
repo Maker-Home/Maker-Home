@@ -83,12 +83,13 @@ How the reference reader is written, for the people who write it and the people 
 - 500, 503, and no answer within `callTimeout`, are out of reach.
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
 - A server that answers the health report, the release question or setting up with the reader's own code with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault. A 404 to a set-up code handed in is the code not good.
-- The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen` and `demonstration`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
-- The server renames fields of the state read only once a reader that reads both names is out. The reader reads the old names too, for a server that has not changed, and the new one wins where both come: `location` before `place`.
+- The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen`, `demonstration`, `inService` and `outOfServiceReason`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
+- The reader also reads the names of the state read's fields that a server of an earlier form sends, and the server's own name wins where both come: `location` before `place`.
 - The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
-- The hardware's type (`type`, or `kind`), when its set-up code runs out (`setUpExpiresAt`, or `setUpEndsAt`) and when the key runs out (`expiresAt`, or `endsAt`) are not read under either name.
-- A `hardware` whose `state` is `revoked` (`cutOff` from a server that has not renamed it) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
+- The hardware's `type` (or `kind`), its `shop`, when its set-up code runs out (`setUpExpiresAt`, or `setUpEndsAt`) and when the key runs out (`expiresAt`, or `endsAt`) are not read.
+- A `hardware` whose `state` is `revoked` (or `cutOff`) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
+- `hardware.inService` false is out of service, and `hardware.outOfServiceReason` says why. A missing `inService` is in service, and a null reason is none.
 
 ## Its health
 - The reader tells the server its health: every fault it has now, each a short code, the part, and a short text in plain words. An empty list says it is well.
@@ -217,7 +218,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with the reader's own code have tests against the stand-in. The swap is tested against a temporary folder.
 - Setting up by a scanned code has tests in the loop and against the stand-in: from not set up to ready, a code not good, a code used, a code scanned at a reader that is set up and in a demonstration, and a reader revoked and set up again.
 - The state read has tests in both forms: with `hardware`, and from a server before hardware.
-- Each renamed field of the state read has a test of its old name alone, its new name alone, and both, where the new one wins. The whole reader is tested against the stand-in in the server's old names, its names now and its coming names. `STANDIN_NAMES=old`, `now` or `coming` runs every test of `internal/endtoend` in one of them.
+- Each field of the state read that has an earlier name has a test of the earlier name alone, the server's alone, and both, where the server's wins. The whole reader is tested against the stand-in in each of its three forms of the state read: the real server's (`heartbeatInterval`, the default) and two earlier ones (`expectedEvery` and `placeAndHeartbeat`). `STANDIN_NAMES` set to one of those runs every test of `internal/endtoend` in it.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.
 - Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.
 - Every card whose scene is also a demonstration is scanned at the whole reader in that demonstration, and shows its card's two lines, or for a scene card the lines that say the demonstration is chosen at the server.

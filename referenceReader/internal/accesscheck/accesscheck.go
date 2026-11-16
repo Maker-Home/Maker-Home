@@ -115,14 +115,14 @@ func (c *Client) End(ctx context.Context, sessionID string) error {
 // The reader reads them inside the hardware first, and at the top where the hardware is absent or
 // null, so it works against a server of either age. Every field it does not use is ignored.
 //
-// inService and outOfServiceReason are not the server's yet: a missing inService counts as in
-// service, and both are read where they come, at the top or inside the hardware, as the stand-in sends
-// them for a device out of service.
+// inService and outOfServiceReason come inside the hardware, and are read with the screen and the
+// demonstration, at the top only where the hardware is absent or null. A missing inService counts as
+// in service, and a null reason is none.
 type keyState struct {
 	PermissionsHeld []string        `json:"permissionsHeld"`
 	Hardware        json.RawMessage `json:"hardware"`
-	// HeartbeatIntervalSeconds and ExpectedEverySeconds are the pace, under the server's coming name
-	// and its name now. Each is read only where it is a number.
+	// HeartbeatIntervalSeconds and ExpectedEverySeconds are the pace, under the server's name and an
+	// earlier one. Each is read only where it is a number.
 	HeartbeatIntervalSeconds json.RawMessage `json:"heartbeatIntervalSeconds"`
 	ExpectedEverySeconds     json.RawMessage `json:"expectedEverySeconds"`
 	shown
@@ -274,8 +274,8 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 // refused key.
 //
 // The pace is the first of these that is a whole number above zero: the top-level
-// heartbeatIntervalSeconds, the server's coming name for it; the top-level expectedEverySeconds, its
-// name now; and, from a server that sends neither, the hardware's heartbeat.expectedEverySeconds.
+// heartbeatIntervalSeconds, the server's name for it; the top-level expectedEverySeconds, an earlier
+// name; and, from a server that sends neither, the hardware's heartbeat.expectedEverySeconds.
 func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	var state keyState
 	if err := c.call(ctx, http.MethodGet, paths.State, nil, &state); err != nil {

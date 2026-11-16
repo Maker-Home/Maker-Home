@@ -99,14 +99,15 @@ func (w watched) Set(on bool) error {
 }
 
 // start starts a reader against a stand-in with the options given. Where they name no Names, the
-// stand-in answers in those STANDIN_NAMES calls (old, now or coming), so the whole of this test can be
-// run against each form of the server's names, and otherwise in its default.
+// stand-in answers in those STANDIN_NAMES calls (placeAndHeartbeat, expectedEvery or
+// heartbeatInterval), so the whole of this test can be run against each form of the server's names,
+// and otherwise in its default, the real server's.
 func start(t *testing.T, o standin.Options, key, device string, more ...func(*rig, *core.Options)) *rig {
 	t.Helper()
 	if called := os.Getenv("STANDIN_NAMES"); called != "" && o.Names == standin.NamesDefault {
 		names, ok := standin.NamesCalled(called)
 		if !ok {
-			t.Fatalf("STANDIN_NAMES is %q: it is old, now or coming", called)
+			t.Fatalf("STANDIN_NAMES is %q: it is placeAndHeartbeat, expectedEvery or heartbeatInterval", called)
 		}
 		o.Names = names
 	}
@@ -346,6 +347,14 @@ func TestOutOfServiceIsShownWithNobodyScanningAndClears(t *testing.T) {
 	r.scan("member-one")
 	refused := r.waitForState(plugins.Refused)
 	if refused.Reason != "outOfService" || r.latch.IsOn() {
+		t.Fatalf("shown %+v", refused)
+	}
+	r.waitForState(plugins.OutOfService)
+	r.stand.SetOutOfService("Mirrors being realigned")
+	r.waitFor("the longer reason", func(s plugins.Status) bool { return s.Line2 == "Mirrors being realigned" })
+	r.scan("member-two")
+	refused = r.waitForState(plugins.Refused)
+	if refused.Line1 != "Out of service" || refused.Line2 != "Mirrors being realig" || r.latch.IsOn() {
 		t.Fatalf("shown %+v", refused)
 	}
 	r.waitForState(plugins.OutOfService)

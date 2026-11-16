@@ -87,14 +87,14 @@ type Options struct {
 	// addressNotAllowed or overLimit. Empty refuses none.
 	RefuseCaller string
 
-	// Place is the name of the place the hardware is at, and empty for nowhere, as the server has it
-	// until tools and areas exist.
+	// Place is the name of the place the hardware is at. Left empty, it is the place the scene's
+	// waiting screen names, and where that names none the hardware is nowhere.
 	Place string
 	// BeforeHardware answers the state read as the server did before hardware: no hardware, and the
 	// screen, the demonstration and expectedEverySeconds at the top.
 	BeforeHardware bool
-	// Names is which of the server's names the state read and the hardware are answered in: the
-	// names before it renamed them, its names now, or its coming names. Left out, it is DefaultNames.
+	// Names is which of the server's names the state read and the hardware are answered in. Left
+	// out, it is DefaultNames, the real server's.
 	Names Names
 
 	// Demonstration names the demonstration the state read tells the reader to play from the start,
@@ -450,8 +450,24 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 	s.mu.Lock()
 	given := answer(s.script.Answer(credential, s.o.Now()))
 	s.mu.Unlock()
+	if given.Reason == "outOfService" && play.OutOfService != "" {
+		given.Line2 = OutOfServiceLine(play.OutOfService)
+	}
 	s.o.Log.Info("access check", "allowed", given.Allowed, "reason", given.Reason, "session", given.SessionID, "readerVersion", version)
 	reply(w, given)
+}
+
+// OutOfServiceLine is the second line of the access check's outOfService answer, as the server words
+// it: the mark's reason cut to 20 characters, or "Ask an admin" where the reason is blank.
+func OutOfServiceLine(why string) string {
+	why = strings.TrimSpace(why)
+	if why == "" {
+		return "Ask an admin"
+	}
+	if runes := []rune(why); len(runes) > 20 {
+		return string(runes[:20])
+	}
+	return why
 }
 
 // sceneCard plays the scene a scene card names, and answers a refusal whose two lines say so: a scene
@@ -518,10 +534,9 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 }
 
 // state answers the read of who is calling as the server does: the key's name and permissions, and the
-// hardware the key stands for, whole, with its screen, its demonstration and how often it expects to
-// hear from the reader inside it. inService and its reason are added inside the hardware while what the
-// stand-in plays is out of service, which the server does not send yet. With BeforeHardware it answers
-// as the server did before hardware, with those at the top and no hardware.
+// hardware the key stands for, whole, with its screen, its demonstration, its service and its place
+// inside it, and how often it expects to hear from the reader at the top. With BeforeHardware it
+// answers as the server did before hardware, with those at the top and no hardware.
 func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	if r.URL.RawQuery != "" {
 		refuseCaller(w, "malformed", map[string]string{"": "this call takes no query"})
@@ -568,7 +583,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
 	state["expectedEverySeconds"] = nil
-	if s.o.Names != NamesOld {
+	if s.o.Names != NamesPlaceAndHeartbeat {
 		pace := 30
 		if every > 0 {
 			pace = every

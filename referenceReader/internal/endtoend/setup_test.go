@@ -396,9 +396,9 @@ func TestTheWholeReaderWorksAgainstTheServerInEachOfItsNames(t *testing.T) {
 		names        standin.Names
 		have, lacked []string
 	}{
-		{standin.NamesOld, []string{`"expectedEverySeconds":null`, `"heartbeat":`, `"place":`, `"kind":"reader"`, `"setUpEndsAt":`, `"endsAt":null`}, []string{`"heartbeatIntervalSeconds"`, `"location"`, `"expiresAt"`}},
-		{standin.NamesNow, []string{`"expectedEverySeconds":40`, `"location":`, `"kind":"reader"`, `"setUpEndsAt":`, `"endsAt":null`}, []string{`"heartbeatIntervalSeconds"`, `"heartbeat":`, `"type":"reader"`, `"setUpExpiresAt"`, `"expiresAt"`}},
-		{standin.NamesComing, []string{`"heartbeatIntervalSeconds":40`, `"location":`, `"type":"reader"`, `"setUpExpiresAt":`, `"expiresAt":null`}, []string{`"expectedEverySeconds"`, `"heartbeat":`, `"kind"`, `"setUpEndsAt"`, `"endsAt":null`}},
+		{standin.NamesPlaceAndHeartbeat, []string{`"expectedEverySeconds":null`, `"heartbeat":`, `"place":`, `"kind":"reader"`, `"setUpEndsAt":`, `"endsAt":null`}, []string{`"heartbeatIntervalSeconds"`, `"location"`, `"expiresAt"`, `"shop"`}},
+		{standin.NamesExpectedEvery, []string{`"expectedEverySeconds":40`, `"location":`, `"kind":"reader"`, `"setUpEndsAt":`, `"endsAt":null`}, []string{`"heartbeatIntervalSeconds"`, `"heartbeat":`, `"type":"reader"`, `"setUpExpiresAt"`, `"expiresAt"`, `"shop"`}},
+		{standin.NamesHeartbeatInterval, []string{`"heartbeatIntervalSeconds":40`, `"location":`, `"type":"reader"`, `"setUpExpiresAt":`, `"expiresAt":null`, `"shop":null`, `"inService":true`, `"outOfServiceReason":null`}, []string{`"expectedEverySeconds"`, `"heartbeat":`, `"kind"`, `"setUpEndsAt"`, `"endsAt":null`}},
 	} {
 		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), Place: "Wood Shop", ExpectedEvery: 40, Names: c.names}, "benchKey", "")
 		ready := r.waitForState(plugins.Ready)

@@ -448,7 +448,7 @@ func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromA
 		{"hardware with both inside",
 			`{"permissionsHeld":["access.check.start"],"hardware":{"id":"hw_1","kind":"reader","state":"working","place":null,"heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false},"screen":{"layout":"device","values":{"name":"Laser"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`,
 			"device", "", "laserFree", 30 * time.Second},
-		{"no hardware, both at the top, as today's server",
+		{"no hardware, both at the top, as a server before hardware",
 			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":{"name":"printer","endsAt":"2030-01-02T15:04:05Z"}}`,
 			"welcome", "", "printer", 2 * time.Minute},
 		{"hardware null",
@@ -665,20 +665,37 @@ func TestACallFromOutsideTheBuildingsNetworkIsToldApart(t *testing.T) {
 	}
 }
 
-func TestTheStateReadAsTheServerBuildsItNowIsRead(t *testing.T) {
+func TestTheStateReadInTheNamesBeforeHeartbeatIntervalIsRead(t *testing.T) {
 	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":null,"key":null,"addedBy":null}}`)
 	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "" || guarded.Demonstration != "" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
 }
 
-func TestTheStateReadInTheServersComingNamesIsRead(t *testing.T) {
+func TestTheStateReadAsTheServerSendsItIsRead(t *testing.T) {
 	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","type":"reader","location":{"type":"area","id":"a_1","name":"Wood Shop"},"state":"online","setUpExpiresAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.9"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`)
 	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "Wood Shop" || guarded.Demonstration != "laserFree" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
 	if !guarded.DemonstrationEnds.Equal(time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)) {
 		t.Fatalf("the demonstration ends %v", guarded.DemonstrationEnds)
+	}
+}
+
+func TestTheServersServiceIsReadInsideTheHardware(t *testing.T) {
+	const top = `"name":"Bench reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null`
+	for _, c := range []struct {
+		what, hardware, why string
+		in                  bool
+	}{
+		{"in service, with no reason", `"inService":true,"outOfServiceReason":null`, "", true},
+		{"out of service, with a reason", `"inService":false,"outOfServiceReason":"Lens being cleaned"`, "Lens being cleaned", false},
+		{"out of service, with no reason", `"inService":false,"outOfServiceReason":null`, "", false},
+	} {
+		guarded, err := stateWith(t, `{`+top+`,"inService":true,"hardware":{"id":"hw_1","type":"reader","location":{"type":"area","id":"a_1","name":"Front door"},"shop":null,`+c.hardware+`,"state":"online","setUpExpiresAt":null,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}}`)
+		if err != nil || guarded.InService != c.in || guarded.Why != c.why || guarded.Place != "Front door" {
+			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
+		}
 	}
 }
 
