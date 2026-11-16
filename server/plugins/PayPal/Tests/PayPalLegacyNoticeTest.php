@@ -79,7 +79,7 @@ final class PayPalLegacyNoticeTest extends TestCase
     {
         $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
 
-        $this->harness->plugin(['environment' => PayPalSettings::LIVE])->askBack($this->stored($body));
+        $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->askBack($this->stored($body));
 
         $this->assertSame('https://ipnpb.paypal.com/cgi-bin/webscr', $this->harness->paypal->requests()[0]->url());
     }
@@ -186,13 +186,13 @@ final class PayPalLegacyNoticeTest extends TestCase
         unset($fields['test_ipn']);
         $live = PayPalHarness::legacyBody($fields);
         $cases = [
-            'a sandbox message, the settings live' => [PayPalSettings::LIVE, $sandbox],
-            'a live message, the settings sandbox' => [PayPalSettings::SANDBOX, $live],
+            'a sandbox message, the settings live' => [false, $sandbox],
+            'a live message, the settings sandbox' => [true, $live],
         ];
 
-        foreach ($cases as $case => [$environment, $body]) {
+        foreach ($cases as $case => [$sandboxOn, $body]) {
             $harness = new PayPalHarness($this->now);
-            $plugin = $harness->plugin(['environment' => $environment]);
+            $plugin = $harness->plugin([PayPalSettings::SANDBOX_SETTING => $sandboxOn]);
 
             $answers = [$plugin->prove(PayPalHarness::legacy($body, $this->now)), $plugin->prove(PayPalHarness::legacy($body, $this->now))];
 
@@ -203,7 +203,7 @@ final class PayPalLegacyNoticeTest extends TestCase
             $this->assertSame(['A PayPal legacy notification is of PayPal\'s other environment than the one in the settings'], $harness->log->messages('error'), "{$case}: one error, under a claim.");
             $this->assertSame([], $harness->paypal->requests(), $case);
         }
-        $same = $this->harness->plugin(['environment' => PayPalSettings::LIVE])->prove(PayPalHarness::legacy($live, $this->now));
+        $same = $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->prove(PayPalHarness::legacy($live, $this->now));
         $this->assertInstanceOf(CallProof::class, $same, 'A live message with the settings live is asked back.');
         $this->assertSame(CallProofVerdict::AskBack, $same->verdict);
     }

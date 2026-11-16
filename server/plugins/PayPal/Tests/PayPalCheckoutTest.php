@@ -907,7 +907,7 @@ final class PayPalCheckoutTest extends TestCase
     public function test_settings_that_are_not_complete_refuse_with_the_setting_named_and_call_nobody(): void
     {
         $answer = $this->harness->plugin(['clientSecret' => null])->beginCheckout($this->checkout('chk-unset-settings-0001'));
-        $test = $this->harness->plugin(['environment' => 'production'])->selfTest();
+        $test = $this->harness->plugin(['clientId' => 'short'])->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame([RefusalCode::Unavailable, ['clientId']], [$answer->code, array_keys($answer->fields)]);

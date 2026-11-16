@@ -23,6 +23,7 @@ use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Memberships\Money;
 use Plugins\PayPal\PayPalPayments;
+use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalValues;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
@@ -63,7 +64,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $this->assertSame(PayPalPayments::PAYER_HOSTS, $manifest->redirectHosts, 'The guard holds a checkout to the hosts the plugin itself sends the payer to.');
         $this->assertNull($manifest->checkoutScript, 'A plugin that sends the payer away ships no script of its own.');
         $this->assertSame(['Illuminate\\Http\\Client\\Factory', 'Psr\\Clock\\ClockInterface', 'Psr\\Log\\LoggerInterface'], $manifest->services, 'A plugin answers its reports and is given no seam to hand them to.');
-        $this->assertNotContains(PaymentAbility::ChargesSavedMethod, $manifest->abilities, 'Charging a saved account with the payer away is to confirm.');
+        $this->assertSame(PayPalSettings::SANDBOX_SETTING, $manifest->settings[0]->key ?? null, 'The plugin\'s dev mode is one setting.');
     }
 
     /**
@@ -131,7 +132,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     #[\Override]
     protected function abilities(): array
     {
-        return [PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions];
+        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions];
     }
 
     /**
@@ -251,21 +252,43 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     }
 
     /**
-     * The recorded company acts on the next capture or refund and its answer never comes back. It does not
-     * charge a saved method, so the suite never asks that of it.
+     * The recorded company acts on the next capture or refund and its answer never comes back: a charge to
+     * a saved method is the capture of the order made for it.
      *
-     * @param  string  $call  `completeCheckout` or `refund`.
+     * @param  string  $call  `completeCheckout`, `chargeSavedMethod` or `refund`.
      */
     #[\Override]
     protected function losesNextAnswer(string $call): bool
     {
         $this->harness->paypal->losesNextAnswer(match ($call) {
-            'completeCheckout' => 'capture',
+            'completeCheckout', 'chargeSavedMethod' => 'capture',
             'refund' => 'refund',
-            default => throw new \LogicException('PayPal charges no saved method, so no such answer is lost.'),
+            default => throw new \LogicException("The suite loses no answer of {$call}."),
         });
 
         return true;
+    }
+
+    /**
+     * The recorded company is told how the charges made later with the payer away to the method about to
+     * be saved end; the payer's entry adds nothing, since PayPal's query carries no such thing.
+     *
+     * @param  PaymentOutcome  $outcome  How a later charge is to end.
+     * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
+     * @return array<string, mixed>
+     */
+    #[\Override]
+    protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    {
+        match ($reason) {
+            PaymentFailureReason::TryAgainLater => $this->harness->paypal->nextMethodChargesEndWith('DECLINED'),
+            PaymentFailureReason::CompanyFault => $this->harness->paypal->nextMethodChargesEndWith('FAILED'),
+            PaymentFailureReason::PayerMustAct => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', 'INSTRUMENT_DECLINED'),
+            PaymentFailureReason::NeverWorks => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', 'TRANSACTION_REFUSED'),
+            null => $this->harness->paypal->nextMethodChargesEndWith($outcome === PaymentOutcome::Pending ? 'PENDING' : 'COMPLETED'),
+        };
+
+        return [];
     }
 
     /**

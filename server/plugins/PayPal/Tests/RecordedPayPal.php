@@ -24,7 +24,15 @@ use Psr\Http\Message\ResponseInterface;
  * A refund is held to what is left of its capture after the refunds made of it before, and the capture
  * is marked refunded in part or in whole. A `custom_id` past PayPal's 127 characters is turned away, as
  * its references write. A setup token's approval page is on `sandbox.paypal.com`, as PayPal's guide to
- * saving an account shows it. A test can also have PayPal answer the next call of a type as it says
+ * saving an account shows it.
+ *
+ * An order or a setup token made for PayPal's card fields carries a card as its payment source, and
+ * waits until the payer types a card into the fields and submits them, which {@see approve()} stands for;
+ * the vault then keeps a card, shown by its brand, last four digits and expiry. An order made with no
+ * payment source, to charge a saved method, is `CREATED`, and is captured only with a vault id it holds
+ * as its payment source and a stored credential the merchant started: a vault id it does not hold is
+ * turned down with `INVALID_VAULT_ID`, as PayPal's Orders v2 errors give it, and a test chooses how the
+ * charges of the next method saved end ({@see nextMethodChargesEndWith()}). A test can also have PayPal answer the next call of a type as it says
  * ({@see answerNext()}), act on the next capture or refund and lose its answer on the way back
  * ({@see losesNextAnswer()}), or change an order between the plugin's read of it and its capture
  * ({@see afterNextRead()}). The legacy confirmation address answers `VERIFIED` for a message it sent,
@@ -84,8 +92,14 @@ final class RecordedPayPal
     /** @var array<string, array<string, mixed>> The setup tokens, by id. */
     private array $setups = [];
 
-    /** @var array<string, string> The saved accounts in the vault, by token, each with its setup token. */
+    /** @var array<string, array{type: string, from: string}> The saved methods in the vault, by token: `paypal` or `card`, and the setup token or the order it came from. */
     private array $vault = [];
+
+    /** @var array<string, array{status: string, issue?: string}> How the charges of each saved method end, by its token. */
+    private array $methodEndings = [];
+
+    /** @var ?array{status: string, issue?: string} How the charges of the next method saved are to end. */
+    private ?array $nextMethodEnding = null;
 
     /** @var array<string, array{status: string, issue?: string}> How each order's capture is to end, by its id. */
     private array $endings = [];
@@ -251,6 +265,28 @@ final class RecordedPayPal
     }
 
     /**
+     * Say how the charges made with the payer away to the next method the vault keeps end: a capture
+     * status, or an issue PayPal turns them down with.
+     *
+     * @param  string  $status  COMPLETED, PENDING, DECLINED or FAILED; ignored when an issue is given.
+     * @param  ?string  $issue  The issue of a 422 answer.
+     */
+    public function nextMethodChargesEndWith(string $status, ?string $issue = null): void
+    {
+        $this->nextMethodEnding = $issue === null ? ['status' => $status] : ['status' => $status, 'issue' => $issue];
+    }
+
+    /**
+     * The type of the method a token of the vault keeps, `paypal` or `card`; null for one it does not keep.
+     *
+     * @param  string  $token  The token.
+     */
+    public function methodTypeOf(string $token): ?string
+    {
+        return $this->vault[$token]['type'] ?? null;
+    }
+
+    /**
      * Say how the refunds of the next capture end: a refund status, or an issue PayPal turns them down with.
      *
      * @param  string  $status  COMPLETED, PENDING or FAILED; ignored when an issue is given.
@@ -413,8 +449,9 @@ final class RecordedPayPal
             $method === 'POST' && preg_match('#^/v2/payments/captures/([A-Z0-9]+)/refund$#', $path, $id) === 1 => $this->refunded($id[1], $data),
             $method === 'POST' && $path === '/v3/vault/setup-tokens' => $this->createdSetup($data),
             $method === 'GET' && preg_match('#^/v3/vault/setup-tokens/([A-Z0-9]+)$#', $path, $id) === 1 => isset($this->setups[$id[1]]) ? self::json($this->setups[$id[1]]) : self::notFound(),
+            $method === 'GET' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9_-]+)$#', $path, $id) === 1 => isset($this->vault[$id[1]]) ? self::json($this->paymentToken($id[1])) : self::notFound(),
             $method === 'POST' && $path === '/v3/vault/payment-tokens' => $this->vaulted($data),
-            $method === 'DELETE' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9]+)$#', $path, $id) === 1 => $this->deleted($id[1]),
+            $method === 'DELETE' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9_-]+)$#', $path, $id) === 1 => $this->deleted($id[1]),
             default => self::notFound(),
         };
     }
@@ -456,33 +493,38 @@ final class RecordedPayPal
     private function createdOrder(array $data): PromiseInterface
     {
         $unit = $data['purchase_units'][0] ?? null;
+        $source = match (true) {
+            ! isset($data['payment_source']) => 'none',
+            isset($data['payment_source']['card']) => 'card',
+            default => 'paypal',
+        };
         $context = $data['payment_source']['paypal']['experience_context'] ?? null;
-        if (($data['intent'] ?? null) !== 'CAPTURE' || ! is_array($unit) || ! is_array($unit['amount'] ?? null) || ! is_array($context) || ! isset($context['return_url'], $context['cancel_url'])) {
+        if (($data['intent'] ?? null) !== 'CAPTURE' || ! is_array($unit) || ! is_array($unit['amount'] ?? null)
+            || ($source === 'paypal' && (! is_array($context) || ! isset($context['return_url'], $context['cancel_url'])))
+            || ($source === 'card' && isset($data['payment_source']['card']['number']))) {
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
         }
         if (strlen(is_string($unit['custom_id'] ?? null) ? $unit['custom_id'] : '') > self::CUSTOM_ID_MAX_LENGTH) {
             return self::issue(400, 'INVALID_REQUEST', 'INVALID_STRING_MAX_LENGTH');
         }
         $id = $this->id();
+        $status = $source === 'paypal' ? 'PAYER_ACTION_REQUIRED' : 'CREATED';
         $this->orders[$id] = [
             'id' => $id,
-            'status' => 'PAYER_ACTION_REQUIRED',
+            'status' => $status,
             'unit' => $unit,
-            'vault' => isset($data['payment_source']['paypal']['attributes']['vault']),
+            'source' => $source,
+            'vault' => isset($data['payment_source'][$source]['attributes']['vault']),
             'context' => $context,
             'captures' => [],
             'refunds' => [],
         ];
+        $links = [['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v2/checkout/orders/'.$id, 'rel' => 'self', 'method' => 'GET']];
+        if ($source === 'paypal') {
+            $links[] = ['href' => 'https://www.sandbox.paypal.com/checkoutnow?token='.$id, 'rel' => 'payer-action', 'method' => 'GET'];
+        }
 
-        return self::json([
-            'id' => $id,
-            'status' => 'PAYER_ACTION_REQUIRED',
-            'payment_source' => ['paypal' => []],
-            'links' => [
-                ['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v2/checkout/orders/'.$id, 'rel' => 'self', 'method' => 'GET'],
-                ['href' => 'https://www.sandbox.paypal.com/checkoutnow?token='.$id, 'rel' => 'payer-action', 'method' => 'GET'],
-            ],
-        ], 200);
+        return self::json(array_filter(['id' => $id, 'status' => $status, 'payment_source' => $source === 'none' ? null : [$source => (object) []], 'links' => $links], static fn (mixed $value): bool => $value !== null), 200);
     }
 
     /**
@@ -496,14 +538,18 @@ final class RecordedPayPal
         if (! isset($this->orders[$id])) {
             return self::notFound();
         }
-        if ($request->body() !== '{}') {
+        $order = $this->orders[$id];
+        $saved = $order['source'] === 'none' ? $this->savedSource($request) : null;
+        if (($order['source'] === 'none') !== ($saved !== null) || ($saved === null && $request->body() !== '{}')) {
             return self::issue(400, 'INVALID_REQUEST', 'MALFORMED_REQUEST_JSON');
         }
-        $order = $this->orders[$id];
         if ($order['captures'] !== []) {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', 'ORDER_ALREADY_CAPTURED');
         }
-        if ($order['status'] !== 'APPROVED') {
+        if ($saved !== null && ($saved['issue'] ?? null) !== null) {
+            return self::issue(422, 'UNPROCESSABLE_ENTITY', (string) $saved['issue']);
+        }
+        if ($saved === null && $order['status'] !== 'APPROVED') {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', 'ORDER_NOT_APPROVED');
         }
         $fault = $this->captureFault;
@@ -514,15 +560,48 @@ final class RecordedPayPal
         if ($fault === 'limited') {
             return self::json(['name' => 'RATE_LIMIT_REACHED', 'message' => 'Too many requests. Blocked due to rate limiting.', 'debug_id' => '90957fca61720'], 429);
         }
-        $ending = $this->endings[$id] ?? ['status' => 'COMPLETED'];
+        $ending = $saved === null ? $this->endings[$id] ?? ['status' => 'COMPLETED'] : $this->methodEndings[(string) $saved['token']] ?? ['status' => 'COMPLETED'];
         if (isset($ending['issue'])) {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', $ending['issue']);
+        }
+        if ($saved !== null) {
+            $this->orders[$id]['source'] = (string) $saved['type'];
+            $this->orders[$id]['charged'] = (string) $saved['token'];
         }
         $this->takeCapture($id, $ending);
 
         return $fault === 'afterTaking'
             ? self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61721'], 500)
             : self::json($this->order($id), 201);
+    }
+
+    /**
+     * The saved method a capture of an order made with no payment source names, as PayPal takes it: one
+     * vault id of the type its payment source names, and a stored credential the merchant started; the
+     * issue PayPal turns it down with where the vault does not hold that id of that type. Null when the
+     * capture names no such source.
+     *
+     * @param  Request  $request  The capture.
+     * @return ?array{type: string, token: string, issue: ?string}
+     */
+    private function savedSource(Request $request): ?array
+    {
+        $source = $request->data()['payment_source'] ?? null;
+        if (! is_array($source) || count($source) !== 1) {
+            return null;
+        }
+        $type = (string) array_key_first($source);
+        $token = $source[$type]['vault_id'] ?? null;
+        if (! in_array($type, ['card', 'paypal'], true) || ! is_string($token) || ($source[$type]['stored_credential']['payment_initiator'] ?? null) !== 'MERCHANT') {
+            return null;
+        }
+        $issue = match (true) {
+            ! isset($this->vault[$token]) => 'INVALID_VAULT_ID',
+            $this->vault[$token]['type'] !== $type => 'MISMATCHED_VAULT_ID_TO_PAYMENT_SOURCE',
+            default => null,
+        };
+
+        return ['type' => $type, 'token' => $token, 'issue' => $issue];
     }
 
     /**
@@ -552,8 +631,7 @@ final class RecordedPayPal
         ], static fn (mixed $value): bool => $value !== null);
         $this->nextRefunds = ['status' => 'COMPLETED'];
         if ($order['vault'] && $ending['status'] === 'COMPLETED') {
-            $token = 'v'.strtolower($this->id());
-            $this->vault[$token] = $id;
+            $token = $this->keep($order['source'] === 'card' ? 'card' : 'paypal', $id);
             $this->orders[$id]['vaulted'] = $token;
         }
     }
@@ -627,11 +705,21 @@ final class RecordedPayPal
      */
     private function createdSetup(array $data): PromiseInterface
     {
-        if (! is_array($data['payment_source']['paypal']['experience_context'] ?? null)) {
+        $card = isset($data['payment_source']['card']);
+        if (! $card && ! is_array($data['payment_source']['paypal']['experience_context'] ?? null)) {
+            return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
+        }
+        if ($card && isset($data['payment_source']['card']['number'])) {
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
         }
         $id = $this->id();
-        $this->setups[$id] = [
+        $this->setups[$id] = $card ? [
+            'id' => $id,
+            'customer' => ['id' => 'customer_4029352050'],
+            'status' => 'PAYER_ACTION_REQUIRED',
+            'payment_source' => ['card' => (object) []],
+            'links' => [['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v3/vault/setup-tokens/'.$id, 'rel' => 'self', 'method' => 'GET']],
+        ] : [
             'id' => $id,
             'status' => 'PAYER_ACTION_REQUIRED',
             'payment_source' => ['paypal' => ['usage_type' => 'MERCHANT']],
@@ -655,10 +743,53 @@ final class RecordedPayPal
         if ($this->setups[$setup]['status'] !== 'APPROVED') {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', 'SETUP_TOKEN_NOT_APPROVED');
         }
-        $token = 'v'.strtolower($this->id());
-        $this->vault[$token] = $setup;
+        $token = $this->keep(isset($this->setups[$setup]['customer']) ? 'card' : 'paypal', $setup);
 
-        return self::json(['id' => $token, 'customer' => ['id' => 'customer_4029352050'], 'payment_source' => ['paypal' => ['email_address' => 'payer@example.org', 'usage_type' => 'MERCHANT']]], 201);
+        return self::json($this->paymentToken($token), 201);
+    }
+
+    /**
+     * The vault keeps a method, and the charges of the next method saved end as a test said.
+     *
+     * @param  string  $type  `paypal` or `card`.
+     * @param  string  $from  The setup token or the order it came from.
+     * @return string Its token.
+     */
+    private function keep(string $type, string $from): string
+    {
+        $token = 'v'.strtolower($this->id());
+        $this->vault[$token] = ['type' => $type, 'from' => $from];
+        if ($this->nextMethodEnding !== null) {
+            $this->methodEndings[$token] = $this->nextMethodEnding;
+            $this->nextMethodEnding = null;
+        }
+
+        return $token;
+    }
+
+    /**
+     * A payment token as PayPal's vault shows it.
+     *
+     * @param  string  $token  Its token.
+     * @return array<string, mixed>
+     */
+    private function paymentToken(string $token): array
+    {
+        $source = $this->vault[$token]['type'] === 'card'
+            ? ['card' => self::card()]
+            : ['paypal' => ['email_address' => 'payer@example.org', 'usage_type' => 'MERCHANT']];
+
+        return ['id' => $token, 'customer' => ['id' => 'customer_4029352050'], 'payment_source' => $source];
+    }
+
+    /**
+     * The hints of the card the payer types into the card fields, as PayPal shows a card.
+     *
+     * @return array<string, string>
+     */
+    private static function card(): array
+    {
+        return ['brand' => 'VISA', 'last_digits' => '4242', 'expiry' => '2030-07'];
     }
 
     /**
@@ -687,16 +818,17 @@ final class RecordedPayPal
         $order = $this->orders[$id];
         $captures = array_map(static fn (array $capture): array => array_diff_key($capture, ['refunds_end' => true]), $order['captures']);
         $payments = array_filter(['captures' => $captures, 'refunds' => $order['refunds']], static fn (array $list): bool => $list !== []);
-        $paypal = ['email_address' => 'payer@example.org', 'account_id' => 'QYR5Z8XDVJNXQ'];
+        $type = $order['source'] === 'card' ? 'card' : 'paypal';
+        $source = $type === 'card' ? ['brand' => 'VISA', 'last_digits' => '4242'] : ['email_address' => 'payer@example.org', 'account_id' => 'QYR5Z8XDVJNXQ'];
         if (isset($order['vaulted'])) {
-            $paypal['attributes'] = ['vault' => ['id' => $order['vaulted'], 'status' => 'VAULTED', 'customer' => ['id' => 'customer_4029352050']]];
+            $source['attributes'] = ['vault' => ['id' => $order['vaulted'], 'status' => 'VAULTED', 'customer' => ['id' => 'customer_4029352050']]];
         }
 
         return [
             'id' => $id,
             'intent' => 'CAPTURE',
             'status' => $order['status'],
-            'payment_source' => ['paypal' => $paypal],
+            ...($order['source'] === 'none' ? [] : ['payment_source' => [$type => $source]]),
             'purchase_units' => [[...$order['unit'], ...($payments === [] ? [] : ['payments' => $payments])]],
             'links' => [['href' => PayPalSettings::API[PayPalSettings::SANDBOX].'/v2/checkout/orders/'.$id, 'rel' => 'self', 'method' => 'GET']],
         ];

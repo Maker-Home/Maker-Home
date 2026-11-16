@@ -23,14 +23,20 @@ use App\Support\Memberships\Money;
  * maps to one reason: the payer must act where PayPal asks for the payer to be sent back to it, the
  * method never works where PayPal refused the payment for good, and try again later where only a limit
  * stood in the way; any other issue is PayPal's fault. A refund is read the same way.
+ *
+ * A method PayPal's vault keeps is a payer's PayPal account, shown under PayPal's name, or a card, shown
+ * by its brand, its last four digits and its expiry where PayPal gives them; its token is the vault's id.
  */
 final class PayPalTranslation
 {
     /** The issues on which the payer must act, at PayPal. */
-    private const array PAYER_MUST_ACT = ['INSTRUMENT_DECLINED', 'PAYER_ACTION_REQUIRED', 'ORDER_NOT_APPROVED', 'PAYER_CANNOT_PAY', 'ORDER_EXPIRED', 'REDIRECT_PAYER_FOR_ALTERNATE_FUNDING'];
+    private const array PAYER_MUST_ACT = ['INSTRUMENT_DECLINED', 'PAYER_ACTION_REQUIRED', 'ORDER_NOT_APPROVED', 'PAYER_CANNOT_PAY', 'ORDER_EXPIRED', 'REDIRECT_PAYER_FOR_ALTERNATE_FUNDING', 'CARD_EXPIRED', 'PAYMENT_SOURCE_DECLINED_BY_PROCESSOR'];
 
-    /** The issues on which the payment will never be taken. */
-    private const array NEVER_WORKS = ['TRANSACTION_REFUSED', 'COMPLIANCE_VIOLATION', 'PAYER_ACCOUNT_LOCKED_OR_CLOSED', 'PAYER_ACCOUNT_RESTRICTED'];
+    /**
+     * The issues on which the payment will never be taken: among them a saved method's vault id PayPal
+     * does not have, or that is not of the type of method it was sent as, which its Orders v2 errors give.
+     */
+    public const array NEVER_WORKS = ['TRANSACTION_REFUSED', 'COMPLIANCE_VIOLATION', 'PAYER_ACCOUNT_LOCKED_OR_CLOSED', 'PAYER_ACCOUNT_RESTRICTED', 'INVALID_VAULT_ID', 'MISMATCHED_VAULT_ID_TO_PAYMENT_SOURCE'];
 
     /** The issues on which the same payment may be taken later. */
     private const array TRY_AGAIN_LATER = ['MAX_NUMBER_OF_PAYMENT_ATTEMPTS_EXCEEDED', 'TRANSACTION_LIMIT_EXCEEDED'];
@@ -226,23 +232,79 @@ final class PayPalTranslation
     }
 
     /**
-     * The account an order saved for later, where the payer's account was kept in PayPal's vault.
+     * The method an order saved for later, where the payer's account or card was kept in PayPal's vault:
+     * none while the vault's status is not `VAULTED`, since PayPal names no id before.
      *
      * @param  array<array-key, mixed>  $order  The order, or the answer to its capture.
      *
-     * @throws PluginNonsense When the token is not of a token's shape.
+     * @throws PluginNonsense When the token or a hint is not of its shape.
      */
     public static function vaultedOf(array $order): ?PaymentSavedMethod
     {
         $source = $order['payment_source'] ?? null;
-        $paypal = is_array($source) ? ($source['paypal'] ?? null) : null;
-        $attributes = is_array($paypal) ? ($paypal['attributes'] ?? null) : null;
-        $vault = is_array($attributes) ? ($attributes['vault'] ?? null) : null;
-        if (! is_array($vault) || ($vault['status'] ?? null) !== 'VAULTED' || ! is_string($vault['id'] ?? null)) {
-            return null;
+        foreach (['card', 'paypal'] as $type) {
+            $method = is_array($source) ? ($source[$type] ?? null) : null;
+            $attributes = is_array($method) ? ($method['attributes'] ?? null) : null;
+            $vault = is_array($attributes) ? ($attributes['vault'] ?? null) : null;
+            if (is_array($method) && is_array($vault) && ($vault['status'] ?? null) === 'VAULTED' && is_string($vault['id'] ?? null)) {
+                return $type === 'card' ? self::savedCard($vault['id'], $method) : self::savedAccount($vault['id']);
+            }
         }
 
-        return self::savedAccount($vault['id']);
+        return null;
+    }
+
+    /**
+     * The method a payment token of the vault holds, as PayPal's answer to making or reading one gives it:
+     * a card where its payment source is a card, else a PayPal account.
+     *
+     * @param  string  $token  The vault's id for it.
+     * @param  array<array-key, mixed>  $paymentToken  The payment token.
+     *
+     * @throws PluginNonsense When the token or a hint is not of its shape.
+     */
+    public static function savedMethod(string $token, array $paymentToken): PaymentSavedMethod
+    {
+        $source = $paymentToken['payment_source'] ?? null;
+        $card = is_array($source) ? ($source['card'] ?? null) : null;
+
+        return is_array($card) ? self::savedCard($token, $card) : self::savedAccount($token);
+    }
+
+    /**
+     * The type of method a payment token of the vault holds, as PayPal's answer to reading it names it:
+     * `card` or `paypal`; null for any other, which this plugin never saves.
+     *
+     * @param  array<array-key, mixed>  $paymentToken  The payment token.
+     */
+    public static function methodType(array $paymentToken): ?string
+    {
+        $source = $paymentToken['payment_source'] ?? null;
+        foreach (['card', 'paypal'] as $type) {
+            if (is_array($source) && is_array($source[$type] ?? null)) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A card kept in PayPal's vault, as a saved method: its brand, its last four digits, and its expiry,
+     * which PayPal writes as year and month. Nothing else of the card is read.
+     *
+     * @param  string  $token  The vault's id for it.
+     * @param  array<array-key, mixed>  $card  The card, as PayPal shows it.
+     *
+     * @throws PluginNonsense When the token is not of a token's shape.
+     */
+    public static function savedCard(string $token, array $card): PaymentSavedMethod
+    {
+        $brand = is_string($card['brand'] ?? null) && preg_match('/^[A-Z_]{2,30}$/', $card['brand']) === 1 ? $card['brand'] : null;
+        $lastFour = is_string($card['last_digits'] ?? null) && preg_match('/^\d{4}\z/', $card['last_digits']) === 1 ? $card['last_digits'] : null;
+        $expiry = is_string($card['expiry'] ?? null) && preg_match('/^(\d{4})-(0[1-9]|1[0-2])\z/', $card['expiry'], $parts) === 1 ? [(int) $parts[2], (int) $parts[1]] : [null, null];
+
+        return new PaymentSavedMethod($token, PaymentMethodType::Card, $brand, $lastFour, $expiry[0], $expiry[1]);
     }
 
     /**

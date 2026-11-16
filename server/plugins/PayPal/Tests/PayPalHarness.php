@@ -76,12 +76,12 @@ final class PayPalHarness
     /**
      * Complete settings, as an admin saves them.
      *
-     * @return array<string, string>
+     * @return array<string, string|bool>
      */
     public static function settings(): array
     {
         return [
-            'environment' => PayPalSettings::SANDBOX,
+            PayPalSettings::SANDBOX_SETTING => true,
             'clientId' => RecordedPayPal::CLIENT_ID,
             'clientSecret' => RecordedPayPal::CLIENT_SECRET,
             'webhookId' => self::WEBHOOK_ID,
@@ -93,11 +93,11 @@ final class PayPalHarness
     /**
      * The plugin, with the settings changed as given: a null value is a setting left unset.
      *
-     * @param  array<string, ?string>  $changes  The settings to change.
+     * @param  array<string, string|bool|null>  $changes  The settings to change.
      */
     public function plugin(array $changes = []): PayPalPayments
     {
-        $settings = array_filter([...self::settings(), ...$changes], static fn (?string $value): bool => $value !== null);
+        $settings = array_filter([...self::settings(), ...$changes], static fn (string|bool|null $value): bool => $value !== null);
         $api = new PayPalApi($this->paypal->http, $this->clock);
 
         return new PayPalPayments(

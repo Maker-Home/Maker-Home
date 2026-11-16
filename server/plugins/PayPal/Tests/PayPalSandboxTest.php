@@ -28,7 +28,7 @@ use Tests\TestCase;
 /**
  * The PayPal plugin against PayPal's own sandbox, in the sandbox group, which the default run leaves
  * out: run on purpose with `mh test sandbox`, with `MH_SANDBOX_PAY_PAL` set to a JSON object of the
- * plugin's settings (`settings`) for a sandbox REST app, its environment `sandbox`. It proves the
+ * plugin's settings (`settings`) for a sandbox REST app, its `sandbox` setting true. It proves the
  * credentials and begins checkouts, which nobody approves, so they run out at PayPal and take nothing.
  * Skipped when it is not set.
  *
@@ -45,7 +45,31 @@ use Tests\TestCase;
  * - whether a signed notification sent again carries its first transmission time or a new one, which a
  *   webhook pointed at a listener of the account's own shows;
  * - that a refund's `custom_id` holds 127 characters at most, so a longer reference is sent as its digest;
- * - whether the account may charge a saved account with the payer away, which is not declared;
+ * - that an order and a setup token made for the card fields, with a card as their payment source and no
+ *   card in it, are taken as PayPal's guides to card fields show them (a case here);
+ * - that the card fields load from `www.paypal.com` under the client id in both environments, that
+ *   `onApprove` gives `orderID` and `vaultSetupToken` as the guides show, and that PayPal's SDK runs under
+ *   a page whose policy lets in only the hosts under `paypal.com` and `paypalobjects.com`, with no
+ *   inline script or style, which PayPal's guide to a page's policy allows only with a nonce (no case
+ *   here: it needs a browser and a payer);
+ * - that the account is approved for advanced card payments, which the card fields need, and for
+ *   charging a saved PayPal account with the payer away (no case here: it is the account's own state,
+ *   and PayPal answers a card checkout of an account not approved with an issue the guides do not name);
+ * - that the vault id and its status `VAULTED` are in the answer to the capture of an order that saves
+ *   a card, and not only in the notification of a payment token made later, which the guide to saving
+ *   during a purchase says comes where the status is `APPROVED` (no case here: it needs a payer);
+ * - that an order made with no payment source is captured with a vault id as its payment source and a
+ *   stored credential the merchant started, with the payer away, and the capture is in that answer (no
+ *   case here: it needs a saved method, which needs a payer); and that a vault id PayPal does not hold
+ *   is answered 422 with `INVALID_VAULT_ID`, as the Orders v2 errors give it (a case here);
+ * - that a saved card charged with `payment_type` `UNSCHEDULED` is taken without the card network's
+ *   reference of its first payment, which PayPal derives for a card its vault kept, and is not turned
+ *   down with `MISSING_PREVIOUS_REFERENCE`; and whether dues are to be marked `RECURRING`, which the
+ *   charge as the core asks it does not say (no case here: it needs a saved card);
+ * - that a payment token PayPal's vault does not hold is read as 404 with `RESOURCE_NOT_FOUND` (a case
+ *   here);
+ * - how long PayPal keeps an order made with no payment source that was never captured, and a request id
+ *   (no case here: it takes days);
  * - how long PayPal goes on showing an order, a captured one above all: a refund is asked for only while
  *   an order under its charge shows the capture, and completing an order takes one PayPal no longer
  *   shows as holding nothing (no case here: it takes days);
@@ -116,6 +140,42 @@ final class PayPalSandboxTest extends TestCase
     }
 
     /**
+     * A checkout on the card fields begins an order and a setup token PayPal takes, and takes nothing.
+     */
+    public function test_a_checkout_on_the_card_fields_begins_an_order_and_a_setup_token_paypal_takes(): void
+    {
+        foreach ([100 => false, 0 => true] as $amount => $save) {
+            $reference = 'sandbox-'.bin2hex(random_bytes(8));
+
+            $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $save, 'A sandbox checkout on the card fields'));
+
+            $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $save ? 'A setup token.' : 'An order.');
+            $this->assertSame(PaymentPresentationType::Fields, $start->presentation->type);
+        }
+    }
+
+    /**
+     * A saved method PayPal does not hold is read as not found, and captured as an invalid vault id.
+     */
+    public function test_a_saved_method_paypal_does_not_hold_is_read_as_not_found_and_captured_as_an_invalid_vault_id(): void
+    {
+        $settings = PayPalSettings::read(new PluginSettings($this->sandbox()));
+        $api = new PayPalApi(new Factory, $this->app->make(ClockInterface::class));
+        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+
+        $read = $api->json($settings, 'GET', '/v3/vault/payment-tokens/sandboxnosuchtoken');
+        $order = $api->json($settings, 'POST', '/v2/checkout/orders', ['intent' => 'CAPTURE', 'purchase_units' => [['custom_id' => $reference, 'amount' => ['currency_code' => 'USD', 'value' => '1.00']]]], 'key-'.$reference);
+        $this->assertInstanceOf(PayPalAnswer::class, $order);
+        $this->assertSame('CREATED', $order->body['status'] ?? null, 'An order with no payment source waits.');
+        $captured = $api->json($settings, 'POST', '/v2/checkout/orders/'.rawurlencode((string) ($order->body['id'] ?? '')).'/capture', ['payment_source' => ['card' => ['vault_id' => 'sandboxnosuchtoken', 'stored_credential' => ['payment_initiator' => 'MERCHANT', 'payment_type' => 'UNSCHEDULED', 'usage' => 'SUBSEQUENT']]]], 'capture-'.$reference);
+
+        $this->assertInstanceOf(PayPalAnswer::class, $read);
+        $this->assertTrue($read->notFound());
+        $this->assertInstanceOf(PayPalAnswer::class, $captured);
+        $this->assertSame([422, 'INVALID_VAULT_ID'], [$captured->status, $captured->issue()]);
+    }
+
+    /**
      * An order PayPal does not have is answered as paypal's own not found.
      */
     public function test_an_order_paypal_does_not_have_is_answered_as_paypal_s_own_not_found(): void
@@ -151,18 +211,18 @@ final class PayPalSandboxTest extends TestCase
     /**
      * The sandbox's settings; the test is skipped when none is given.
      *
-     * @return array<string, string>
+     * @return array<string, string|bool>
      */
     private function sandbox(): array
     {
         $given = $this->app->make(Repository::class)->get('sandbox.PayPal');
         $sandbox = is_string($given) ? json_decode($given, true) : null;
-        if (! is_array($sandbox) || ! is_array($sandbox['settings'] ?? null) || ($sandbox['settings']['environment'] ?? null) !== 'sandbox') {
+        if (! is_array($sandbox) || ! is_array($sandbox['settings'] ?? null) || ($sandbox['settings'][PayPalSettings::SANDBOX_SETTING] ?? null) !== true) {
             $this->markTestSkipped('MH_SANDBOX_PAY_PAL is not set to the settings of a sandbox REST app.');
         }
         $settings = [];
         foreach ($sandbox['settings'] as $key => $value) {
-            if (is_string($key) && is_string($value)) {
+            if (is_string($key) && (is_string($value) || is_bool($value))) {
                 $settings[$key] = $value;
             }
         }
