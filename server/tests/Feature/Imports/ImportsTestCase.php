@@ -25,6 +25,7 @@ use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\SignInPages\Passwords;
 use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
@@ -380,5 +381,17 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function tail(): string
     {
         return bin2hex(random_bytes(5));
+    }
+
+    /**
+     * A person who signs in here: a sign-in address and a password they set, so their details are theirs
+     * and no import's (MIG-25).
+     */
+    protected function signsInHere(): Person
+    {
+        $person = $this->people->withSignIn();
+        DB::transaction(fn (): mixed => $this->app->make(Passwords::class)->set($person, 'a sample password of the tests'));
+
+        return $person;
     }
 }

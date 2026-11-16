@@ -228,14 +228,6 @@ enum Permission: string
     /** Approve or turn down a joining on a plan that needs approval (MEM-4). */
     case MembersJoiningApprove = 'members.joining.approve';
 
-    // The claims part.
-
-    /** Read who has claimed the record the move brought, and who has not (MIG-4). */
-    case MembersClaimView = 'members.claim.view';
-
-    /** Send a person the link that claims the record the move brought (MIG-4). */
-    case MembersClaimInvite = 'members.claim.invite';
-
     // The hand-overs part.
 
     /** Start a hand-over, in which a person fills in their own forms on an admin's screen (ADM-10, SEC-33). */
@@ -736,9 +728,6 @@ enum Permission: string
             // The joining part.
             self::MembersJoiningOwn,
             self::MembersJoiningApprove => Area::Members,
-            // The claims part.
-            self::MembersClaimView,
-            self::MembersClaimInvite => Area::Members,
             // The hand-overs part.
             self::MembersHandOverStart,
             self::MembersHandOverUse,
@@ -949,9 +938,6 @@ enum Permission: string
             // The joining part.
             self::MembersJoiningOwn => Level::None,
             self::MembersJoiningApprove => Level::Manage,
-            // The claims part.
-            self::MembersClaimView => Level::View,
-            self::MembersClaimInvite => Level::Work,
             // The hand-overs part.
             self::MembersHandOverStart => Level::Work,
             self::MembersHandOverUse,
@@ -1200,8 +1186,6 @@ enum Permission: string
             self::SystemLogView => true,
             // The agreements part.
             self::MembersAgreementView => true,
-            // The claims part.
-            self::MembersClaimView => true,
             // The directory part.
             self::MembersDirectorySearch => true,
             // The services part.
@@ -1399,9 +1383,6 @@ enum Permission: string
             // The joining part.
             self::MembersJoiningOwn,
             self::MembersJoiningApprove => false,
-            // The claims part.
-            self::MembersClaimView,
-            self::MembersClaimInvite => false,
             // The hand-overs part.
             self::MembersHandOverStart,
             self::MembersHandOverUse => false,

@@ -13,7 +13,7 @@ use App\Support\Settings\SettingChecks;
  * number.
  *
  * Each type of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up
- * link days, an undo and the link that confirms an address for messages a week, a claim's link two weeks. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about types of character: one length where the
+ * link days, an undo and the link that confirms an address for messages a week. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about types of character: one length where the
  * password is the only factor, a shorter one where a second factor is always used (R28). Past a set
  * number of wrong passwords for one address from one source in a window, each makes that source's next
  * guess wait a short while, never longer than a set longest wait, so the address is never locked out;
@@ -68,9 +68,6 @@ final class SignInPagesSettings
     /** How long the link that confirms an address for messages lives. */
     public const string MESSAGE_ADDRESS_LINK_SECONDS = 'messageAddressLinkSeconds';
 
-    /** How long the link that claims a record the move brought lives (MIG-4). */
-    public const string CLAIM_LINK_SECONDS = 'claimLinkSeconds';
-
     /** How many wrong passwords for one address from one source in the window are checked with no wait. */
     public const string WRONG_PASSWORDS_BEFORE_SLOWING = 'wrongPasswordsBeforeSlowing';
 
@@ -113,7 +110,6 @@ final class SignInPagesSettings
         self::SIGN_IN_ADDRESS_LINK_SECONDS => [86_400, 600],
         self::SIGN_IN_ADDRESS_UNDO_SECONDS => [604_800, 600],
         self::MESSAGE_ADDRESS_LINK_SECONDS => [604_800, 600],
-        self::CLAIM_LINK_SECONDS => [1_209_600, 3_600],
         self::SIGN_IN_PAGES_SESSION_SECONDS => [31_536_000, 3_600],
         self::PASSWORD_LEAST_LENGTH => [8, 8],
         self::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => [8, 8],

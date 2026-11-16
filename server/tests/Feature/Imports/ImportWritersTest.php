@@ -67,7 +67,7 @@ final class ImportWritersTest extends ImportsTestCase
     public function test_a_household_the_people_part_refuses_is_listed_with_its_words(): void
     {
         $source = $this->source();
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $this->actors->actingAs(FakeActorContext::person(), fn (): Household|Refusal => DB::transaction(fn (): Household|Refusal => $this->households->create($signsIn)));
         $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
         $this->held->hold($source->name(), $this->person('c1', 'b1', true), self::personRecord('c2', 'Sample c2', [ImportFields::EMAIL => $email, ImportFields::HOUSEHOLD_REFERENCE => 'b1', ImportFields::HOUSEHOLD_PAYER => false]));
@@ -81,7 +81,7 @@ final class ImportWritersTest extends ImportsTestCase
     public function test_a_household_a_person_who_signs_in_here_joined_in_the_run_that_matched_them_is_listed_by_them(): void
     {
         $source = $this->source();
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
         $this->held->hold($source->name(), $this->person('m1', 'b1', true), self::personRecord('m2', 'Sample m2', [ImportFields::EMAIL => $email, ImportFields::HOUSEHOLD_REFERENCE => 'b1', ImportFields::HOUSEHOLD_PAYER => false]));
 

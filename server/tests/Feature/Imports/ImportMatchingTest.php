@@ -48,7 +48,7 @@ final class ImportMatchingTest extends ImportsTestCase
     public function test_a_sign_in_address_matches_whatever_the_name_and_the_day_of_birth(): void
     {
         $source = $this->source();
-        $person = $this->people->withSignIn();
+        $person = $this->signsInHere();
         $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
         $this->held->hold($source->name(), self::personRecord('s1', 'Wholly Other Name', [ImportFields::EMAIL => $email, ImportFields::DATE_OF_BIRTH => $this->day(-5000)]));
 
@@ -61,7 +61,7 @@ final class ImportMatchingTest extends ImportsTestCase
     public function test_an_address_two_people_hold_matches_nobody_even_when_one_signs_in_with_it(): void
     {
         $source = $this->source();
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $records = $this->app->make(PersonRecords::class);
         $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
         $records->create(new NewPerson(name: 'Typed Sample', email: strtoupper($email)));

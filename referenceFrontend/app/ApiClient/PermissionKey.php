@@ -73,8 +73,6 @@ enum PermissionKey: string
     case MembersHouseholdManage = 'members.household.manage';
     case MembersJoiningOwn = 'members.joining.own';
     case MembersJoiningApprove = 'members.joining.approve';
-    case MembersClaimView = 'members.claim.view';
-    case MembersClaimInvite = 'members.claim.invite';
     case MembersHandOverStart = 'members.handOver.start';
     case MembersHandOverUse = 'members.handOver.use';
     case MembersLinkTokenEnd = 'members.linkToken.end';

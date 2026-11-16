@@ -26,12 +26,12 @@ final class MenuGroupsTest extends TestCase
         }
     }
 
-    public function test_the_people_group_holds_the_list_of_people_the_plans_the_agreements_and_claiming_and_no_page_for_one_act(): void
+    public function test_the_people_group_holds_the_list_of_people_the_plans_and_the_agreements_and_no_page_for_one_act(): void
     {
         $people = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === AdminMenuGroup::People));
         usort($people, static fn (AdminMenuEntry $one, AdminMenuEntry $other): int => $one->position <=> $other->position);
 
-        $this->assertSame(['People', 'Plans', 'Agreements', 'Claiming'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $people), 'Memberships have no list of their own, and resetting a second factor is done on the person\'s page.');
+        $this->assertSame(['People', 'Plans', 'Agreements'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $people), 'Memberships have no list of their own, and resetting a second factor is done on the person\'s page.');
     }
 
     public function test_the_entries_of_today_stand_in_the_groups_of_the_map(): void
@@ -45,7 +45,6 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(AdminMenuGroup::People, $groups['People']);
         $this->assertSame(AdminMenuGroup::People, $groups['Plans'], 'The plans stand beside the people.');
         $this->assertSame(AdminMenuGroup::People, $groups['Agreements'], 'What people sign stands beside the people.');
-        $this->assertSame(AdminMenuGroup::People, $groups['Claiming'], 'Who has claimed their record stands beside the people.');
         $this->assertSame(AdminMenuGroup::MessagesAndPages, $groups['Notifications']);
         $this->assertSame(AdminMenuGroup::ReportsAndRecords, $groups['Audit trail']);
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Needs attention']);
@@ -66,7 +65,7 @@ final class MenuGroupsTest extends TestCase
             $this->assertSame(AdminMenuGroup::Money, $groups[$label], "{$label} stand in the money group.");
         }
         $this->assertSame(AdminMenuGroup::SetUp, $groups['Services'], 'The services stand where what is offered is set up.');
-        $this->assertCount(34, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
+        $this->assertCount(33, $groups, 'Today\'s entries but the person\'s own sign-in sessions, the memberships, the second factor resets and the imports.');
         $this->assertArrayNotHasKey('Sign-in sessions', $groups, 'The person\'s own sessions are reached from the account menu.');
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),

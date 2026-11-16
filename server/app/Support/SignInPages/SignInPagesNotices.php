@@ -16,12 +16,10 @@ use App\Support\Notifications\Wording;
  * change on the security pages, the link that confirms a new sign-in address, the link that undoes a
  * person's own change of it, sent to the address it replaced, the link that confirms an address a
  * person's messages go to, sent to that address, a set-up link, which chooses a first password (MEM-4,
- * W-4), and the link that claims a record the move brought, sent to the address it sets up the sign-in
- * with (MIG-4, W-72). Each goes by email only, at once, to the one address it is about, and none can be
- * switched off, since each is asked for by the person or for them. Each but the set-up link and the
- * claim's link is sent to an address on the do-not-send list as well: using the link takes the address
- * off the list (MSG-6, R79). Those two are sent by the system, not asked for on the pages, so a listed
- * address is sent neither. To an
+ * W-4). Each goes by email only, at once, to the one address it is about, and none can be switched off,
+ * since each is asked for by the person or for them. Each but the set-up link is sent to an address on
+ * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). The set-up
+ * link is sent by the system, not asked for on the pages, so a listed address is not sent it. To an
  * address nobody confirmed, the person's name is left out (SEC-14); the undo's link and the link that
  * confirms an address for messages carry no name at all, since the address the first goes to may be
  * nobody's now and the second's may be somebody else's (R242). Those two links work for days, so each
@@ -54,9 +52,6 @@ final readonly class SignInPagesNotices
 
     /** The link that chooses a first password, sent to the sign-in address it is for. */
     public const string SET_UP_LINK = 'signIn.setUpLink';
-
-    /** The link that claims a record the move brought, sent to the address it sets up the sign-in with. */
-    public const string CLAIM_LINK = 'signIn.claimLink';
 
     /** The made-up value of each parameter, plain and secret. */
     private const array SAMPLES = [
@@ -93,9 +88,6 @@ final readonly class SignInPagesNotices
                 typed: [], lasting: true),
             self::notice(self::SET_UP_LINK, 'Set up how you sign in',
                 'Hello {name}. Open this link to choose a password and sign in to {organization}: {link} It works once, within {days} days. If you did not expect it, you can ignore this message.',
-                askedFor: false),
-            self::notice(self::CLAIM_LINK, 'Your member record is ready for you',
-                'Hello {name}. {organization} now keeps its member records here. Open this link to set up how you sign in, with this address: {link} It works once, within {days} days. Until you have set up your sign-in, the page shows nothing of your record. If you did not expect it, you can ignore this message.',
                 askedFor: false),
         ];
     }

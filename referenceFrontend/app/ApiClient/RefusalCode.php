@@ -147,8 +147,6 @@ enum RefusalCode: string
     case PaymentUnderWay = 'paymentUnderWay';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
-    case ClaimNeedsOwnAddress = 'claimNeedsOwnAddress';
-    case ClaimInvitationRefused = 'claimInvitationRefused';
     case AlreadySetUp = 'alreadySetUp';
     case AddressNotAllowed = 'addressNotAllowed';
     case SearchRunInProgress = 'searchRunInProgress';

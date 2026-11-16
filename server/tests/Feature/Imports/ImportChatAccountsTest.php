@@ -84,7 +84,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
     {
         $source = $this->source();
         $this->chatTransport($source);
-        $person = $this->people->withSignIn();
+        $person = $this->signsInHere();
         $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
         $this->held->hold($source->name(), self::personRecord('w1', 'Wren Sample', [ImportFields::EMAIL => $email, ImportFields::CHAT_ACCOUNT => self::account()]));
 
@@ -185,7 +185,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
 
         $this->assertSame([$account, TiedBy::Import], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->tied_by], 'The tie is the import\'s now.');
         $this->assertSame([], $this->unplacedOf($run));
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccountService::class)->tieMatch($signsIn, $chat, $account, true));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::ChatAccountTaken, $refused->code);

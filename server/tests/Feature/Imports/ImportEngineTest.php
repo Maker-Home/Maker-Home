@@ -253,7 +253,7 @@ final class ImportEngineTest extends ImportsTestCase
         $source = $this->source();
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['level-1' => $plan]);
-        $holder = $this->people->withSignIn();
+        $holder = $this->signsInHere();
         $email = (string) $this->app->make(SignInAddresses::class)->of($holder)?->value;
         $ours = $this->memberships->inGoodStanding($plan, $holder);
         $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $ours->id)->count();
@@ -274,7 +274,7 @@ final class ImportEngineTest extends ImportsTestCase
     public function test_a_person_who_signs_in_here_keeps_their_own_details(): void
     {
         $source = $this->source();
-        $person = $this->people->withSignIn();
+        $person = $this->signsInHere();
         $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
         $this->held->hold($source->name(), self::personRecord('s1', 'Another Name', [ImportFields::EMAIL => $email]));
 
@@ -288,7 +288,7 @@ final class ImportEngineTest extends ImportsTestCase
     public function test_the_source_is_in_charge_of_the_details_of_a_person_it_brought_until_they_sign_in_here(): void
     {
         $source = $this->source();
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
         $neverImported = $this->people->person();
         $this->held->hold($source->name(), self::personRecord('c1', 'Linden Charge Sample'), self::personRecord('c2', 'Another Name', [ImportFields::EMAIL => $email]));

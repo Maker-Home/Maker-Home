@@ -59,7 +59,7 @@ final class ImportMergeTest extends ImportsTestCase
         $newer = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g8')->sole();
         $kept = $this->stored(Person::class)->whereKey($older->localId())->sole();
         $merged = $this->stored(Person::class)->whereKey($newer->localId())->sole();
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));
         $records = $this->app->make(PersonRecords::class);
 
         $first = $this->importFrom($source);
@@ -91,7 +91,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->importFrom($source);
         $kept = $this->linkedPerson($source, 'm7');
         $merged = $this->linkedPerson($source, 'm8');
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));
         $other = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'm8:two')->sole();
         $periods = DB::table('membership_period_corrections')->count();
 
@@ -117,7 +117,7 @@ final class ImportMergeTest extends ImportsTestCase
         );
         $this->importFrom($source);
         $kept = $this->linkedPerson($source, 'k7');
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8')));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8'), $kept));
         $other = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:two')->sole();
         $corrections = DB::table('membership_period_corrections')->count();
         $this->held->clear($source->name());
@@ -145,7 +145,7 @@ final class ImportMergeTest extends ImportsTestCase
         );
         $this->importFrom($source);
         $kept = $this->linkedPerson($source, 'r7');
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'r8')));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'r8'), $kept));
         $this->held->clear($source->name());
         $this->held->hold(
             $source->name(),
@@ -177,7 +177,7 @@ final class ImportMergeTest extends ImportsTestCase
         );
         $this->importFrom($source);
         $kept = $this->linkedPerson($source, 'h7');
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'h8')));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'h8'), $kept));
         $this->held->clear($source->name());
         $this->held->hold(
             $source->name(),
@@ -219,7 +219,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->held->hold($source->name(), $person('k7', null, false), $person('k8', null, false));
         $this->importFrom($source);
         $kept = $this->linkedPerson($source, 'k7');
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8')));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8'), $kept));
         $given = [
             $person('k8', 'hk', $pays), $person('p9', 'hk', ! $pays),
             self::membershipRecord('k8:fam', 'k8', 'fam', $this->day(-30), $this->day(30)),

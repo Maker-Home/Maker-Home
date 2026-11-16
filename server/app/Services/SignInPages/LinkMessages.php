@@ -34,9 +34,8 @@ use Psr\Log\LoggerInterface;
  * and nowhere else; an undo's link goes
  * to the address a person's own change replaced, carrying no name, since that address may be nobody's
  * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or reauthentication link. A set-up link
- * goes to the sign-in address it sets a first password for (MEM-4, W-4); a claim's link goes to the
- * address it sets up the sign-in with, the address on file or one the person gave of their own (MIG-4,
- * W-72). Both live for days, so their messages say days.
+ * goes to the sign-in address it sets a first password for (MEM-4, W-4). It lives for days, so its
+ * message says days.
  *
  * A sign-in, reset or reauthentication link asked through a first-party frontend lands on that frontend, at the
  * address it is given ({@see SignInPagesAddresses::landedAt()}): a reauthentication's at the frontend's path for a
@@ -224,24 +223,6 @@ final readonly class LinkMessages
         }
         $issued = $this->links->issue($person, LinkType::SetUp, newAddress: $address);
         $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkType::SetUp, $issued);
-    }
-
-    /**
-     * Send a person the link that claims their record, to the address it sets up the sign-in with
-     * (MIG-4, W-72). It goes even where another person signs in with that address by now, as the first
-     * of two who share an address on file does once they have claimed: its press then asks the person
-     * for an address of their own, and says nothing of why.
-     *
-     * @param  Person  $person  The person, who has no sign-in yet.
-     * @param  string  $address  The address the link goes to and sets up the sign-in with.
-     * @return IssuedLink The link sent.
-     */
-    public function sendClaim(Person $person, string $address): IssuedLink
-    {
-        $issued = $this->links->issue($person, LinkType::Claim, newAddress: $address);
-        $this->deliverForDays(SignInPagesNotices::CLAIM_LINK, Recipient::personAt($person, $address), $person, LinkType::Claim, $issued);
-
-        return $issued;
     }
 
     /**

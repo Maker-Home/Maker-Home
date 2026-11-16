@@ -16,11 +16,13 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportType;
 use App\Enums\People\ContactPointType;
+use App\Enums\People\SignInAddressOutcome;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Services\SignInPages\Passwords;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\RecordRefused;
@@ -48,7 +50,10 @@ use Illuminate\Database\ConnectionInterface;
  * spaces aside), and day of birth together; one candidate is linked, two or more are listed as not
  * placed, none and the person is made. A person who signs in here keeps their own details, which this
  * system is in charge of from then on (MIG-25), so the import links them, leaves their details and counts
- * the record refused.
+ * the record refused; a person signs in here once they have set a password. A person brought with an
+ * email address and no sign-in address is given that address as the one they sign in with (D286), so
+ * "forgot password" finds them; one another person here signs in with stays theirs for messages alone and
+ * is listed.
  * Otherwise what the source gives and differs is written, and a detail the source does not give is left
  * as it is here. A run writes nothing for a person it would not change.
  *
@@ -68,7 +73,8 @@ final readonly class PeopleImport
      * @param  ConnectionInterface  $database  Each record's transaction.
      * @param  PersonRecords  $people  Makes and changes people.
      * @param  Households  $households  Makes households and adds people to them.
-     * @param  SignInAddresses  $signIns  Whether a person signs in here.
+     * @param  SignInAddresses  $signIns  A person's sign-in address, and the first one the import gives.
+     * @param  Passwords  $passwords  Whether a person has set a password here, and so signs in here.
      * @param  PossibleDuplicates  $duplicates  Whether a person made looks like someone on record.
      * @param  ImportLinks  $links  The links.
      * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
@@ -79,6 +85,7 @@ final readonly class PeopleImport
         private PersonRecords $people,
         private Households $households,
         private SignInAddresses $signIns,
+        private Passwords $passwords,
         private PossibleDuplicates $duplicates,
         private ImportLinks $links,
         private ContactDetailsCharge $charge,
@@ -144,6 +151,7 @@ final readonly class PeopleImport
                         emailConfirmed: true,
                     ));
                     $madeLink = $this->links->link($pluginId, ImportLinkType::Person, $imported->outsideId, $made->id);
+                    $this->giveSignInAddress($imported, $made, $tally);
                     if ($this->duplicates->of($made, 1) !== []) {
                         // Listed by the person made, for an admin to compare and merge where they are one (MEM-14).
                         $tally->possibleDuplicates++;
@@ -157,8 +165,8 @@ final readonly class PeopleImport
                 $this->noteHousehold($imported, $person, $tally);
                 $changed = $link === null;
                 $link ??= $this->links->link($pluginId, ImportLinkType::Person, $imported->outsideId, $person->id);
-                if ($this->signIns->of($person) !== null) {
-                    // A person who signs in here is in charge of their own details (MIG-25): linked, never overwritten.
+                if ($this->passwords->has($person)) {
+                    // A person who signs in here, having set a password, is in charge of their own details (MIG-25): linked, never overwritten.
                     if ($changed) {
                         $tally->matchedWhoSignsIn($person->id);
                     }
@@ -167,6 +175,7 @@ final readonly class PeopleImport
                 }
 
                 $written = $this->bringUpToDate($person, $imported);
+                $written = $this->giveSignInAddress($imported, $person, $tally) || $written;
                 $tied = $this->tieChatAccount($imported, $person, $link, $chatTransport, $tally);
 
                 return $written || $tied || $changed ? ImportOutcome::Changed : ImportOutcome::Unchanged;
@@ -612,6 +621,32 @@ final readonly class PeopleImport
         $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in) || $this->charge->isInChargeElsewhere($person);
 
         return $known ? [$person] : 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and no import brought it.';
+    }
+
+    /**
+     * Give a person brought the address the source gives as the one they sign in with (D286), where they
+     * have none: "forgot password" then finds them as it finds anyone. The point the import wrote is
+     * confirmed already and stays so (R120), and an existing sign-in address is never moved (MEM-21). An
+     * address another person here signs in with is left for messages alone and listed, for an admin to
+     * give a sign-in after a photo ID check.
+     *
+     * @param  ImportedPerson  $imported  What the source gives.
+     * @param  Person  $person  The person here.
+     * @param  ImportTally  $tally  What the run has done.
+     * @return bool Whether a sign-in address was given.
+     */
+    private function giveSignInAddress(ImportedPerson $imported, Person $person, ImportTally $tally): bool
+    {
+        if ($imported->email === null || $this->signIns->of($person) !== null) {
+            return false;
+        }
+        if ($this->signIns->giveFirst($person, $imported->email) === SignInAddressOutcome::Taken) {
+            $tally->difference(ImportType::People->value, $imported->outsideId, 'Its email address is the sign-in address of someone else here, so it is kept for this person\'s messages alone. Give them a sign-in at the door, after a photo ID check.', $person->id);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

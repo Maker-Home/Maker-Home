@@ -149,7 +149,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertCount(1, $this->peopleAt($address), 'No second record is made.');
     }
 
-    public function test_an_unclaimed_record_the_move_brought_is_on_file_and_an_address_nobody_proved_is_not(): void
+    public function test_a_record_the_move_brought_with_no_sign_in_address_yet_is_on_file_and_an_address_nobody_proved_is_not(): void
     {
         $plan = $this->fixture->plan();
         $records = $this->app->make(PersonRecords::class);

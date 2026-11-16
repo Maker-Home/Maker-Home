@@ -552,21 +552,6 @@ enum RefusalCode: string
      * fail again, or its queue is one no worker takes, so it would wait for good (R370). It stays failed.
      */
     case NotRunnable = 'notRunnable';
-    // The claims part.
-
-    /**
-     * The link cannot set up a sign-in with the address it was sent to (MIG-4, W-72). Why is not said:
-     * the person gives an email address of their own, and a new link goes to it.
-     */
-    case ClaimNeedsOwnAddress = 'claimNeedsOwnAddress';
-
-    /**
-     * No invitation to claim may go to the person now (MIG-4, W-72): they sign in already, hold a link
-     * that still works or one on its way, have no address on file, may not sign in, or have not been
-     * seen for too long. The words say which, and what to do.
-     */
-    case ClaimInvitationRefused = 'claimInvitationRefused';
-
     /**
      * The hardware holds a working key, so no set-up code is made for it: it is revoked first to be set
      * up again (R586).
@@ -805,9 +790,6 @@ enum RefusalCode: string
             self::SettingsNeeded => RefusalType::Rule,
             // The job queue part.
             self::NotRunnable => RefusalType::Rule,
-            // The claims part.
-            self::ClaimNeedsOwnAddress => RefusalType::Rule,
-            self::ClaimInvitationRefused => RefusalType::Conflict,
             // The hardware part.
             self::AlreadySetUp => RefusalType::Rule,
             self::AddressNotAllowed => RefusalType::Forbidden,

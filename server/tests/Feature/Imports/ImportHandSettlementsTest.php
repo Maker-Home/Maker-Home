@@ -55,7 +55,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $source = $this->source();
         [$admin, $as] = $this->realAdmin();
         $person = $this->typedPerson('Old Sample');
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $other = $this->people->person();
         $this->held->hold(
             $source->name(),
@@ -100,7 +100,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $records->create(new NewPerson(name: 'First Holder', email: $shared));
         $records->create(new NewPerson(name: 'Second Holder', email: $shared));
         $third = $this->typedPerson('Third Sample');
-        $signsIn = $this->people->withSignIn();
+        $signsIn = $this->signsInHere();
         $signInAddress = $this->emailOf($signsIn);
         $signInPhone = $records->phone($signsIn)?->value;
         $born = $this->day(-12000);

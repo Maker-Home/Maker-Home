@@ -10,8 +10,7 @@ use App\Support\SignInPages\SignInPagesSettings;
  * What an emailed or printed link of the sign-in pages does (docs/design.md SEC-20, SEC-32, MEM-21,
  * SEC-59, OPS-31, R95): sign in; set a first password; set a new password after a reset; give a
  * reauthentication; allow one change on the security page; confirm a new sign-in address; undo a person's own
- * change of it from the old address; confirm an address a person's messages go to; or claim a record the
- * move brought, setting up its sign-in (MIG-4). Each works once, lives the time of its own setting, and
+ * change of it from the old address; or confirm an address a person's messages go to. Each works once, lives the time of its own setting, and
  * opens a page that says what is about to happen and acts only when it is pressed.
  */
 enum LinkType: string
@@ -41,12 +40,6 @@ enum LinkType: string
     case MessageAddress = 'messageAddress';
 
     /**
-     * Claims a record the move brought: sets up its sign-in with the address the link was sent to, and a
-     * first password, and shows nothing of the record until that is done (MIG-4, W-72).
-     */
-    case Claim = 'claim';
-
-    /**
      * The setting that holds how many seconds a link of this type lives.
      */
     public function lifetimeSetting(): string
@@ -60,7 +53,6 @@ enum LinkType: string
             self::SecurityReauthentication => SignInPagesSettings::REAUTHENTICATION_LINK_SECONDS,
             self::UndoSignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS,
             self::MessageAddress => SignInPagesSettings::MESSAGE_ADDRESS_LINK_SECONDS,
-            self::Claim => SignInPagesSettings::CLAIM_LINK_SECONDS,
         };
     }
 
@@ -70,6 +62,6 @@ enum LinkType: string
      */
     public function signsIn(): bool
     {
-        return in_array($this, [self::SignIn, self::SetUp, self::Reset, self::Claim], true);
+        return in_array($this, [self::SignIn, self::SetUp, self::Reset], true);
     }
 }

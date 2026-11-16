@@ -91,13 +91,6 @@ final class RouteWalkTest extends TestCase
         'GET signIn/addressUndone',
         'GET signIn/signOut',
         'POST signIn/signOut',
-        // The claim's pages (routes/signIn/claim.php).
-        'GET signIn/claim',
-        'POST signIn/claim',
-        'GET signIn/claimAddress',
-        'POST signIn/claimAddress',
-        'GET signIn/claimLinkSent',
-        'GET signIn/claimed',
         // Every other address under /signIn, by any method, answered not found by the pages' own page.
         'GET signIn/{rest?}',
         // The second factor's pages (routes/signIn/secondFactor.php).

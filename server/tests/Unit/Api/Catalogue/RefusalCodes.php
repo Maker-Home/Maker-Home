@@ -157,9 +157,6 @@ final class RefusalCodes
         'settingsNeeded' => 422,
         // The job queue part.
         'notRunnable' => 422,
-        // The claims part.
-        'claimNeedsOwnAddress' => 422,
-        'claimInvitationRefused' => 409,
         // The hardware part.
         'alreadySetUp' => 422,
         'addressNotAllowed' => 403,

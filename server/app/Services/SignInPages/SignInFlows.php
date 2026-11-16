@@ -8,12 +8,9 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\PasswordCheck;
-use App\Jobs\Claims\TellOfClaim;
-use App\Jobs\SignInPages\SendClaimLink;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SecondFactor\SecondFactorService;
@@ -22,8 +19,6 @@ use App\Support\Api\RefusalResponse;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepRefused;
-use App\Support\SignInPages\ClaimLinkFacts;
-use App\Support\SignInPages\ClaimRefused;
 use App\Support\SignInPages\LinkFacts;
 use App\Support\SignInPages\LinkOpened;
 use App\Support\SignInPages\LinkPresses;
@@ -32,9 +27,7 @@ use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
-use App\Support\SignInPages\SignInPagesQueue;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
@@ -57,14 +50,6 @@ use Psr\Clock\ClockInterface;
  * A second press from the same browser moments later, after the first or crossing it, is signed in to
  * the session the first started and goes where the first went (R96); the flow, and never a controller,
  * notes the session and the address for it.
- *
- * A claim's link sets up the sign-in of a record the move brought (MIG-4, W-72): its page shows nothing of
- * the record, and its press, in one transaction, uses the link up, sets the first password, signs the
- * browser in and makes the address the link was sent to the person's sign-in address. Where another
- * person signs in with that address already, as the first of two who share an address on file does once
- * they have claimed, the whole press rolls back and is refused `claimNeedsOwnAddress`, with nothing that
- * says why, and the person gives an address of their own, to which a new claim's link goes. A claimed
- * record is told of on every channel the person has, by a job the press pushes (NTF-9).
  *
  * Where a call came through a first-party frontend's key and the browser is not known to the address
  * typed, it is held to the key's own numbers as well ({@see KeyAttemptLimits}), which refuse only a call
@@ -106,8 +91,6 @@ final readonly class SignInFlows
      * @param  ClockInterface  $clock  When a link was proven.
      * @param  PublicIdGenerator  $ids  The id of each opening of a link.
      * @param  SecondFactorService  $factors  Whether a person has a second factor, read again under their lock.
-     * @param  Dispatcher  $jobs  Pushes the jobs a claim pushes.
-     * @param  SignInPagesQueue  $queue  The queue they go on.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -129,8 +112,6 @@ final readonly class SignInFlows
         private ClockInterface $clock,
         private PublicIdGenerator $ids,
         private SecondFactorService $factors,
-        private Dispatcher $jobs,
-        private SignInPagesQueue $queue,
     ) {}
 
     /**
@@ -250,7 +231,6 @@ final readonly class SignInFlows
             LinkType::SecurityReauthentication => SignInPagesAddresses::SECURITY_LINK,
             LinkType::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
             LinkType::MessageAddress => SignInPagesAddresses::CONFIRM_MESSAGE_ADDRESS,
-            LinkType::Claim => SignInPagesAddresses::CLAIM,
         }, $openingId);
     }
 
@@ -404,148 +384,6 @@ final readonly class SignInFlows
         OpenedLink::forget($session);
 
         return $outcome ?? $this->pressedAgain($request, $password, LinkType::SetUp, LinkType::Reset) ?? self::linkNotWorking();
-    }
-
-    /**
-     * What the claim's link the browser opened says before it is pressed: nothing of the record, only
-     * what a first password must be. Nothing is changed.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @return ClaimLinkFacts|Refusal A refusal with code `linkNotWorking` when no claim's link works in this
-     *                                browser, or its person may no longer sign in or has a sign-in already.
-     */
-    public function openedClaim(Request $request): ClaimLinkFacts|Refusal
-    {
-        $link = $this->links->openedIn($request->session(), LinkType::Claim);
-        $person = $link === null ? null : $this->claimant($link);
-        if ($link === null || $person === null) {
-            return self::linkNotWorking();
-        }
-
-        return new ClaimLinkFacts($this->passwords->minPasswordLength($person), $this->passwords->suggestedPasswordLength($person));
-    }
-
-    /**
-     * Claim the record of the claim's link the browser opened, with a first password: the link is used
-     * up, the password set, the browser signed in and the address the link was sent to made the person's
-     * sign-in address, in one transaction, and a job is pushed that tells the person of the claim on
-     * every channel they have (NTF-9). A second press moments later sets nothing again and is answered as
-     * the first. Run outside any transaction.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $password  The first password.
-     * @return SignInOutcome|Refusal Signed in, on to the page that says the sign-in is set, or to the set-up
-     *                               of a second factor for a person who holds a role. A refusal with code
-     *                               `malformed` naming `password` for one the account does not take;
-     *                               `claimNeedsOwnAddress` when the link's address cannot be this person's
-     *                               sign-in address, with nothing changed and the link left working, and
-     *                               without saying why; `linkNotWorking` when no claim's link works in this
-     *                               browser and none was pressed in it moments ago, or its person may no
-     *                               longer sign in or has a sign-in already.
-     */
-    public function claim(Request $request, #[\SensitiveParameter] string $password): SignInOutcome|Refusal
-    {
-        LinkPresses::takeStated($request);
-        $session = $request->session();
-        $link = $this->links->openedIn($session, LinkType::Claim);
-        $person = $link === null ? null : $this->claimant($link);
-        if ($link === null || $person === null) {
-            return $this->pressedAgain($request, $password, LinkType::Claim) ?? self::linkNotWorking();
-        }
-        $refusal = $this->passwords->refusalOf($person, $password);
-        if ($refusal !== null) {
-            return new Refusal(RefusalCode::Malformed, $refusal, 'The password is not one the account takes.', ['password' => $refusal]);
-        }
-        try {
-            $outcome = $this->database->transaction(function () use ($link, $person, $password, $request): ?SignInOutcome {
-                if (! $this->links->claim($link, $request->session())) {
-                    return null;
-                }
-                $this->changes->change($person, $password, null, $request);
-                $outcome = $this->signIns->firstFactor($request, $person, SignInFactor::EmailedLink);
-                $started = $this->signIns->current();
-                if ($outcome->state !== FrontendSignInState::SignedIn || $started === null || $started->person_id !== $person->id) {
-                    throw new ClaimRefused(self::linkNotWorking());
-                }
-                $address = (string) $link->new_address;
-                if ($this->signInAddresses->changeOwn($person, $address, $started->publicId()) !== SignInAddressOutcome::Changed) {
-                    throw new ClaimRefused(self::needsOwnAddress());
-                }
-                $this->known->remember($request->session(), $address);
-                $outcome = new SignInOutcome($outcome->state, $outcome->next === SignInPagesAddresses::SECURITY ? SignInPagesAddresses::CLAIMED : $outcome->next);
-                $this->noteStarted($request, $link, $person, $outcome);
-                $this->jobs->dispatch((new TellOfClaim($person->public_id, $link->public_id))->onQueue($this->queue->name));
-
-                return $outcome;
-            });
-        } catch (ClaimRefused $refused) {
-            if ($refused->refusal->code === RefusalCode::ClaimNeedsOwnAddress) {
-                return $refused->refusal;
-            }
-            $outcome = null;
-        }
-        OpenedLink::forget($session);
-
-        return $outcome ?? $this->pressedAgain($request, $password, LinkType::Claim) ?? self::linkNotWorking();
-    }
-
-    /**
-     * Ask for a claim's link to an address the person gives of their own, from the claim's link the
-     * browser opened, when the address that link was sent to cannot be theirs (W-72): the job that decides
-     * whether one goes is pushed, the same for every address, and the link opened is left as it was.
-     *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $address  The address given.
-     * @return true|Refusal|RefusalResponse True once asked; a refusal with code `linkNotWorking` when no
-     *                                      claim's link works in this browser, or its person may no longer
-     *                                      sign in or has a sign-in already; `overLimit` with the seconds
-     *                                      to wait for a call through a key past one of its link's numbers.
-     */
-    public function askClaimLink(Request $request, string $address): true|Refusal|RefusalResponse
-    {
-        $link = $this->links->openedIn($request->session(), LinkType::Claim);
-        $person = $link === null ? null : $this->claimant($link);
-        if ($link === null || $person === null) {
-            return self::linkNotWorking();
-        }
-        if ($this->keyLimits->keyOf($request) !== null) {
-            $over = $this->linkLimits->byTarget($request, $address);
-            if ($over !== null) {
-                return $over;
-            }
-        }
-        $this->jobs->dispatch((new SendClaimLink($person->public_id, $address))->onQueue($this->queue->name));
-
-        return true;
-    }
-
-    /**
-     * The refusal of a claim whose link's address cannot be the person's sign-in address, which never
-     * says why (MEM-20, SEC-16).
-     */
-    public static function needsOwnAddress(): Refusal
-    {
-        return new Refusal(
-            RefusalCode::ClaimNeedsOwnAddress,
-            'This link cannot set up a sign-in with the address it was sent to. Give an email address of your own, and a new link goes to it.',
-            'The address the claim\'s link was sent to cannot be this person\'s sign-in address; nothing was changed.',
-        );
-    }
-
-    /**
-     * The person a claim's link is for, while they may sign in, have no sign-in yet and no second factor
-     * to give first; null otherwise.
-     *
-     * @param  SignInLink  $link  The claim's link.
-     */
-    private function claimant(SignInLink $link): ?Person
-    {
-        $person = $this->accounts->byKey($link->person_id);
-        if ($person === null || $link->new_address === null || $this->signInAddresses->of($person) !== null || $this->secondFactor->forLink($link) !== null) {
-            return null;
-        }
-
-        return $person;
     }
 
     /**
@@ -727,12 +565,12 @@ final readonly class SignInFlows
     }
 
     /**
-     * Whether a link sets a password: a set-up link, a reset link or a claim's link.
+     * Whether a link sets a password: a set-up link or a reset link.
      *
      * @param  SignInLink  $link  The link.
      */
     private static function setsPassword(SignInLink $link): bool
     {
-        return in_array($link->type, [LinkType::SetUp, LinkType::Reset, LinkType::Claim], true);
+        return in_array($link->type, [LinkType::SetUp, LinkType::Reset], true);
     }
 }

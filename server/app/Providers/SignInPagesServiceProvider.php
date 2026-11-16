@@ -11,9 +11,11 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignInPages\BreachedPasswords;
 use App\Contracts\SignInPages\HeldGuesses;
 use App\Contracts\SignInPages\RecoveryStamps;
+use App\Contracts\SignInPages\SetUpLinks;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
 use App\Services\SignInPages\HeldGuessEvents;
 use App\Services\SignInPages\NoKnownBreaches;
+use App\Services\SignInPages\QueuedSetUpLinks;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
 use App\Services\SignInPages\StoredRecoveryStamps;
@@ -39,7 +41,8 @@ use Illuminate\Support\ServiceProvider;
  *
  * The part binds the people part's {@see SignInAddressConfirmations} for real, in place of the people
  * part's stand-in, since a new sign-in address is confirmed on these pages, and binds the source of
- * breached passwords to its stand-in that knows none, until a source is chosen. The step after the first
+ * breached passwords to its stand-in that knows none, until a source is chosen. It binds {@see SetUpLinks},
+ * by which joining and a family plan's addition send a new person their set-up link, to its queued sender. The step after the first
  * factor ({@see SecondFactorStep}) is the second factor's pages' to bind. It declares its settings and
  * its notices, registers its holder of passwords and links for a merge, and listens for an address for
  * messages typed here, to send it the link that confirms it ({@see ConfirmTypedMessageAddress}). The
@@ -64,6 +67,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
         $this->app->singleton(HeldGuesses::class, HeldGuessEvents::class);
         $this->app->singleton(RecoveryStamps::class, StoredRecoveryStamps::class);
+        $this->app->singleton(SetUpLinks::class, QueuedSetUpLinks::class);
     }
 
     /**

@@ -49,8 +49,7 @@ use Psr\Clock\ClockInterface;
  *
  * Using a link that was sent to an address takes that address off the do-not-send list, in the same
  * transaction (MSG-6, R79): the address has shown that it receives and that its owner wants the mail. A
- * confirming link was sent to the address it confirms, and a claim's link to the address it sets up the
- * sign-in with; an undo's link to the address the change replaced; a sign-in, reset or reauthentication link to the
+ * confirming link was sent to the address it confirms; an undo's link to the address the change replaced; a sign-in, reset or reauthentication link to the
  * person's sign-in address. A set-up link the command line prints is sent to no address, and one sent by
  * email goes to the sign-in address it sets a password for, which the person signs in with from then
  * on, so its use takes nothing off the list.
@@ -92,7 +91,7 @@ final readonly class SignInLinks
      * @param  LinkType  $type  What it does.
      * @param  ?Reauthentication  $reauthentication  The reauthentication a reauthentication's link gives.
      * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages,
-     *                               the address a claim's link sets up the sign-in with, or the sign-in address
+     *                               or the sign-in address
      *                               a set-up link is sent to, which its use confirms; null for a set-up link
      *                               that is sent nowhere, such as one the command line prints.
      * @param  ?SignInAddressCheck  $check  The ID check of a change made for another person.
@@ -108,9 +107,9 @@ final readonly class SignInLinks
         if (($type === LinkType::Reauthentication) !== ($reauthentication !== null)) {
             throw new \InvalidArgumentException('A reauthentication\'s link names its reauthentication, and only that type does.');
         }
-        $namesAddress = in_array($type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true);
+        $namesAddress = in_array($type, [LinkType::SignInAddress, LinkType::MessageAddress], true);
         if (($namesAddress && $newAddress === null) || (! $namesAddress && $type !== LinkType::SetUp && $newAddress !== null) || ($type !== LinkType::SignInAddress && $check !== null)) {
-            throw new \InvalidArgumentException('A confirming link or a claim\'s names the address it is for, a set-up link may name the address it is sent to, and only a sign-in address\'s names an ID check.');
+            throw new \InvalidArgumentException('A confirming link names the address it is for, a set-up link may name the address it is sent to, and only a sign-in address\'s names an ID check.');
         }
         if (($type === LinkType::SecurityReauthentication) !== ($securityChange !== null) || ($type === LinkType::SecurityReauthentication && $session === null)
             || ($session !== null && ! in_array($type, [LinkType::SignInAddress, LinkType::SecurityReauthentication], true))) {
@@ -378,7 +377,7 @@ final readonly class SignInLinks
         if ($link->type === LinkType::SetUp) {
             return null;
         }
-        if (in_array($link->type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true)) {
+        if (in_array($link->type, [LinkType::SignInAddress, LinkType::MessageAddress], true)) {
             return $link->new_address;
         }
         if ($link->type === LinkType::UndoSignInAddress) {
