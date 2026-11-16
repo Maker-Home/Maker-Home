@@ -52,6 +52,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?PaymentOutcome $reported_outcome What a later report of the payment company said that contradicts how it was settled here; null where none did.
  * @property ?CarbonImmutable $reported_at When that report came; null with it.
  * @property ?CarbonImmutable $settled_at When it came to stand where it does for good.
+ * @property ?CarbonImmutable $follow_up_told_at When what follows its outcome was told, in the transaction that told it; null while it is not.
  * @property ?string $company_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed charge.
  * @property ?string $detail The payment company's own code or words for its outcome, for an admin; of a charge dropped, why ({@see PaymentsDropReason}).
@@ -59,7 +60,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('charges')]
-#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'first_sent_at', 'settled_at', 'company_reference', 'failure_reason', 'detail', 'reported_outcome', 'reported_at'])]
+#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'first_sent_at', 'settled_at', 'follow_up_told_at', 'company_reference', 'failure_reason', 'detail', 'reported_outcome', 'reported_at'])]
 final class Charge extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -94,6 +95,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'reported_outcome' => AuditClass::Ordinary,
             'reported_at' => AuditClass::Ordinary,
             'settled_at' => AuditClass::Ordinary,
+            'follow_up_told_at' => AuditClass::Ordinary,
             'company_reference' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
             'detail' => AuditClass::Ordinary,
@@ -151,6 +153,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'reported_outcome' => PaymentOutcome::class,
             'reported_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
+            'follow_up_told_at' => 'immutable_datetime',
             'failure_reason' => PaymentFailureReason::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

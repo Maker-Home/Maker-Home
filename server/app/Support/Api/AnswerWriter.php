@@ -198,7 +198,8 @@ final readonly class AnswerWriter
         $visible = null;
         $isPerson = $resource instanceof PersonRecordAnswer;
         if ($isPerson) {
-            $visible = $this->permissions->visibleClasses($caller, $resource->belongsTo());
+            $owner = $resource->belongsTo();
+            $visible = $owner === null ? $this->seenOfEveryone($caller) : $this->permissions->visibleClasses($caller, $owner);
         }
         $fields = [];
         $found = [];
@@ -251,8 +252,8 @@ final readonly class AnswerWriter
                 $shownClasses[$declared->value] = $declared;
             }
         }
-        if ($isPerson && $fields !== []) {
-            $personId = $resource->belongsTo();
+        $personId = $isPerson ? $resource->belongsTo() : null;
+        if ($personId !== null && $fields !== []) {
             $found[$personId->value] = [$personId, [...$found[$personId->value][1] ?? [], ...$shownClasses]];
         }
         foreach ($found as $id => [$personId, $classes]) {
@@ -344,6 +345,18 @@ final readonly class AnswerWriter
         }
 
         return false;
+    }
+
+    /**
+     * The visibility classes of a record that belongs to nobody yet that the caller sees: those whose
+     * permission the caller holds for every record, since no relationship to a person can give one.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return list<VisibilityClass>
+     */
+    private function seenOfEveryone(Caller $caller): array
+    {
+        return array_values(array_filter(VisibilityClass::cases(), fn (VisibilityClass $class): bool => $this->permissions->holdsForEveryRecord($caller, $class->seenWith()) === true));
     }
 
     /**

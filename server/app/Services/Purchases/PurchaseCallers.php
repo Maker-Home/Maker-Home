@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
+use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -83,12 +84,13 @@ final readonly class PurchaseCallers
     }
 
     /**
-     * The caller's address, as the rate limits count it.
+     * The caller's address, as the rate limits count it: canonical, an IPv6 address by its /64, so every
+     * count of a purchase's by address counts one caller once.
      *
      * @param  Request  $request  The call.
      */
     public function addressOf(Request $request): string
     {
-        return AddressFacts::of($request)->callerAddress();
+        return SourceLimiter::countedAs(trim(AddressFacts::of($request)->callerAddress()));
     }
 }

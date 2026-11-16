@@ -43,7 +43,7 @@ final class Purchases
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'eventCanceled', 'eventEnded', 'paymentNeeded', 'paymentUnderWay', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'stillDependedOn'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'eventCanceled', 'eventEnded', 'paymentNeeded', 'paymentUnderWay', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'stillDependedOn', 'unavailable'],
         ],
         'cancelPurchase' => [
             'permission' => 'public',

@@ -15,7 +15,7 @@ final readonly class PaymentsCharge
      * The fields, as the contract names them.
      *
      * @param  string  $id  The charge's id.
-     * @param  PersonSummary  $payer  Whose money.
+     * @param  PersonSummary|null  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
      * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are not yet settled.
      * @param  Money  $amount  How much.
      * @param  string  $description  What it is for, as the payer's statement may show it.
@@ -27,10 +27,11 @@ final readonly class PaymentsCharge
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.
      * @param  string|null  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
      * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
+     * @param  string|null  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
         public string $id,
-        public PersonSummary $payer,
+        public ?PersonSummary $payer,
         public PaymentsChargeState|string $state,
         public Money $amount,
         public string $description,
@@ -42,6 +43,7 @@ final readonly class PaymentsCharge
         public PaymentFailureReason|string|null $failureReason,
         public ?string $orderedByPersonId,
         public PaymentOutcome|string|null $reportedOutcome,
+        public ?string $purchaseId,
     ) {}
 
     /**
@@ -55,7 +57,7 @@ final readonly class PaymentsCharge
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: (Decode::field($data, 'payer')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             state: Decode::caseOrValue(PaymentsChargeState::class, Decode::asString(Decode::field($data, 'state'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             description: Decode::asString(Decode::field($data, 'description')),
@@ -67,6 +69,7 @@ final readonly class PaymentsCharge
             failureReason: (Decode::field($data, 'failureReason')) === null ? null : Decode::caseOrValue(PaymentFailureReason::class, Decode::asString(Decode::field($data, 'failureReason'))),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
             reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
+            purchaseId: (Decode::field($data, 'purchaseId')) === null ? null : Decode::asString(Decode::field($data, 'purchaseId')),
         );
     }
 
@@ -79,7 +82,7 @@ final readonly class PaymentsCharge
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['payer'] = $this->payer->toArray();
+        $fields['payer'] = $this->payer === null ? null : $this->payer->toArray();
         $fields['state'] = ($this->state instanceof PaymentsChargeState ? $this->state->value : $this->state);
         $fields['amount'] = $this->amount->toArray();
         $fields['description'] = $this->description;
@@ -91,6 +94,7 @@ final readonly class PaymentsCharge
         $fields['failureReason'] = $this->failureReason === null ? null : ($this->failureReason instanceof PaymentFailureReason ? $this->failureReason->value : $this->failureReason);
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
         $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
+        $fields['purchaseId'] = $this->purchaseId;
 
         return $fields;
     }

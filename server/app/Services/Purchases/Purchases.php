@@ -16,6 +16,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\Agreements\Agreement;
 use App\Models\Checkouts\Checkout;
+use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -24,6 +25,7 @@ use App\Models\Purchases\PurchaseMade;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
@@ -39,6 +41,7 @@ use App\Support\Purchases\PurchaseDetails;
 use App\Support\Purchases\PurchaseFacts;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Purchases\PurchasesSettings;
+use App\Support\Purchases\PurchaseSubject;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Purchases\StartedPurchase;
@@ -82,7 +85,7 @@ final readonly class Purchases
      * @param  ConnectionInterface  $database  Whether the caller's transaction is open.
      * @param  NamedLock  $locks  The locks of the bounds on open purchases.
      * @param  PriceQuotes  $prices  Prices what a purchase bills.
-     * @param  LedgerReader  $ledger  The organization's currency.
+     * @param  LedgerReader  $ledger  The organization's currency, and what a purchase's invoice owes.
      * @param  PurchaseDetailsStore  $details  What was typed.
      * @param  PurchaseTypes  $types  Each type's part.
      * @param  AgreementBook  $book  The agreements and their versions.
@@ -152,9 +155,12 @@ final readonly class Purchases
 
     /**
      * Open a purchase, inside the caller's transaction: price what it bills, hold it to the bounds on open
-     * purchases for its email and its address, cancel an earlier open purchase of the same subject by the
-     * same buyer that no charge is paying, and keep what was typed. It makes no person, no invoice and no
-     * record of its type.
+     * purchases for its email and its address, and keep what was typed. It cancels nothing: an earlier
+     * purchase is replaced only by the one who holds its secret, or by its buyer signed in, through the
+     * type's part ({@see replace()}, {@see openOfBuyer()}), so a stranger who types an address stops no
+     * purchase of its owner. Only purchases that have begun a checkout count against the bound of an email,
+     * so holds a stranger made under it never refuse its owner. It makes no person, no invoice and no record
+     * of its type.
      *
      * @param  NewPurchase  $new  What to open.
      * @return StartedPurchase|Refusal A refusal with code `overLimit` past either bound; `priceUnavailable`,
@@ -192,11 +198,12 @@ final readonly class Purchases
             }
         }
         $now = $this->days->now();
-        $this->cancelEarlier($new, $emailDigest, $now);
-        if ($emailDigest !== null && $this->openCount('email_digest', $emailDigest, $now) >= $this->settings->integer(PurchasesSettings::OPEN_PER_EMAIL)) {
+        if ($emailDigest !== null && $this->openQuery($now)->where('email_digest', $emailDigest)->whereExists(static function (QueryBuilder $checkout): void {
+            $checkout->from('checkouts')->whereColumn('checkouts.purchase_id', 'purchases.id');
+        })->count() >= $this->settings->integer(PurchasesSettings::OPEN_PER_EMAIL)) {
             return $this->overLimit('email');
         }
-        if ($this->openCount('address_digest', $addressDigest, $now) >= $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS)) {
+        if ($this->openQuery($now)->where('address_digest', $addressDigest)->count() >= $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS)) {
             return $this->overLimit('address');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
@@ -257,6 +264,20 @@ final readonly class Purchases
     {
         return Charge::query()->whereIn('public_id', Checkout::query()->where('purchase_id', $purchase->id)->whereNotNull('completed_at')->select('charge_reference'))
             ->whereIn('state', self::unsettled())->exists();
+    }
+
+    /**
+     * Whether a purchase owes nothing on the invoice placing it raised: true for one with no invoice. A
+     * purchase placed whose payment a handler of a paid line could not apply owes it all, and its payment
+     * waits for the treasurer's decision.
+     *
+     * @param  Purchase  $purchase  The purchase.
+     */
+    public function invoicePaidInFull(Purchase $purchase): bool
+    {
+        $invoice = $purchase->invoice_id === null ? null : Invoice::query()->whereKey($purchase->invoice_id)->first();
+
+        return $invoice === null || $this->ledger->view($invoice)->owed() === 0;
     }
 
     /**
@@ -568,39 +589,40 @@ final readonly class Purchases
     }
 
     /**
-     * Cancel each earlier open purchase of the same subject by the same buyer that no charge is paying, so
-     * a person who goes back and presses again holds one.
+     * Replace an earlier purchase, inside the caller's transaction and under its lock, before a new one is
+     * opened: one open is canceled, and one no longer open is left as it is. The caller has proven its
+     * secret, or the purchase is the signed-in buyer's own ({@see openOfBuyer()}).
      *
-     * @param  NewPurchase  $new  The purchase to open.
-     * @param  ?string  $emailDigest  The digest of the email typed.
-     * @param  \DateTimeImmutable  $now  The time now.
+     * @param  Purchase  $purchase  The earlier purchase.
+     * @return ?Refusal A refusal with code `paymentUnderWay` while a charge for it is not settled; null otherwise.
      */
-    private function cancelEarlier(NewPurchase $new, ?string $emailDigest, \DateTimeImmutable $now): void
+    public function replace(Purchase $purchase): ?Refusal
     {
-        if ($emailDigest === null && $new->buyer === null) {
-            return;
+        $fresh = $this->locked($purchase);
+        if ($this->stateOf($fresh) !== PurchaseState::Open) {
+            return null;
         }
-        $earlier = $this->openQuery($now)->where('subject_type', $new->subject->type->value)->where('subject_reference', $new->subject->id)
-            ->where(static function (Builder $same) use ($emailDigest, $new): void {
-                $emailDigest !== null ? $same->where('email_digest', $emailDigest) : $same->where('buyer_person_id', $new->buyer?->id);
-            })->orderBy('id')->lockForUpdate()->get();
-        foreach ($earlier as $purchase) {
-            if (! $this->chargeUnderWay($purchase)) {
-                $this->endAsCanceled($purchase);
-            }
+        if ($this->chargeUnderWay($fresh)) {
+            return self::underWay();
         }
+        $this->endAsCanceled($fresh);
+        $this->log->info('A purchase was replaced', ['purchaseId' => $fresh->public_id]);
+
+        return null;
     }
 
     /**
-     * How many purchases stand open now with a digest.
+     * The purchases a buyer on record holds open now for one subject, oldest first, for the type's part to
+     * replace when the buyer, signed in, starts another.
      *
-     * @param  string  $column  The digest's column.
-     * @param  string  $digest  The digest.
-     * @param  \DateTimeImmutable  $now  The time now.
+     * @param  Person  $buyer  The buyer.
+     * @param  PurchaseSubject  $subject  What they buy from.
+     * @return list<Purchase>
      */
-    private function openCount(string $column, string $digest, \DateTimeImmutable $now): int
+    public function openOfBuyer(Person $buyer, PurchaseSubject $subject): array
     {
-        return $this->openQuery($now)->where($column, $digest)->count();
+        return array_values($this->openNow()->where('buyer_person_id', $buyer->id)->where('subject_type', $subject->type->value)
+            ->where('subject_reference', $subject->id)->orderBy('id')->get()->all());
     }
 
     /**
@@ -616,13 +638,14 @@ final readonly class Purchases
 
     /**
      * The keyed digest a caller's address is kept as on a purchase, for a type's part to count what one
-     * address was given, as free seats at one event: the address itself is never kept.
+     * address was given, as free seats at one event: of the address as every limit counts it, an IPv6
+     * address by its /64, so one caller's many addresses are one. The address itself is never kept.
      *
-     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
+     * @param  string  $callerAddress  The caller's address, as the caller-address function gave it, or as a limit counts it.
      */
     public function addressDigest(string $callerAddress): string
     {
-        return $this->digest('address:'.$callerAddress);
+        return $this->digest('address:'.SourceLimiter::countedAs(trim($callerAddress)));
     }
 
     /**

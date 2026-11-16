@@ -12,12 +12,14 @@ use App\Support\PublicId;
  * see for that person (docs/design.md SEC-10).
  *
  * The person is named here and not by a field, because some such answers, a sign-in session for one,
- * carry no field that names the person.
+ * carry no field that names the person. A record that belongs to nobody yet, as a purchase's charge before
+ * its buyer is on record, names no person: the writer then leaves in only the fields whose class the
+ * caller sees of every person.
  */
 interface PersonRecordAnswer
 {
     /**
-     * The person whose fields these are.
+     * The person whose fields these are; null for a record that belongs to nobody yet.
      */
-    public function belongsTo(): PublicId;
+    public function belongsTo(): ?PublicId;
 }

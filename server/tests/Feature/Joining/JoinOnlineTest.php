@@ -198,13 +198,13 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertSame($this->app->make(AgreementBook::class)->findVersion($this->agreement, 1)?->id, $signature->agreement_version_id, 'The signature is of the version signed.');
     }
 
-    public function test_two_joins_with_one_address_the_second_cancels_the_first_and_one_being_paid_holds_the_other(): void
+    public function test_two_joins_with_one_address_leave_the_first_open_and_one_being_paid_holds_the_other(): void
     {
         $plan = $this->fixture->plan();
         $body = $this->visitor();
         [$first] = $this->joined($plan, $body);
         [$second, $secret] = $this->joined($plan, $body);
-        $this->assertSame(PurchaseState::Canceled, $this->app->make(Purchases::class)->stateOf($this->purchase($first)), 'Pressing again holds one.');
+        $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($this->purchase($first)), 'A join typed with an address cancels no other: only its secret replaces it.');
 
         $this->signAll($second, $secret);
         $begun = $this->checkout($second, $secret)->assertStatus(201);

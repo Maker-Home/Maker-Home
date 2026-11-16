@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Purchases;
 
+use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
@@ -22,7 +23,8 @@ use App\Support\Refusal;
  * A type of purchase for the ground's tests, whose answers a test sets: what it refuses, the agreements it
  * asks, whether placing throws or cannot give it, and the event it names. It places a purchase by putting
  * a buyer not on record on record from what was typed, and bills each line for the purchase's subject. It
- * counts what it is asked.
+ * counts what it is asked. Placing it can take two locks in turn on its first try, so a test makes it a
+ * deadlock's victim.
  */
 final class TestPurchaseType implements PurchaseType
 {
@@ -32,8 +34,26 @@ final class TestPurchaseType implements PurchaseType
     /** @var list<array{0: AgreementVersion, 1: int, 2: bool}> Each agreement it asks: the version, for whom, and whether required. */
     public array $agreements = [];
 
-    /** Whether placing throws. */
+    /** Whether placing always throws. */
     public bool $throws = false;
+
+    /** How many times in a row placing throws before it places. */
+    public int $throwsTimes = 0;
+
+    /** What placing throws; a plain failure where null. */
+    public ?\Throwable $failure = null;
+
+    /** Whether placing puts a second person on record as attendee 1, for whom the buyer signs. */
+    public bool $withSecondPerson = false;
+
+    /** @var ?array{0: string, 1: string} Two locks the first placing takes, one after the other, for a test that makes it a deadlock's victim; null for none. */
+    public ?array $locksInTurn = null;
+
+    /** How many times in a row being told a purchase was placed throws before it is told. */
+    public int $placedThrowsTimes = 0;
+
+    /** How many times placing was tried. */
+    public int $tries = 0;
 
     /** Why it cannot be given, where placing answers so; null to place it. */
     public ?string $notGiven = null;
@@ -52,8 +72,9 @@ final class TestPurchaseType implements PurchaseType
 
     /**
      * @param  ?PersonRecords  $people  Puts a buyer not on record on record; null for a test that places nothing.
+     * @param  ?NamedLock  $namedLocks  Takes the locks of a test that makes placing a deadlock's victim; null for none.
      */
-    public function __construct(private readonly ?PersonRecords $people = null) {}
+    public function __construct(private readonly ?PersonRecords $people = null, private readonly ?NamedLock $namedLocks = null) {}
 
     /**
      * The refusal a test set.
@@ -90,15 +111,28 @@ final class TestPurchaseType implements PurchaseType
     }
 
     /**
-     * Place it: throw, answer that it cannot be given, or put the buyer on record and bill each line.
+     * Place it: take the two locks in turn on the first try, throw, answer that it cannot be given, or put
+     * the buyer on record, and a second person where a test asks, and bill each line.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \RuntimeException When a lock is not given in its wait.
      */
     #[\Override]
     public function place(PurchaseFacts $purchase): PlacedPurchase|PurchaseNotGiven
     {
-        if ($this->throws) {
-            throw new \RuntimeException('The test type fails while placing.');
+        $this->tries++;
+        if ($this->locksInTurn !== null && $this->namedLocks !== null) {
+            [$first, $second] = $this->locksInTurn;
+            $this->locksInTurn = null;
+            if (! $this->namedLocks->takeForTransaction($first, 30.0) || ! $this->namedLocks->takeForTransaction($second, 30.0)) {
+                throw new \RuntimeException('A lock of the test type was not given in its wait.');
+            }
+        }
+        if ($this->throws || $this->throwsTimes > 0) {
+            $this->throwsTimes = max(0, $this->throwsTimes - 1);
+
+            throw $this->failure ?? new \RuntimeException('The test type fails while placing.');
         }
         if ($this->notGiven !== null) {
             return new PurchaseNotGiven(null, $this->notGiven);
@@ -108,19 +142,30 @@ final class TestPurchaseType implements PurchaseType
             throw new \LogicException('The test type places nothing without the people.');
         }
         $buyer = $purchase->buyer ?? $this->people->create(new NewPerson((string) $purchase->details?->name, email: $purchase->details?->email));
+        $people = [0 => $buyer];
+        if ($this->withSecondPerson) {
+            $people[1] = $this->people->create(new NewPerson('Sample Second Person'));
+        }
         $items = array_map(static fn (PricedLine $line): DueItem => new DueItem($line->item->type, $purchase->purchase->subject_reference, $line->item->words, $line->item->amount), $purchase->lines);
 
-        return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, $items, AgreementSigningPlace::Registering, []);
+        return new PlacedPurchase($buyer, $people, LedgerInvoiceType::Checkout, $items, AgreementSigningPlace::Registering, []);
     }
 
     /**
-     * Count what it was told.
+     * Count what it was told, or throw as many times as a test asks first.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
+     *
+     * @throws \RuntimeException While a test asks it to.
      */
     #[\Override]
     public function placed(PurchaseFacts $purchase): void
     {
+        if ($this->placedThrowsTimes > 0) {
+            $this->placedThrowsTimes--;
+
+            throw new \RuntimeException('The test type fails while it is told.');
+        }
         $this->placedTold++;
     }
 

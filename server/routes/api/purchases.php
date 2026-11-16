@@ -57,7 +57,7 @@ Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__i
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PaymentNeeded, ...$paying),
+    DeclareRefusals::using(RefusalCode::PaymentNeeded, RefusalCode::Unavailable, ...$paying),
     KeepIdempotency::class,
 ]);
 Route::post('/purchases/{purchaseId}/cancellation', [CancelPurchase::class, '__invoke'])->middleware([

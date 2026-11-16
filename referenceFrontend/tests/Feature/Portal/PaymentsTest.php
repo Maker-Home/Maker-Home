@@ -82,7 +82,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         return ['id' => A::id('charge'), 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'amount' => ['amount' => 2500, 'currency' => 'USD'],
             'description' => 'Monthly membership', 'lines' => [], 'paymentMethodId' => $this->methodId, 'orderedAt' => A::MOMENT, 'settledAt' => null,
-            'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null];
+            'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null, 'purchaseId' => null];
     }
 
     /**

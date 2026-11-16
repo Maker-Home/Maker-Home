@@ -6,6 +6,7 @@ namespace App\Services\Payments;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Memberships\MembershipBiller;
+use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
@@ -13,6 +14,7 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
+use App\Models\Purchases\Purchase;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -51,12 +53,12 @@ final readonly class PaymentsReader
     /**
      * A charge with what it pays.
      *
-     * @param  Charge  $charge  The charge, with its payer on record: a purchase's charge before its buyer is
-     *                          on record is read by nobody.
+     * @param  Charge  $charge  The charge: a purchase's charge before its buyer is on record names no payer,
+     *                          and names its purchase.
      */
     public function chargeView(Charge $charge): ChargeView
     {
-        $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
+        $payer = $charge->person_id === null ? null : Person::query()->whereKey($charge->person_id)->firstOrFail();
         $parts = ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->get();
         $lines = InvoiceLine::query()->whereIn('id', $parts->pluck('invoice_line_id')->all())->get()->keyBy('id');
         $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
@@ -72,7 +74,9 @@ final readonly class PaymentsReader
         $payment = $this->ledger->paymentByReference($charge->public_id);
         $orderedBy = $charge->ordered_by_person_id === null ? null : Person::query()->whereKey($charge->ordered_by_person_id)->first();
 
-        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId());
+        $purchase = $charge->payment_method_id !== null ? null : Purchase::query()->whereIn('id', Checkout::query()->where('charge_reference', $charge->public_id)->select('purchase_id'))->first();
+
+        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId(), $purchase?->publicId());
     }
 
     /**

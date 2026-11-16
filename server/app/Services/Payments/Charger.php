@@ -385,7 +385,7 @@ final readonly class Charger
                 ->orderBy('id')->lockForUpdate()->first();
             $givesWay = $open !== null && $payerPresent && ! $open->payer_present && $open->payment_method_id !== null && $open->state === PaymentsChargeState::Ordered;
             if ($givesWay) {
-                $open->fill(['state' => PaymentsChargeState::Dropped, 'detail' => PaymentsDropReason::Replaced->value, 'settled_at' => $this->clock->now()]);
+                $open->fill(['state' => PaymentsChargeState::Dropped, 'detail' => PaymentsDropReason::Replaced->value, 'settled_at' => $this->clock->now(), 'follow_up_told_at' => $this->clock->now()]);
                 $open->save();
                 $this->followUps->tell($open);
                 $this->log->info('Charge dropped unsent', ['chargeId' => $open->public_id, 'reason' => PaymentsDropReason::Replaced->value]);

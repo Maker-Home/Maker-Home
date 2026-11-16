@@ -277,7 +277,7 @@ final class PanelInModalTest extends PortalTestCase
             'id' => $this->chargeId, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state,
             'amount' => C::money(2000), 'description' => 'Sample class', 'lines' => [], 'paymentMethodId' => A::id('method'),
             'orderedAt' => A::MOMENT, 'settledAt' => $settled ? A::MOMENT : null, 'paymentId' => $state === 'succeeded' ? A::id('payment') : null,
-            'failureReason' => $reason,
+            'failureReason' => $reason, 'purchaseId' => null,
         ];
     }
 }

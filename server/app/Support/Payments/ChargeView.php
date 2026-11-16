@@ -10,24 +10,27 @@ use App\Support\PublicId;
 
 /**
  * A charge with what an answer names of it (docs/design.md PAY-16): its payer, each line it pays with
- * its invoice, the method it is charged to, the payment it made and the admin who ordered it.
+ * its invoice, the method it is charged to, the payment it made, the admin who ordered it and the
+ * purchase it pays.
  */
 final readonly class ChargeView
 {
     /**
      * @param  Charge  $charge  The charge.
-     * @param  Person  $payer  Whose money.
+     * @param  ?Person  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
      * @param  list<array{invoiceId: PublicId, lineId: PublicId, amount: int}>  $lines  What it pays, in order, in minor units.
      * @param  ?PublicId  $paymentMethodId  The method it is charged to.
      * @param  ?PublicId  $paymentId  The payment it made on the ledger.
      * @param  ?PublicId  $orderedById  The admin who ordered it for the payer.
+     * @param  ?PublicId  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
         public Charge $charge,
-        public Person $payer,
+        public ?Person $payer,
         public array $lines,
         public ?PublicId $paymentMethodId,
         public ?PublicId $paymentId,
         public ?PublicId $orderedById,
+        public ?PublicId $purchaseId = null,
     ) {}
 }

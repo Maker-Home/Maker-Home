@@ -11,6 +11,7 @@ use App\Jobs\Payments\CarryOutCharge;
 use App\Jobs\Payments\CarryOutHandOver;
 use App\Jobs\Payments\CarryOutMethodRemoval;
 use App\Jobs\Payments\SettlePendingCharges;
+use App\Jobs\Payments\TellChargeFollowUp;
 use App\Models\Payments\Charge;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
@@ -31,7 +32,9 @@ use Psr\Log\LoggerInterface;
  * and each state is read by a query of its own and walked whole, in chunks, so what stays stuck never
  * crowds out what is behind it. A charge stuck past the setting's age ({@see ChargeWorker::isStuck()}) is
  * reported at error on each run, naming it, so an admin is alerted and settles it by hand, and so is a
- * settled charge that a later report of its payment company contradicts. It decides
+ * settled charge that a later report of its payment company contradicts. A charge settled longer ago than
+ * {@see FOLLOW_UP_AFTER_SECONDS} whose follow-up is not recorded as told is pushed to be told again
+ * ({@see TellChargeFollowUp}), which does so once under its lock. It decides
  * nothing: the worker reads each at its payment company under its lock, and a job pushed twice is worked
  * once.
  */
@@ -39,6 +42,9 @@ final readonly class ChargeSettling
 {
     /** How many rows each chunk of a walk reads. */
     private const int CHUNK = 500;
+
+    /** How long after a charge is settled its follow-up, not yet told, is pushed to be told again, in seconds. */
+    public const int FOLLOW_UP_AFTER_SECONDS = 600;
 
     /**
      * @param  SettingsReader  $settings  How long a sent charge is left alone.
@@ -97,6 +103,13 @@ final readonly class ChargeSettling
             $contradicted++;
             $this->log->error('A payment report contradicts how a charge was settled, and it waits for an admin to settle it by hand', ['chargeId' => $charge->public_id, 'state' => $charge->state->value, 'reported' => $charge->reported_outcome?->value]);
         }
+        $followUps = 0;
+        $untold = Charge::query()->whereNull('follow_up_told_at')->whereNotNull('settled_at')
+            ->where('settled_at', '<', CarbonImmutable::instance($this->clock->now())->subSeconds(self::FOLLOW_UP_AFTER_SECONDS)->format('Y-m-d H:i:s.uP'));
+        foreach ($untold->lazyById(self::CHUNK) as $charge) {
+            $this->jobs->dispatch((new TellChargeFollowUp($charge->public_id))->onQueue($this->queue->name));
+            $followUps++;
+        }
         $removals = 0;
         $removing = MethodRemoval::query()->where('state', '!=', PaymentsRemovalState::Done->value)
             ->where(static fn (Builder $query): Builder => $query->where('sent_at', '<', $before)->orWhere(static fn (Builder $never): Builder => $never->whereNull('sent_at')->where('ordered_at', '<', $before)));
@@ -110,8 +123,8 @@ final readonly class ChargeSettling
             $this->jobs->dispatch((new CarryOutHandOver($method->public_id))->onQueue($this->queue->name));
             $handOvers++;
         }
-        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => $charges, 'stuck' => $stuck, 'contradicted' => $contradicted, 'removals' => $removals, 'handOvers' => $handOvers]);
+        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => $charges, 'stuck' => $stuck, 'contradicted' => $contradicted, 'followUps' => $followUps, 'removals' => $removals, 'handOvers' => $handOvers]);
 
-        return $charges + $removals + $handOvers;
+        return $charges + $followUps + $removals + $handOvers;
     }
 }

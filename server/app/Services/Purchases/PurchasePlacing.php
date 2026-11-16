@@ -24,6 +24,7 @@ use App\Support\Agreements\SignatureToRecord;
 use App\Support\Ledger\NewInvoice;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\PlacedPurchase;
+use App\Support\Purchases\PlacingFailed;
 use App\Support\Purchases\PurchaseFacts;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Purchases\PurchaseNotGiven;
@@ -44,14 +45,27 @@ use Psr\Log\LoggerInterface;
  * with the purchase is recorded for its person at the moment it was signed, a person other than the buyer
  * signed for by the buyer as their guardian; the invoice is raised to the payer from the purchase's own
  * lines, never priced again, so its total is the charge's amount; the charge is given its payer and its
- * lines; and the purchase is marked completed with what it made. Placing never refuses: where the type
- * throws or answers that it cannot give it, the savepoint is rolled back, the buyer is put on record (from
- * what was typed, with no sign-in, where none is), the payment is recorded to them whole as a credit
- * awaiting a decision, the purchase reads unfulfilled with the reason, and the buyer is told once. A
- * payment received is never rolled back.
+ * lines; and the purchase is marked completed with what it made. A signature the purchase requires that
+ * is refused, or whose version is gone, fails placing; any other such signature is said at error.
+ *
+ * A fault that passes, such as a deadlock, is not final. Where the type or a step after it throws on a try
+ * that is not the last, placing throws {@see PlacingFailed}, so the whole transaction that records the
+ * charge is rolled back and tried again; the worker tries it {@see TRIES} times in a row. Placing fails for
+ * good only where the type answers that it cannot give it, or where it throws on the last try: then the
+ * savepoint is rolled back, the buyer is put on record (from what was typed, with no sign-in, where none
+ * is), the payment is recorded to them whole as a credit awaiting a decision, the purchase reads
+ * unfulfilled with the reason, and the buyer is told once. A payment received is never rolled back. Each
+ * failure is said at error with where it was thrown, and never with the words of a database's failure,
+ * which can carry what was typed.
+ *
+ * A purchase with nothing to pay keeps nothing where it cannot be placed: no person, no record and no
+ * change to it, so it stays open.
  */
 final readonly class PurchasePlacing
 {
+    /** How many times in a row the recording of a purchase's charge that succeeded is tried, the last included. */
+    public const int TRIES = 3;
+
     /**
      * @param  ConnectionInterface  $database  The transaction and its savepoints.
      * @param  Purchases  $purchases  The purchases.
@@ -116,13 +130,16 @@ final readonly class PurchasePlacing
      * payment is recorded: the charge is given its payer and, where it was placed, its lines.
      *
      * @param  Charge  $charge  The charge, locked.
+     * @param  int  $try  Which try this is, from 1, for the log.
+     * @param  bool  $last  Whether it is the last try, on which a throw ends the purchase unfulfilled.
      * @return ?bool Null for a charge of no purchase; true where what it bought is made, so the payment pays
      *               the charge's lines; false where it is unfulfilled, so the payment is kept as a credit
      *               awaiting a decision.
      *
      * @throws \LogicException Outside a transaction.
+     * @throws PlacingFailed When placing throws on a try that is not the last, so the transaction is rolled back and tried again.
      */
-    public function placeForCharge(Charge $charge): ?bool
+    public function placeForCharge(Charge $charge, int $try, bool $last): ?bool
     {
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('A purchase is placed inside the transaction that records its charge.');
@@ -139,7 +156,7 @@ final readonly class PurchasePlacing
             return true;
         }
         $facts = $this->purchases->facts($purchase);
-        $placed = $this->tryPlacing($facts, $charge);
+        $placed = $this->tryPlacing($facts, $charge, $try, $last);
         if ($placed instanceof Person) {
             $charge->person_id = $placed->id;
             $charge->save();
@@ -155,46 +172,60 @@ final readonly class PurchasePlacing
 
     /**
      * Complete a purchase with nothing to pay, in its own transaction: the type's locks, the purchase's,
-     * every check of paying it, then placing it with no charge, and telling the type it was placed.
+     * every check of paying it, then placing it with no charge, and telling the type it was placed. Where
+     * it cannot be placed, the transaction is rolled back and nothing of it is kept.
      *
      * @param  Purchase  $purchase  The purchase, its secret proven.
      * @return PurchaseView|Refusal A refusal with code `paymentNeeded` where it has something to pay;
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its type
-     *                              answers. One completed already is answered as it stands.
+     *                              answers; `unavailable` where its type answers that it cannot be given.
+     *                              One completed already is answered as it stands.
+     *
+     * @throws PlacingFailed When placing throws, after the transaction is rolled back.
      */
     public function completeFree(Purchase $purchase): PurchaseView|Refusal
     {
-        return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
-            if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
-                $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
-            }
-            $fresh = $this->purchases->locked($purchase);
-            if ($fresh->completed_at !== null || $fresh->unfulfilled_reason !== null) {
-                return $this->purchases->view($fresh);
-            }
-            if ($fresh->total_amount > 0) {
-                return new Refusal(RefusalCode::PaymentNeeded, 'This has something to pay, so it is completed by paying it.', 'The purchase\'s total is above nothing: begin a checkout for it with startPurchaseCheckout.');
-            }
-            $refused = $this->purchases->refusalToPay($fresh);
-            if ($refused !== null) {
-                return $refused;
-            }
-            $facts = $this->purchases->facts($fresh);
-            $placed = $this->tryPlacing($facts, null);
-            if (! $placed instanceof Person) {
-                $this->lastResort($facts, $placed, false);
+        try {
+            return $this->database->transaction(function () use ($purchase): PurchaseView|Refusal {
+                if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
+                    $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
+                }
+                $fresh = $this->purchases->locked($purchase);
+                if ($fresh->completed_at !== null || $fresh->unfulfilled_reason !== null) {
+                    return $this->purchases->view($fresh);
+                }
+                if ($fresh->total_amount > 0) {
+                    return new Refusal(RefusalCode::PaymentNeeded, 'This has something to pay, so it is completed by paying it.', 'The purchase\'s total is above nothing: begin a checkout for it with startPurchaseCheckout.');
+                }
+                $refused = $this->purchases->refusalToPay($fresh);
+                if ($refused !== null) {
+                    return $refused;
+                }
+                $placed = $this->tryPlacing($this->purchases->facts($fresh), null, 1, false);
+                if (! $placed instanceof Person) {
+                    throw new PlacingFailed('A purchase with nothing to pay could not be given.', $placed);
+                }
+                $this->afterPlaced($fresh);
 
                 return $this->purchases->view($fresh);
+            });
+        } catch (PlacingFailed $failed) {
+            if ($failed->notGiven === null) {
+                throw $failed;
             }
-            $this->afterPlaced($fresh);
+            $purchase->refresh();
+            $this->log->error('A purchase with nothing to pay could not be given, and nothing of it is kept', ['purchaseId' => $purchase->public_id]);
 
-            return $this->purchases->view($fresh);
-        });
+            return new Refusal(RefusalCode::Unavailable, 'This could not be completed. Nothing was charged.', 'The purchase\'s type answered that what it buys cannot be given now; the purchase stays as it was.');
+        }
     }
 
     /**
      * What follows a purchase's charge that was paid, once the payment is recorded, in that transaction:
-     * the type is told it was placed, and what was typed is deleted.
+     * the type is told it was placed only where the payment paid its invoice in full, and what was typed is
+     * deleted. A purchase placed whose payment did not pay its invoice, because a handler of a paid line
+     * threw, keeps that payment awaiting the treasurer's decision: its type is not told, so nothing is sent
+     * as though it were given, and the buyer is told that the money is kept for them.
      *
      * @param  Checkout  $checkout  The checkout of the purchase, paid.
      */
@@ -204,8 +235,11 @@ final readonly class PurchasePlacing
         if ($purchase === null) {
             return;
         }
-        if ($purchase->completed_at !== null) {
+        if ($purchase->completed_at !== null && $this->purchases->invoicePaidInFull($purchase)) {
             $this->afterPlaced($purchase);
+        } elseif ($purchase->completed_at !== null) {
+            $this->jobs->dispatch(new SendPurchaseNotice($purchase->public_id));
+            $this->log->error('A purchase was placed and its payment did not pay its invoice; the payment waits for a decision and the type is not told', ['purchaseId' => $purchase->public_id]);
         }
         $this->details->delete($purchase);
     }
@@ -223,14 +257,19 @@ final readonly class PurchasePlacing
 
     /**
      * Have the type place a purchase under a savepoint, then record its signatures, raise its invoice,
-     * give the charge its lines and mark it completed; or, where any of it throws or the type cannot give
-     * it, roll the savepoint back.
+     * give the charge its lines and mark it completed; or, where the type cannot give it, roll the savepoint
+     * back. Where any of it throws, the savepoint is rolled back and the failure said at error; on a try
+     * that is not the last it is thrown on, so the whole transaction is rolled back.
      *
      * @param  PurchaseFacts  $facts  The purchase, locked.
      * @param  ?Charge  $charge  The charge that pays it, locked; null for one with nothing to pay.
+     * @param  int  $try  Which try this is, from 1.
+     * @param  bool  $last  Whether it is the last try, on which a throw is answered as not given.
      * @return Person|PurchaseNotGiven The payer where it was placed; why not otherwise.
+     *
+     * @throws PlacingFailed When it throws on a try that is not the last.
      */
-    private function tryPlacing(PurchaseFacts $facts, ?Charge $charge): Person|PurchaseNotGiven
+    private function tryPlacing(PurchaseFacts $facts, ?Charge $charge, int $try, bool $last): Person|PurchaseNotGiven
     {
         try {
             return $this->database->transaction(function () use ($facts, $charge): Person|PurchaseNotGiven {
@@ -244,10 +283,39 @@ final readonly class PurchasePlacing
             });
         } catch (\Throwable $thrown) {
             $facts->purchase->refresh();
-            $this->log->error('A purchase\'s type failed while placing it', ['purchaseId' => $facts->purchase->public_id, 'thrown' => $thrown::class]);
+            $this->log->error('A purchase\'s type failed while placing it', ['purchaseId' => $facts->purchase->public_id, 'try' => $try, 'last' => $last, ...self::whereThrown($thrown)]);
+            if (! $last) {
+                throw new PlacingFailed('Placing a purchase threw, and it is tried again.', null, $thrown);
+            }
 
             return new PurchaseNotGiven(null, 'What was bought could not be made.');
         }
+    }
+
+    /**
+     * What the log keeps of a failure: its class, file and line, the state a database's failure carries,
+     * and the words only of a failure that is not the database's, since those carry what was typed.
+     *
+     * @param  \Throwable  $thrown  What was thrown.
+     * @return array<string, int|string>
+     */
+    private static function whereThrown(\Throwable $thrown): array
+    {
+        $where = ['thrown' => $thrown::class, 'file' => $thrown->getFile(), 'line' => $thrown->getLine()];
+        $database = false;
+        $state = '';
+        for ($cause = $thrown; $cause !== null; $cause = $cause->getPrevious()) {
+            if (! $cause instanceof \PDOException) {
+                continue;
+            }
+            $database = true;
+            $given = $cause->errorInfo[0] ?? $cause->getCode();
+            if ($state === '' && is_string($given)) {
+                $state = $given;
+            }
+        }
+
+        return $database ? [...$where, 'sqlState' => $state] : [...$where, 'message' => $thrown->getMessage()];
     }
 
     /**
@@ -259,6 +327,7 @@ final readonly class PurchasePlacing
      * @param  ?Charge  $charge  The charge that pays it; null for none.
      *
      * @throws \LogicException When the type answers another number of things to bill than the purchase has lines, or the ledger refuses the invoice.
+     * @throws \RuntimeException When a signature the purchase requires is refused or names no version.
      */
     private function complete(PurchaseFacts $facts, PlacedPurchase $placed, ?Charge $charge): void
     {
@@ -266,19 +335,7 @@ final readonly class PurchasePlacing
         if (count($placed->items) !== count($facts->lines)) {
             throw new \LogicException('A placed purchase answers one thing to bill for each of its lines.');
         }
-        foreach ($facts->details === null ? [] : $facts->details->signatures as $signature) {
-            $person = $placed->people[$signature->attendee] ?? null;
-            $agreement = $this->book->find($signature->agreementKey);
-            $version = $agreement === null ? null : $this->book->findVersion($agreement, $signature->versionNumber);
-            if ($person === null || $version === null) {
-                continue;
-            }
-            $guardian = $signature->attendee === 0 ? null : $placed->payer;
-            $recorded = $this->agreements->record(new SignatureToRecord($version, $person, $signature->nameAsSigned, $placed->signingPlace, $guardian, $signature->signedAt));
-            if ($recorded instanceof Refusal) {
-                $this->log->warning('A signature kept with a purchase was not recorded', ['purchaseId' => $purchase->public_id, 'code' => $recorded->code->value]);
-            }
-        }
+        $this->recordSignatures($facts, $placed);
         $made = [];
         if ($facts->lines !== []) {
             $lines = [];
@@ -305,6 +362,44 @@ final readonly class PurchasePlacing
     }
 
     /**
+     * Record each signature kept with a purchase for its person, at the moment it was signed. One the
+     * purchase asks as required that is refused, that names no version, or whose person was not made
+     * throws, so placing fails; any other such signature is said at error and left out.
+     *
+     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  PlacedPurchase  $placed  What the type made.
+     *
+     * @throws \RuntimeException When a required signature is not recorded.
+     */
+    private function recordSignatures(PurchaseFacts $facts, PlacedPurchase $placed): void
+    {
+        $required = [];
+        foreach ($this->types->of($facts->purchase->type)->agreementsAsked($facts) as $asked) {
+            if ($asked->required) {
+                $required[$this->book->agreementOf($asked->version)->key.':'.$asked->attendee] = true;
+            }
+        }
+        foreach ($facts->details === null ? [] : $facts->details->signatures as $signature) {
+            $person = $placed->people[$signature->attendee] ?? null;
+            $agreement = $this->book->find($signature->agreementKey);
+            $version = $agreement === null ? null : $this->book->findVersion($agreement, $signature->versionNumber);
+            $recorded = null;
+            if ($person !== null && $version !== null) {
+                $guardian = $signature->attendee === 0 ? null : $placed->payer;
+                $recorded = $this->agreements->record(new SignatureToRecord($version, $person, $signature->nameAsSigned, $placed->signingPlace, $guardian, $signature->signedAt));
+                if (! $recorded instanceof Refusal) {
+                    continue;
+                }
+            }
+            $context = ['purchaseId' => $facts->purchase->public_id, 'agreementKey' => $signature->agreementKey, 'attendee' => $signature->attendee, 'code' => $recorded?->code->value];
+            if (isset($required[$signature->agreementKey.':'.$signature->attendee])) {
+                throw new \RuntimeException("A signature the purchase requires was not recorded: {$signature->agreementKey} for attendee {$signature->attendee}, ".($recorded === null ? 'with no version or person' : 'refused '.$recorded->code->value).'.');
+            }
+            $this->log->error('A signature kept with a purchase was not recorded', $context);
+        }
+    }
+
+    /**
      * Give a purchase's charge the lines of its invoice, each for what it owes.
      *
      * @param  Charge  $charge  The charge.
@@ -323,14 +418,13 @@ final readonly class PurchasePlacing
     }
 
     /**
-     * The last resort of a purchase whose thing cannot be given: the buyer on record, the purchase
-     * unfulfilled with its reason, what was typed deleted and, where money was taken, the buyer told.
+     * The last resort of a paid purchase whose thing cannot be given: the buyer on record, the purchase
+     * unfulfilled with its reason, what was typed deleted, and the buyer told.
      *
      * @param  PurchaseFacts  $facts  The purchase.
      * @param  PurchaseNotGiven  $notGiven  Why.
-     * @param  bool  $paid  Whether money was taken for it.
      */
-    private function lastResort(PurchaseFacts $facts, PurchaseNotGiven $notGiven, bool $paid = true): Person
+    private function lastResort(PurchaseFacts $facts, PurchaseNotGiven $notGiven): Person
     {
         $purchase = $facts->purchase;
         $buyer = $notGiven->buyer ?? $facts->buyer;
@@ -342,12 +436,8 @@ final readonly class PurchasePlacing
         $purchase->unfulfilled_reason = $notGiven->reason;
         $purchase->save();
         $this->details->delete($purchase);
-        if ($paid) {
-            $this->jobs->dispatch(new SendPurchaseNotice($purchase->public_id));
-            $this->log->error('A purchase was paid and what it bought could not be given; the payment is kept as a credit awaiting a decision', ['purchaseId' => $purchase->public_id]);
-        } else {
-            $this->log->error('A purchase with nothing to pay could not be given', ['purchaseId' => $purchase->public_id]);
-        }
+        $this->jobs->dispatch(new SendPurchaseNotice($purchase->public_id));
+        $this->log->error('A purchase was paid and what it bought could not be given; the payment is kept as a credit awaiting a decision', ['purchaseId' => $purchase->public_id]);
 
         return $buyer;
     }

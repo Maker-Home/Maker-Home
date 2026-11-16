@@ -23,6 +23,7 @@ use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Jobs\Payments\CarryOutCharge;
+use App\Jobs\Payments\TellChargeFollowUp;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
@@ -41,6 +42,7 @@ use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Payments\PaymentsSettings;
+use App\Support\Purchases\PlacingFailed;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -266,7 +268,8 @@ final readonly class ChargeWorker
             return $notStuck;
         }
         if ($companyReference !== null && $takenOn !== null) {
-            $this->succeeded($fresh, new PaymentCharge($fresh->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            // One try, the last: a purchase that cannot be placed now ends unfulfilled, its money kept.
+            $this->succeeded($fresh, new PaymentCharge($fresh->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL), PurchasePlacing::TRIES, true);
         } else {
             $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
         }
@@ -287,7 +290,7 @@ final readonly class ChargeWorker
     {
         $taken = $companyReference !== null && $takenOn !== null;
         if ($taken && $charge->state !== PaymentsChargeState::Succeeded) {
-            $this->succeeded($charge, new PaymentCharge($charge->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            $this->succeeded($charge, new PaymentCharge($charge->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL), PurchasePlacing::TRIES, true);
             $charge = $this->fresh($charge);
             $charge->failure_reason = null;
         } elseif (! $taken && $charge->state === PaymentsChargeState::Succeeded) {
@@ -304,6 +307,37 @@ final readonly class ChargeWorker
         $this->log->info('A contradicted charge was settled by hand', ['chargeId' => $charge->public_id, 'taken' => $taken]);
 
         return $this->fresh($charge);
+    }
+
+    /**
+     * Tell again the follow-up of a charge settled whose follow-up failed, in a transaction of its own under
+     * the charge's lock, only while none is recorded as told: so a follow-up is told once. Called outside
+     * any transaction, by {@see TellChargeFollowUp}.
+     *
+     * @param  string  $chargeId  The charge's public id.
+     * @return bool Whether it was told now: false for a charge gone, not settled, told already, or whose lock another holds.
+     *
+     * @throws \LogicException Inside a transaction.
+     */
+    public function tellAgain(string $chargeId): bool
+    {
+        if ($this->database->transactionLevel() > 0) {
+            throw new \LogicException('A charge\'s follow-up is told again in a transaction of its own.');
+        }
+
+        return $this->database->transaction(function () use ($chargeId): bool {
+            if (! $this->locks->takeForTransaction(self::lockOf($chargeId), self::LOCK_WAIT_SECONDS)) {
+                return false;
+            }
+            $charge = Charge::query()->where('public_id', $chargeId)->lockForUpdate()->first();
+            if ($charge === null || ! $charge->state->isSettled() || $charge->follow_up_told_at !== null) {
+                return false;
+            }
+            $this->tell($charge);
+            $this->log->info('A charge\'s follow-up was told again', ['chargeId' => $chargeId]);
+
+            return true;
+        });
     }
 
     /**
@@ -487,7 +521,10 @@ final readonly class ChargeWorker
     }
 
     /**
-     * Record what the plugin answered.
+     * Record what the plugin answered. Where the purchase a charge that succeeded pays could not be placed
+     * on a try that was not the last, the whole transaction is rolled back and the same answer recorded
+     * again, {@see PurchasePlacing::TRIES} times in all; a process that dies between leaves the charge as
+     * it was, for the settling job to read and record again from the start.
      *
      * @param  Charge  $charge  The charge.
      * @param  PaymentCharge|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
@@ -501,7 +538,32 @@ final readonly class ChargeWorker
 
             return;
         }
-        $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved): void {
+        for ($try = 1; $try <= PurchasePlacing::TRIES; $try++) {
+            try {
+                $this->recordOnce($charge, $answer, $putBacks, $saved, $try);
+
+                return;
+            } catch (PlacingFailed) {
+                // The whole transaction was rolled back: the same answer is recorded again, from the start.
+                continue;
+            }
+        }
+    }
+
+    /**
+     * Record what the plugin answered, in one transaction: one try of {@see record()}.
+     *
+     * @param  Charge  $charge  The charge.
+     * @param  PaymentCharge|Refusal  $answer  What it answered.
+     * @param  int  $putBacks  How many times in a row it was put back before this call.
+     * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
+     * @param  int  $try  Which try this is, from 1.
+     *
+     * @throws PlacingFailed When placing the purchase it pays failed on a try that is not the last, after the transaction is rolled back.
+     */
+    private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved, int $try): void
+    {
+        $this->database->transaction(function () use ($charge, $answer, $putBacks, $saved, $try): void {
             if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
                 // A purchase's type takes its own locks before any payer's, the order every path keeps.
                 $this->placing->lockForCharge($charge);
@@ -517,7 +579,7 @@ final readonly class ChargeWorker
                 return;
             }
             match ($answer->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer, $saved),
+                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer, $try, $try >= PurchasePlacing::TRIES, $saved),
                 PaymentOutcome::Pending => $this->pending($fresh, $answer),
                 PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, $answer->detail),
             };
@@ -567,13 +629,16 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.
+     * @param  int  $try  Which try of recording it this is, from 1.
+     * @param  bool  $last  Whether it is the last try, on which a purchase that cannot be placed ends unfulfilled.
      * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved; null for none.
      *
      * @throws \LogicException When the ledger refuses the payment, which it does only for another currency.
+     * @throws PlacingFailed When the purchase it pays could not be placed on a try that is not the last.
      */
-    private function succeeded(Charge $charge, PaymentCharge $answer, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
+    private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
     {
-        $placed = $this->placing->placeForCharge($charge);
+        $placed = $this->placing->placeForCharge($charge, $try, $last);
         $parts = $this->parts($charge);
         $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
         $ordered = [];
@@ -607,10 +672,13 @@ final readonly class ChargeWorker
         }
         try {
             $this->database->transaction(function () use ($charge): void {
-                $this->followUps->tell($charge);
+                $this->tell($charge);
             });
         } catch (\Throwable $thrown) {
-            $this->log->error('A charge\'s follow-up failed after it succeeded; the payment is kept', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class]);
+            $charge->refresh();
+            // Pushed in this transaction, so it is there once the payment is committed, and never without it.
+            $this->jobs->dispatch((new TellChargeFollowUp($charge->public_id))->onQueue($this->queue->name));
+            $this->log->error('A charge\'s follow-up failed after it succeeded; the payment is kept', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class, 'triedAgain' => true]);
         }
         $this->log->info('Charge succeeded', ['chargeId' => $charge->public_id, 'paymentId' => $recorded->public_id, 'asOrdered' => $asOrdered]);
     }
@@ -642,7 +710,7 @@ final readonly class ChargeWorker
         $this->entries->clearForCharge($charge);
         $payer = Person::query()->whereKey($charge->person_id)->value('public_id');
         $this->hooks->announce(HookName::PaymentFailed, ['chargeId' => $charge->public_id, 'personId' => is_string($payer) ? $payer : null, 'reason' => $reason->value]);
-        $this->followUps->tell($charge);
+        $this->tell($charge);
         $this->log->info('Charge failed', ['chargeId' => $charge->public_id, 'reason' => $reason->value]);
     }
 
@@ -657,8 +725,20 @@ final readonly class ChargeWorker
         $charge->fill(['state' => PaymentsChargeState::Dropped, 'detail' => $why->value, 'settled_at' => $this->clock->now()]);
         $charge->save();
         $this->entries->clearForCharge($charge);
-        $this->followUps->tell($charge);
+        $this->tell($charge);
         $this->log->info('Charge dropped unsent', ['chargeId' => $charge->public_id, 'reason' => $why->value]);
+    }
+
+    /**
+     * Tell a charge's follow-up how it ended, and record the moment it was told, in the same transaction.
+     *
+     * @param  Charge  $charge  The charge, locked, settled.
+     */
+    private function tell(Charge $charge): void
+    {
+        $this->followUps->tell($charge);
+        $charge->follow_up_told_at = CarbonImmutable::instance($this->clock->now());
+        $charge->save();
     }
 
     /**

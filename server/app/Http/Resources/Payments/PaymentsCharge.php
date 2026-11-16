@@ -20,13 +20,15 @@ use App\Support\PublicId;
  * A charge of a person's money, as the API gives it (docs/design.md PAY-16, PAY-21): whose, where it
  * stands, how much, what it pays, and, once it is settled, the payment it made or why it failed. A client
  * that ordered one reads it until it is settled. Every field is the payer's money (D187), the payer is
- * named whole, and the admin who ordered it for the payer is the admin class (SEC-10, D197).
+ * named whole, and the admin who ordered it for the payer is the admin class (SEC-10, D197). A purchase's
+ * charge names its purchase, and names no payer until the purchase's buyer is on record: such a charge is
+ * read only by a caller who may read any charge, and each field is given as that caller sees every person's.
  */
 final readonly class PaymentsCharge implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The charge's id.
-     * @param  PersonSummary  $payer  Whose money.
+     * @param  ?PersonSummary  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
      * @param  PaymentsChargeState  $state  Where it stands: ordered, sending and pending are not yet settled.
      * @param  Money  $amount  How much.
      * @param  string  $description  What it is for, as the payer's statement may show it.
@@ -38,10 +40,11 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
      * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
+     * @param  ?PublicId  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $payer,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentsChargeState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $description,
@@ -53,6 +56,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PaymentFailureReason $failureReason,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
         #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $purchaseId,
     ) {}
 
     /**
@@ -66,7 +70,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
 
         return new self(
             $charge->publicId(),
-            PersonSummary::of($view->payer),
+            $view->payer === null ? null : PersonSummary::of($view->payer),
             $charge->state,
             new Money($charge->amount, $charge->currency),
             $charge->description,
@@ -78,15 +82,16 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
             $charge->failure_reason,
             $view->orderedById,
             $charge->reported_outcome,
+            $view->purchaseId,
         );
     }
 
     /**
-     * The person whose money it is.
+     * The person whose money it is; null for a purchase's charge whose buyer is not on record yet.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function belongsTo(): ?PublicId
     {
-        return $this->payer->id;
+        return $this->payer?->id;
     }
 }

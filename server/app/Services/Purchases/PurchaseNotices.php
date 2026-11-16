@@ -32,10 +32,12 @@ final readonly class PurchaseNotices
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  SettingsReader  $settings  The organization's name.
+     * @param  Purchases  $purchases  Whether a purchase placed paid its invoice.
      */
     public function __construct(
         private Notifier $notifier,
         private SettingsReader $settings,
+        private Purchases $purchases,
     ) {}
 
     /**
@@ -64,15 +66,20 @@ final readonly class PurchaseNotices
     }
 
     /**
-     * Tell the buyer of a purchase that ended unfulfilled. Outside any transaction.
+     * Tell the buyer of a purchase that ended unfulfilled, or that was placed while its payment did not pay
+     * its invoice, so the money waits for a decision. Outside any transaction.
      *
      * @param  string  $purchaseId  The purchase's public id.
-     * @return bool Whether it was handed to the notifier: false for a purchase gone, not unfulfilled, or with no buyer.
+     * @return bool Whether it was handed to the notifier: false for a purchase gone, given whole, or with no buyer.
      */
     public function sendUnfulfilled(string $purchaseId): bool
     {
         $purchase = Purchase::query()->where('public_id', $purchaseId)->first();
-        if ($purchase === null || $purchase->unfulfilled_reason === null || $purchase->buyer_person_id === null) {
+        if ($purchase === null || $purchase->buyer_person_id === null) {
+            return false;
+        }
+        $notGiven = $purchase->unfulfilled_reason !== null || ($purchase->completed_at !== null && ! $this->purchases->invoicePaidInFull($purchase));
+        if (! $notGiven) {
             return false;
         }
         $buyer = Person::query()->whereKey($purchase->buyer_person_id)->first();
