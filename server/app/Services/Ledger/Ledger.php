@@ -6,6 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
@@ -48,6 +49,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -86,7 +88,8 @@ use Psr\Log\LoggerInterface;
  * credit, or released for the payer to spend, each a row of its own. Money that went back is always
  * recorded, whole ({@see refundAsMade()}): what the lines and the payment's credit cannot take is kept on
  * the refund as not applied. A line is not voided while a refund of it is on its way
- * ({@see RefundsUnderWay}), and what a void gives back goes to each who paid the line.
+ * ({@see RefundsUnderWay}), and what a void gives back goes to each who paid the line. An invoice that
+ * only its own lines have paid can be voided whole, and leaves no credit ({@see voidWhole()}).
  *
  * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
  * each pushes the job that sends its notice; an invoice raised here whose charge is not ordered with it
@@ -114,6 +117,7 @@ final readonly class Ledger
      * @param  LoggerInterface  $log  The log.
      * @param  SettingsReader  $settings  How long a payout order can be confirmed in.
      * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a line or a payment's credit.
+     * @param  ChargesUnderWay  $charges  Whether a charge on its way pays a line.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -128,6 +132,7 @@ final readonly class Ledger
         private LoggerInterface $log,
         private SettingsReader $settings,
         private RefundsUnderWay $underWay,
+        private ChargesUnderWay $charges,
     ) {}
 
     /**
@@ -587,6 +592,76 @@ final readonly class Ledger
                 $this->runPaidInFull([$line], [$line->id => $figures->paidInFull], null);
 
                 return $row;
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Void an invoice whole (docs/design.md PAY-5, PAY-40): each of its lines not void yet is voided by
+     * what is left of it, a row of its own with the reason, its lines that give back among them, so every
+     * line reads void and the invoice void. It is for an invoice that only its own lines have paid, such as
+     * a change of plan whose charge failed: what one of its lines gave another is undone with them, so it
+     * leaves no credit, no debt and nothing given back. No handler runs, and nothing a handler did is undone.
+     * An invoice void whole already is answered as it stands, and nothing is written.
+     *
+     * @param  Invoice  $invoice  The invoice.
+     * @param  string  $reason  Why, kept on each void.
+     * @param  ?Person  $madeBy  The admin who voids it; null for the system.
+     * @return Invoice|Refusal A refusal with code `paymentUnderWay` where a payment or credit spent paid any of
+     *                         a line not void yet, or a charge not yet settled pays one, since what they paid
+     *                         would have to come back; or `notFound` for a payer merged into another person
+     *                         while it was on its way.
+     *
+     * @throws \LogicException When an import run calls it, or a line of it that gives back left credit beyond
+     *                         what the invoice's other lines took, which no void can take back.
+     */
+    public function voidWhole(Invoice $invoice, string $reason, ?Person $madeBy = null): Invoice|Refusal
+    {
+        $this->refuseImport();
+        $keys = array_values(array_unique([$invoice->payer_person_id, $invoice->presentPayerKey()]));
+        sort($keys);
+        $payers = Person::query()->whereIn('id', $keys)->orderBy('id')->get()->all();
+        if (count($payers) !== count($keys)) {
+            throw new \LogicException('An invoice\'s payer is always on file.');
+        }
+
+        try {
+            return $this->database->transaction(function () use ($invoice, $reason, $madeBy, $payers): Invoice|Refusal {
+                foreach ($payers as $payer) {
+                    $this->lock($payer);
+                }
+                $lines = $this->reader->linesOf($invoice);
+                $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+                $open = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ! $figures[$line->id]->void));
+                if ($open === []) {
+                    return $invoice;
+                }
+                $openKeys = array_map(static fn (InvoiceLine $line): int => $line->id, $open);
+                $paidFromOutside = PaymentAllocation::query()->whereIn('invoice_line_id', $openKeys)
+                    ->where(static fn (Builder $query): Builder => $query->whereNotNull('payment_id')->orWhereNotNull('credit_id'))->exists();
+                if ($paidFromOutside || $this->charges->paysAnyOf($open)) {
+                    return new Refusal(RefusalCode::PaymentUnderWay, 'A payment of this invoice is recorded or on its way, so it is not voided whole.', 'A payment, credit spent or a charge not yet settled pays a line of it; a void whole leaves no credit, so it takes only an invoice its own lines alone have paid.');
+                }
+                if (Credit::query()->whereIn('from_line_id', array_map(static fn (InvoiceLine $line): int => $line->id, $lines))->exists()) {
+                    throw new \LogicException('A line of this invoice that gives back left credit, which a void whole cannot take back.');
+                }
+                foreach ($open as $line) {
+                    $left = abs($figures[$line->id]->total) - $figures[$line->id]->voided;
+                    if ($left > 0) {
+                        $this->create(new InvoiceAdjustment, [
+                            'invoice_line_id' => $line->id,
+                            'type' => LedgerAdjustmentType::Void,
+                            'amount' => $left,
+                            'reason' => $reason,
+                            'made_by_person_id' => $madeBy?->id,
+                        ]);
+                    }
+                }
+                $this->log->info('Invoice voided whole', ['invoiceId' => $invoice->public_id, 'lines' => count($open)]);
+
+                return $invoice;
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();

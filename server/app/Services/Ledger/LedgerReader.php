@@ -532,6 +532,26 @@ final readonly class LedgerReader
     }
 
     /**
+     * The next lines of some types that still owe something, in the order of their keys, of invoices raised
+     * here and not brought by an import: what the void of ended terms walks through in batches (D269).
+     *
+     * @param  list<InvoiceLineType>  $types  The types of line.
+     * @param  int  $afterKey  The row key to start after; 0 for the first.
+     * @param  int  $limit  How many at most.
+     * @return list<InvoiceLine>
+     */
+    public function owingLinesAfter(array $types, int $afterKey, int $limit): array
+    {
+        $keys = $this->database->table('invoice_lines')->select('invoice_lines.id')
+            ->join('invoices', 'invoices.id', '=', 'invoice_lines.invoice_id')->where('invoices.brought_by_import', false)
+            ->whereIn('invoice_lines.type', array_map(static fn (InvoiceLineType $type): string => $type->value, $types))
+            ->where('invoice_lines.amount', '>', 0)->where('invoice_lines.id', '>', $afterKey);
+        $owing = $this->database->table($this->lineFigures($keys), 'f')->where('f.owed', '>', 0)->orderBy('f.id')->limit($limit)->pluck('f.id')->all();
+
+        return array_values(InvoiceLine::query()->whereIn('id', $owing)->orderBy('id')->get()->all());
+    }
+
+    /**
      * One page of invoices, the newest first, kept to the filter. Where the filter names a payer, only that
      * payer's lines are added up, so a page costs what the payer's own ledger does.
      *
@@ -737,8 +757,10 @@ final readonly class LedgerReader
      * allocated to it, by payments, credits and the invoice's lines that give back, less what voids gave
      * back of that as credit. What is owed is what it stands at, less what was waived, less what was
      * paid, and never below nothing. A line is void when voids took the whole of it: a void of part, with
-     * the rest waived or not, leaves it standing. It is paid in full when nothing is owed of it and it is
-     * not void: paid, waived, or priced at nothing. A line that gives back is neither, and owes nothing.
+     * the rest waived or not, leaves it standing. A line that gives back is void too once voids took the
+     * whole of what it gives, which only a void of its whole invoice writes ({@see Ledger::voidWhole()}).
+     * It is paid in full when nothing is owed of it and it is not void: paid, waived, or priced at nothing.
+     * A line that gives back is never paid in full, and owes nothing.
      *
      * Each row has `id`, `invoice_id`, `total`, `tax`, `voided`, `waived`, `paid`, `refunded`, `charged`,
      * `owed`, and `paid_in_full` and `void` as 1 or 0.
@@ -766,7 +788,7 @@ final readonly class LedgerReader
         $judged = $this->database->table($sums, 's')->selectRaw(
             's.*, case when s.total < 0 then 0 else greatest(0, s.total - s.voided - s.waived) end as charged, '
             .'case when s.total < 0 then 0 else greatest(0, greatest(0, s.total - s.voided) - s.waived - s.paid) end as owed, '
-            .'case when s.total >= 0 and s.voided > 0 and s.voided >= s.total then 1 else 0 end as void'
+            .'case when s.voided > 0 and s.voided >= abs(s.total) then 1 else 0 end as void'
         );
 
         return $this->database->table($judged, 'j')

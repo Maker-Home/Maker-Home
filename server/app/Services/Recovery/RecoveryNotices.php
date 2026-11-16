@@ -27,7 +27,8 @@ use App\Support\Notifications\Wording;
  * payment problem may go by text (D94). Every message about a case carries the case's own link, made as
  * the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
  * ends goes to every person on the plan, the payer with the link and the others without; the come-back
- * after a lapse and a request to save a method lead to the portal, where the person signs in (R178). Each
+ * after a lapse leads to the join pages, where the person starts a new term that day (PAY-29, D269), and
+ * a request to save a method leads to the portal, where the person signs in (R178). Each
  * notice is about the person's own money, so none may be switched off (NTF-3), and each names the check
  * that its reason still holds, since each is sent later than what caused it.
  */
@@ -78,8 +79,8 @@ final readonly class RecoveryNotices
     /** The path of the portal's page where a person saves a method. */
     public const string SAVE_METHOD_PATH = '/portal/payments';
 
-    /** The path of the portal's page where a person comes back. */
-    public const string COME_BACK_PATH = '/portal/membership';
+    /** The path of the frontend's join pages, where a person whose membership ended comes back by a new term. */
+    public const string COME_BACK_PATH = '/join';
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [

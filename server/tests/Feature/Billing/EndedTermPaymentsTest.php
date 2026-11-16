@@ -27,9 +27,9 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
 
 /**
  * A term is paid only while what it is for has not ended (docs/design.md PAY-6, PAY-29): a lapsed
- * member's old invoice is refused by the saved method, at a checkout and as cash recorded by an admin,
- * each as `termEnded`, and nothing is charged; a charge ordered before the membership lapsed and sent
- * after it is dropped unsent; and a membership in good standing, or pending its first term, still pays.
+ * member's old invoice is refused by the saved method, at a checkout as it starts and as cash recorded
+ * by an admin, each as `termEnded`, and nothing is charged; a checkout begun before the membership lapsed
+ * is refused as it completes after; a charge ordered before the lapse and sent after it is dropped unsent; and a membership in good standing, or pending its first term, still pays.
  */
 final class EndedTermPaymentsTest extends CheckoutsTestCase
 {
@@ -52,8 +52,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded')
             ->assertJsonPath('error.message', 'What this was for has ended, so it is not paid now. To come back, start a new term.');
-        $started = $this->start($invoice, $plugin, $as)->assertStatus(201);
-        $this->complete((string) $started->json('checkout.id'), (string) $started->json('secret'))->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
+        $this->start($invoice, $plugin, $as)->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
@@ -62,6 +61,21 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->whereNot('state', PaymentsChargeState::Dropped->value)->count(), 'Nothing is charged.');
         $this->assertSame([], $this->company->taken);
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $holder->id)->count(), 'Nothing is recorded.');
+    }
+
+    public function test_a_checkout_begun_before_the_membership_lapsed_is_refused_as_it_completes_after(): void
+    {
+        $plugin = $this->fakePlugin();
+        $membership = $this->fixture->inGoodStanding();
+        $holder = $this->holderOf($membership);
+        [, $as] = $this->signedIn(person: $holder);
+        $started = $this->start($this->termInvoice($holder, $membership, 21, 50), $plugin, $as)->assertStatus(201);
+
+        $this->travel(80)->days();
+
+        $this->complete((string) $started->json('checkout.id'), (string) $started->json('secret'))->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
+        $this->work();
+        $this->assertSame([], $this->company->taken);
     }
 
     public function test_a_charge_ordered_before_the_membership_lapsed_and_sent_after_it_is_dropped_unsent(): void

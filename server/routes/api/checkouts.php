@@ -65,7 +65,7 @@ Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PayLink, TokenScope::HandOver),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::MethodAlreadySaved, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::NothingOwed, ...$beginning),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::MethodAlreadySaved, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::NothingOwed, RefusalCode::TermEnded, ...$beginning),
     KeepIdempotency::class,
     // A repeat sent without a key would begin a second checkout of the same invoices (API-4).
     RequireIdempotencyKey::class,

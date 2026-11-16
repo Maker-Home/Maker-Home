@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -11,6 +12,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Payments\ChargeHolds;
 use App\Services\Payments\ChargePathResolver;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeSettling;
@@ -62,6 +64,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->app->singleton(PaymentsQueue::class, static fn (): PaymentsQueue => new PaymentsQueue);
         $this->app->singleton(PaymentMethods::class);
         $this->app->singleton(Charger::class);
+        $this->app->singleton(ChargesUnderWay::class, ChargeHolds::class);
         $this->app->singleton(ChargeWorker::class);
         $this->app->singleton(MethodWorker::class);
         $this->app->singleton(ChargeSettling::class);

@@ -49,7 +49,7 @@ final class Checkouts
             'ownRecords' => true,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['challengeNeeded', 'checkoutPaused', 'currencyRefused', 'inChargeElsewhere', 'methodAlreadySaved', 'nothingOwed', 'overLimit', 'pluginNotOffered', 'returnAddressRefused', 'unavailable', 'unknownReference'],
+            'refusals' => ['challengeNeeded', 'checkoutPaused', 'currencyRefused', 'inChargeElsewhere', 'methodAlreadySaved', 'nothingOwed', 'overLimit', 'pluginNotOffered', 'returnAddressRefused', 'termEnded', 'unavailable', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],

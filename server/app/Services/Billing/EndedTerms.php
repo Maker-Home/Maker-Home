@@ -11,17 +11,24 @@ use App\Enums\Services\ServiceHoldingState;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Services\ServiceHoldingReader;
 
 /**
- * The one decider of whether what a line's term is for has ended (docs/design.md PAY-6, PAY-29), so that
- * a term is paid only while it has not: a line of a membership's term that began before today, of a
- * membership whose own standing is lapsed or ended; a line of a service's term, of a holding that has
- * expired or ended. A member who comes back starts a new term that day (PAY-29). No other type of line
- * has ended, and no line of an invoice an import brought has. Every place that takes money for a line
- * asks it: an order of a charge, the worker before it sends, and a payment recorded by hand. It reads
- * everything when asked and writes nothing.
+ * The one decider of whether what a line's term is for has ended (docs/design.md PAY-6, PAY-29, MEM-9,
+ * D269), so that a term is paid only while it has not. A line of a membership's term has ended when its
+ * membership's own standing is lapsed or ended and the term began before today; when the membership was
+ * canceled and the line is not paid in full, since a canceled membership is charged nothing more; or when
+ * the term starts after the last day the membership was ended on. A line of a service's term has ended
+ * when its holding has expired or ended. A member who comes back starts a new term that day (PAY-29). No
+ * other type of line has ended, and no line of an invoice an import brought has. Every place that takes
+ * money for a line asks it: a checkout as it begins, an order of a charge, the worker before it sends, and
+ * a payment recorded by hand.
+ *
+ * A term ended only by a cancellation comes back if the cancellation is undone before the membership's
+ * last day, so what is left of a term is voided ({@see EndedTermVoids}) only once it has ended for good
+ * ({@see hasEndedForGood()}). It reads everything when asked and writes nothing.
  */
 final readonly class EndedTerms
 {
@@ -35,11 +42,13 @@ final readonly class EndedTerms
      * @param  MembershipStandings  $standings  A membership's own standing now.
      * @param  ServiceHoldingReader  $holdings  A holding's state today.
      * @param  MembershipDays  $days  Now and today, in the organization's days.
+     * @param  LedgerReader  $ledger  Whether a line is paid in full.
      */
     public function __construct(
         private MembershipStandings $standings,
         private ServiceHoldingReader $holdings,
         private MembershipDays $days,
+        private LedgerReader $ledger,
     ) {}
 
     /**
@@ -48,6 +57,29 @@ final readonly class EndedTerms
      * @param  InvoiceLine  $line  The line.
      */
     public function hasEnded(InvoiceLine $line): bool
+    {
+        return $this->ended($line, forGood: false);
+    }
+
+    /**
+     * Whether what a line's term is for has ended and cannot come back, so that what is left of it is
+     * voided (D269): as {@see hasEnded()}, but a line of a canceled membership only once the membership's
+     * own standing is lapsed or ended, since the cancellation can be undone until then.
+     *
+     * @param  InvoiceLine  $line  The line.
+     */
+    public function hasEndedForGood(InvoiceLine $line): bool
+    {
+        return $this->ended($line, forGood: true);
+    }
+
+    /**
+     * Whether what a line's term is for has ended, by the rules of the class.
+     *
+     * @param  InvoiceLine  $line  The line.
+     * @param  bool  $forGood  Whether a cancellation that can still be undone is left out.
+     */
+    private function ended(InvoiceLine $line, bool $forGood): bool
     {
         if ($line->type !== InvoiceLineType::MembershipTerm && $line->type !== InvoiceLineType::ServiceTerm) {
             return false;
@@ -60,15 +92,22 @@ final readonly class EndedTerms
 
             return $holding !== null && in_array($this->holdings->view($holding)->stateOn($this->days->today()), self::HOLDING_ENDED, true);
         }
-        if ($line->term_starts_on === null || $line->term_starts_on >= $this->days->today()) {
-            return false;
-        }
         $membership = Membership::query()->where('public_id', $line->for_record)->first();
         if ($membership === null) {
             return false;
         }
+        if ($line->term_starts_on !== null && $membership->ends_on !== null && $line->term_starts_on > $membership->ends_on) {
+            return true;
+        }
+        $standingEnded = fn (): bool => in_array($this->standings->ownStandingsAt([$membership], $this->days->now())[$membership->id] ?? null, self::ENDED, true);
+        if ($membership->canceled_at !== null && ! ($this->ledger->figures([$line->id])[$line->id] ?? null)?->paidInFull && (! $forGood || $standingEnded())) {
+            return true;
+        }
+        if ($line->term_starts_on === null || $line->term_starts_on >= $this->days->today()) {
+            return false;
+        }
 
-        return in_array($this->standings->ownStandingsAt([$membership], $this->days->now())[$membership->id] ?? null, self::ENDED, true);
+        return $standingEnded();
     }
 
     /**

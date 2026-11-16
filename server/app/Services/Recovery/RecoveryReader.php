@@ -212,6 +212,26 @@ final readonly class RecoveryReader
     }
 
     /**
+     * Whether every one of a case's lines is void; false for a case with none.
+     *
+     * @param  list<InvoiceLine>  $lines  The case's lines.
+     */
+    private function allVoid(array $lines): bool
+    {
+        if ($lines === []) {
+            return false;
+        }
+        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        foreach ($lines as $line) {
+            if (! ($figures[$line->id] ?? null)?->void) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Where a case stands now.
      *
      * @param  RecoveryCase  $case  The case.
@@ -220,7 +240,7 @@ final readonly class RecoveryReader
     {
         $lines = $this->linesOf($case);
 
-        return $this->standingOf($case, array_sum($this->owedOf($lines)), $this->chargesOf($case), $this->liveHoldOf($case), $this->closureOf($case));
+        return $this->standingOf($case, array_sum($this->owedOf($lines)), $this->allVoid($lines), $this->chargesOf($case), $this->liveHoldOf($case), $this->closureOf($case));
     }
 
     /**
@@ -246,8 +266,8 @@ final readonly class RecoveryReader
     }
 
     /**
-     * Whether what a case is for has ended with something owed, so a come-back follows (PAY-29): a
-     * membership whose own standing is lapsed or ended.
+     * Whether what a case is for has ended, so a come-back follows (PAY-29): a membership whose own
+     * standing is lapsed or ended.
      *
      * @param  RecoveryCase  $case  The case.
      */
@@ -266,14 +286,16 @@ final readonly class RecoveryReader
     }
 
     /**
-     * Whether a case waits for its member to come back (PAY-29): its membership ended with the case still
-     * owed and not closed, and its holder is not a member now by any other membership.
+     * Whether a case waits for its member to come back (PAY-29, D269): its membership ended with the case
+     * not closed by an admin, and its holder is not a member now by any other membership. What the case
+     * owed may have been voided since, which it does not ask: the member comes back by a new term, never
+     * by paying the old one.
      *
      * @param  RecoveryCase  $case  The case.
      */
     public function awaitsComeBack(RecoveryCase $case): bool
     {
-        if (! $this->stillOwed($case) || ! $this->thingEnded($case)) {
+        if ($this->closureOf($case) !== null || ! $this->thingEnded($case)) {
             return false;
         }
         $membership = $this->memberships->find($case->for_record);
@@ -294,7 +316,7 @@ final readonly class RecoveryReader
         $charges = $this->chargesOf($case);
         $hold = $this->liveHoldOf($case);
         $closure = $this->closureOf($case);
-        $standing = $this->standingOf($case, array_sum($owed), $charges, $hold, $closure);
+        $standing = $this->standingOf($case, array_sum($owed), $this->allVoid($lines), $charges, $hold, $closure);
         $invoices = Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $lines))->pluck('public_id', 'id')->all();
         $views = [];
         foreach ($lines as $line) {
@@ -483,13 +505,15 @@ final readonly class RecoveryReader
      *
      * @param  RecoveryCase  $case  The case.
      * @param  int  $owed  What its lines still owe, together.
+     * @param  bool  $allVoid  Whether every one of its lines is void: what it was for ended, and what was
+     *                         left of it was voided (D269).
      * @param  list<Charge>  $charges  Its charges.
      * @param  ?RecoveryHold  $hold  Its live hold.
      * @param  ?RecoveryClosure  $closure  Its closing.
      */
-    private function standingOf(RecoveryCase $case, int $owed, array $charges, ?RecoveryHold $hold, ?RecoveryClosure $closure): RecoveryCaseStanding
+    private function standingOf(RecoveryCase $case, int $owed, bool $allVoid, array $charges, ?RecoveryHold $hold, ?RecoveryClosure $closure): RecoveryCaseStanding
     {
-        if ($closure !== null) {
+        if ($closure !== null || $allVoid) {
             return RecoveryCaseStanding::Ended;
         }
         if ($owed <= 0) {

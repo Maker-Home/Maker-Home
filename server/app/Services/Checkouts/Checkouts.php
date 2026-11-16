@@ -22,6 +22,7 @@ use App\Models\Checkouts\CheckoutLine;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Billing\EndedTerms;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
@@ -84,6 +85,7 @@ final readonly class Checkouts
      * @param  PluginRegistry  $registry  Hands out the plugin, guarded.
      * @param  LedgerReader  $ledger  What each line owes, and the currency.
      * @param  Charger  $charger  Orders the charge a completion makes, and whether a line is billed elsewhere.
+     * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended, asked as one begins.
      * @param  CheckoutEntries  $entries  Keeps the payer's entry for the worker.
      * @param  CheckoutReturnAddresses  $returns  The check of a redirect's addresses.
      * @param  PaymentMethods  $methods  The plugin a record names.
@@ -102,6 +104,7 @@ final readonly class Checkouts
         private PluginRegistry $registry,
         private LedgerReader $ledger,
         private Charger $charger,
+        private EndedTerms $endedTerms,
         private CheckoutEntries $entries,
         private CheckoutReturnAddresses $returns,
         private PaymentMethods $methods,
@@ -155,7 +158,8 @@ final readonly class Checkouts
      *                                 `checkoutPaused` from the checkout guard; `currencyRefused` for an
      *                                 invoice in another currency; `inChargeElsewhere` for a line billed
      *                                 elsewhere, or of an invoice an import brought that its source still
-     *                                 bills; `nothingOwed` where the invoices owe nothing; `pluginNotOffered`
+     *                                 bills; `nothingOwed` where the invoices owe nothing; `termEnded` where
+     *                                 what a line still owed on is for has ended; `pluginNotOffered`
      *                                 where the plugin takes no new checkout, or saves no method and one is
      *                                 to be saved; `malformed` for a redirect the plugin was given no way back
      *                                 from; `unavailable` when the plugin cannot begin one now.
@@ -443,7 +447,8 @@ final readonly class Checkouts
 
     /**
      * The parts a beginning pays: each line of its invoices that owes something, with what it owes, or
-     * the refusal of invoices never charged here or that owe nothing.
+     * the refusal of invoices never charged here, that owe nothing, or with a line owed on whose term has
+     * ended ({@see EndedTerms}).
      *
      * @param  CheckoutBeginning  $beginning  The beginning.
      * @return list<array{0: InvoiceLine, 1: int}>|Refusal
@@ -477,7 +482,14 @@ final readonly class Checkouts
             }
         }
 
-        return $parts === [] ? new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay.', 'Every line of the invoices owes nothing.') : $parts;
+        if ($parts === []) {
+            return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay.', 'Every line of the invoices owes nothing.');
+        }
+        if ($this->endedTerms->firstEnded(array_map(static fn (array $part): InvoiceLine => $part[0], $parts)) !== null) {
+            return Charger::termEnded();
+        }
+
+        return $parts;
     }
 
     /**

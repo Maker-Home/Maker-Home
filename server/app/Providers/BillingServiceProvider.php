@@ -12,6 +12,7 @@ use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
+use App\Jobs\Billing\VoidEndedTerms;
 use App\Models\Payments\Charge;
 use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingNotices;
@@ -98,8 +99,10 @@ final class BillingServiceProvider extends ServiceProvider
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(ChargeDueAccounts::class);
         $jobs->register(AnnounceComingCharges::class);
+        $jobs->register(VoidEndedTerms::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->job(ChargeDueAccounts::class)->name(ChargeDueAccounts::key())->hourly();
+            $schedule->job(VoidEndedTerms::class)->name(VoidEndedTerms::key())->hourly();
             $schedule->job(AnnounceComingCharges::class)->name(AnnounceComingCharges::key())->daily()
                 ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });

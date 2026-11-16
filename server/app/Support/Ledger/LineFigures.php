@@ -15,8 +15,8 @@ use App\Services\Ledger\LedgerReader;
  * ({@see LedgerReader}); this value carries what it decided and names the state.
  *
  * A line is paid in full when nothing is owed of it and it was not voided whole: paid, waived, or priced at
- * nothing. It is void when it was voided whole. A refund gives money back and leaves what is owed where it
- * was (R164).
+ * nothing. It is void when it was voided whole, a line that gives back among them. A refund gives money
+ * back and leaves what is owed where it was (R164).
  */
 final readonly class LineFigures
 {
@@ -73,8 +73,8 @@ final readonly class LineFigures
     public function state(): LedgerLineState
     {
         return match (true) {
-            $this->total < 0 => LedgerLineState::Credit,
             $this->void => LedgerLineState::Void,
+            $this->total < 0 => LedgerLineState::Credit,
             $this->owed > 0 => $this->paid > 0 ? LedgerLineState::PartPaid : LedgerLineState::Open,
             default => LedgerLineState::Paid,
         };
