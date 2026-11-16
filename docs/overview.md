@@ -226,6 +226,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 |
 | Instructors see what they taught, earned and were paid | Launch | Asked | INS-7 |
+| A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 |
 
 ### Class requests and teachers
 | Feature | When | Why | Requirement |
@@ -424,6 +425,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Apps that members write for other members | Later, with no commitment. A member's personal token for their own scripts is there from the first day |
 | Booking time on a machine | A future feature |
 | Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
+| A survey after a class, with a tip for the instructor | A future feature, for the end. Who attended each class and what each instructor is owed are kept from the start |
 
 A future feature is not scheduled. The design leaves room for it.
 
@@ -583,6 +585,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Session length is recorded from launch. |
 | Selling consumables and merchandise | Stays on Square for now. |
 | Running board elections | Written up in `design.md` section 22.1, with what the architecture keeps open for it. |
+| A survey after a class, with a tip for the instructor | Written up in `design.md` section 22.7, with what the architecture keeps open for it. |
 | Signing in to the wiki and other services through the member system | Written up in `design.md` section 5.6, with three ways to build it and what the architecture keeps open for it. The base for the first way is in place, and nothing is connected. |
 | Volunteer hours and workday attendance | A workday is already an event with check-in. |
 | Incident and safety reports | Would join the access record and sessions. |

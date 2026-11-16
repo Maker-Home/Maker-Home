@@ -187,6 +187,8 @@ One name per thing, used the same way in documents, screens, the API and code.
 | **identity provider** | The system that others trust to say who a person is and whether they are a member. Also called a single sign-on provider. What the member system would be for the hackerspace's other services, once that future feature is built (section 5.6). |
 | **connected service** | Another system or outside service of the hackerspace's (the wiki, the course site, its Google accounts) that would let people sign in through the member system. A future feature (section 5.6). It is never called a tool, which means only what people use in the shop (D259). |
 | **camera system** | The outside system that holds the recordings of the building's cameras. Linking a person's activity to a recording is a future feature (section 22.5). |
+| **survey** | A short set of questions sent to a person after a class they attended, about the class and its instructor. A future feature (section 22.7). |
+| **tip** | Money that a person chooses to give the instructor of a class they attended. It is passed on to the instructor. A future feature (section 22.7). |
 | **hand-over** | An admin passing their device to a person so that person can fill in their own details. A station and a check-in tablet start one with no admin (HW-11, HW-12). |
 | **reference frontend** | The example PHP web application: public pages, portal and admin screens. It is the first-party example of a client, and not the only one the API is built for (D169). |
 | **portal** | The member-facing part of the reference frontend. |
@@ -2533,6 +2535,7 @@ In the order they were made.
 | D271 | On a plan that takes more people than its payer, the payer's own membership starts at once, and the payer adds each other person under it by first name, last name, email and age group. A child is on the plan as soon as the payer adds them. Another adult is sent an invitation and is on the plan once they accept. Either way the person added is sent a link by which they set up their own way to sign in, so that a child too can have their badge on their own phone. A person is held to what they were added or invited as. |
 | D272 | When a person who pays for a membership of their own takes a place on another payer's plan, their own membership ends, and that step asks whether what is left of what they paid for it is refunded or kept as a credit. The unused part is worked out by the day (PAY-38). |
 | D273 | A child on a plan who has not set up their own way to sign in is given no access card. They come in with their parent, by the parent's card. Once the child has set up their own way to sign in, they are a member like any other: orientation, then their card and their badge, and each door's and each tool's line for their age says where a guardian must be present (D73, AGE-4). |
+| D274 | A survey sent after a class to each person who attended, with a line on it by which they can tip the instructor, and a way for that tip to reach the instructor, goes in the Future section (section 22.7). It is for the end, once everything else is built. Of its parts, the survey and the passing on of what people answer are wanted most. |
 
 ### Proposed in this draft, not yet confirmed
 
@@ -3608,3 +3611,29 @@ What the architecture keeps open for it:
 | A heartbeat that does not depend on the way | Keep one fact, when the hardware was last seen, which does not say how it was seen (HW-7). It does. |
 | The same checks on either way | Hold who may call, how often and under which audit in the API layer alone, so that a second way in would reach an operation through that layer and never around it (P12). It does. |
 | Hardware that does not care how it was told | Have hardware act on the state it last read, whatever brought it. With the plain call as the only way, it does. |
+
+### 22.7 A survey after a class, with a tip for the instructor
+
+A survey sent to each person after a class they attended, with a line on it by which the person can tip the instructor, and a way for that tip to reach the instructor (D274). A survey is a short set of questions about the class and its instructor. A tip is money that a person chooses to give the instructor. Of its parts, the survey and the passing on of what people answer are wanted most, and the tip stands on them.
+
+What it would need:
+
+- **FBK-1 A survey follows a class.** Once a class's attendance is handed in (EVT-24), each person who attended is sent the survey, as one more notice of the catalogue, on the channels they chose (NTF-1, NTF-3). A person who did not attend is sent none.
+- **FBK-2 Answering needs no sign-in.** The notice carries a single-purpose link that opens that one survey and does nothing else (SEC-32), so a nonmember answers as easily as a member. A survey is answered once.
+- **FBK-3 The questions are settings.** The events role sets them: a rating, and words of the person's own. A course can have questions of its own.
+- **FBK-4 What people answer is passed on.** The instructor sees what was said of their own classes and is told when answers come in. The events role sees it for every class. Whether an answer shows who gave it, and whether an instructor sees each answer or only a class's summary, is to settle before it is built.
+- **FBK-5 A tip line.** The survey offers a line for a tip: an amount the person chooses, for the instructor of that class. It is paid at the checkout page like any other payment, and no card data reaches the system (PAY-2, P4). Where a class had several instructors, a tip is shared as the class says its instructors' pay is shared (INS-3).
+- **FBK-6 A tip reaches the instructor.** A tip that is paid becomes a line of what that instructor is owed, for that class (INS-4). The treasurer reviews it with the instructor's other earnings (INS-5), it is paid to them as those are (INS-6), and the instructor sees it on their own page (INS-7). A tip that is given back is a new line that says so (P7).
+
+To settle with the treasurer before it is built: how a tip is kept in the books between the day it is paid and the day it is passed on, since it is the instructor's money and no income of the hackerspace; whether the payment company's fee comes out of it; and what is reported of it for tax (INS-8).
+
+What the architecture keeps open for it:
+
+| A survey and a tip need | So the architecture must |
+|---|---|
+| Who attended each class | Keep attendance for each person at each class, and know when it was handed in (EVT-10, EVT-24). That is designed and not built yet. |
+| One more notice, and a link that does one thing | Define every notice once in one catalogue (NTF-1), and keep each link to one purpose, with its purpose as a type (SEC-32). It does: the catalogue takes one more notice and the links one more type. |
+| A payment from a person who has no account | Let a person buy before any invoice or any record of them exists. A purchase does that, and a tip would be one more type of purchase (R617). |
+| Money on the ledger that is not the hackerspace's income | Have every line of an invoice say what it is for, so that a tip is a type of line of its own and is never counted with dues or fees (PAY-5). It does. |
+| A tip as something an instructor is owed | Keep what an instructor is owed as lines that are only ever added, each for one instructor and one class and each saying what it was worked from (INS-4). That is designed and not built yet. |
+| Who taught the class | Record each instructor of each meeting of a class (INS-1, EVT-11). |
