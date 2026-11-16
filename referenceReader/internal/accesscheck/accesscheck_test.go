@@ -615,6 +615,9 @@ func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(
 		{"its type, old name alone", `"kind":"reader"`},
 		{"its type, new name alone", `"type":"reader"`},
 		{"its type, both names, and odd", `"kind":{"x":1},"type":false`},
+		{"the area it is placed at, under its old name", `"shop":{"id":"s_1","name":"Wood Shop"}`},
+		{"the area it is placed at", `"area":{"id":"a_1","name":"Wood Shop"}`},
+		{"the area it is placed at, under both names, and odd", `"shop":7,"area":[1]`},
 		{"when its set-up code runs out, old name alone", `"setUpEndsAt":"2030-01-01T00:10:00Z"`},
 		{"when its set-up code runs out, new name alone", `"setUpExpiresAt":"2030-01-01T00:10:00Z"`},
 		{"when its set-up code runs out, both names, and odd", `"setUpEndsAt":7,"setUpExpiresAt":{"x":1}`},
@@ -692,7 +695,7 @@ func TestTheServersServiceIsReadInsideTheHardware(t *testing.T) {
 		{"out of service, with a reason", `"inService":false,"outOfServiceReason":"Lens being cleaned"`, "Lens being cleaned", false},
 		{"out of service, with no reason", `"inService":false,"outOfServiceReason":null`, "", false},
 	} {
-		guarded, err := stateWith(t, `{`+top+`,"inService":true,"hardware":{"id":"hw_1","type":"reader","location":{"type":"area","id":"a_1","name":"Front door"},"shop":null,`+c.hardware+`,"state":"online","setUpExpiresAt":null,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}}`)
+		guarded, err := stateWith(t, `{`+top+`,"inService":true,"hardware":{"id":"hw_1","type":"reader","location":{"type":"area","id":"a_1","name":"Front door"},"area":null,`+c.hardware+`,"state":"online","setUpExpiresAt":null,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}}`)
 		if err != nil || guarded.InService != c.in || guarded.Why != c.why || guarded.Place != "Front door" {
 			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
 		}

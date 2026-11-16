@@ -213,7 +213,7 @@ const (
 	NamesExpectedEvery
 	// NamesHeartbeatInterval is the real server's: NamesExpectedEvery with the pace as
 	// heartbeatIntervalSeconds, the hardware's type under type, setUpExpiresAt, and the key's
-	// expiresAt. The hardware also carries shop, null, and inService and outOfServiceReason always.
+	// expiresAt. The hardware also carries area, null, and inService and outOfServiceReason always.
 	NamesHeartbeatInterval
 )
 
@@ -289,7 +289,7 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 		if s.play.OutOfService != "" {
 			why = s.play.OutOfService
 		}
-		record["shop"], record["inService"], record["outOfServiceReason"] = nil, s.play.OutOfService == "", why
+		record["area"], record["inService"], record["outOfServiceReason"] = nil, s.play.OutOfService == "", why
 	}
 	for name, value := range shown {
 		if name != "expectedEverySeconds" {
