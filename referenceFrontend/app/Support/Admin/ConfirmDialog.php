@@ -29,7 +29,7 @@ final readonly class ConfirmDialog
 
     /**
      * @param  string  $state  The state the kept form or page waits under, which every answer carries.
-     * @param  ProofKind  $kind  What is asked.
+     * @param  ProofType  $type  What is asked.
      * @param  string  $shownAt  The path of the page the dialog is drawn on, without its query.
      * @param  string  $sendTo  The frontend's path the answer is sent to.
      * @param  string  $method  The method it is sent with.
@@ -45,7 +45,7 @@ final readonly class ConfirmDialog
      */
     public function __construct(
         public string $state,
-        public ProofKind $kind,
+        public ProofType $type,
         public string $shownAt,
         public string $sendTo,
         public string $method,
@@ -88,7 +88,7 @@ final readonly class ConfirmDialog
 
         return new self(
             $state,
-            $pending->kind,
+            $pending->type,
             $shownAt,
             $sendTo,
             $pending->isPage() ? 'POST' : $pending->method,
@@ -131,13 +131,13 @@ final readonly class ConfirmDialog
     /**
      * The dialog as the session keeps it.
      *
-     * @return array{state: string, kind: string, shownAt: string, sendTo: string, method: string, action: ?string, records: list<string>, ways: list<string>, passwordInUse: bool, passkeyOptions: ?string, elsewhere: bool, setUpDue: bool, error: ?string, errorFields: list<string>}
+     * @return array{state: string, type: string, shownAt: string, sendTo: string, method: string, action: ?string, records: list<string>, ways: list<string>, passwordInUse: bool, passkeyOptions: ?string, elsewhere: bool, setUpDue: bool, error: ?string, errorFields: list<string>}
      */
     public function toArray(): array
     {
         return [
             'state' => $this->state,
-            'kind' => $this->kind->value,
+            'type' => $this->type->value,
             'shownAt' => $this->shownAt,
             'sendTo' => $this->sendTo,
             'method' => $this->method,
@@ -161,14 +161,14 @@ final readonly class ConfirmDialog
      */
     public static function fromStored(array $stored): ?self
     {
-        $kind = ProofKind::tryFrom(is_string($stored['kind'] ?? null) ? $stored['kind'] : '');
+        $type = ProofType::tryFrom(is_string($stored['type'] ?? null) ? $stored['type'] : '');
         $strings = ['state', 'shownAt', 'sendTo', 'method'];
         foreach ($strings as $name) {
             if (! is_string($stored[$name] ?? null)) {
                 return null;
             }
         }
-        if ($kind === null || ! LocalPath::is($stored['sendTo']) || ! LocalPath::is($stored['shownAt'])) {
+        if ($type === null || ! LocalPath::is($stored['sendTo']) || ! LocalPath::is($stored['shownAt'])) {
             return null;
         }
         $action = $stored['action'] ?? null;
@@ -177,7 +177,7 @@ final readonly class ConfirmDialog
 
         return new self(
             $stored['state'],
-            $kind,
+            $type,
             $stored['shownAt'],
             $stored['sendTo'],
             $stored['method'],

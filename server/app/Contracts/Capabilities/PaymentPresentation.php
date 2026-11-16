@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 
 /**
  * How a checkout shows a payment plugin's way to pay (docs/design.md section 8.2, PAY-2, SEC-18): one
- * of two kinds. `fields`: the outside scripts the page loads, the hosts it must allow under each
+ * of two types. `fields`: the outside scripts the page loads, the hosts it must allow under each
  * directive, and a settings object for the plugin's own small script, which mounts the fields and
  * hands back what the payer's entry gave; the settings are a few named values of text, whole numbers or
  * yes or no, and hold no secret, since the page reads them: the guarded plugin treats as nonsense a
@@ -35,24 +35,24 @@ final readonly class PaymentPresentation
     private const string INTEGRITY = '/^sha(256|384|512)-[A-Za-z0-9+\/]{43,86}={0,2}\z/';
 
     /**
-     * @param  PaymentPresentationKind  $kind  Which kind it is.
+     * @param  PaymentPresentationType  $type  Which type it is.
      * @param  list<string>  $scripts  The outside scripts the page loads, each an HTTPS address on one of the script hosts; fields only.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|bool|null>  $settings  What the plugin's own script is given; fields only.
      * @param  ?string  $address  Where the payer is sent; a redirect only.
      * @param  array<string, string>  $integrity  The integrity value of each script that has one, by its address; fields only.
      *
-     * @throws PluginNonsense When it does not hold what its kind needs, or holds what it must not.
+     * @throws PluginNonsense When it does not hold what its type needs, or holds what it must not.
      */
     private function __construct(
-        public PaymentPresentationKind $kind,
+        public PaymentPresentationType $type,
         public array $scripts,
         public PaymentCheckoutHosts $hosts,
         public array $settings,
         public ?string $address,
         public array $integrity = [],
     ) {
-        if ($kind === PaymentPresentationKind::Redirect) {
+        if ($type === PaymentPresentationType::Redirect) {
             if ($address === null || ! PaymentFields::isAddress($address)) {
                 throw new PluginNonsense('A redirect sends the payer to an absolute HTTPS address.');
             }
@@ -131,7 +131,7 @@ final readonly class PaymentPresentation
      */
     public static function fields(array $scripts, PaymentCheckoutHosts $hosts, array $settings = [], array $integrity = []): self
     {
-        return new self(PaymentPresentationKind::Fields, $scripts, $hosts, $settings, null, $integrity);
+        return new self(PaymentPresentationType::Fields, $scripts, $hosts, $settings, null, $integrity);
     }
 
     /**
@@ -143,6 +143,6 @@ final readonly class PaymentPresentation
      */
     public static function redirect(string $address): self
     {
-        return new self(PaymentPresentationKind::Redirect, [], new PaymentCheckoutHosts, [], $address);
+        return new self(PaymentPresentationType::Redirect, [], new PaymentCheckoutHosts, [], $address);
     }
 }

@@ -6,7 +6,7 @@ namespace Tests\Unit\Queues;
 
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Services\Queues\QueueItems;
 use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueDeclaration;
@@ -27,8 +27,8 @@ final class QueueItemsTest extends TestCase
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $at = new \DateTimeImmutable('-3 days', new \DateTimeZone('UTC'));
-        $newest = new QueueFact(QueueRecordKind::Person, $ids->next(), null, $at->modify('+2 days'));
-        $oldest = new QueueFact(QueueRecordKind::Person, $ids->next(), null, $at);
+        $newest = new QueueFact(QueueRecordType::Person, $ids->next(), null, $at->modify('+2 days'));
+        $oldest = new QueueFact(QueueRecordType::Person, $ids->next(), null, $at);
         $reader = new ListedFacts([$newest, $oldest]);
         $queue = self::queue($reader);
         $items = $this->app->make(QueueItems::class);
@@ -44,7 +44,7 @@ final class QueueItemsTest extends TestCase
     public function test_an_item_is_found_by_its_record_s_id_only_while_it_is_in_the_queue(): void
     {
         $ids = $this->app->make(PublicIdGenerator::class);
-        $fact = new QueueFact(QueueRecordKind::IntegrationKey, $ids->next(), null, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $fact = new QueueFact(QueueRecordType::IntegrationKey, $ids->next(), null, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $reader = new ListedFacts([$fact]);
         $queue = self::queue($reader);
         $items = $this->app->make(QueueItems::class);

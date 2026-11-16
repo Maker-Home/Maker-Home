@@ -7,7 +7,7 @@ namespace App\Services\Pricing;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Pricing\ClaimingOrderKind;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\People\Person;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
@@ -29,9 +29,9 @@ use Psr\Clock\ClockInterface;
  * fails, or by an admin. It is the one judge of a code's limits and of what counts as a use, for the
  * price rule, the claim and the count a code is answered with alike.
  *
- * A claim names its order by kind and reference ({@see ClaimingOrder}). It counts as a use while it is not
- * released and its order is live, as the part that makes orders of the kind answers ({@see ClaimingOrders});
- * a claim written before claims named their kind always counts. So the claim of an order that never ended
+ * A claim names its order by type and reference ({@see ClaimingOrder}). It counts as a use while it is not
+ * released and its order is live, as the part that makes orders of the type answers ({@see ClaimingOrders});
+ * a claim written before claims named their type always counts. So the claim of an order that never ended
  * stops holding its use when the order is dead, without a sweep, and a use is never given twice while the
  * order may still be charged: an order answered not live is never live again.
  *
@@ -49,7 +49,7 @@ use Psr\Clock\ClockInterface;
  *
  * Whatever makes a code unusable, the answer is the one refusal `codeRefused`, with the same words, so a
  * stranger guessing codes learns nothing from the answer of which exist. The reads made do differ: a
- * code's claims are counted only where it sets a limit, in the database, and the kind is asked about them
+ * code's claims are counted only where it sets a limit, in the database, and the type is asked about them
  * only where the count reaches the limit. What bounds guessing is the operation that takes a code from the
  * public, which counts each refused one as a wrong guess.
  *
@@ -173,7 +173,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      *
      * @param  DiscountCode  $code  The code.
      * @param  ?string  $orderReference  The reference of the one order whose claims are wanted, of any
-     *                                   kind; null for every claim.
+     *                                   type; null for every claim.
      * @param  PageRequest  $page  The page asked for.
      * @return array{claims: list<array{claim: DiscountRedemption, counts: bool}>, nextCursor: ?string}|Refusal
      */
@@ -232,7 +232,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      *
      * @param  string  $typed  The code as the payer typed it.
      * @param  Person  $payer  Who pays.
-     * @param  ClaimingOrder  $order  The order, by its kind and its own reference.
+     * @param  ClaimingOrder  $order  The order, by its type and its own reference.
      * @param  string  $day  The day the price was worked out for, `Y-m-d`.
      * @return DiscountRedemption|Refusal A refusal with code `codeRefused` where the code is unknown, ended,
      *                                    outside its days, not for this payer or used up, or where this order
@@ -257,7 +257,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
         if (! $this->usable($code, $payer, $day)) {
             return self::refused();
         }
-        $claim = new DiscountRedemption(['discount_code_id' => $code->id, 'person_id' => $payer->id, 'order_kind' => $order->kind, 'order_reference' => $order->reference]);
+        $claim = new DiscountRedemption(['discount_code_id' => $code->id, 'person_id' => $payer->id, 'order_type' => $order->type, 'order_reference' => $order->reference]);
         $claim->save();
 
         return $claim;
@@ -267,7 +267,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * Release every claim an order made, where the order was dropped or failed, so each use is free again.
      * A claim released already is left as it is.
      *
-     * @param  ClaimingOrder  $order  The order, by its kind and its own reference.
+     * @param  ClaimingOrder  $order  The order, by its type and its own reference.
      * @return int How many claims were released now.
      *
      * @throws \LogicException When no transaction is open: a release stands or falls with the order's end.
@@ -278,7 +278,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
             throw new \LogicException('A claim is released in the transaction that records its order\'s end.');
         }
         $released = 0;
-        $claims = DiscountRedemption::query()->where('order_kind', $order->kind->value)->where('order_reference', $order->reference)
+        $claims = DiscountRedemption::query()->where('order_type', $order->type->value)->where('order_reference', $order->reference)
             ->whereNull('released_at')->orderBy('id')->lockForUpdate()->get();
         foreach ($claims as $claim) {
             $this->releaseLocked($claim);
@@ -361,7 +361,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     private function heldClaim(DiscountCode $code, ClaimingOrder $order): DiscountRedemption|Refusal|null
     {
         $claimed = DiscountRedemption::query()->where('discount_code_id', $code->id)
-            ->where('order_kind', $order->kind->value)->where('order_reference', $order->reference)->first();
+            ->where('order_type', $order->type->value)->where('order_reference', $order->reference)->first();
         if ($claimed === null) {
             return null;
         }
@@ -371,7 +371,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * Whether a code's claims that count, or one payer's of them, reach a limit. They are counted in the
-     * database, and the kinds are asked about them only where the count of those not released reaches the
+     * database, and the types are asked about them only where the count of those not released reaches the
      * limit, since otherwise no answer can tip it.
      *
      * @param  DiscountCode  $code  The code.
@@ -388,7 +388,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
             return false;
         }
 
-        return count($this->live(array_values($query->orderBy('id')->get(['id', 'order_kind', 'order_reference'])->all()))) >= $limit;
+        return count($this->live(array_values($query->orderBy('id')->get(['id', 'order_type', 'order_reference'])->all()))) >= $limit;
     }
 
     /**
@@ -400,12 +400,12 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     private function counting(array $codeIds): array
     {
         return $this->live(array_values(DiscountRedemption::query()->whereIn('discount_code_id', $codeIds)->whereNull('released_at')
-            ->orderBy('id')->get(['id', 'discount_code_id', 'person_id', 'order_kind', 'order_reference'])->all()));
+            ->orderBy('id')->get(['id', 'discount_code_id', 'person_id', 'order_type', 'order_reference'])->all()));
     }
 
     /**
-     * Of some claims, those whose order is live: every claim that names no kind, and each other as its
-     * kind answers.
+     * Of some claims, those whose order is live: every claim that names no type, and each other as its
+     * type answers.
      *
      * @param  list<DiscountRedemption>  $claims  The claims.
      * @return list<DiscountRedemption> In the same order.
@@ -414,17 +414,17 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     {
         $references = [];
         foreach ($claims as $claim) {
-            if ($claim->order_kind !== null) {
-                $references[$claim->order_kind->value][] = $claim->order_reference;
+            if ($claim->order_type !== null) {
+                $references[$claim->order_type->value][] = $claim->order_reference;
             }
         }
         $live = [];
-        foreach ($references as $kind => $ofKind) {
-            $live[$kind] = $this->orders->live(ClaimingOrderKind::from($kind), array_values(array_unique($ofKind)));
+        foreach ($references as $type => $ofType) {
+            $live[$type] = $this->orders->live(ClaimingOrderType::from($type), array_values(array_unique($ofType)));
         }
 
-        return array_values(array_filter($claims, static fn (DiscountRedemption $claim): bool => $claim->order_kind === null
-            || in_array($claim->order_reference, $live[$claim->order_kind->value] ?? [], true)));
+        return array_values(array_filter($claims, static fn (DiscountRedemption $claim): bool => $claim->order_type === null
+            || in_array($claim->order_reference, $live[$claim->order_type->value] ?? [], true)));
     }
 
     /**

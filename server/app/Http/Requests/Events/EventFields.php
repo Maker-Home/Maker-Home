@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Events;
 
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
@@ -104,7 +104,7 @@ final class EventFields
     {
         return [
             'place' => [$required ? 'required' : 'sometimes', 'array', 'min:1'],
-            'place.kind' => [$required ? 'required' : 'required_with:place', Rule::enum(EventPlaceKind::class)],
+            'place.type' => [$required ? 'required' : 'required_with:place', Rule::enum(EventPlaceType::class)],
             'place.roomId' => ['sometimes', 'string', self::ID_PATTERN],
             'place.onlineLink' => ['sometimes', 'string', 'url', 'max:2000'],
             'place.words' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
@@ -133,7 +133,7 @@ final class EventFields
     }
 
     /**
-     * The checks the rules cannot state: a place names exactly the fact its kind takes, an age band is given
+     * The checks the rules cannot state: a place names exactly the fact its type takes, an age band is given
      * one line, and a meeting sent with its end ends after it starts.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
@@ -145,19 +145,19 @@ final class EventFields
         if (array_key_exists('place', $request->rules())) {
             $checks['place'] = static function (Validator $validator) use ($request): void {
                 $place = $request->input('place');
-                if (! is_array($place) || ! is_string($place['kind'] ?? null)) {
+                if (! is_array($place) || ! is_string($place['type'] ?? null)) {
                     return;
                 }
-                $kind = EventPlaceKind::tryFrom($place['kind']);
-                $wanted = match ($kind) {
-                    EventPlaceKind::Room => 'roomId',
-                    EventPlaceKind::Online => 'onlineLink',
-                    EventPlaceKind::Elsewhere => 'words',
+                $type = EventPlaceType::tryFrom($place['type']);
+                $wanted = match ($type) {
+                    EventPlaceType::Room => 'roomId',
+                    EventPlaceType::Online => 'onlineLink',
+                    EventPlaceType::Elsewhere => 'words',
                     null => null,
                 };
                 $given = array_values(array_intersect(['roomId', 'onlineLink', 'words'], array_keys($place)));
                 if ($wanted !== null && $given !== [$wanted]) {
-                    $validator->errors()->add('place', "A place of this kind is sent with {$wanted} and nothing else.");
+                    $validator->errors()->add('place', "A place of this type is sent with {$wanted} and nothing else.");
                 }
             };
         }
@@ -238,7 +238,7 @@ final class EventFields
         }
         $text = static fn (string $name): ?string => is_string($place[$name] ?? null) ? $place[$name] : null;
 
-        return new EventPlaceInput(EventPlaceKind::from((string) $place['kind']), $text('roomId'), $text('onlineLink'), $text('words'));
+        return new EventPlaceInput(EventPlaceType::from((string) $place['type']), $text('roomId'), $text('onlineLink'), $text('words'));
     }
 
     /**

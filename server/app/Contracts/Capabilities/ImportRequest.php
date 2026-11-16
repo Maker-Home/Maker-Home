@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 
 /**
  * Which page of which records an import asks a source for (docs/design.md MIG-2, MIG-29). A refresh of
@@ -16,7 +16,7 @@ use App\Enums\Integrations\ImportKind;
  * each record as the source's lists show it, with its id, its payer, its days, its amounts, the day it was
  * voided, and the moment the source says it last changed as the record's `changedAt` (the moment it was
  * made where it never changed). An outline carries no line of an invoice and nothing of what a payment
- * pays, and every record of the kind is given, so the list is whole.
+ * pays, and every record of the type is given, so the list is whole.
  */
 final readonly class ImportRequest
 {
@@ -24,7 +24,7 @@ final readonly class ImportRequest
     public const int MAXIMUM_LIMIT = 500;
 
     /**
-     * @param  ImportKind  $kind  The kind of record.
+     * @param  ImportType  $type  The type of record.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      * @param  ?\DateTimeImmutable  $changedSince  Only records changed since then, from a source that declares it can.
      * @param  int  $limit  The most records, 1 to {@see MAXIMUM_LIMIT}.
@@ -34,7 +34,7 @@ final readonly class ImportRequest
      * @throws \InvalidArgumentException When the limit is out of range.
      */
     public function __construct(
-        public ImportKind $kind,
+        public ImportType $type,
         public ?string $cursor = null,
         public ?\DateTimeImmutable $changedSince = null,
         public int $limit = 100,

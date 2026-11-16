@@ -49,7 +49,7 @@ final class CatalogueTest extends TestCase
         'scopeSubject' => ['onlyUnder18' => false],
     ];
 
-    /** The kinds of fresh proof, in the catalogue's order. */
+    /** The types of fresh proof, in the catalogue's order. */
     private const array FRESH_PROOF = ['none', 'each', 'recent'];
 
     /** @var array<string, mixed> */
@@ -91,7 +91,7 @@ final class CatalogueTest extends TestCase
         $this->assertFacts(VisibilityClasses::ROWS, $this->catalogue('visibilityClasses'), static fn (array $entry): array => $entry['seenBy']);
     }
 
-    public function test_fresh_proof_is_the_kinds_written_here_and_each_scope_carries_what_its_table_says(): void
+    public function test_fresh_proof_is_the_types_written_here_and_each_scope_carries_what_its_table_says(): void
     {
         $this->assertSame(self::FRESH_PROOF, array_keys($this->catalogue('freshProof')));
         $this->assertFacts(Scopes::ROWS, $this->catalogue('scopes'), static fn (array $entry): array => [

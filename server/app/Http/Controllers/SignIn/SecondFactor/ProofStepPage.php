@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Models\SignIn\FreshProof;
 use App\Services\SignInPages\FreshProofWords;
@@ -94,12 +94,12 @@ final readonly class ProofStepPage extends StepPageController
      * Give the proof with the answer.
      *
      * @param  PageRequest  $form  The form, whose route names the proof.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
      */
     #[\Override]
-    protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
+    protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
         $proofId = $form->route('proofId');
         if (! is_string($proofId)) {

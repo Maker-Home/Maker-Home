@@ -19,6 +19,6 @@ enum SettingType: string
     /** True or false. */
     case Boolean = 'boolean';
 
-    /** An object or a list, changed in place with patchSetting. */
+    /** An object or a list, changed in place with changeSetting. */
     case Structured = 'structured';
 }

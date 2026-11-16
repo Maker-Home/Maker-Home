@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 
 /**
  * A backup a destination holds (docs/design.md OPS-34).
@@ -13,7 +13,7 @@ final readonly class StoredBackup
 {
     /**
      * @param  string  $name  Its name, as it was sent.
-     * @param  BackupKind  $kind  What it holds.
+     * @param  BackupType  $type  What it holds.
      * @param  int  $sizeBytes  Its size as stored.
      * @param  string  $sha256  The SHA-256 of what is stored, in hex.
      * @param  \DateTimeImmutable  $storedAt  When it was stored.
@@ -23,7 +23,7 @@ final readonly class StoredBackup
      */
     public function __construct(
         public string $name,
-        public BackupKind $kind,
+        public BackupType $type,
         public int $sizeBytes,
         public string $sha256,
         public \DateTimeImmutable $storedAt,

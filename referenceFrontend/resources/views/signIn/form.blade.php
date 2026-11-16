@@ -43,7 +43,7 @@
                     @endif
                     <form method="post" action="/signIn/linkRequest">
                         @csrf
-                        <input type="hidden" name="kind" value="signIn">
+                        <input type="hidden" name="type" value="signIn">
                         <div class="mb-3">
                             <label class="form-label" for="linkAddress">Email address</label>
                             <input type="text" class="form-control" id="linkAddress" name="address" value="{{ $linkAddress }}" required autocomplete="username" autocapitalize="none" spellcheck="false">

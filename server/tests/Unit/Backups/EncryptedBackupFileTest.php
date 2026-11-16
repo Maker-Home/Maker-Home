@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Backups;
 
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKey;
 use App\Support\Backups\BackupKeys;
@@ -26,7 +26,7 @@ final class EncryptedBackupFileTest extends TestCase
         $key = $this->key(1);
         $plain = random_bytes(EncryptedBackupFile::PART_BYTES * 2 + 123).'PGDMP'.str_repeat('readable text ', 100);
         $path = $this->path();
-        $writer = new EncryptedBackupWriter($path, $key, BackupKind::Database, $this->moment());
+        $writer = new EncryptedBackupWriter($path, $key, BackupType::Database, $this->moment());
         foreach (str_split($plain, 7001) as $piece) {
             $writer->write($piece);
         }
@@ -41,7 +41,7 @@ final class EncryptedBackupFileTest extends TestCase
     {
         $key = $this->key(1);
         $path = $this->path();
-        (new EncryptedBackupWriter($path, $key, BackupKind::AuditTrail, $this->moment()))->finish();
+        (new EncryptedBackupWriter($path, $key, BackupType::AuditTrail, $this->moment()))->finish();
 
         $this->assertSame('', $this->readAll($path, new BackupKeys($key)));
     }
@@ -51,15 +51,15 @@ final class EncryptedBackupFileTest extends TestCase
         $key = $this->key(2);
         $madeAt = $this->moment();
         $path = $this->path();
-        $writer = new EncryptedBackupWriter($path, $key, BackupKind::AuditTrail, $madeAt);
+        $writer = new EncryptedBackupWriter($path, $key, BackupType::AuditTrail, $madeAt);
         $writer->write('{"sequence":1}'."\n");
         $writer->finish();
 
         $reader = new EncryptedBackupReader($path, new BackupKeys($key));
 
-        $this->assertSame([BackupKind::AuditTrail, $madeAt->format('U.u'), 2], [$reader->kind, $reader->madeAt->format('U.u'), $reader->keyVersion]);
+        $this->assertSame([BackupType::AuditTrail, $madeAt->format('U.u'), 2], [$reader->type, $reader->madeAt->format('U.u'), $reader->keyVersion]);
         $this->assertSame('UTC', $reader->madeAt->getTimezone()->getName());
-        $this->assertFailure('The backup holds the audit trail, not the database.', $path, new BackupKeys($key), BackupKind::Database);
+        $this->assertFailure('The backup holds the audit trail, not the database.', $path, new BackupKeys($key), BackupType::Database);
     }
 
     public function test_the_version_of_the_code_that_made_it_is_sealed_in_its_header(): void
@@ -67,7 +67,7 @@ final class EncryptedBackupFileTest extends TestCase
         $key = $this->key(1);
         $commit = bin2hex(random_bytes(20));
         $path = $this->path();
-        $writer = new EncryptedBackupWriter($path, $key, BackupKind::Database, $this->moment(), $commit);
+        $writer = new EncryptedBackupWriter($path, $key, BackupType::Database, $this->moment(), $commit);
         $writer->write('PGDMP');
         $writer->finish();
         $bytes = (string) file_get_contents($path);
@@ -84,24 +84,24 @@ final class EncryptedBackupFileTest extends TestCase
         $madeAt = $this->moment();
         $microseconds = (int) $madeAt->format('U') * 1000000 + (int) $madeAt->format('u');
         [$state, $streamHeader] = sodium_crypto_secretstream_xchacha20poly1305_init_push($key->streamKey());
-        $header = EncryptedBackupFile::MAGIC.chr(EncryptedBackupFile::FORMAT_WITHOUT_CODE_VERSION).pack('N', 1).chr(EncryptedBackupFile::kindByte(BackupKind::Database)).pack('J', $microseconds).$streamHeader;
+        $header = EncryptedBackupFile::MAGIC.chr(EncryptedBackupFile::FORMAT_WITHOUT_CODE_VERSION).pack('N', 1).chr(EncryptedBackupFile::typeByte(BackupType::Database)).pack('J', $microseconds).$streamHeader;
         $sealed = sodium_crypto_secretstream_xchacha20poly1305_push($state, 'PGDMP of the second form', $header, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL);
         $path = $this->path();
         file_put_contents($path, $header.pack('N', strlen($sealed)).$sealed);
 
         $reader = new EncryptedBackupReader($path, new BackupKeys($key));
 
-        $this->assertSame([BackupKind::Database, null, $madeAt->format('U.u')], [$reader->kind, $reader->codeVersion, $reader->madeAt->format('U.u')]);
+        $this->assertSame([BackupType::Database, null, $madeAt->format('U.u')], [$reader->type, $reader->codeVersion, $reader->madeAt->format('U.u')]);
         $this->assertSame('PGDMP of the second form', $this->readAll($path, new BackupKeys($key)));
     }
 
-    public function test_a_header_changed_to_say_another_kind_or_time_does_not_decrypt(): void
+    public function test_a_header_changed_to_say_another_type_or_time_does_not_decrypt(): void
     {
         $key = $this->key(1);
         $path = $this->written(random_bytes(100), $key);
         $bytes = (string) file_get_contents($path);
 
-        file_put_contents($path, substr_replace($bytes, chr(EncryptedBackupFile::kindByte(BackupKind::AuditTrail)), 9, 1));
+        file_put_contents($path, substr_replace($bytes, chr(EncryptedBackupFile::typeByte(BackupType::AuditTrail)), 9, 1));
         $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
         file_put_contents($path, substr_replace($bytes, chr(ord($bytes[17]) ^ 1), 17, 1));
         $this->assertFailure('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $path, new BackupKeys($key));
@@ -223,7 +223,7 @@ final class EncryptedBackupFileTest extends TestCase
     private function written(string $plain, BackupKey $key): string
     {
         $path = $this->path();
-        $writer = new EncryptedBackupWriter($path, $key, BackupKind::Database, $this->moment());
+        $writer = new EncryptedBackupWriter($path, $key, BackupType::Database, $this->moment());
         $writer->write($plain);
         $writer->finish();
 
@@ -256,9 +256,9 @@ final class EncryptedBackupFileTest extends TestCase
      *
      * @param  string  $path  The file.
      * @param  BackupKeys  $keys  The keys.
-     * @param  ?BackupKind  $expected  What it must hold.
+     * @param  ?BackupType  $expected  What it must hold.
      */
-    private function readAll(string $path, BackupKeys $keys, ?BackupKind $expected = null): string
+    private function readAll(string $path, BackupKeys $keys, ?BackupType $expected = null): string
     {
         $reader = new EncryptedBackupReader($path, $keys, $expected);
         $plain = '';
@@ -275,9 +275,9 @@ final class EncryptedBackupFileTest extends TestCase
      * @param  string  $message  The message.
      * @param  string  $path  The file.
      * @param  BackupKeys  $keys  The keys.
-     * @param  ?BackupKind  $expected  What it must hold.
+     * @param  ?BackupType  $expected  What it must hold.
      */
-    private function assertFailure(string $message, string $path, BackupKeys $keys, ?BackupKind $expected = null): void
+    private function assertFailure(string $message, string $path, BackupKeys $keys, ?BackupType $expected = null): void
     {
         try {
             $this->readAll($path, $keys, $expected);

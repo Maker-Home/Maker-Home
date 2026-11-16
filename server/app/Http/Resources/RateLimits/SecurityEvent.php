@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\RateLimits;
 
 use App\Enums\Catalogue\CountedBy;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Support\RateLimits\SecurityEventFold;
 
 /**
@@ -17,7 +17,7 @@ final readonly class SecurityEvent
 {
     /**
      * @param  string  $id  The item's id, as the queue names it.
-     * @param  SecurityEventKind  $kind  What was refused.
+     * @param  SecurityEventType  $type  What was refused.
      * @param  ?string  $rateLimitClass  A key of the rate limit class catalogue, for a limit; null otherwise.
      * @param  ?CountedBy  $countedBy  What the limit counts, for a limit; null otherwise.
      * @param  string  $subject  What the counts are against: an address (an IPv6 one as its /64), the
@@ -30,7 +30,7 @@ final readonly class SecurityEvent
      */
     public function __construct(
         public string $id,
-        public SecurityEventKind $kind,
+        public SecurityEventType $type,
         public ?string $rateLimitClass,
         public ?CountedBy $countedBy,
         public string $subject,
@@ -48,7 +48,7 @@ final readonly class SecurityEvent
     {
         return new self(
             $fold->id->value,
-            $fold->kind,
+            $fold->type,
             $fold->rateLimitClass,
             $fold->countedBy === null ? null : CountedBy::tryFrom($fold->countedBy),
             $fold->subject,

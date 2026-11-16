@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use Carbon\CarbonImmutable;
@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
  * A link ends, audited, in five ways ({@see end()}, {@see ImportLinkEnd}), and an ended link leads
  * nowhere: every read here answers live links alone, so its record matches anew or is listed as not
  * placed, and what it led to is no longer the source's. A source's record is linked once per source and
- * kind, so linking a record whose link ended makes that row live again, naming its new record.
+ * type, so linking a record whose link ended makes that row live again, naming its new record.
  */
 final readonly class ImportLinks
 {
@@ -39,12 +39,12 @@ final readonly class ImportLinks
      * The link of one source's record, if there is one.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  string  $outsideId  The source's id for the record.
      */
-    public function find(int $pluginId, ImportLinkKind $kind, string $outsideId): ?ImportLink
+    public function find(int $pluginId, ImportLinkType $type, string $outsideId): ?ImportLink
     {
-        return $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->first();
+        return $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->first();
     }
 
     /**
@@ -54,16 +54,16 @@ final readonly class ImportLinks
      * read once that transaction ends, and is then no longer an ended row.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  string  $outsideId  The source's id for the record.
      * @param  bool  $hold  Whether to lock the row until the caller's transaction ends.
      */
-    public function ended(int $pluginId, ImportLinkKind $kind, string $outsideId, bool $hold = false): ?ImportLink
+    public function ended(int $pluginId, ImportLinkType $type, string $outsideId, bool $hold = false): ?ImportLink
     {
         if (! $this->columns->ends()) {
             return null;
         }
-        $query = ImportLink::query()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->whereNotNull('ended_at');
+        $query = ImportLink::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->whereNotNull('ended_at');
 
         return ($hold ? $query->lockForUpdate() : $query)->first();
     }
@@ -83,7 +83,7 @@ final readonly class ImportLinks
             return [];
         }
 
-        return array_values(array_map(strval(...), $this->live()->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Person->value)
+        return array_values(array_map(strval(...), $this->live()->where('plugin_id', $pluginId)->where('type', ImportLinkType::Person->value)
             ->whereIn('person_id', $personIds)->orderBy('id')->pluck('source_reference')->all()));
     }
 
@@ -104,7 +104,7 @@ final readonly class ImportLinks
             throw new \LogicException('A link ends once.');
         }
         $link->ended_at = CarbonImmutable::instance($this->clock->now());
-        $link->end_kind = $why;
+        $link->end_type = $why;
         $link->save();
 
         return $link;
@@ -160,7 +160,7 @@ final readonly class ImportLinks
             return [];
         }
 
-        return array_values($this->live()->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Membership->value)->whereIn('person_reference', $personReferences)->orderBy('id')->get()->all());
+        return array_values($this->live()->where('plugin_id', $pluginId)->where('type', ImportLinkType::Membership->value)->whereIn('person_reference', $personReferences)->orderBy('id')->get()->all());
     }
 
     /**
@@ -212,50 +212,50 @@ final readonly class ImportLinks
             return [];
         }
 
-        return array_values($this->live()->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Membership->value)->whereIn('membership_id', $membershipIds)->orderBy('id')->get()->all());
+        return array_values($this->live()->where('plugin_id', $pluginId)->where('type', ImportLinkType::Membership->value)->whereIn('membership_id', $membershipIds)->orderBy('id')->get()->all());
     }
 
     /**
      * The link that names a local record, from one source, if there is one.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  int  $localId  The local record's row key.
      */
-    public function to(int $pluginId, ImportLinkKind $kind, int $localId): ?ImportLink
+    public function to(int $pluginId, ImportLinkType $type, int $localId): ?ImportLink
     {
-        return $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where($kind->column(), $localId)->orderBy('id')->first();
+        return $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->where($type->column(), $localId)->orderBy('id')->first();
     }
 
     /**
      * Whether a local record is linked from a source.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  int  $localId  The local record's row key.
      */
-    public function isLinked(int $pluginId, ImportLinkKind $kind, int $localId): bool
+    public function isLinked(int $pluginId, ImportLinkType $type, int $localId): bool
     {
-        return $this->to($pluginId, $kind, $localId) !== null;
+        return $this->to($pluginId, $type, $localId) !== null;
     }
 
     /**
      * Link a source's record to a local record. Called inside the transaction that made or found it.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  string  $outsideId  The source's id for the record.
      * @param  int  $localId  The local record's row key.
      * @param  ?string  $personReference  For a membership's record, the source's id for its person's record; null otherwise.
      */
-    public function link(int $pluginId, ImportLinkKind $kind, string $outsideId, int $localId, ?string $personReference = null): ImportLink
+    public function link(int $pluginId, ImportLinkType $type, string $outsideId, int $localId, ?string $personReference = null): ImportLink
     {
-        $ended = $this->ended($pluginId, $kind, $outsideId);
+        $ended = $this->ended($pluginId, $type, $outsideId);
         if ($ended !== null) {
-            // A source's record is linked once per source and kind: its ended row leads to the new record.
-            $ended->setAttribute($kind->column(), $localId);
+            // A source's record is linked once per source and type: its ended row leads to the new record.
+            $ended->setAttribute($type->column(), $localId);
             $ended->ended_at = null;
-            $ended->end_kind = null;
+            $ended->end_type = null;
             $ended->tied_chat_account = null;
             $this->keepPerson($ended, $personReference);
             $ended->save();
@@ -264,11 +264,11 @@ final readonly class ImportLinks
         }
         $link = new ImportLink([
             'plugin_id' => $pluginId,
-            'kind' => $kind,
+            'type' => $type,
             'source_reference' => $outsideId,
-            'person_id' => $kind === ImportLinkKind::Person ? $localId : null,
-            'household_id' => $kind === ImportLinkKind::Household ? $localId : null,
-            'membership_id' => $kind === ImportLinkKind::Membership ? $localId : null,
+            'person_id' => $type === ImportLinkType::Person ? $localId : null,
+            'household_id' => $type === ImportLinkType::Household ? $localId : null,
+            'membership_id' => $type === ImportLinkType::Membership ? $localId : null,
             'tied_chat_account' => null,
         ]);
         $this->keepPerson($link, $personReference);
@@ -285,7 +285,7 @@ final readonly class ImportLinks
      */
     private function keepPerson(ImportLink $link, ?string $personReference): void
     {
-        if ($this->columns->keepsPerson() && $link->kind === ImportLinkKind::Membership) {
+        if ($this->columns->keepsPerson() && $link->type === ImportLinkType::Membership) {
             $link->person_reference = $personReference;
         }
     }
@@ -300,7 +300,7 @@ final readonly class ImportLinks
      */
     public function repoint(ImportLink $link, int $membershipId): ImportLink
     {
-        if ($link->kind !== ImportLinkKind::Membership) {
+        if ($link->type !== ImportLinkType::Membership) {
             throw new \LogicException('Only a membership\'s link is moved to another record.');
         }
         $link->membership_id = $membershipId;
@@ -319,9 +319,9 @@ final readonly class ImportLinks
      */
     public function linkMembership(int $pluginId, string $outsideId, int $membershipId, string $personReference): ImportLink
     {
-        $link = $this->find($pluginId, ImportLinkKind::Membership, $outsideId);
+        $link = $this->find($pluginId, ImportLinkType::Membership, $outsideId);
         if ($link === null) {
-            return $this->link($pluginId, ImportLinkKind::Membership, $outsideId, $membershipId, $personReference);
+            return $this->link($pluginId, ImportLinkType::Membership, $outsideId, $membershipId, $personReference);
         }
         if ($this->columns->keepsPerson() && $link->person_reference !== $personReference) {
             $link->person_reference = $personReference;
@@ -334,19 +334,19 @@ final readonly class ImportLinks
     }
 
     /**
-     * The links of a kind from a source that name a record the source did not give in a run, in the
+     * The links of a type from a source that name a record the source did not give in a run, in the
      * order they were made.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  list<string>  $outsideIds  The source's ids it gave.
      * @return list<ImportLink>
      */
-    public function notAmong(int $pluginId, ImportLinkKind $kind, array $outsideIds): array
+    public function notAmong(int $pluginId, ImportLinkType $type, array $outsideIds): array
     {
         $given = array_fill_keys($outsideIds, true);
         $gone = [];
-        foreach ($this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->lazyById(1000) as $link) {
+        foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->lazyById(1000) as $link) {
             if (! isset($given[$link->source_reference])) {
                 $gone[] = $link;
             }
@@ -359,31 +359,31 @@ final readonly class ImportLinks
      * How many of some source ids are linked.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  list<string>  $outsideIds  The source's ids.
      */
-    public function countLinked(int $pluginId, ImportLinkKind $kind, array $outsideIds): int
+    public function countLinked(int $pluginId, ImportLinkType $type, array $outsideIds): int
     {
         $linked = 0;
         foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
-            $linked += $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->whereIn('source_reference', $chunk)->count();
+            $linked += $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->count();
         }
 
         return $linked;
     }
 
     /**
-     * How many links of a kind from a source name a record the source did not give in a run.
+     * How many links of a type from a source name a record the source did not give in a run.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  list<string>  $outsideIds  The source's ids it gave.
      */
-    public function countNotAmong(int $pluginId, ImportLinkKind $kind, array $outsideIds): int
+    public function countNotAmong(int $pluginId, ImportLinkType $type, array $outsideIds): int
     {
-        $all = $this->live()->where('plugin_id', $pluginId)->where('kind', $kind->value)->count();
+        $all = $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->count();
 
-        return $all - $this->countLinked($pluginId, $kind, $outsideIds);
+        return $all - $this->countLinked($pluginId, $type, $outsideIds);
     }
 
     /**

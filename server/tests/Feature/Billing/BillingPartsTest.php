@@ -6,7 +6,7 @@ namespace Tests\Feature\Billing;
 
 use App\Contracts\People\PersonMerger;
 use App\Enums\Billing\BillingRunOutcome;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -35,9 +35,9 @@ final class BillingPartsTest extends MembershipsTestCase
 {
     public function test_the_part_registers_the_membership_s_source_its_handler_and_the_follow_up_of_a_renewal(): void
     {
-        $this->assertContains(InvoiceLineKind::MembershipTerm, $this->app->make(DueItemSources::class)->kinds());
+        $this->assertContains(InvoiceLineType::MembershipTerm, $this->app->make(DueItemSources::class)->types());
         $this->assertContains(PaymentsChargeOrigin::Renewal, $this->app->make(ChargeFollowUps::class)->origins());
-        $this->assertInstanceOf(MembershipTermPaid::class, $this->app->make(PaidLineHandlers::class)->of(InvoiceLineKind::MembershipTerm));
+        $this->assertInstanceOf(MembershipTermPaid::class, $this->app->make(PaidLineHandlers::class)->of(InvoiceLineType::MembershipTerm));
     }
 
     public function test_a_term_that_does_not_start_on_its_account_s_billing_day_is_billed_up_to_that_day(): void

@@ -18,7 +18,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([
             self::managed(),
-            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'kind' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
+            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'type' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
         ], 'nextOne'));
         $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'name' => 'Sample category']]));
 
@@ -162,8 +162,8 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_an_online_event_shows_its_link_and_a_place_elsewhere_its_words_as_plain_text(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['onlineLink' => 'https://meet.example.org/class'], ['place' => ['kind' => 'online', 'room' => null, 'words' => null]]));
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'The <b>fair</b> grounds']]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['onlineLink' => 'https://meet.example.org/class'], ['place' => ['type' => 'online', 'room' => null, 'words' => null]]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The <b>fair</b> grounds']]));
 
         $online = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $elsewhere = $this->get('/admin/events/'.self::EVENT)->assertOk();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\IntegrationKeys;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 
 /**
  * An unusual use of an integration key (docs/design.md SEC-28, PRM-12): what a security event about the
@@ -19,27 +19,27 @@ enum UnusualKeyUse: string
     case UnusualVolume = 'unusualVolume';
 
     /**
-     * The use a security event of a kind counted, or null for a kind that is no use of a key.
+     * The use a security event of a type counted, or null for a type that is no use of a key.
      *
-     * @param  SecurityEventKind  $kind  The event's kind.
+     * @param  SecurityEventType  $type  The event's type.
      */
-    public static function counted(SecurityEventKind $kind): ?self
+    public static function counted(SecurityEventType $type): ?self
     {
-        return match ($kind) {
-            SecurityEventKind::KeyNewAddress => self::NewAddress,
-            SecurityEventKind::KeyUnusualVolume => self::UnusualVolume,
+        return match ($type) {
+            SecurityEventType::KeyNewAddress => self::NewAddress,
+            SecurityEventType::KeyUnusualVolume => self::UnusualVolume,
             default => null,
         };
     }
 
     /**
-     * The security event's kind that counts this use.
+     * The security event's type that counts this use.
      */
-    public function eventKind(): SecurityEventKind
+    public function eventType(): SecurityEventType
     {
         return match ($this) {
-            self::NewAddress => SecurityEventKind::KeyNewAddress,
-            self::UnusualVolume => SecurityEventKind::KeyUnusualVolume,
+            self::NewAddress => SecurityEventType::KeyNewAddress,
+            self::UnusualVolume => SecurityEventType::KeyUnusualVolume,
         };
     }
 }

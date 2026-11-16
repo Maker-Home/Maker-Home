@@ -7,9 +7,9 @@ namespace Tests\Support\Notifications;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Notifications\PhoneConfirmations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Audit\Actor;
@@ -67,7 +67,7 @@ final class ConcurrentPhoneAnswer
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $actor = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'test:twoPhoneAnswersAtOnce');
+        $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoPhoneAnswersAtOnce');
         $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $confirmations->answer($person, $code, $address));
         fwrite(STDOUT, match (true) {
             $answer instanceof Refusal => $answer->code->value,

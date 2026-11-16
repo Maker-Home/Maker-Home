@@ -42,7 +42,7 @@ final readonly class SlowBackupDestination implements BackupDestinationInterface
     {
         ($this->takeTime)();
 
-        return new StoredBackup($backup->name, $backup->kind, $backup->sizeBytes, $backup->sha256, new \DateTimeImmutable, 'slow:'.$backup->name);
+        return new StoredBackup($backup->name, $backup->type, $backup->sizeBytes, $backup->sha256, new \DateTimeImmutable, 'slow:'.$backup->name);
     }
 
     /**

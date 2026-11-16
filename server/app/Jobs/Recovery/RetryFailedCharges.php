@@ -6,9 +6,9 @@ namespace App\Jobs\Recovery;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Recovery\RecoveryRetries;
 use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
@@ -77,7 +77,7 @@ final readonly class RetryFailedCharges implements SchedulableJob
     public function handle(RecoveryRetries $retries, LoggerInterface $log, ActorContext $actors): void
     {
         if ($actors->current() === null) {
-            $actors->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::key()), static function () use ($retries, $log): bool {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($retries, $log): bool {
                 self::retry($retries, $log);
 
                 return true;

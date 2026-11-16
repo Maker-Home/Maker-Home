@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\LogContextKey;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
@@ -45,14 +45,14 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($made['key']))->assertStatus(200);
         $this->travel(9)->seconds();
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
-            ->assertStatus(200)->assertJsonPath('lastCalledAt', $first->format('Y-m-d\TH:i:s\Z'));
+            ->assertStatus(200)->assertJsonPath('lastUsedAt', $first->format('Y-m-d\TH:i:s\Z'));
         $this->travel(1)->seconds();
         $second = now()->utc();
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])
-            ->assertStatus(200)->assertJsonPath('lastCalledAt', $second->format('Y-m-d\TH:i:s\Z'));
-        $this->assertSame(0, DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $made['id'])->where('action', 'updated')->count(), 'A call writes no audit entry.');
+            ->assertStatus(200)->assertJsonPath('lastUsedAt', $second->format('Y-m-d\TH:i:s\Z'));
+        $this->assertSame(0, DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $made['id'])->where('action', 'updated')->count(), 'A call writes no audit entry.');
     }
 
     public function test_a_wrong_secret_with_a_right_id_is_refused_and_counted_as_a_refused_credential(): void
@@ -69,14 +69,14 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
         $this->assertSame([2], $this->badCredentials());
         $this->assertNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')
-            ->where('integration_keys.public_id', $made['id'])->value('last_called_at'), 'A refused call is not a call of the key.');
+            ->where('integration_keys.public_id', $made['id'])->value('last_used_at'), 'A refused call is not a call of the key.');
     }
 
     public function test_a_revoked_key_and_a_key_past_its_end_are_refused_at_once(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
         $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $ending = $this->makeKey($admin['headers'], ['system.integrationKey.view', 'members.person.list'], ['endsAt' => now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $ending = $this->makeKey($admin['headers'], ['system.integrationKey.view', 'members.person.list'], ['expiresAt' => now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($revoked['key']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($ending['key']))->assertStatus(200);
 
@@ -113,7 +113,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($made['key']))->assertStatus(401);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($new))->assertStatus(200);
         $this->assertSame(1, $this->entries($made['id'], 'updated'));
-        $changes = (string) DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $made['id'])->where('action', 'updated')->value('changes');
+        $changes = (string) DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $made['id'])->where('action', 'updated')->value('changes');
         $this->assertStringContainsString('{"field": "secretHash", "auditClass": "secret"}', $changes, 'The trail says the secret changed.');
         $this->assertStringNotContainsString((string) KeyText::parse($new)?->secretHash(), $changes, 'And never what it is.');
     }
@@ -151,7 +151,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'With no key'],
             [...$admin['headers'], 'MH-Caller-Address' => $stated])->assertStatus(200);
 
-        $entries = DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $target['id'])->where('action', 'updated')
+        $entries = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $target['id'])->where('action', 'updated')
             ->orderBy('sequence')->get(['stated_address', 'connection_address', 'address_vouched_by', 'vouching_integration_key_id', 'actor_person_id'])
             ->map(static fn (object $row): array => (array) $row)->all();
         $this->assertSame([
@@ -174,7 +174,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
             ->assertStatus(401);
 
         $counted = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::BadCredential->value)->where('subject', $stated)->sum('count');
+            ->where('type', SecurityEventType::BadCredential->value)->where('subject', $stated)->sum('count');
         $this->assertSame(1, (int) $counted, 'The frontend\'s refusal is counted where its person is.');
         $this->assertSame([1], $this->badCredentials(), 'Only the key that may not state an address is counted at the connection.');
     }
@@ -182,18 +182,18 @@ final class KeyCallsTest extends IntegrationKeysTestCase
     public function test_a_key_alone_answered_with_peoples_records_is_recorded_as_an_export_and_a_call_without_them_is_not(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        $reader = $this->makeKey($admin['headers'], ['members.person.list', 'members.person.view', 'system.integrationKey.view'], ['endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $reader = $this->makeKey($admin['headers'], ['members.person.list', 'members.person.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
 
         $people = $this->callOperation('GET', '/api/v1/people?limit=3', headers: $this->withKey($reader['key']));
         $this->assertSame(200, $people->getStatusCode(), (string) $people->getContent());
         $this->callOperation('GET', '/api/v1/integrationKeys', headers: $this->withKey($reader['key']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people?limit=3', headers: [...$admin['headers'], ...$this->withKey($reader['key'])])->assertStatus(200);
 
-        $exports = DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('action', 'exported')->where('record_kind', 'integrationKey')->where('record_public_id', $reader['id'])->get();
+        $exports = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $reader['id'])->get();
         $this->assertCount(1, $exports, 'Only the call by the key alone to an operation that reads personal data.');
         $export = $exports->first();
         $this->assertNotNull($export);
-        $this->assertSame(['integrationKey', $reader['id'], 'listPeople', $this->address], [$export->actor_kind, $export->actor_integration_key_id, $export->operation_id, $export->connection_address]);
+        $this->assertSame(['integrationKey', $reader['id'], 'listPeople', $this->address], [$export->actor_type, $export->actor_integration_key_id, $export->operation_id, $export->connection_address]);
         $facts = [];
         foreach ((array) json_decode((string) $export->changes, true) as $change) {
             $this->assertIsArray($change);
@@ -273,7 +273,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 2);
         $this->app->instance(SettingsReader::class, $settings);
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
-        $made = $this->makeKey($admin['headers'], ['members.person.view'], ['endsAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($admin['headers'], ['members.person.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $path = '/api/v1/people/'.$admin['personId'];
 
         $this->callFrom('198.51.100.61', $made['key'], $path)->assertStatus(200);
@@ -281,14 +281,14 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->callFrom('198.51.100.61', $made['key'], $path)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
         $this->assertTrue($this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::OverLimit->value)->where('counted_by', 'key')->where('subject', $made['id'])->exists());
+            ->where('type', SecurityEventType::OverLimit->value)->where('counted_by', 'key')->where('subject', $made['id'])->exists());
     }
 
     public function test_a_key_that_calls_a_little_more_often_than_expected_never_reads_quiet(): void
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $made = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['expectedEverySeconds' => 60]);
+        $made = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['heartbeatIntervalSeconds' => 60]);
 
         for ($call = 0; $call < 8; $call++) {
             $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('quiet', false);
@@ -338,7 +338,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
     {
         $prefix = implode(':', array_slice(explode(':', $this->address), 0, 4)).'::/64';
         $counts = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::BadCredential->value)->where('subject', $prefix)->pluck('count');
+            ->where('type', SecurityEventType::BadCredential->value)->where('subject', $prefix)->pluck('count');
 
         return array_values(array_map(static fn (mixed $count): int => (int) $count, $counts->all()));
     }
@@ -368,7 +368,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
     private function newAddressEvents(string $keyId): int
     {
         return (int) $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::KeyNewAddress->value)->where('subject', 'like', $keyId.' %')->sum('count');
+            ->where('type', SecurityEventType::KeyNewAddress->value)->where('subject', 'like', $keyId.' %')->sum('count');
     }
 
     /**
@@ -379,6 +379,6 @@ final class KeyCallsTest extends IntegrationKeysTestCase
     private function lastCalled(string $keyId): mixed
     {
         return DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')
-            ->where('integration_keys.public_id', $keyId)->value('last_called_at');
+            ->where('integration_keys.public_id', $keyId)->value('last_used_at');
     }
 }

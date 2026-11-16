@@ -79,6 +79,6 @@ final class FakeChallengePlugin implements ChallengeInterface, PluginFactReporte
     #[\Override]
     public function facts(): array
     {
-        return [new PluginFact('Kind', 'A fake challenge in memory')];
+        return [new PluginFact('Type', 'A fake challenge in memory')];
     }
 }

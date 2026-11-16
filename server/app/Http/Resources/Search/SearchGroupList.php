@@ -10,7 +10,7 @@ namespace App\Http\Resources\Search;
 final readonly class SearchGroupList
 {
     /**
-     * @param  list<SearchGroupLines>  $items  The groups that have lines, in the fixed order.
+     * @param  list<SearchGroupResults>  $items  The groups that have lines, in the fixed order.
      */
     public function __construct(
         public array $items,

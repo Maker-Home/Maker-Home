@@ -71,7 +71,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $this->assertSame([$event->id => 0], $this->app->make(SeatsTaken::class)->of([$event->id]), 'A registration canceled frees its seat at once.');
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
-        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->where('kind', 'void')->count());
+        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->where('type', 'void')->count());
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'Nothing is owed for a seat never held.');
         $this->assertSame(1, $this->hooksOf('registration.canceled', $registration->public_id));
         $this->assertSame(0, $this->hooksOf('registration.confirmed', $registration->public_id));
@@ -137,7 +137,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $made = $this->registrations->registered($event, $member);
 
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $made->registrations[0]->invoice_id)->orderBy('position')->get();
-        $this->assertSame(['classSeat', 'materialsFee'], $lines->map(static fn (InvoiceLine $line): string => $line->kind->value)->all());
+        $this->assertSame(['classSeat', 'materialsFee'], $lines->map(static fn (InvoiceLine $line): string => $line->type->value)->all());
         $this->assertSame([3000, 800], $lines->map(static fn (InvoiceLine $line): int => $line->amount)->all());
         $this->assertSame(3800, $made->charge?->amount);
         $this->work();

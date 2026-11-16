@@ -6,9 +6,9 @@ namespace Tests\Support\Hardware;
 
 use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Settings\StoredSettings;
 use App\Support\Audit\Actor;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
@@ -47,7 +47,7 @@ final readonly class BuildingNetwork
      */
     public static function set(array $ranges): void
     {
-        $actor = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'test:buildingNetwork');
+        $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:buildingNetwork');
         app(ActorContext::class)->actingAs($actor, static fn (): array => app(SettingFixture::class)->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, $ranges));
         app(StoredSettings::class)->refresh();
         $reader = app()->get(SettingsReader::class);

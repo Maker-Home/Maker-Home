@@ -12,7 +12,7 @@ use App\Models\Permissions\Role;
  * roles that give it, and the roles they hold. A person holds several roles and has the most any gives.
  *
  * A limited holding is kept apart (PRM-5). It gives only the permissions of its role that may be limited
- * to its kind, each listed under the limit with the role, reaching only what is under that limit, and
+ * to its type, each listed under the limit with the role, reaching only what is under that limit, and
  * nothing else of its role: it never counts as the role held. A permission a holding with no limit gives
  * as well is held everywhere, and its limits no longer matter.
  */

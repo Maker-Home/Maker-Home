@@ -10,12 +10,12 @@ use App\Support\Contract\Example;
 
 /**
  * The input of changing another person's sign-in address (docs/design.md MEM-21, D119): the new address,
- * and the kind of photo ID the admin checked against the person in front of them. Without the kind of
+ * and the type of photo ID the admin checked against the person in front of them. Without the type of
  * ID seen the change is refused.
  */
 #[Describes('The new sign-in address. Nothing changes until it is confirmed from that address.', field: 'newAddress')]
-#[Describes('The kind of photo ID the admin checked against the person in front of them (D119).', field: 'idKindSeen')]
-#[Example(['newAddress' => 'person@example.org', 'idKindSeen' => 'Government photo ID'])]
+#[Describes('The type of photo ID the admin checked against the person in front of them (D119).', field: 'idTypeSeen')]
+#[Example(['newAddress' => 'person@example.org', 'idTypeSeen' => 'Government photo ID'])]
 final class ChangeSignInAddressForPersonRequest extends ApiRequest
 {
     /**
@@ -28,7 +28,7 @@ final class ChangeSignInAddressForPersonRequest extends ApiRequest
     {
         return [
             'newAddress' => ['required', 'string', 'email', 'max:254'],
-            'idKindSeen' => ['required', 'string', 'min:1', 'max:100'],
+            'idTypeSeen' => ['required', 'string', 'min:1', 'max:100'],
         ];
     }
 
@@ -41,10 +41,10 @@ final class ChangeSignInAddressForPersonRequest extends ApiRequest
     }
 
     /**
-     * The kind of photo ID seen.
+     * The type of photo ID seen.
      */
-    public function idKindSeen(): string
+    public function idTypeSeen(): string
     {
-        return (string) $this->validated('idKindSeen');
+        return (string) $this->validated('idTypeSeen');
     }
 }

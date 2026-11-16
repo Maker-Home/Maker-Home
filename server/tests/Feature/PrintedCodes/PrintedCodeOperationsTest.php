@@ -41,7 +41,7 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
         $this->assertStringNotContainsString($code, $image, 'The image draws the code and does not spell it.');
         $stored = $this->stored(PrintedCode::class)->where('public_id', $response->json('printedCode.id'))->sole();
         $this->assertSame([$person->id, 'Sample tag', hash('sha256', $code)], [$stored->person_id, $stored->label, $stored->fingerprint]);
-        $entry = DB::table('audit_entries')->where('record_kind', 'printedCode')->where('record_public_id', $stored->public_id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'printedCode')->where('record_public_id', $stored->public_id)->sole();
         $this->assertSame([$admin->public_id, 'makePrintedCode'], [$entry->actor_person_id, $entry->operation_id], 'The trail says who made it.');
     }
 
@@ -94,7 +94,7 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
         $this->assertNotNull($first->json('revokedAt'));
         $this->assertSame($first->getContent(), $second->getContent(), 'A second revoke answers as the first.');
         $this->assertNull($this->holderOf($made->text->text()), 'A revoked code works for nobody.');
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'printedCode')->where('record_public_id', $made->code->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'printedCode')->where('record_public_id', $made->code->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_a_code_named_under_another_persons_path_is_not_found_and_is_left_as_it_is(): void
@@ -198,7 +198,7 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $admin);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 

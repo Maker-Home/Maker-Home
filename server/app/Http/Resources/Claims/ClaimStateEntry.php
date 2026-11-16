@@ -27,14 +27,14 @@ final readonly class ClaimStateEntry implements PersonRecordAnswer
      * @param  ClaimState  $state  Where they stand.
      * @param  ?ClaimHeldBack  $heldBack  Why no invitation goes to them now; null where one may.
      * @param  ?\DateTimeInterface  $invitedAt  When they were last invited; null for never.
-     * @param  ?\DateTimeInterface  $linkEndsAt  When the last link sent to them runs out, or ran out; null where none was sent.
+     * @param  ?\DateTimeInterface  $linkExpiresAt  When the last link sent to them runs out, or ran out; null where none was sent.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $person,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ClaimState $state,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?ClaimHeldBack $heldBack,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $invitedAt,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $linkEndsAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $linkExpiresAt,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class ClaimStateEntry implements PersonRecordAnswer
      */
     public static function of(ClaimStateView $view): self
     {
-        return new self(PersonSummary::of($view->person), $view->state, $view->heldBack, $view->invitedAt, $view->linkEndsAt);
+        return new self(PersonSummary::of($view->person), $view->state, $view->heldBack, $view->invitedAt, $view->linkExpiresAt);
     }
 
     /**

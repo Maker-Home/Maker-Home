@@ -54,7 +54,7 @@ interface AuditedRecord
     public static function auditNamingFields(): array;
 
     /**
-     * The kind of record, as the trail names it: `person`, `membership`.
+     * The type of record, as the trail names it: `person`, `membership`.
      */
-    public function auditRecordKind(): string;
+    public function auditRecordType(): string;
 }

@@ -13,13 +13,13 @@ final readonly class SettleGoneImportRecordRequest
      * The fields, as the contract names them.
      *
      * @param  string  $pluginId  The import source.
-     * @param  ImportLineKind  $kind  The kind of record, as the run's line names it.
+     * @param  ImportLineType  $type  The type of record, as the run's line names it.
      * @param  string  $sourceReference  The source's own id for the record, as the run listed it.
      * @param  string|null|Omitted  $endsOn  For a membership the import source bills, its last day: each of its spans that reads later is corrected to it. The membership then stands as any whose paid days have run out: in grace, and so still a member, for its plan's grace days after that day, then lapsed; it does not read ended. Left out, nothing of the membership changes.
      */
     public function __construct(
         public string $pluginId,
-        public ImportLineKind $kind,
+        public ImportLineType $type,
         public string $sourceReference,
         public string|null|Omitted $endsOn = Omitted::Field,
     ) {}
@@ -35,7 +35,7 @@ final readonly class SettleGoneImportRecordRequest
     {
         return new self(
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            kind: Decode::case(ImportLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(ImportLineType::class, Decode::asString(Decode::field($data, 'type'))),
             sourceReference: Decode::asString(Decode::field($data, 'sourceReference')),
             endsOn: array_key_exists('endsOn', $data) ? (($data['endsOn']) === null ? null : Decode::asString($data['endsOn'])) : Omitted::Field,
         );
@@ -50,7 +50,7 @@ final readonly class SettleGoneImportRecordRequest
     {
         $fields = [];
         $fields['pluginId'] = $this->pluginId;
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         $fields['sourceReference'] = $this->sourceReference;
         if ($this->endsOn !== Omitted::Field) {
             $fields['endsOn'] = $this->endsOn;

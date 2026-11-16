@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\MailingLists;
 
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Support\MailingLists\MailingListChoice;
 use App\Support\PublicId;
 
@@ -18,7 +18,7 @@ final readonly class MailingListOption
      * @param  PublicId  $mailingListId  The list.
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
-     * @param  MailingListKind  $kind  Its kind: a computed list is sent to its set unless the address left it.
+     * @param  MailingListType  $type  Its type: a computed list is sent to its set unless the address left it.
      * @param  bool  $subscribed  Whether the address is sent it now.
      * @param  bool  $changeable  Whether that may be changed here; false while the import source is in charge of the list.
      */
@@ -26,7 +26,7 @@ final readonly class MailingListOption
         public PublicId $mailingListId,
         public string $name,
         public string $description,
-        public MailingListKind $kind,
+        public MailingListType $type,
         public bool $subscribed,
         public bool $changeable,
     ) {}
@@ -38,7 +38,7 @@ final readonly class MailingListOption
      */
     public static function of(MailingListChoice $choice): self
     {
-        return new self($choice->list->publicId(), $choice->list->name, $choice->list->description, $choice->list->kind, $choice->subscribed, $choice->changeable);
+        return new self($choice->list->publicId(), $choice->list->name, $choice->list->description, $choice->list->type, $choice->subscribed, $choice->changeable);
     }
 
     /**

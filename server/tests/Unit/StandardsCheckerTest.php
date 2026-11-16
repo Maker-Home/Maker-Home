@@ -328,7 +328,7 @@ final class StandardsCheckerTest extends TestCase
                 }
 
                 /** Its own. */
-                public function sampleKind(): string
+                public function sampleType(): string
                 {
                     return 'sample';
                 }
@@ -444,8 +444,8 @@ final class StandardsCheckerTest extends TestCase
 
         $this->assertSame([], $this->rules('server/app/Enums/Catalogue/SampleGroup.php', $sample('App\\Enums\\Catalogue', "enum SampleGroup: string implements CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")));
         $this->assertSame(['catalogueEntry'], $this->rules('server/app/Models/Sample.php', $sample('App\\Models', 'final class Sample implements CatalogueEntryInPath {}')), 'A record.');
-        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Enums/SampleKind.php', $sample('App\\Enums', "enum SampleKind: string implements CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")), 'An enum outside the catalogues.');
-        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Enums/Catalogue/Deeper/SampleKind.php', $sample('App\\Enums\\Catalogue\\Deeper', "enum SampleKind: string implements \\App\\Contracts\\CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")), 'An enum below the catalogues, named whole.');
+        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Enums/SampleType.php', $sample('App\\Enums', "enum SampleType: string implements CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")), 'An enum outside the catalogues.');
+        $this->assertSame(['catalogueEntry'], $this->rules('server/app/Enums/Catalogue/Deeper/SampleType.php', $sample('App\\Enums\\Catalogue\\Deeper', "enum SampleType: string implements \\App\\Contracts\\CatalogueEntryInPath\n{\n    /** One. */\n    case One = 'one';\n}")), 'An enum below the catalogues, named whole.');
         $this->assertSame(['catalogueEntry'], $this->rules('server/app/Contracts/SampleEntry.php', $sample('App\\Contracts', 'interface SampleEntry extends CatalogueEntryInPath {}')), 'An interface that passes the mark on.');
     }
 

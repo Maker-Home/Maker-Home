@@ -9,7 +9,7 @@ use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -190,7 +190,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
      */
     protected function entries(string $publicId, string $action): int
     {
-        return DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $publicId)->where('action', $action)->count();
+        return DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $publicId)->where('action', $action)->count();
     }
 
     /**
@@ -200,7 +200,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
     {
         $listId = $this->ids->next()->value;
         $records = new HoldingLimitRecords;
-        $records->add(HoldingLimitKind::MailingList, static fn (string $recordId): bool => $recordId === $listId);
+        $records->add(HoldingLimitType::MailingList, static fn (string $recordId): bool => $recordId === $listId);
         $this->app->instance(HoldingLimitRecords::class, $records);
         $this->app->forgetInstance(RoleGrantService::class);
 
@@ -218,6 +218,6 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
         $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleHoldings::class)->gives($role), 'The starting role gives the mark.');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitKind::MailingList, $listId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $listId)));
     }
 }

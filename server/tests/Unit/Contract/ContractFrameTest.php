@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Http\Middleware\KeepIdempotency;
 use App\Services\Contract\SchemaValidator;
 use App\Support\Api\PageRequest;
@@ -38,8 +38,8 @@ final class ContractFrameTest extends TestCase
 
     public function test_the_description_names_every_status_a_refusal_can_have(): void
     {
-        foreach (RefusalKind::cases() as $kind) {
-            $this->assertMatchesRegularExpression('/\\b'.RefusalResponse::statusOf($kind).' [a-z]/', ContractFrame::description(), "The status of {$kind->name}.");
+        foreach (RefusalType::cases() as $type) {
+            $this->assertMatchesRegularExpression('/\\b'.RefusalResponse::statusOf($type).' [a-z]/', ContractFrame::description(), "The status of {$type->name}.");
         }
     }
 

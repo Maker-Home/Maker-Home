@@ -6,7 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Services\Areas\Areas;
 use App\Services\Shops\PlacePathResolver;
 use App\Services\Shops\PlaceReferenceHolder;
@@ -47,7 +47,7 @@ final class ShopsServiceProvider extends ServiceProvider
         foreach (['shopId', 'toolId', 'areaId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(PlacePathResolver::class, ['parameter' => $parameter]));
         }
-        $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitKind::Shop, fn (string $id): bool => $this->app->make(Shops::class)->record($id) !== null);
+        $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Shop, fn (string $id): bool => $this->app->make(Shops::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PlaceReferenceHolder::class));
     }
 }

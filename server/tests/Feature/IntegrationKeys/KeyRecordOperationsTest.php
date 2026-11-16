@@ -20,13 +20,13 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     public function test_a_key_is_read_and_an_id_that_names_no_key_is_not_found_whoever_it_names(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 600]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
         $person = $this->app->make(PersonFixture::class)->person();
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers']);
 
-        $read->assertStatus(200)->assertJsonPath('id', $made['id'])->assertJsonPath('expectedEverySeconds', 600)->assertJsonPath('quiet', false)->assertJsonPath('kind', 'general');
-        $this->assertSame(['id', 'publicId', 'name', 'permissions', 'endsAt', 'madeBy', 'createdAt', 'lastCalledAt', 'expectedEverySeconds', 'quiet', 'revokedAt', 'state', 'kind', 'permissionsHeld', 'outlivesMaker', 'readsPersonalData', 'unusualUses', 'firstParty', 'clientId', 'clientName', 'clientVersion'], array_keys((array) $read->json()));
+        $read->assertStatus(200)->assertJsonPath('id', $made['id'])->assertJsonPath('heartbeatIntervalSeconds', 600)->assertJsonPath('quiet', false)->assertJsonPath('type', 'general');
+        $this->assertSame(['id', 'publicId', 'name', 'permissions', 'expiresAt', 'madeBy', 'createdAt', 'lastUsedAt', 'heartbeatIntervalSeconds', 'quiet', 'revokedAt', 'state', 'type', 'permissionsHeld', 'outlivesMaker', 'readsPersonalData', 'unusualUses', 'firstParty', 'clientId', 'clientName', 'clientVersion'], array_keys((array) $read->json()));
         $unknown = $this->callOperation('GET', '/api/v1/integrationKeys/'.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(404);
         $someone = $this->callOperation('GET', '/api/v1/integrationKeys/'.$person->public_id, headers: $admin['headers'])->assertStatus(404);
         $maker = $this->callOperation('GET', '/api/v1/integrationKeys/'.$admin['personId'], headers: $admin['headers'])->assertStatus(404);
@@ -40,14 +40,14 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     public function test_a_change_is_audited_and_changes_only_what_was_sent(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 600]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
         $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $admin['headers'])
-            ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('expectedEverySeconds', 600)->assertJsonPath('permissions', ['system.job.view']);
-        $this->callOperation('PATCH', $path, ['expectedEverySeconds' => null], $admin['headers'])
-            ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('expectedEverySeconds', null);
-        $this->callOperation('PATCH', $path, ['expectedEverySeconds' => 120], $admin['headers'])->assertStatus(200)->assertJsonPath('expectedEverySeconds', 120);
+            ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', 600)->assertJsonPath('permissions', ['system.job.view']);
+        $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => null], $admin['headers'])
+            ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', null);
+        $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => 120], $admin['headers'])->assertStatus(200)->assertJsonPath('heartbeatIntervalSeconds', 120);
 
         $this->assertSame(3, $this->entries($made['id'], 'updated'));
         $this->assertSame([], $this->announced(HookName::IntegrationKeyRevoked));
@@ -107,8 +107,8 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $quiet = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 60]);
-        $calling = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 3600]);
+        $quiet = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
+        $calling = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 3600]);
         $revoked = $this->makeKey($admin['headers'], ['system.job.view']);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
         $this->travel(5)->minutes();

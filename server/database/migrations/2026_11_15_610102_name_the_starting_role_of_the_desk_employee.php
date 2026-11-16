@@ -12,9 +12,9 @@
 declare(strict_types=1);
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\Audit\Actor;
@@ -42,7 +42,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, static function (): void {
             $roles = app(RoleService::class);
             foreach (app(RoleHoldings::class)->inUse()->where('starting_key', self::KEY)->where('name', self::OLD_NAME)->orderBy('id')->get() as $role) {

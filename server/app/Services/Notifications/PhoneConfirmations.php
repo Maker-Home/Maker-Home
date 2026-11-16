@@ -137,13 +137,13 @@ final readonly class PhoneConfirmations
         }
         $this->limits->count($person, $number, $callerAddress);
         $now = $this->now();
-        $endsAt = $now->addSeconds($this->settings->integer(PhoneConfirmationSettings::LIFETIME_SECONDS));
+        $expiresAt = $now->addSeconds($this->settings->integer(PhoneConfirmationSettings::LIFETIME_SECONDS));
         $codeId = $this->ids->next()->value;
-        $this->codes->ask($person->id, $codeId, $this->fingerprints->ofNumber($number), $now, $endsAt);
+        $this->codes->ask($person->id, $codeId, $this->fingerprints->ofNumber($number), $now, $expiresAt);
         $this->jobs->dispatch(new SendPhoneConfirmationCode($codeId, $person->public_id));
         $this->log->info('Phone code asked for', ['personId' => $person->public_id, 'codeId' => $codeId]);
 
-        return new PhoneConfirmationState($number, false, $endsAt);
+        return new PhoneConfirmationState($number, false, $expiresAt);
     }
 
     /**
@@ -200,7 +200,7 @@ final readonly class PhoneConfirmations
         if (! $this->codes->made($codeId, $this->fingerprints->ofCode($codeId, $digits))) {
             return null;
         }
-        $minutes = max(1, intdiv($code->endsAt->getTimestamp() - $now->getTimestamp(), 60));
+        $minutes = max(1, intdiv($code->expiresAt->getTimestamp() - $now->getTimestamp(), 60));
 
         return new MadePhoneCode($person, $number, $digits, $minutes);
     }

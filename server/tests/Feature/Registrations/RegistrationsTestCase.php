@@ -10,7 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Registrations\CancelRegistrationRequest;
@@ -75,8 +75,8 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         parent::setUp();
         // The ledger's and the payments part's bases set every part's handler of a paid line and follow-up
         // of a charge aside; this one puts the registrations' back, the ones under test.
-        foreach ([InvoiceLineKind::ClassSeat, InvoiceLineKind::MaterialsFee] as $kind) {
-            $this->app->make(PaidLineHandlers::class)->register($kind, fn (): PaidLineHandler => $this->app->make(RegistrationPaidLines::class));
+        foreach ([InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee] as $type) {
+            $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RegistrationPaidLines::class));
         }
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventRegistration, function (Charge $charge): void {
             $this->app->make(Registrations::class)->undoFailed($charge);

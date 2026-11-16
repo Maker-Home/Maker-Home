@@ -62,6 +62,6 @@ final class MailingListsCensusTest extends MailingListsTestCase
             $this->assertThrows(static fn (): ?bool => DB::transaction(static fn (): ?bool => $record->delete()), AuditPathViolation::class);
         }
         $this->assertSame(1, DB::table('list_unsubscribes')->where('message_address_id', $address->id)->count());
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'listUnsubscribe')->where('action', 'created')->where('record_public_id', $kept[0]->public_id)->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'listUnsubscribe')->where('action', 'created')->where('record_public_id', $kept[0]->public_id)->count());
     }
 }

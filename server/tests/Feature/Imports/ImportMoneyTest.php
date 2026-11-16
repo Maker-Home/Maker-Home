@@ -10,10 +10,10 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Imports\ImportedPaymentDetail;
@@ -78,13 +78,13 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $first = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-1'))->sole();
         $this->assertTrue($first->brought_by_import);
-        $this->assertSame(LedgerInvoiceKind::Renewal, $first->kind);
+        $this->assertSame(LedgerInvoiceType::Renewal, $first->type);
         $this->assertSame($this->day(-30), $first->due_on);
         $this->assertSame($this->day(-30), $this->app->make(MembershipDays::class)->dayOf($first->raised_at), 'It is dated the day the source raised it, not the day it was brought.');
         $this->assertSame($currency, $first->currency);
         $this->assertSame($this->personOf($source, 'p1')->id, $first->payer_person_id);
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $first->id)->orderBy('position')->get();
-        $this->assertSame([[InvoiceLineKind::MembershipTerm, 'Membership term', 5000, $this->day(-30), $this->day(0)], [InvoiceLineKind::Fee, 'Locker', 1000, null, null]], $lines->map(static fn (InvoiceLine $line): array => [$line->kind, $line->words, $line->amount, $line->term_starts_on, $line->term_ends_on])->all());
+        $this->assertSame([[InvoiceLineType::MembershipTerm, 'Membership term', 5000, $this->day(-30), $this->day(0)], [InvoiceLineType::Fee, 'Locker', 1000, null, null]], $lines->map(static fn (InvoiceLine $line): array => [$line->type, $line->words, $line->amount, $line->term_starts_on, $line->term_ends_on])->all());
         $term = $lines->first();
         $this->assertNotNull($term);
         $tax = $this->stored(InvoiceLineTax::class)->where('invoice_line_id', $term->id)->sole();
@@ -173,7 +173,7 @@ final class ImportMoneyTest extends ImportsTestCase
         // The billing part's own handler of a membership's term is set aside for the recording one.
         $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
         $plan = $this->memberships->plan(1);
         $this->mapPlans($source, ['level' => $plan]);
         $member = [self::personRecord('p7', 'Pim Member'), self::membershipRecord('p7', 'p7', 'level', $this->day(-30), $this->day(0))];
@@ -186,7 +186,7 @@ final class ImportMoneyTest extends ImportsTestCase
             $source->name(),
             ...[
                 ...$member,
-                self::invoice('inv-7', 'p7', $this->day(-1), [['Membership term', 3000, InvoiceLineKind::MembershipTerm, [$this->day(1), $this->day(30)]]]),
+                self::invoice('inv-7', 'p7', $this->day(-1), [['Membership term', 3000, InvoiceLineType::MembershipTerm, [$this->day(1), $this->day(30)]]]),
                 self::payment('pay-7', 'p7', 3000, $this->day(0), ['inv-7']),
             ],
         );
@@ -323,7 +323,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->refusedCount);
-        $this->assertSame(['payments', 'pay-1'], [$this->unplacedOf($run)[0]->kind, $this->unplacedOf($run)[0]->sourceReference]);
+        $this->assertSame(['payments', 'pay-1'], [$this->unplacedOf($run)[0]->type, $this->unplacedOf($run)[0]->sourceReference]);
         $this->assertStringContainsString('allocated it otherwise since it was brought', $this->unplacedOf($run)[0]->reason);
         $this->assertSame($allocations, $this->rows('payment_allocations'), 'No row of the ledger is written or changed.');
     }
@@ -344,7 +344,7 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_a_donations_payment_is_counted_apart_and_not_brought_and_credit_an_import_brought_is_neither_spent_nor_paid_out(): void
     {
         $source = $this->moneySource();
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-gift', 'p1', 2500, $this->day(-2), [], [ImportFields::PAYMENT_KIND => ImportFields::DONATION]), self::payment('pay-over', 'p1', 700, $this->day(-1), [], [ImportFields::PAYMENT_METHOD => 'cash']));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-gift', 'p1', 2500, $this->day(-2), [], [ImportFields::PAYMENT_TYPE => ImportFields::DONATION]), self::payment('pay-over', 'p1', 700, $this->day(-1), [], [ImportFields::PAYMENT_METHOD => 'cash']));
 
         $run = $this->importFrom($source);
 
@@ -493,7 +493,7 @@ final class ImportMoneyTest extends ImportsTestCase
     {
         $source = $this->moneySource(['readsChangesSince']);
         $old = new \DateTimeImmutable('-10 days');
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::changedAt(self::payment('pay-gift', 'p1', 2500, $this->day(-10), [], [ImportFields::PAYMENT_KIND => ImportFields::DONATION]), $old));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::changedAt(self::payment('pay-gift', 'p1', 2500, $this->day(-10), [], [ImportFields::PAYMENT_TYPE => ImportFields::DONATION]), $old));
         $this->importFrom($source);
         $this->held->hold($source->name(), self::changedAt(self::payment('pay-new', 'p1', 300, $this->day(0), [], [ImportFields::PAYMENT_METHOD => 'cash']), new \DateTimeImmutable));
 
@@ -510,7 +510,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]]));
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), new ImportedRecord(ImportKind::Invoices, 'inv-v', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-5), ImportFields::VOIDED_ON => $this->day(-1)]), new ImportedRecord(ImportKind::Invoices, 'inv-w', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-2), ImportFields::VOIDED_ON => $this->day(-1)]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), new ImportedRecord(ImportType::Invoices, 'inv-v', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-5), ImportFields::VOIDED_ON => $this->day(-1)]), new ImportedRecord(ImportType::Invoices, 'inv-w', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-2), ImportFields::VOIDED_ON => $this->day(-1)]));
 
         $run = $this->importFrom($source);
 
@@ -539,10 +539,10 @@ final class ImportMoneyTest extends ImportsTestCase
         $account->holdPayment(903, 302, $date, 20.0, 'Check', '1002', [802 => 20.0]);
         $account->holdPayment(904, 301, $date, 25.0, 'Check', '1003', [], 'DonationPayment');
         $plugin = new WildApricotImportSource(new PluginContext('WildApricot', new PluginSettings(['apiKey' => RecordedAccount::KEY, 'fieldMap' => WildApricotImportSourceTest::FIELD_MAP]), new MemoryPluginStore), new AccountApi($account->http, $clock, new RecordedPause($clock)));
-        foreach ([ImportKind::People, ImportKind::Invoices, ImportKind::Payments] as $kind) {
+        foreach ([ImportType::People, ImportType::Invoices, ImportType::Payments] as $type) {
             $cursor = null;
             do {
-                $page = $plugin->read(new ImportRequest($kind, $cursor));
+                $page = $plugin->read(new ImportRequest($type, $cursor));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 $this->held->hold($source->name(), ...$page->records);
                 $cursor = $page->nextCursor;
@@ -580,7 +580,7 @@ final class ImportMoneyTest extends ImportsTestCase
      */
     private static function changedAt(ImportedRecord $record, \DateTimeImmutable $changedAt): ImportedRecord
     {
-        return new ImportedRecord($record->kind, $record->outsideId, $record->fields, $changedAt);
+        return new ImportedRecord($record->type, $record->outsideId, $record->fields, $changedAt);
     }
 
     /**
@@ -628,7 +628,7 @@ final class ImportMoneyTest extends ImportsTestCase
         return [
             self::personRecord('p1', 'Pell Payer'),
             self::personRecord('p2', 'Pax Other'),
-            self::invoice('inv-1', 'p1', $this->day(-30), [['Membership term', 5000, InvoiceLineKind::MembershipTerm, [$this->day(-30), $this->day(0)], ['Sales tax', 75000, 375]], ['Locker', 1000]], [ImportFields::INVOICE_KIND => 'renewal', ImportFields::PAID_AMOUNT => 6375]),
+            self::invoice('inv-1', 'p1', $this->day(-30), [['Membership term', 5000, InvoiceLineType::MembershipTerm, [$this->day(-30), $this->day(0)], ['Sales tax', 75000, 375]], ['Locker', 1000]], [ImportFields::INVOICE_TYPE => 'renewal', ImportFields::PAID_AMOUNT => 6375]),
             self::payment('pay-1', 'p1', 6375, $this->day(-29), ['inv-1'], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000001', ImportFields::CARD_LAST_DIGITS => '4242']),
             self::invoice('inv-2', 'p2', $this->day(-3), [['Workshop fee', 2000], ['Discount', -500]], [ImportFields::PAID_AMOUNT => 1000]),
             self::payment('pay-2', 'p2', 1000, $this->day(-2), ['inv-2'], [ImportFields::PAYMENT_METHOD => 'check']),
@@ -642,7 +642,7 @@ final class ImportMoneyTest extends ImportsTestCase
      * @param  string  $outsideId  The source's id.
      * @param  string  $personRef  The source's id for its payer.
      * @param  string  $raisedOn  The day it was raised.
-     * @param  list<array{0: string, 1: int, 2?: InvoiceLineKind, 3?: array{0: string, 1: string}, 4?: array{0: string, 1: int, 2: int}}>  $lines  Each line: words, amount, kind, term, one tax.
+     * @param  list<array{0: string, 1: int, 2?: InvoiceLineType, 3?: array{0: string, 1: string}, 4?: array{0: string, 1: int, 2: int}}>  $lines  Each line: words, amount, type, term, one tax.
      * @param  array<string, string|int|float|bool|null>  $more  Other fields.
      */
     private static function invoice(string $outsideId, string $personRef, string $raisedOn, array $lines, array $more = []): ImportedRecord
@@ -652,7 +652,7 @@ final class ImportMoneyTest extends ImportsTestCase
             $fields[ImportFields::lineField($index, ImportFields::LINE_WORDS)] = $line[0];
             $fields[ImportFields::lineField($index, ImportFields::LINE_AMOUNT)] = $line[1];
             if (isset($line[2])) {
-                $fields[ImportFields::lineField($index, ImportFields::LINE_KIND)] = $line[2]->value;
+                $fields[ImportFields::lineField($index, ImportFields::LINE_TYPE)] = $line[2]->value;
             }
             if (isset($line[3])) {
                 $fields[ImportFields::lineField($index, ImportFields::LINE_STARTS_ON)] = $line[3][0];
@@ -665,7 +665,7 @@ final class ImportMoneyTest extends ImportsTestCase
             }
         }
 
-        return new ImportedRecord(ImportKind::Invoices, $outsideId, [...$fields, ...$more]);
+        return new ImportedRecord(ImportType::Invoices, $outsideId, [...$fields, ...$more]);
     }
 
     /**
@@ -685,7 +685,7 @@ final class ImportMoneyTest extends ImportsTestCase
             $fields[ImportFields::paysField($index)] = $invoice;
         }
 
-        return new ImportedRecord(ImportKind::Payments, $outsideId, [...$fields, ...$more]);
+        return new ImportedRecord(ImportType::Payments, $outsideId, [...$fields, ...$more]);
     }
 
     /**
@@ -696,7 +696,7 @@ final class ImportMoneyTest extends ImportsTestCase
      */
     private function personOf(InstalledPlugin $source, string $reference): Person
     {
-        $link = DB::table('import_links')->where('plugin_id', $source->recordId)->where('kind', 'person')->where('source_reference', $reference)->first();
+        $link = DB::table('import_links')->where('plugin_id', $source->recordId)->where('type', 'person')->where('source_reference', $reference)->first();
         $this->assertNotNull($link);
 
         return $this->stored(Person::class)->whereKey($link->person_id)->sole();

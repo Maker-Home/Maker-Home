@@ -101,7 +101,7 @@ final readonly class SquareSettings
 
     /**
      * Why Square cannot be called with these settings, or null when it can: an access token, an
-     * application's id of the same kind of account as the sandbox setting says, a location and the API
+     * application's id of the same type of account as the sandbox setting says, a location and the API
      * version.
      */
     public function callRefusal(): ?Refusal

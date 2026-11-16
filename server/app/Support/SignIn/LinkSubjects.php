@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 use App\Enums\SignIn\SinglePurposeLinkSubject;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 
 /**
- * The record behind each kind of subject a single-purpose link is issued for (docs/design.md SEC-32,
- * API-19, API-24): the part that owns the kind of record registers, once, from its own service provider's
+ * The record behind each type of subject a single-purpose link is issued for (docs/design.md SEC-32,
+ * API-19, API-24): the part that owns the type of record registers, once, from its own service provider's
  * `boot()`, how a public id is found and to whom a link for it goes. A link's token reaches the record
  * found here and what is under it. Whether the record still stands is a question apart, answered in
- * {@see SinglePurposeLinkKinds}. A kind of subject no part has registered finds nothing, so no link is
+ * {@see SinglePurposeLinkTypes}. A type of subject no part has registered finds nothing, so no link is
  * issued for it and none is exchanged.
  */
 final class LinkSubjects
@@ -21,14 +21,14 @@ final class LinkSubjects
     private array $finders = [];
 
     /**
-     * Register how records of one kind of subject are found.
+     * Register how records of one type of subject are found.
      *
-     * @param  SinglePurposeLinkSubject  $subject  The kind of record.
+     * @param  SinglePurposeLinkSubject  $subject  The type of record.
      * @param  \Closure(string): ?LinkSubject  $find  Given a public id, the record with whom a link for it
      *                                                goes to; null where no such record is. It reads and
      *                                                never writes.
      *
-     * @throws \LogicException When the kind has a finder already.
+     * @throws \LogicException When the type has a finder already.
      */
     public function add(SinglePurposeLinkSubject $subject, \Closure $find): void
     {
@@ -39,9 +39,9 @@ final class LinkSubjects
     }
 
     /**
-     * Whether a part finds records of a kind of subject.
+     * Whether a part finds records of a type of subject.
      *
-     * @param  SinglePurposeLinkSubject  $subject  The kind of record.
+     * @param  SinglePurposeLinkSubject  $subject  The type of record.
      */
     public function isAdded(SinglePurposeLinkSubject $subject): bool
     {
@@ -49,10 +49,10 @@ final class LinkSubjects
     }
 
     /**
-     * The record of a kind of subject by its public id; null where no part finds that kind or no such
+     * The record of a type of subject by its public id; null where no part finds that type or no such
      * record is.
      *
-     * @param  SinglePurposeLinkSubject  $subject  The kind of record.
+     * @param  SinglePurposeLinkSubject  $subject  The type of record.
      * @param  string  $publicId  The record's public id.
      */
     public function find(SinglePurposeLinkSubject $subject, string $publicId): ?LinkSubject

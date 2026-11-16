@@ -25,7 +25,7 @@ use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\TellsOfPerson;
 use App\Contracts\Permissions\VisibleClassesOfMany;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -76,7 +76,7 @@ use Psr\Clock\ClockInterface;
  *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
  *   of one of its adults, and no other person's record through it.
  * - A holding that carries a limit (PRM-5) gives each permission of its role that may be limited to the
- *   limit's kind only on a record under that limit ({@see LimitedRecord}), never for every record, and
+ *   limit's type only on a record under that limit ({@see LimitedRecord}), never for every record, and
  *   only while the role's powers are live, and nothing else of its role: it never counts as the role
  *   held, so a record given to the role is not reached through it. The record is asked once with every
  *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
@@ -549,19 +549,19 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * Which records of a kind the caller's limited holdings reach by the permission: null where the
+     * Which records of a type the caller's limited holdings reach by the permission: null where the
      * caller holds it for every record, as {@see holdsForEveryRecord()} answers; otherwise the public
-     * ids the limits of that kind name, each once, in the order the holdings were read, and none where
+     * ids the limits of that type name, each once, in the order the holdings were read, and none where
      * the roles' powers are not live. A list keeps to these, and asking stamps nothing beyond what
      * {@see holdsForEveryRecord()} stamps.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
-     * @param  HoldingLimitKind  $kind  The kind of record the limits name.
+     * @param  HoldingLimitType  $type  The type of record the limits name.
      * @return ?list<string>
      */
     #[\Override]
-    public function limitedTo(Caller $caller, Permission $permission, HoldingLimitKind $kind): ?array
+    public function limitedTo(Caller $caller, Permission $permission, HoldingLimitType $type): ?array
     {
         if ($this->holdsForEveryRecord($caller, $permission) === true) {
             return null;
@@ -571,7 +571,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         }
         $ids = [];
         foreach ($this->held($caller)->givesWithin($permission) as $giving) {
-            if ($giving->limit->kind === $kind) {
+            if ($giving->limit->type === $type) {
                 $ids[] = $giving->limit->recordId;
             }
         }

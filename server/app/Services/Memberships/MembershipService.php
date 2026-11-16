@@ -10,7 +10,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
@@ -131,13 +131,13 @@ final readonly class MembershipService implements Memberships
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
-     * @param  AssignmentKind  $kind  The kind.
+     * @param  AssignmentType  $type  The type.
      * @param  string  $reason  Why.
      * @param  ?string  $endsOn  Its last day, or null.
      * @param  Person  $by  The admin.
      */
     #[\Override]
-    public function assign(Person $holder, Plan $plan, AssignmentKind $kind, string $reason, ?string $endsOn, Person $by): Membership|Refusal
+    public function assign(Person $holder, Plan $plan, AssignmentType $type, string $reason, ?string $endsOn, Person $by): Membership|Refusal
     {
         $today = $this->days->today();
         if ($endsOn !== null && $endsOn < $today) {
@@ -145,14 +145,14 @@ final readonly class MembershipService implements Memberships
         }
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
 
-        return $this->database->transaction(function () use ($holder, $plan, $kind, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
+        return $this->database->transaction(function () use ($holder, $plan, $type, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
             $this->people->hold($holder, $by);
             $refusal = $this->householdRefusal($this->sharedPlan($plan), $household, $holder);
             if ($refusal !== null) {
                 return $refusal;
             }
             $membership = $this->save($holder, $plan, $holder, $household, MembershipBiller::Here, $endsOn, [
-                'assignment_kind' => $kind,
+                'assignment_type' => $type,
                 'assignment_reason' => $reason,
                 'assigned_by_person_id' => $by->id,
             ]);
@@ -201,7 +201,7 @@ final readonly class MembershipService implements Memberships
             if ($refusal !== null) {
                 return $refusal;
             }
-            if ($stored->assignment_kind === null) {
+            if ($stored->assignment_type === null) {
                 return new Refusal(RefusalCode::NotAssigned, 'Only a membership an admin assigned is ended here.', 'endMembership ends a membership assignMembership made (MEM-11); a paid one is canceled (MEM-9).');
             }
             $ended = $stored->ends_on !== null && $stored->ends_on < $today;
@@ -664,7 +664,7 @@ final readonly class MembershipService implements Memberships
             'biller_since' => $this->days->today(),
             'ends_on' => $endsOn,
             'canceled_at' => null,
-            'assignment_kind' => null,
+            'assignment_type' => null,
             'assignment_reason' => null,
             'assigned_by_person_id' => null,
             'end_reason' => null,

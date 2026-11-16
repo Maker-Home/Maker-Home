@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Backups\BackupRunType;
+use App\Enums\Integrations\BackupType;
 use App\Services\Files\StoredFilesBackup;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKey;
@@ -60,7 +60,7 @@ use Psr\Log\LoggerInterface;
  * sharing the run's batch; a run whose first step fails is one row for the database, and whatever it had
  * stored that no succeeded row records is removed again from a destination that removes. A failure is logged at error before it is recorded,
  * which is how it reaches the system faults queue (LOG-4, QUE-3) even when the database is what failed.
- * The destination keeps the newest of each kind as the setting says, when it declares that it lists and
+ * The destination keeps the newest of each type as the setting says, when it declares that it lists and
  * removes; which to keep is the core's decision, never the destination's. When it refuses a file, the
  * older backups beyond one fewer than the setting keeps are removed first and the file is offered once
  * more, so a full folder makes room for the night's backup; a file of the run itself is never removed.
@@ -173,8 +173,8 @@ final readonly class BackupMaker
             /** @var string $pgDump */
             $stamp = self::stamp($startedAt);
             $code = $this->code->commit();
-            $database = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'database'), $key, BackupKind::Database, $startedAt, $code);
-            $audit = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'auditTrail'), $key, BackupKind::AuditTrail, $startedAt, $code);
+            $database = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'database'), $key, BackupType::Database, $startedAt, $code);
+            $audit = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'auditTrail'), $key, BackupType::AuditTrail, $startedAt, $code);
             try {
                 $read = $this->readInOneSnapshot($pgDump, $database, $audit, $destination->name);
                 $databaseFile = $database->finish();
@@ -183,12 +183,12 @@ final readonly class BackupMaker
                 $database->abandon();
                 $audit->abandon();
             }
-            $stored[] = $storedDatabase = $this->store($destination, new BackupObject("database-{$stamp}-{$batch}.mhbk", BackupKind::Database, $database->path(), $databaseFile['sizeBytes'], $databaseFile['sha256']), $batch);
-            $stored[] = $storedAudit = $this->store($destination, new BackupObject("auditTrail-{$stamp}-{$batch}.mhbk", BackupKind::AuditTrail, $audit->path(), $auditFile['sizeBytes'], $auditFile['sha256']), $batch);
+            $stored[] = $storedDatabase = $this->store($destination, new BackupObject("database-{$stamp}-{$batch}.mhbk", BackupType::Database, $database->path(), $databaseFile['sizeBytes'], $databaseFile['sha256']), $batch);
+            $stored[] = $storedAudit = $this->store($destination, new BackupObject("auditTrail-{$stamp}-{$batch}.mhbk", BackupType::AuditTrail, $audit->path(), $auditFile['sizeBytes'], $auditFile['sha256']), $batch);
             $finishedAt = $this->now();
-            $databaseRow = $this->succeeded($batch, BackupKind::Database, $startedAt, $finishedAt, $storedDatabase, $destination->name, $forPerson, $read['tableRows'], null, null,
+            $databaseRow = $this->succeeded($batch, BackupType::Database, $startedAt, $finishedAt, $storedDatabase, $destination->name, $forPerson, $read['tableRows'], null, null,
                 count($read['tableRows']).' tables, '.array_sum($read['tableRows']).' rows.');
-            $auditRow = $this->succeeded($batch, BackupKind::AuditTrail, $startedAt, $finishedAt, $storedAudit, $destination->name, $forPerson, null, $read['audit']['lastSequence'], $read['audit']['lastFingerprint'],
+            $auditRow = $this->succeeded($batch, BackupType::AuditTrail, $startedAt, $finishedAt, $storedAudit, $destination->name, $forPerson, null, $read['audit']['lastSequence'], $read['audit']['lastFingerprint'],
                 $read['audit']['entries'].' audit entries.');
             $this->runs->recordTogether([$databaseRow, $auditRow]);
             $this->log->info('Backup made', ['batch' => $batch, 'destination' => $destination->name, 'sizeBytes' => $storedDatabase->sizeBytes, 'auditEntries' => $read['audit']['entries']]);
@@ -232,7 +232,7 @@ final readonly class BackupMaker
         }
         $stored = null;
         try {
-            $kept = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'storedFiles'), $key, BackupKind::StoredFiles, $startedAt, $this->code->commit());
+            $kept = new EncryptedBackupWriter($files[] = $this->work->temporaryFile('backup', $batch, 'storedFiles'), $key, BackupType::StoredFiles, $startedAt, $this->code->commit());
             try {
                 $written = $this->storedFiles->write($records, static function (string $bytes) use ($kept): void {
                     $kept->write($bytes);
@@ -241,10 +241,10 @@ final readonly class BackupMaker
             } finally {
                 $kept->abandon();
             }
-            $stored = $this->store($destination, new BackupObject('storedFiles-'.self::stamp($startedAt)."-{$batch}.mhbk", BackupKind::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256']), $batch);
+            $stored = $this->store($destination, new BackupObject('storedFiles-'.self::stamp($startedAt)."-{$batch}.mhbk", BackupType::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256']), $batch);
             $detail = "{$written['files']} stored files, {$written['bytes']} bytes.";
             if ($written['notWhole'] === []) {
-                $row = $this->succeeded($batch, BackupKind::StoredFiles, $startedAt, $this->now(), $stored, $destination->name, $forPerson, null, null, null, $detail);
+                $row = $this->succeeded($batch, BackupType::StoredFiles, $startedAt, $this->now(), $stored, $destination->name, $forPerson, null, null, null, $detail);
                 $this->runs->record($row);
 
                 return $row;
@@ -308,7 +308,7 @@ final readonly class BackupMaker
             $exported = $connection->selectOne('SELECT pg_export_snapshot() AS snapshot');
             $snapshot = is_object($exported) && is_string($exported->snapshot ?? null) ? $exported->snapshot : throw new BackupFailure('The database gave no snapshot to dump.');
             $tableRows = TableCounts::of($connection);
-            $lastCopy = $this->runs->lastGood(BackupKind::AuditTrail, $destination);
+            $lastCopy = $this->runs->lastGood(BackupType::AuditTrail, $destination);
             $removed = $lastCopy?->auditLastSequence === null ? null : $this->auditCopies->checkAgainstTrail($lastCopy->auditLastSequence, $lastCopy->auditLastFingerprint, $connection);
             if ($removed !== null) {
                 throw new BackupFailure($removed.' The last good copy of it is '.$lastCopy->name.'.');
@@ -356,7 +356,7 @@ final readonly class BackupMaker
     }
 
     /**
-     * Remove what the destination holds beyond the newest of each kind it is to keep, when it lists and
+     * Remove what the destination holds beyond the newest of each type it is to keep, when it lists and
      * removes. The files of a run that is spared are neither counted nor removed. A backup of the stored
      * files counts only when this server recorded it as whole: one that is not whole takes no place, so
      * the newest whole one is never removed for it, and is kept while it is newer than the last whole one
@@ -364,7 +364,7 @@ final readonly class BackupMaker
      * logged and does not fail the backup.
      *
      * @param  ChosenDestination  $destination  The destination.
-     * @param  int  $keep  How many of each kind to keep, from 1 up.
+     * @param  int  $keep  How many of each type to keep, from 1 up.
      * @param  ?string  $spared  The run whose files are spared; none when null.
      */
     private function keepNewest(ChosenDestination $destination, int $keep, ?string $spared): void
@@ -384,13 +384,13 @@ final readonly class BackupMaker
             if ($spared !== null && str_contains($backup->name, '-'.$spared.'.')) {
                 continue;
             }
-            $counted = $seen[$backup->kind->value] ?? 0;
-            if ($backup->kind === BackupKind::StoredFiles && $this->runs->backupNamed($backup->name, $destination->name) === null) {
+            $counted = $seen[$backup->type->value] ?? 0;
+            if ($backup->type === BackupType::StoredFiles && $this->runs->backupNamed($backup->name, $destination->name) === null) {
                 if ($counted < $keep && ++$notWhole <= $keep) {
                     continue;
                 }
             } else {
-                $seen[$backup->kind->value] = ++$counted;
+                $seen[$backup->type->value] = ++$counted;
                 if ($counted <= $keep) {
                     continue;
                 }
@@ -403,7 +403,7 @@ final readonly class BackupMaker
     }
 
     /**
-     * How many backups of each kind the setting keeps, from 1 up.
+     * How many backups of each type the setting keeps, from 1 up.
      */
     private function keepCount(): int
     {
@@ -414,7 +414,7 @@ final readonly class BackupMaker
      * The row of a file that was stored whole, to be recorded.
      *
      * @param  string  $batch  The run.
-     * @param  BackupKind  $contents  What it holds.
+     * @param  BackupType  $contents  What it holds.
      * @param  \DateTimeImmutable  $startedAt  When the run started.
      * @param  \DateTimeImmutable  $finishedAt  When it ended.
      * @param  StoredBackup  $stored  The file, as the destination holds it.
@@ -425,11 +425,11 @@ final readonly class BackupMaker
      * @param  ?string  $auditLastFingerprint  The copy's last fingerprint, for the audit trail.
      * @param  string  $detail  What it holds, in words.
      */
-    private function succeeded(string $batch, BackupKind $contents, \DateTimeImmutable $startedAt, \DateTimeImmutable $finishedAt, StoredBackup $stored, string $destination, ?PublicId $forPerson, ?array $tableRows, ?int $auditLastSequence, ?string $auditLastFingerprint, string $detail): BackupRunRecord
+    private function succeeded(string $batch, BackupType $contents, \DateTimeImmutable $startedAt, \DateTimeImmutable $finishedAt, StoredBackup $stored, string $destination, ?PublicId $forPerson, ?array $tableRows, ?int $auditLastSequence, ?string $auditLastFingerprint, string $detail): BackupRunRecord
     {
         return new BackupRunRecord(
             batch: $batch,
-            kind: BackupRunKind::Backup,
+            type: BackupRunType::Backup,
             contents: $contents,
             outcome: BackupOutcome::Succeeded,
             startedAt: $startedAt,
@@ -464,8 +464,8 @@ final readonly class BackupMaker
     {
         return new BackupRunRecord(
             batch: $batch,
-            kind: BackupRunKind::Backup,
-            contents: BackupKind::StoredFiles,
+            type: BackupRunType::Backup,
+            contents: BackupType::StoredFiles,
             outcome: $outcome,
             startedAt: $startedAt,
             finishedAt: $this->now(),
@@ -517,8 +517,8 @@ final readonly class BackupMaker
         }
         $record = new BackupRunRecord(
             batch: $batch,
-            kind: BackupRunKind::Backup,
-            contents: BackupKind::Database,
+            type: BackupRunType::Backup,
+            contents: BackupType::Database,
             outcome: BackupOutcome::Failed,
             startedAt: $startedAt,
             finishedAt: $this->now(),

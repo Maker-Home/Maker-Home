@@ -27,7 +27,7 @@ final class MeetingsAtOnceTest extends EventsTestCase
         $category = $this->ground->category();
         $first = $this->events->event('First', [$category], self::elsewhere(), $this->at(9), publish: false);
         $second = $this->events->event('Second', [$category], self::elsewhere(), $this->at(9), publish: false);
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21))]], 'place' => ['kind' => 'room', 'roomId' => $room->id]];
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21))]], 'place' => ['type' => 'room', 'roomId' => $room->id]];
 
         $answers = $this->sendTogether([$first->public_id, $second->public_id], $body, $as);
 

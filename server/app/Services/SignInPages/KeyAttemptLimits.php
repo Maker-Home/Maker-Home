@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\SettingsReader;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\RateLimits\AfterTransactions;
@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
  * A check is counted before it is made, outside any transaction, and the count is the limiter's own
  * increment, read back: so calls sent together are each counted before any is judged, and no number is
  * passed by as many calls as the server answers at once. A call refused gives its place back, so refused
- * calls do not lengthen the count. Each call past a number is a security event of a kind of its own,
+ * calls do not lengthen the count. Each call past a number is a security event of a type of its own,
  * counted against the key's public id. The first in a window writes one error line for the key, which
  * alerts, and the rest of that window a warning, so a stranger past the number cannot fill the faults
  * queue (SEC-28, R266). A call refused is answered `overLimit` with the seconds to wait. The numbers are
@@ -98,7 +98,7 @@ final readonly class KeyAttemptLimits
         } catch (\LogicException) {
             return null;
         }
-        if ($caller->credential === CredentialKind::None) {
+        if ($caller->credential === CredentialType::None) {
             return null;
         }
 
@@ -118,7 +118,7 @@ final readonly class KeyAttemptLimits
      */
     public function passwordCheck(Request $request): ?RefusalResponse
     {
-        return $this->count($request, self::PASSWORD_CHECKS, self::MINUTE, KeyAttemptSettings::PASSWORD_CHECKS_PER_MINUTE, SecurityEventKind::KeyPasswordChecksOverLimit, 'A frontend\'s key is past its number of password checks for browsers not known to the address');
+        return $this->count($request, self::PASSWORD_CHECKS, self::MINUTE, KeyAttemptSettings::PASSWORD_CHECKS_PER_MINUTE, SecurityEventType::KeyPasswordChecksOverLimit, 'A frontend\'s key is past its number of password checks for browsers not known to the address');
     }
 
     /**
@@ -137,7 +137,7 @@ final readonly class KeyAttemptLimits
      */
     public function linkRequest(Request $request): ?RefusalResponse
     {
-        return $this->count($request, self::LINK_REQUESTS, self::HOUR, KeyAttemptSettings::LINK_REQUESTS_PER_HOUR, SecurityEventKind::KeyLinkRequestsOverLimit, 'A frontend\'s key is past its number of link requests for browsers not known to the address');
+        return $this->count($request, self::LINK_REQUESTS, self::HOUR, KeyAttemptSettings::LINK_REQUESTS_PER_HOUR, SecurityEventType::KeyLinkRequestsOverLimit, 'A frontend\'s key is past its number of link requests for browsers not known to the address');
     }
 
     /**
@@ -163,12 +163,12 @@ final readonly class KeyAttemptLimits
      * @param  string  $what  The count's name.
      * @param  int  $window  Its window, in seconds.
      * @param  string  $setting  The setting that holds its number.
-     * @param  SecurityEventKind  $kind  The security event a call over it is.
+     * @param  SecurityEventType  $type  The security event a call over it is.
      * @param  string  $words  The line a call over it writes.
      *
      * @throws \LogicException When a transaction is open.
      */
-    private function count(Request $request, string $what, int $window, string $setting, SecurityEventKind $kind, string $words): ?RefusalResponse
+    private function count(Request $request, string $what, int $window, string $setting, SecurityEventType $type, string $words): ?RefusalResponse
     {
         $keyId = $this->keyOf($request);
         if ($keyId === null) {
@@ -188,12 +188,12 @@ final readonly class KeyAttemptLimits
         $wait = max(1, $this->limiter->availableIn($limiterKey));
         $context = [
             'integrationKeyId' => $keyId,
-            'securityEvent' => $kind->value,
+            'securityEvent' => $type->value,
             'fromEstablishedAddress' => $established,
             'secondsToWait' => $wait,
         ];
-        $this->after->run(function () use ($kind, $keyId, $limiterKey, $wait, $words, $context): void {
-            $this->events->countRefusal($kind, $keyId);
+        $this->after->run(function () use ($type, $keyId, $limiterKey, $wait, $words, $context): void {
+            $this->events->countRefusal($type, $keyId);
             if ($this->cache->add($limiterKey.':reported', true, $wait)) {
                 $this->log->error($words, $context);
             } else {

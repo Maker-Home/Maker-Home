@@ -6,8 +6,8 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\Standing;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
@@ -39,7 +39,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, fn (): MembershipTermPaid => $this->app->make(MembershipTermPaid::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): MembershipTermPaid => $this->app->make(MembershipTermPaid::class));
     }
 
     public function test_a_yes_on_the_whole_of_a_term_moves_the_paid_through_day_back_once_the_money_went_back(): void
@@ -130,8 +130,8 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
         $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $from = $this->ledgerRows->day(-5);
-        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Joining, [
-            new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, $membership->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($from, $this->ledgerRows->day(25)))),
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($from, $this->ledgerRows->day(25)))),
         ], $from));
         $this->assertNotInstanceOf(Refusal::class, $invoice);
         $charge = $this->payments->charge($invoice);

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Backups;
 
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Backups\BackupRunType;
+use App\Enums\Integrations\BackupType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Backups\BackupRunRecord;
@@ -67,14 +67,14 @@ final readonly class BackupRuns
     }
 
     /**
-     * The newest backup of a kind that succeeded.
+     * The newest backup of a type that succeeded.
      *
-     * @param  BackupKind  $contents  What it holds.
+     * @param  BackupType  $contents  What it holds.
      * @param  ?string  $destination  Only one sent to this destination; any when null.
      */
-    public function lastGood(BackupKind $contents, ?string $destination = null): ?BackupRunRecord
+    public function lastGood(BackupType $contents, ?string $destination = null): ?BackupRunRecord
     {
-        $query = $this->rows()->where('kind', BackupRunKind::Backup->value)->where('contents', $contents->value)->where('outcome', BackupOutcome::Succeeded->value);
+        $query = $this->rows()->where('type', BackupRunType::Backup->value)->where('contents', $contents->value)->where('outcome', BackupOutcome::Succeeded->value);
 
         return $this->first($destination === null ? $query : $query->where('destination', $destination));
     }
@@ -84,7 +84,7 @@ final readonly class BackupRuns
      */
     public function lastRestoreTest(): ?BackupRunRecord
     {
-        return $this->first($this->rows()->where('kind', BackupRunKind::RestoreTest->value));
+        return $this->first($this->rows()->where('type', BackupRunType::RestoreTest->value));
     }
 
     /**
@@ -95,19 +95,19 @@ final readonly class BackupRuns
      */
     public function backupNamed(string $name, string $destination): ?BackupRunRecord
     {
-        return $this->first($this->rows()->where('kind', BackupRunKind::Backup->value)->where('outcome', BackupOutcome::Succeeded->value)->where('name', $name)->where('destination', $destination));
+        return $this->first($this->rows()->where('type', BackupRunType::Backup->value)->where('outcome', BackupOutcome::Succeeded->value)->where('name', $name)->where('destination', $destination));
     }
 
     /**
-     * The file of a kind a backup run stored and kept at the destination: one that succeeded, or a backup
+     * The file of a type a backup run stored and kept at the destination: one that succeeded, or a backup
      * of the stored files that is not whole and was kept for the files it holds.
      *
      * @param  string  $batch  The run.
-     * @param  BackupKind  $contents  What the file holds.
+     * @param  BackupType  $contents  What the file holds.
      */
-    public function backupInBatch(string $batch, BackupKind $contents): ?BackupRunRecord
+    public function backupInBatch(string $batch, BackupType $contents): ?BackupRunRecord
     {
-        return $this->first($this->rows()->where('kind', BackupRunKind::Backup->value)->where('batch', $batch)->where('contents', $contents->value)->whereNotNull('name')->whereNotNull('location'));
+        return $this->first($this->rows()->where('type', BackupRunType::Backup->value)->where('batch', $batch)->where('contents', $contents->value)->whereNotNull('name')->whereNotNull('location'));
     }
 
     /**
@@ -122,7 +122,7 @@ final readonly class BackupRuns
     {
         return [
             'batch' => $run->batch,
-            'kind' => $run->kind->value,
+            'type' => $run->type->value,
             'contents' => $run->contents->value,
             'outcome' => $run->outcome->value,
             'name' => $run->name,
@@ -170,7 +170,7 @@ final readonly class BackupRuns
      */
     private function recordOf(object $row): BackupRunRecord
     {
-        /** @var object{id: int|string, batch: string, kind: string, contents: string, outcome: string, name: ?string, size_bytes: int|string|null, sha256: ?string, destination: ?string, location: ?string, stored_at: ?string, table_rows: ?string, audit_last_sequence: int|string|null, audit_last_fingerprint: ?string, for_person_id: ?string, detail: ?string, started_at: string, finished_at: string} $row */
+        /** @var object{id: int|string, batch: string, type: string, contents: string, outcome: string, name: ?string, size_bytes: int|string|null, sha256: ?string, destination: ?string, location: ?string, stored_at: ?string, table_rows: ?string, audit_last_sequence: int|string|null, audit_last_fingerprint: ?string, for_person_id: ?string, detail: ?string, started_at: string, finished_at: string} $row */
         $tableRows = null;
         if ($row->table_rows !== null) {
             $tableRows = [];
@@ -182,8 +182,8 @@ final readonly class BackupRuns
 
         return new BackupRunRecord(
             batch: $row->batch,
-            kind: BackupRunKind::from($row->kind),
-            contents: BackupKind::from($row->contents),
+            type: BackupRunType::from($row->type),
+            contents: BackupType::from($row->contents),
             outcome: BackupOutcome::from($row->outcome),
             startedAt: CarbonImmutable::parse($row->started_at)->utc()->toDateTimeImmutable(),
             finishedAt: CarbonImmutable::parse($row->finished_at)->utc()->toDateTimeImmutable(),

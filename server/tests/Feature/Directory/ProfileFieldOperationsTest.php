@@ -34,7 +34,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
         $this->assertSame(['key', 'name', 'visibility', 'inDirectory', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
         $field = $this->stored(ProfileField::class)->where('key', $key)->sole();
-        $entry = DB::table('audit_entries')->where('record_kind', 'profileField')->where('record_public_id', $field->public_id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'profileField')->where('record_public_id', $field->public_id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createProfileField'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 
@@ -136,7 +136,7 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
 
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $field->id)->count());
         $this->assertSame(2, $this->stored(ProfileFieldValue::class)->where('profile_field_id', $kept->id)->count());
-        $removed = DB::table('audit_entries')->where('record_kind', 'profileFieldValue')->whereIn('record_public_id', $values)->where('action', 'deleted')->get();
+        $removed = DB::table('audit_entries')->where('record_type', 'profileFieldValue')->whereIn('record_public_id', $values)->where('action', 'deleted')->get();
         $this->assertCount(2, $removed);
         $this->assertSame([[$admin->public_id, 'retireProfileField']], array_values(array_unique(array_map(static fn (object $entry): array => [$entry->actor_person_id, $entry->operation_id], $removed->all()), SORT_REGULAR)));
     }

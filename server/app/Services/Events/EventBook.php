@@ -13,7 +13,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Models\Events\Event;
@@ -315,7 +315,7 @@ final readonly class EventBook
                 if ($meetings === []) {
                     $missing['meetings'] = 'It needs a meeting.';
                 }
-                if ($locked->place_kind === null) {
+                if ($locked->place_type === null) {
                     $missing['place'] = 'It needs a place.';
                 }
                 if ($locked->registration === EventRegistration::Here && $locked->memberPrice() === null) {
@@ -423,7 +423,7 @@ final readonly class EventBook
         $until = max(array_map(static fn (MeetingSpan $span): \DateTimeImmutable => $span->end, $wanted));
         $query = EventMeeting::query()
             ->join('events', 'events.id', '=', 'event_meetings.event_id')
-            ->where('events.place_kind', EventPlaceKind::Room->value)
+            ->where('events.place_type', EventPlaceType::Room->value)
             ->where('events.room_id', $roomKey)
             ->whereNull('events.canceled_at')
             ->where('event_meetings.starts_at', '<', CarbonImmutable::instance($until)->format('Y-m-d H:i:s.uP'))
@@ -577,7 +577,7 @@ final readonly class EventBook
      */
     public static function storedPlace(Event $event): ?EventPlace
     {
-        return $event->place_kind === null ? null : new EventPlace($event->place_kind, $event->room_id, $event->online_link, $event->place_words);
+        return $event->place_type === null ? null : new EventPlace($event->place_type, $event->room_id, $event->online_link, $event->place_words);
     }
 
     /**
@@ -799,15 +799,15 @@ final readonly class EventBook
      */
     private function placeOf(EventPlaceInput $place, ?int $currentRoomKey): EventPlace|Refusal
     {
-        if ($place->kind !== EventPlaceKind::Room) {
-            return new EventPlace($place->kind, null, $place->kind === EventPlaceKind::Online ? $place->onlineLink : null, $place->kind === EventPlaceKind::Elsewhere ? $place->words : null);
+        if ($place->type !== EventPlaceType::Room) {
+            return new EventPlace($place->type, null, $place->type === EventPlaceType::Online ? $place->onlineLink : null, $place->type === EventPlaceType::Elsewhere ? $place->words : null);
         }
         $room = $place->roomId === null ? null : $this->rooms->find($place->roomId);
         if ($room === null || ($room->retired && $room->key !== $currentRoomKey)) {
             return self::unknown('place.roomId', 'No room in use has that id.');
         }
 
-        return new EventPlace(EventPlaceKind::Room, $room->key);
+        return new EventPlace(EventPlaceType::Room, $room->key);
     }
 
     /**
@@ -921,7 +921,7 @@ final readonly class EventBook
      */
     private static function writePlace(Event $event, ?EventPlace $place): void
     {
-        $event->fill(['place_kind' => $place?->kind, 'room_id' => $place?->roomKey, 'online_link' => $place?->onlineLink, 'place_words' => $place?->words]);
+        $event->fill(['place_type' => $place?->type, 'room_id' => $place?->roomKey, 'online_link' => $place?->onlineLink, 'place_words' => $place?->words]);
     }
 
     /**

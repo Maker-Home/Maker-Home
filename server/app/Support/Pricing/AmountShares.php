@@ -24,7 +24,7 @@ final class AmountShares
      *
      * @param  int  $amount  The amount off, in minor units, more than nothing.
      * @param  array<int, int>  $prices  Each line's price, in minor units, more than nothing, by its position.
-     * @param  array<int, string>  $facts  Each line's own facts, such as its kind, what it is for and its class,
+     * @param  array<int, string>  $facts  Each line's own facts, such as its type, what it is for and its class,
      *                                     as a text, by the same positions: what decides between lines of
      *                                     equal price. A line with none given sorts as an empty text.
      * @return array<int, int> Each line's share, by the same positions, in the same order.

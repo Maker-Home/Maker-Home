@@ -32,7 +32,7 @@
         @elseif ($registrants['list']->items === [])
             <div class="card-body"><x-empty icon="user" testid="noRegistrants">Nobody is registered yet.</x-empty></div>
         @else
-            <x-table label="Who is registered" :headings="$registrants['manage'] ? ['Name', 'Where it stands', 'Waiver', 'Registered', 'Cancel'] : ['Name', 'Where it stands', 'Waiver', 'Registered']" :actions="$registrants['manage']">
+            <x-table label="Who is registered" :headings="$registrants['manage'] ? ['Name', 'Status', 'Waiver', 'Registered', 'Cancel'] : ['Name', 'Status', 'Waiver', 'Registered']" :actions="$registrants['manage']">
                 @foreach ($registrants['list']->items as $registrant)
                     <tr data-testid="registrant">
                         <td><a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a></td>

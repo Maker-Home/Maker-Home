@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
  * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
  * sees everyone's. Who gave it is a person beside the holding's subject, so it is named only to a caller
- * who may see that person's name, and is null for any other (R129). A holding limited to a kind of record
+ * who may see that person's name, and is null for any other (R129). A holding limited to a type of record
  * the catalogue no longer holds gives nothing, and answers no limit.
  */
 final readonly class GivenRole implements PersonRecordAnswer

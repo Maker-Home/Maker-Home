@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\FirstParty;
 
 use App\Contracts\SettingsReader;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * believed: past the number it is refused `overLimit` with the seconds to wait, and no session is
  * opened.
  *
- * Each call past the number, refused or not, is counted as a security event of its own kind, by the key,
+ * Each call past the number, refused or not, is counted as a security event of its own type, by the key,
  * and the first of a minute writes an error line, which alerts. Nothing here runs inside a transaction:
  * the step comes before the layer opens one.
  */
@@ -101,7 +101,7 @@ final readonly class KeyBrowserLimit
      */
     private function past(PublicId $integrationKeyId, int $beyond, int $most, string $line): void
     {
-        $this->events->countRefusal(SecurityEventKind::KeyBrowsersOverLimit, $integrationKeyId->value);
+        $this->events->countRefusal(SecurityEventType::KeyBrowsersOverLimit, $integrationKeyId->value);
         if ($beyond === 1) {
             $this->log->error($line, [
                 'integrationKeyId' => $integrationKeyId->value,

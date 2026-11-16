@@ -10,7 +10,7 @@ use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -112,7 +112,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to follow up.', 'None of the lines owes anything.');
         }
 
-        $open = $this->reader->openCaseFor($opening->kind, $opening->forId);
+        $open = $this->reader->openCaseFor($opening->type, $opening->forId);
         if ($open !== null) {
             if ($this->reader->payerOf($open)->id !== $payer->id) {
                 return new Refusal(RefusalCode::NotFound, 'That person is not on file.', 'The thing\'s open case is another payer\'s.');
@@ -125,7 +125,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
 
         $case = new RecoveryCase([
             'payer_person_id' => $payer->id,
-            'kind' => $opening->kind,
+            'type' => $opening->type,
             'for_record' => $opening->forId,
             'cause' => $opening->cause,
             'failed_charge_id' => $charge?->id,
@@ -134,9 +134,9 @@ final readonly class RecoveryCaseService implements RecoveryCases
         ]);
         $case->save();
         $this->addLines($case, $owing);
-        $this->hooks->announce(HookName::RecoveryCaseOpened, ['recoveryCaseId' => $case->public_id, 'personId' => $payer->public_id, 'kind' => $opening->kind->value, 'cause' => $opening->cause->value]);
-        $this->sequences->start(RecoveryNotices::sequenceOf($opening->kind), $case->publicId());
-        $this->log->info('Recovery case opened', ['recoveryCaseId' => $case->public_id, 'kind' => $opening->kind->value, 'cause' => $opening->cause->value, 'lines' => count($owing)]);
+        $this->hooks->announce(HookName::RecoveryCaseOpened, ['recoveryCaseId' => $case->public_id, 'personId' => $payer->public_id, 'type' => $opening->type->value, 'cause' => $opening->cause->value]);
+        $this->sequences->start(RecoveryNotices::sequenceOf($opening->type), $case->publicId());
+        $this->log->info('Recovery case opened', ['recoveryCaseId' => $case->public_id, 'type' => $opening->type->value, 'cause' => $opening->cause->value, 'lines' => count($owing)]);
 
         return $case->public_id;
     }
@@ -144,13 +144,13 @@ final readonly class RecoveryCaseService implements RecoveryCases
     /**
      * The open case of one thing, if there is one.
      *
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  string  $forId  The public id of the thing.
      */
     #[\Override]
-    public function openCaseOf(InvoiceLineKind $kind, string $forId): ?string
+    public function openCaseOf(InvoiceLineType $type, string $forId): ?string
     {
-        return $this->reader->openCaseFor($kind, $forId)?->public_id;
+        return $this->reader->openCaseFor($type, $forId)?->public_id;
     }
 
     /**
@@ -169,7 +169,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
         $invoices = Invoice::query()->whereIn('id', $lines->pluck('invoice_id')->all())->get()->keyBy('id');
         foreach ($lines as $line) {
             $invoice = $invoices->get($line->invoice_id);
-            if (! $invoice instanceof Invoice || ! in_array($payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $line->kind !== $opening->kind || $line->for_record !== $opening->forId) {
+            if (! $invoice instanceof Invoice || ! in_array($payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $line->type !== $opening->type || $line->for_record !== $opening->forId) {
                 return new Refusal(RefusalCode::NotFound, 'That line is not on file.', 'A line named is not the thing\'s, or not on an invoice the payer pays.');
             }
             if ($invoice->brought_by_import) {

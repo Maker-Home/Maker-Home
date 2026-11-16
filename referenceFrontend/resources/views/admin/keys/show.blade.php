@@ -13,7 +13,7 @@
     the key itself where the catalogue gives no meaning), and its recent unusual activity. Where the key
     is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
     act on the server. A key of a piece of hardware ($forHardware) is not changed or replaced here: the
-    page says so above all and leads to the Hardware page, and revoking it cuts the hardware off.
+    page says so above all and leads to the Hardware page, and revoking it revokes the hardware.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Admin\Words')
@@ -21,7 +21,7 @@
     $named = static fn (string $permission): string => $meanings[$permission] ?? $permission;
     $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
     $live = $key->revokedAt === null;
-    $forHardware = $key->kind === \App\ApiClient\IntegrationKeyKind::Hardware;
+    $forHardware = $key->type === \App\ApiClient\IntegrationKeyType::Hardware;
 @endphp
 <x-layouts.admin :title="$key->name">
     <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="Integration keys">
@@ -51,7 +51,7 @@
     </x-page-header>
     <x-admin.flash />
     @if ($forHardware)
-        <div class="alert alert-info" role="note" data-testid="keyForHardware">This is the key of a piece of hardware, which no person is shown. It is set up, cut off and told what to show on the <a href="{{ route('admin.hardware.index') }}">Hardware</a> page. Revoking it here cuts the hardware off.</div>
+        <div class="alert alert-info" role="note" data-testid="keyForHardware">This is the key of a piece of hardware, which no person is shown. It is set up, revoked and told what to show on the <a href="{{ route('admin.hardware.index') }}">Hardware</a> page. Revoking it here revokes the hardware.</div>
     @endif
     @if ($ownKey)
         <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site at once.</div>
@@ -60,7 +60,7 @@
         <x-slot:side>
             <x-card title="What it is" id="keyFactsTitle" testid="keyFacts">
                 <dl class="row mb-0">
-                    <dt class="col-5">State</dt>
+                    <dt class="col-5">Status</dt>
                     <dd class="col-7">
                         <x-admin.key-state :key="$key" :since="true" />
                         @if ($key->outlivesMaker)
@@ -91,12 +91,12 @@
                         @endif
                     </dd>
                     <dt class="col-5">Last used</dt>
-                    <dd class="col-7">{{ $moments->show($key->lastCalledAt) }}</dd>
+                    <dd class="col-7">{{ $moments->show($key->lastUsedAt) }}</dd>
                     <dt class="col-5">Warn if not used for</dt>
-                    <dd class="col-7" data-testid="keyEvery">{{ $key->expectedEverySeconds === null ? 'No warning' : $key->expectedEverySeconds.' seconds' }}</dd>
+                    <dd class="col-7" data-testid="keyEvery">{{ $key->heartbeatIntervalSeconds === null ? 'No warning' : $key->heartbeatIntervalSeconds.' seconds' }}</dd>
                     <dt class="col-5">End date</dt>
                     <dd class="col-7">
-                        {{ $moments->show($key->endsAt, 'No end date') }}
+                        {{ $moments->show($key->expiresAt, 'No end date') }}
                         <div class="form-hint" data-testid="keyEndFixed">The end date cannot be changed. To change it, make a new key and revoke this one.</div>
                     </dd>
                     <dt class="col-5">Key ID</dt>
@@ -136,10 +136,10 @@
                 <x-table label="The key's unusual activity" :headings="['What', 'IP address or day', 'When']">
                     @foreach ($key->unusualUses as $use)
                         @php
-                            $what = match ($use->kind) {
+                            $what = match ($use->type) {
                                 \App\ApiClient\UnusualKeyUse::NewAddress => 'Used from a new IP address',
                                 \App\ApiClient\UnusualKeyUse::UnusualVolume => 'Used far more than usual',
-                                default => Words::of($use->kind),
+                                default => Words::of($use->type),
                             };
                         @endphp
                         <tr>

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
 use App\Support\Ledger\LineTerm;
@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
 
 /**
  * An invoice as a source gives it (docs/design.md MIG-2, PAY-5, PAY-68), read from a record by
- * {@see ImportFields}: who pays it, its kind, its days, and its lines as the ledger takes them, each with
+ * {@see ImportFields}: who pays it, its type, its days, and its lines as the ledger takes them, each with
  * the taxes on it as the source worked them out. Nothing is priced again: the source's own figures are
  * what is brought. An invoice the source voided needs no line, since it is never brought: it is read for
  * its payer and its days alone. What the source says it comes to, where it says, is the figure the
@@ -26,7 +26,7 @@ final readonly class ImportedInvoice
     /**
      * @param  string  $outsideId  The source's id for it.
      * @param  string  $personReference  The source's id for the person who pays it.
-     * @param  LedgerInvoiceKind  $kind  Where it came from.
+     * @param  LedgerInvoiceType  $type  Where it came from.
      * @param  ?string  $raisedOn  The day it was raised, `Y-m-d`; null when the source gives none.
      * @param  string  $dueOn  The day it is due, `Y-m-d`: the day it was raised where the source gives no other.
      * @param  string  $currency  Its currency.
@@ -38,7 +38,7 @@ final readonly class ImportedInvoice
     public function __construct(
         public string $outsideId,
         public string $personReference,
-        public LedgerInvoiceKind $kind,
+        public LedgerInvoiceType $type,
         public ?string $raisedOn,
         public string $dueOn,
         public string $currency,
@@ -152,10 +152,10 @@ final readonly class ImportedInvoice
         if ($person === null) {
             return new ImportRowProblem('It does not name the person who pays it.');
         }
-        $kindText = ImportFields::text($fields, ImportFields::INVOICE_KIND);
-        $kind = $kindText === null ? LedgerInvoiceKind::ByHand : LedgerInvoiceKind::tryFrom($kindText);
-        if ($kind === null) {
-            return new ImportRowProblem('Its kind is not a kind of invoice here. Look at whether the field map gives one.');
+        $typeText = ImportFields::text($fields, ImportFields::INVOICE_TYPE);
+        $type = $typeText === null ? LedgerInvoiceType::ByHand : LedgerInvoiceType::tryFrom($typeText);
+        if ($type === null) {
+            return new ImportRowProblem('Its type is not a type of invoice here. Look at whether the field map gives one.');
         }
         $raisedOn = ImportFields::day($fields, ImportFields::RAISED_ON);
         $dueOn = ImportFields::day($fields, ImportFields::DUE_ON);
@@ -187,7 +187,7 @@ final readonly class ImportedInvoice
             return new ImportRowProblem('It has no line.');
         }
 
-        return new self($record->outsideId, $person, $kind, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total);
+        return new self($record->outsideId, $person, $type, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total);
     }
 
     /**
@@ -211,10 +211,10 @@ final readonly class ImportedInvoice
             if ($words === null || $amount === null || $amount === false) {
                 return new ImportRowProblem('Line '.($index + 1).' does not carry both its words and its amount.');
             }
-            $kindText = ImportFields::text($fields, ImportFields::lineField($index, ImportFields::LINE_KIND));
-            $kind = $kindText === null ? InvoiceLineKind::Fee : InvoiceLineKind::tryFrom($kindText);
-            if ($kind === null) {
-                return new ImportRowProblem('Line '.($index + 1).' is of a kind there is no line of here.');
+            $typeText = ImportFields::text($fields, ImportFields::lineField($index, ImportFields::LINE_TYPE));
+            $type = $typeText === null ? InvoiceLineType::Fee : InvoiceLineType::tryFrom($typeText);
+            if ($type === null) {
+                return new ImportRowProblem('Line '.($index + 1).' is of a type there is no line of here.');
             }
             $term = self::term($fields, $index);
             if ($term instanceof ImportRowProblem) {
@@ -225,7 +225,7 @@ final readonly class ImportedInvoice
                 return $taxes;
             }
             try {
-                $lines[] = new PricedLine(new DueItem($kind, $forId, $words, new Money($amount, $currency), $term), [], $taxes);
+                $lines[] = new PricedLine(new DueItem($type, $forId, $words, new Money($amount, $currency), $term), [], $taxes);
             } catch (\InvalidArgumentException) {
                 return new ImportRowProblem('The taxes on line '.($index + 1).' do not lie on the side of nothing its amount does.');
             }

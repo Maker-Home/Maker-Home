@@ -41,7 +41,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertSame('Hollis Before', $this->held($person->public_id)?->fields['name'], 'Nothing reaches the engine inside the change.');
         $this->drain();
         $this->assertSame($this->peopleSource->documents([$person->public_id])[0]->digest(), $this->held($person->public_id)?->digest());
-        $this->assertSame([$person->public_id], array_column((array) $this->search('afterward', $admin)->json('items.0.lines.items'), 'id'));
+        $this->assertSame([$person->public_id], array_column((array) $this->search('afterward', $admin)->json('items.0.results.items'), 'id'));
         $compared = $this->copy()->compare();
         $this->assertIsArray($compared);
         $this->assertFalse($this->outcome($compared, SearchGroup::People)->differed(), 'The copy is what a rebuild would write.');

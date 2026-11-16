@@ -11,7 +11,7 @@ use App\Support\PublicId;
 
 /**
  * One term an extra service is offered on, as the API gives it (docs/design.md SVC-1, SVC-3): its length
- * and the price of one term of it. Its id is what a price is asked by, with the kind `serviceTerm`.
+ * and the price of one term of it. Its id is what a price is asked by, with the type `serviceTerm`.
  */
 final readonly class ServiceTerm
 {

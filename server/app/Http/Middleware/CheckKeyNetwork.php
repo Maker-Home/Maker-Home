@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\SettingsReader;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\AddressFacts;
@@ -62,7 +62,7 @@ final readonly class CheckKeyNetwork
         if (! $facts->throughConnector && $facts->statedAddress === null && $this->inside($facts->connectionAddress)) {
             return $next($request);
         }
-        $this->events->countRefusal(SecurityEventKind::KeyOutsideBuilding, $key->public_id.' '.$facts->callerAddress());
+        $this->events->countRefusal(SecurityEventType::KeyOutsideBuilding, $key->public_id.' '.$facts->callerAddress());
 
         return new RefusalResponse(StandardRefusals::addressNotAllowed());
     }

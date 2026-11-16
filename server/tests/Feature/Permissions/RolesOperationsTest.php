@@ -107,7 +107,7 @@ final class RolesOperationsTest extends PermissionsTestCase
 
         $response->assertStatus(201)->assertJsonPath('name', 'Helpers')->assertJsonPath('levels.events', 'view')->assertJsonPath('permissionsApart', ['members.person.suspend']);
         $this->assertSame(['id', 'name', 'levels', 'permissionsApart', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
-        $entry = DB::table('audit_entries')->where('record_kind', 'role')->where('record_public_id', $response->json('id'))->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);
         $this->assertSame('createRole', $entry->operation_id);
@@ -180,7 +180,7 @@ final class RolesOperationsTest extends PermissionsTestCase
 
         $this->callOperation('GET', '/api/v1/roles', headers: $holderAs)->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'X', 'kind' => 'y'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'X', 'type' => 'y'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->callOperation('PATCH', '/api/v1/roles/'.$this->ids->next()->value, ['name' => 'X'], $as)->assertStatus(404);
     }
 
@@ -208,7 +208,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->callOperation('DELETE', '/api/v1/roles/'.$free->public_id, headers: $as)->assertStatus(204)->assertContent('');
         $this->callOperation('DELETE', '/api/v1/roles/'.$free->public_id, headers: $as)->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/roles/'.$held->public_id.'?force=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['force']]]);
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'role')->where('record_public_id', $free->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $free->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_undeclared_fields_are_refused_by_the_lists(): void
@@ -255,7 +255,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertIsString($before);
         $this->assertIsString($after);
         $this->assertGreaterThan(CarbonImmutable::parse($before), CarbonImmutable::parse($after));
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'role')->where('record_public_id', $role->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_a_person_with_no_role_is_answered_not_found_for_a_role_and_a_permission_s_holders(): void

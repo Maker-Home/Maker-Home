@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\SecondFactor\CodeRequest;
@@ -61,7 +61,7 @@ abstract readonly class StepPageController extends SignInPageController
      */
     public function code(CodeRequest $form): RedirectResponse
     {
-        return $this->answered($form, SecondFactorKind::AuthenticatorCode, $form->code(), null);
+        return $this->answered($form, SecondFactorType::AuthenticatorCode, $form->code(), null);
     }
 
     /**
@@ -71,7 +71,7 @@ abstract readonly class StepPageController extends SignInPageController
      */
     public function recoveryCode(CodeRequest $form): RedirectResponse
     {
-        return $this->answered($form, SecondFactorKind::RecoveryCode, $form->code(), null);
+        return $this->answered($form, SecondFactorType::RecoveryCode, $form->code(), null);
     }
 
     /**
@@ -81,18 +81,18 @@ abstract readonly class StepPageController extends SignInPageController
      */
     public function passkey(PasskeyAnswerRequest $form): RedirectResponse
     {
-        return $this->answered($form, SecondFactorKind::PasskeyOrSecurityKey, $form->answer(), KeptInBrowser::takeCeremony($form->session(), $this->stepName()));
+        return $this->answered($form, SecondFactorType::PasskeyOrSecurityKey, $form->answer(), KeptInBrowser::takeCeremony($form->session(), $this->stepName()));
     }
 
     /**
      * Go on from an answer.
      *
      * @param  PageRequest  $form  The form, with the browser's session and the route's parameters.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      */
-    abstract protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse;
+    abstract protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse;
 
     /**
      * The step's name, under which its passkey challenge is kept.

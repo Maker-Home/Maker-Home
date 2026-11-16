@@ -45,8 +45,8 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_link_opened_leaves_its_secret_nowhere(): void
     {
         $api = $this->scripted()->answer('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
-            'kind' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org', 'replaces' => null,
-            'leastLength' => null, 'suggestedLength' => null, 'secondFactorFirst' => false, 'openingId' => '0SampleOpening00000000',
+            'type' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org', 'replaces' => null,
+            'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false, 'openingId' => '0SampleOpening00000000',
         ]);
 
         $landing = $this->get('/signIn/link?secret='.self::SECRET);

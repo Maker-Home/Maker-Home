@@ -12,7 +12,7 @@ final readonly class CreateEventCategoryRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $name  Its name, as the organization calls this kind of event.
+     * @param  string  $name  Its name, as the organization calls this type of event.
      */
     public function __construct(
         public string $name,

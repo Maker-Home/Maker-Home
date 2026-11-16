@@ -6,8 +6,8 @@ namespace App\Support\Backups;
 
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Backups\BackupRunType;
+use App\Enums\Integrations\BackupType;
 
 /**
  * One row of `backup_runs` (docs/design.md OPS-3, OPS-35, OPS-36): a backup of the database or of the
@@ -17,8 +17,8 @@ final readonly class BackupRunRecord
 {
     /**
      * @param  string  $batch  The run it was part of: a backup of the database and its audit copy share one.
-     * @param  BackupRunKind  $kind  A backup or a restore test.
-     * @param  BackupKind  $contents  What was backed up or restored.
+     * @param  BackupRunType  $type  A backup or a restore test.
+     * @param  BackupType  $contents  What was backed up or restored.
      * @param  BackupOutcome  $outcome  How it ended.
      * @param  \DateTimeImmutable  $startedAt  When it started.
      * @param  \DateTimeImmutable  $finishedAt  When it ended.
@@ -37,8 +37,8 @@ final readonly class BackupRunRecord
      */
     public function __construct(
         public string $batch,
-        public BackupRunKind $kind,
-        public BackupKind $contents,
+        public BackupRunType $type,
+        public BackupType $contents,
         public BackupOutcome $outcome,
         public \DateTimeImmutable $startedAt,
         public \DateTimeImmutable $finishedAt,

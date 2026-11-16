@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\FrontendSignIn;
 
-use App\Enums\FrontendSignIn\FrontendLinkKind;
+use App\Enums\FrontendSignIn\FrontendLinkType;
 use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Enums\FrontendSignIn\ProofWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
-use App\Enums\FrontendSignIn\SecondFactorStepKind;
+use App\Enums\FrontendSignIn\SecondFactorStepType;
 use App\Support\Contract\SecretInput;
 use PHPUnit\Framework\TestCase;
 
@@ -24,8 +24,8 @@ final class FrontendSignInValuesTest extends TestCase
         FrontendSignInState::class => ['signedIn', 'secondFactorNeeded', 'newPasswordNeeded'],
         SecondFactorAgainState::class => ['ask', 'setUpDue'],
         ProofWay::class => ['password', 'emailedLink', 'authenticatorCode', 'recoveryCode', 'passkeyOrSecurityKey'],
-        FrontendLinkKind::class => ['signIn', 'passwordReset'],
-        SecondFactorStepKind::class => ['signIn', 'link'],
+        FrontendLinkType::class => ['signIn', 'passwordReset'],
+        SecondFactorStepType::class => ['signIn', 'link'],
     ];
 
     public function test_each_enum_holds_the_values_written_here_and_each_says_what_it_means(): void

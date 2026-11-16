@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\SecondFactorPages;
 
-use App\Enums\RateLimits\SecurityEventKind;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\SecondFactorPages\SecondPress;
 use Illuminate\Contracts\Cache\Repository;
@@ -47,12 +47,12 @@ final readonly class SignInPresses
      * Note a press that finished a sign-in, once its transaction has committed.
      *
      * @param  list<string>  $sessionIds  The pages' session ids the browser held: the one the press came with, and the one it was given.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  int  $sessionKey  The row key of the sign-in session the press started.
      * @param  string  $address  Where the press sent the browser.
      */
-    public function note(#[\SensitiveParameter] array $sessionIds, SecondFactorKind $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
+    public function note(#[\SensitiveParameter] array $sessionIds, SecondFactorType $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
     {
         $this->noteAs(array_map(self::fingerprintOf(...), $sessionIds), $way, $answer, $sessionKey, $address);
     }
@@ -62,12 +62,12 @@ final readonly class SignInPresses
      * was given, once its transaction has committed.
      *
      * @param  list<string>  $fingerprints  The SHA-256 of each session id or handle the browser held, as hex.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  int  $sessionKey  The row key of the sign-in session the press started.
      * @param  string  $address  Where the press sent the browser.
      */
-    public function noteAs(array $fingerprints, SecondFactorKind $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
+    public function noteAs(array $fingerprints, SecondFactorType $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
     {
         $keys = array_values(array_unique(array_map(static fn (string $fingerprint): string => self::KEY.$fingerprint, $fingerprints)));
         $note = ['session' => $sessionKey, 'address' => $address, 'answer' => self::answerHash($way, $answer), 'keys' => $keys];
@@ -82,12 +82,12 @@ final readonly class SignInPresses
      * with another answer forgets the note under both ids and is counted as a bad credential.
      *
      * @param  string  $sessionId  The pages' session id the press came with.
-     * @param  SecondFactorKind  $way  What it answered with.
+     * @param  SecondFactorType  $way  What it answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @return ?array{session: int, address: string}
      */
-    public function recall(#[\SensitiveParameter] string $sessionId, SecondFactorKind $way, #[\SensitiveParameter] string $answer, string $callerAddress): ?array
+    public function recall(#[\SensitiveParameter] string $sessionId, SecondFactorType $way, #[\SensitiveParameter] string $answer, string $callerAddress): ?array
     {
         return $this->recallAs(self::fingerprintOf($sessionId), $way, $answer, $callerAddress);
     }
@@ -99,12 +99,12 @@ final readonly class SignInPresses
      * a bad credential.
      *
      * @param  string  $fingerprint  The SHA-256 of the session id or handle the press came with, as hex.
-     * @param  SecondFactorKind  $way  What it answered with.
+     * @param  SecondFactorType  $way  What it answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @return ?array{session: int, address: string}
      */
-    public function recallAs(string $fingerprint, SecondFactorKind $way, #[\SensitiveParameter] string $answer, string $callerAddress): ?array
+    public function recallAs(string $fingerprint, SecondFactorType $way, #[\SensitiveParameter] string $answer, string $callerAddress): ?array
     {
         $note = $this->cache->get(self::KEY.$fingerprint);
         if (! is_array($note)) {
@@ -117,7 +117,7 @@ final readonly class SignInPresses
                     $this->cache->forget($key);
                 }
             }
-            $this->events->countRefusal(SecurityEventKind::BadCredential, $callerAddress);
+            $this->events->countRefusal(SecurityEventType::BadCredential, $callerAddress);
 
             return null;
         }
@@ -138,10 +138,10 @@ final readonly class SignInPresses
     /**
      * The SHA-256 of a way and an answer, as a note holds it.
      *
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The answer.
      */
-    private static function answerHash(SecondFactorKind $way, #[\SensitiveParameter] string $answer): string
+    private static function answerHash(SecondFactorType $way, #[\SensitiveParameter] string $answer): string
     {
         return hash('sha256', $way->value."\0".$answer);
     }

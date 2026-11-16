@@ -15,7 +15,7 @@ final readonly class JobQueueItem
      * The fields, as the contract names them.
      *
      * @param  string  $id  The item's id.
-     * @param  string  $kind  What the work is, such as delivering a hook or sending a message.
+     * @param  string  $type  What the work is, such as delivering a hook or sending a message.
      * @param  JobQueueItemState|string  $state  Where it stands.
      * @param  int  $attempts  The attempts it has had.
      * @param  \DateTimeImmutable|null  $nextAttemptAt  When it is next tried, while it waits.
@@ -25,7 +25,7 @@ final readonly class JobQueueItem
      */
     public function __construct(
         public string $id,
-        public string $kind,
+        public string $type,
         public JobQueueItemState|string $state,
         public int $attempts,
         public ?\DateTimeImmutable $nextAttemptAt,
@@ -45,7 +45,7 @@ final readonly class JobQueueItem
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            kind: Decode::asString(Decode::field($data, 'kind')),
+            type: Decode::asString(Decode::field($data, 'type')),
             state: Decode::caseOrValue(JobQueueItemState::class, Decode::asString(Decode::field($data, 'state'))),
             attempts: Decode::asInt(Decode::field($data, 'attempts')),
             nextAttemptAt: (Decode::field($data, 'nextAttemptAt')) === null ? null : Decode::asMoment(Decode::field($data, 'nextAttemptAt')),
@@ -64,7 +64,7 @@ final readonly class JobQueueItem
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['kind'] = $this->kind;
+        $fields['type'] = $this->type;
         $fields['state'] = ($this->state instanceof JobQueueItemState ? $this->state->value : $this->state);
         $fields['attempts'] = $this->attempts;
         $fields['nextAttemptAt'] = $this->nextAttemptAt === null ? null : Decode::moment($this->nextAttemptAt);

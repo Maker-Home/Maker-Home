@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\RateLimits;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * One fold of the security events (docs/design.md SEC-28, QUE-2): the counts of one kind, class, what is
+ * One fold of the security events (docs/design.md SEC-28, QUE-2): the counts of one type, class, what is
  * counted and subject since a quiet spell, which the security events queue holds as one item while its
  * newest count is recent, named by the stored id of its first count. It says what a person blocks or
  * revokes: the subject, and how often and over what time it was counted.
@@ -18,7 +18,7 @@ final readonly class SecurityEventFold
 {
     /**
      * @param  PublicId  $id  The item's id: the stored id of the fold's first count.
-     * @param  SecurityEventKind  $kind  What was refused.
+     * @param  SecurityEventType  $type  What was refused.
      * @param  ?string  $rateLimitClass  The limit's class, for a limit.
      * @param  ?string  $countedBy  What the limit counts, for a limit.
      * @param  string  $subject  What the counts are against: an address, the caller as the log names it, or
@@ -29,7 +29,7 @@ final readonly class SecurityEventFold
      */
     public function __construct(
         public PublicId $id,
-        public SecurityEventKind $kind,
+        public SecurityEventType $type,
         public ?string $rateLimitClass,
         public ?string $countedBy,
         public string $subject,

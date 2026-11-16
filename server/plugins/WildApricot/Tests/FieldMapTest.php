@@ -141,14 +141,14 @@ final class FieldMapTest extends TestCase
         $cases = [
             ['{"people": {"name": "N"}, '.$payments.'}', 'The field map\'s payments turns Credit card into the paymentMethod card, which the import does not know: it knows plugin, cash, check, transfer.'],
             ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "standing": {"from": "S", "values": {"Active": "good", "Gone": "expired"}}}}', 'The field map\'s memberships turns Gone into the standing expired, which the import does not know: it knows pending, good, grace, lapsed, suspended, ended.'],
-            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id", "invoiceKind": {"from": "OrderType", "values": {"Renewal": "renewing"}}}, "invoiceLines": {"words": "Notes", "amount": "Value"}}', 'The field map\'s invoices turns Renewal into the invoiceKind renewing, which the import does not know: it knows renewal, joining, checkout, planChange, byHand, registration.'],
-            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id"}, "invoiceLines": {"words": "Notes", "amount": "Value", "kind": {"from": "OrderDetailType", "values": {"MemberLevel": "term"}}}}', 'The field map\'s invoiceLines turns MemberLevel into the kind term, which the import does not know: it knows membershipTerm, serviceTerm, classSeat, materialsFee, noShowFee, donation, fee, planChangeCredit, planChangeCharge.'],
+            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id", "invoiceType": {"from": "OrderType", "values": {"Renewal": "renewing"}}}, "invoiceLines": {"words": "Notes", "amount": "Value"}}', 'The field map\'s invoices turns Renewal into the invoiceType renewing, which the import does not know: it knows renewal, joining, checkout, planChange, byHand, registration.'],
+            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id"}, "invoiceLines": {"words": "Notes", "amount": "Value", "type": {"from": "OrderDetailType", "values": {"MemberLevel": "term"}}}}', 'The field map\'s invoiceLines turns MemberLevel into the type term, which the import does not know: it knows membershipTerm, serviceTerm, classSeat, materialsFee, noShowFee, donation, fee, planChangeCredit, planChangeCharge.'],
         ];
 
         foreach ($cases as [$json, $why]) {
             $this->assertSame($why, FieldMap::read($json));
         }
         $this->assertInstanceOf(FieldMap::class, FieldMap::read(str_replace('"card"', '"plugin"', $cases[0][0])), 'The way of paying the catalogue holds reads.');
-        $this->assertInstanceOf(FieldMap::class, FieldMap::read('{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": "Tender.Name", "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation", "Other": "anything"}}}}'), 'A value taken as it is, and a field of no catalogue, are not held to one.');
+        $this->assertInstanceOf(FieldMap::class, FieldMap::read('{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": "Tender.Name", "paymentType": {"from": "Type", "values": {"DonationPayment": "donation", "Other": "anything"}}}}'), 'A value taken as it is, and a field of no catalogue, are not held to one.');
     }
 }

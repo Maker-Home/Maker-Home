@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\Audit\Actor;
 use Closure;
 
@@ -38,8 +38,8 @@ final class FakeActorContext implements ActorContext
     {
         return new Actor(
             origin: ActorOrigin::Request,
-            kind: ActorKind::Person,
-            credentialKind: CredentialKind::Token,
+            type: ActorType::Person,
+            credentialType: CredentialType::Token,
             requestId: $requestId,
             personId: $personId,
             scope: 'everything',
@@ -60,8 +60,8 @@ final class FakeActorContext implements ActorContext
     {
         return new Actor(
             origin: ActorOrigin::CommandLine,
-            kind: ActorKind::CommandLine,
-            credentialKind: CredentialKind::CommandLine,
+            type: ActorType::CommandLine,
+            credentialType: CredentialType::CommandLine,
             requestId: 'R3questCommand0000001a',
             forPersonId: $forPersonId,
             host: 'server-host',
@@ -78,8 +78,8 @@ final class FakeActorContext implements ActorContext
     {
         return new Actor(
             origin: ActorOrigin::Job,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: null,
             cause: $cause,
         );

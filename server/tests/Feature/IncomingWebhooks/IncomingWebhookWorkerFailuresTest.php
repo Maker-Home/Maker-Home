@@ -270,7 +270,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
 
         $this->assertSame(['failed', 'waiting'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
-        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
         $this->assertSame([], DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->pluck('key')->all());
     }
 

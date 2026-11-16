@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 
@@ -34,7 +34,7 @@ use App\Support\Memberships\Money;
  */
 final class GatewayRecords
 {
-    /** The codes the reference gives for a method that will never work: no account, a number refused, a card held or of a kind not taken. */
+    /** The codes the reference gives for a method that will never work: no account, a number refused, a card held or of a type not taken. */
     private const array NEVER_WORKS = ['card_number_invalid', 'card_number_incorrect', 'card_declined_no_account', 'card_declined_hold', 'card_type_not_accepted'];
 
     /** What is added to a charge's id to name the refund its void is. */
@@ -196,7 +196,7 @@ final class GatewayRecords
 
         return new PaymentSavedMethod(
             $id,
-            PaymentMethodKind::Card,
+            PaymentMethodType::Card,
             $brand,
             $lastFour,
             $month !== null && $year !== null ? $month : null,

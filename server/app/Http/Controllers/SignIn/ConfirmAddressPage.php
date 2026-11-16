@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInLinks;
@@ -48,7 +48,7 @@ final readonly class ConfirmAddressPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $link = $this->links->openedIn($request->session(), LinkKind::SignInAddress);
+        $link = $this->links->openedIn($request->session(), LinkType::SignInAddress);
         if ($link === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
@@ -64,7 +64,7 @@ final readonly class ConfirmAddressPage extends SignInPageController
     public function press(PressRequest $form): RedirectResponse
     {
         $session = $form->session();
-        $link = $this->links->openedIn($session, LinkKind::SignInAddress);
+        $link = $this->links->openedIn($session, LinkType::SignInAddress);
         if ($link === null) {
             return $this->onTo($this->again($session));
         }
@@ -86,7 +86,7 @@ final readonly class ConfirmAddressPage extends SignInPageController
      */
     private function again(Session $session): string
     {
-        return $this->links->recentPress($session, LinkKind::SignInAddress) !== null ? SignInPagesAddresses::ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING;
+        return $this->links->recentPress($session, LinkType::SignInAddress) !== null ? SignInPagesAddresses::ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING;
     }
 
     /**

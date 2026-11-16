@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Links;
 
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\PublicId;
 use App\Support\SignIn\ExchangedLink;
 
 /**
  * The token a single-purpose link was exchanged for (docs/design.md API-19, SEC-32): shown this once and
- * never again, good only for the operations of its kind's scope and only for the record it is for and
+ * never again, good only for the operations of its type's scope and only for the record it is for and
  * what is under it.
  */
 final readonly class ExchangedLinkToken
@@ -20,13 +20,13 @@ final readonly class ExchangedLinkToken
      *                         person's own sign-in.
      * @param  \DateTimeInterface  $expiresAt  When it stops working, at the latest; it stops sooner when it
      *                                         sits idle.
-     * @param  SinglePurposeLinkKind  $kind  What the link does, which gives the token its scope.
-     * @param  PublicId  $recordId  The record the link is for, of the kind's subject.
+     * @param  SinglePurposeLinkType  $type  What the link does, which gives the token its scope.
+     * @param  PublicId  $recordId  The record the link is for, of the type's subject.
      */
     public function __construct(
         #[\SensitiveParameter] public string $token,
         public \DateTimeInterface $expiresAt,
-        public SinglePurposeLinkKind $kind,
+        public SinglePurposeLinkType $type,
         public PublicId $recordId,
     ) {}
 
@@ -44,6 +44,6 @@ final readonly class ExchangedLinkToken
             throw new \LogicException('A link names its record by its public id.');
         }
 
-        return new self($exchanged->token, $exchanged->expiresAt, $exchanged->kind, $recordId);
+        return new self($exchanged->token, $exchanged->expiresAt, $exchanged->type, $recordId);
     }
 }

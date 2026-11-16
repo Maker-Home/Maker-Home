@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Registrations\Registration;
 use App\Support\Api\CursorPager;
@@ -23,8 +23,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class RegistrationReader
 {
-    /** The kinds of line a registration is billed by. */
-    public const array LINE_KINDS = [InvoiceLineKind::ClassSeat, InvoiceLineKind::MaterialsFee];
+    /** The types of line a registration is billed by. */
+    public const array LINE_TYPES = [InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee];
 
     /**
      * @param  CursorPager  $pager  Pages a list.
@@ -156,6 +156,6 @@ final readonly class RegistrationReader
         }
 
         return array_values(InvoiceLine::query()->where('invoice_id', $registration->invoice_id)->where('for_record', $registration->public_id)
-            ->whereIn('kind', array_map(static fn (InvoiceLineKind $kind): string => $kind->value, self::LINE_KINDS))->orderBy('position')->get()->all());
+            ->whereIn('type', array_map(static fn (InvoiceLineType $type): string => $type->value, self::LINE_TYPES))->orderBy('position')->get()->all());
     }
 }

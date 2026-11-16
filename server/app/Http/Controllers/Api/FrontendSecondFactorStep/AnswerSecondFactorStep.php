@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendSecondFactorStep;
 
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\FrontendSecondFactorStep\AnswerSecondFactorStepRequest;
 use App\Http\Resources\FrontendSignIn\FrontendSignIn;
 use App\Services\SecondFactorPages\StepFlows;
@@ -61,7 +61,7 @@ final readonly class AnswerSecondFactorStep
     {
         $step = $request->step();
         $way = $request->way();
-        $ceremony = $way === SecondFactorKind::PasskeyOrSecurityKey ? $this->flows->takeCeremony($request, $step) : null;
+        $ceremony = $way === SecondFactorType::PasskeyOrSecurityKey ? $this->flows->takeCeremony($request, $step) : null;
         $outcome = $this->flows->answer($request, $step, $way, $request->answer(), $ceremony);
         if ($outcome->refusal !== null) {
             $refusal = self::refusalOf($outcome);

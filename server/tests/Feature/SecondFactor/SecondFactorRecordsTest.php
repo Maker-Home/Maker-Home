@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactor;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\RecoveryCode;
 use App\Services\SecondFactor\SecondFactorService;
@@ -39,7 +39,7 @@ final class SecondFactorRecordsTest extends SecondFactorTestCase
         $setUp = $this->factors->setUpAuthenticator($person, 'Phone', $new->secret, $this->codes->getCurrentOtp($new->secret));
 
         $this->assertInstanceOf(FactorSetUp::class, $setUp);
-        $this->assertSame(SecondFactorKind::AuthenticatorCode, $setUp->kind);
+        $this->assertSame(SecondFactorType::AuthenticatorCode, $setUp->type);
         $this->assertTrue($this->factors->isSetUp($person));
         $stored = (new Authenticator)->newQuery()->where('public_id', $setUp->id->value)->firstOrFail();
         $this->assertStringNotContainsString($new->secret, $stored->encrypted_secret);

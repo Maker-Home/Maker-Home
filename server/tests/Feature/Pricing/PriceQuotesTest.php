@@ -9,8 +9,8 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\Pricing\PriceRule;
 use App\Contracts\Pricing\PriceVerdict;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Pricing\ClaimingOrderKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\People\Person;
 use App\Models\Pricing\DiscountRedemption;
 use App\Services\Memberships\MembershipDays;
@@ -45,9 +45,9 @@ final class PriceQuotesTest extends PricingTestCase
     public function test_nothing_is_taxed_until_the_treasurer_says_so(): void
     {
         $untaxed = $this->pricing->taxClass(['Sales tax' => 75000], taxed: false);
-        $item = $this->item(InvoiceLineKind::Fee, 1000, $untaxed->key);
+        $item = $this->item(InvoiceLineType::Fee, 1000, $untaxed->key);
 
-        $lines = $this->quote([$item, $this->item(InvoiceLineKind::MaterialsFee, 2000)]);
+        $lines = $this->quote([$item, $this->item(InvoiceLineType::MaterialsFee, 2000)]);
 
         foreach ($lines as $line) {
             $this->assertSame([], $line->taxes);
@@ -59,7 +59,7 @@ final class PriceQuotesTest extends PricingTestCase
     {
         $class = $this->pricing->taxClass(['State' => 60000, 'County' => 15000]);
 
-        $lines = $this->quote([$this->item(InvoiceLineKind::Fee, 1010, $class->key), $this->item(InvoiceLineKind::Fee, 1030, $class->key)]);
+        $lines = $this->quote([$this->item(InvoiceLineType::Fee, 1010, $class->key), $this->item(InvoiceLineType::Fee, 1030, $class->key)]);
 
         // 6% of 10.10 is 0.606 and 1.5% is 0.1515; of 10.30, 0.618 and 0.1545.
         $this->assertSame([['County', 15000, 15], ['State', 60000, 61]], $this->taxesOf($lines[0]));
@@ -67,12 +67,12 @@ final class PriceQuotesTest extends PricingTestCase
         $this->assertSame(1010 + 76, $lines[0]->total()->amount);
     }
 
-    public function test_a_kind_put_in_a_taxed_class_is_taxed_and_a_line_set_apart_keeps_its_own_class(): void
+    public function test_a_type_put_in_a_taxed_class_is_taxed_and_a_line_set_apart_keeps_its_own_class(): void
     {
-        $taxed = $this->pricing->taxClass(['Sales tax' => 75000], [InvoiceLineKind::MaterialsFee]);
+        $taxed = $this->pricing->taxClass(['Sales tax' => 75000], [InvoiceLineType::MaterialsFee]);
         $untaxed = $this->pricing->taxClass(taxed: false);
 
-        [$usual, $apart] = $this->quote([$this->item(InvoiceLineKind::MaterialsFee, 2000), $this->item(InvoiceLineKind::MaterialsFee, 2000, $untaxed->key)]);
+        [$usual, $apart] = $this->quote([$this->item(InvoiceLineType::MaterialsFee, 2000), $this->item(InvoiceLineType::MaterialsFee, 2000, $untaxed->key)]);
 
         $this->assertSame([['Sales tax', 75000, 150]], $this->taxesOf($usual));
         $this->assertSame([], $apart->taxes);
@@ -84,7 +84,7 @@ final class PriceQuotesTest extends PricingTestCase
         $days = $this->app->make(MembershipDays::class);
         $class = $this->pricing->taxClass(['Sales tax' => 60000]);
         $this->pricing->taxClassRate($class, 'Sales tax', 75000, $this->fixture->day(1));
-        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+        $item = $this->item(InvoiceLineType::Fee, 1000, $class->key);
 
         $this->assertSame([['Sales tax', 60000, 60]], $this->taxesOf($this->quote([$item])[0]));
 
@@ -97,7 +97,7 @@ final class PriceQuotesTest extends PricingTestCase
         $days = $this->app->make(MembershipDays::class);
         $class = $this->pricing->taxClass(['State' => 60000, 'County' => 15000]);
         $this->pricing->taxClassRate($class, 'County', 0, $this->fixture->day(1));
-        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+        $item = $this->item(InvoiceLineType::Fee, 1000, $class->key);
 
         $this->assertSame([['County', 15000, 15], ['State', 60000, 60]], $this->taxesOf($this->quote([$item])[0]));
         $this->travelTo($days->momentOf($this->fixture->day(1))->modify('+1 hour'));
@@ -108,7 +108,7 @@ final class PriceQuotesTest extends PricingTestCase
     {
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
 
-        [$charge, $credit] = $this->quote([$this->item(InvoiceLineKind::PlanChangeCharge, 1010, $class->key), $this->item(InvoiceLineKind::PlanChangeCredit, -1010, $class->key)]);
+        [$charge, $credit] = $this->quote([$this->item(InvoiceLineType::PlanChangeCharge, 1010, $class->key), $this->item(InvoiceLineType::PlanChangeCredit, -1010, $class->key)]);
 
         $this->assertSame(76, $charge->tax()->amount);
         $this->assertSame(-76, $credit->tax()->amount);
@@ -119,13 +119,13 @@ final class PriceQuotesTest extends PricingTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->forgetInstance(PriceQuotes::class);
-        $item = $this->item(InvoiceLineKind::Fee, 1000, 'noSuchClass');
+        $item = $this->item(InvoiceLineType::Fee, 1000, 'noSuchClass');
 
         $this->assertRefusal(RefusalCode::PriceUnavailable, $this->quoteOrRefusal([$item]));
 
         $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors);
-        $this->assertSame(['rule' => TableTaxRule::NAME, 'reason' => 'notPriced', 'kind' => 'fee', 'forId' => $item->forId], $errors[0]['context']);
+        $this->assertSame(['rule' => TableTaxRule::NAME, 'reason' => 'notPriced', 'type' => 'fee', 'forId' => $item->forId], $errors[0]['context']);
     }
 
     public function test_a_refused_code_is_the_payers_answer_and_is_not_logged(): void
@@ -134,7 +134,7 @@ final class PriceQuotesTest extends PricingTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->forgetInstance(PriceQuotes::class);
 
-        $this->assertRefusal(RefusalCode::CodeRefused, $this->quoteOrRefusal([$this->item(InvoiceLineKind::Fee, 1000)], code: 'NO-SUCH-CODE'));
+        $this->assertRefusal(RefusalCode::CodeRefused, $this->quoteOrRefusal([$this->item(InvoiceLineType::Fee, 1000)], code: 'NO-SUCH-CODE'));
 
         $this->assertSame([], $log->entries());
     }
@@ -144,7 +144,7 @@ final class PriceQuotesTest extends PricingTestCase
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         $code = $this->pricing->shareCode(250000);
 
-        [$line] = $this->quote([$this->item(InvoiceLineKind::Fee, 2000, $class->key)], code: strtolower($code->code));
+        [$line] = $this->quote([$this->item(InvoiceLineType::Fee, 2000, $class->key)], code: strtolower($code->code));
 
         $this->assertSame(-500, $line->adjustments[0]->amount->amount);
         $this->assertSame([DiscountCodeRule::NAME, 'A sample discount'], [$line->adjustments[0]->rule, $line->adjustments[0]->reason]);
@@ -154,11 +154,11 @@ final class PriceQuotesTest extends PricingTestCase
 
     public function test_an_amount_off_is_shared_by_price_never_given_to_a_donation_and_never_past_a_lines_price(): void
     {
-        $code = $this->pricing->amountCode(new Money(1500, 'USD'), InvoiceLineKind::Fee);
+        $code = $this->pricing->amountCode(new Money(1500, 'USD'), InvoiceLineType::Fee);
         $large = $this->pricing->amountCode(new Money(9000, 'USD'));
 
-        $lines = $this->quote([$this->item(InvoiceLineKind::Fee, 1000), $this->item(InvoiceLineKind::Donation, 5000), $this->item(InvoiceLineKind::Fee, 1000), $this->item(InvoiceLineKind::Fee, 1000)], code: $code->code);
-        $all = $this->quote([$this->item(InvoiceLineKind::Fee, 1000), $this->item(InvoiceLineKind::ClassSeat, 3000)], code: $large->code);
+        $lines = $this->quote([$this->item(InvoiceLineType::Fee, 1000), $this->item(InvoiceLineType::Donation, 5000), $this->item(InvoiceLineType::Fee, 1000), $this->item(InvoiceLineType::Fee, 1000)], code: $code->code);
+        $all = $this->quote([$this->item(InvoiceLineType::Fee, 1000), $this->item(InvoiceLineType::ClassSeat, 3000)], code: $large->code);
 
         $this->assertSame([500, 5000, 500, 500], array_map(static fn (PricedLine $line): int => $line->beforeTax()->amount, $lines));
         $this->assertSame([0, 0], array_map(static fn (PricedLine $line): int => $line->beforeTax()->amount, $all));
@@ -167,7 +167,7 @@ final class PriceQuotesTest extends PricingTestCase
     public function test_an_amount_off_on_one_item_at_two_positions_comes_off_once(): void
     {
         $code = $this->pricing->amountCode(new Money(1500, 'USD'));
-        $seat = $this->item(InvoiceLineKind::ClassSeat, 1000);
+        $seat = $this->item(InvoiceLineType::ClassSeat, 1000);
 
         $lines = $this->quote(array_fill(0, 2, $seat), code: $code->code);
 
@@ -180,9 +180,9 @@ final class PriceQuotesTest extends PricingTestCase
         $taxed = $this->pricing->taxClass(['State' => 60000, 'County' => 15000]);
         $untaxed = $this->pricing->taxClass(taxed: false);
         $code = $this->pricing->amountCode(new Money(1001, 'USD'));
-        $large = $this->item(InvoiceLineKind::Fee, 5000, $taxed->key);
-        $small = $this->item(InvoiceLineKind::Fee, 3000, $taxed->key);
-        $outside = $this->item(InvoiceLineKind::Fee, 2000, $untaxed->key);
+        $large = $this->item(InvoiceLineType::Fee, 5000, $taxed->key);
+        $small = $this->item(InvoiceLineType::Fee, 3000, $taxed->key);
+        $outside = $this->item(InvoiceLineType::Fee, 2000, $untaxed->key);
 
         foreach ([[$large, $small, $outside], [$outside, $small, $large]] as $order) {
             $byLine = [];
@@ -209,8 +209,8 @@ final class PriceQuotesTest extends PricingTestCase
         $taxed = $this->pricing->taxClass(['Sales tax' => 75000]);
         $untaxed = $this->pricing->taxClass(taxed: false);
         $code = $this->pricing->amountCode(new Money(2000, 'USD'));
-        $seat = $this->item(InvoiceLineKind::ClassSeat, 5000, $untaxed->key);
-        $fee = $this->item(InvoiceLineKind::Fee, 2000, $taxed->key);
+        $seat = $this->item(InvoiceLineType::ClassSeat, 5000, $untaxed->key);
+        $fee = $this->item(InvoiceLineType::Fee, 2000, $taxed->key);
 
         foreach ([[$seat, $fee], [$fee, $seat]] as $order) {
             $byLine = [];
@@ -228,8 +228,8 @@ final class PriceQuotesTest extends PricingTestCase
         $taxed = $this->pricing->taxClass(['Sales tax' => 75000]);
         $untaxed = $this->pricing->taxClass(taxed: false);
         $code = $this->pricing->amountCode(new Money(1001, 'USD'));
-        $taxedLine = new DueItem(InvoiceLineKind::Fee, 'sampleA'.$this->ids->next()->value, 'A sample line', new Money(1000, 'USD'), taxClassKey: $taxed->key);
-        $untaxedLine = new DueItem(InvoiceLineKind::Fee, 'sampleB'.$this->ids->next()->value, 'A sample line', new Money(1000, 'USD'), taxClassKey: $untaxed->key);
+        $taxedLine = new DueItem(InvoiceLineType::Fee, 'sampleA'.$this->ids->next()->value, 'A sample line', new Money(1000, 'USD'), taxClassKey: $taxed->key);
+        $untaxedLine = new DueItem(InvoiceLineType::Fee, 'sampleB'.$this->ids->next()->value, 'A sample line', new Money(1000, 'USD'), taxClassKey: $untaxed->key);
 
         foreach ([[$taxedLine, $untaxedLine], [$untaxedLine, $taxedLine]] as $order) {
             $byLine = [];
@@ -253,8 +253,8 @@ final class PriceQuotesTest extends PricingTestCase
         $ended = $this->pricing->endedCode($this->fixture->day(-5), $this->fixture->day(-1));
         [$other] = $this->signedIn();
         $forAnother = $this->pricing->shareCode(forPersonId: $other->public_id);
-        $forMemberships = $this->pricing->shareCode(kind: InvoiceLineKind::MembershipTerm);
-        $item = $this->item(InvoiceLineKind::Fee, 1000);
+        $forMemberships = $this->pricing->shareCode(type: InvoiceLineType::MembershipTerm);
+        $item = $this->item(InvoiceLineType::Fee, 1000);
 
         $answers = [];
         foreach (['NO-SUCH-CODE', $usedUp->code, $ended->code, $forAnother->code, $forMemberships->code] as $code) {
@@ -273,7 +273,7 @@ final class PriceQuotesTest extends PricingTestCase
         [$second] = $this->signedIn();
         $code = $this->pricing->shareCode(usesPerPerson: 1);
         $this->claim($code->code, $first, 'sampleOrderTwo');
-        $item = $this->item(InvoiceLineKind::Fee, 1000);
+        $item = $this->item(InvoiceLineType::Fee, 1000);
 
         $this->assertRefusal(RefusalCode::CodeRefused, $this->quoteOrRefusal([$item], code: $code->code, payer: $first->public_id));
         $this->assertIsArray($this->quoteOrRefusal([$item], code: $code->code, payer: $second->public_id));
@@ -281,14 +281,14 @@ final class PriceQuotesTest extends PricingTestCase
 
     public function test_an_item_in_another_currency_is_refused(): void
     {
-        $this->assertRefusal(RefusalCode::CurrencyRefused, $this->quoteOrRefusal([new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(1000, 'EUR'))]));
+        $this->assertRefusal(RefusalCode::CurrencyRefused, $this->quoteOrRefusal([new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(1000, 'EUR'))]));
     }
 
     public function test_until_the_currency_is_set_nothing_is_priced(): void
     {
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, SystemSettings::DEFAULT_ORGANIZATION_CURRENCY);
 
-        $this->assertRefusal(RefusalCode::CurrencyRefused, $this->quoteOrRefusal([$this->item(InvoiceLineKind::Fee, 1000)]));
+        $this->assertRefusal(RefusalCode::CurrencyRefused, $this->quoteOrRefusal([$this->item(InvoiceLineType::Fee, 1000)]));
     }
 
     public function test_a_rule_that_throws_refuses_the_quote_and_nothing_is_written(): void
@@ -323,7 +323,7 @@ final class PriceQuotesTest extends PricingTestCase
         $this->app->forgetInstance(PriceQuotes::class);
         $entries = $this->auditEntries();
 
-        $answer = DB::transaction(fn (): array|Refusal => $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineKind::Fee, 1000)], $this->fixture->day(0))));
+        $answer = DB::transaction(fn (): array|Refusal => $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineType::Fee, 1000)], $this->fixture->day(0))));
 
         $this->assertRefusal(RefusalCode::PriceUnavailable, $answer);
         $this->assertSame($entries, $this->auditEntries());
@@ -333,7 +333,7 @@ final class PriceQuotesTest extends PricingTestCase
     {
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
         $code = $this->pricing->shareCode(usesAllowed: 1);
-        $item = $this->item(InvoiceLineKind::Fee, 1000, $class->key);
+        $item = $this->item(InvoiceLineType::Fee, 1000, $class->key);
         $entries = $this->auditEntries();
         $claims = DB::table('discount_redemptions')->count();
 
@@ -347,13 +347,13 @@ final class PriceQuotesTest extends PricingTestCase
     /**
      * A thing to bill.
      *
-     * @param  InvoiceLineKind  $kind  Its kind.
+     * @param  InvoiceLineType  $type  Its type.
      * @param  int  $amount  Its list price, in cents.
      * @param  ?string  $taxClassKey  The class its line is set apart in.
      */
-    private function item(InvoiceLineKind $kind, int $amount, ?string $taxClassKey = null): DueItem
+    private function item(InvoiceLineType $type, int $amount, ?string $taxClassKey = null): DueItem
     {
-        return new DueItem($kind, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey);
+        return new DueItem($type, 'sample'.$this->ids->next()->value, 'A sample line', new Money($amount, 'USD'), taxClassKey: $taxClassKey);
     }
 
     /**
@@ -411,7 +411,7 @@ final class PriceQuotesTest extends PricingTestCase
      */
     private function claim(string $code, Person $payer, string $order): void
     {
-        $claimed = DB::transaction(fn (): DiscountRedemption|Refusal => $this->app->make(DiscountRedemptions::class)->claim($code, $payer, new ClaimingOrder(ClaimingOrderKind::Charge, $order.$this->ids->next()->value), $this->fixture->day(0)));
+        $claimed = DB::transaction(fn (): DiscountRedemption|Refusal => $this->app->make(DiscountRedemptions::class)->claim($code, $payer, new ClaimingOrder(ClaimingOrderType::Charge, $order.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
     }
 

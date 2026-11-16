@@ -12,10 +12,10 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of setting an extra service's lines apart in a tax class (docs/design.md PAY-66, PAY-67,
- * PAY-72): the class's key, or null to put them back in the class of their kind of line, and on whose
+ * PAY-72): the class's key, or null to put them back in the class of their type of line, and on whose
  * advice, which a taxed class requires. That the class is taxed is the tax table's to answer.
  */
-#[Describes('The key of the tax class to set the service\'s lines apart in; null puts them back in the class of the kind of line serviceTerm. Nothing follows the last letter or digit, not even a line feed.', field: 'taxClassKey', checkedBeyondRules: true)]
+#[Describes('The key of the tax class to set the service\'s lines apart in; null puts them back in the class of the type of line serviceTerm. Nothing follows the last letter or digit, not even a line feed.', field: 'taxClassKey', checkedBeyondRules: true)]
 #[Describes('On whose advice the service is set apart in the class, such as the accountant who confirmed it. Required where the class is taxed; left out, no advice is recorded.', field: 'advisedBy')]
 #[Example(['taxClassKey' => 'goodsTakenHome', 'advisedBy' => 'The accountant, by letter.'])]
 final class SetServiceTaxClassRequest extends ApiRequest

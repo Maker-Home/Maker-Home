@@ -9,12 +9,12 @@ use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\SettingType;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Requests\Audit\ListLogEntriesRequest;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Requests\Settings\PatchSettingRequest;
+use App\Http\Requests\Settings\ChangeSettingRequest;
 use App\Http\Requests\Settings\SetSettingRequest;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -70,7 +70,7 @@ abstract class SystemTestCase extends ApiTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, SetSettingRequest::class, PatchSettingRequest::class, ListAuditEntriesRequest::class, ListLogEntriesRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, SetSettingRequest::class, ChangeSettingRequest::class, ListAuditEntriesRequest::class, ListLogEntriesRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -88,7 +88,7 @@ abstract class SystemTestCase extends ApiTestCase
     protected function person(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
     {
         $personId = $this->ids->next();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         foreach ($permissions as $permission) {
             $this->permissions->hold($personId, $permission);

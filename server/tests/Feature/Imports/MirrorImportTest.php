@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\CredentialType;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Scheduling\JobParameterType;
 use App\Jobs\Imports\MirrorImport;
@@ -67,13 +67,13 @@ final class MirrorImportTest extends ImportsTestCase
         $source = $this->source();
         $this->held->hold($source->name(), self::personRecord('v1', 'Vetch Sample'));
         $scheduler = $this->ids->next()->value;
-        $tick = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, forPersonId: $scheduler, cause: 'scheduledJob:mirror');
+        $tick = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, forPersonId: $scheduler, cause: 'scheduledJob:mirror');
 
         $this->actors->actingAs($tick, fn (): mixed => $this->app->call([MirrorImport::fromArguments(new JobArguments(['pluginId' => $source->id->value, 'dryRun' => false])), 'handle']));
 
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->sole();
         $made = $this->stored(Person::class)->whereKey($link->localId())->sole();
-        $entry = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $made->public_id)->orderBy('id')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $made->public_id)->orderBy('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['import', $scheduler], [$entry->actor_origin, $entry->for_person_id]);
     }

@@ -11,7 +11,7 @@
 <a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine]) }} href="{{ $event->href }}" data-mh-modal>
     <span class="mh-event__body">
         <span class="mh-event__head">
-            <span class="{{ $event->kindTone->classes() }}">{{ $event->kind }}</span>
+            <span class="{{ $event->typeTone->classes() }}">{{ $event->type }}</span>
             @foreach ($event->marks as $mark)
                 <span class="{{ $mark->tone->classes() }}">{{ $mark->words }}</span>
             @endforeach

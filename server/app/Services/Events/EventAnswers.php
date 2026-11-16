@@ -8,10 +8,10 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\EventGround\RoomBook;
-use App\Enums\Events\EventAskKind;
+use App\Enums\Events\EventAskType;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventKind;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
+use App\Enums\Events\EventType;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -156,14 +156,14 @@ final readonly class EventAnswers
                 true,
                 cancellation: self::cancellation($event),
                 description: $set->description,
-                kind: $event->course_id === null ? EventKind::GeneralEvent : EventKind::ClassOfCourse,
+                type: $event->course_id === null ? EventType::GeneralEvent : EventType::ClassOfCourse,
                 course: $course === null ? null : new CalendarNamed($course->id, $course->name),
                 categories: $named,
-                place: match ($event->place_kind) {
+                place: match ($event->place_type) {
                     null => null,
-                    EventPlaceKind::Room => new CalendarPlace(EventPlaceKind::Room, $room === null ? null : new CalendarNamed($room->id, $room->name), null),
-                    EventPlaceKind::Online => new CalendarPlace(EventPlaceKind::Online, null, null),
-                    EventPlaceKind::Elsewhere => new CalendarPlace(EventPlaceKind::Elsewhere, null, $event->place_words),
+                    EventPlaceType::Room => new CalendarPlace(EventPlaceType::Room, $room === null ? null : new CalendarNamed($room->id, $room->name), null),
+                    EventPlaceType::Online => new CalendarPlace(EventPlaceType::Online, null, null),
+                    EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, $event->place_words),
                 },
                 registration: $event->registration,
                 seats: $seats[$event->id],
@@ -289,13 +289,13 @@ final readonly class EventAnswers
     {
         $asks = [];
         if ($set->whoCanCome->audience === EventAudience::Members) {
-            $asks[] = new CalendarAsk(EventAskKind::MembersOnly, 'It is for members only.');
+            $asks[] = new CalendarAsk(EventAskType::MembersOnly, 'It is for members only.');
         }
         foreach (AgeWords::of($this->ageLines->forEveryBand($set->whoCanCome->ageLines)) as $words) {
-            $asks[] = new CalendarAsk(EventAskKind::Age, $words);
+            $asks[] = new CalendarAsk(EventAskType::Age, $words);
         }
         if ($set->waiverAsked) {
-            $asks[] = new CalendarAsk(EventAskKind::Waiver, 'It asks for the liability waiver, which you sign once and which is kept on your profile.');
+            $asks[] = new CalendarAsk(EventAskType::Waiver, 'It asks for the liability waiver, which you sign once and which is kept on your profile.');
         }
 
         return $asks;

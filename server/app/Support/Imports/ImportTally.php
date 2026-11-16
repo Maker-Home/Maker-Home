@@ -5,33 +5,33 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Enums\Imports\ImportOutcome;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\Standing;
 
 /**
  * What one run has done so far (docs/design.md MIG-3): how many records came to each outcome, what it
  * could not place and why, with the differences it found in records it did place and the records it was
  * refused writing, each line naming the person here it is about where there is one, how many people it
- * made look like someone on record, every source id it read of each kind, the household the source puts
+ * made look like someone on record, every source id it read of each type, the household the source puts
  * each person placed in, or none, or whether the record said nothing of one, the chat accounts its
  * people carried, and what the comparison needs of each membership. It is kept in memory for the run and
  * written to the run's rows as the run ends, so a dry run, whose work is undone, still reports it whole.
  */
 final class ImportTally
 {
-    /** The kind a household is listed under when it cannot be placed. */
-    public const string HOUSEHOLD_KIND = 'households';
+    /** The type a household is listed under when it cannot be placed. */
+    public const string HOUSEHOLD_TYPE = 'households';
 
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
-    /** @var list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}> What could not be placed, and the differences. */
+    /** @var list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}> What could not be placed, and the differences. */
     private array $unplaced = [];
 
     /** How many people made look like someone already on record. */
     public int $possibleDuplicates = 0;
 
-    /** @var array<string, list<string>> The source ids read, by the kind's value. */
+    /** @var array<string, list<string>> The source ids read, by the type's value. */
     private array $read = [];
 
     /** @var list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}> Each person placed, with the household the source puts them in. */
@@ -80,36 +80,36 @@ final class ImportTally
     /**
      * List a record that could not be placed, and count it.
      *
-     * @param  string  $kind  Its kind at the source.
+     * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  Why, for an admin.
      * @param  bool  $linkable  Whether it is a person's record that was read and matched nobody, so an
      *                          admin may link it to a person by hand.
      * @param  ?int  $personId  The row key of the person here it is about; null for none.
      */
-    public function unplaced(string $kind, string $reference, string $reason, bool $linkable = false, ?int $personId = null): void
+    public function unplaced(string $type, string $reference, string $reason, bool $linkable = false, ?int $personId = null): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => true, 'linkable' => $linkable, 'gone' => false];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => true, 'linkable' => $linkable, 'gone' => false];
         $this->count(ImportOutcome::Unplaced);
     }
 
     /**
      * List a record the run was refused writing, with the refusal's words, and count it refused once.
      *
-     * @param  string  $kind  Its kind at the source.
+     * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  Why, for an admin.
      */
-    public function refused(string $kind, string $reference, string $reason): void
+    public function refused(string $type, string $reference, string $reason): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
         $this->count(ImportOutcome::Refused);
     }
 
     /**
      * What could not be placed, with the differences and the refusals listed, in the order it was met.
      *
-     * @return list<array{kind: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}>
+     * @return list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}>
      */
     public function unplacedRecords(): array
     {
@@ -119,51 +119,51 @@ final class ImportTally
     /**
      * Note a source id read.
      *
-     * @param  ImportKind  $kind  Its kind.
+     * @param  ImportType  $type  Its type.
      * @param  string  $outsideId  The source's id.
      */
-    public function read(ImportKind $kind, string $outsideId): void
+    public function read(ImportType $type, string $outsideId): void
     {
-        $this->read[$kind->value][] = $outsideId;
+        $this->read[$type->value][] = $outsideId;
     }
 
     /**
-     * Every source id read of a kind.
+     * Every source id read of a type.
      *
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      * @return list<string>
      */
-    public function readOf(ImportKind $kind): array
+    public function readOf(ImportType $type): array
     {
-        return $this->read[$kind->value] ?? [];
+        return $this->read[$type->value] ?? [];
     }
 
     /**
      * List a difference found in a record that was placed, beside the records not placed; it counts no
      * outcome, since the record's own is counted.
      *
-     * @param  string  $kind  Its kind at the source.
+     * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  What differs, for an admin; it names nobody.
      * @param  ?int  $personId  The row key of the person here it is about, whose name an admin reads beside it; null for none.
      */
-    public function difference(string $kind, string $reference, string $reason, ?int $personId = null): void
+    public function difference(string $type, string $reference, string $reason, ?int $personId = null): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
     }
 
     /**
      * List a record linked here that the source no longer gave, for an admin to settle; it counts no
      * outcome.
      *
-     * @param  string  $kind  Its kind at the source.
+     * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  What an admin does with it; it names nobody.
      * @param  ?int  $personId  The row key of the person here it is about; null for none.
      */
-    public function gone(string $kind, string $reference, string $reason, ?int $personId): void
+    public function gone(string $type, string $reference, string $reason, ?int $personId): void
     {
-        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => true];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => true];
     }
 
     /**

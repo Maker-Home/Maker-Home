@@ -37,7 +37,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Old drill', 'Retired']);
         $page->assertSee('href="http://localhost/admin/tools/new" data-mh-modal', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="retirePlace"'), 'A retired tool is offered nothing.');
-        $page->assertDontSee('kind')->assertDontSee('not built yet');
+        $page->assertDontSee('not built yet');
     }
 
     public function test_a_viewer_is_offered_nothing_to_change(): void
@@ -268,8 +268,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
     private static function piece(string $word, string $name): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => self::moment(), 'kind' => 'reader', 'location' => null, 'shop' => null, 'inService' => true, 'outOfServiceReason' => null,
-            'state' => 'online', 'setUpEndsAt' => null, 'lastSeenAt' => null, 'software' => null,
+            'id' => A::id($word), 'name' => $name, 'createdAt' => self::moment(), 'type' => 'reader', 'location' => null, 'shop' => null, 'inService' => true, 'outOfServiceReason' => null,
+            'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
     }

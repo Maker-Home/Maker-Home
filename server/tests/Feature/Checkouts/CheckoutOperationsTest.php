@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Checkouts;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Checkouts\Checkout;
@@ -42,7 +42,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
         $started = $this->start($invoice, $plugin, $as)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('checkout.state', 'open')->assertJsonPath('checkout.amount.amount', 2000)->assertJsonPath('checkout.savesMethod', false)
-            ->assertJsonPath('checkout.presentation.kind', 'fields')->assertJsonPath('checkout.presentation.hosts.script', [FakePaymentCompany::FIELDS_HOST])
+            ->assertJsonPath('checkout.presentation.type', 'fields')->assertJsonPath('checkout.presentation.hosts.script', [FakePaymentCompany::FIELDS_HOST])
             ->assertJsonPath('checkout.pluginId', $plugin->id->value);
         $id = (string) $started->json('checkout.id');
         $secret = (string) $started->json('secret');
@@ -115,7 +115,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
     public function test_a_redirect_comes_back_only_to_an_address_a_registered_client_holds(): void
     {
-        $this->company->presents = PaymentPresentationKind::Redirect;
+        $this->company->presents = PaymentPresentationType::Redirect;
         $plugin = $this->fakePlugin(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => [], 'redirectHosts' => [FakePaymentCompany::PAGE_HOST]]);
         $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
         DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendReturnAddresses::withFreshProofs([$host.'/signIn/return'])));
@@ -129,7 +129,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->assertSame(0, $this->stored(Checkout::class)->where('person_id', $payer->id)->count());
 
         $this->start($invoice, $plugin, $as, ['redirect' => ['returnAddress' => $host.FrontendReturnAddresses::CHECKOUT_RETURN_PATH, 'cancelAddress' => $host.FrontendReturnAddresses::CHECKOUT_CANCEL_PATH, 'state' => $state]])
-            ->assertStatus(201)->assertJsonPath('checkout.presentation.kind', 'redirect')->assertJsonPath('checkout.presentation.scripts', []);
+            ->assertStatus(201)->assertJsonPath('checkout.presentation.type', 'redirect')->assertJsonPath('checkout.presentation.scripts', []);
         $this->assertSame($state, $this->stored(Checkout::class)->where('person_id', $payer->id)->sole()->return_state);
     }
 
@@ -175,7 +175,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->work();
         $this->callOperation('GET', '/api/v1/checkouts/'.$id.'?secret='.urlencode($secret))->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', 'payerMustAct');
 
-        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('presentation.kind', 'fields');
+        $this->callOperation('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('presentation.type', 'fields');
         $this->assertNotSame($first, $this->checkoutOf($id)->charge_reference, 'It is begun again under a new reference.');
         $this->complete($id, $secret)->assertStatus(202);
         $this->work();

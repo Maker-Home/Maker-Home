@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Billing;
 
 use App\Contracts\Billing\BilledThing;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 
 /**
  * One thing billed to a payer (docs/design.md PAY-32): a membership, a service, a recurring donation, with
@@ -14,7 +14,7 @@ use App\Enums\Ledger\InvoiceLineKind;
 final readonly class BillingThing
 {
     /**
-     * @param  InvoiceLineKind  $kind  The kind of line it is billed as.
+     * @param  InvoiceLineType  $type  The type of line it is billed as.
      * @param  string  $forId  The public id of the thing.
      * @param  string  $words  What it is, for the payer.
      * @param  ?string  $termStartsOn  The first day of its present term, `Y-m-d`; null where it is not billed by term or has none yet.
@@ -25,7 +25,7 @@ final readonly class BillingThing
      * @param  bool  $renewsByInvoice  Whether it is invoiced on that day and paid by hand, never charged to the saved method.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string $forId,
         public string $words,
         public ?string $termStartsOn,
@@ -44,6 +44,6 @@ final readonly class BillingThing
      */
     public static function of(BilledThing $thing, bool $renewsByInvoice): self
     {
-        return new self($thing->kind, $thing->forId, $thing->words, $thing->term?->startsOn, $thing->term?->endsOn, $thing->state, $thing->paidThrough, $thing->nextDueOn, $renewsByInvoice);
+        return new self($thing->type, $thing->forId, $thing->words, $thing->term?->startsOn, $thing->term?->endsOn, $thing->state, $thing->paidThrough, $thing->nextDueOn, $renewsByInvoice);
     }
 }

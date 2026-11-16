@@ -7,7 +7,7 @@ namespace Database\Fixtures\Samples;
 /**
  * The people of the sample set, worked out with nothing asked of any service: who each one is, what they
  * hold and what happens to them, so the counts the set promises can be checked before anything is
- * written. The whole set is 150 people; the small one is fifteen of them, one or more of every kind.
+ * written. The whole set is 150 people; the small one is fifteen of them, one or more of every type.
  *
  * Of the 94 memberships, 72 are in good standing today, 8 in grace, 10 lapsed and 4 pending.
  * They cover 114 people: 50 on the regular plan by the month, 16 by the year, 6 supporting, 32 in twelve
@@ -107,9 +107,9 @@ final class SampleRoster
                 $people[count($people) - 1] = self::asMinorOf($people[count($people) - 1], $payer, 9 + $household - 8);
             }
         }
-        // Six given a membership at no charge, two of each kind.
-        foreach (['sponsored', 'sponsored', 'scholarship', 'scholarship', 'volunteer', 'volunteer'] as $place => $kind) {
-            $make(['planKey' => 'regularMonthly', 'standing' => SamplePerson::ASSIGNED, 'assignment' => $kind, 'joins' => 0.1 + 0.15 * $place, 'listed' => $place < 1]);
+        // Six given a membership at no charge, two of each type.
+        foreach (['sponsored', 'sponsored', 'scholarship', 'scholarship', 'volunteer', 'volunteer'] as $place => $type) {
+            $make(['planKey' => 'regularMonthly', 'standing' => SamplePerson::ASSIGNED, 'assignment' => $type, 'joins' => 0.1 + 0.15 * $place, 'listed' => $place < 1]);
         }
         // Four whose joining is not finished.
         foreach ([0, 1, 2, 3] as $place) {

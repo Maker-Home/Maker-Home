@@ -7,7 +7,7 @@ namespace Plugins\Twilio;
 /**
  * What a call Twilio posts to the plugin's address says, read without proving it, as Twilio's pages on
  * its calls document them: a form, `application/x-www-form-urlencoded`, whose fields Twilio adds to
- * without notice. One address takes two kinds of call: a message's delivery state, which carries
+ * without notice. One address takes two types of call: a message's delivery state, which carries
  * `MessageStatus`, and an incoming message, which does not and carries `From` and `Body`.
  *
  * The body is parsed here, byte for byte as it arrived, and never by PHP's own form reader, which
@@ -86,9 +86,9 @@ final readonly class TwilioCall
     }
 
     /**
-     * Which kind of call it is: {@see STATE}, {@see MESSAGE} or {@see OTHER}.
+     * Which type of call it is: {@see STATE}, {@see MESSAGE} or {@see OTHER}.
      */
-    public function kind(): string
+    public function type(): string
     {
         if ($this->field('MessageStatus') !== null) {
             return self::STATE;

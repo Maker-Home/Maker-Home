@@ -8,10 +8,10 @@ use App\Contracts\ActorContext;
 use App\Contracts\FreshProofVerifier;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\RateLimits\RefusedPermissions;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\AddressFacts;
@@ -168,7 +168,7 @@ final readonly class WrapInTransaction
         $caller = Caller::of($request);
         $route = $request->route();
         $people = PeopleAnswered::of($request);
-        if ($caller->credential !== CredentialKind::IntegrationKey || $caller->integrationKeyId === null || $people === 0 || ! $route instanceof Route) {
+        if ($caller->credential !== CredentialType::IntegrationKey || $caller->integrationKeyId === null || $people === 0 || ! $route instanceof Route) {
             return;
         }
         if ($this->operations->read($route)->permission?->readsPersonalData() !== true) {
@@ -189,29 +189,29 @@ final readonly class WrapInTransaction
         $route = $request->route();
         $requestId = $this->context->get(LogContextKey::RequestId->value);
         $passedOn = $route instanceof Route && FirstPartyOnly::isDeclaredOn($route) && ! $caller->hasToken();
-        $kind = match (true) {
-            $caller->personId !== null => ActorKind::Person,
-            $caller->hasToken() => ActorKind::Link,
-            $passedOn => ActorKind::System,
-            $caller->credential === CredentialKind::IntegrationKey => ActorKind::IntegrationKey,
-            default => ActorKind::System,
+        $type = match (true) {
+            $caller->personId !== null => ActorType::Person,
+            $caller->hasToken() => ActorType::Link,
+            $passedOn => ActorType::System,
+            $caller->credential === CredentialType::IntegrationKey => ActorType::IntegrationKey,
+            default => ActorType::System,
         };
 
         return new Actor(
             ActorOrigin::Request,
-            $kind,
-            $passedOn ? CredentialKind::None : $caller->credential,
+            $type,
+            $passedOn ? CredentialType::None : $caller->credential,
             is_string($requestId) ? $requestId : null,
             personId: $caller->personId?->value,
-            integrationKeyId: $kind === ActorKind::IntegrationKey ? $caller->integrationKeyId?->value : null,
-            cause: $kind === ActorKind::System ? ($passedOn ? self::PASSED_ON_CAUSE : self::PUBLIC_CALL_CAUSE) : null,
+            integrationKeyId: $type === ActorType::IntegrationKey ? $caller->integrationKeyId?->value : null,
+            cause: $type === ActorType::System ? ($passedOn ? self::PASSED_ON_CAUSE : self::PUBLIC_CALL_CAUSE) : null,
             scope: $caller->scopes === [] ? null : implode(' ', array_map(static fn (TokenScope $scope): string => $scope->value, $caller->scopes)),
             operationId: $route instanceof Route ? $this->operations->operationId($route) : null,
             statedAddress: $address->statedAddress,
             connectionAddress: $address->connectionAddress,
             addressVouchedBy: $address->vouchedBy,
             vouchingIntegrationKeyId: $address->vouchingIntegrationKeyId?->value,
-            signInSessionId: $kind === ActorKind::Person || $kind === ActorKind::Link ? $caller->signInSessionId?->value : null,
+            signInSessionId: $type === ActorType::Person || $type === ActorType::Link ? $caller->signInSessionId?->value : null,
         );
     }
 }

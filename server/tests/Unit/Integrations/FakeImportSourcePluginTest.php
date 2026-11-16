@@ -6,8 +6,8 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportSourceInterface;
-use App\Enums\Integrations\ImportKind;
 use App\Enums\Integrations\ImportSourceAbility;
+use App\Enums\Integrations\ImportType;
 use Tests\Support\Integrations\Conformance\ImportSourceInterfaceConformance;
 use Tests\Support\Integrations\FakeImportSourcePlugin;
 
@@ -16,19 +16,19 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
  */
 final class FakeImportSourcePluginTest extends ImportSourceInterfaceConformance
 {
-    /** How many records of each kind the fake holds: more than one page of two. */
+    /** How many records of each type the fake holds: more than one page of two. */
     private const int HELD = 5;
 
     /**
-     * A fake source holding several pages of each kind.
+     * A fake source holding several pages of each type.
      */
     #[\Override]
     protected function source(): ImportSourceInterface
     {
         $source = new FakeImportSourcePlugin;
-        foreach (ImportKind::cases() as $kind) {
+        foreach (ImportType::cases() as $type) {
             for ($n = 1; $n <= self::HELD; $n++) {
-                $source->hold(new ImportedRecord($kind, $kind->value.'-'.$n, ['name' => 'Record '.$n, 'lines.0.words' => 'Line '.$n, 'pays.0' => 'invoices-'.$n], new \DateTimeImmutable('-1 day')));
+                $source->hold(new ImportedRecord($type, $type->value.'-'.$n, ['name' => 'Record '.$n, 'lines.0.words' => 'Line '.$n, 'pays.0' => 'invoices-'.$n], new \DateTimeImmutable('-1 day')));
             }
         }
 
@@ -47,12 +47,12 @@ final class FakeImportSourcePluginTest extends ImportSourceInterfaceConformance
     }
 
     /**
-     * How many records of a kind the fake holds.
+     * How many records of a type the fake holds.
      *
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      */
     #[\Override]
-    protected function heldOf(ImportKind $kind): int
+    protected function heldOf(ImportType $type): int
     {
         return self::HELD;
     }

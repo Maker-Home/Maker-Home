@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Access;
 
 use App\Contracts\AuditedRecord;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\AuditClass;
 use App\Models\Areas\Area;
@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The record of one access check made with start (docs/design.md ACC-13, SEC-8, LOG-3): who asked, the
- * person the credential belongs to if known, its kind if known, whether it was allowed, the reason and
+ * person the credential belongs to if known, its type if known, whether it was allowed, the reason and
  * the moment. It says what the server answered, never what a latch did. It never holds what was scanned,
  * nor anything worked out from it. A row is only ever added, and never changed or removed, but for a
  * merge moving the person it names (MEM-14). It is personal data: no operation reads it yet. Written
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property ?int $integration_key_id The key that asked; null where a signed-in admin asked.
  * @property ?int $person_id The person the credential belongs to; null where it belongs to nobody on record.
- * @property ?AccessCredentialKind $credential_kind The kind of credential; null where it belongs to nobody on record.
+ * @property ?AccessCredentialType $credential_type The type of credential; null where it belongs to nobody on record.
  * @property bool $allowed Whether the check allowed.
  * @property ?AccessReason $reason Why it refused, the reason a reader shows; null when it allowed.
  * @property CarbonImmutable $checked_at The moment the check was answered for.
@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'person_id', 'credential_kind', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id'])]
+#[Fillable(['integration_key_id', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -68,7 +68,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'integration_key_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'credential_kind' => AuditClass::Ordinary,
+            'credential_type' => AuditClass::Ordinary,
             'allowed' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'checked_at' => AuditClass::Ordinary,
@@ -119,7 +119,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'person_id' => 'integer',
             'tool_id' => 'integer',
             'area_id' => 'integer',
-            'credential_kind' => AccessCredentialKind::class,
+            'credential_type' => AccessCredentialType::class,
             'allowed' => 'boolean',
             'reason' => AccessReason::class,
             'checked_at' => 'immutable_datetime',

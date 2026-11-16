@@ -75,11 +75,11 @@
             </fieldset>
         @endif
         <div class="mb-3">
-            <label class="form-label" for="keyEndsAt">End date</label>
-            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('endsAt')]) id="keyEndsAt" name="endsAt" value="{{ old('endsAt', '') }}" aria-describedby="keyEndsAtHint keyEndsAtError">
+            <label class="form-label" for="keyExpiresAt">End date</label>
+            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('expiresAt')]) id="keyExpiresAt" name="expiresAt" value="{{ old('expiresAt', '') }}" aria-describedby="keyEndsAtHint keyExpiresAtError">
             <div class="form-hint" id="keyEndsAtHint">Leave empty for no end date. The time is local time.</div>
-            <x-admin.field-error field="endsAt" id="keyEndsAtError" />
+            <x-admin.field-error field="expiresAt" id="keyExpiresAtError" />
         </div>
-        @include('admin.keys.every', ['every' => old('expectedEverySeconds', ''), 'refused' => $refused])
+        @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])
     </x-modal-page>
 </x-layouts.admin>

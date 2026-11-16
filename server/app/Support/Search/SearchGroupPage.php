@@ -13,10 +13,10 @@ final readonly class SearchGroupPage
 {
     /**
      * @param  SearchGroup  $group  The group.
-     * @param  SearchLinePage  $page  Its first page, never empty.
+     * @param  SearchResultPage  $page  Its first page, never empty.
      */
     public function __construct(
         public SearchGroup $group,
-        public SearchLinePage $page,
+        public SearchResultPage $page,
     ) {}
 }

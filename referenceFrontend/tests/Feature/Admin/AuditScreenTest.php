@@ -39,7 +39,7 @@ final class AuditScreenTest extends SystemScreenTestCase
         $response->assertSee('<td data-label="IP address">198.51.100.7</td>', false);
         $response->assertDontSee('192.0.2.10')->assertDontSee('frontendKey');
         $response->assertSeeInOrder(['<details data-testid="auditChanges">', '<a href="http://localhost/admin/audit?requestId=Request0000000000000000001">Everything done in the same step</a>', '</details>'], false);
-        $response->assertSee('href="http://localhost/admin/audit?recordKind=person&amp;recordId='.self::RECORD_ID.'"', false);
+        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.self::RECORD_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/audit?cursor=nextEntries"', false);
         self::assertNothingInline($response);
     }
@@ -54,19 +54,19 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->get('/admin/audit?'.http_build_query([
             'from' => $from->format('Y-m-d\TH:i'),
             'actorPersonId' => self::PERSON_ID,
-            'recordKind' => 'person',
+            'recordType' => 'person',
             'recordId' => self::RECORD_ID,
-            'kind' => 'sensitiveRead',
+            'type' => 'sensitiveRead',
             'operationId' => 'readPerson',
             'requestId' => '',
-        ]))->assertOk()->assertSee('No entries found.')->assertSee('id="audit-recordId" name="recordId" value="'.self::RECORD_ID.'"', false)->assertSee('id="audit-kind-2" name="kind" value="sensitiveRead" checked', false);
+        ]))->assertOk()->assertSee('No entries found.')->assertSee('id="audit-recordId" name="recordId" value="'.self::RECORD_ID.'"', false)->assertSee('id="audit-type-2" name="type" value="sensitiveRead" checked', false);
 
         $this->assertSame([
             'from' => $from->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
             'actorPersonId' => self::PERSON_ID,
-            'recordKind' => 'person',
+            'recordType' => 'person',
             'recordId' => self::RECORD_ID,
-            'kind' => 'sensitiveRead',
+            'type' => 'sensitiveRead',
             'operationId' => 'readPerson',
         ], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
     }
@@ -117,9 +117,9 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
-        $this->get('/admin/audit?recordKind=person&recordId='.self::RECORD_ID.'&cursor=theNextPage')->assertOk();
+        $this->get('/admin/audit?recordType=person&recordId='.self::RECORD_ID.'&cursor=theNextPage')->assertOk();
 
-        $this->assertSame(['recordKind' => 'person', 'recordId' => self::RECORD_ID, 'cursor' => 'theNextPage'], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
+        $this->assertSame(['recordType' => 'person', 'recordId' => self::RECORD_ID, 'cursor' => 'theNextPage'], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
     }
 
     public function test_a_time_that_cannot_be_read_is_marked_and_nothing_is_searched(): void
@@ -172,11 +172,11 @@ final class AuditScreenTest extends SystemScreenTestCase
         return [
             'id' => 'Entry000000000000000000001',
             'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 300),
-            'kind' => 'change',
-            'actor' => ['kind' => 'person', 'personId' => self::PERSON_ID, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
-            'credential' => ['kind' => 'token', 'scope' => 'everything'],
+            'type' => 'change',
+            'actor' => ['type' => 'person', 'personId' => self::PERSON_ID, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
+            'credential' => ['type' => 'token', 'scope' => 'everything'],
             'operationId' => 'changePersonName',
-            'record' => ['kind' => 'person', 'id' => self::RECORD_ID],
+            'record' => ['type' => 'person', 'id' => self::RECORD_ID],
             'changes' => [
                 ['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'Old Name', 'after' => 'New Name'],
                 ['field' => 'secondFactor', 'auditClass' => 'secret', 'before' => null, 'after' => null],
@@ -195,7 +195,7 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
         $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show every entry');
-        $this->get('/admin/audit?kind=security')->assertOk()->assertSee('No entries found.')
+        $this->get('/admin/audit?type=security')->assertOk()->assertSee('No entries found.')
             ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/audit">Show every entry</a>', false);
     }
 
@@ -205,8 +205,8 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
-        $this->get('/admin/audit')->assertOk()->assertDontSee('name="recordId"', false)->assertDontSee('name="requestId"', false)->assertSee('name="recordKind"', false);
-        $this->get('/admin/audit')->assertOk()->assertSee('Entry type')->assertSee('Record type')->assertDontSee('Kind of');
+        $this->get('/admin/audit')->assertOk()->assertDontSee('name="recordId"', false)->assertDontSee('name="requestId"', false)->assertSee('name="recordType"', false);
+        $this->get('/admin/audit')->assertOk()->assertSee('Entry type')->assertSee('Record type');
         $this->get('/admin/audit?requestId=Request0000000000000000001')->assertOk()->assertSee('id="audit-requestId" name="requestId" value="Request0000000000000000001"', false);
     }
 
@@ -215,10 +215,10 @@ final class AuditScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
         $entry = self::entry();
-        $entry['kind'] = 'sensitiveRead';
-        $entry['actor'] = ['kind' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => self::PERSON_ID, 'cause' => 'queuedJob:deliverWebhook'];
-        $entry['credential'] = ['kind' => 'link', 'scope' => 'payLink'];
-        $entry['record'] = ['kind' => 'roleGrant', 'id' => self::RECORD_ID];
+        $entry['type'] = 'sensitiveRead';
+        $entry['actor'] = ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => self::PERSON_ID, 'cause' => 'queuedJob:deliverWebhook'];
+        $entry['credential'] = ['type' => 'link', 'scope' => 'payLink'];
+        $entry['record'] = ['type' => 'roleGrant', 'id' => self::RECORD_ID];
         $entry['operationId'] = null;
         $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
         $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [$entry], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
@@ -234,7 +234,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     }
 
     /**
-     * The words of each fold's summary that a page draws, for the folds of one kind.
+     * The words of each fold's summary that a page draws, for the folds of one type.
      *
      * @param  string  $html  The page.
      * @param  string  $testId  The folds' test id.

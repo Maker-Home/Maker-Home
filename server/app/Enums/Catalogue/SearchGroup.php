@@ -8,7 +8,7 @@ use App\Contracts\CatalogueEntryInPath;
 
 /**
  * The groups a search answers in (docs/design.md ADM-13, D212), in the fixed order a result lists them:
- * each a kind of record that can be found, offered by one part's search source. A group is asked only for
+ * each a type of record that can be found, offered by one part's search source. A group is asked only for
  * a caller who may list its records, and is answered only when it has a line. `mh seams waiting` names a
  * group no part offers a source for. A path that names a group names no record.
  */

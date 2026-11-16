@@ -11,7 +11,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\Permissions\PermissionFunction;
@@ -101,13 +101,13 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView], [Permission::MembersPersonList]);
         $as = $this->signedIn($this->staff(Level::View));
         $path = "/api/v1/people/{$person->public_id}/neighbors";
-        $countedBefore = (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count');
+        $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
         $this->callOperation('GET', $path.'?standing=good', headers: $narrow)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         $this->callOperation('GET', $path.'?hasSignIn=true&sort=-createdAt', headers: $narrow)->assertStatus(200);
         $this->callOperation('GET', $path, headers: $listOnly)->assertStatus(404);
-        $this->assertSame($countedBefore + 2, (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count'), 'Each refusal is counted as a security event.');
+        $this->assertSame($countedBefore + 2, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'Each refusal is counted as a security event.');
         $this->callOperation('GET', $path.'?sort=standing', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('GET', $path.'?cursor=abc', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', $path.'?undeclared=1', headers: $as)->assertStatus(400);
@@ -177,7 +177,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
             $keyId = $this->ids->next();
             $given[$keyId->value] = $permissions;
             $token = $this->ids->next()->value;
-            $this->callers->accept($token, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+            $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
             $headers[] = ['Authorization' => 'Bearer '.$token];
         }
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions($given));

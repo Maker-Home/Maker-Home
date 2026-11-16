@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Hardware;
 
 use App\Contracts\Permissions\LimitedReach;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hardware\ListHardwareRequest;
 use App\Http\Resources\Hardware\HardwareList;
@@ -50,14 +50,14 @@ final readonly class ListHardware
     public function __invoke(ListHardwareRequest $request): HardwareList|Refusal
     {
         $caller = Caller::of($request);
-        $within = $this->limits->limitedTo($caller, Permission::AccessHardwareView, HoldingLimitKind::Shop);
+        $within = $this->limits->limitedTo($caller, Permission::AccessHardwareView, HoldingLimitType::Shop);
         $shop = $request->shopId() === null ? null : $this->shops->record($request->shopId());
         $locationId = $request->locationId();
         $location = $locationId === null ? null : ($this->tools->record($locationId) ?? $this->areas->record($locationId));
         if (($request->shopId() !== null && $shop === null) || ($locationId !== null && $location === null)) {
             return new HardwareList([], null);
         }
-        $page = $this->hardware->page($request->page(), $request->kind(), $request->states(), $within === null ? null : $this->shops->keysOf($within), $shop, $location);
+        $page = $this->hardware->page($request->page(), $request->type(), $request->states(), $within === null ? null : $this->shops->keysOf($within), $shop, $location);
         if ($page instanceof Refusal) {
             return $page;
         }

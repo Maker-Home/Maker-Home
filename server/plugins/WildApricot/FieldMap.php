@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\WildApricot;
 
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Memberships\Standing;
 use App\Support\Imports\ImportFields;
@@ -36,12 +36,12 @@ use App\Support\Imports\ImportFields;
  *         "raisedOn": "DocumentDate",
  *         "paidAmount": "PaidAmount",
  *         "total": "Value",
- *         "invoiceKind": {"from": "OrderType", "values": {"MembershipRenewal": "renewal"}}
+ *         "invoiceType": {"from": "OrderType", "values": {"MembershipRenewal": "renewal"}}
  *       },
  *       "invoiceLines": {
  *         "words": "Notes",
  *         "amount": "Value",
- *         "kind": {"from": "OrderDetailType", "values": {"MemberLevel": "membershipTerm"}}
+ *         "type": {"from": "OrderDetailType", "values": {"MemberLevel": "membershipTerm"}}
  *       },
  *       "payments": {
  *         "personRef": "Contact.Id",
@@ -51,7 +51,7 @@ use App\Support\Imports\ImportFields;
  *         "cardLastDigits": "PaymentMethodID",
  *         "note": "PublicComment",
  *         "refundedAmount": "RefundedAmount",
- *         "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation"}}
+ *         "paymentType": {"from": "Type", "values": {"DonationPayment": "donation"}}
  *       }
  *     }
  *
@@ -82,7 +82,7 @@ use App\Support\Imports\ImportFields;
  * units with two decimals into minor units; the taxes on a line are read from its documented `Taxes` and
  * need no entry; the day an invoice was voided is read from its documented `VoidedDate` and needs no
  * entry either; the invoices a payment pays are its allocations, each with the amount allocated to it,
- * and an allocation to a refund pays no invoice; a payment's kind says which are donations'. An invoice
+ * and an allocation to a refund pays no invoice; a payment's type says which are donations'. An invoice
  * needs its payer and its lines' words and amounts, and a payment its payer, amount, day and way of
  * paying.
  *
@@ -482,8 +482,8 @@ final readonly class FieldMap
     {
         $cases = match ($name) {
             ImportFields::STANDING => Standing::cases(),
-            ImportFields::INVOICE_KIND => LedgerInvoiceKind::cases(),
-            ImportFields::LINE_KIND => InvoiceLineKind::cases(),
+            ImportFields::INVOICE_TYPE => LedgerInvoiceType::cases(),
+            ImportFields::LINE_TYPE => InvoiceLineType::cases(),
             ImportFields::PAYMENT_METHOD => LedgerPaymentMethod::cases(),
             default => null,
         };

@@ -57,7 +57,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
             $this->assertSame($nobody->getContent(), $proven->getContent(), "{$operation} answers a hidden person as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no run, link, job, audit entry or hook.");
         }
-        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'h1')->sole()->end_kind, 'The link still holds.');
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'h1')->sole()->end_type, 'The link still holds.');
     }
 
     public function test_a_run_names_the_person_it_refreshed_and_who_started_it_only_to_a_caller_who_may_see_their_names(): void

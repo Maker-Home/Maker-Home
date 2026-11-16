@@ -9,7 +9,7 @@ use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
@@ -166,10 +166,10 @@ final class CallerFixture
             $this->ensureKeys();
             $session = $this->personalTokens->make($person, 'Sample script '.$this->tail(), self::ADDRESS)->session;
 
-            return new Caller(CredentialKind::PersonalToken, $person->publicId(), $session->publicId(), [TokenScope::PersonalToken]);
+            return new Caller(CredentialType::PersonalToken, $person->publicId(), $session->publicId(), [TokenScope::PersonalToken]);
         }
 
-        return new Caller(CredentialKind::Token, $person->publicId(), $this->browserSession($person, $secondFactor)->publicId(), [$scope]);
+        return new Caller(CredentialType::Token, $person->publicId(), $this->browserSession($person, $secondFactor)->publicId(), [$scope]);
     }
 
     /**

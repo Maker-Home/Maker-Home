@@ -45,11 +45,11 @@ final class CalendarAnswers
             'id' => A::id($word),
             'title' => $title,
             'description' => 'A sample description.',
-            'kind' => 'class',
+            'type' => 'class',
             'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
             'categories' => [self::category('category', 'Sample category')],
             'audience' => 'everyone',
-            'place' => ['kind' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
             'meetings' => $times,
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
@@ -82,7 +82,7 @@ final class CalendarAnswers
             $event['whoCanCome'] = ['audience' => $event['audience'], 'ageLines' => $lines === [] ? [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']] : $lines];
         }
         unset($event['audience'], $event['ageLines']);
-        foreach (['forWhom', 'description', 'kind', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'waiverAsked', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
+        foreach (['forWhom', 'description', 'type', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'waiverAsked', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
             if (array_key_exists($field, $event) && $event[$field] === null) {
                 unset($event[$field]);
             }
@@ -111,7 +111,7 @@ final class CalendarAnswers
     public static function dropIn(string $word, string $title, \DateTimeImmutable $starts, array $fields = []): array
     {
         return self::event($word, $title, $starts, [
-            'kind' => 'generalEvent',
+            'type' => 'generalEvent',
             'course' => null,
             'registration' => 'none',
             'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],

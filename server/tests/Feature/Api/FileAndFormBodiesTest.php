@@ -16,7 +16,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Files\StoredFileType;
 use App\Enums\Integrations\PluginState;
 use App\Http\Middleware\CheckFreshProof;
@@ -99,7 +99,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
         $this->callers = $callers;
-        $callers->accept('owner', new Caller(CredentialKind::Token, $this->publicId($this->owner), $ids->next(), [TokenScope::Everything]));
+        $callers->accept('owner', new Caller(CredentialType::Token, $this->publicId($this->owner), $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $this->app->instance(PermissionAnswer::class, new OwnPersonPermissionAnswer);
         $this->asOwner = ['Authorization' => 'Bearer owner'];
@@ -137,7 +137,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertSame(['png', strlen($picture)], [$response->json('type'), $response->json('sizeBytes')], 'Its type is read from its bytes, never from what it is said to be.');
         $entry = DB::table('audit_entries')->where('record_public_id', $fileId)->where('action', 'created')->first();
         $this->assertNotNull($entry);
-        $this->assertSame([$this->owner->public_id, 'token'], [$entry->actor_person_id, $entry->credential_kind]);
+        $this->assertSame([$this->owner->public_id, 'token'], [$entry->actor_person_id, $entry->credential_type]);
     }
 
     public function test_a_file_for_another_persons_record_is_not_found_and_keeps_nothing(): void
@@ -192,7 +192,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $seen = new SeenFilesPermissionAnswer([VisibilityClass::Name]);
         $this->app->instance(PermissionAnswer::class, $seen);
         $keyId = $this->app->make(PublicIdGenerator::class)->next();
-        $this->callers->accept('key', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $keys = new RecordingKeyVerifier;
         $this->app->instance(IntegrationKeyVerifier::class, $keys);
         $shown = new RecordingFieldsShown;

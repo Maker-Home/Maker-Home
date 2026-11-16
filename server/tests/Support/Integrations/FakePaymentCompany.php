@@ -15,7 +15,7 @@ use App\Contracts\Capabilities\PaymentSettlement;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Memberships\Money;
 
 /**
@@ -48,7 +48,7 @@ final class FakePaymentCompany
     public array $declared;
 
     /** How its plugin shows a checkout. */
-    public PaymentPresentationKind $presents = PaymentPresentationKind::Fields;
+    public PaymentPresentationType $presents = PaymentPresentationType::Fields;
 
     /** @var array<string, PaymentCharge> Every charge and hold it has, by the system's own reference. */
     public array $charges = [];

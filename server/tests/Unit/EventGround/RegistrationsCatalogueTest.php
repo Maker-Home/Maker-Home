@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Support\Api\RefusalResponse;
 use App\Support\Contract\ContractFrame;
@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * The values registering for an event adds to the catalogues (docs/design.md PRM-1, PRM-2, API-10, section
  * 6.3, EVT-3, EVT-7), each whole: where it sits, who is given it, the status it answers with and what it
- * means; with the charge origin, the kind of invoice, the tag and the settings.
+ * means; with the charge origin, the type of invoice, the tag and the settings.
  */
 final class RegistrationsCatalogueTest extends TestCase
 {
@@ -74,22 +74,22 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertSame([], Permission::EventsRegistrationManage->relationships());
     }
 
-    public function test_each_refusal_code_has_the_status_of_its_kind_and_a_meaning(): void
+    public function test_each_refusal_code_has_the_status_of_its_type_and_a_meaning(): void
     {
         foreach (self::REFUSALS as $value => $status) {
             $code = RefusalCode::from($value);
-            $this->assertSame($status, RefusalResponse::statusOf($code->kind()), $value);
+            $this->assertSame($status, RefusalResponse::statusOf($code->type()), $value);
             $this->assertNotFalse((new \ReflectionEnumBackedCase(RefusalCode::class, $code->name))->getDocComment(), $value);
         }
     }
 
-    public function test_the_two_hooks_the_origin_the_kind_of_invoice_and_the_tag(): void
+    public function test_the_two_hooks_the_origin_the_type_of_invoice_and_the_tag(): void
     {
         $this->assertSame(['registration.confirmed', 'registration.canceled'], [HookName::RegistrationConfirmed->value, HookName::RegistrationCanceled->value]);
         $this->assertSame(HookArea::Events, HookName::RegistrationConfirmed->area());
         $this->assertSame(HookArea::Events, HookName::RegistrationCanceled->area());
         $this->assertSame('eventRegistration', PaymentsChargeOrigin::EventRegistration->value);
-        $this->assertSame('registration', LedgerInvoiceKind::Registration->value);
+        $this->assertSame('registration', LedgerInvoiceType::Registration->value);
         $this->assertNotSame('', trim(ContractFrame::TAGS['registrations']));
     }
 

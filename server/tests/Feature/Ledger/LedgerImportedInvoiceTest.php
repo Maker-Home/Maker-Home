@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerAdjustmentKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerLineState;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Ledger\Credit;
@@ -101,7 +101,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
 
     public function test_once_its_source_is_history_an_imported_line_paid_in_full_here_runs_no_handler(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $handler = $this->handlerOf(InvoiceLineType::MembershipTerm);
         $source = $this->source();
         $payer = $this->people->person();
         $paid = $this->imported($source, $payer);
@@ -112,9 +112,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $stateOf = static fn (Invoice $invoice): LedgerLineState => $reader->figures([$reader->linesOf($invoice)[0]->id])[$reader->linesOf($invoice)[0]->id]->state();
 
         $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($paid, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null));
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($waived, $this->linesOf($waived)[0], LedgerAdjustmentKind::Waive, 5000, 'Forgiven.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($waived, $this->linesOf($waived)[0], LedgerAdjustmentType::Waive, 5000, 'Forgiven.', null));
         $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($voided, $this->ledgerRows->money(3000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null));
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voided, $this->linesOf($voided)[0], LedgerAdjustmentKind::Void, 2000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voided, $this->linesOf($voided)[0], LedgerAdjustmentType::Void, 2000, 'Part taken back.', null));
 
         $this->assertSame([LedgerLineState::Paid, LedgerLineState::Paid, LedgerLineState::Paid], [$stateOf($paid), $stateOf($waived), $stateOf($voided)]);
         $this->assertSame([], $handler->paid, 'A line an import brought names nothing of this system\'s to carry out.');
@@ -181,9 +181,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
     private function imported(InstalledPlugin $source, Person $payer): Invoice
     {
         $key = MoneyImport::invoiceKey($source->id->value, 'inv-'.$this->unknownId()->value);
-        $line = new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, $key, 'Membership term', $this->ledgerRows->money(5000)));
-        $import = new Actor(origin: ActorOrigin::Import, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'import');
-        $invoice = $this->actors->actingAs($import, fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(-30), originKey: $key)));
+        $line = new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $key, 'Membership term', $this->ledgerRows->money(5000)));
+        $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'import');
+        $invoice = $this->actors->actingAs($import, fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::Renewal, [$line], $this->ledgerRows->day(-30), originKey: $key)));
         $this->assertInstanceOf(Invoice::class, $invoice);
 
         return $invoice;

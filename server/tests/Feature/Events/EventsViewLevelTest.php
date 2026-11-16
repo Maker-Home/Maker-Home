@@ -49,7 +49,7 @@ final class EventsViewLevelTest extends EventsTestCase
             ['DELETE', "/api/v1/courses/{$course->id}", null],
             ['POST', '/api/v1/events', ['title' => 'Refused', 'categoryIds' => [$category->id]]],
             ['PATCH', "/api/v1/events/{$event->public_id}", ['title' => 'Refused']],
-            ['PUT', "/api/v1/events/{$event->public_id}/meetings", ['meetings' => [['startsAt' => self::iso($this->at(3))]], 'place' => ['kind' => 'room', 'roomId' => $room->id], 'reason' => 'Moved.']],
+            ['PUT', "/api/v1/events/{$event->public_id}/meetings", ['meetings' => [['startsAt' => self::iso($this->at(3))]], 'place' => ['type' => 'room', 'roomId' => $room->id], 'reason' => 'Moved.']],
             ['POST', "/api/v1/events/{$event->public_id}/publication", null],
             ['POST', "/api/v1/events/{$event->public_id}/cancellation", ['reason' => 'Gone.']],
             ['POST', "/api/v1/events/{$event->public_id}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2]],

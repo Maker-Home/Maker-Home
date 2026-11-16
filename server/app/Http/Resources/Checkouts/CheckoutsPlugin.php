@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Checkouts;
 
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Services\Checkouts\PaymentPluginOffers;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
@@ -18,13 +18,13 @@ final readonly class CheckoutsPlugin
     /**
      * @param  PublicId  $id  The plugin's id, which a checkout is started with.
      * @param  string  $name  The plugin's name.
-     * @param  PaymentPresentationKind  $presents  Its own fields on the frontend's page, or its company's own page.
+     * @param  PaymentPresentationType  $presents  Its own fields on the frontend's page, or its company's own page.
      * @param  bool  $savesMethod  Whether it saves the method a payer enters, to be charged later.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
-        public PaymentPresentationKind $presents,
+        public PaymentPresentationType $presents,
         public bool $savesMethod,
     ) {}
 

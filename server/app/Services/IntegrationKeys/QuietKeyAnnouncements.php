@@ -59,7 +59,7 @@ final readonly class QuietKeyAnnouncements
         $expected = $this->keys->expected();
         $facts = $this->health->of($expected);
         foreach ($expected as $key) {
-            if (($facts[$key->id] ?? null)?->quiet === true && $this->announceQuiet($key, $now, $facts[$key->id]->lastCalledAt)) {
+            if (($facts[$key->id] ?? null)?->quiet === true && $this->announceQuiet($key, $now, $facts[$key->id]->lastUsedAt)) {
                 $quiet++;
             }
         }
@@ -82,19 +82,19 @@ final readonly class QuietKeyAnnouncements
             if ($claimedAt === null) {
                 return false;
             }
-            $lastCalledAt = $this->health->ofOne($key)->lastCalledAt;
-            if ($lastCalledAt !== null && $lastCalledAt->greaterThan($claimedAt)) {
+            $lastUsedAt = $this->health->ofOne($key)->lastUsedAt;
+            if ($lastUsedAt !== null && $lastUsedAt->greaterThan($claimedAt)) {
                 if (! $this->health->releaseQuiet($key, $claimedAt)) {
                     return false;
                 }
                 $this->hooks->announce(HookName::IntegrationHeard, [
                     'integrationKeyId' => $key->public_id,
-                    'lastCalledAt' => $lastCalledAt->format('Y-m-d\TH:i:s\Z'),
+                    'lastUsedAt' => $lastUsedAt->format('Y-m-d\TH:i:s\Z'),
                 ]);
 
                 return true;
             }
-            if ($key->expected_every_seconds === null || ! $key->isLiveAt($now)) {
+            if ($key->heartbeat_interval_seconds === null || ! $key->isLiveAt($now)) {
                 $this->health->releaseQuiet($key, $claimedAt);
             }
 
@@ -107,19 +107,19 @@ final readonly class QuietKeyAnnouncements
      *
      * @param  IntegrationKey  $key  A quiet key.
      * @param  CarbonImmutable  $now  The time of the run, which the claim records.
-     * @param  ?CarbonImmutable  $lastCalledAt  When it last called.
+     * @param  ?CarbonImmutable  $lastUsedAt  When it last called.
      * @return bool Whether it was announced now.
      */
-    private function announceQuiet(IntegrationKey $key, CarbonImmutable $now, ?CarbonImmutable $lastCalledAt): bool
+    private function announceQuiet(IntegrationKey $key, CarbonImmutable $now, ?CarbonImmutable $lastUsedAt): bool
     {
-        return $this->database->transaction(function () use ($key, $now, $lastCalledAt): bool {
+        return $this->database->transaction(function () use ($key, $now, $lastUsedAt): bool {
             if (! $this->health->claimQuiet($key, $now)) {
                 return false;
             }
             $this->hooks->announce(HookName::IntegrationQuiet, [
                 'integrationKeyId' => $key->public_id,
-                'lastCalledAt' => $lastCalledAt?->format('Y-m-d\TH:i:s\Z'),
-                'expectedEverySeconds' => $key->expected_every_seconds,
+                'lastUsedAt' => $lastUsedAt?->format('Y-m-d\TH:i:s\Z'),
+                'heartbeatIntervalSeconds' => $key->heartbeat_interval_seconds,
             ]);
 
             return true;

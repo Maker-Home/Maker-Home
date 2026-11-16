@@ -50,9 +50,9 @@ final class CourseOperationsTest extends CoursesTestCase
                 ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone'],
             ]);
         $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_kind', 'course')->where('record_public_id', $id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createCourse'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
-        $this->assertSame(2, DB::table('audit_entries')->where('record_kind', 'courseAgeLine')->where('operation_id', 'createCourse')->where('actor_person_id', $admin->public_id)->count());
+        $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'courseAgeLine')->where('operation_id', 'createCourse')->where('actor_person_id', $admin->public_id)->count());
     }
 
     public function test_a_course_states_its_categories_who_can_come_and_the_waiver_and_a_change_replaces_them_whole(): void
@@ -131,7 +131,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->callOperation('PATCH', '/api/v1/courses/'.$course->public_id, ['grantsCertification' => 'x'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['grantsCertification']]]);
 
         $this->assertSame($before, DB::table('courses')->count());
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'course')->where('record_public_id', $course->public_id)->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $course->public_id)->count());
     }
 
     public function test_a_price_in_another_currency_is_refused_with_its_field_named_and_nothing_is_written(): void
@@ -184,10 +184,10 @@ final class CourseOperationsTest extends CoursesTestCase
             ->assertJsonPath('materialsFee', self::money(1500))->assertJsonPath('seats', 4)->assertJsonPath('lengthSeconds', 10800);
         $this->callOperation('PATCH', $path, ['lengthSeconds' => null, 'description' => "One\rTwo"], $as)->assertStatus(200)
             ->assertJsonPath('lengthSeconds', null)->assertJsonPath('seats', 4)->assertJsonPath('description', "One\nTwo");
-        $entries = DB::table('audit_entries')->where('record_kind', 'course')->where('record_public_id', $course->public_id)->count();
+        $entries = DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $course->public_id)->count();
         $this->callOperation('PATCH', $path, ['seats' => 4, 'memberPrice' => self::money(0)], $as)->assertStatus(200);
 
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_kind', 'course')->where('record_public_id', $course->public_id)->count());
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'course')->where('record_public_id', $course->public_id)->count());
         $stored = $this->stored(Course::class)->whereKey($course->id)->sole();
         $this->assertSame([0, null, null, 1500], [$stored->member_price_amount, $stored->nonmember_price_amount, $stored->nonmember_price_currency, $stored->materials_fee_amount]);
     }
@@ -211,7 +211,7 @@ final class CourseOperationsTest extends CoursesTestCase
         [$admin, $as] = $this->signedIn([Permission::EventsCourseManage]);
         $course = $this->courses->forMembers();
         $path = '/api/v1/courses/'.$course->public_id;
-        $lineEntries = static fn (string $action): int => DB::table('audit_entries')->where('record_kind', 'courseAgeLine')->where('operation_id', 'changeCourse')->where('actor_person_id', $admin->public_id)->where('action', $action)->count();
+        $lineEntries = static fn (string $action): int => DB::table('audit_entries')->where('record_type', 'courseAgeLine')->where('operation_id', 'changeCourse')->where('actor_person_id', $admin->public_id)->where('action', $action)->count();
 
         $this->callOperation('PATCH', $path, ['whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]]], $as)->assertStatus(200)
             ->assertJsonPath('whoCanCome.ageLines.0.line', 'withGuardian')->assertJsonPath('whoCanCome.ageLines.1.line', 'alone')->assertJsonPath('whoCanCome.ageLines.2.line', 'alone');

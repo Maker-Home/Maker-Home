@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Support\Imports\ImportFields;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Client\Factory;
@@ -52,10 +52,10 @@ final class WildApricotSandboxTest extends TestCase
     {
         $source = $this->source();
 
-        $invoices = $this->readAll($source, ImportKind::Invoices, true);
-        $outlines = $this->readAll($source, ImportKind::Payments, true);
+        $invoices = $this->readAll($source, ImportType::Invoices, true);
+        $outlines = $this->readAll($source, ImportType::Payments, true);
         $payer = $outlines === [] ? null : $outlines[0][1][ImportFields::PERSON_REFERENCE] ?? null;
-        $payments = is_string($payer) ? $this->readAll($source, ImportKind::Payments, false, [$payer]) : [];
+        $payments = is_string($payer) ? $this->readAll($source, ImportType::Payments, false, [$payer]) : [];
 
         $this->assertSame(count($invoices), count(array_unique(array_map(static fn (array $record): string => $record[0], $invoices))), 'Each invoice is read once.');
         foreach ($payments as [$id, $fields]) {
@@ -66,20 +66,20 @@ final class WildApricotSandboxTest extends TestCase
     }
 
     /**
-     * Read every record of a kind, as the engine does.
+     * Read every record of a type, as the engine does.
      *
      * @param  WildApricotImportSource  $source  The source.
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      * @param  bool  $outline  Whether in outline.
      * @param  ?list<string>  $onlyPeople  The only people read; null for everyone.
      * @return list<array{0: string, 1: array<string, string|int|float|bool|null>}> Each record's id and fields.
      */
-    private function readAll(WildApricotImportSource $source, ImportKind $kind, bool $outline, ?array $onlyPeople = null): array
+    private function readAll(WildApricotImportSource $source, ImportType $type, bool $outline, ?array $onlyPeople = null): array
     {
         $records = [];
         $cursor = null;
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
+            $page = $source->read(new ImportRequest($type, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
             $this->assertInstanceOf(ImportPage::class, $page);
             foreach ($page->records as $record) {
                 $records[] = [$record->outsideId, $record->fields];

@@ -67,12 +67,12 @@ final class HardwareLocationTest extends ShopsTestCase
         $admin = $this->manager();
         $toolId = $this->tool($admin['headers']);
         foreach (range(1, 8) as $piece) {
-            $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$piece.' '.$toolId, 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$piece.' '.$toolId, 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
         }
         $ninth = $this->addReader($admin['headers']);
 
         $this->assertAnswersAsDeclared($this->locate($admin['headers'], $ninth['id'], 'tool', $toolId)->assertStatus(422)->assertJsonPath('error.code', 'locationFull'));
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader nine', 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'locationFull');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader nine', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'locationFull');
         $read = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->assertStatus(200);
         $this->assertCount(8, (array) $read->json('hardware'));
     }

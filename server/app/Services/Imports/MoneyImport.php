@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -176,8 +176,8 @@ final readonly class MoneyImport
         $voided = $fromOutlines ? array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, array_filter($outlines->invoices, ImportedInvoice::voidedIn(...))), true) : [];
         $invoices = $invoices === null ? null : array_values(array_filter($invoices, static fn (ImportedRecord $record): bool => ! isset($voided[$record->outsideId])));
         $outlined = $fromOutlines ? [
-            ImportKind::Invoices->value => array_diff_key(array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->invoices), true), $voided),
-            ImportKind::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->payments), true),
+            ImportType::Invoices->value => array_diff_key(array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->invoices), true), $voided),
+            ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->payments), true),
         ] : [];
         /** @var \ArrayObject<string, true> $measured */
         $measured = new \ArrayObject;
@@ -197,14 +197,14 @@ final readonly class MoneyImport
                 if ($payer !== null) {
                     $this->database->transaction(fn (): bool => $this->keepRead($pluginId, $source, $ofInvoices, $ofPayments));
                 }
-                $ids = static fn (array $records, string $kind): array => array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $records), static fn (string $id): bool => isset($outlined[$kind][$id])));
-                $theirInvoices = $ids($ofInvoices, ImportKind::Invoices->value);
-                $theirPayments = $ids($ofPayments, ImportKind::Payments->value);
+                $ids = static fn (array $records, string $type): array => array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $records), static fn (string $id): bool => isset($outlined[$type][$id])));
+                $theirInvoices = $ids($ofInvoices, ImportType::Invoices->value);
+                $theirPayments = $ids($ofPayments, ImportType::Payments->value);
                 foreach ($theirInvoices as $id) {
-                    $measured[ImportedDocuments::key(ImportKind::Invoices, $id)] = true;
+                    $measured[ImportedDocuments::key(ImportType::Invoices, $id)] = true;
                 }
                 foreach ($theirPayments as $id) {
-                    $measured[ImportedDocuments::key(ImportKind::Payments, $id)] = true;
+                    $measured[ImportedDocuments::key(ImportType::Payments, $id)] = true;
                 }
                 $this->measureIds($source, $theirInvoices, $theirPayments, $figures);
             };
@@ -222,14 +222,14 @@ final readonly class MoneyImport
         }
         if ($outlines !== null) {
             $read = [
-                ImportKind::Invoices->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices ?? []), true),
-                ImportKind::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments ?? []), true),
+                ImportType::Invoices->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices ?? []), true),
+                ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments ?? []), true),
             ];
             $this->placeOutlines($pluginId, $source, $outlines, $read, $tally, $figures);
             $this->measureIds(
                 $source,
-                array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportKind::Invoices->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportKind::Invoices, $id)]))),
-                array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportKind::Payments->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportKind::Payments, $id)]))),
+                array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportType::Invoices->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportType::Invoices, $id)]))),
+                array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportType::Payments->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportType::Payments, $id)]))),
                 $figures,
             );
         }
@@ -237,10 +237,10 @@ final readonly class MoneyImport
             // A list is counted as gone from only where it was shown whole: the outlines always are.
             $readInFull = static fn (?array $records): array => array_values(array_map(static fn (ImportedRecord $record): string => self::referenceOf($record->outsideId), $records ?? []));
             if ($invoices !== null) {
-                $figures->invoicesGone = $this->listGone($source, ImportKind::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
+                $figures->invoicesGone = $this->listGone($source, ImportType::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
             }
             if ($payments !== null && ($paymentsWhole || $fromOutlines)) {
-                $figures->paymentsGone = $this->listGone($source, ImportKind::Payments, [...$figures->payments, ...($fromOutlines ? $readInFull($payments) : [])], $tally);
+                $figures->paymentsGone = $this->listGone($source, ImportType::Payments, [...$figures->payments, ...($fromOutlines ? $readInFull($payments) : [])], $tally);
             }
         }
 
@@ -257,7 +257,7 @@ final readonly class MoneyImport
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $source  The public id of the source's plugin record.
      * @param  ImportOutlines  $outlines  The outlines.
-     * @param  array<string, array<string, true>>  $read  The source's ids read in full this run, by kind.
+     * @param  array<string, array<string, true>>  $read  The source's ids read in full this run, by type.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ImportedMoneyFigures  $figures  Added to.
      */
@@ -272,11 +272,11 @@ final readonly class MoneyImport
 
             return $placed[$reference] ??= $this->payerOf($pluginId, $reference) !== null;
         };
-        $kind = ImportKind::Invoices->value;
+        $type = ImportType::Invoices->value;
         foreach ($outlines->invoices as $record) {
             $reference = self::referenceOf($record->outsideId);
             if (ImportedInvoice::voidedIn($record)) {
-                $tally->read(ImportKind::Invoices, $reference);
+                $tally->read(ImportType::Invoices, $reference);
                 $figures->voidedInvoices[] = $reference;
                 $existing = Invoice::query()->where('origin_key', self::invoiceKey($source, $record->outsideId))->first();
                 if ($existing === null) {
@@ -285,7 +285,7 @@ final readonly class MoneyImport
                     continue;
                 }
                 $figures->voidedHere++;
-                $tally->gone($kind, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
+                $tally->gone($type, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
 
                 continue;
             }
@@ -297,7 +297,7 @@ final readonly class MoneyImport
                 $figures->invoiced += $sourceFigures[0];
                 $figures->owed += $sourceFigures[1];
             }
-            if (isset($read[$kind][$record->outsideId]) || ! $outlines->waits(ImportKind::Invoices, $record->outsideId)) {
+            if (isset($read[$type][$record->outsideId]) || ! $outlines->waits(ImportType::Invoices, $record->outsideId)) {
                 continue;
             }
             $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
@@ -306,15 +306,15 @@ final readonly class MoneyImport
 
                 continue;
             }
-            $tally->read(ImportKind::Invoices, $reference);
-            self::list($tally, $kind, $reference, ImportRowProblem::holdsCardNumber($record) ? ImportRowProblem::cardDetails() : new ImportRowProblem($payer === null ? 'It does not name the person who pays it.' : 'The person who pays it is not placed.'));
+            $tally->read(ImportType::Invoices, $reference);
+            self::list($tally, $type, $reference, ImportRowProblem::holdsCardNumber($record) ? ImportRowProblem::cardDetails() : new ImportRowProblem($payer === null ? 'It does not name the person who pays it.' : 'The person who pays it is not placed.'));
         }
-        $kind = ImportKind::Payments->value;
+        $type = ImportType::Payments->value;
         foreach ($outlines->payments as $record) {
             $reference = self::referenceOf($record->outsideId);
             $figures->payments[] = $reference;
             $this->countSourcePayment($record, $figures);
-            if (ImportedPayment::isDonation($record) || isset($read[$kind][$record->outsideId]) || ! $outlines->waits(ImportKind::Payments, $record->outsideId)) {
+            if (ImportedPayment::isDonation($record) || isset($read[$type][$record->outsideId]) || ! $outlines->waits(ImportType::Payments, $record->outsideId)) {
                 continue;
             }
             $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
@@ -323,8 +323,8 @@ final readonly class MoneyImport
 
                 continue;
             }
-            $tally->read(ImportKind::Payments, $reference);
-            self::list($tally, $kind, $reference, ImportRowProblem::holdsCardNumber($record) ? ImportRowProblem::cardDetails() : new ImportRowProblem($payer === null ? 'It does not name the person who paid.' : 'The person who paid is not placed.'));
+            $tally->read(ImportType::Payments, $reference);
+            self::list($tally, $type, $reference, ImportRowProblem::holdsCardNumber($record) ? ImportRowProblem::cardDetails() : new ImportRowProblem($payer === null ? 'It does not name the person who paid.' : 'The person who paid is not placed.'));
         }
     }
 
@@ -372,10 +372,10 @@ final readonly class MoneyImport
         $broughtInvoices = array_fill_keys(array_map(static fn (Invoice $invoice): string => (string) $invoice->origin_key, $this->broughtInvoices($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices))), true);
         $broughtPayments = array_fill_keys(array_map(static fn (Payment $payment): string => $payment->reference, $this->broughtPayments($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments))), true);
         foreach ($invoices as $record) {
-            $this->documents->keep($pluginId, ImportKind::Invoices, $record->outsideId, $record->changedAt, isset($broughtInvoices[self::invoiceKey($source, $record->outsideId)]));
+            $this->documents->keep($pluginId, ImportType::Invoices, $record->outsideId, $record->changedAt, isset($broughtInvoices[self::invoiceKey($source, $record->outsideId)]));
         }
         foreach ($payments as $record) {
-            $this->documents->keep($pluginId, ImportKind::Payments, $record->outsideId, $record->changedAt, isset($broughtPayments[self::paymentKey($source, $record->outsideId)]));
+            $this->documents->keep($pluginId, ImportType::Payments, $record->outsideId, $record->changedAt, isset($broughtPayments[self::paymentKey($source, $record->outsideId)]));
         }
 
         return true;
@@ -389,8 +389,8 @@ final readonly class MoneyImport
      * (MIG-3). Payments read only where they changed are counted, and give no total nor anything gone. A
      * whole run also counts the payments of donations, and, where every payment was read, how many the
      * source says it refunded and what that comes to, against none here, since no refund is brought yet;
-     * from outlines, it counts how many documents of each kind are still to bring, never listed one by one.
-     * A refresh of one person counts by kind alone, since its totals would be that person's account (SEC-10).
+     * from outlines, it counts how many documents of each type are still to bring, never listed one by one.
+     * A refresh of one person counts by type alone, since its totals would be that person's account (SEC-10).
      *
      * @param  ImportedMoneyFigures  $figures  What the run read and what is here of it.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
@@ -496,10 +496,10 @@ final readonly class MoneyImport
      */
     private function placeInvoice(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, bool $countsSource = true): void
     {
-        $kind = ImportKind::Invoices->value;
+        $type = ImportType::Invoices->value;
         $key = self::invoiceKey($source, $record->outsideId);
         $reference = self::referenceOf($record->outsideId);
-        $tally->read(ImportKind::Invoices, $reference);
+        $tally->read(ImportType::Invoices, $reference);
         $imported = ImportedInvoice::from($record, $currency, $payer === null ? self::NO_PAYER : $payer->public_id);
         if ($imported instanceof ImportRowProblem) {
             if ($countsSource) {
@@ -512,7 +512,7 @@ final readonly class MoneyImport
                     $figures->owed += $sourceFigures[1];
                 }
             }
-            self::list($tally, $kind, $reference, $imported);
+            self::list($tally, $type, $reference, $imported);
 
             return;
         }
@@ -525,7 +525,7 @@ final readonly class MoneyImport
                 return;
             }
             $figures->voidedHere++;
-            $tally->gone($kind, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
+            $tally->gone($type, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
 
             return;
         }
@@ -535,7 +535,7 @@ final readonly class MoneyImport
             $figures->owed += $imported->owedAtSource();
         }
         if ($payer === null) {
-            $tally->unplaced($kind, $reference, 'The person who pays it is not placed.');
+            $tally->unplaced($type, $reference, 'The person who pays it is not placed.');
 
             return;
         }
@@ -543,15 +543,15 @@ final readonly class MoneyImport
             if ($this->invoiceFacts($existing) === self::sourceInvoiceFacts($payer, $imported)) {
                 $tally->count(ImportOutcome::Unchanged);
             } else {
-                $tally->refused($kind, $reference, self::CHANGED_SINCE);
+                $tally->refused($type, $reference, self::CHANGED_SINCE);
             }
 
             return;
         }
         $raisedAt = $imported->raisedOn === null ? null : $this->days->momentOf($imported->raisedOn);
-        $brought = $this->database->transaction(fn (): Invoice|Refusal => $this->ledger->bringInvoice(new NewInvoice($payer, $imported->kind, $imported->lines, $imported->dueOn, originKey: $key, raisedAt: $raisedAt)));
+        $brought = $this->database->transaction(fn (): Invoice|Refusal => $this->ledger->bringInvoice(new NewInvoice($payer, $imported->type, $imported->lines, $imported->dueOn, originKey: $key, raisedAt: $raisedAt)));
         if ($brought instanceof Refusal) {
-            $tally->refused($kind, $reference, $brought->message);
+            $tally->refused($type, $reference, $brought->message);
 
             return;
         }
@@ -572,16 +572,16 @@ final readonly class MoneyImport
      */
     private function placePayment(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, \ArrayObject $companies, bool $countsSource = true): void
     {
-        $kind = ImportKind::Payments->value;
+        $type = ImportType::Payments->value;
         $reference = self::referenceOf($record->outsideId);
-        $tally->read(ImportKind::Payments, $reference);
+        $tally->read(ImportType::Payments, $reference);
         if ($countsSource) {
             $figures->payments[] = $reference;
             $this->countSourcePayment($record, $figures);
         }
         $imported = ImportedPayment::from($record, $currency);
         if ($imported instanceof ImportRowProblem) {
-            self::list($tally, $kind, $reference, $imported);
+            self::list($tally, $type, $reference, $imported);
 
             return;
         }
@@ -590,7 +590,7 @@ final readonly class MoneyImport
             return;
         }
         if ($payer === null) {
-            $tally->unplaced($kind, $reference, 'The person who paid is not placed.');
+            $tally->unplaced($type, $reference, 'The person who paid is not placed.');
 
             return;
         }
@@ -605,7 +605,7 @@ final readonly class MoneyImport
             $prefix = self::paymentKey($source, '');
             $other = $companies[$imported->companyReference] ?? self::sourceIdOf($this->details->otherWithCompanyReference($prefix, $imported->companyReference, $key), $prefix);
             if ($other !== null) {
-                $tally->refused($kind, $reference, "The payment company's id for it is that of another payment brought from the source, {$other}: one payment may be held there under two ids. Decide which is the one, and record the other here by hand if it is a payment of its own.");
+                $tally->refused($type, $reference, "The payment company's id for it is that of another payment brought from the source, {$other}: one payment may be held there under two ids. Decide which is the one, and record the other here by hand if it is a payment of its own.");
 
                 return;
             }
@@ -615,12 +615,12 @@ final readonly class MoneyImport
         foreach ($imported->allocations as [$invoiceReference, $allocated]) {
             $invoice = Invoice::query()->where('origin_key', self::invoiceKey($source, $invoiceReference))->first();
             if ($invoice === null || ! $invoice->brought_by_import) {
-                $tally->unplaced($kind, $reference, "It pays an invoice that is not brought here, {$invoiceReference}.");
+                $tally->unplaced($type, $reference, "It pays an invoice that is not brought here, {$invoiceReference}.");
 
                 return;
             }
             if ($invoice->payer_person_id !== $payer->id) {
-                $tally->unplaced($kind, $reference, "It pays an invoice of someone else here, {$invoiceReference}.");
+                $tally->unplaced($type, $reference, "It pays an invoice of someone else here, {$invoiceReference}.");
 
                 return;
             }
@@ -647,7 +647,7 @@ final readonly class MoneyImport
             return $brought;
         });
         if ($brought instanceof Refusal) {
-            $tally->refused($kind, $reference, $brought->message);
+            $tally->refused($type, $reference, $brought->message);
 
             return;
         }
@@ -670,15 +670,15 @@ final readonly class MoneyImport
      */
     private function compareBrought(Payment $existing, Person $payer, ImportedPayment $imported, string $reference, ImportTally $tally): void
     {
-        $kind = ImportKind::Payments->value;
+        $type = ImportType::Payments->value;
         if ($existing->payer_person_id !== $payer->id || $existing->amount !== $imported->amount || $existing->currency !== $imported->currency || $existing->received_on !== $imported->receivedOn || $existing->method !== $imported->method) {
-            $tally->refused($kind, $reference, self::CHANGED_SINCE);
+            $tally->refused($type, $reference, self::CHANGED_SINCE);
 
             return;
         }
         $broughtWith = $this->details->of($existing)?->source_allocations;
         if ($broughtWith !== null && $broughtWith !== $imported->allocations) {
-            $tally->refused($kind, $reference, 'The source has allocated it otherwise since it was brought: to other invoices, or other amounts of them. A row of the ledger is never changed, so it is left as it was brought: correct it here by hand.');
+            $tally->refused($type, $reference, 'The source has allocated it otherwise since it was brought: to other invoices, or other amounts of them. A row of the ledger is never changed, so it is left as it was brought: correct it here by hand.');
 
             return;
         }
@@ -724,18 +724,18 @@ final readonly class MoneyImport
     }
 
     /**
-     * List each record of a kind brought here from a source that a whole read did not give, by the source's
+     * List each record of a type brought here from a source that a whole read did not give, by the source's
      * id and the payer here, for an admin to void here (R117), and answer how many.
      *
      * @param  string  $source  The public id of the source's plugin record.
-     * @param  ImportKind  $kind  Invoices or payments.
-     * @param  list<string>  $read  The source's ids read of the kind, as lines name them.
+     * @param  ImportType  $type  Invoices or payments.
+     * @param  list<string>  $read  The source's ids read of the type, as lines name them.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function listGone(string $source, ImportKind $kind, array $read, ImportTally $tally): int
+    private function listGone(string $source, ImportType $type, array $read, ImportTally $tally): int
     {
         $given = array_fill_keys($read, true);
-        $invoices = $kind === ImportKind::Invoices;
+        $invoices = $type === ImportType::Invoices;
         $prefix = $invoices ? self::invoiceKey($source, '') : self::paymentKey($source, '');
         $pattern = addcslashes($prefix, '\\%_').'%';
         $rows = $invoices
@@ -748,7 +748,7 @@ final readonly class MoneyImport
                 continue;
             }
             $gone++;
-            $tally->gone($kind->value, $reference, 'The source no longer gives it: it was voided or deleted there. The import changes no row of the ledger: void it here.', $payerId);
+            $tally->gone($type->value, $reference, 'The source no longer gives it: it was voided or deleted there. The import changes no row of the ledger: void it here.', $payerId);
         }
 
         return $gone;
@@ -758,18 +758,18 @@ final readonly class MoneyImport
      * List a record that cannot be brought: refused where a rule here refuses it, else not placed.
      *
      * @param  ImportTally  $tally  What the run has done.
-     * @param  string  $kind  Its kind at the source.
+     * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's id for it, or {@see WITHHELD_REFERENCE}.
      * @param  ImportRowProblem  $problem  Why.
      */
-    private static function list(ImportTally $tally, string $kind, string $reference, ImportRowProblem $problem): void
+    private static function list(ImportTally $tally, string $type, string $reference, ImportRowProblem $problem): void
     {
         if ($problem->refused) {
-            $tally->refused($kind, $reference, $problem->reason);
+            $tally->refused($type, $reference, $problem->reason);
 
             return;
         }
-        $tally->unplaced($kind, $reference, $problem->reason);
+        $tally->unplaced($type, $reference, $problem->reason);
     }
 
     /**
@@ -787,7 +787,7 @@ final readonly class MoneyImport
      * The source's id in one of the import's keys, as a line may name it; null for no key.
      *
      * @param  ?string  $key  The key.
-     * @param  string  $prefix  The front of every key of its kind from the source.
+     * @param  string  $prefix  The front of every key of its type from the source.
      */
     private static function sourceIdOf(?string $key, string $prefix): ?string
     {
@@ -802,13 +802,13 @@ final readonly class MoneyImport
      */
     private function payerOf(int $pluginId, string $personReference): ?Person
     {
-        $link = $this->links->find($pluginId, ImportLinkKind::Person, $personReference);
+        $link = $this->links->find($pluginId, ImportLinkType::Person, $personReference);
 
         return $link === null ? null : Person::query()->whereKey($link->localId())->first();
     }
 
     /**
-     * What an invoice brought stands at, to set beside what the source gives now: its payer, kind, due
+     * What an invoice brought stands at, to set beside what the source gives now: its payer, type, due
      * day, currency and lines with their taxes.
      *
      * @param  Invoice  $invoice  The invoice.
@@ -824,10 +824,10 @@ final readonly class MoneyImport
 
         return [
             $invoice->payer_person_id,
-            $invoice->kind->value,
+            $invoice->type->value,
             $invoice->due_on,
             $invoice->currency,
-            array_map(static fn (InvoiceLine $line): array => [$line->kind->value, $line->words, $line->amount, $line->term_starts_on, $line->term_ends_on, $taxes[$line->id] ?? []], $lines),
+            array_map(static fn (InvoiceLine $line): array => [$line->type->value, $line->words, $line->amount, $line->term_starts_on, $line->term_ends_on, $taxes[$line->id] ?? []], $lines),
         ];
     }
 
@@ -842,11 +842,11 @@ final readonly class MoneyImport
     {
         return [
             $payer->id,
-            $imported->kind->value,
+            $imported->type->value,
             $imported->dueOn,
             $imported->currency,
             array_map(static fn (PricedLine $line): array => [
-                $line->item->kind->value,
+                $line->item->type->value,
                 $line->item->words,
                 $line->beforeTax()->amount,
                 $line->item->term?->startsOn,

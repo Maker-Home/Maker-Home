@@ -7,7 +7,7 @@ namespace App\Services\RateLimits;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\CursorPager;
@@ -24,12 +24,12 @@ use Psr\Clock\ClockInterface;
  * The security events (docs/design.md SEC-28): refusals counted as they happen, in the working table
  * `security_events`, and the one reader of what is being limited now (SEC-7).
  *
- * One row counts one subject's refusals of one kind in one window, so a flood of refusals is one row
+ * One row counts one subject's refusals of one type in one window, so a flood of refusals is one row
  * that grows and not a row each. For a limit, the window is the wait the limiter gave, and a row whose
- * window has not ended is a source or target that is over its limit now; for any other kind it is the
+ * window has not ended is a source or target that is over its limit now; for any other type it is the
  * hour. Each row has a random id of its own, made when the row is, which the queue names its item by.
  * Rows are purged by age. While the table's migration, or that of its id, is pending nothing is counted
- * or read, so a refusal still leaves as it should. The security events queue reads the rows whose count reached its kind's
+ * or read, so a refusal still leaves as it should. The security events queue reads the rows whose count reached its type's
  * number ({@see SecurityAlerts}).
  */
 final readonly class SecurityEvents implements RefusedPermissions
@@ -37,8 +37,8 @@ final readonly class SecurityEvents implements RefusedPermissions
     /** PostgreSQL's codes for a table, and a column, that does not exist: a migration still pending. */
     private const array PENDING = ['42P01', '42703'];
 
-    /** The kinds whose subject is a key's id and an address, which are an item about the key. */
-    private const array KEY_KINDS = [SecurityEventKind::KeyNewAddress->value, SecurityEventKind::KeyUnusualVolume->value];
+    /** The types whose subject is a key's id and an address, which are an item about the key. */
+    private const array KEY_TYPES = [SecurityEventType::KeyNewAddress->value, SecurityEventType::KeyUnusualVolume->value];
 
     /**
      * @param  WorkingStore  $store  Writes the working table.
@@ -64,41 +64,41 @@ final readonly class SecurityEvents implements RefusedPermissions
      */
     public function countOverLimit(RateLimitClass $class, CountedBy $countedBy, string $subject, \DateTimeInterface $windowEndsAt): void
     {
-        $this->count(SecurityEventKind::OverLimit, $subject, $class, $countedBy, $this->now(), CarbonImmutable::instance($windowEndsAt)->utc());
+        $this->count(SecurityEventType::OverLimit, $subject, $class, $countedBy, $this->now(), CarbonImmutable::instance($windowEndsAt)->utc());
     }
 
     /**
      * Count a refusal that is not a limit: a bad credential or a blocked address, within the hour.
      *
-     * @param  SecurityEventKind  $kind  The refusal.
+     * @param  SecurityEventType  $type  The refusal.
      * @param  string  $subject  Where it came from: the caller's address, as a limit counts it.
      *
      * @throws \InvalidArgumentException For a limit, which is counted with its class.
      */
-    public function countRefusal(SecurityEventKind $kind, string $subject): void
+    public function countRefusal(SecurityEventType $type, string $subject): void
     {
-        if ($kind === SecurityEventKind::OverLimit) {
+        if ($type === SecurityEventType::OverLimit) {
             throw new \InvalidArgumentException('A limit is counted with its class, by countOverLimit().');
         }
         $now = $this->now();
-        $this->count($kind, $subject, null, null, $now, $now->startOfHour()->addHour());
+        $this->count($type, $subject, null, null, $now, $now->startOfHour()->addHour());
     }
 
     /**
-     * Forget what was counted of one kind against one subject, in every window: what a fact that is no
+     * Forget what was counted of one type against one subject, in every window: what a fact that is no
      * longer true was counted as, so that it is counted again when it is next true.
      *
-     * @param  SecurityEventKind  $kind  The kind, never a limit's.
+     * @param  SecurityEventType  $type  The type, never a limit's.
      * @param  string  $subject  What it was counted against.
      *
      * @throws \InvalidArgumentException For a limit, whose counts are its own.
      */
-    public function forget(SecurityEventKind $kind, string $subject): void
+    public function forget(SecurityEventType $type, string $subject): void
     {
-        if ($kind === SecurityEventKind::OverLimit) {
+        if ($type === SecurityEventType::OverLimit) {
             throw new \InvalidArgumentException('A limit\'s counts are never forgotten before their age.');
         }
-        $this->store->write(WorkingTable::SecurityEvents, static fn (Builder $table): int => $table->where('kind', $kind->value)
+        $this->store->write(WorkingTable::SecurityEvents, static fn (Builder $table): int => $table->where('type', $type->value)
             ->whereNull('rate_limit_class')->whereNull('counted_by')->where('subject', $subject)->delete());
     }
 
@@ -110,12 +110,12 @@ final readonly class SecurityEvents implements RefusedPermissions
     #[\Override]
     public function refusedPermission(string $caller): void
     {
-        $this->countRefusal(SecurityEventKind::PermissionRefused, $caller);
+        $this->countRefusal(SecurityEventType::PermissionRefused, $caller);
     }
 
     /**
-     * The folds of the counts that reached their kind's number, worked out in the database so a read is one
-     * row a subject however many windows its counts fill (SEC-28): the counts of one kind, class, what is
+     * The folds of the counts that reached their type's number, worked out in the database so a read is one
+     * row a subject however many windows its counts fill (SEC-28): the counts of one type, class, what is
      * counted and subject, read back from the start of the step of `$span` seconds before the one their
      * newest count is in, and of those the spell since the last quiet gap longer than `$span`. A fold is
      * named by the stored id of that spell's first count and held since its first moment; its count is
@@ -123,11 +123,11 @@ final readonly class SecurityEvents implements RefusedPermissions
      * stopped counting keeps its id and its first moment as the reach steps on; one still counting is
      * read from a new start once a step, and so is a new fold then.
      *
-     * @param  array<string, int>  $countAtLeast  The least count, by kind; the kinds about a key are left out.
+     * @param  array<string, int>  $countAtLeast  The least count, by type; the types about a key are left out.
      * @param  int  $span  The seconds of a step and of a quiet gap, from 1.
      * @param  \DateTimeInterface  $readFrom  The earliest a count may have been last counted to be read.
      * @param  ?string  $publicId  Only the fold of the counts of the one count this id names; null for every fold.
-     * @return list<\stdClass> Each fold with `public_id`, `kind`, `rate_limit_class`, `counted_by`, `subject`,
+     * @return list<\stdClass> Each fold with `public_id`, `type`, `rate_limit_class`, `counted_by`, `subject`,
      *                         `total`, `since` and `last_at`, in the order of their first count.
      *
      * @throws \InvalidArgumentException When the span is under a second.
@@ -137,26 +137,26 @@ final readonly class SecurityEvents implements RefusedPermissions
         if ($span < 1) {
             throw new \InvalidArgumentException('A step is a second at least.');
         }
-        $kinds = array_filter($countAtLeast, static fn (string $kind): bool => ! in_array($kind, self::KEY_KINDS, true), ARRAY_FILTER_USE_KEY);
-        if ($kinds === []) {
+        $types = array_filter($countAtLeast, static fn (string $type): bool => ! in_array($type, self::KEY_TYPES, true), ARRAY_FILTER_USE_KEY);
+        if ($types === []) {
             return [];
         }
-        $reached = implode(' OR ', array_fill(0, count($kinds), '(kind = ? AND count >= ?)'));
+        $reached = implode(' OR ', array_fill(0, count($types), '(type = ? AND count >= ?)'));
         $bindings = [self::stamp(CarbonImmutable::instance($readFrom)->utc())];
-        foreach ($kinds as $kind => $least) {
-            array_push($bindings, $kind, $least);
+        foreach ($types as $type => $least) {
+            array_push($bindings, $type, $least);
         }
         $one = '';
         if ($publicId !== null) {
-            $one = ' AND EXISTS (SELECT 1 FROM security_events one WHERE one.public_id = ? AND one.kind = security_events.kind'
+            $one = ' AND EXISTS (SELECT 1 FROM security_events one WHERE one.public_id = ? AND one.type = security_events.type'
                 .' AND one.rate_limit_class IS NOT DISTINCT FROM security_events.rate_limit_class'
                 .' AND one.counted_by IS NOT DISTINCT FROM security_events.counted_by AND one.subject = security_events.subject)';
             $bindings[] = $publicId;
         }
         array_push($bindings, $span, $span, $span, $span);
-        $group = 'kind, rate_limit_class, counted_by, subject';
+        $group = 'type, rate_limit_class, counted_by, subject';
         $sql = 'WITH counted AS ('
-            ."SELECT id, public_id, kind, rate_limit_class, counted_by, subject, count, first_at, last_at, MAX(last_at) OVER (PARTITION BY {$group}) AS group_last "
+            ."SELECT id, public_id, type, rate_limit_class, counted_by, subject, count, first_at, last_at, MAX(last_at) OVER (PARTITION BY {$group}) AS group_last "
             ."FROM security_events WHERE last_at > ? AND ({$reached}){$one}"
             .'), reached AS ('
             ."SELECT *, MAX(last_at) OVER (PARTITION BY {$group} ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS before_last FROM counted "
@@ -169,29 +169,29 @@ final readonly class SecurityEvents implements RefusedPermissions
             .'MAX(last_at) OVER whole AS last_at, SUM(count) OVER whole AS total FROM spells '
             ."WINDOW whole AS (PARTITION BY {$group}, spell ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) "
             ."ORDER BY {$group}, spell DESC"
-            .') SELECT public_id, kind, rate_limit_class, counted_by, subject, total, since, last_at FROM folded ORDER BY first_id';
+            .') SELECT public_id, type, rate_limit_class, counted_by, subject, total, since, last_at FROM folded ORDER BY first_id';
 
         return $this->select($sql, $bindings);
     }
 
     /**
-     * The keys of the counts about a key that reached their kind's number and were last counted since a
+     * The keys of the counts about a key that reached their type's number and were last counted since a
      * moment, each once, with the first moment of its newest such count (SEC-28).
      *
-     * @param  array<string, int>  $countAtLeast  The least count, by kind; only the kinds about a key are read.
+     * @param  array<string, int>  $countAtLeast  The least count, by type; only the types about a key are read.
      * @param  \DateTimeInterface  $since  The earliest a count may have been last counted.
      * @param  ?string  $keyId  Only this key's; null for every key.
      * @return list<\stdClass> Each with `key_id` and `since`, in the order of the key's id.
      */
     public function keyCounts(array $countAtLeast, \DateTimeInterface $since, ?string $keyId = null): array
     {
-        $kinds = array_filter($countAtLeast, static fn (string $kind): bool => in_array($kind, self::KEY_KINDS, true), ARRAY_FILTER_USE_KEY);
-        if ($kinds === []) {
+        $types = array_filter($countAtLeast, static fn (string $type): bool => in_array($type, self::KEY_TYPES, true), ARRAY_FILTER_USE_KEY);
+        if ($types === []) {
             return [];
         }
         $bindings = [self::stamp(CarbonImmutable::instance($since)->utc())];
-        foreach ($kinds as $kind => $least) {
-            array_push($bindings, $kind, $least);
+        foreach ($types as $type => $least) {
+            array_push($bindings, $type, $least);
         }
         $one = '';
         if ($keyId !== null) {
@@ -201,43 +201,43 @@ final readonly class SecurityEvents implements RefusedPermissions
 
         return $this->select(
             "SELECT split_part(subject, ' ', 1) AS key_id, MAX(first_at) AS since FROM security_events "
-            .'WHERE last_at > ? AND ('.implode(' OR ', array_fill(0, count($kinds), '(kind = ? AND count >= ?)'))."){$one} "
+            .'WHERE last_at > ? AND ('.implode(' OR ', array_fill(0, count($types), '(type = ? AND count >= ?)'))."){$one} "
             ."GROUP BY split_part(subject, ' ', 1) ORDER BY 1",
             $bindings,
         );
     }
 
     /**
-     * The newest rows about some integration keys: those of the kinds given whose subject is a key's
+     * The newest rows about some integration keys: those of the types given whose subject is a key's
      * public id, a space and what was counted, at most some for each key, the newest first. Each key is
      * read by itself, through the index on the first part of the subject and the row's id, newest first,
      * and the read stops at its most, so a key counted from many addresses costs no more than its most
-     * rows of those kinds, however many it has. Until the index is built each key's rows are read more
+     * rows of those types, however many it has. Until the index is built each key's rows are read more
      * slowly, and the answer is the same.
      *
-     * @param  list<SecurityEventKind>  $kinds  The kinds, each counted about a key.
+     * @param  list<SecurityEventType>  $types  The types, each counted about a key.
      * @param  list<string>  $keyIds  The keys' public ids.
      * @param  int  $most  The most rows given for one key, from 1.
-     * @return list<\stdClass> Each row with `kind`, `subject` and `first_at`.
+     * @return list<\stdClass> Each row with `type`, `subject` and `first_at`.
      *
      * @throws \InvalidArgumentException When the most is under one.
      */
-    public function aboutKeys(array $kinds, array $keyIds, int $most): array
+    public function aboutKeys(array $types, array $keyIds, int $most): array
     {
         if ($most < 1) {
             throw new \InvalidArgumentException('At least one row is given for a key.');
         }
-        if ($kinds === [] || $keyIds === []) {
+        if ($types === [] || $keyIds === []) {
             return [];
         }
-        $kindValues = array_map(static fn (SecurityEventKind $kind): string => $kind->value, $kinds);
+        $typeValues = array_map(static fn (SecurityEventType $type): string => $type->value, $types);
         $keyIds = array_values(array_unique($keyIds));
-        $sql = 'SELECT newest.kind, newest.subject, newest.first_at FROM (VALUES '.implode(', ', array_fill(0, count($keyIds), '(?::text)')).') AS keys (key_id) '
-            .'CROSS JOIN LATERAL (SELECT id, kind, subject, first_at FROM security_events '
-            ."WHERE split_part(subject, ' ', 1) = keys.key_id AND kind IN (".implode(', ', array_fill(0, count($kindValues), '?')).') '
+        $sql = 'SELECT newest.type, newest.subject, newest.first_at FROM (VALUES '.implode(', ', array_fill(0, count($keyIds), '(?::text)')).') AS keys (key_id) '
+            .'CROSS JOIN LATERAL (SELECT id, type, subject, first_at FROM security_events '
+            ."WHERE split_part(subject, ' ', 1) = keys.key_id AND type IN (".implode(', ', array_fill(0, count($typeValues), '?')).') '
             .'ORDER BY id DESC LIMIT ?) AS newest ORDER BY newest.id DESC';
 
-        return $this->select($sql, [...$keyIds, ...$kindValues, $most]);
+        return $this->select($sql, [...$keyIds, ...$typeValues, $most]);
     }
 
     /**
@@ -252,7 +252,7 @@ final readonly class SecurityEvents implements RefusedPermissions
     {
         $query = $this->store->table(WorkingTable::SecurityEvents)
             ->select(['id', 'rate_limit_class', 'counted_by', 'subject', 'first_at', 'window_ends_at'])
-            ->where('kind', SecurityEventKind::OverLimit->value)
+            ->where('type', SecurityEventType::OverLimit->value)
             ->where('window_ends_at', '>', self::stamp($this->now()))
             ->when($rateLimitClass !== null, static fn (Builder $query): Builder => $query->where('rate_limit_class', $rateLimitClass))
             ->orderByDesc('id');
@@ -282,7 +282,7 @@ final readonly class SecurityEvents implements RefusedPermissions
     /**
      * Add one to the row of a window, making it when it is the window's first.
      *
-     * @param  SecurityEventKind  $kind  The refusal.
+     * @param  SecurityEventType  $type  The refusal.
      * @param  string  $subject  What it is counted against.
      * @param  ?RateLimitClass  $class  The limit's class, for a limit.
      * @param  ?CountedBy  $countedBy  What the limit counts, for a limit.
@@ -291,16 +291,16 @@ final readonly class SecurityEvents implements RefusedPermissions
      *
      * @throws QueryException When the write fails for any reason but a pending migration.
      */
-    private function count(SecurityEventKind $kind, string $subject, ?RateLimitClass $class, ?CountedBy $countedBy, CarbonImmutable $now, CarbonImmutable $windowEndsAt): void
+    private function count(SecurityEventType $type, string $subject, ?RateLimitClass $class, ?CountedBy $countedBy, CarbonImmutable $now, CarbonImmutable $windowEndsAt): void
     {
         try {
             $this->store->statement(
                 WorkingTable::SecurityEvents,
-                'INSERT INTO security_events (public_id, kind, rate_limit_class, counted_by, subject, count, first_at, last_at, window_ends_at) '
+                'INSERT INTO security_events (public_id, type, rate_limit_class, counted_by, subject, count, first_at, last_at, window_ends_at) '
                 .'VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?) '
-                .'ON CONFLICT (kind, rate_limit_class, counted_by, subject, window_ends_at) '
+                .'ON CONFLICT (type, rate_limit_class, counted_by, subject, window_ends_at) '
                 .'DO UPDATE SET count = security_events.count + 1, last_at = EXCLUDED.last_at',
-                [$this->ids->next()->value, $kind->value, $class?->value, $countedBy?->value, $subject, self::stamp($now), self::stamp($now), self::stamp($windowEndsAt)],
+                [$this->ids->next()->value, $type->value, $class?->value, $countedBy?->value, $subject, self::stamp($now), self::stamp($now), self::stamp($windowEndsAt)],
             );
         } catch (QueryException $exception) {
             if (! in_array($exception->getCode(), self::PENDING, true)) {

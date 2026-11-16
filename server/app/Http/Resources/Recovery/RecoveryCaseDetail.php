@@ -7,7 +7,7 @@ namespace App\Http\Resources\Recovery;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
 use App\Http\Resources\Memberships\Money;
@@ -32,7 +32,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The case's id.
      * @param  PersonSummary  $payer  Who pays for the thing.
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  PublicId  $forId  The thing: the membership, the holding, the donation.
      * @param  RecoveryCause  $cause  Why it opened, which picks what is done.
      * @param  RecoveryCaseStanding  $standing  Where it stands now.
@@ -47,7 +47,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $payer,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public InvoiceLineKind $kind,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public InvoiceLineType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $forId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCause $cause,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCaseStanding $standing,
@@ -78,7 +78,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
         return new self(
             $case->publicId(),
             PersonSummary::of($view->payer),
-            $case->kind,
+            $case->type,
             $forId,
             $case->cause,
             $view->standing,

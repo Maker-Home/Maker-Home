@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Ledger;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -25,11 +25,11 @@ use Illuminate\Validation\Rule;
 #[Describes('Why it is raised, as the payer will read it.', field: 'reason')]
 #[Describes('The day it is due, in the organization\'s time zone. Left out, it is due today.', field: 'dueOn')]
 #[Describes('Whether it blocks new registrations until it is paid. Left out, it does not.', field: 'blocksRegistrations')]
-#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'lines' => [['kind' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1500, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'])]
+#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1500, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'])]
 final class RaiseInvoiceRequest extends ApiRequest
 {
-    /** The kinds of line an admin raises by hand. */
-    public const array KINDS_BY_HAND = [InvoiceLineKind::Fee, InvoiceLineKind::MaterialsFee, InvoiceLineKind::NoShowFee];
+    /** The types of line an admin raises by hand. */
+    public const array TYPES_BY_HAND = [InvoiceLineType::Fee, InvoiceLineType::MaterialsFee, InvoiceLineType::NoShowFee];
 
     /** The most lines one invoice raised by hand has. */
     private const int MOST_LINES = 50;
@@ -46,7 +46,7 @@ final class RaiseInvoiceRequest extends ApiRequest
             'personId' => ['required', 'string', LedgerFields::ID_PATTERN],
             'lines' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
             'lines.*' => ['array'],
-            'lines.*.kind' => ['required', Rule::enum(InvoiceLineKind::class)->only(self::KINDS_BY_HAND)],
+            'lines.*.type' => ['required', Rule::enum(InvoiceLineType::class)->only(self::TYPES_BY_HAND)],
             'lines.*.words' => ['required', 'string', 'min:1', 'max:200'],
             ...LedgerFields::moneyRules('lines.*.amount'),
             'reason' => ['required', 'string', 'min:1', 'max:'.LedgerFields::MOST_WORDS],
@@ -66,14 +66,14 @@ final class RaiseInvoiceRequest extends ApiRequest
     /**
      * The lines as sent, in order.
      *
-     * @return list<array{kind: InvoiceLineKind, words: string, amount: Money}>
+     * @return list<array{type: InvoiceLineType, words: string, amount: Money}>
      */
     public function lines(): array
     {
         $lines = [];
         foreach ((array) $this->validated('lines') as $line) {
             $line = (array) $line;
-            $lines[] = ['kind' => InvoiceLineKind::from((string) $line['kind']), 'words' => (string) $line['words'], 'amount' => LedgerFields::money((array) $line['amount'])];
+            $lines[] = ['type' => InvoiceLineType::from((string) $line['type']), 'words' => (string) $line['words'], 'amount' => LedgerFields::money((array) $line['amount'])];
         }
 
         return $lines;

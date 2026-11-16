@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
-use App\Enums\StatementKind;
+use App\Enums\StatementType;
 use App\Enums\WriteVerb;
 use App\Support\Audit\StatementTargets;
 use App\Support\Audit\WriteTarget;
@@ -90,7 +90,7 @@ final class StatementClassifier
     public function classify(string $sql): StatementTargets
     {
         if (preg_match(self::READ_START, $sql) === 1 && preg_match(self::MAY_WRITE, $sql) !== 1) {
-            return new StatementTargets(StatementKind::Read);
+            return new StatementTargets(StatementType::Read);
         }
         if (isset($this->known[$sql])) {
             return $this->known[$sql];
@@ -111,7 +111,7 @@ final class StatementClassifier
     {
         $tokens = $this->tokens($sql);
         if ($tokens === null) {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
         $statements = [[]];
         foreach ($tokens as $token) {
@@ -122,29 +122,29 @@ final class StatementClassifier
             }
         }
 
-        $kinds = [];
+        $types = [];
         $targets = [];
         foreach ($statements as $statement) {
             if ($statement === []) {
                 continue;
             }
             $found = $this->statement($statement);
-            $kinds[] = $found->kind;
+            $types[] = $found->type;
             array_push($targets, ...$found->targets);
         }
-        if (in_array(StatementKind::Opaque, $kinds, true)) {
-            return new StatementTargets(StatementKind::Opaque);
+        if (in_array(StatementType::Opaque, $types, true)) {
+            return new StatementTargets(StatementType::Opaque);
         }
         if ($targets !== []) {
-            return new StatementTargets(StatementKind::Write, $targets);
+            return new StatementTargets(StatementType::Write, $targets);
         }
-        foreach ([StatementKind::Schema, StatementKind::Control] as $kind) {
-            if (in_array($kind, $kinds, true)) {
-                return new StatementTargets($kind);
+        foreach ([StatementType::Schema, StatementType::Control] as $type) {
+            if (in_array($type, $types, true)) {
+                return new StatementTargets($type);
             }
         }
 
-        return new StatementTargets(StatementKind::Read);
+        return new StatementTargets(StatementType::Read);
     }
 
     /**
@@ -158,34 +158,34 @@ final class StatementClassifier
         if ($type === 'punct' && $first === '(') {
             $first = 'select';
         } elseif ($type !== 'word') {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
         if (in_array($first, self::TRANSACTION_WORDS, true) || ($first === 'prepare' && ($tokens[1][1] ?? '') === 'transaction')) {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
         if ($first === 'explain') {
             $explained = $this->explained($tokens);
 
-            return $explained === [] ? new StatementTargets(StatementKind::Opaque) : $this->statement($explained);
+            return $explained === [] ? new StatementTargets(StatementType::Opaque) : $this->statement($explained);
         }
         if (in_array($first, self::CONTROL_WORDS, true)) {
-            return new StatementTargets(StatementKind::Control);
+            return new StatementTargets(StatementType::Control);
         }
         if (in_array($first, self::SCHEMA_WORDS, true)) {
-            return $first === 'create' ? $this->created($tokens) : new StatementTargets(StatementKind::Schema);
+            return $first === 'create' ? $this->created($tokens) : new StatementTargets(StatementType::Schema);
         }
         if (! in_array($first, self::DATA_WORDS, true)) {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
         if ($first === 'truncate' && in_array(['word', 'cascade'], $tokens, true)) {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
         $targets = $this->writeTargets($tokens);
         if ($targets === null || ($targets === [] && in_array($first, self::WRITE_WORDS, true))) {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
 
-        return $targets === [] ? new StatementTargets(StatementKind::Read) : new StatementTargets(StatementKind::Write, $targets);
+        return $targets === [] ? new StatementTargets(StatementType::Read) : new StatementTargets(StatementType::Write, $targets);
     }
 
     /**
@@ -228,14 +228,14 @@ final class StatementClassifier
     {
         $as = array_search(['word', 'as'], $tokens, true);
         if ($as === false) {
-            return new StatementTargets(StatementKind::Schema);
+            return new StatementTargets(StatementType::Schema);
         }
         $targets = $this->writeTargets(array_slice($tokens, $as + 1));
         if ($targets === null) {
-            return new StatementTargets(StatementKind::Opaque);
+            return new StatementTargets(StatementType::Opaque);
         }
 
-        return $targets === [] ? new StatementTargets(StatementKind::Schema) : new StatementTargets(StatementKind::Write, $targets);
+        return $targets === [] ? new StatementTargets(StatementType::Schema) : new StatementTargets(StatementType::Write, $targets);
     }
 
     /**

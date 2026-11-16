@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Activity;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Enums\Activity\ActivityKind;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -27,8 +27,8 @@ use Tests\Support\MemoryLogger;
 /**
  * Listing a person's activity (docs/design.md ADM-2, R525, P6, SEC-10, SEC-59), through the whole API
  * layer with sources of the test's own: the lines of every source merged newest first, and at one moment
- * in the order of the kinds; two pages that neither repeat nor skip a line; a kind the caller may not see
- * gives no line and is not offered; a kind that asks a proof is held back without one and named, and
+ * in the order of the types; two pages that neither repeat nor skip a line; a type the caller may not see
+ * gives no line and is not offered; a type that asks a proof is held back without one and named, and
  * shown with one; a source that throws is left out and logged, and the others answer; nothing is
  * stored, and no table holds the list. Beside those, the standards' cases: a person the caller may not
  * see is answered as an id that names nobody, an undeclared field and a cursor this list did not give are
@@ -51,14 +51,14 @@ final class ListPersonActivityTest extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->scans = new FakeActivitySource(ActivityKind::Scan, Permission::AccessRecordView, asksProof: true);
-        $this->messages = new FakeActivitySource(ActivityKind::Message, Permission::MessagesRecordView);
-        $this->payments = new FakeActivitySource(ActivityKind::Payment, Permission::MoneyPaymentView);
+        $this->scans = new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, asksProof: true);
+        $this->messages = new FakeActivitySource(ActivityType::Message, Permission::MessagesRecordView);
+        $this->payments = new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView);
         $sources = $this->app->make(ActivitySources::class);
-        // Added out of the kinds' order, so the order of the answer is the kinds' and not the parts'.
-        $sources->add(ActivityKind::Payment, fn (): ActivitySource => $this->payments);
-        $sources->add(ActivityKind::Message, fn (): ActivitySource => $this->messages);
-        $sources->add(ActivityKind::Scan, fn (): ActivitySource => $this->scans);
+        // Added out of the types' order, so the order of the answer is the types' and not the parts'.
+        $sources->add(ActivityType::Payment, fn (): ActivitySource => $this->payments);
+        $sources->add(ActivityType::Message, fn (): ActivitySource => $this->messages);
+        $sources->add(ActivityType::Scan, fn (): ActivitySource => $this->scans);
         $this->log = new MemoryLogger;
         $this->app->when(ActivityReader::class)->needs(LoggerInterface::class)->give(fn (): LoggerInterface => $this->log);
     }
@@ -81,7 +81,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         return $response;
     }
 
-    public function test_the_lines_of_every_source_come_newest_first_and_at_one_moment_in_the_order_of_the_kinds(): void
+    public function test_the_lines_of_every_source_come_newest_first_and_at_one_moment_in_the_order_of_the_types(): void
     {
         [, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
@@ -100,10 +100,10 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'The answer is marked not to be stored.');
         $this->assertSame([$newest->recordId->value, $scan->recordId->value, $message->recordId->value, $payment->recordId->value, $oldest->recordId->value], $response->json('items.*.recordId'));
-        $this->assertSame(['message', 'scan', 'message', 'payment', 'payment'], $response->json('items.*.kind'));
-        $this->assertSame(['kind', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
+        $this->assertSame(['message', 'scan', 'message', 'payment', 'payment'], $response->json('items.*.type'));
+        $this->assertSame(['type', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
         $response->assertJsonPath('items.2.what', 'alsoHappened')->assertJsonPath('items.2.facts', ['channel' => 'email'])->assertJsonPath('items.2.place', null)->assertJsonPath('items.2.byKey', null);
-        $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredKinds', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnProof', []);
+        $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnProof', []);
         $again = $this->callOperation('GET', $this->activityOf($person), headers: $as);
         $this->assertSame($response->json('items'), $again->json('items'), 'The order is fixed: the same call gives the same order.');
     }
@@ -141,7 +141,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame($whole->json('items.*.recordId'), $seen, 'The pages together are the list in one page.');
     }
 
-    public function test_a_kind_the_caller_may_not_see_gives_no_line_and_is_not_offered(): void
+    public function test_a_type_the_caller_may_not_see_gives_no_line_and_is_not_offered(): void
     {
         [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView]);
         $person = $this->people->person();
@@ -151,17 +151,17 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->scans->hold($person, [$this->line(now()->subMinutes(5)->toDateTimeImmutable())]);
 
         $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
-        $narrowed = $this->callOperation('GET', $this->activityOf($person).'?kinds=payment', headers: $as);
+        $narrowed = $this->callOperation('GET', $this->activityOf($person).'?types=payment', headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('offeredKinds', ['message'])->assertJsonPath('waitingOnProof', []);
+        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('waitingOnProof', []);
         $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
-        $narrowed->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('offeredKinds', ['message'])->assertJsonPath('waitingOnProof', []);
+        $narrowed->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('waitingOnProof', []);
         $this->assertSame([], $this->payments->asked, 'A source whose permission the caller lacks is never asked.');
         $this->assertSame([], $this->scans->asked);
-        $this->assertSame([], $this->proofs->asked, 'No proof is asked of a caller who may not see the kind that asks one.');
+        $this->assertSame([], $this->proofs->asked, 'No proof is asked of a caller who may not see the type that asks one.');
     }
 
-    public function test_a_kind_that_asks_a_proof_is_held_back_without_one_and_named_and_shown_with_one(): void
+    public function test_a_type_that_asks_a_proof_is_held_back_without_one_and_named_and_shown_with_one(): void
     {
         [, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
@@ -173,13 +173,13 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $without = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $without->assertStatus(200)->assertJsonPath('waitingOnProof', ['scan'])->assertJsonPath('offeredKinds', ['scan', 'message', 'payment']);
+        $without->assertStatus(200)->assertJsonPath('waitingOnProof', ['scan'])->assertJsonPath('offeredTypes', ['scan', 'message', 'payment']);
         $this->assertSame([$message->recordId->value], $without->json('items.*.recordId'));
         $this->assertStringNotContainsString($scan->recordId->value, (string) $without->getContent());
         $this->assertSame([], $this->scans->asked, 'The source is not asked without the proof.');
         $this->assertSame([[FreshProof::Recent, 'listPersonActivity', [$person->public_id]]], $this->proofs->asked, 'A recent proof is asked, once.');
-        $this->callOperation('GET', $this->activityOf($person).'?kinds=message', headers: $as)->assertStatus(200)->assertJsonPath('waitingOnProof', []);
-        $this->assertCount(1, $this->proofs->asked, 'No proof is asked where no kind that asks one is asked for.');
+        $this->callOperation('GET', $this->activityOf($person).'?types=message', headers: $as)->assertStatus(200)->assertJsonPath('waitingOnProof', []);
+        $this->assertCount(1, $this->proofs->asked, 'No proof is asked where no type that asks one is asked for.');
 
         $this->proofs->given = true;
         $with = $this->callOperation('GET', $this->activityOf($person), headers: $as);
@@ -201,13 +201,13 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('offeredKinds', ['scan', 'message', 'payment']);
+        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment']);
         $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
         $this->assertCount(1, $this->payments->asked, 'It was asked, and failed.');
         $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors);
         $this->assertSame('An activity source failed and its lines are left out', $errors[0]['message']);
-        $this->assertSame('payment', $errors[0]['context']['kind'] ?? null);
+        $this->assertSame('payment', $errors[0]['context']['type'] ?? null);
         $this->assertStringNotContainsString('sample_secret', (string) json_encode($errors[0]), 'The fault\'s message, which carries its statement, is not logged.');
     }
 
@@ -268,17 +268,17 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->callOperation('GET', $this->activityOf($this->people->person()), headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
-    public function test_an_undeclared_field_a_kind_not_in_the_list_a_limit_over_fifty_and_a_cursor_this_list_did_not_give_are_refused(): void
+    public function test_an_undeclared_field_a_type_not_in_the_list_a_limit_over_fifty_and_a_cursor_this_list_did_not_give_are_refused(): void
     {
         [, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
 
         $this->callOperation('GET', $this->activityOf($person).'?since=yesterday', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['since']]]);
-        foreach (['kinds=door', 'kinds=scan,', 'kinds=scan%20message', 'limit=51', 'limit=0'] as $query) {
+        foreach (['types=door', 'types=scan,', 'types=scan%20message', 'limit=51', 'limit=0'] as $query) {
             $this->callOperation('GET', $this->activityOf($person).'?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         }
         $this->callOperation('GET', $this->activityOf($person).'?cursor=notOneThisListGave', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $this->activityOf($person).'?limit=50&kinds=scan,message', headers: $as)->assertStatus(200);
+        $this->callOperation('GET', $this->activityOf($person).'?limit=50&types=scan,message', headers: $as)->assertStatus(200);
     }
 
     public function test_a_cursor_another_list_sealed_is_refused(): void
@@ -294,7 +294,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->callOperation('GET', $this->activityOf($person).'?cursor='.urlencode($other), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
-    public function test_a_key_given_the_list_and_a_kinds_permission_reads_it_and_is_never_shown_a_kind_that_asks_a_proof(): void
+    public function test_a_key_given_the_list_and_a_types_permission_reads_it_and_is_never_shown_a_type_that_asks_a_proof(): void
     {
         $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::AccessRecordView]);
         $person = $this->people->person();
@@ -305,7 +305,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $response = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('offeredKinds', ['scan', 'message'])->assertJsonPath('waitingOnProof', ['scan']);
+        $response->assertStatus(200)->assertJsonPath('offeredTypes', ['scan', 'message'])->assertJsonPath('waitingOnProof', ['scan']);
         $this->assertSame([$message->recordId->value], $response->json('items.*.recordId'));
     }
 
@@ -321,7 +321,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $admin);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 

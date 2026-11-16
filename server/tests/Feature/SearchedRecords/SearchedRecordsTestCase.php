@@ -217,7 +217,7 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
         foreach ((array) $this->search($words, $caller)->assertStatus(200)->json('items') as $item) {
             if (is_array($item) && ($item['group'] ?? null) === $group->value) {
                 /** @var list<array<string, mixed>> */
-                return $item['lines']['items'];
+                return $item['results']['items'];
             }
         }
 

@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Search;
+
+use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\InputDefault;
+
+/**
+ * The input of one group's lines of a search (docs/design.md ADM-13, API-5): the words, and the page, of
+ * 50 lines at most.
+ */
+#[Describes('The words to find, one to eight with spaces between, as given for the page before.', field: 'search')]
+#[Describes('The `nextCursor` of the page before, given for these words and this group alone.', field: 'cursor')]
+#[Describes('How many lines at most, from 1 to 50.', field: 'limit')]
+#[InputDefault('limit', self::MOST_LINES)]
+final class ListSearchResultsRequest extends ApiRequest
+{
+    use SearchWordsField;
+
+    /** The most lines one page holds, and how many when the caller does not say. */
+    public const int MOST_LINES = 50;
+
+    /**
+     * The words, the cursor and the limit.
+     *
+     * @return array<string, list<string>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            ...$this->searchRules(),
+            'cursor' => ['sometimes', 'string', 'max:512'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LINES],
+        ];
+    }
+
+    /**
+     * The `nextCursor` of the page before; null for the first page.
+     */
+    public function cursor(): ?string
+    {
+        $cursor = $this->validated('cursor');
+
+        return is_string($cursor) ? $cursor : null;
+    }
+
+    /**
+     * How many lines at most.
+     */
+    public function limit(): int
+    {
+        $limit = $this->validated('limit');
+
+        return is_numeric($limit) ? (int) $limit : (int) InputDefault::of(self::class, 'limit');
+    }
+}

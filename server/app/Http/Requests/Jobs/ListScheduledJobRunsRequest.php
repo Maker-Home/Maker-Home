@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Jobs;
 
-use App\Enums\Scheduling\ScheduledJobRunStatus;
+use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the runs of scheduled jobs: only one job's, one row's or one status's, if wanted,
+ * The input of listing the runs of scheduled jobs: only one job's, one row's or one state's, if wanted,
  * and the page.
  */
 #[Describes('Only runs of the job with this key.', field: 'job')]
 #[Describes('Only runs of this job a person scheduled.', field: 'scheduledJobId')]
-#[Describes('Only runs with this status.', field: 'status')]
+#[Describes('Only runs with this state.', field: 'state')]
 final class ListScheduledJobRunsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -32,7 +32,7 @@ final class ListScheduledJobRunsRequest extends ApiRequest
         return [
             'job' => ['sometimes', 'string', 'max:200'],
             'scheduledJobId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
-            'status' => ['sometimes', Rule::enum(ScheduledJobRunStatus::class)],
+            'state' => ['sometimes', Rule::enum(ScheduledJobRunState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -58,12 +58,12 @@ final class ListScheduledJobRunsRequest extends ApiRequest
     }
 
     /**
-     * The status asked for; null for every status.
+     * The state asked for; null for every state.
      */
-    public function status(): ?ScheduledJobRunStatus
+    public function state(): ?ScheduledJobRunState
     {
-        $status = $this->validated('status');
+        $state = $this->validated('state');
 
-        return is_string($status) ? ScheduledJobRunStatus::from($status) : null;
+        return is_string($state) ? ScheduledJobRunState::from($state) : null;
     }
 }

@@ -13,14 +13,14 @@ final readonly class MakeIntegrationKeyRequest
      * The fields, as the contract names them.
      *
      * @param  list<string>  $permissions
-     * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the key ends by itself, where it should: a moment later than now.
+     * @param  \DateTimeImmutable|null|Omitted  $expiresAt  When the key ends by itself, where it should: a moment later than now.
      * @param  string|Omitted  $clientId  The id of the registered client a first-party frontend's key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.
      */
     public function __construct(
         public string $name,
         public array $permissions,
-        public \DateTimeImmutable|null|Omitted $endsAt = Omitted::Field,
-        public int|null|Omitted $expectedEverySeconds = Omitted::Field,
+        public \DateTimeImmutable|null|Omitted $expiresAt = Omitted::Field,
+        public int|null|Omitted $heartbeatIntervalSeconds = Omitted::Field,
         public string|Omitted $clientId = Omitted::Field,
     ) {}
 
@@ -36,8 +36,8 @@ final readonly class MakeIntegrationKeyRequest
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
-            endsAt: array_key_exists('endsAt', $data) ? (($data['endsAt']) === null ? null : Decode::asMoment($data['endsAt'])) : Omitted::Field,
-            expectedEverySeconds: array_key_exists('expectedEverySeconds', $data) ? (($data['expectedEverySeconds']) === null ? null : Decode::asInt($data['expectedEverySeconds'])) : Omitted::Field,
+            expiresAt: array_key_exists('expiresAt', $data) ? (($data['expiresAt']) === null ? null : Decode::asMoment($data['expiresAt'])) : Omitted::Field,
+            heartbeatIntervalSeconds: array_key_exists('heartbeatIntervalSeconds', $data) ? (($data['heartbeatIntervalSeconds']) === null ? null : Decode::asInt($data['heartbeatIntervalSeconds'])) : Omitted::Field,
             clientId: array_key_exists('clientId', $data) ? (Decode::asString($data['clientId'])) : Omitted::Field,
         );
     }
@@ -52,11 +52,11 @@ final readonly class MakeIntegrationKeyRequest
         $fields = [];
         $fields['name'] = $this->name;
         $fields['permissions'] = $this->permissions;
-        if ($this->endsAt !== Omitted::Field) {
-            $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        if ($this->expiresAt !== Omitted::Field) {
+            $fields['expiresAt'] = $this->expiresAt === null ? null : Decode::moment($this->expiresAt);
         }
-        if ($this->expectedEverySeconds !== Omitted::Field) {
-            $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
+        if ($this->heartbeatIntervalSeconds !== Omitted::Field) {
+            $fields['heartbeatIntervalSeconds'] = $this->heartbeatIntervalSeconds;
         }
         if ($this->clientId !== Omitted::Field) {
             $fields['clientId'] = $this->clientId;

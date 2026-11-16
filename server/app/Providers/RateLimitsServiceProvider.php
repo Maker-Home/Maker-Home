@@ -12,7 +12,7 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Services\RateLimits\BlockedAddresses;
@@ -60,7 +60,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, each whole number with a floor of 1 and each kind's count with the bounds that
+     * Declare the settings, each whole number with a floor of 1 and each type's count with the bounds that
      * keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
      * class its limiter, schedule the purge of the security events, and declare their queue.
      */
@@ -69,8 +69,8 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         $alertAt = [];
-        foreach (SecurityEventKind::cases() as $kind) {
-            $alertAt[RateLimitSettings::alertAt($kind)] = RateLimitSettings::alertAtCheck($kind);
+        foreach (SecurityEventType::cases() as $type) {
+            $alertAt[RateLimitSettings::alertAt($type)] = RateLimitSettings::alertAtCheck($type);
         }
         foreach (RateLimitSettings::declarations() as $declaration) {
             $settings->declare($declaration);

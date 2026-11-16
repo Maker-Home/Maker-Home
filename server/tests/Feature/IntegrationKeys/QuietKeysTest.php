@@ -25,7 +25,7 @@ final class QuietKeysTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $key = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['expectedEverySeconds' => 3600]);
+        $key = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['heartbeatIntervalSeconds' => 3600]);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($key['key']))->assertStatus(200);
         $calledAt = now()->utc()->format('Y-m-d\TH:i:s\Z');
 
@@ -40,7 +40,7 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $this->travel(2)->minutes();
         $this->runJob();
         $this->runJob();
-        $this->assertSame([['integrationKeyId' => $key['id'], 'lastCalledAt' => $calledAt, 'expectedEverySeconds' => 3600]], $this->about(HookName::IntegrationQuiet, $key['id']));
+        $this->assertSame([['integrationKeyId' => $key['id'], 'lastUsedAt' => $calledAt, 'heartbeatIntervalSeconds' => 3600]], $this->about(HookName::IntegrationQuiet, $key['id']));
         // The admin's role has sat idle past its time, so the second factor is proven again (SEC-21).
         $this->callers->proveSecondFactor($admin['session']);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$key['id'], headers: $admin['headers'])->assertJsonPath('quiet', true);
@@ -52,7 +52,7 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $this->runJob();
         $this->runJob();
 
-        $this->assertSame([['integrationKeyId' => $key['id'], 'lastCalledAt' => $heardAt]], $this->about(HookName::IntegrationHeard, $key['id']));
+        $this->assertSame([['integrationKeyId' => $key['id'], 'lastUsedAt' => $heardAt]], $this->about(HookName::IntegrationHeard, $key['id']));
         $this->assertCount(1, $this->about(HookName::IntegrationQuiet, $key['id']));
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$key['id'], headers: $admin['headers'])->assertJsonPath('quiet', false);
 
@@ -65,12 +65,12 @@ final class QuietKeysTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $key = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 600]);
+        $key = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
 
         $this->travel(12)->minutes();
         $this->runJob();
 
-        $this->assertSame([['integrationKeyId' => $key['id'], 'lastCalledAt' => null, 'expectedEverySeconds' => 600]], $this->about(HookName::IntegrationQuiet, $key['id']));
+        $this->assertSame([['integrationKeyId' => $key['id'], 'lastUsedAt' => null, 'heartbeatIntervalSeconds' => 600]], $this->about(HookName::IntegrationQuiet, $key['id']));
     }
 
     public function test_a_key_not_expected_to_call_and_a_revoked_key_are_never_quiet(): void
@@ -78,13 +78,13 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
         $unexpected = $this->makeKey($admin['headers'], ['system.job.view']);
-        $revoked = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 60]);
-        $cleared = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 60]);
+        $revoked = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
+        $cleared = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
         $this->travel(5)->minutes();
         $this->runJob();
         $this->assertCount(1, $this->about(HookName::IntegrationQuiet, $cleared['id']));
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$cleared['id'], ['expectedEverySeconds' => null], $admin['headers'])->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$cleared['id'], ['heartbeatIntervalSeconds' => null], $admin['headers'])->assertStatus(200);
         $this->runJob();
 
         $this->assertSame([], $this->about(HookName::IntegrationQuiet, $unexpected['id']));

@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\RandomSource;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Services\Audit\WriteGuard;
 use App\Services\Backups\BackupDestinations;
 use App\Services\Backups\BackupMaker;
@@ -45,7 +45,7 @@ final class RestoreChecksTest extends BackupsTestCase
     public function test_the_restored_trail_is_the_one_backed_up_and_ends_where_its_copy_ends(): void
     {
         $backup = $this->app->make(BackupMaker::class)->run();
-        $copy = $this->app->make(BackupRuns::class)->backupInBatch($backup->batch, BackupKind::AuditTrail);
+        $copy = $this->app->make(BackupRuns::class)->backupInBatch($backup->batch, BackupType::AuditTrail);
         $this->writeAuditedThing();
 
         $test = $this->app->make(RestoreTester::class)->test();
@@ -137,12 +137,12 @@ final class RestoreChecksTest extends BackupsTestCase
         $this->travel(1)->minutes();
         $key = BackupKey::fromText($this->keyText);
         $path = sys_get_temp_dir().'/craftedCopy-'.bin2hex(random_bytes(6));
-        $writer = new EncryptedBackupWriter($path, $key, BackupKind::AuditTrail, CarbonImmutable::now()->toDateTimeImmutable());
+        $writer = new EncryptedBackupWriter($path, $key, BackupType::AuditTrail, CarbonImmutable::now()->toDateTimeImmutable());
         $writer->write($lines);
         $file = $writer->finish();
         $destination = $this->app->make(BackupDestinations::class)->current();
         $this->assertInstanceOf(ChosenDestination::class, $destination);
-        $stored = $destination->destination->store(new BackupObject('auditTrail-crafted-'.bin2hex(random_bytes(4)).'.mhbk', BackupKind::AuditTrail, $path, $file['sizeBytes'], $file['sha256']));
+        $stored = $destination->destination->store(new BackupObject('auditTrail-crafted-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::AuditTrail, $path, $file['sizeBytes'], $file['sha256']));
         $this->assertInstanceOf(StoredBackup::class, $stored);
         unlink($path);
 

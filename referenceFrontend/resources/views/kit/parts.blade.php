@@ -2,7 +2,7 @@
     The parts the component page shows, in whichever layout or shell draws it (kit/components.blade.php,
     kit/shell.blade.php): first the kit's own Bootstrap parts, then each part of the frontend's own kit
     (resources/views/components) in each of its states, with sample words. $refusal is a refusal of the
-    kind the API gives, $events a few lines of the calendar counted from $today
+    type the API gives, $events a few lines of the calendar counted from $today
     (App\Support\Kit\ComponentSamples).
 --}}
 @php

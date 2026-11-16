@@ -73,7 +73,7 @@ final class AssignServiceTest extends ServiceHoldingsTestCase
         $member = $this->member();
         $term = $this->yearly($this->services->service(numbered: false));
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MembersServiceHoldingAssign]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z'), 'permissions' => [Permission::MembersServiceHoldingAssign->value]], $admin)
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z'), 'permissions' => [Permission::MembersServiceHoldingAssign->value]], $admin)
             ->assertStatus(201)->json('key');
         $blind = ['MH-Integration-Key' => (string) $key];
 

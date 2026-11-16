@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\FrontendSecondFactorAgain;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Refusal;
@@ -27,7 +27,7 @@ final readonly class ThrowingSecondFactorChecks implements SecondFactorChecks
      * The real ways.
      *
      * @param  Person  $person  The person.
-     * @return list<SecondFactorKind>
+     * @return list<SecondFactorType>
      */
     #[\Override]
     public function waysFor(Person $person): array

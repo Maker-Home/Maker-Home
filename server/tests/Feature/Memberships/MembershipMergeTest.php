@@ -7,7 +7,7 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonMerger;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -30,7 +30,7 @@ final class MembershipMergeTest extends MembershipsTestCase
         $held = $this->fixture->inGoodStanding(holder: $merged);
         $paidFor = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $merged));
         $this->assertInstanceOf(Membership::class, $paidFor);
-        $assigned = $memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentKind::Volunteer, 'Given by the merged person.', null, $merged);
+        $assigned = $memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentType::Volunteer, 'Given by the merged person.', null, $merged);
         $this->assertInstanceOf(Membership::class, $assigned);
         $sequence = (int) DB::table('audit_entries')->max('sequence');
 
@@ -44,8 +44,8 @@ final class MembershipMergeTest extends MembershipsTestCase
                 $this->assertSame(0, DB::table($table)->where($column, $merged->id)->count(), "{$table}.{$column}");
             }
         }
-        foreach ([[$held->public_id, 'membership'], [$paidFor->public_id, 'membership'], [$assigned->public_id, 'membership']] as [$publicId, $kind]) {
-            $this->assertSame(1, DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_kind', $kind)->where('record_public_id', $publicId)->where('action', 'updated')->count());
+        foreach ([[$held->public_id, 'membership'], [$paidFor->public_id, 'membership'], [$assigned->public_id, 'membership']] as [$publicId, $type]) {
+            $this->assertSame(1, DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_type', $type)->where('record_public_id', $publicId)->where('action', 'updated')->count());
         }
         $this->assertSame(2, $this->stored(Membership::class)->where('person_id', $kept->id)->count(), 'Both people\'s memberships stay.');
         $this->assertSame($keptOwn->id, $this->stored(Membership::class)->where('person_id', $kept->id)->orderBy('id')->firstOrFail()->id);

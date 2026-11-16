@@ -21,7 +21,7 @@ use Tests\TestCase;
 
 /**
  * What a password must be, and the work of checking one (docs/design.md SEC-16, SEC-20, R28): a least
- * length, a setting, shorter beside a second factor, and no rule about kinds of character; and a check
+ * length, a setting, shorter beside a second factor, and no rule about types of character; and a check
  * for nobody is made against a stand-in hash of the hasher's own method and parameters, so it takes the
  * same work and says no.
  */
@@ -43,8 +43,8 @@ final class PasswordsTest extends TestCase
         $this->assertNull($passwords->refusalOf($alone, str_repeat('a', 15)), 'Any characters will do.');
         $this->assertNull($passwords->refusalOf($withFactor, 'eight ch'));
         $this->assertNotNull($passwords->refusalOf($withFactor, 'seven c'));
-        $this->assertNull($passwords->suggestedLength($alone), 'A least length that already asks as much is not topped by a suggestion.');
-        $this->assertSame(15, $passwords->suggestedLength($withFactor));
+        $this->assertNull($passwords->suggestedPasswordLength($alone), 'A least length that already asks as much is not topped by a suggestion.');
+        $this->assertSame(15, $passwords->suggestedPasswordLength($withFactor));
         $this->assertNotNull($passwords->refusalOf($alone, str_repeat('b', Passwords::GREATEST_LENGTH + 1)));
     }
 

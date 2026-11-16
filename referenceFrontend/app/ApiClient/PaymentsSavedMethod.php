@@ -17,7 +17,7 @@ final readonly class PaymentsSavedMethod
      * @param  string  $id  The method's id.
      * @param  string  $personId  Whose it is.
      * @param  string  $pluginId  The plugin of the payment company that keeps it.
-     * @param  PaymentMethodKind|string  $kind  What it draws on.
+     * @param  PaymentMethodType|string  $type  What it draws on.
      * @param  string|null  $brand  Its brand as the payment company names it; null where it gave none.
      * @param  string|null  $lastFour  The last four digits of its number; null where the payment company gave none.
      * @param  int|null  $expiryMonth  The month it expires, 1 to 12; null for one that does not.
@@ -29,7 +29,7 @@ final readonly class PaymentsSavedMethod
         public string $id,
         public string $personId,
         public string $pluginId,
-        public PaymentMethodKind|string $kind,
+        public PaymentMethodType|string $type,
         public ?string $brand,
         public ?string $lastFour,
         public ?int $expiryMonth,
@@ -51,7 +51,7 @@ final readonly class PaymentsSavedMethod
             id: Decode::asString(Decode::field($data, 'id')),
             personId: Decode::asString(Decode::field($data, 'personId')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            kind: Decode::caseOrValue(PaymentMethodKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(PaymentMethodType::class, Decode::asString(Decode::field($data, 'type'))),
             brand: (Decode::field($data, 'brand')) === null ? null : Decode::asString(Decode::field($data, 'brand')),
             lastFour: (Decode::field($data, 'lastFour')) === null ? null : Decode::asString(Decode::field($data, 'lastFour')),
             expiryMonth: (Decode::field($data, 'expiryMonth')) === null ? null : Decode::asInt(Decode::field($data, 'expiryMonth')),
@@ -72,7 +72,7 @@ final readonly class PaymentsSavedMethod
         $fields['id'] = $this->id;
         $fields['personId'] = $this->personId;
         $fields['pluginId'] = $this->pluginId;
-        $fields['kind'] = ($this->kind instanceof PaymentMethodKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof PaymentMethodType ? $this->type->value : $this->type);
         $fields['brand'] = $this->brand;
         $fields['lastFour'] = $this->lastFour;
         $fields['expiryMonth'] = $this->expiryMonth;

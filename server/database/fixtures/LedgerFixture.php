@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -48,26 +48,26 @@ final readonly class LedgerFixture
     ) {}
 
     /**
-     * An invoice raised by the system, one line for each amount, each a fee unless a kind is given.
+     * An invoice raised by the system, one line for each amount, each a fee unless a type is given.
      *
      * @param  ?Person  $payer  Who pays it; a new adult when null.
      * @param  list<int>  $amounts  Each line's price before tax, in minor units: below nothing for a line that gives back.
-     * @param  InvoiceLineKind  $kind  The kind of every line.
+     * @param  InvoiceLineType  $type  The type of every line.
      * @param  array<int, list<array{0: string, 1: int, 2: int}>>  $taxes  The taxes of a line, by its place: each its name, its rate in millionths and its amount.
      * @param  int  $dueInDays  The days from today it is due on: below nothing for one already overdue.
      * @param  ?string  $forId  What every line is for; the payer's public id when null.
      *
      * @throws \LogicException When the ledger refuses it.
      */
-    public function invoice(?Person $payer = null, array $amounts = [2500], InvoiceLineKind $kind = InvoiceLineKind::Fee, array $taxes = [], int $dueInDays = 0, ?string $forId = null): Invoice
+    public function invoice(?Person $payer = null, array $amounts = [2500], InvoiceLineType $type = InvoiceLineType::Fee, array $taxes = [], int $dueInDays = 0, ?string $forId = null): Invoice
     {
         $payer ??= $this->people->person();
         $lines = [];
         foreach ($amounts as $place => $amount) {
             $lineTaxes = array_map(fn (array $tax): LineTax => new LineTax($tax[0], $tax[1], $this->money($tax[2])), $taxes[$place] ?? []);
-            $lines[] = new PricedLine(new DueItem($kind, $forId ?? $payer->public_id, 'Sample line '.($place + 1), $this->money($amount)), [], $lineTaxes);
+            $lines[] = new PricedLine(new DueItem($type, $forId ?? $payer->public_id, 'Sample line '.($place + 1), $this->money($amount)), [], $lineTaxes);
         }
-        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceKind::ByHand, $lines, $this->day($dueInDays), reason: 'A sample invoice.'));
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::ByHand, $lines, $this->day($dueInDays), reason: 'A sample invoice.'));
         if ($invoice instanceof Refusal) {
             throw new \LogicException("The sample invoice was refused: {$invoice->devMessage}");
         }

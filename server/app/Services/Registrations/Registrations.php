@@ -10,9 +10,9 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventPriceFor;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerAdjustmentKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Registrations\SendRegistrationNotice;
@@ -168,8 +168,8 @@ final readonly class Registrations
             return;
         }
         $lineKeys = ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->pluck('invoice_line_id')->all();
-        $kinds = array_map(static fn (InvoiceLineKind $kind): string => $kind->value, RegistrationReader::LINE_KINDS);
-        $registrationIds = array_values(array_unique(InvoiceLine::query()->whereIn('id', $lineKeys)->whereIn('kind', $kinds)->orderBy('id')->pluck('for_record')->all()));
+        $types = array_map(static fn (InvoiceLineType $type): string => $type->value, RegistrationReader::LINE_TYPES);
+        $registrationIds = array_values(array_unique(InvoiceLine::query()->whereIn('id', $lineKeys)->whereIn('type', $types)->orderBy('id')->pluck('for_record')->all()));
         foreach ($registrationIds as $registrationId) {
             $registration = $this->reader->find((string) $registrationId);
             if ($registration === null || $registration->canceled_at !== null || $registration->confirmed_at !== null) {
@@ -323,7 +323,7 @@ final readonly class Registrations
             return new RegistrationsMade($made, null);
         }
         $originKey = self::ORIGIN_KEY_PREFIX.$made[0]->public_id;
-        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceKind::Registration, $lines, $this->days->today(), reason: $ask->adminReason, originKey: $originKey, chargeOrdered: $ask->adminReason === null));
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::Registration, $lines, $this->days->today(), reason: $ask->adminReason, originKey: $originKey, chargeOrdered: $ask->adminReason === null));
         if ($invoice instanceof Refusal) {
             throw new RegistrationRefused($invoice);
         }
@@ -360,9 +360,9 @@ final readonly class Registrations
         $fee = $event->materialsFee();
         foreach ($registrations as [$registration, $person]) {
             $name = mb_substr($person->name, 0, 40);
-            $items[] = new DueItem(InvoiceLineKind::ClassSeat, $registration->public_id, "Seat at {$title}, for {$name}", $registration->price());
+            $items[] = new DueItem(InvoiceLineType::ClassSeat, $registration->public_id, "Seat at {$title}, for {$name}", $registration->price());
             if ($fee !== null && $fee->amount > 0) {
-                $items[] = new DueItem(InvoiceLineKind::MaterialsFee, $registration->public_id, "Materials for {$title}, for {$name}", $fee);
+                $items[] = new DueItem(InvoiceLineType::MaterialsFee, $registration->public_id, "Materials for {$title}, for {$name}", $fee);
             }
         }
         $lines = $this->quotes->quote(new PriceRequest($items, $this->days->today(), $payer->public_id));
@@ -533,7 +533,7 @@ final readonly class Registrations
         foreach ($lines as $line) {
             $owed = $figures[$line->id]->owed();
             if ($owed > 0 && ! $figures[$line->id]->void) {
-                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentKind::Void, $owed, $reason, $by);
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $owed, $reason, $by);
                 if ($voided instanceof Refusal) {
                     $this->log->warning('A line of a registration canceled was not voided', ['eventRegistrationId' => $registration->public_id, 'code' => $voided->code->value]);
                 }

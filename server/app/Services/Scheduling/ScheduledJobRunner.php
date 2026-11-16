@@ -6,9 +6,9 @@ namespace App\Services\Scheduling;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Enums\Scheduling\Schedule;
 use App\Models\Scheduling\ScheduledJob;
@@ -150,8 +150,8 @@ final readonly class ScheduledJobRunner
     {
         return new Actor(
             origin: ActorOrigin::Job,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: $requestId,
             forPersonId: $row->scheduled_by_person,
             cause: 'scheduledJob:'.$row->public_id,

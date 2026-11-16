@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -83,7 +83,7 @@ final readonly class PublicEventScreensFixture
             'twoPriceClass' => $this->events->twoPriceClass($room, $category, $twoPrices, $day(1, 18)),
             'freeForMembers' => $this->events->event('Sample class', [$category], EventFixture::room($room), $day(2, 14), ['courseId' => $freeForMembers->id]),
             'openNight' => $this->events->openNights($room, $category, $day(3, 22), 1)[0],
-            'elsewhere' => $this->events->event('Outside fair', [$category], new EventPlaceInput(EventPlaceKind::Elsewhere, words: 'The parking lot'), $day(4, 15), ['registration' => EventRegistration::Elsewhere, 'description' => 'A fair nearby. Its own site sells the tickets.']),
+            'elsewhere' => $this->events->event('Outside fair', [$category], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot'), $day(4, 15), ['registration' => EventRegistration::Elsewhere, 'description' => 'A fair nearby. Its own site sells the tickets.']),
             'series' => $this->events->event('Four evenings', [$category], EventFixture::room($classroom), $day(1, 22), ['courseId' => $twoPrices->id], 150, 4),
             'forMembers' => $this->events->membersClass($classroom, $category, $membersCourse, $day(2, 18)),
             'canceled' => $canceled,

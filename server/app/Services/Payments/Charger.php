@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
  * lock, as the ledger's writes do, so an order and a merge of its payer never overlap: one that meets a
  * merge waits for it and is refused (MEM-14).
  *
- * An order is of one of two kinds: of the payer's saved method ({@see chargeSavedMethod()}), or with what
+ * An order is of one of two types: of the payer's saved method ({@see chargeSavedMethod()}), or with what
  * a payer's entry gave at a checkout ({@see chargeEntry()}), which names no saved method and takes the id
  * the checkout was begun under, so the worker completes that checkout at its plugin. Both keep the same
  * guards.

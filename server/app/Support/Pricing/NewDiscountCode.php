@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Pricing;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Memberships\Money;
 
 /**
@@ -16,7 +16,7 @@ final readonly class NewDiscountCode
     /**
      * @param  string  $code  The code, as typed: it is kept in capitals.
      * @param  string  $words  What it is, as the line's adjustment says it.
-     * @param  ?InvoiceLineKind  $lineKind  The kind of line it applies to; null for any kind but a donation.
+     * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any type but a donation.
      * @param  ?Money  $amountOff  What it takes off a line; null where it takes a share.
      * @param  ?int  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
      * @param  ?string  $forPersonId  The public id of the one person who may use it; null for anyone.
@@ -28,7 +28,7 @@ final readonly class NewDiscountCode
     public function __construct(
         public string $code,
         public string $words,
-        public ?InvoiceLineKind $lineKind,
+        public ?InvoiceLineType $lineType,
         public ?Money $amountOff,
         public ?int $shareOffMillionths,
         public ?string $forPersonId = null,

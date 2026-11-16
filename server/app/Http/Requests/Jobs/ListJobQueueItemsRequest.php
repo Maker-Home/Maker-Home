@@ -11,11 +11,11 @@ use App\Support\Contract\Describes;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing the items of the job queue: only one state's or one kind's, if wanted, and the
+ * The input of listing the items of the job queue: only one state's or one type's, if wanted, and the
  * page.
  */
 #[Describes('Only items in this state.', field: 'state')]
-#[Describes('Only items of this kind of work.', field: 'kind')]
+#[Describes('Only items of this type of work.', field: 'type')]
 final class ListJobQueueItemsRequest extends ApiRequest
 {
     use PagedRequest;
@@ -30,7 +30,7 @@ final class ListJobQueueItemsRequest extends ApiRequest
     {
         return [
             'state' => ['sometimes', Rule::enum(JobQueueItemState::class)],
-            'kind' => ['sometimes', 'string', 'max:100'],
+            'type' => ['sometimes', 'string', 'max:100'],
             ...$this->pageRules(),
         ];
     }
@@ -46,12 +46,12 @@ final class ListJobQueueItemsRequest extends ApiRequest
     }
 
     /**
-     * The kind asked for; null for every kind.
+     * The type asked for; null for every type.
      */
-    public function kind(): ?string
+    public function type(): ?string
     {
-        $kind = $this->validated('kind');
+        $type = $this->validated('type');
 
-        return is_string($kind) ? $kind : null;
+        return is_string($type) ? $type : null;
     }
 }

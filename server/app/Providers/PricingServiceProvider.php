@@ -7,13 +7,13 @@ namespace App\Providers;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Pricing\PriceQuotes;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Services\Pricing\DiscountCodeClaimPathResolver;
 use App\Services\Pricing\DiscountCodePathResolver;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\DiscountRedemptions;
-use App\Services\Pricing\LineKindPathResolver;
+use App\Services\Pricing\LineTypePathResolver;
 use App\Services\Pricing\PlanQuotes;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TableTaxRule;
@@ -38,8 +38,8 @@ use Illuminate\Support\ServiceProvider;
  * refusing default whichever service provider runs first. The rules run in the order given here: the
  * discount code, then the tax table. It registers a membership plan in {@see QuotableThings}, which the
  * parts that sell other things add to; holds {@see ClaimingOrders}, where each part that claims codes
- * registers how its kind of order answers whether an order is live; resolves and declares the path
- * parameters `discountCodeId`, `discountCodeClaimId`, `taxClassKey` and `lineKind`; and registers its
+ * registers how its type of order answers whether an order is live; resolves and declares the path
+ * parameters `discountCodeId`, `discountCodeClaimId`, `taxClassKey` and `lineType`; and registers its
  * holder of references to people for a merge.
  */
 final class PricingServiceProvider extends ServiceProvider
@@ -67,16 +67,16 @@ final class PricingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(QuotableThings::class)->add(InvoiceLineKind::MembershipTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(PlanQuotes::class)->dueItem($ask));
+        $this->app->make(QuotableThings::class)->add(InvoiceLineType::MembershipTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(PlanQuotes::class)->dueItem($ask));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('discountCodeId', fn (): PathRecordResolver => $this->app->make(DiscountCodePathResolver::class));
         $paths->register('discountCodeClaimId', fn (): PathRecordResolver => $this->app->make(DiscountCodeClaimPathResolver::class));
         $paths->register('taxClassKey', fn (): PathRecordResolver => $this->app->make(TaxClassPathResolver::class));
-        $paths->register('lineKind', fn (): PathRecordResolver => $this->app->make(LineKindPathResolver::class));
+        $paths->register('lineType', fn (): PathRecordResolver => $this->app->make(LineTypePathResolver::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('taxClassKey', 'The tax class\'s key.', pattern: TaxClassPathResolver::KEY_PATTERN, maxLength: TaxClassPathResolver::KEY_MAX_LENGTH);
-        $schemas->declare('lineKind', 'A kind of invoice line.', enum: InvoiceLineKind::class);
+        $schemas->declare('lineType', 'A type of invoice line.', enum: InvoiceLineType::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(DiscountRedemptions::class));
     }

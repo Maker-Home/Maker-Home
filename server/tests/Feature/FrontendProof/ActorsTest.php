@@ -19,12 +19,12 @@ final class ActorsTest extends FrontendProofTestCase
         $proofId = (string) $this->begin($browser)->json('id');
         $this->dialog($browser, "/frontendProofs/{$proofId}/answers", ['way' => 'password', 'answer' => self::PASSWORD])->assertStatus(204);
 
-        $entries = DB::table('audit_entries')->where('record_kind', 'freshProof')->where('record_public_id', $proofId)->orderBy('sequence')->get();
+        $entries = DB::table('audit_entries')->where('record_type', 'freshProof')->where('record_public_id', $proofId)->orderBy('sequence')->get();
 
         $this->assertSame(['created', 'updated'], $entries->pluck('action')->all());
         $this->assertSame(['beginFreshProof', 'giveFreshProof'], $entries->pluck('operation_id')->all());
         foreach ($entries as $entry) {
-            $this->assertSame('person', $entry->actor_kind);
+            $this->assertSame('person', $entry->actor_type);
             $this->assertSame($browser['person']->public_id, $entry->actor_person_id);
             $this->assertSame('203.0.113.40', $entry->stated_address);
             $this->assertSame('frontendKey', $entry->address_vouched_by);

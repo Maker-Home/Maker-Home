@@ -57,7 +57,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->assertStringStartsWith('{enc:', (string) $row->encrypted_value);
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.$secret.'%')->count());
         $this->assertSame(0, DB::table('log_entries')->where('context', 'like', '%'.$secret.'%')->orWhere('message', 'like', '%'.$secret.'%')->count());
-        $this->assertSame(['changePluginSettings'], DB::table('audit_entries')->where('record_kind', 'pluginRecord')->where('record_public_id', $plugin->id->value)->pluck('operation_id')->all());
+        $this->assertSame(['changePluginSettings'], DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)->pluck('operation_id')->all());
     }
 
     public function test_the_secrets_are_a_store_the_reencryption_covers_after_the_settings(): void

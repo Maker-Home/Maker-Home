@@ -12,7 +12,7 @@ use App\Support\PublicId;
  * the alphabet the public ids use, which write 256 random bits from the system's random source.
  *
  * The fixed prefix lets a code pasted somewhere public be found by a search, and tells it from the other
- * kinds of credential. The server keeps the SHA-256 of the whole text alone, as its fingerprint, and the
+ * types of credential. The server keeps the SHA-256 of the whole text alone, as its fingerprint, and the
  * text exists only while it is being made and shown, or checked. It is never written to a log, and a dump
  * hides it.
  */

@@ -7,7 +7,7 @@ namespace App\Models\Hardware;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Enums\AuditClass;
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A piece of hardware (docs/design.md D38, R586): what the organization attaches or places, of one kind.
+ * A piece of hardware (docs/design.md D38, R586): what the organization attaches or places, of one type.
  * Added, set up, changed, cut off and retired only through {@see HardwareService}.
  *
  * Its key is one fact about it: the keys made for it name it, and the one that works is its key. A set-up
@@ -45,11 +45,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property string $public_id
  * @property string $name What the admin called it.
- * @property string $kind A key of the catalogue of hardware kinds.
+ * @property string $type A key of the catalogue of hardware types.
  * @property ?int $added_by_person_id Who added it; null where nobody on record did.
  * @property ?int $set_up_by_person_id Who started its latest set-up; null where nobody on record did.
  * @property ?string $set_up_fingerprint The SHA-256 of a waiting set-up code's whole text; null while none waits.
- * @property ?CarbonImmutable $set_up_ends_at When the waiting code stops working; null while none waits.
+ * @property ?CarbonImmutable $set_up_expires_at When the waiting code stops working; null while none waits.
  * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
@@ -65,7 +65,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'kind', 'added_by_person_id', 'set_up_by_person_id', 'set_up_fingerprint', 'set_up_ends_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'shop_id', 'tool_id', 'area_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'set_up_by_person_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'shop_id', 'tool_id', 'area_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -85,11 +85,11 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
         return [
             'public_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'added_by_person_id' => AuditClass::Ordinary,
             'set_up_by_person_id' => AuditClass::Ordinary,
             'set_up_fingerprint' => AuditClass::Secret,
-            'set_up_ends_at' => AuditClass::Ordinary,
+            'set_up_expires_at' => AuditClass::Ordinary,
             'screen_layout' => AuditClass::Ordinary,
             'screen_values' => AuditClass::Ordinary,
             'demonstration_name' => AuditClass::Ordinary,
@@ -165,13 +165,13 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     }
 
     /**
-     * Its kind.
+     * Its type.
      *
-     * @throws \LogicException When the column holds a kind the catalogue does not, which nothing writes.
+     * @throws \LogicException When the column holds a type the catalogue does not, which nothing writes.
      */
-    public function kindOf(): HardwareKind
+    public function typeOf(): HardwareType
     {
-        return HardwareKind::tryFrom($this->kind) ?? throw new \LogicException('A piece of hardware is of a kind the catalogue holds.');
+        return HardwareType::tryFrom($this->type) ?? throw new \LogicException('A piece of hardware is of a type the catalogue holds.');
     }
 
     /**
@@ -239,7 +239,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
      */
     public function setUpEndsAfter(\DateTimeInterface $now): ?CarbonImmutable
     {
-        return $this->set_up_fingerprint !== null && $this->set_up_ends_at !== null && $this->set_up_ends_at > $now ? $this->set_up_ends_at : null;
+        return $this->set_up_fingerprint !== null && $this->set_up_expires_at !== null && $this->set_up_expires_at > $now ? $this->set_up_expires_at : null;
     }
 
     /**
@@ -257,7 +257,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'tool_id' => 'integer',
             'area_id' => 'integer',
             'screen_values' => 'array',
-            'set_up_ends_at' => 'immutable_datetime',
+            'set_up_expires_at' => 'immutable_datetime',
             'demonstration_ends_at' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

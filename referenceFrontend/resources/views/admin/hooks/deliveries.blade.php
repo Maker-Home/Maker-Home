@@ -57,7 +57,7 @@
                 </x-empty>
             </div>
         @else
-            <x-table label="The deliveries" :headings="['What happened', 'Where it stands', 'Attempts', 'Last attempt', 'Last reply', 'Next attempt']" data-testid="deliveries">
+            <x-table label="The deliveries" :headings="['What happened', 'Status', 'Attempts', 'Last attempt', 'Last reply', 'Next attempt']" data-testid="deliveries">
                 @foreach ($deliveries as $delivery)
                     <tr data-testid="delivery">
                         <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ IntegrationWords::hook($delivery->hookName) }}</a></td>

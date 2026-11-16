@@ -17,7 +17,7 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PluginManifest;
@@ -59,7 +59,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $this->assertSame(PayPalPayments::class, $manifest->class);
         $this->assertSame(PayPalHarness::KEPT_HEADERS, $manifest->webhookHeaders, 'A stored call keeps the header that tells a signed notification from a legacy one.');
         $this->assertSame([...$this->abilities(), WebhookReceiverAbility::AsksBack], $manifest->abilities);
-        $this->assertSame(PaymentPresentationKind::Redirect, $manifest->presents);
+        $this->assertSame(PaymentPresentationType::Redirect, $manifest->presents);
         $this->assertSame(PayPalPayments::PAYER_HOSTS, $manifest->redirectHosts, 'The guard holds a checkout to the hosts the plugin itself sends the payer to.');
         $this->assertNull($manifest->checkoutScript, 'A plugin that sends the payer away ships no script of its own.');
         $this->assertSame(['Illuminate\\Http\\Client\\Factory', 'Psr\\Clock\\ClockInterface', 'Psr\\Log\\LoggerInterface'], $manifest->services, 'A plugin answers its reports and is given no seam to hand them to.');
@@ -138,9 +138,9 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * It sends the payer away.
      */
     #[\Override]
-    protected function presents(): PaymentPresentationKind
+    protected function presents(): PaymentPresentationType
     {
-        return PaymentPresentationKind::Redirect;
+        return PaymentPresentationType::Redirect;
     }
 
     /**
@@ -289,7 +289,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     }
 
     /**
-     * The other kinds of call it reports, beside a capture's: a refund's signed notification, a saved
+     * The other types of call it reports, beside a capture's: a refund's signed notification, a saved
      * account's removal, and a legacy notification of a subscription's payment by card with no PayPal
      * account, whose receipt id PayPal writes in four groups of four digits. Each comes with the texts of
      * it that are never kept, and how many reports processing gives of what is kept. A legacy notification

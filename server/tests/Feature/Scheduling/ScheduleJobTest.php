@@ -8,7 +8,7 @@ use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
@@ -46,7 +46,7 @@ final class ScheduleJobTest extends JobsTestCase
             ->assertJsonPath('lastRunAt', null);
         $this->assertEquals(3, $response->json('parameters.count'));
         $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_kind', 'scheduledJob')->where('record_public_id', $id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'scheduledJob')->where('record_public_id', $id)->first();
         $this->assertNotNull($entry);
         $this->assertSame('created', $entry->action);
         $this->assertSame($adminId->value, $entry->actor_person_id);
@@ -137,7 +137,7 @@ final class ScheduleJobTest extends JobsTestCase
             #[\Override]
             public function identify(Request $request): Caller
             {
-                return new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->keyId);
+                return new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyId);
             }
         });
         $before = DB::table('scheduled_jobs')->count();

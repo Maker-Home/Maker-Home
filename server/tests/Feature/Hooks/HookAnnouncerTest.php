@@ -6,11 +6,11 @@ namespace Tests\Feature\Hooks;
 
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Jobs\Hooks\FanOutHook;
 use App\Jobs\Hooks\RunHookListener;
@@ -97,7 +97,7 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $row->request_id);
         $this->assertSame(1, DB::table('jobs')->where('queue', $this->queue)->count());
         $payload = (array) json_decode((string) DB::table('jobs')->where('queue', $this->queue)->value('payload'), true);
-        $this->assertSame([FanOutHook::class, 'fanOutHook', $personId], [$payload['displayName'] ?? null, QueuedJobFacts::fromPayload($payload)?->kind, QueuedJobFacts::fromPayload($payload)?->forPersonId]);
+        $this->assertSame([FanOutHook::class, 'fanOutHook', $personId], [$payload['displayName'] ?? null, QueuedJobFacts::fromPayload($payload)?->type, QueuedJobFacts::fromPayload($payload)?->forPersonId]);
     }
 
     public function test_announcing_outside_a_transaction_is_refused_and_writes_nothing(): void
@@ -134,7 +134,7 @@ final class HookAnnouncerTest extends HooksTestCase
 
     public function test_an_import_announces_nothing(): void
     {
-        $import = new Actor(origin: ActorOrigin::Import, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'import');
+        $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'import');
         $person = $this->app->make(ActorContext::class)->actingAs($import, fn (): mixed => $this->app->make(PersonFixture::class)->person());
 
         $this->assertSame(0, DB::table('hook_outbox')->whereJsonContains('ids->personId', $person->publicId()->value)->count());
@@ -176,7 +176,7 @@ final class HookAnnouncerTest extends HooksTestCase
         }
         $this->assertCount(QueuePayloads::TRIES, $this->heard->of(FailingHookListener::class));
         $this->assertSame([], $failing());
-        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $this->queue)->where('payload', 'like', '%"kind":"runHookListener"%')->where('payload', 'like', '%FailingHookListener%')->count(), 'It ends as a failed job a person can see and retry.');
+        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $this->queue)->where('payload', 'like', '%"type":"runHookListener"%')->where('payload', 'like', '%FailingHookListener%')->count(), 'It ends as a failed job a person can see and retry.');
         $this->assertCount(1, $this->heard->of(RecordingHookListener::class));
     }
 

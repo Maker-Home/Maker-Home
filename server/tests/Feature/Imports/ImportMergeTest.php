@@ -68,7 +68,7 @@ final class ImportMergeTest extends ImportsTestCase
 
         $this->assertSame([0, 0, 1, 1], [$first->madeCount, $first->changedCount, $first->unchangedCount, $first->refusedCount], 'The older record finds the person as it is; the other is refused.');
         $this->assertSame([0, 0, 1, 1], [$second->madeCount, $second->changedCount, $second->unchangedCount, $second->refusedCount]);
-        $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $after)->whereIn('record_kind', ['person', 'contactPoint'])->count(), 'The second run writes nothing.');
+        $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $after)->whereIn('record_type', ['person', 'contactPoint'])->count(), 'The second run writes nothing.');
         $person = $this->stored(Person::class)->whereKey($kept->id)->sole();
         $this->assertSame('Sorrel Sample', $person->name);
         $this->assertSame("sorrel-{$tail}@example.org", $records->email($person)?->value);
@@ -127,7 +127,7 @@ final class ImportMergeTest extends ImportsTestCase
 
         $this->assertSame($corrections, DB::table('membership_period_corrections')->count(), 'The gone record\'s membership is not ended for a move to another plan.');
         $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => str_starts_with($line[2], 'Its holder moved'))));
-        $gone = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->where('kind', 'memberships')->pluck('source_reference')->all();
+        $gone = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->where('type', 'memberships')->pluck('source_reference')->all();
         $this->assertSame(['k8:two'], $gone, 'It is listed as gone, for an admin to settle.');
         $this->assertNull($this->stored(ImportLink::class)->whereKey($other->id)->sole()->ended_at);
     }
@@ -241,7 +241,7 @@ final class ImportMergeTest extends ImportsTestCase
         $line = DB::table('import_unplaced_records')->where('import_run_id', $gone->id)->where('gone', true)->where('source_reference', 'k7')->sole();
         $this->assertSame('The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', $line->reason, 'Their other record keeps them in the household, so the line says nothing of it.');
 
-        $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'kind' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
+        $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'type' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
 
         $this->assertSame($household->id, $households->of($kept)?->id, 'Their place is as it was.');
         $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->payer($household)->id);
@@ -257,7 +257,7 @@ final class ImportMergeTest extends ImportsTestCase
      */
     private function linkedPerson(InstalledPlugin $source, string $outsideId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', 'person')->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', 'person')->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

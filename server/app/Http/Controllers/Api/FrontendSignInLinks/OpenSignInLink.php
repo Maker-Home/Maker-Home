@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendSignInLinks;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\FrontendSignInLinks\OpenSignInLinkRequest;
 use App\Http\Resources\FrontendSignInLinks\OpenedSignInLink;
 use App\Services\SignInPages\SignInFlows;
@@ -21,7 +21,7 @@ use App\Support\SignInPages\LinkOpened;
  * person's second factor is given first. It answers too an id for this opening, which the press or the
  * new password names: opening another link in the browser replaces it.
  *
- * A link that was never given, has been used, has run out, is of another kind, or names a person who may
+ * A link that was never given, has been used, has run out, is of another type, or names a person who may
  * no longer sign in is answered `linkNotWorking`, the same for each. Opening is the flow's
  * ({@see SignInFlows::openLink()}), which the server's pages run too.
  */
@@ -40,11 +40,11 @@ final readonly class OpenSignInLink
      */
     public function __invoke(OpenSignInLinkRequest $request): OpenedSignInLink|Refusal
     {
-        $opened = $this->flows->openLink($request, $request->secret(), LinkKind::SignIn, LinkKind::Reset);
+        $opened = $this->flows->openLink($request, $request->secret(), LinkType::SignIn, LinkType::Reset);
         if (! $opened instanceof LinkOpened) {
             return $opened;
         }
-        $facts = $this->flows->openedFacts($request, $opened->kind);
+        $facts = $this->flows->openedFacts($request, $opened->type);
 
         return $facts instanceof LinkFacts ? OpenedSignInLink::of($facts, $opened->openingId) : $facts;
     }

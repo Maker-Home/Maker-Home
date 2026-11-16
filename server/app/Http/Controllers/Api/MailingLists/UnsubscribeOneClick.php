@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\MailingLists;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\ListUnsubscribeWay;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Requests\MailingLists\UnsubscribeOneClickRequest;
 use App\Http\Resources\MailingLists\MailingListOneClickUnsubscribed;
 use App\Services\MailingLists\ListSubscriptions;
@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * It is public, and takes the form the standard for one-click unsubscribes sends. The secret is that of
  * the link to manage the address's subscriptions the message carried, in the query of the address it
  * named, which the web server's log never writes. It is proven by the links part without an exchange: a
- * link of that kind whose secret it is, and that works now, names the address, and nothing is made but
+ * link of that type whose secret it is, and that works now, names the address, and nothing is made but
  * the unsubscribe. The secret is in no log, no audit entry and no kept answer: no idempotency key is
  * taken, since a mail application sends none, and a second request changes nothing. Any secret that does
  * not work is one answer, `linkRefused`, counted against the caller's address as a wrong guess at a
@@ -61,7 +61,7 @@ final readonly class UnsubscribeOneClick
         if ($overLimit !== null) {
             return $overLimit;
         }
-        $addressId = $this->links->recordOfSecret(SinglePurposeLinkKind::ManageSubscriptions, $request->secret());
+        $addressId = $this->links->recordOfSecret(SinglePurposeLinkType::ManageSubscriptions, $request->secret());
         $address = $addressId === null ? null : $this->subscriptions->findAddressById($addressId);
         if ($address === null) {
             return $this->guesses->refusedCredential($callerAddress) ?? new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have run out.', 'The secret names no link that works now.');

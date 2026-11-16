@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Queues;
 
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Support\PublicId;
@@ -70,7 +70,7 @@ final readonly class QueueItem
         return new self(
             $fact->recordId,
             $queueKey,
-            new QueueItemRecord($fact->kind, $fact->recordId),
+            new QueueItemRecord($fact->type, $fact->recordId),
             $person,
             $fact->since,
             $takenBy,
@@ -78,7 +78,7 @@ final readonly class QueueItem
             array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $nameShown), $state->notes),
             $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
             $factsShown->plugins ? $fact->pluginId : null,
-            $fact->kind === QueueRecordKind::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
+            $fact->type === QueueRecordType::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
         );
     }
 }

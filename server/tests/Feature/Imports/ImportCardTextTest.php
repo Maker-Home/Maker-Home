@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Ledger\Payment;
@@ -64,10 +64,10 @@ final class ImportCardTextTest extends ImportsTestCase
         $account->holdPayment($contact + 1, $contact, $date, 30.0, 'Credit card', "Visa card ending with *{$tail}", []);
         $account->holdPayment($contact + 2, $contact, $date, 20.0, 'Credit card', $other, []);
         $plugin = new WildApricotImportSource(new PluginContext('WildApricot', new PluginSettings(['apiKey' => RecordedAccount::KEY, 'fieldMap' => WildApricotImportSourceTest::FIELD_MAP]), new MemoryPluginStore), new AccountApi($account->http, $clock, new RecordedPause($clock)));
-        foreach ([ImportKind::People, ImportKind::Invoices, ImportKind::Payments] as $kind) {
+        foreach ([ImportType::People, ImportType::Invoices, ImportType::Payments] as $type) {
             $cursor = null;
             do {
-                $page = $plugin->read(new ImportRequest($kind, $cursor));
+                $page = $plugin->read(new ImportRequest($type, $cursor));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 $this->held->hold($source->name(), ...$page->records);
                 $cursor = $page->nextCursor;

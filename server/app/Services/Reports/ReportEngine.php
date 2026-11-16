@@ -13,7 +13,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Reports\ReportRunState;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -229,7 +229,7 @@ final readonly class ReportEngine
     {
         $faults = [];
         $today = $this->days->today();
-        if ($definition->period() === ReportPeriodKind::Day) {
+        if ($definition->period() === ReportPeriodType::Day) {
             if ($input->from !== null || $input->to !== null) {
                 $faults['from'] = 'This report is run for one day, given as on.';
             }
@@ -249,7 +249,7 @@ final readonly class ReportEngine
             }
         }
         if ($to > $today) {
-            $faults[$definition->period() === ReportPeriodKind::Day ? 'on' : 'to'] = 'A report is run for today or a day before.';
+            $faults[$definition->period() === ReportPeriodType::Day ? 'on' : 'to'] = 'A report is run for today or a day before.';
         }
         if ($input->comparePrevious && ! $definition->comparesPeriods()) {
             $faults['comparePrevious'] = 'This report does not set the period before beside its own.';

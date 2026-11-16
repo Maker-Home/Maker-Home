@@ -41,14 +41,14 @@ final class DoublePressTest extends FrontendSecondFactorStepTestCase
         $handle = $this->passwordGiven($made['person']);
         $code = $this->nextCode($made['secret']);
         $this->answer($handle, 'authenticatorCode', $code)->assertStatus(200);
-        $bad = (int) DB::table('security_events')->where('kind', 'badCredential')->sum('count');
+        $bad = (int) DB::table('security_events')->where('type', 'badCredential')->sum('count');
 
         $other = $this->answer($handle, 'authenticatorCode', $this->wrongCode($made['secret']));
         $right = $this->answer($handle, 'authenticatorCode', $code);
 
         $other->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
         $right->assertStatus(409)->assertJsonPath('error.code', 'signInRanOut');
-        $this->assertSame($bad + 1, (int) DB::table('security_events')->where('kind', 'badCredential')->sum('count'), 'The other answer is counted, though the call was refused.');
+        $this->assertSame($bad + 1, (int) DB::table('security_events')->where('type', 'badCredential')->sum('count'), 'The other answer is counted, though the call was refused.');
         $this->assertCount(1, $this->sessionsOf($made['person']));
         $this->assertNull($right->headers->get(FirstPartyCall::HANDLE_HEADER), 'The refused press opens no browser that could be given a code.');
     }

@@ -9,7 +9,7 @@ use App\Enums\FrontendSignIn\FrontendSignInState;
 /**
  * Where a sign-in stands after a step of a flow (docs/design.md API-13, R270): the state, which an
  * operation answers, and beside it the address on the server's pages that a page sends the browser to.
- * Both say the same thing, one for each kind of caller, so no controller works one out from the other.
+ * Both say the same thing, one for each type of caller, so no controller works one out from the other.
  */
 final readonly class SignInOutcome
 {

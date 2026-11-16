@@ -55,7 +55,7 @@ final class NoPauseMigrationTest extends MembershipsTestCase
             $this->assertInstanceOf(AuditedConnection::class, $connection);
             $deleted = [];
             foreach ($connection->heldAuditEntries() as $entry) {
-                if ($entry->actor->cause === 'migration:noMembershipPause' && $entry->recordKind === 'membershipPause' && $entry->action === AuditAction::Deleted) {
+                if ($entry->actor->cause === 'migration:noMembershipPause' && $entry->recordType === 'membershipPause' && $entry->action === AuditAction::Deleted) {
                     $deleted[] = $entry->recordPublicId;
                 }
             }

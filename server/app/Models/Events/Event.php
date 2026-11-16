@@ -7,7 +7,7 @@ namespace App\Models\Events;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Models\Concerns\Audited;
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?EventAudience $audience Who a general event is for; null for a class.
  * @property bool $private Whether it is a private use of a room, which holds the room, only the admins see, and is never published.
  * @property ?string $note A word for this one event, plain text; null for none.
- * @property ?EventPlaceKind $place_kind Null while a draft has no place.
+ * @property ?EventPlaceType $place_type Null while a draft has no place.
  * @property ?int $room_id The row key of its room, for a place that is a room.
  * @property ?string $online_link The link of an online event, answered to admins alone.
  * @property ?string $place_words The words of a place elsewhere.
@@ -69,7 +69,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at'])]
 final class Event extends Model implements AuditedRecord
 {
     use Audited;
@@ -85,7 +85,7 @@ final class Event extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_kind', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'room_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -158,7 +158,7 @@ final class Event extends Model implements AuditedRecord
             'course_id' => 'integer',
             'audience' => EventAudience::class,
             'private' => 'boolean',
-            'place_kind' => EventPlaceKind::class,
+            'place_type' => EventPlaceType::class,
             'room_id' => 'integer',
             'registration' => EventRegistration::class,
             'seat_limit' => 'integer',

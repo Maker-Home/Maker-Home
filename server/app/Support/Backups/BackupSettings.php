@@ -9,7 +9,7 @@ use App\Support\SettingDeclaration;
 
 /**
  * The settings of the backups (docs/design.md OPS-3, OPS-34, OPS-36): which destination they go to, how
- * many of each kind the destination keeps, when the last good one is stale, and how long storing a
+ * many of each type the destination keeps, when the last good one is stale, and how long storing a
  * backup or giving one back may take.
  */
 final readonly class BackupSettings
@@ -20,7 +20,7 @@ final readonly class BackupSettings
      */
     public const string DESTINATION = 'backupDestinationPlugin';
 
-    /** How many backups of each kind the destination keeps; older ones are removed after a good backup. */
+    /** How many backups of each type the destination keeps; older ones are removed after a good backup. */
     public const string KEEP_COUNT = 'backupKeepCount';
 
     /** The hours after which the last good backup is stale, which is a system fault. */

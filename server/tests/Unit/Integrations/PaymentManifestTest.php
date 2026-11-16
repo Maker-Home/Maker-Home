@@ -6,7 +6,7 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Integrations\ManifestRefused;
 use App\Support\Integrations\PluginManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -30,7 +30,7 @@ final class PaymentManifestTest extends TestCase
     {
         $manifest = PluginManifest::read($this->json([]), 'Pay');
 
-        $this->assertSame(PaymentPresentationKind::Fields, $manifest->presents);
+        $this->assertSame(PaymentPresentationType::Fields, $manifest->presents);
         $this->assertSame('checkout.js', $manifest->checkoutScript);
         $this->assertSame(['js.pay.example'], $manifest->checkoutHosts->scriptHosts);
         $this->assertSame(['*.frames.pay.example'], $manifest->checkoutHosts->frameHosts);
@@ -43,7 +43,7 @@ final class PaymentManifestTest extends TestCase
     {
         $manifest = PluginManifest::read($this->json(self::REDIRECT), 'Pay');
 
-        $this->assertSame([PaymentPresentationKind::Redirect, null, [], ['pay.example', '*.checkout.pay.example']], [$manifest->presents, $manifest->checkoutScript, $manifest->checkoutHosts->scriptHosts, $manifest->redirectHosts]);
+        $this->assertSame([PaymentPresentationType::Redirect, null, [], ['pay.example', '*.checkout.pay.example']], [$manifest->presents, $manifest->checkoutScript, $manifest->checkoutHosts->scriptHosts, $manifest->redirectHosts]);
     }
 
     public function test_another_capability_names_none_of_them(): void

@@ -14,7 +14,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The sample words the component page draws its parts with (App\Http\Controllers\Kit\ShowComponents):
- * a refusal of the kind the API gives, and a few lines of the calendar, each at a time counted from
+ * a refusal of the type the API gives, and a few lines of the calendar, each at a time counted from
  * today, so the page shows the calendar full on any day. None of it is a record: the component page is
  * served in development and testing alone, and no other page draws a sample.
  */
@@ -30,7 +30,7 @@ final readonly class ComponentSamples
     ) {}
 
     /**
-     * A refusal of the kind the API gives, to show how one is drawn.
+     * A refusal of the type the API gives, to show how one is drawn.
      */
     public function refusal(): ShownRefusal
     {
@@ -57,7 +57,7 @@ final readonly class ComponentSamples
     }
 
     /**
-     * A few lines of the calendar over the coming days, one of each kind of mark.
+     * A few lines of the calendar over the coming days, one of each type of mark.
      *
      * @param  string  $href  Where each line leads, as the component page has no event to open.
      * @return list<CalendarEvent>
@@ -78,7 +78,7 @@ final readonly class ComponentSamples
 
     /**
      * The lines of the visitor's home as the approved sketch shows it, with placeholder words: one of
-     * each kind of card it draws, a drop-in, a class of several meetings, a class with a few seats left,
+     * each type of card it draws, a drop-in, a class of several meetings, a class with a few seats left,
      * a full one, a free one and one that asks what the person lacks. Each leads to the panel as a
      * visitor sees it, but the class of several meetings, which leads to the panel as a member sees it.
      *

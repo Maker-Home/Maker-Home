@@ -12,7 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Claims\ClaimHeldBack;
 use App\Enums\Claims\ClaimRunPeople;
 use App\Enums\Claims\ClaimState;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Memberships\Standing;
 use App\Jobs\Claims\SendClaimInvitation;
 use App\Models\Claims\ClaimInvitation;
@@ -302,7 +302,7 @@ final readonly class ClaimInvitations
      */
     private function brought(): Builder
     {
-        $links = $this->columns->live(ImportLink::query())->where('kind', ImportLinkKind::Person->value)->whereNotNull('person_id')->select('person_id');
+        $links = $this->columns->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->whereNotNull('person_id')->select('person_id');
 
         return Person::query()->whereIn('id', $links)->whereNull('merged_into_person_id');
     }
@@ -318,22 +318,22 @@ final readonly class ClaimInvitations
         $latest = ClaimInvitation::query()->where('person_id', $person->id)->orderByDesc('id')->first();
         $link = $latest?->sign_in_link_id === null ? null : SignInLink::query()->whereKey($latest->sign_in_link_id)->first();
         $invitedAt = $latest?->created_at?->toDateTimeImmutable();
-        $linkEndsAt = $link?->expires_at->toDateTimeImmutable();
+        $linkExpiresAt = $link?->expires_at->toDateTimeImmutable();
         if ($this->signInAddresses->of($person) !== null) {
-            return new ClaimStateView($person, ClaimState::Claimed, null, $invitedAt, $linkEndsAt);
+            return new ClaimStateView($person, ClaimState::Claimed, null, $invitedAt, $linkExpiresAt);
         }
         if ($latest !== null && $latest->sign_in_link_id === null && $latest->held_back === null) {
             return new ClaimStateView($person, ClaimState::Sending, null, $invitedAt, null);
         }
         if ($link !== null && $link->used_at === null && $link->expires_at->greaterThan($this->now())) {
-            return new ClaimStateView($person, ClaimState::Invited, null, $invitedAt, $linkEndsAt);
+            return new ClaimStateView($person, ClaimState::Invited, null, $invitedAt, $linkExpiresAt);
         }
         $heldBack = $this->heldBackNow($person, $standing);
         if ($heldBack !== null) {
-            return new ClaimStateView($person, ClaimState::HeldBack, $heldBack, $invitedAt, $linkEndsAt);
+            return new ClaimStateView($person, ClaimState::HeldBack, $heldBack, $invitedAt, $linkExpiresAt);
         }
 
-        return new ClaimStateView($person, $link === null ? ClaimState::NotInvited : ClaimState::LinkRanOut, null, $invitedAt, $linkEndsAt);
+        return new ClaimStateView($person, $link === null ? ClaimState::NotInvited : ClaimState::LinkRanOut, null, $invitedAt, $linkExpiresAt);
     }
 
     /**

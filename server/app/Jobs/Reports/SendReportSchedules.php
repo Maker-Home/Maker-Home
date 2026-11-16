@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Jobs\Reports;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportSchedules;
 use App\Support\Audit\Actor;
@@ -35,7 +35,7 @@ final readonly class SendReportSchedules
     public function handle(ReportSchedules $schedules, MembershipDays $days, LoggerInterface $log, ActorContext $actors): void
     {
         $day = $days->today();
-        $sent = $actors->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: ReportSchedules::CAUSE), static fn (): ?int => $schedules->sendDue($day));
+        $sent = $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: ReportSchedules::CAUSE), static fn (): ?int => $schedules->sendDue($day));
         if ($sent === null) {
             $log->info('Report schedules were being sent by another run', ['day' => $day]);
 

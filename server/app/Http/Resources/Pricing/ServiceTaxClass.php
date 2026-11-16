@@ -13,7 +13,7 @@ final readonly class ServiceTaxClass
     /**
      * @param  string  $serviceId  The service's id.
      * @param  ?string  $taxClassKey  The key of the class its lines are set apart in; null for the class of
-     *                                the kind of line `serviceTerm`.
+     *                                the type of line `serviceTerm`.
      */
     public function __construct(
         public string $serviceId,

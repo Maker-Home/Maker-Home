@@ -25,7 +25,7 @@ final class ActorsTest extends FrontendAuthenticatorsTestCase
         foreach (['created' => 'confirmAuthenticatorSetUp', 'deleted' => 'removeAuthenticator'] as $action => $operationId) {
             $entry = DB::table('audit_entries')->where('record_public_id', $appId)->where('action', $action)->first();
             $this->assertNotNull($entry, "The app {$action} is recorded.");
-            $this->assertSame(['person', $person->public_id, 'token', $operationId], [$entry->actor_kind, $entry->actor_person_id, $entry->credential_kind, $entry->operation_id]);
+            $this->assertSame(['person', $person->public_id, 'token', $operationId], [$entry->actor_type, $entry->actor_person_id, $entry->credential_type, $entry->operation_id]);
             $this->assertSame([$this->statedAddress(), $this->frontend->key->public_id], [$entry->stated_address, $entry->vouching_integration_key_id], 'The address is the one the frontend stated, vouched for by its key.');
         }
     }

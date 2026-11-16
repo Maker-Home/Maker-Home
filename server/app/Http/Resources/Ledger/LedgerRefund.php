@@ -17,13 +17,13 @@ final readonly class LedgerRefund
      * @param  PublicId  $id  The refund's id.
      * @param  Money  $amount  What it gave back, tax included.
      * @param  string  $reason  Why.
-     * @param  \DateTimeInterface  $madeAt  When it was made.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
      */
     public function __construct(
         public PublicId $id,
         public Money $amount,
         public string $reason,
-        public \DateTimeInterface $madeAt,
+        public \DateTimeInterface $createdAt,
     ) {}
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Services;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Services\ServiceTakenBy;
 use App\Support\Billing\BillingDay;
@@ -52,6 +52,6 @@ final readonly class ServiceQuotes
         $days = new Term(new BillingDay($ask->onDay), $term->term, $ask->onDay);
         $words = $service->name.($term->term === PlanTerm::Monthly ? ', by the month' : ', by the year');
 
-        return new DueItem(InvoiceLineKind::ServiceTerm, $term->public_id, $words, $term->price(), new LineTerm($ask->onDay, $days->lastDay), $service->tax_class_key);
+        return new DueItem(InvoiceLineType::ServiceTerm, $term->public_id, $words, $term->price(), new LineTerm($ask->onDay, $days->lastDay), $service->tax_class_key);
     }
 }

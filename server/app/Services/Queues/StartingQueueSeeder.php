@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Queues;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Listeners\Queues\MakeStartingQueues;
 use App\Support\Audit\Actor;
 
@@ -38,7 +38,7 @@ final readonly class StartingQueueSeeder
      */
     public function seed(): int
     {
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
 
         return $this->actors->actingAs($system, fn (): int => $this->settings->makeStarting());
     }

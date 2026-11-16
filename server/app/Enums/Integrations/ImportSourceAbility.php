@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
- * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which kinds of record
+ * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which types of record
  * it reads, whether it reads only what changed since a moment, and whether it gives outlines of its
  * invoices and payments.
  */

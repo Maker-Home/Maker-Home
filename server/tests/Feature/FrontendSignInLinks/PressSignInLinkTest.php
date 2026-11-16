@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignInLinks;
 
 use App\Enums\SignIn\SignInFactor;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -70,7 +70,7 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
     public function test_a_browser_with_no_sign_in_link_open_is_answered_link_not_working(): void
     {
         $person = $this->people->withSignIn();
-        $reset = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $reset = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $withReset = $this->opened(self::secretOf($reset->address));
 
         foreach ([$this->press($withReset), $this->pass('linkPresses'), $this->press($this->frontends->handle($this->frontend))] as $answer) {
@@ -83,7 +83,7 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
     public function test_an_undeclared_input_field_is_refused_and_nothing_is_pressed(): void
     {
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $handle = $this->opened(self::secretOf($issued->address));
 
         $this->pass('linkPresses', ['openingId' => $this->openings[$handle], 'secret' => self::secretOf($issued->address)], $handle)
@@ -96,7 +96,7 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
     public function test_a_press_that_names_no_opening_is_refused_and_nothing_is_pressed(): void
     {
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $handle = $this->opened(self::secretOf($issued->address));
 
         foreach ([[], ['openingId' => 'not an opening']] as $body) {

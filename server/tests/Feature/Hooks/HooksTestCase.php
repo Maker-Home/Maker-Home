@@ -13,7 +13,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
@@ -122,7 +122,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function person(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
     {
         $personId = $this->ids->next();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         foreach ($permissions as $permission) {
             $this->permissions->hold($personId, $permission);
@@ -218,7 +218,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function jobsOf(string $job): array
     {
         /** @var list<object{id: int, attempts: int, available_at: int, payload: string}> */
-        return array_values(DB::table('jobs')->whereIn('queue', [$this->queue, $this->deliveryQueue])->where('payload', 'like', '%"kind":"'.QueuedJobFacts::kindOf($job).'"%')->orderBy('id')->get()->all());
+        return array_values(DB::table('jobs')->whereIn('queue', [$this->queue, $this->deliveryQueue])->where('payload', 'like', '%"type":"'.QueuedJobFacts::typeOf($job).'"%')->orderBy('id')->get()->all());
     }
 
     /**

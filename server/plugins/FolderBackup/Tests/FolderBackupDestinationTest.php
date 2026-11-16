@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\BackupDestinationAbility;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
@@ -103,6 +103,25 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $this->assertIsArray($listed);
         $this->assertSame([$newer->name, $older->name], array_map(static fn (StoredBackup $one): string => $one->name, $listed));
         $this->assertSame([], glob($this->folder.'/.*.partial') ?: [], 'No copy in progress is left behind.');
+    }
+
+    /**
+     * A description written when the type was called kind still reads.
+     */
+    public function test_a_description_written_when_the_type_was_called_kind_still_reads(): void
+    {
+        $destination = $this->destinationWriting($this->folder, new StoppedClock(new \DateTimeImmutable));
+        $stored = $destination->store($this->backup('earlier', 'bytes'));
+        $this->assertInstanceOf(StoredBackup::class, $stored);
+        $description = (array) json_decode((string) file_get_contents($stored->location.'.meta.json'), true);
+        $this->assertArrayHasKey('type', $description, 'A description is written under the name type.');
+        $description['kind'] = $description['type'];
+        unset($description['type']);
+        file_put_contents($stored->location.'.meta.json', json_encode($description));
+
+        $listed = $destination->stored();
+        $this->assertIsArray($listed);
+        $this->assertSame([[$stored->name, $stored->type]], array_map(static fn (StoredBackup $one): array => [$one->name, $one->type], $listed));
     }
 
     /**
@@ -211,7 +230,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     public function test_a_copy_that_does_not_match_its_checksum_is_refused_and_not_kept(): void
     {
         $source = $this->file('the real bytes');
-        $wrong = new BackupObject('mismatch-'.bin2hex(random_bytes(4)).'.mhbk', BackupKind::Database, $source, 14, hash('sha256', 'other bytes'));
+        $wrong = new BackupObject('mismatch-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::Database, $source, 14, hash('sha256', 'other bytes'));
 
         $stored = $this->destination()->store($wrong);
 
@@ -282,7 +301,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
      */
     private function backup(string $stem, string $bytes): BackupObject
     {
-        return new BackupObject($stem.'-'.bin2hex(random_bytes(4)).'.mhbk', BackupKind::Database, $this->file($bytes), strlen($bytes), hash('sha256', $bytes));
+        return new BackupObject($stem.'-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::Database, $this->file($bytes), strlen($bytes), hash('sha256', $bytes));
     }
 
     /**

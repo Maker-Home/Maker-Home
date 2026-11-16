@@ -6,7 +6,7 @@ namespace App\Services\Contract;
 
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Level;
-use App\Enums\Contract\BreakingKind;
+use App\Enums\Contract\BreakingType;
 use App\Http\Middleware\CheckPermission;
 use App\Support\Contract\BreakingChange;
 
@@ -30,7 +30,7 @@ use App\Support\Contract\BreakingChange;
  * name; a catalogue entry asking more of a caller (a permission's level raised or taken away, a
  * relationship taken from a permission or from a visibility class, a permission made for a person only
  * or one that reads personal data, no longer held in good standing or one whose holding may be limited
- * to another kind of record, a visibility class seen with another permission, a scope that no
+ * to another type of record, a visibility class seen with another permission, a scope that no
  * longer carries roles or can no longer give a fresh proof, a rate limit class counted by more, a
  * refusal code answered with another status, a relationship made to reach only a person under 18, a hook
  * moved to another area); and a sign-in page or a security scheme removed, or its address, a query name,
@@ -73,12 +73,12 @@ final readonly class BreakingChanges
             $label = CallerView::label($key, $was);
             $is = $now[$key] ?? null;
             if ($is === null) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, 'operation', $key, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, 'operation', $key, null);
 
                 continue;
             }
             if ($is['operationId'] !== $was['operationId']) {
-                $changes[] = $this->change(BreakingKind::Renamed, $label, 'operationId', $was['operationId'], $is['operationId']);
+                $changes[] = $this->change(BreakingType::Renamed, $label, 'operationId', $was['operationId'], $is['operationId']);
             }
             $changes = [...$changes, ...$this->declarations($label, $was, $is), ...$this->security($label, $was, $is), ...$this->inputs($label, $was, $is), ...$this->answers($label, $was, $is)];
         }
@@ -104,7 +104,7 @@ final readonly class BreakingChanges
             $label = CallerView::label($key, $was);
             $is = $now[$key] ?? null;
             if ($is === null) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, 'webhook', $key, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, 'webhook', $key, null);
 
                 continue;
             }
@@ -114,12 +114,12 @@ final readonly class BreakingChanges
             $after = $is['parameters'];
             foreach ($before as $name => $parameter) {
                 if (! isset($after[$name])) {
-                    $changes[] = $this->change(BreakingKind::Removed, $label, 'parameters.'.$name, $parameter, null);
+                    $changes[] = $this->change(BreakingType::Removed, $label, 'parameters.'.$name, $parameter, null);
 
                     continue;
                 }
                 if ($parameter['required'] && ! $after[$name]['required']) {
-                    $changes[] = $this->change(BreakingKind::MadeOptional, $label, 'parameters.'.$name, true, false);
+                    $changes[] = $this->change(BreakingType::MadeOptional, $label, 'parameters.'.$name, true, false);
                 }
                 $changes = [...$changes, ...$this->schema($label, 'parameters.'.$name, $parameter['schema'], $after[$name]['schema'], false)];
             }
@@ -131,12 +131,12 @@ final readonly class BreakingChanges
                 continue;
             }
             if ($newBody === null) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, 'body', $body['content'], null);
+                $changes[] = $this->change(BreakingType::Removed, $label, 'body', $body['content'], null);
 
                 continue;
             }
             if ($body['content'] !== $newBody['content']) {
-                $changes[] = $this->change(BreakingKind::TypeChanged, $label, 'body.content', $body['content'], $newBody['content']);
+                $changes[] = $this->change(BreakingType::TypeChanged, $label, 'body.content', $body['content'], $newBody['content']);
             } elseif ($body['schema'] !== null && $newBody['schema'] !== null) {
                 $changes = [...$changes, ...$this->schema($label, 'body', $body['schema'], $newBody['schema'], false)];
             }
@@ -169,7 +169,7 @@ final readonly class BreakingChanges
                     'permissions' => $this->permissionFacts($where, $was, $is),
                     'visibilityClasses' => [
                         ...$this->lost($where.'.seenBy.relationships', $was['seenBy']['relationships'] ?? [], $is['seenBy']['relationships'] ?? []),
-                        ...$this->differs(BreakingKind::Stricter, $where.'.seenBy.permission', $was['seenBy']['permission'] ?? null, $is['seenBy']['permission'] ?? null),
+                        ...$this->differs(BreakingType::Stricter, $where.'.seenBy.permission', $was['seenBy']['permission'] ?? null, $is['seenBy']['permission'] ?? null),
                     ],
                     'scopes' => [
                         ...$this->turnedOff($where.'.carriesRoles', $was['carriesRoles'] ?? false, $is['carriesRoles'] ?? false),
@@ -177,8 +177,8 @@ final readonly class BreakingChanges
                     ],
                     'rateLimitClasses' => $this->lost($where.'.countedBy', $was['countedBy'] ?? [], $is['countedBy'] ?? [], true),
                     'relationships' => $this->turnedOn($where.'.onlyUnder18', $was['onlyUnder18'] ?? false, $is['onlyUnder18'] ?? false),
-                    'hooks' => $this->differs(BreakingKind::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null),
-                    default => $this->differs(BreakingKind::TypeChanged, $where.'.status', $was['status'] ?? null, $is['status'] ?? null),
+                    'hooks' => $this->differs(BreakingType::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null),
+                    default => $this->differs(BreakingType::TypeChanged, $where.'.status', $was['status'] ?? null, $is['status'] ?? null),
                 }];
             }
         }
@@ -189,7 +189,7 @@ final readonly class BreakingChanges
     /**
      * Where a permission asks more of whoever holds it: a level raised or taken away, its area changed,
      * a relationship taken from it, made for a person only, made one that reads personal data, no longer
-     * held by being in good standing, or a kind of record a holding of it may be limited to added.
+     * held by being in good standing, or a type of record a holding of it may be limited to added.
      *
      * @param  string  $where  The entry.
      * @param  array<mixed>  $was  The released entry.
@@ -198,11 +198,11 @@ final readonly class BreakingChanges
      */
     private function permissionFacts(string $where, array $was, array $is): array
     {
-        $changes = $this->differs(BreakingKind::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null);
+        $changes = $this->differs(BreakingType::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null);
         $level = self::levelRank($was['level'] ?? null);
         $newLevel = self::levelRank($is['level'] ?? null);
         if (($was['level'] ?? null) !== ($is['level'] ?? null) && ($level === null || $newLevel === null || $newLevel > $level)) {
-            $changes[] = $this->change($level === null || $newLevel === null ? BreakingKind::TypeChanged : BreakingKind::Stricter, 'x-catalogues', $where.'.level', $was['level'] ?? null, $is['level'] ?? null);
+            $changes[] = $this->change($level === null || $newLevel === null ? BreakingType::TypeChanged : BreakingType::Stricter, 'x-catalogues', $where.'.level', $was['level'] ?? null, $is['level'] ?? null);
         }
 
         return [
@@ -247,7 +247,7 @@ final readonly class BreakingChanges
         $changes = [];
         foreach (array_keys(self::section($released, 'schemas')) as $name) {
             if (! array_key_exists($name, $kept)) {
-                $changes[] = $this->change(BreakingKind::Removed, 'components', 'components.schemas.'.$name, $name, null);
+                $changes[] = $this->change(BreakingType::Removed, 'components', 'components.schemas.'.$name, $name, null);
             }
         }
 
@@ -274,14 +274,14 @@ final readonly class BreakingChanges
                 continue;
             }
             if (! is_array($is)) {
-                $changes[] = $this->change(BreakingKind::Removed, 'x-signInPages', $where, $name, null);
+                $changes[] = $this->change(BreakingType::Removed, 'x-signInPages', $where, $name, null);
 
                 continue;
             }
             $changes = [
                 ...$changes,
-                ...$this->differs(BreakingKind::TypeChanged, $where.'.address', self::addressOrName($page['address'] ?? null), self::addressOrName($is['address'] ?? null), 'x-signInPages'),
-                ...$this->differs(BreakingKind::TypeChanged, $where.'.returnsTo', self::addressOrName($page['returnsTo'] ?? null), self::addressOrName($is['returnsTo'] ?? null), 'x-signInPages'),
+                ...$this->differs(BreakingType::TypeChanged, $where.'.address', self::addressOrName($page['address'] ?? null), self::addressOrName($is['address'] ?? null), 'x-signInPages'),
+                ...$this->differs(BreakingType::TypeChanged, $where.'.returnsTo', self::addressOrName($page['returnsTo'] ?? null), self::addressOrName($is['returnsTo'] ?? null), 'x-signInPages'),
                 ...$this->keysLost('x-signInPages', $where.'.query', $page['query'] ?? [], $is['query'] ?? []),
                 ...$this->keysLost('x-signInPages', $where.'.returns', $page['returns'] ?? [], $is['returns'] ?? []),
             ];
@@ -316,12 +316,12 @@ final readonly class BreakingChanges
             $where = 'components.securitySchemes.'.$name;
             $is = $after[$name] ?? null;
             if (! is_array($is)) {
-                $changes[] = $this->change(BreakingKind::Removed, 'components', $where, $name, null);
+                $changes[] = $this->change(BreakingType::Removed, 'components', $where, $name, null);
 
                 continue;
             }
             foreach (['type', 'in', 'name', 'scheme', 'bearerFormat'] as $word) {
-                $changes = [...$changes, ...$this->differs(BreakingKind::TypeChanged, $where.'.'.$word, $scheme[$word] ?? null, $is[$word] ?? null, 'components')];
+                $changes = [...$changes, ...$this->differs(BreakingType::TypeChanged, $where.'.'.$word, $scheme[$word] ?? null, $is[$word] ?? null, 'components')];
             }
             $flows = is_array($scheme['flows'] ?? null) ? $scheme['flows'] : [];
             $newFlows = is_array($is['flows'] ?? null) ? $is['flows'] : [];
@@ -332,12 +332,12 @@ final readonly class BreakingChanges
                     continue;
                 }
                 if (! is_array($newFlow)) {
-                    $changes[] = $this->change(BreakingKind::Removed, 'components', $place, $flowName, null);
+                    $changes[] = $this->change(BreakingType::Removed, 'components', $place, $flowName, null);
 
                     continue;
                 }
                 foreach (['authorizationUrl', 'tokenUrl', 'refreshUrl'] as $word) {
-                    $changes = [...$changes, ...$this->differs(BreakingKind::TypeChanged, $place.'.'.$word, $flow[$word] ?? null, $newFlow[$word] ?? null, 'components')];
+                    $changes = [...$changes, ...$this->differs(BreakingType::TypeChanged, $place.'.'.$word, $flow[$word] ?? null, $newFlow[$word] ?? null, 'components')];
                 }
                 $changes = [...$changes, ...$this->keysLost('components', $place.'.scopes', $flow['scopes'] ?? [], $newFlow['scopes'] ?? [])];
             }
@@ -389,16 +389,16 @@ final readonly class BreakingChanges
     /**
      * A change where a value is not what it was.
      *
-     * @param  BreakingKind  $kind  What kind of change it is.
+     * @param  BreakingType  $type  What type of change it is.
      * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $was  The released value.
      * @param  array<mixed>|scalar|null  $is  The generated value.
      * @param  string  $label  What the place belongs to.
      * @return list<BreakingChange>
      */
-    private function differs(BreakingKind $kind, string $where, mixed $was, mixed $is, string $label = 'x-catalogues'): array
+    private function differs(BreakingType $type, string $where, mixed $was, mixed $is, string $label = 'x-catalogues'): array
     {
-        return $was === $is ? [] : [$this->change($kind, $label, $where, $was, $is)];
+        return $was === $is ? [] : [$this->change($type, $label, $where, $was, $is)];
     }
 
     /**
@@ -418,7 +418,7 @@ final readonly class BreakingChanges
         [$from, $to] = $gained ? [$after, $before] : [$before, $after];
 
         return array_diff(array_map(self::fact(...), $from), array_map(self::fact(...), $to)) === []
-            ? [] : [$this->change(BreakingKind::Stricter, 'x-catalogues', $where, $before, $after)];
+            ? [] : [$this->change(BreakingType::Stricter, 'x-catalogues', $where, $before, $after)];
     }
 
     /**
@@ -436,7 +436,7 @@ final readonly class BreakingChanges
         $changes = [];
         foreach (is_array($was) ? array_map('strval', array_keys($was)) : [] as $key) {
             if (! in_array($key, $kept, true)) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, $where.'.'.$key, $key, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, $where.'.'.$key, $key, null);
             }
         }
 
@@ -453,7 +453,7 @@ final readonly class BreakingChanges
      */
     private function turnedOff(string $where, mixed $was, mixed $is): array
     {
-        return $was === true && $is !== true ? [$this->change(BreakingKind::Stricter, 'x-catalogues', $where, true, false)] : [];
+        return $was === true && $is !== true ? [$this->change(BreakingType::Stricter, 'x-catalogues', $where, true, false)] : [];
     }
 
     /**
@@ -466,7 +466,7 @@ final readonly class BreakingChanges
      */
     private function turnedOn(string $where, mixed $was, mixed $is): array
     {
-        return $was !== true && $is === true ? [$this->change(BreakingKind::Stricter, 'x-catalogues', $where, false, true)] : [];
+        return $was !== true && $is === true ? [$this->change(BreakingType::Stricter, 'x-catalogues', $where, false, true)] : [];
     }
 
     /**
@@ -495,7 +495,7 @@ final readonly class BreakingChanges
             $kept = self::catalogueKeys($after[$name] ?? null);
             foreach (self::catalogueKeys($catalogue) as $key) {
                 if (! in_array($key, $kept, true)) {
-                    $changes[] = $this->change(BreakingKind::EnumValueRemoved, 'x-catalogues', "x-catalogues.{$name}.{$key}", $key, null);
+                    $changes[] = $this->change(BreakingType::EnumValueRemoved, 'x-catalogues', "x-catalogues.{$name}.{$key}", $key, null);
                 }
             }
         }
@@ -535,7 +535,7 @@ final readonly class BreakingChanges
             return [];
         }
 
-        return [$this->change(BreakingKind::Stricter, $label, 'security', $before, $after)];
+        return [$this->change(BreakingType::Stricter, $label, 'security', $before, $after)];
     }
 
     /**
@@ -551,28 +551,28 @@ final readonly class BreakingChanges
         $changes = [];
         $public = $is['x-permission'] === CheckPermission::PUBLIC;
         if ($is['x-permission'] !== $was['x-permission'] && ! $public) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-permission', $was['x-permission'], $is['x-permission']);
+            $changes[] = $this->change(BreakingType::Stricter, $label, 'x-permission', $was['x-permission'], $is['x-permission']);
         }
         $scopes = is_array($was['x-scopes']) ? $was['x-scopes'] : [];
         $kept = is_array($is['x-scopes']) ? $is['x-scopes'] : [];
         // A public operation takes no scope, and asks less of every caller than one that lists some.
         if ($was['x-permission'] !== CheckPermission::PUBLIC && ! $public && array_diff($scopes, $kept) !== []) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-scopes', $scopes, $kept);
+            $changes[] = $this->change(BreakingType::Stricter, $label, 'x-scopes', $scopes, $kept);
         }
         // An operation for own records alone answers a caller who holds its permission by a relationship; without the mark it refuses one.
         if ($was['x-ownRecords'] === true && $is['x-ownRecords'] !== true && ! $public) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-ownRecords', true, false);
+            $changes[] = $this->change(BreakingType::Stricter, $label, 'x-ownRecords', true, false);
         }
         // An operation about the person its path names answers a caller who may not see what it lists of them as not found.
         $named = is_array($was['x-namesPerson']) ? $was['x-namesPerson'] : [];
         $naming = is_array($is['x-namesPerson']) ? $is['x-namesPerson'] : [];
         if (array_diff($naming, $named) !== [] && ! $public) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-namesPerson', $named, $naming);
+            $changes[] = $this->change(BreakingType::Stricter, $label, 'x-namesPerson', $named, $naming);
         }
         $proof = self::proofRank($is['x-freshProof']);
         $wasProof = self::proofRank($was['x-freshProof']);
         if ($proof === null || $wasProof === null || $proof > $wasProof) {
-            $changes[] = $this->change($proof === null || $wasProof === null ? BreakingKind::TypeChanged : BreakingKind::Stricter, $label, 'x-freshProof', $was['x-freshProof'], $is['x-freshProof']);
+            $changes[] = $this->change($proof === null || $wasProof === null ? BreakingType::TypeChanged : BreakingType::Stricter, $label, 'x-freshProof', $was['x-freshProof'], $is['x-freshProof']);
         }
 
         return [...$changes, ...$this->includes($label, is_array($was['x-includable'] ?? null) ? $was['x-includable'] : [], is_array($is['x-includable'] ?? null) ? $is['x-includable'] : [])];
@@ -599,32 +599,32 @@ final readonly class BreakingChanges
                 continue;
             }
             if (! is_array($after)) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, $where, (string) $name, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, $where, (string) $name, null);
 
                 continue;
             }
             foreach (['type', 'continuedBy'] as $fact) {
                 if (($before[$fact] ?? null) !== ($after[$fact] ?? null)) {
-                    $changes[] = $this->change(BreakingKind::TypeChanged, $label, $where.'.'.$fact, self::scalar($before[$fact] ?? null), self::scalar($after[$fact] ?? null));
+                    $changes[] = $this->change(BreakingType::TypeChanged, $label, $where.'.'.$fact, self::scalar($before[$fact] ?? null), self::scalar($after[$fact] ?? null));
                 }
             }
             if (($before['permission'] ?? null) !== ($after['permission'] ?? null)) {
-                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.permission', self::scalar($before['permission'] ?? null), self::scalar($after['permission'] ?? null));
+                $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.permission', self::scalar($before['permission'] ?? null), self::scalar($after['permission'] ?? null));
             }
             $scopes = is_array($before['scopes'] ?? null) ? $before['scopes'] : [];
             $kept = is_array($after['scopes'] ?? null) ? $after['scopes'] : [];
             if (array_diff($scopes, $kept) !== []) {
-                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.scopes', $scopes, $kept);
+                $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.scopes', $scopes, $kept);
             }
             $proof = self::proofRank($after['freshProof'] ?? null);
             $wasProof = self::proofRank($before['freshProof'] ?? null);
             if ($proof === null || $wasProof === null || $proof > $wasProof) {
-                $changes[] = $this->change($proof === null || $wasProof === null ? BreakingKind::TypeChanged : BreakingKind::Stricter, $label, $where.'.freshProof', self::scalar($before['freshProof'] ?? null), self::scalar($after['freshProof'] ?? null));
+                $changes[] = $this->change($proof === null || $wasProof === null ? BreakingType::TypeChanged : BreakingType::Stricter, $label, $where.'.freshProof', self::scalar($before['freshProof'] ?? null), self::scalar($after['freshProof'] ?? null));
             }
             $size = $before['size'] ?? null;
             $newSize = $after['size'] ?? null;
             if (is_int($size) && is_int($newSize) && $newSize < $size) {
-                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.size', $size, $newSize);
+                $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.size', $size, $newSize);
             }
         }
 
@@ -679,18 +679,18 @@ final readonly class BreakingChanges
                 unset($parameter['schema']['pattern'], $after[$name]['schema']['pattern']);
             }
             if (! isset($after[$name])) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, $where, $parameter, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, $where, $parameter, null);
 
                 continue;
             }
             if ($after[$name]['required'] && ! $parameter['required']) {
-                $changes[] = $this->change(BreakingKind::MadeRequired, $label, $where, false, true);
+                $changes[] = $this->change(BreakingType::MadeRequired, $label, $where, false, true);
             }
             $changes = [...$changes, ...$this->schema($label, $where, $parameter['schema'], $after[$name]['schema'], true)];
         }
         foreach ($after as $name => $parameter) {
             if (! isset($before[$name]) && $parameter['required']) {
-                $changes[] = $this->change(BreakingKind::MadeRequired, $label, 'parameters.'.$name, null, true);
+                $changes[] = $this->change(BreakingType::MadeRequired, $label, 'parameters.'.$name, null, true);
             }
         }
         /** @var ?array{required: bool, content: list<string>, opaque: bool, schema: ?array<string, mixed>} $body */
@@ -698,13 +698,13 @@ final readonly class BreakingChanges
         /** @var ?array{required: bool, content: list<string>, opaque: bool, schema: ?array<string, mixed>} $newBody */
         $newBody = $is['body'];
         if ($body !== null && $newBody === null) {
-            $changes[] = $this->change(BreakingKind::Removed, $label, 'body', $body['content'], null);
+            $changes[] = $this->change(BreakingType::Removed, $label, 'body', $body['content'], null);
         } elseif ($newBody !== null && $newBody['required'] && ($body === null || ! $body['required'])) {
-            $changes[] = $this->change(BreakingKind::MadeRequired, $label, 'body', $body['required'] ?? null, true);
+            $changes[] = $this->change(BreakingType::MadeRequired, $label, 'body', $body['required'] ?? null, true);
         }
         if ($body !== null && $newBody !== null) {
             if (array_diff($body['content'], $newBody['content']) !== []) {
-                $changes[] = $this->change(BreakingKind::TypeChanged, $label, 'body.content', $body['content'], $newBody['content']);
+                $changes[] = $this->change(BreakingType::TypeChanged, $label, 'body.content', $body['content'], $newBody['content']);
             }
             if ($body['schema'] !== null && $newBody['schema'] !== null) {
                 $changes = [...$changes, ...$this->schema($label, 'body', $body['schema'], $newBody['schema'], true)];
@@ -733,7 +733,7 @@ final readonly class BreakingChanges
             $where = 'responses.'.$status;
             $answer = $after[$status] ?? null;
             if ($answer === null) {
-                $changes[] = $this->change(BreakingKind::StatusRemoved, $label, $where, $status, null);
+                $changes[] = $this->change(BreakingType::StatusRemoved, $label, $where, $status, null);
 
                 continue;
             }
@@ -742,13 +742,13 @@ final readonly class BreakingChanges
             /** @var list<string> $newHeaders */
             $newHeaders = $answer['headers'] ?? [];
             foreach (array_diff($headers, $newHeaders) as $header) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, $where.'.headers.'.$header, $header, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, $where.'.headers.'.$header, $header, null);
             }
             if ((int) $status >= 400) {
                 continue;
             }
             if ($response['content'] !== $answer['content']) {
-                $changes[] = $this->change(BreakingKind::TypeChanged, $label, $where.'.content', $response['content'], $answer['content']);
+                $changes[] = $this->change(BreakingType::TypeChanged, $label, $where.'.content', $response['content'], $answer['content']);
             } elseif ($response['schema'] !== null && $answer['schema'] !== null) {
                 $changes = [...$changes, ...$this->schema($label, $where, $response['schema'], $answer['schema'], false)];
             }
@@ -777,7 +777,7 @@ final readonly class BreakingChanges
         $lost = $input ? array_diff($before, $after) : array_diff($after, $before);
         if (($lost !== [] && ! in_array('any', $input ? $after : $before, true)) || ($was['format'] ?? null) !== ($is['format'] ?? null)
             || isset($was['oneOf']) !== isset($is['oneOf']) || ($was['ref'] ?? null) !== ($is['ref'] ?? null)) {
-            return [$this->change(BreakingKind::TypeChanged, $label, $where, $was, $is)];
+            return [$this->change(BreakingType::TypeChanged, $label, $where, $was, $is)];
         }
         if (isset($was['enum']) || isset($is['enum'])) {
             /** @var list<int|string> $values */
@@ -787,17 +787,17 @@ final readonly class BreakingChanges
             // An input that now lists its values accepts less; an answer that stops listing them may carry any.
             $narrowed = $input ? isset($is['enum']) && ! isset($was['enum']) : isset($was['enum']) && ! isset($is['enum']);
             if ($narrowed || (isset($was['enum'], $is['enum']) && array_diff($values, $newValues) !== [])) {
-                $changes[] = $this->change(BreakingKind::EnumValueRemoved, $label, $where.'.enum', $was['enum'] ?? null, $is['enum'] ?? null);
+                $changes[] = $this->change(BreakingType::EnumValueRemoved, $label, $where.'.enum', $was['enum'] ?? null, $is['enum'] ?? null);
             }
         }
         if ($input) {
             $changes = [...$changes, ...$this->bounds($label, $where, $was, $is)];
         } elseif (($was['x-visibility'] ?? null) !== ($is['x-visibility'] ?? null)) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.x-visibility', $was['x-visibility'] ?? null, $is['x-visibility'] ?? null);
+            $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.x-visibility', $was['x-visibility'] ?? null, $is['x-visibility'] ?? null);
         }
         if (! $input && str_contains($where, '[]') && ($was['x-readAlone'] ?? false) !== true && ($is['x-readAlone'] ?? false) === true) {
             // A field a row of a list carried, and now leaves out.
-            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.x-readAlone', null, true);
+            $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.x-readAlone', null, true);
         }
         if (is_array($was['items'] ?? null) && is_array($is['items'] ?? null)) {
             /** @var array<string, mixed> $items */
@@ -839,7 +839,7 @@ final readonly class BreakingChanges
         $opened = ! $input && is_array($before) && $after === true;
         $typed = $input && $before === true && is_array($after);
         if ($opened || $typed) {
-            return [$this->change(BreakingKind::TypeChanged, $label, $where.'{}', $before, $after)];
+            return [$this->change(BreakingType::TypeChanged, $label, $where.'{}', $before, $after)];
         }
 
         return [];
@@ -869,7 +869,7 @@ final readonly class BreakingChanges
         foreach ($before as $name => $field) {
             $place = self::field($where, $name);
             if (! isset($after[$name])) {
-                $changes[] = $this->change(BreakingKind::Removed, $label, $place, $field, null);
+                $changes[] = $this->change(BreakingType::Removed, $label, $place, $field, null);
 
                 continue;
             }
@@ -877,16 +877,16 @@ final readonly class BreakingChanges
         }
         foreach ($newRequired as $name) {
             if ($input && ! in_array($name, $required, true)) {
-                $changes[] = $this->change(BreakingKind::MadeRequired, $label, self::field($where, $name), false, true);
+                $changes[] = $this->change(BreakingType::MadeRequired, $label, self::field($where, $name), false, true);
             }
         }
         foreach ($required as $name) {
             if (! $input && isset($after[$name]) && ! in_array($name, $newRequired, true) && isset($is['required'])) {
-                $changes[] = $this->change(BreakingKind::MadeOptional, $label, self::field($where, $name), true, false);
+                $changes[] = $this->change(BreakingType::MadeOptional, $label, self::field($where, $name), true, false);
             }
         }
         if ($input && ($was['additionalProperties'] ?? true) !== false && ($is['additionalProperties'] ?? true) === false) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.additionalProperties', $was['additionalProperties'] ?? true, false);
+            $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.additionalProperties', $was['additionalProperties'] ?? true, false);
         }
 
         return $changes;
@@ -919,14 +919,14 @@ final readonly class BreakingChanges
             $before = $was[$word] ?? null;
             $after = $is[$word] ?? null;
             if ($after !== null && ($before === null || ($after <=> $before) === $direction)) {
-                $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.'.$word, $before, $after);
+                $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.'.$word, $before, $after);
             }
         }
         if (isset($is['pattern']) && ($was['pattern'] ?? null) !== $is['pattern']) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.pattern', $was['pattern'] ?? null, $is['pattern']);
+            $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.pattern', $was['pattern'] ?? null, $is['pattern']);
         }
         if (($is['uniqueItems'] ?? false) === true && ($was['uniqueItems'] ?? false) !== true) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.uniqueItems', $was['uniqueItems'] ?? null, true);
+            $changes[] = $this->change(BreakingType::Stricter, $label, $where.'.uniqueItems', $was['uniqueItems'] ?? null, true);
         }
         // A default is what the server does for a caller who leaves the input out.
         if (array_key_exists('default', $was) !== array_key_exists('default', $is) || ($was['default'] ?? null) !== ($is['default'] ?? null)) {
@@ -934,7 +934,7 @@ final readonly class BreakingChanges
             $default = $was['default'] ?? null;
             /** @var array<mixed>|scalar|null $newDefault */
             $newDefault = $is['default'] ?? null;
-            $changes[] = $this->change(BreakingKind::DefaultChanged, $label, $where.'.default', $default, $newDefault);
+            $changes[] = $this->change(BreakingType::DefaultChanged, $label, $where.'.default', $default, $newDefault);
         }
 
         return $changes;
@@ -943,15 +943,15 @@ final readonly class BreakingChanges
     /**
      * One breaking change.
      *
-     * @param  BreakingKind  $kind  What kind.
+     * @param  BreakingType  $type  What type.
      * @param  string  $label  The operation.
      * @param  string  $where  Where.
      * @param  array<mixed>|scalar|null  $released  What the released contract says.
      * @param  array<mixed>|scalar|null  $generated  What the code now declares; null for nothing.
      */
-    private function change(BreakingKind $kind, string $label, string $where, mixed $released, mixed $generated): BreakingChange
+    private function change(BreakingType $type, string $label, string $where, mixed $released, mixed $generated): BreakingChange
     {
-        return new BreakingChange($kind, $label, $where, self::show($released), self::show($generated));
+        return new BreakingChange($type, $label, $where, self::show($released), self::show($generated));
     }
 
     /**

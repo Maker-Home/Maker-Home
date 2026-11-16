@@ -14,7 +14,7 @@ final readonly class BillingChargeLine
     /**
      * The fields, as the contract names them.
      *
-     * @param  InvoiceLineKind|string  $kind  The kind of line it would be.
+     * @param  InvoiceLineType|string  $type  The type of line it would be.
      * @param  string  $forId  The public id of what it is for: the membership, the holding, the donation.
      * @param  string  $words  What it says, for the payer.
      * @param  Money  $beforeTax  Its price after discounts and before tax.
@@ -24,7 +24,7 @@ final readonly class BillingChargeLine
      * @param  string|null  $termEndsOn  The last day it pays for, `Y-m-d`; null for a line that pays for no days.
      */
     public function __construct(
-        public InvoiceLineKind|string $kind,
+        public InvoiceLineType|string $type,
         public string $forId,
         public string $words,
         public Money $beforeTax,
@@ -44,7 +44,7 @@ final readonly class BillingChargeLine
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
             words: Decode::asString(Decode::field($data, 'words')),
             beforeTax: Money::fromArray(Decode::asObject(Decode::field($data, 'beforeTax'))),
@@ -63,7 +63,7 @@ final readonly class BillingChargeLine
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof InvoiceLineKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;
         $fields['words'] = $this->words;
         $fields['beforeTax'] = $this->beforeTax->toArray();

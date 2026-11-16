@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
 use App\Services\SignInPages\SignInFlows;
@@ -93,7 +93,7 @@ final readonly class SignInPage extends SignInPageController
      */
     public function link(AddressRequest $form): RedirectResponse
     {
-        $this->flows->askLink($form, $form->address(), LinkKind::SignIn);
+        $this->flows->askLink($form, $form->address(), LinkType::SignIn);
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

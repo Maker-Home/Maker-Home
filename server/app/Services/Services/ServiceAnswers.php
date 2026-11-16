@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
 /**
  * The answers of the services operations, each read with what it carries beside the record: a service with
  * its terms and its counts of units, a unit with its service's id and whether it is held. A page is read
- * together, one query for each kind of fact.
+ * together, one query for each type of fact.
  *
  * A service is answered whole only to a caller who may manage services, for every service (SVC-1, SVC-2).
  * Anyone else is given a service only while it is offered, with only the terms it is offered on and

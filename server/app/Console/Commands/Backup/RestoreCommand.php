@@ -47,7 +47,7 @@ final class RestoreCommand extends BackupCommand
             return self::FAILURE;
         }
         $run = $restorer->restore($this->argument('name'), trim($into), $forPerson, function (EncryptedBackupReader $reader, StoredBackup $backup) use ($into): void {
-            $this->line('Restoring '.$backup->name.', a backup of the '.BackupLibrary::words($reader->kind).' made at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC with backup key version '.$reader->keyVersion.', into '.trim($into).'.');
+            $this->line('Restoring '.$backup->name.', a backup of the '.BackupLibrary::words($reader->type).' made at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC with backup key version '.$reader->keyVersion.', into '.trim($into).'.');
             $this->line(self::codeVersion($reader));
         });
         if ($run->outcome === BackupOutcome::Failed) {

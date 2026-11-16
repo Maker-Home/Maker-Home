@@ -9,9 +9,9 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPriceFor;
-use App\ApiClient\InvoiceLineKind;
+use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Money;
-use App\ApiClient\PaymentMethodKind;
+use App\ApiClient\PaymentMethodType;
 use App\ApiClient\PaymentsSavedMethod;
 use App\ApiClient\Person;
 use App\ApiClient\PersonSummary;
@@ -243,9 +243,9 @@ final readonly class MemberSides
      */
     public static function methodWords(PaymentsSavedMethod $method): string
     {
-        $what = $method->brand !== null && trim($method->brand) !== '' ? ucfirst(trim($method->brand)) : match ($method->kind) {
-            PaymentMethodKind::BankAccount => 'Bank account',
-            PaymentMethodKind::PaymentAccount => 'Saved account',
+        $what = $method->brand !== null && trim($method->brand) !== '' ? ucfirst(trim($method->brand)) : match ($method->type) {
+            PaymentMethodType::BankAccount => 'Bank account',
+            PaymentMethodType::PaymentAccount => 'Saved account',
             default => 'Card',
         };
 
@@ -266,14 +266,14 @@ final readonly class MemberSides
         $fee = $prices?->materialsFee;
         $asks = [];
         if ($price !== null && $price->amount > 0) {
-            $asks[] = InvoiceLineKind::ClassSeat;
+            $asks[] = InvoiceLineType::ClassSeat;
         }
         if ($fee !== null && $fee->amount > 0) {
-            $asks[] = InvoiceLineKind::MaterialsFee;
+            $asks[] = InvoiceLineType::MaterialsFee;
         }
         $total = null;
-        foreach ($asks as $kind) {
-            $quote = $this->api->quotePrice(new QuotePriceRequest($kind, $event->id));
+        foreach ($asks as $type) {
+            $quote = $this->api->quotePrice(new QuotePriceRequest($type, $event->id));
             if ($quote instanceof Refusal) {
                 return $this->refusals->forPerson($quote, 'quotePrice');
             }

@@ -23,9 +23,9 @@ use App\Support\Refusal;
  * factor (SEC-2). A role the person
  * holds already, under the same limit and with the end asked for, is answered as the holding they have;
  * with another end it is refused, and its end is changed by changeGivenRole. A holding may be limited to
- * one record (PRM-5): the role's permissions that may be limited to the record's kind are then given on
+ * one record (PRM-5): the role's permissions that may be limited to the record's type are then given on
  * that record alone, and the role's others everywhere. A role that gives nothing that may be limited to
- * the kind is refused a limit of it. One person may hold one role under several limits. A person whose name the caller may not see is not
+ * the type is refused a limit of it. One person may hold one role under several limits. A person whose name the caller may not see is not
  * found, by the API layer, before the input or the fresh proof is looked at (R129).
  */
 final readonly class GiveRole

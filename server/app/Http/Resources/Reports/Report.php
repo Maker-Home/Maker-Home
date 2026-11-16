@@ -7,7 +7,7 @@ namespace App\Http\Resources\Reports;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -25,7 +25,7 @@ final readonly class Report
      * @param  list<ReportNumberDefinition>  $numbers  The definition of every thing it counts or shows.
      * @param  list<ReportParameterDefinition>  $parameters  Its own parameters.
      * @param  list<ReportColumnDefinition>  $columns  Its columns, in order.
-     * @param  ReportPeriodKind  $period  Whether it is run for a day or over a period.
+     * @param  ReportPeriodType  $period  Whether it is run for a day or over a period.
      * @param  bool  $comparesPeriods  Whether a run may set the period before beside its own.
      * @param  Permission  $permission  The permission it needs beside `reports.report.run`.
      * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a
@@ -45,7 +45,7 @@ final readonly class Report
         public array $numbers,
         public array $parameters,
         public array $columns,
-        public ReportPeriodKind $period,
+        public ReportPeriodType $period,
         public bool $comparesPeriods,
         public Permission $permission,
         public bool $holdsPersonalData,

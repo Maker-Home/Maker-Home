@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SecurityAlerts;
@@ -31,7 +31,7 @@ use Psr\Clock\ClockInterface;
  * one call a day when the norm is less, so a key that is nearly never used does not alert on a handful of
  * calls. Only a volume above the norm alerts: a key that falls silent is the quiet of INT-14.
  *
- * Such a day counts a security event of its own kind, `keyUnusualVolume`, subject the key's public id
+ * Such a day counts a security event of its own type, `keyUnusualVolume`, subject the key's public id
  * and the day, which the security events queue gives a system admin as an item about that key
  * ({@see SecurityAlerts}). It is claimed in `key_activity` (`volume_alerted_on`) in the same transaction,
  * and a claim is taken only for a day later than the last one claimed, so two runs at once, or a run
@@ -177,13 +177,13 @@ final readonly class KeyVolumes
             $claimed = $this->database->transaction(function () use ($key, $on): bool {
                 $claimed = $this->store->statement(
                     WorkingTable::KeyActivity,
-                    'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at, volume_alerted_on) VALUES (?, NULL, NULL, ?) '
+                    'INSERT INTO key_activity (integration_key_id, last_used_at, quiet_announced_at, volume_alerted_on) VALUES (?, NULL, NULL, ?) '
                     .'ON CONFLICT (integration_key_id) DO UPDATE SET volume_alerted_on = excluded.volume_alerted_on '
                     .'WHERE key_activity.volume_alerted_on IS NULL OR key_activity.volume_alerted_on < excluded.volume_alerted_on',
                     [$key->id, $on],
                 ) === 1;
                 if ($claimed) {
-                    $this->events->countRefusal(SecurityEventKind::KeyUnusualVolume, $key->public_id.' '.$on);
+                    $this->events->countRefusal(SecurityEventType::KeyUnusualVolume, $key->public_id.' '.$on);
                 }
 
                 return $claimed;

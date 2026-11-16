@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Hardware;
 
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Shops\PlaceFields;
@@ -18,12 +18,12 @@ use Illuminate\Validation\Rule;
  * and where it is located and the shop it is added for, each if wanted.
  */
 #[Describes('What the hardware is called, as people there know it.', field: 'name')]
-#[Describes('Its type, which says what its key may do and where it may be located. It is not changed afterwards.', field: 'kind')]
+#[Describes('Its type, which says what its key may do and where it may be located. It is not changed afterwards.', field: 'type')]
 #[Describes('Where it is located, a tool or an area its type allows, which the caller must reach. Left out for nowhere.', field: 'location')]
 #[Describes('What type of place it is located at.', field: 'location.type')]
 #[Describes('The id of that tool or area.', field: 'location.id')]
 #[Describes('The shop it is added for, by its id, which the caller must reach. Left out for its location\'s shop where it has one, or for none, which makes it a system admin\'s alone.', field: 'shopId')]
-#[Example(['name' => 'Laser 1', 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => 'Kq7mZx2NvR9tLb4WpY8sHd']])]
+#[Example(['name' => 'Laser 1', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => 'Kq7mZx2NvR9tLb4WpY8sHd']])]
 final class AddHardwareRequest extends ApiRequest
 {
     /**
@@ -36,7 +36,7 @@ final class AddHardwareRequest extends ApiRequest
     {
         return [
             'name' => ['required', 'string', 'min:1', 'max:'.HardwareFields::NAME_LENGTH],
-            'kind' => ['required', Rule::enum(HardwareKind::class)],
+            'type' => ['required', Rule::enum(HardwareType::class)],
             'location' => ['sometimes', 'array', 'min:1'],
             'location.type' => ['required_with:location', Rule::enum(HardwareLocationType::class)],
             'location.id' => ['required_with:location', 'string', PlaceFields::ID_PATTERN],
@@ -83,10 +83,10 @@ final class AddHardwareRequest extends ApiRequest
     }
 
     /**
-     * The kind.
+     * The type.
      */
-    public function kind(): HardwareKind
+    public function type(): HardwareType
     {
-        return HardwareKind::from((string) $this->validated('kind'));
+        return HardwareType::from((string) $this->validated('type'));
     }
 }

@@ -9,7 +9,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -35,8 +35,8 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
         $answers = $this->app->make(PermissionAnswer::class);
         $subject = $this->person();
         $other = $this->person();
-        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
-        $beside = new Caller(CredentialKind::Link, null, $this->ids->next(), [TokenScope::SubscriptionsLink], $keyId);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
+        $beside = new Caller(CredentialType::Link, null, $this->ids->next(), [TokenScope::SubscriptionsLink], $keyId);
         $subjects->issue($beside, $subject);
 
         $this->assertTrue($answers->forRecord($key, Permission::MembersPersonView, $other), 'The key alone reaches the other person.');

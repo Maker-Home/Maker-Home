@@ -9,7 +9,7 @@ use App\Services\Admin\FreshProofs;
 use App\Services\ConfirmLink\ProofLinks;
 use App\Support\Admin\ConfirmOutcome;
 use App\Support\Admin\PendingProof;
-use App\Support\Admin\ProofKind;
+use App\Support\Admin\ProofType;
 use App\Support\Api\ShownRefusal;
 use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\ConfirmLink\LinkLanding;
@@ -43,7 +43,7 @@ final class FreshProofsTest extends TestCase
         $this->assertInstanceOf(RedirectResponse::class, $answer);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendProofs'], array_column($transport->calls, 'path'));
         $kept = PendingProof::fromStored(array_values((array) $this->session->get(FreshProofs::SESSION_KEY))[0]);
-        $this->assertSame([ProofKind::FreshProof, Harness::PROOF_ID, [ProofKind::SecondFactor]], [$kept?->kind, $kept?->proofId, $kept?->madeBefore]);
+        $this->assertSame([ProofType::FreshProof, Harness::PROOF_ID, [ProofType::SecondFactor]], [$kept?->type, $kept?->proofId, $kept?->madeBefore]);
     }
 
     public function test_a_page_refused_for_the_second_factor_begins_giving_it_again_and_is_drawn_refused_under_the_dialog(): void
@@ -57,7 +57,7 @@ final class FreshProofsTest extends TestCase
         $this->assertSame('/api/v1/frontendProofs/secondFactorAgainSteps', $transport->calls[1]['path']);
         $dialog = $this->session->get(FreshProofs::DIALOG_KEY);
         $this->assertIsArray($dialog);
-        $this->assertSame(['secondFactor', '/admin/roles', '/confirm', ['authenticatorCode']], [$dialog['kind'], $dialog['shownAt'], $dialog['sendTo'], $dialog['ways']], 'A link is never a way to give the second factor.');
+        $this->assertSame(['secondFactor', '/admin/roles', '/confirm', ['authenticatorCode']], [$dialog['type'], $dialog['shownAt'], $dialog['sendTo'], $dialog['ways']], 'A link is never a way to give the second factor.');
     }
 
     public function test_an_answer_given_puts_the_kept_fields_back_once_and_a_second_press_is_told_it_was_sent(): void
@@ -113,7 +113,7 @@ final class FreshProofsTest extends TestCase
         $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $answer->getTargetUrl());
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendProofs', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
         $kept = PendingProof::fromStored((array) $this->session->get(FreshProofs::AFTER_SIGN_IN_KEY));
-        $this->assertSame([ProofKind::FreshProof, null, [], '/page?tab=a'], [$kept?->kind, $kept?->proofId, $kept?->input, $kept?->from]);
+        $this->assertSame([ProofType::FreshProof, null, [], '/page?tab=a'], [$kept?->type, $kept?->proofId, $kept?->input, $kept?->from]);
         $this->assertNull($this->session->get(FreshProofs::DIALOG_KEY), 'No dialog is drawn for a proof that was not begun.');
 
         $again = $proofs->afterSignIn();
@@ -253,7 +253,7 @@ final class FreshProofsTest extends TestCase
         $this->assertInstanceOf(RedirectResponse::class, $answer);
         $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $answer->getTargetUrl());
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendProofs/secondFactorAgainSteps', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
-        $this->assertSame(['secondFactor', '/form'], [$this->session->get(FreshProofs::AFTER_SIGN_IN_KEY.'.kind'), $this->session->get(FreshProofs::AFTER_SIGN_IN_KEY.'.path')]);
+        $this->assertSame(['secondFactor', '/form'], [$this->session->get(FreshProofs::AFTER_SIGN_IN_KEY.'.type'), $this->session->get(FreshProofs::AFTER_SIGN_IN_KEY.'.path')]);
     }
 
     public function test_where_the_api_cannot_say_who_is_signed_in_nothing_is_begun_or_kept(): void

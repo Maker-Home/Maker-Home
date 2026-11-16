@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Pricing;
 
 use App\Enums\Contract\StringFormat;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
 use App\Support\Contract\Format;
@@ -21,7 +21,7 @@ final readonly class DiscountCode
      * @param  PublicId  $id  The code's id.
      * @param  string  $code  The code a payer types, in capitals.
      * @param  string  $words  What it is, as a line it takes something off says it.
-     * @param  ?InvoiceLineKind  $lineKind  The kind of line it applies to; null for any kind but a donation.
+     * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any type but a donation.
      * @param  ?Money  $amountOff  The amount it takes off; null where it takes a share.
      * @param  ?int  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
      * @param  ?string  $forPersonId  The id of the one person who may use it; null for anyone.
@@ -38,7 +38,7 @@ final readonly class DiscountCode
         public PublicId $id,
         public string $code,
         public string $words,
-        public ?InvoiceLineKind $lineKind,
+        public ?InvoiceLineType $lineType,
         public ?Money $amountOff,
         public ?int $shareOffMillionths,
         public ?string $forPersonId,
@@ -67,7 +67,7 @@ final readonly class DiscountCode
             $code->publicId(),
             $code->code,
             $code->words,
-            $code->line_kind,
+            $code->line_type,
             $amountOff === null ? null : Money::of($amountOff),
             $code->share_off_millionths,
             $forPersonId,

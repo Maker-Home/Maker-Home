@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * A working import source in memory (docs/design.md INT-5): it reads the records it was given, a page at a
  * time, in the order it was given them, only those changed since a moment when asked, and only those of
  * the people named when asked. Asked for outlines, it gives each invoice and payment it holds without its
- * lines and without what it pays, as a source's lists show them; it gives no outline of another kind.
+ * lines and without what it pays, as a source's lists show them; it gives no outline of another type.
  */
 final class FakeImportSourcePlugin implements ImportSourceInterface, PluginFactReporter
 {
@@ -50,7 +50,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, PluginFactR
     }
 
     /**
-     * Read one page of the records of a kind.
+     * Read one page of the records of a type.
      *
      * @param  ImportRequest  $request  What to read.
      */
@@ -64,13 +64,13 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, PluginFactR
             }
             $offset = (int) $match[1];
         }
-        if ($request->outline && $request->kind !== ImportKind::Invoices && $request->kind !== ImportKind::Payments) {
-            return StandardRefusals::malformed(['outline' => 'This source gives no outline of '.$request->kind->value.'.']);
+        if ($request->outline && $request->type !== ImportType::Invoices && $request->type !== ImportType::Payments) {
+            return StandardRefusals::malformed(['outline' => 'This source gives no outline of '.$request->type->value.'.']);
         }
         $people = $request->onlyPeople === null ? null : array_fill_keys($request->onlyPeople, true);
-        $matching = array_values(array_filter($this->records, static fn (ImportedRecord $record): bool => $record->kind === $request->kind
+        $matching = array_values(array_filter($this->records, static fn (ImportedRecord $record): bool => $record->type === $request->type
             && ($request->changedSince === null || ($record->changedAt !== null && $record->changedAt > $request->changedSince))
-            && ($people === null || isset($people[$record->kind === ImportKind::People ? $record->outsideId : (string) ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE)]))));
+            && ($people === null || isset($people[$record->type === ImportType::People ? $record->outsideId : (string) ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE)]))));
         $records = array_slice($matching, $offset, $request->limit);
         if ($request->outline) {
             $records = array_map(self::outlineOf(...), $records);
@@ -90,7 +90,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, PluginFactR
     {
         $fields = array_filter($record->fields, static fn (string $name): bool => ! str_starts_with($name, 'lines.') && ! str_starts_with($name, 'pays.'), ARRAY_FILTER_USE_KEY);
 
-        return new ImportedRecord($record->kind, $record->outsideId, $fields, $record->changedAt);
+        return new ImportedRecord($record->type, $record->outsideId, $fields, $record->changedAt);
     }
 
     /**
@@ -101,6 +101,6 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, PluginFactR
     #[\Override]
     public function facts(): array
     {
-        return [new PluginFact('Kind', 'A fake source in memory')];
+        return [new PluginFact('Type', 'A fake source in memory')];
     }
 }

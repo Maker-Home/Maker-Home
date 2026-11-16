@@ -17,7 +17,7 @@ final readonly class AssignMembershipRequest
     public function __construct(
         public string $personId,
         public string $planId,
-        public AssignmentKind $kind,
+        public AssignmentType $type,
         public string $reason,
         public string|null|Omitted $endsOn = Omitted::Field,
     ) {}
@@ -34,7 +34,7 @@ final readonly class AssignMembershipRequest
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
             planId: Decode::asString(Decode::field($data, 'planId')),
-            kind: Decode::case(AssignmentKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(AssignmentType::class, Decode::asString(Decode::field($data, 'type'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             endsOn: array_key_exists('endsOn', $data) ? (($data['endsOn']) === null ? null : Decode::asString($data['endsOn'])) : Omitted::Field,
         );
@@ -50,7 +50,7 @@ final readonly class AssignMembershipRequest
         $fields = [];
         $fields['personId'] = $this->personId;
         $fields['planId'] = $this->planId;
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         $fields['reason'] = $this->reason;
         if ($this->endsOn !== Omitted::Field) {
             $fields['endsOn'] = $this->endsOn;

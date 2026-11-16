@@ -10,7 +10,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -115,7 +115,7 @@ final class ChargerTest extends PaymentsTestCase
         $membership = $this->fixture->inGoodStanding();
         $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
         $this->savedFake($payer, $plugin);
-        $invoice = $this->ledgerRows->invoice($payer, [4000], InvoiceLineKind::MembershipTerm, forId: $membership->public_id);
+        $invoice = $this->ledgerRows->invoice($payer, [4000], InvoiceLineType::MembershipTerm, forId: $membership->public_id);
         DB::transaction(fn (): bool => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource));
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
         $order = new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Dues', false);
@@ -283,7 +283,7 @@ final class ChargerTest extends PaymentsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ClassSeat, static fn (): PaidLineHandler => new class implements PaidLineHandler
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ClassSeat, static fn (): PaidLineHandler => new class implements PaidLineHandler
         {
             /**
              * Throw, as a handler with a defect would.
@@ -298,7 +298,7 @@ final class ChargerTest extends PaymentsTestCase
                 throw new \RuntimeException('The handler failed.');
             }
         });
-        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800], InvoiceLineKind::ClassSeat));
+        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800], InvoiceLineType::ClassSeat));
 
         $this->work();
 

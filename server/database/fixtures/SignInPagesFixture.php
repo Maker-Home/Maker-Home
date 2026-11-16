@@ -9,7 +9,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\RandomSource;
 use App\Contracts\SignIn\FreshProofs;
 use App\Enums\People\SignInAddressOutcome;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
@@ -124,21 +124,21 @@ final readonly class SignInPagesFixture
      * secret, as its message would carry it.
      *
      * @param  string  $address  The person's sign-in address.
-     * @param  string  $kind  `signIn`, `setUp` or `reset`.
+     * @param  string  $type  `signIn`, `setUp` or `reset`.
      * @param  bool  $onFrontend  Whether it is the path where the link lands on a first-party frontend,
      *                            as one asked through that frontend does; the server's own otherwise.
      *
-     * @throws \InvalidArgumentException For an address nobody signs in with, or another kind.
+     * @throws \InvalidArgumentException For an address nobody signs in with, or another type.
      */
-    public function link(string $address, string $kind = 'signIn', bool $onFrontend = false): string
+    public function link(string $address, string $type = 'signIn', bool $onFrontend = false): string
     {
         $person = $this->accounts->byAddress($address);
-        $linkKind = LinkKind::tryFrom($kind);
-        if ($person === null || ! in_array($linkKind, [LinkKind::SignIn, LinkKind::SetUp, LinkKind::Reset], true)) {
-            throw new \InvalidArgumentException('A link is made for an address a person signs in with, of a kind that goes to it alone.');
+        $linkType = LinkType::tryFrom($type);
+        if ($person === null || ! in_array($linkType, [LinkType::SignIn, LinkType::SetUp, LinkType::Reset], true)) {
+            throw new \InvalidArgumentException('A link is made for an address a person signs in with, of a type that goes to it alone.');
         }
 
-        $link = $this->links->issue($person, $linkKind)->address;
+        $link = $this->links->issue($person, $linkType)->address;
 
         return ($onFrontend ? SignInPagesAddresses::FRONTEND_LINK : (string) parse_url($link, PHP_URL_PATH)).'?'.(string) parse_url($link, PHP_URL_QUERY);
     }
@@ -163,7 +163,7 @@ final readonly class SignInPagesFixture
             throw new \InvalidArgumentException('A proof\'s link is made for a person who signs in, for a proof their browser asked that still waits.');
         }
 
-        $link = $this->links->issue($person, LinkKind::FreshProof, $proof)->address;
+        $link = $this->links->issue($person, LinkType::FreshProof, $proof)->address;
 
         return SignInPagesAddresses::FRONTEND_PROOF_LINK.'?'.(string) parse_url($link, PHP_URL_QUERY);
     }

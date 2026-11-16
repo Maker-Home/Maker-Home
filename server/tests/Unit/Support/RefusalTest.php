@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
@@ -21,11 +21,11 @@ final class RefusalTest extends TestCase
         $this->assertSame(['personId' => 'Not an id.'], $refused->fields);
     }
 
-    public function test_the_kind_comes_from_the_code(): void
+    public function test_the_type_comes_from_the_code(): void
     {
         $refused = new Refusal(RefusalCode::Malformed, 'm', 'd');
 
-        $this->assertSame(RefusalKind::Malformed, $refused->kind());
+        $this->assertSame(RefusalType::Malformed, $refused->type());
         $this->assertSame([], $refused->fields);
     }
 

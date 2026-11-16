@@ -8,9 +8,9 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Ledger\PaidLine;
 
 /**
- * What follows when a line of one kind is paid in full (docs/design.md PAY-24, decision 11 of the plan): a
+ * What follows when a line of one type is paid in full (docs/design.md PAY-24, decision 11 of the plan): a
  * membership's paid span recorded, a service's, a plan change taking effect. The part that owns what a
- * kind of line is for registers one in {@see PaidLineHandlers}.
+ * type of line is for registers one in {@see PaidLineHandlers}.
  *
  * A line is paid in full when nothing is owed of it and it was not voided whole: paid, waived, or
  * priced at nothing, so a term given free is recorded as one paid. It runs once for a line, inside the

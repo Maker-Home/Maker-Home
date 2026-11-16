@@ -22,7 +22,7 @@ use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Controllers\Api\Pricing\ReleaseDiscountCodeClaim;
-use App\Http\Controllers\Api\Pricing\SetLineKindTaxClass;
+use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
 use App\Http\Controllers\Api\Pricing\SetServiceTaxClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -45,7 +45,7 @@ Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->mi
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TaxRateNeeded),
 ]);
-Route::put('/lineKinds/{lineKind}/taxClass', [SetLineKindTaxClass::class, '__invoke'])->middleware([
+Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyTaxTableManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),

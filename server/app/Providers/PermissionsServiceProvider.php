@@ -84,7 +84,7 @@ use Illuminate\Support\ServiceProvider;
  * shell on the server ({@see ShellAccessSettings}).
  *
  * It also holds what later parts add to: the sets of people, with the four it answers itself
- * ({@see PeopleSets}); the records a holding can be limited to, by kind ({@see HoldingLimitRecords});
+ * ({@see PeopleSets}); the records a holding can be limited to, by type ({@see HoldingLimitRecords});
  * and what is under a scoped token's subject ({@see RecordsUnderSubjects}). The subject of a scoped token
  * is the sign-in part's to bind, and until it does no token has one ({@see NoScopeSubjects}).
  */

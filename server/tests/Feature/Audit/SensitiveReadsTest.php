@@ -9,7 +9,7 @@ use App\Contracts\People\PersonRelationships;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\Audit\SensitiveReads;
 use App\Support\Api\Caller;
@@ -116,23 +116,23 @@ final class SensitiveReadsTest extends TestCase
         $actors = $this->app->make(ActorContext::class);
         $person = $actors->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         $ids = $this->app->make(PublicIdGenerator::class);
-        $caller = new Caller(CredentialKind::Token, $ids->next(), $ids->next(), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]);
         $readings = $this->app->make(SensitiveReads::class);
-        $before = DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('kind', 'sensitiveRead')->count();
+        $before = DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
 
         $answered = $readings->isRecorded($caller, $person, $shown);
         $wrote = $actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $readings->record($caller, $person, $shown)));
 
         $this->assertSame($recorded, $answered);
         $this->assertSame($recorded, $wrote);
-        $this->assertSame($before + ($recorded ? 1 : 0), DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('kind', 'sensitiveRead')->count());
+        $this->assertSame($before + ($recorded ? 1 : 0), DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count());
     }
 
     public function test_a_caller_with_no_person_is_recorded_for_any_class_shown(): void
     {
         $actors = $this->app->make(ActorContext::class);
         $person = $actors->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
-        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->app->make(PublicIdGenerator::class)->next());
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->app->make(PublicIdGenerator::class)->next());
 
         $this->assertTrue($this->app->make(SensitiveReads::class)->isRecorded($key, $person, [VisibilityClass::Name]));
     }

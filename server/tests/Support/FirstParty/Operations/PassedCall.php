@@ -10,7 +10,7 @@ namespace Tests\Support\FirstParty\Operations;
 final readonly class PassedCall
 {
     /**
-     * @param  string  $actorKind  Who the audit path names as acting.
+     * @param  string  $actorType  Who the audit path names as acting.
      * @param  string  $actorCredential  The credential the audit path names.
      * @param  ?string  $actorCause  What caused it, for the system.
      * @param  ?string  $actorKeyId  The key acting, for a key.
@@ -23,7 +23,7 @@ final readonly class PassedCall
      * @param  bool  $cookieSeen  Whether a cookie reached the operation.
      */
     public function __construct(
-        public string $actorKind,
+        public string $actorType,
         public string $actorCredential,
         public ?string $actorCause,
         public ?string $actorKeyId,

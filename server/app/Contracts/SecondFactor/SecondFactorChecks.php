@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\SecondFactor;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Refusal;
@@ -51,7 +51,7 @@ interface SecondFactorChecks
      * passkeys of another address and who has no recovery code left.
      *
      * @param  Person  $person  The person.
-     * @return list<SecondFactorKind>
+     * @return list<SecondFactorType>
      */
     public function waysFor(Person $person): array;
 

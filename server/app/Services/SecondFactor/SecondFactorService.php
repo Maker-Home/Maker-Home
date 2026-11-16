@@ -12,7 +12,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
@@ -65,7 +65,7 @@ use Webauthn\PublicKeyCredentialCreationOptions;
  *
  * Each change runs in one transaction, joined to the caller's when one is open, needs somebody known to be
  * acting, and announces `secondFactor.setUp`, `secondFactor.removed` or `secondFactor.reset` inside it,
- * naming the person and, for one factor, its kind. Every change takes the person's own named lock first,
+ * naming the person and, for one factor, its type. Every change takes the person's own named lock first,
  * released with its transaction, so two changes of one person's factors never read each other half done:
  * two removals at once never leave recovery codes with no factor, and a removal never takes the codes a
  * set-up beside it has just shown. Nothing logs or announces a secret or a code.
@@ -307,7 +307,7 @@ final readonly class SecondFactorService implements SecondFactorStates
                 $this->sessions->prove($provenIn, SignInFactor::AuthenticatorCode);
             }
 
-            return $this->setUp($person, SecondFactorKind::AuthenticatorCode, $authenticator->publicId());
+            return $this->setUp($person, SecondFactorType::AuthenticatorCode, $authenticator->publicId());
         });
     }
 
@@ -367,7 +367,7 @@ final readonly class SecondFactorService implements SecondFactorStates
                     $this->sessions->prove($provenIn, SignInFactor::PasskeyOrSecurityKey);
                 }
 
-                return $this->setUp($person, SecondFactorKind::PasskeyOrSecurityKey, $passkey->publicId());
+                return $this->setUp($person, SecondFactorType::PasskeyOrSecurityKey, $passkey->publicId());
             });
         } catch (InvalidPasskeyException|WebauthnException) {
             return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
@@ -389,7 +389,7 @@ final readonly class SecondFactorService implements SecondFactorStates
                 return;
             }
             $still->delete();
-            $this->removed($still->person_id, SecondFactorKind::AuthenticatorCode);
+            $this->removed($still->person_id, SecondFactorType::AuthenticatorCode);
         });
     }
 
@@ -408,7 +408,7 @@ final readonly class SecondFactorService implements SecondFactorStates
                 return;
             }
             ($this->deletePasskey)($this->ownerOf($this->personOf($still->person_id)), $still);
-            $this->removed($still->person_id, SecondFactorKind::PasskeyOrSecurityKey);
+            $this->removed($still->person_id, SecondFactorType::PasskeyOrSecurityKey);
         });
     }
 
@@ -725,16 +725,16 @@ final readonly class SecondFactorService implements SecondFactorStates
      * What follows a factor being stored, in its transaction: a new set of recovery codes and the hook.
      *
      * @param  Person  $person  The person.
-     * @param  SecondFactorKind  $kind  The kind set up.
+     * @param  SecondFactorType  $type  The type set up.
      * @param  PublicId  $id  Its record's id.
      */
-    private function setUp(Person $person, SecondFactorKind $kind, PublicId $id): FactorSetUp
+    private function setUp(Person $person, SecondFactorType $type, PublicId $id): FactorSetUp
     {
         $codes = $this->replaceRecoveryCodes($person);
-        $this->hooks->announce(HookName::SecondFactorSetUp, ['personId' => $person->public_id, 'factor' => $kind->value]);
-        $this->log->info('Second factor set up', ['personId' => $person->public_id, 'factor' => $kind->value]);
+        $this->hooks->announce(HookName::SecondFactorSetUp, ['personId' => $person->public_id, 'factor' => $type->value]);
+        $this->log->info('Second factor set up', ['personId' => $person->public_id, 'factor' => $type->value]);
 
-        return new FactorSetUp($kind, $id, $codes);
+        return new FactorSetUp($type, $id, $codes);
     }
 
     /**
@@ -742,16 +742,16 @@ final readonly class SecondFactorService implements SecondFactorStates
      * factor is left, and the hook.
      *
      * @param  int  $personKey  The person's row key.
-     * @param  SecondFactorKind  $kind  The kind removed.
+     * @param  SecondFactorType  $type  The type removed.
      */
-    private function removed(int $personKey, SecondFactorKind $kind): void
+    private function removed(int $personKey, SecondFactorType $type): void
     {
         $person = $this->personOf($personKey);
         if (! $this->isSetUp($person)) {
             $this->removeRecoveryCodes($person->id);
         }
-        $this->hooks->announce(HookName::SecondFactorRemoved, ['personId' => $person->public_id, 'factor' => $kind->value]);
-        $this->log->info('Second factor removed', ['personId' => $person->public_id, 'factor' => $kind->value]);
+        $this->hooks->announce(HookName::SecondFactorRemoved, ['personId' => $person->public_id, 'factor' => $type->value]);
+        $this->log->info('Second factor removed', ['personId' => $person->public_id, 'factor' => $type->value]);
     }
 
     /**

@@ -11,8 +11,8 @@ use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
@@ -203,7 +203,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
     {
         $subject = self::countedAs($callerAddress);
         $this->after->run(function () use ($subject): void {
-            $this->events->countRefusal(SecurityEventKind::BadCredential, $subject);
+            $this->events->countRefusal(SecurityEventType::BadCredential, $subject);
         });
         $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, $subject);
         if ($this->limiter->tooManyAttempts($key, $this->settings->integer(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE))) {
@@ -326,16 +326,16 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
     {
         $caller = $this->callerOf($request);
         $counted = $class->countedBy();
-        $ownSource = $caller->credential === CredentialKind::PersonalToken || $caller->credential === CredentialKind::Link;
+        $ownSource = $caller->credential === CredentialType::PersonalToken || $caller->credential === CredentialType::Link;
         if ($ownSource && $caller->signInSessionId !== null && in_array(CountedBy::Token, $counted, true)) {
-            $link = $caller->credential === CredentialKind::Link ? $this->links->linkIdOf($caller->signInSessionId) : null;
+            $link = $caller->credential === CredentialType::Link ? $this->links->linkIdOf($caller->signInSessionId) : null;
 
             return [CountedBy::Token, ($link ?? $caller->signInSessionId)->value];
         }
         if ($caller->personId !== null && in_array(CountedBy::Person, $counted, true)) {
             return [CountedBy::Person, $caller->personId->value];
         }
-        if ($caller->credential === CredentialKind::IntegrationKey && $caller->integrationKeyId !== null
+        if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null
             && (in_array(CountedBy::Key, $counted, true) || AddressFacts::of($request)->vouchedBy !== AddressVoucher::FrontendKey)) {
             return [CountedBy::Key, $caller->integrationKeyId->value];
         }

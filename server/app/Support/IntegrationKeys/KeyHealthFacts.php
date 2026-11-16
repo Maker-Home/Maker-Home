@@ -14,13 +14,13 @@ use Carbon\CarbonImmutable;
 final readonly class KeyHealthFacts
 {
     /**
-     * @param  ?CarbonImmutable  $lastCalledAt  When it last called; null when it never has.
+     * @param  ?CarbonImmutable  $lastUsedAt  When it last called; null when it never has.
      * @param  bool  $quiet  Whether it is expected to call and has not.
      * @param  ?string  $clientName  The name the last stamped call stated; null for none.
      * @param  ?string  $clientVersion  The version it stated beside the name; null for none.
      */
     public function __construct(
-        public ?CarbonImmutable $lastCalledAt,
+        public ?CarbonImmutable $lastUsedAt,
         public bool $quiet,
         public ?string $clientName = null,
         public ?string $clientVersion = null,

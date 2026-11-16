@@ -8,7 +8,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Enums\Catalogue\HookName;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\People\NotWorkingReason;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscription;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
@@ -157,7 +157,7 @@ final class SignUpTest extends MailingListsTestCase
         $this->assertSame(1, DB::table('list_subscriptions')->where('mailing_list_id', $list->id)->where('message_address_id', $record->id)->count());
         $this->assertTrue($this->app->make(ListSubscriptions::class)->isOn($list, $record));
         $this->assertNotSame([], array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::MailingListSubscribed && $hook[1]['mailingListId'] === $list->public_id));
-        $entry = DB::table('audit_entries')->where('record_kind', 'listSubscription')->orderByDesc('id')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'listSubscription')->orderByDesc('id')->first();
         $this->assertSame('confirmListSubscription', $entry?->operation_id);
     }
 
@@ -180,7 +180,7 @@ final class SignUpTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         [, $secret] = $this->lists->signUp($list);
         $token = $this->exchanged($secret);
-        $this->travel($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::ConfirmSubscription)) + 1)->seconds();
+        $this->travel($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::ConfirmSubscription)) + 1)->seconds();
 
         $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $token)->assertStatus(401);
         $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');

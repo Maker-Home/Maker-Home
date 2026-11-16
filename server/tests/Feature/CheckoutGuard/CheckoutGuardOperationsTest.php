@@ -18,7 +18,7 @@ use Tests\Support\CheckoutGuard\TestChallengePlugin;
 /**
  * The operations of the checkout guard (docs/design.md SEC-12, SEC-15, SEC-29, SEC-55, API-1): anyone
  * reads how checkout stands, with the challenge to show; an admin pauses and resumes it in one step,
- * audited; and the counts the guard alerts on are listed, an email address and a card by kind alone and
+ * audited; and the counts the guard alerts on are listed, an email address and a card by type alone and
  * a signed-in payer by name only to a caller who may see it.
  * None of them names a record in its path, so none can be called with another person's id.
  */
@@ -81,7 +81,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame(['id', 'cause', 'reason', 'pausedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('cause', 'byHand')->assertJsonPath('reason', 'Declines from many addresses at once.');
         $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_kind', 'checkoutPause')->where('record_public_id', $id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $id)->first();
         $this->assertNotNull($entry);
         $this->assertSame($adminId->value, $entry->actor_person_id);
         $this->assertSame('pausePublicCheckout', $entry->operation_id);
@@ -105,7 +105,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
 
         $response->assertStatus(204)->assertContent('');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'checkoutPause')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $this->callOperation('GET', '/api/v1/checkoutState')->assertJsonPath('state', 'open');
         $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null));
 

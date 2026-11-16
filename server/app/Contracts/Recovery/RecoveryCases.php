@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Recovery;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Refusal;
 
 /**
@@ -28,9 +28,9 @@ interface RecoveryCases
     /**
      * The open case of one thing, if there is one.
      *
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  string  $forId  The public id of the thing.
      * @return ?string The case's public id; null where none is open.
      */
-    public function openCaseOf(InvoiceLineKind $kind, string $forId): ?string;
+    public function openCaseOf(InvoiceLineType $type, string $forId): ?string;
 }

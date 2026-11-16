@@ -7,7 +7,7 @@ namespace Tests\Feature\RateLimits;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Services\Audit\WorkingStore;
@@ -32,20 +32,20 @@ final class SecurityEventsTest extends TestCase
         $events = $this->app->make(SecurityEvents::class);
         $subject = 'subject:'.bin2hex(random_bytes(8));
 
-        $events->countRefusal(SecurityEventKind::BadCredential, $subject);
-        $events->countRefusal(SecurityEventKind::BadCredential, $subject);
-        $events->countRefusal(SecurityEventKind::AddressBlocked, $subject);
+        $events->countRefusal(SecurityEventType::BadCredential, $subject);
+        $events->countRefusal(SecurityEventType::BadCredential, $subject);
+        $events->countRefusal(SecurityEventType::AddressBlocked, $subject);
         $this->travel(1)->hours();
-        $events->countRefusal(SecurityEventKind::BadCredential, $subject);
+        $events->countRefusal(SecurityEventType::BadCredential, $subject);
 
-        $rows = $this->rows()->where('subject', $subject)->orderBy('id')->get(['kind', 'count']);
-        $this->assertSame([['badCredential', 2], ['addressBlocked', 1], ['badCredential', 1]], $rows->map(static fn (object $row): array => [$row->kind, (int) $row->count])->all());
+        $rows = $this->rows()->where('subject', $subject)->orderBy('id')->get(['type', 'count']);
+        $this->assertSame([['badCredential', 2], ['addressBlocked', 1], ['badCredential', 1]], $rows->map(static fn (object $row): array => [$row->type, (int) $row->count])->all());
     }
 
     public function test_a_limit_is_counted_with_its_class_and_not_as_a_plain_refusal(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::OverLimit, 'subject:limit');
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::OverLimit, 'subject:limit');
     }
 
     public function test_the_purge_removes_rows_last_counted_before_the_days_the_setting_keeps(): void

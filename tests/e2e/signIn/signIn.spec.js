@@ -69,7 +69,7 @@ test('asking for a link is answered the same for a known and an unknown address,
     expect(unknown).toBe(known);
     await checkSignInPage(page, null);
 
-    const link = await runFixture(request, 'signInPages', 'link', { address: made.address, kind: 'signIn' });
+    const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'signIn' });
     await page.goto(serverAddress(link));
     await expect(page).toHaveURL(serverAddress('/signIn/emailedLink'));
     await checkSignInPage(page, null);
@@ -83,7 +83,7 @@ test('asking for a link is answered the same for a known and an unknown address,
 
 test('a set-up link lets a person choose a first password, which then signs them in', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
-    const link = await runFixture(request, 'signInPages', 'link', { address: made.address, kind: 'setUp' });
+    const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'setUp' });
 
     await page.goto(serverAddress(link));
     await expect(page).toHaveURL(serverAddress('/signIn/newPassword'));

@@ -10,7 +10,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipBiller;
@@ -71,24 +71,24 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame(0, $run->changedCount);
         $this->assertSame(1, $run->unplacedCount, 'The membership on a plan nobody mapped is not placed.');
         $this->assertSame(0, $run->refusedCount);
-        $amber = $this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class);
+        $amber = $this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class);
         $this->assertSame('Amber Sample', $amber->name);
         $this->assertSame($this->day(-12000), $amber->date_of_birth);
         $this->assertSame("amber-{$tail}@example.org", $this->app->make(PersonRecords::class)->email($amber)?->value);
         $this->assertSame('+1 555 0100 0001', $this->app->make(PersonRecords::class)->phone($amber)?->value);
-        $birch = $this->linked($source->recordId, ImportLinkKind::Person, 'c2', Person::class);
-        $cedar = $this->linked($source->recordId, ImportLinkKind::Person, 'c3', Person::class);
+        $birch = $this->linked($source->recordId, ImportLinkType::Person, 'c2', Person::class);
+        $cedar = $this->linked($source->recordId, ImportLinkType::Person, 'c3', Person::class);
         $households = $this->app->make(Households::class);
         $household = $households->of($birch);
         $this->assertNotNull($household);
         $this->assertSame($birch->id, $households->payer($household)->id);
         $this->assertSame($household->id, $households->of($cedar)?->id);
-        $amberMembership = $this->linked($source->recordId, ImportLinkKind::Membership, 'c1', Membership::class);
+        $amberMembership = $this->linked($source->recordId, ImportLinkType::Membership, 'c1', Membership::class);
         $this->assertSame(MembershipBiller::ImportSource, $amberMembership->billed_by);
         $this->assertSame($single->id, $amberMembership->plan_id);
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $amberMembership->id)->sole();
         $this->assertSame([$this->day(-20), $this->day(10), PeriodSource::Import], [$span->starts_on, $span->paid_through, $span->recorded_by]);
-        $birchMembership = $this->linked($source->recordId, ImportLinkKind::Membership, 'c2', Membership::class);
+        $birchMembership = $this->linked($source->recordId, ImportLinkType::Membership, 'c2', Membership::class);
         $this->assertSame($household->id, $birchMembership->household_id, 'A family plan covers the household.');
         $this->assertEquals([new UnplacedEntry('memberships', 'c3', 'No plan here is mapped to its plan at the source, level-9.')], $this->notPlacedOf($run));
         $this->assertSame([
@@ -135,7 +135,7 @@ final class ImportEngineTest extends ImportsTestCase
         $email = 'marram-'.$this->tail().'@example.org';
         $this->held->hold($first->name(), self::personRecord('e1', 'Marram Sample', [ImportFields::EMAIL => $email, ImportFields::DATE_OF_BIRTH => $this->day(-11000)]));
         $this->importFrom($first);
-        $onRecord = $this->linked($first->recordId, ImportLinkKind::Person, 'e1', Person::class);
+        $onRecord = $this->linked($first->recordId, ImportLinkType::Person, 'e1', Person::class);
         $this->held->hold($source->name(), self::personRecord('m1', 'Marram Otherwise', [ImportFields::EMAIL => strtoupper($email), ImportFields::DATE_OF_BIRTH => $this->day(-9000)]));
         $people = $this->rows('people');
 
@@ -143,7 +143,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $this->assertSame([0, 1], [$matched->madeCount, $matched->changedCount], 'Matched by an address an import wrote, whatever its case, its name and its day of birth (D189), linked, and its details brought as the source writes them.');
         $this->assertSame($people, $this->rows('people'));
-        $this->assertSame($onRecord->id, $this->linked($source->recordId, ImportLinkKind::Person, 'm1', Person::class)->id);
+        $this->assertSame($onRecord->id, $this->linked($source->recordId, ImportLinkType::Person, 'm1', Person::class)->id);
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('m1', 'A New Name', [ImportFields::EMAIL => strtoupper($email)]));
@@ -282,7 +282,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->refusedCount]);
         $this->assertSame($person->name, $this->stored(Person::class)->whereKey($person->id)->sole()->name);
-        $this->assertSame($person->id, $this->linked($source->recordId, ImportLinkKind::Person, 's1', Person::class)->id, 'They are linked, so their memberships can be placed.');
+        $this->assertSame($person->id, $this->linked($source->recordId, ImportLinkType::Person, 's1', Person::class)->id, 'They are linked, so their memberships can be placed.');
     }
 
     public function test_the_source_is_in_charge_of_the_details_of_a_person_it_brought_until_they_sign_in_here(): void
@@ -296,10 +296,10 @@ final class ImportEngineTest extends ImportsTestCase
         $this->importFrom($source);
 
         $charge = $this->app->make(ContactDetailsCharge::class);
-        $this->assertTrue($charge->isInChargeElsewhere($this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class)));
+        $this->assertTrue($charge->isInChargeElsewhere($this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class)));
         $this->assertFalse($charge->isInChargeElsewhere($signsIn), 'A person who signs in here is in charge of their own details.');
         $this->assertFalse($charge->isInChargeElsewhere($neverImported));
-        $linked = $this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class);
+        $linked = $this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class);
         $administration = $this->app->make(PluginAdministration::class);
         foreach ([[PluginState::Closing, true], [PluginState::HistoryOnly, false]] as [$state, $inCharge]) {
             $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, $state)));
@@ -464,7 +464,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->mapPlans($source, ['level-1' => $plan]);
         $this->held->hold($source->name(), self::personRecord('f1', 'Iris Sample'), self::personRecord('f2', 'Jade Sample'));
         $this->importFrom($source);
-        $iris = $this->linked($source->recordId, ImportLinkKind::Person, 'f1', Person::class);
+        $iris = $this->linked($source->recordId, ImportLinkType::Person, 'f1', Person::class);
         $this->held->clear($source->name());
         $this->held->hold(
             $source->name(),
@@ -479,8 +479,8 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame($iris->id, $refresh->personId);
         $this->assertSame([1, 1], [$refresh->madeCount, $refresh->changedCount], 'The name is changed and her membership made.');
         $this->assertSame('Iris Renamed', $this->stored(Person::class)->whereKey($iris->id)->sole()->name);
-        $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkKind::Person, 'f2', Person::class)->name);
-        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', 'membership')->where('source_reference', 'f2')->first());
+        $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkType::Person, 'f2', Person::class)->name);
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', 'membership')->where('source_reference', 'f2')->first());
         $this->assertSame([['people', 1, 1], ['households', 0, 0], ['memberships', 1, 1]], array_slice($this->comparison($refresh), 0, 3));
     }
 
@@ -490,14 +490,14 @@ final class ImportEngineTest extends ImportsTestCase
      * @template TModel of Model
      *
      * @param  ?int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  string  $outsideId  The source's id.
      * @param  class-string<TModel>  $model  The local record's model.
      * @return TModel
      */
-    private function linked(?int $pluginId, ImportLinkKind $kind, string $outsideId, string $model): object
+    private function linked(?int $pluginId, ImportLinkType $type, string $outsideId, string $model): object
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->sole();
 
         return (new $model)->newQuery()->whereKey($link->localId())->sole();
     }
@@ -526,13 +526,13 @@ final class ImportEngineTest extends ImportsTestCase
     }
 
     /**
-     * How many audit entries about some kinds of record were written after one.
+     * How many audit entries about some types of record were written after one.
      *
-     * @param  list<string>  $kinds  The kinds, as the trail names them.
+     * @param  list<string>  $types  The types, as the trail names them.
      * @param  int  $after  The key of the entry they come after.
      */
-    private function entriesAbout(array $kinds, int $after): int
+    private function entriesAbout(array $types, int $after): int
     {
-        return DB::table('audit_entries')->where('id', '>', $after)->whereIn('record_kind', $kinds)->count();
+        return DB::table('audit_entries')->where('id', '>', $after)->whereIn('record_type', $types)->count();
     }
 }

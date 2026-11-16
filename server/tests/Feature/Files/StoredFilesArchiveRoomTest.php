@@ -6,7 +6,7 @@ namespace Tests\Feature\Files;
 
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\BackupRestorer;
 use App\Services\Backups\RestoreTester;
@@ -33,8 +33,8 @@ final class StoredFilesArchiveRoomTest extends BackupsTestCase
 
         $this->assertSame(BackupOutcome::Succeeded, $backup->outcome, 'The database is backed up whatever the files need.');
         $rows = DB::table('backup_runs')->where('batch', $backup->batch)->pluck('outcome', 'contents')->all();
-        $this->assertSame([BackupKind::AuditTrail->value => 'succeeded', BackupKind::Database->value => 'succeeded', BackupKind::StoredFiles->value => 'failed'], self::sorted($rows));
-        $detail = (string) DB::table('backup_runs')->where('batch', $backup->batch)->where('contents', BackupKind::StoredFiles->value)->value('detail');
+        $this->assertSame([BackupType::AuditTrail->value => 'succeeded', BackupType::Database->value => 'succeeded', BackupType::StoredFiles->value => 'failed'], self::sorted($rows));
+        $detail = (string) DB::table('backup_runs')->where('batch', $backup->batch)->where('contents', BackupType::StoredFiles->value)->value('detail');
         $this->assertStringStartsWith('No archive of the stored files was written: it needs ', $detail);
         $this->assertTrue($this->log->has('error', 'The stored files of a backup were not backed up'), 'Logged at error, so it reaches the system faults queue.');
         $this->assertSame([], glob($this->destination.'/storedFiles-*') ?: [], 'Nothing of the files is sent.');

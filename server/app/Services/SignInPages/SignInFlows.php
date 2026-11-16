@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignIn\SignInFactor;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Jobs\Claims\TellOfClaim;
 use App\Jobs\SignInPages\SendClaimLink;
@@ -192,7 +192,7 @@ final readonly class SignInFlows
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $address  The address typed.
-     * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
      *                            {@see SignInPagesAddresses::frontendLanding()} gives it; null for the server's pages.
      * @return true|RefusalResponse True once asked; a refusal with code `overLimit` and the seconds to wait
@@ -201,7 +201,7 @@ final readonly class SignInFlows
      *                              this interval, the same for an address on file and one that is not. A call of the server's
      *                              pages is never refused here.
      */
-    public function askLink(Request $request, string $address, LinkKind $kind, ?string $landsAt = null): true|RefusalResponse
+    public function askLink(Request $request, string $address, LinkType $type, ?string $landsAt = null): true|RefusalResponse
     {
         if ($this->keyLimits->keyOf($request) !== null) {
             $known = $this->known->hasSignedInAs($request, $address);
@@ -215,7 +215,7 @@ final readonly class SignInFlows
                 return $over;
             }
         }
-        $this->asks->ask($request, $address, $kind, $landsAt);
+        $this->asks->ask($request, $address, $type, $landsAt);
 
         return true;
     }
@@ -226,15 +226,15 @@ final readonly class SignInFlows
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $secret  The link's secret, as its address carried it.
-     * @param  LinkKind  ...$kinds  The kinds the caller opens; none, for every kind.
-     * @return LinkOpened|Refusal The link's kind, its page and the opening's id; a refusal with code `linkNotWorking` for a
-     *                            link that was never given, has been used, has run out, or is of another kind, the same for
+     * @param  LinkType  ...$types  The types the caller opens; none, for every type.
+     * @return LinkOpened|Refusal The link's type, its page and the opening's id; a refusal with code `linkNotWorking` for a
+     *                            link that was never given, has been used, has run out, or is of another type, the same for
      *                            each, and then any link the session kept is forgotten.
      */
-    public function openLink(Request $request, #[\SensitiveParameter] string $secret, LinkKind ...$kinds): LinkOpened|Refusal
+    public function openLink(Request $request, #[\SensitiveParameter] string $secret, LinkType ...$types): LinkOpened|Refusal
     {
         $link = $this->links->opened($secret);
-        if ($link === null || ($kinds !== [] && ! in_array($link->kind, $kinds, true))) {
+        if ($link === null || ($types !== [] && ! in_array($link->type, $types, true))) {
             OpenedLink::forget($request->session());
 
             return self::linkNotWorking();
@@ -242,15 +242,15 @@ final readonly class SignInFlows
         $openingId = $this->ids->next()->value;
         OpenedLink::keep($request->session(), $link->public_id, $openingId);
 
-        return new LinkOpened($link->kind, match ($link->kind) {
-            LinkKind::SignIn => SignInPagesAddresses::EMAILED_LINK,
-            LinkKind::SetUp, LinkKind::Reset => SignInPagesAddresses::NEW_PASSWORD,
-            LinkKind::FreshProof => SignInPagesAddresses::FRESH_PROOF_LINK,
-            LinkKind::SignInAddress => SignInPagesAddresses::CONFIRM_ADDRESS,
-            LinkKind::SecurityProof => SignInPagesAddresses::SECURITY_LINK,
-            LinkKind::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
-            LinkKind::MessageAddress => SignInPagesAddresses::CONFIRM_MESSAGE_ADDRESS,
-            LinkKind::Claim => SignInPagesAddresses::CLAIM,
+        return new LinkOpened($link->type, match ($link->type) {
+            LinkType::SignIn => SignInPagesAddresses::EMAILED_LINK,
+            LinkType::SetUp, LinkType::Reset => SignInPagesAddresses::NEW_PASSWORD,
+            LinkType::FreshProof => SignInPagesAddresses::FRESH_PROOF_LINK,
+            LinkType::SignInAddress => SignInPagesAddresses::CONFIRM_ADDRESS,
+            LinkType::SecurityProof => SignInPagesAddresses::SECURITY_LINK,
+            LinkType::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
+            LinkType::MessageAddress => SignInPagesAddresses::CONFIRM_MESSAGE_ADDRESS,
+            LinkType::Claim => SignInPagesAddresses::CLAIM,
         }, $openingId);
     }
 
@@ -259,13 +259,13 @@ final readonly class SignInFlows
      * person who may sign in. Nothing is changed.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  LinkKind  ...$kinds  The kinds the caller takes.
+     * @param  LinkType  ...$types  The types the caller takes.
      * @return LinkFacts|Refusal A refusal with code `linkNotWorking` when no such link is open in the
      *                           browser, or its person may no longer sign in.
      */
-    public function openedFacts(Request $request, LinkKind ...$kinds): LinkFacts|Refusal
+    public function openedFacts(Request $request, LinkType ...$types): LinkFacts|Refusal
     {
-        $link = $this->links->openedIn($request->session(), ...$kinds);
+        $link = $this->links->openedIn($request->session(), ...$types);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
             return self::linkNotWorking();
@@ -273,12 +273,12 @@ final readonly class SignInFlows
         $current = $this->signIns->current();
 
         return new LinkFacts(
-            $link->kind,
+            $link->type,
             $person->name,
             $this->signInAddresses->of($person)?->value,
             $current !== null && $current->person_id !== $person->id ? $current->signedInPerson()->name : null,
-            $this->passwords->leastLength($person),
-            $this->passwords->suggestedLength($person),
+            $this->passwords->minPasswordLength($person),
+            $this->passwords->suggestedPasswordLength($person),
             self::setsPassword($link) ? $this->secondFactor->forLink($link) : null,
         );
     }
@@ -304,10 +304,10 @@ final readonly class SignInFlows
         if ($replaced !== null) {
             return $replaced;
         }
-        $link = $this->links->openedIn($session, LinkKind::SignIn);
+        $link = $this->links->openedIn($session, LinkType::SignIn);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
-            return $this->pressedAgain($request, null, LinkKind::SignIn) ?? self::linkNotWorking();
+            return $this->pressedAgain($request, null, LinkType::SignIn) ?? self::linkNotWorking();
         }
         $outcome = $this->database->transaction(function () use ($link, $person, $request): ?SignInOutcome {
             if (! $this->links->claim($link, $request->session())) {
@@ -320,7 +320,7 @@ final readonly class SignInFlows
         });
         OpenedLink::forget($session);
 
-        return $outcome ?? $this->pressedAgain($request, null, LinkKind::SignIn) ?? self::linkNotWorking();
+        return $outcome ?? $this->pressedAgain($request, null, LinkType::SignIn) ?? self::linkNotWorking();
     }
 
     /**
@@ -354,10 +354,10 @@ final readonly class SignInFlows
         if ($replaced !== null) {
             return $replaced;
         }
-        $link = $this->links->openedIn($session, LinkKind::SetUp, LinkKind::Reset);
+        $link = $this->links->openedIn($session, LinkType::SetUp, LinkType::Reset);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
-            return $this->pressedAgain($request, $password, LinkKind::SetUp, LinkKind::Reset) ?? self::linkNotWorking();
+            return $this->pressedAgain($request, $password, LinkType::SetUp, LinkType::Reset) ?? self::linkNotWorking();
         }
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
@@ -398,7 +398,7 @@ final readonly class SignInFlows
         }
         OpenedLink::forget($session);
 
-        return $outcome ?? $this->pressedAgain($request, $password, LinkKind::SetUp, LinkKind::Reset) ?? self::linkNotWorking();
+        return $outcome ?? $this->pressedAgain($request, $password, LinkType::SetUp, LinkType::Reset) ?? self::linkNotWorking();
     }
 
     /**
@@ -411,13 +411,13 @@ final readonly class SignInFlows
      */
     public function openedClaim(Request $request): ClaimLinkFacts|Refusal
     {
-        $link = $this->links->openedIn($request->session(), LinkKind::Claim);
+        $link = $this->links->openedIn($request->session(), LinkType::Claim);
         $person = $link === null ? null : $this->claimant($link);
         if ($link === null || $person === null) {
             return self::linkNotWorking();
         }
 
-        return new ClaimLinkFacts($this->passwords->leastLength($person), $this->passwords->suggestedLength($person));
+        return new ClaimLinkFacts($this->passwords->minPasswordLength($person), $this->passwords->suggestedPasswordLength($person));
     }
 
     /**
@@ -442,10 +442,10 @@ final readonly class SignInFlows
     {
         LinkPresses::takeStated($request);
         $session = $request->session();
-        $link = $this->links->openedIn($session, LinkKind::Claim);
+        $link = $this->links->openedIn($session, LinkType::Claim);
         $person = $link === null ? null : $this->claimant($link);
         if ($link === null || $person === null) {
-            return $this->pressedAgain($request, $password, LinkKind::Claim) ?? self::linkNotWorking();
+            return $this->pressedAgain($request, $password, LinkType::Claim) ?? self::linkNotWorking();
         }
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
@@ -481,7 +481,7 @@ final readonly class SignInFlows
         }
         OpenedLink::forget($session);
 
-        return $outcome ?? $this->pressedAgain($request, $password, LinkKind::Claim) ?? self::linkNotWorking();
+        return $outcome ?? $this->pressedAgain($request, $password, LinkType::Claim) ?? self::linkNotWorking();
     }
 
     /**
@@ -498,7 +498,7 @@ final readonly class SignInFlows
      */
     public function askClaimLink(Request $request, string $address): true|Refusal|RefusalResponse
     {
-        $link = $this->links->openedIn($request->session(), LinkKind::Claim);
+        $link = $this->links->openedIn($request->session(), LinkType::Claim);
         $person = $link === null ? null : $this->claimant($link);
         if ($link === null || $person === null) {
             return self::linkNotWorking();
@@ -616,13 +616,13 @@ final readonly class SignInFlows
      *
      * @param  Request  $request  The press.
      * @param  ?string  $password  The password the press carries, for a link that sets one; null for a sign-in link.
-     * @param  LinkKind  ...$kinds  The kinds the press takes.
+     * @param  LinkType  ...$types  The types the press takes.
      *
      * @throws \LogicException When a transaction is open and a password is to be checked.
      */
-    private function pressedAgain(Request $request, #[\SensitiveParameter] ?string $password, LinkKind ...$kinds): ?SignInOutcome
+    private function pressedAgain(Request $request, #[\SensitiveParameter] ?string $password, LinkType ...$types): ?SignInOutcome
     {
-        $link = $this->links->recentPress($request->session(), ...$kinds);
+        $link = $this->links->recentPress($request->session(), ...$types);
         if ($link === null) {
             return null;
         }
@@ -718,7 +718,7 @@ final readonly class SignInFlows
      */
     private function onwardAddress(SignInLink $link, Person $person, string $next): string
     {
-        return $link->kind === LinkKind::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->forSetUp($person) ?? $next : $next;
+        return $link->type === LinkType::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->forSetUp($person) ?? $next : $next;
     }
 
     /**
@@ -728,6 +728,6 @@ final readonly class SignInFlows
      */
     private static function setsPassword(SignInLink $link): bool
     {
-        return in_array($link->kind, [LinkKind::SetUp, LinkKind::Reset, LinkKind::Claim], true);
+        return in_array($link->type, [LinkType::SetUp, LinkType::Reset, LinkType::Claim], true);
     }
 }

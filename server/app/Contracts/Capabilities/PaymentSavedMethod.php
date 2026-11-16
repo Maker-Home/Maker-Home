@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 
@@ -25,7 +25,7 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
 
     /**
      * @param  string  $token  The payment company's token for the method.
-     * @param  PaymentMethodKind  $kind  What it draws on.
+     * @param  PaymentMethodType  $type  What it draws on.
      * @param  ?string  $brand  Its brand as the payment company names it, such as the card's network.
      * @param  ?string  $lastFour  The last four digits of its number.
      * @param  ?int  $expiryMonth  The month it expires, 1 to 12; with its year, or neither.
@@ -35,7 +35,7 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
      */
     public function __construct(
         #[\SensitiveParameter] public string $token,
-        public PaymentMethodKind $kind,
+        public PaymentMethodType $type,
         public ?string $brand = null,
         public ?string $lastFour = null,
         public ?int $expiryMonth = null,
@@ -88,6 +88,6 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
     #[\Override]
     public function jsonSerialize(): array
     {
-        return ['token' => '(hidden)', 'kind' => $this->kind->value, 'brand' => $this->brand, 'lastFour' => $this->lastFour, 'expiryMonth' => $this->expiryMonth, 'expiryYear' => $this->expiryYear];
+        return ['token' => '(hidden)', 'type' => $this->type->value, 'brand' => $this->brand, 'lastFour' => $this->lastFour, 'expiryMonth' => $this->expiryMonth, 'expiryYear' => $this->expiryYear];
     }
 }

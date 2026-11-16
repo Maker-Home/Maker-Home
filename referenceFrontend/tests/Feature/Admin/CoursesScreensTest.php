@@ -261,7 +261,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('How to use the sample machine safely.<br>', false);
     }
 
-    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_kind_with_the_categories_and_the_waiver(): void
+    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_the_waiver(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'name' => 'Sewing']]]));

@@ -9,7 +9,7 @@ use App\Support\Refusal;
 
 /**
  * The `importSourceInterface` capability (docs/design.md section 6.2, MIG-2): reads another system's records, a
- * page at a time, for an import. Which kinds it reads, and whether it reads only what changed since a
+ * page at a time, for an import. Which types it reads, and whether it reads only what changed since a
  * moment, are its declared abilities ({@see ImportSourceAbility}). It only reads: what a record becomes
  * here is the import's decision.
  */
@@ -22,7 +22,7 @@ interface ImportSourceInterface extends PluginInterface
      * Read one page.
      *
      * @param  ImportRequest  $request  What to read, and from where.
-     * @return ImportPage|Refusal A refusal with code `malformed` for a cursor it did not give or a kind it
+     * @return ImportPage|Refusal A refusal with code `malformed` for a cursor it did not give or a type it
      *                            does not read; `unavailable` when the other system cannot answer now.
      */
     public function read(ImportRequest $request): ImportPage|Refusal;

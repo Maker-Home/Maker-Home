@@ -231,13 +231,13 @@ final class PanelInModalTest extends PortalTestCase
         ]));
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
-                'id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'kind' => 'card',
+                'id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'runsOutBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
             $this->api->answer('POST', '/api/v1/priceQuotes', 200, [
-                'lines' => [['kind' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
+                'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
             ]);
         }

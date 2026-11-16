@@ -180,7 +180,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::SystemLogView, PermissionKey::SystemJobView, PermissionKey::SystemWebhookDeliveryView);
         $faults = '/api/v1/queues/systemFaults/items';
-        $about = static fn (string $kind, string $id): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['kind' => $kind, 'id' => $id], 'person' => null]);
+        $about = static fn (string $type, string $id): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id], 'person' => null]);
         $this->api->answer('GET', $faults, 200, self::page([
             $about('integrationKey', 'KeyKeyKeyKeyKeyKeyKey01'),
             $about('logEntry', 'LineLineLineLineLine01'),
@@ -206,7 +206,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);
         $faults = '/api/v1/queues/systemFaults/items';
-        $about = static fn (string $kind, string $id, array $fields): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['kind' => $kind, 'id' => $id], 'person' => null, ...$fields]);
+        $about = static fn (string $type, string $id, array $fields): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id], 'person' => null, ...$fields]);
         $this->api->answer('GET', $faults, 200, self::page([
             $about('pluginFault', 'FaultFaultFaultFault01', ['pluginId' => 'PluginTestTestTestTes01']),
             $about('logEntry', 'LineLineLineLineLine01', ['staleBackup' => true]),
@@ -225,10 +225,10 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemRateLimitView);
         $events = '/api/v1/queues/securityEvents/items';
-        $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'queueKey' => 'securityEvents', 'record' => ['kind' => 'securityEvent', 'id' => $id], 'person' => null, 'securityEvent' => $facts]);
+        $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => $id], 'person' => null, 'securityEvent' => $facts]);
         $this->api->answer('GET', $events, 200, self::page([
-            $event('EventEventEventEvent01', ['kind' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'count' => 14, 'subject' => '192.0.2.10']),
-            $event('EventEventEventEvent02', ['kind' => 'wrongPassword', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 1, 'subject' => null]),
+            $event('EventEventEventEvent01', ['type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'count' => 14, 'subject' => '192.0.2.10']),
+            $event('EventEventEventEvent02', ['type' => 'wrongPassword', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 1, 'subject' => null]),
         ]));
 
         $page = $this->get('/admin/queues/securityEvents')->assertOk();
@@ -245,8 +245,8 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([
-            self::item(['id' => 'EventEventEventEvent01', 'queueKey' => 'securityEvents', 'record' => ['kind' => 'securityEvent', 'id' => 'EventEventEventEvent01'], 'person' => null,
-                'securityEvent' => ['kind' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 20, 'subject' => null]]),
+            self::item(['id' => 'EventEventEventEvent01', 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => 'EventEventEventEvent01'], 'person' => null,
+                'securityEvent' => ['type' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 20, 'subject' => null]]),
         ]));
 
         $page = $this->get('/admin/queues/securityEvents')->assertOk();
@@ -259,7 +259,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemRateLimitView);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
-            'id' => 'EventEventEventEvent01', 'kind' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
+            'id' => 'EventEventEventEvent01', 'type' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
             'subject' => 'address:5f0c1e2d3b4a', 'count' => 31, 'firstCountedAt' => self::at('-2 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ]);
 
@@ -273,7 +273,7 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemRateLimitView, PermissionKey::SystemAddressBlock);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
-            'id' => 'EventEventEventEvent01', 'kind' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
+            'id' => 'EventEventEventEvent01', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
             'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ]);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent02', 404, self::refusal('notFound', 'There is no such security event.'));
@@ -428,7 +428,7 @@ final class QueuesTest extends AdminTestCase
         return [
             'id' => self::ITEM,
             'queueKey' => 'guardianMissing',
-            'record' => ['kind' => 'person', 'id' => self::OTHER],
+            'record' => ['type' => 'person', 'id' => self::OTHER],
             'person' => ['id' => self::OTHER, 'name' => 'Young Person'],
             'since' => self::at('-1 day'),
             'takenBy' => null,

@@ -7,8 +7,8 @@ namespace App\Http\Resources\Ledger;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
-use App\Enums\Ledger\LedgerInvoiceKind;
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
@@ -33,7 +33,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  PublicId  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
      * @param  PersonSummary  $payer  The person who pays it, named whole.
-     * @param  LedgerInvoiceKind  $kind  Where it came from.
+     * @param  LedgerInvoiceType  $type  Where it came from.
      * @param  LedgerInvoiceState  $state  Where it stands now.
      * @param  ?string  $reason  Why, as an admin wrote it; null for one the system raised.
      * @param  \DateTimeInterface  $raisedAt  When it was raised.
@@ -53,7 +53,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceKind $kind,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $reason,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $raisedAt,
@@ -84,7 +84,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             $invoice->publicId(),
             LedgerReferences::of($invoice->public_id),
             PersonSummary::of($view->payer),
-            $invoice->kind,
+            $invoice->type,
             $view->state(),
             $invoice->reason,
             $invoice->raised_at,

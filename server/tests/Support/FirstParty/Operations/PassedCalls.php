@@ -39,8 +39,8 @@ final readonly class PassedCalls
         $device = $request->attributes->get(FirstPartyCall::DEVICE_ATTRIBUTE);
 
         return new PassedCall(
-            $actor->kind->value,
-            $actor->credentialKind->value,
+            $actor->type->value,
+            $actor->credentialType->value,
             $actor->cause,
             $actor->integrationKeyId,
             $actor->vouchingIntegrationKeyId,

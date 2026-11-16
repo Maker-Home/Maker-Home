@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PrintedCodes;
 
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
 use App\Models\Hardware\Hardware;
@@ -101,13 +101,13 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
 
         $this->assertNotNull($key);
         $this->assertSame(AccessBenchFixture::KEY_NAME, $key->name);
-        $this->assertNull($key->expected_every_seconds);
-        $this->assertNull($key->ends_at);
+        $this->assertNull($key->heartbeat_interval_seconds);
+        $this->assertNull($key->expires_at);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($key->publicId()));
         $reader = $this->app->make(HardwareService::class)->ofKey($key);
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
-        $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareKind::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->kindOf(), $reader->screen()->layout]);
+        $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareType::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->typeOf(), $reader->screen()->layout]);
         $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
         $this->assertSame([AccessBenchFixture::READER_AREA, true, null], [$reader->area?->name, $reader->area?->outside_door, $reader->area?->shop_id], 'The bench reader is at the outside door, which belongs to no shop.');
     }
@@ -142,7 +142,7 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(200)
-            ->assertJsonPath('name', AccessBenchFixture::KEY_NAME)->assertJsonPath('hardware.state', 'online')->assertJsonPath('expectedEverySeconds', 30);
+            ->assertJsonPath('name', AccessBenchFixture::KEY_NAME)->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 30);
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
 

@@ -88,7 +88,7 @@ final readonly class ShowPlugin
             'plugin' => $plugin,
             'settings' => $settings,
             'facts' => PluginPage::facts($plugin),
-            'kinds' => PluginPage::kinds($plugin),
+            'types' => PluginPage::types($plugin),
             'importRuns' => $importRuns,
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
             'runsRefusal' => $runs instanceof Refusal ? $this->refusals->forPerson($runs, 'listImportRuns') : null,

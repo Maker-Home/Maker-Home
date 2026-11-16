@@ -169,7 +169,7 @@ final class SoftwareAuthenticator
     }
 
     /**
-     * The CBOR encoding (RFC 8949) of the few kinds a WebAuthn answer needs: integers, text, byte
+     * The CBOR encoding (RFC 8949) of the few types a WebAuthn answer needs: integers, text, byte
      * strings, and maps keyed by text or integers.
      *
      * @param  int|string|CborBytes|CborMap  $value  The value.

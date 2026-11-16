@@ -22,7 +22,7 @@ use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
@@ -81,7 +81,7 @@ final readonly class PageSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Page)->auditRecordKind(), (new PageVersion)->auditRecordKind()];
+        return [(new Page)->auditRecordType(), (new PageVersion)->auditRecordType()];
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class PageSearchSource implements SearchSource
     #[\Override]
     public function fedBy(ChangedRecord $record): array
     {
-        if ($record->kind === (new Page)->auditRecordKind()) {
+        if ($record->type === (new Page)->auditRecordType()) {
             return [$record->publicId];
         }
 
@@ -185,7 +185,7 @@ final readonly class PageSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -213,7 +213,7 @@ final readonly class PageSearchSource implements SearchSource
             $seen = $all || (! $retired && ($audience === null
                 || ($reached[self::audienceKey($audience)] ??= $this->permissions->forRecord($caller, Permission::MessagesPageRead, new PageForAudience($page, $version, $audience)) === true)));
             if ($seen) {
-                $lines[] = new SearchLine($hit->id, MarkedText::marking($version->title, $hit->matched['title'] ?? []), null, $retired);
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($version->title, $hit->matched['title'] ?? []), null, $retired);
             }
         }
 

@@ -92,7 +92,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
     }
 
     /**
-     * The items of the system faults queue now, each as its record's kind and id.
+     * The items of the system faults queue now, each as its record's type and id.
      *
      * @return list<string>
      */
@@ -101,7 +101,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
 
-        return array_map(static fn (QueueFact $fact): string => $fact->kind->value.':'.$fact->recordId->value, $reader->items());
+        return array_map(static fn (QueueFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
     }
 
     /**

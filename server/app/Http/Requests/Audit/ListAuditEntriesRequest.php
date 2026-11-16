@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Audit;
 
-use App\Enums\AuditEntryKind;
+use App\Enums\AuditEntryType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Models\Settings\Setting;
@@ -15,16 +15,16 @@ use Illuminate\Support\Str;
 
 /**
  * The input of searching the audit trail (docs/design.md AUD-7): a span of time, who acted, the record,
- * the kind of entry, the operation, the request, the person the entries are about and the system setting
+ * the type of entry, the operation, the request, the person the entries are about and the system setting
  * they are about, each optional, and the page.
  */
 #[Describes('Only entries at or after this time.', field: 'from')]
 #[Describes('Only entries before this time.', field: 'to')]
 #[Describes('Only what this person did.', field: 'actorPersonId')]
 #[Describes('Only what was done with this integration key.', field: 'integrationKeyId')]
-#[Describes('Only entries about this kind of record. Used with recordId.', field: 'recordKind')]
+#[Describes('Only entries about this type of record. Used with recordId.', field: 'recordType')]
 #[Describes('Only entries about this record.', field: 'recordId')]
-#[Describes('Only entries of this kind.', field: 'kind')]
+#[Describes('Only entries of this type.', field: 'type')]
 #[Describes('Only entries made through this operation.', field: 'operationId')]
 #[Describes('Only entries this request led to (LOG-2).', field: 'requestId')]
 #[Describes('Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.', field: 'aboutPersonId')]
@@ -52,9 +52,9 @@ final class ListAuditEntriesRequest extends ApiRequest
             'to' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
             'actorPersonId' => ['sometimes', 'string', self::ID_PATTERN],
             'integrationKeyId' => ['sometimes', 'string', self::ID_PATTERN],
-            'recordKind' => ['sometimes', 'string', 'max:60'],
+            'recordType' => ['sometimes', 'string', 'max:60'],
             'recordId' => ['sometimes', 'string', self::ID_PATTERN],
-            'kind' => ['sometimes', 'in:'.implode(',', array_map(static fn (AuditEntryKind $kind): string => $kind->value, AuditEntryKind::cases()))],
+            'type' => ['sometimes', 'in:'.implode(',', array_map(static fn (AuditEntryType $type): string => $type->value, AuditEntryType::cases()))],
             'operationId' => ['sometimes', 'string', 'max:80'],
             'requestId' => ['sometimes', 'string', self::ID_PATTERN],
             'aboutPersonId' => ['sometimes', 'string', self::ID_PATTERN],
@@ -74,13 +74,13 @@ final class ListAuditEntriesRequest extends ApiRequest
     }
 
     /**
-     * The record whose history is asked for, as sent: its kind and its id.
+     * The record whose history is asked for, as sent: its type and its id.
      *
      * @return array{0: ?string, 1: ?string}
      */
     public function record(): array
     {
-        return [$this->text('recordKind'), $this->text('recordId')];
+        return [$this->text('recordType'), $this->text('recordId')];
     }
 
     /**
@@ -104,16 +104,16 @@ final class ListAuditEntriesRequest extends ApiRequest
      */
     public function filter(array $mergedPersonIds = [], array $mergedActorIds = [], array $mergedRecordIds = []): AuditFilter
     {
-        $kind = $this->text('kind');
+        $type = $this->text('type');
 
         return new AuditFilter(
             from: $this->moment('from'),
             to: $this->moment('to'),
             actorPersonId: $this->text('actorPersonId'),
             integrationKeyId: $this->text('integrationKeyId'),
-            recordKind: $this->text('recordKind'),
+            recordType: $this->text('recordType'),
             recordId: $this->text('recordId'),
-            kind: $kind === null ? null : AuditEntryKind::from($kind),
+            type: $type === null ? null : AuditEntryType::from($type),
             operationId: $this->text('operationId'),
             requestId: $this->text('requestId'),
             aboutPersonId: $this->aboutPersonId(),
@@ -129,11 +129,11 @@ final class ListAuditEntriesRequest extends ApiRequest
      * entries carries.
      *
      * @param  ?string  $key  The setting's key as sent.
-     * @return ?array{kind: string, field: string, value: string}
+     * @return ?array{type: string, field: string, value: string}
      */
     private static function settingNamed(?string $key): ?array
     {
-        return $key === null ? null : ['kind' => (new Setting)->auditRecordKind(), 'field' => Str::camel(Setting::NAMING_FIELD), 'value' => $key];
+        return $key === null ? null : ['type' => (new Setting)->auditRecordType(), 'field' => Str::camel(Setting::NAMING_FIELD), 'value' => $key];
     }
 
     /**

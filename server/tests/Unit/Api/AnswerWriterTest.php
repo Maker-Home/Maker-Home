@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
@@ -45,7 +45,7 @@ final class AnswerWriterTest extends TestCase
     protected function setUp(): void
     {
         $this->permissions = new ScriptedPermissionAnswer;
-        $this->caller = new Caller(CredentialKind::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
         $this->subject = PublicId::fromBits(str_repeat("\3", 16));
     }
 

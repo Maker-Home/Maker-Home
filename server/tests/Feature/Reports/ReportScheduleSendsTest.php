@@ -6,10 +6,10 @@ namespace Tests\Feature\Reports;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
-use App\Enums\ActorKind;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ExportPath;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Jobs\Files\RemoveKeptFile;
 use App\Jobs\Reports\PurgeReportRuns;
@@ -83,7 +83,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $export = $this->stored(Export::class)->where('report_schedule', $schedule->public_id)->sole();
         $this->assertSame([ExportPath::Schedule, $maker->id, $day], [$export->path, $export->person_id, $export->schedule_day], 'The export names the schedule, its day and its maker.');
         $entry = DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->sole();
-        $this->assertSame([ActorKind::System->value, $maker->public_id, ReportSchedules::CAUSE], [$entry->actor_kind, $entry->for_person_id, $entry->cause]);
+        $this->assertSame([ActorType::System->value, $maker->public_id, ReportSchedules::CAUSE], [$entry->actor_type, $entry->for_person_id, $entry->cause]);
         $this->assertSame('0 * * * *', $this->event(SendReportSchedules::class)->expression, 'It runs hourly, so a send that failed is tried again.');
     }
 
@@ -91,7 +91,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     {
         $plugin = $this->realNotifier();
         $place = 'placeholderChannel'.$this->ids->next()->value;
-        $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues(null, ['group' => 'a', 'count' => 2])], Permission::MembersPersonList, ReportPeriodKind::Period, personal: false);
+        $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues(null, ['group' => 'a', 'count' => 2])], Permission::MembersPersonList, ReportPeriodType::Period, personal: false);
         [, $manager] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'weekly', 'place' => ['pluginId' => $plugin->id->value, 'place' => $place]], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $made = CarbonImmutable::parse($this->today());
@@ -246,7 +246,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame(1, $this->removalsOf($file), 'Its removal from the store is queued.');
         $this->assertTrue($this->stored(Export::class)->whereKey($export->id)->exists(), 'The export stays as the record that the rows left.');
         $this->assertFalse(DB::table('report_runs')->where('public_id', $runId)->exists(), 'The run that no longer stands is collected.');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_table', 'stored_files')->where('record_public_id', $file->public_id)->where('action', 'deleted')->where('cause', PurgeReportRuns::CAUSE)->where('actor_kind', ActorKind::System->value)->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_table', 'stored_files')->where('record_public_id', $file->public_id)->where('action', 'deleted')->where('cause', PurgeReportRuns::CAUSE)->where('actor_type', ActorType::System->value)->count());
     }
 
     public function test_a_monthly_schedules_run_stands_a_week_after_it_was_sent_and_not_once_its_schedule_is_removed(): void

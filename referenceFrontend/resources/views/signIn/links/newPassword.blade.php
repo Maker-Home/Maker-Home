@@ -22,7 +22,7 @@
             @if ($opened !== null)
                 <p data-testid="newPasswordFor">This sets the password of {{ $opened->name }}@if ($opened->signInAddress !== null), {{ $opened->signInAddress }}@endif.</p>
             @endif
-            <p id="newPassword-hint">@if ($opened?->leastLength !== null)Use at least {{ $opened->leastLength }} characters.@if ($opened->suggestedLength !== null) {{ $opened->suggestedLength }} or more is better.@endif @endif Any characters will do: a few words make a good one.</p>
+            <p id="newPassword-hint">@if ($opened?->minPasswordLength !== null)Use at least {{ $opened->minPasswordLength }} characters.@if ($opened->suggestedPasswordLength !== null) {{ $opened->suggestedPasswordLength }} or more is better.@endif @endif Any characters will do: a few words make a good one.</p>
             <form method="post" action="{{ \App\Support\SignIn\LinkPaths::NEW_PASSWORD }}" data-testid="newPasswordForm">
                 @csrf
                 @if ($opened !== null)
@@ -32,7 +32,7 @@
                     <label class="form-label" for="newPassword">New password</label>
                     <input type="password" @class(['form-control', 'is-invalid' => $fault !== null]) id="newPassword" name="password" value=""
                            autocomplete="new-password" required
-                           @if ($opened?->leastLength !== null) minlength="{{ $opened->leastLength }}" @endif
+                           @if ($opened?->minPasswordLength !== null) minlength="{{ $opened->minPasswordLength }}" @endif
                            @if ($fault !== null) aria-invalid="true" @endif
                            aria-describedby="newPassword-hint{{ $fault !== null ? ' newPassword-error' : '' }}">
                     @if ($fault !== null)

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Backups;
 
 use App\Contracts\SettingsReader;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\BackupState;
 use Carbon\CarbonImmutable;
@@ -36,7 +36,7 @@ final readonly class BackupStatus
     public function now(): BackupState
     {
         $hours = max(1, $this->settings->integer(BackupSettings::STALE_AFTER_HOURS));
-        $lastGood = $this->runs->lastGood(BackupKind::Database);
+        $lastGood = $this->runs->lastGood(BackupType::Database);
         $oldestFresh = CarbonImmutable::instance($this->clock->now())->subHours($hours);
 
         return new BackupState(
@@ -44,7 +44,7 @@ final readonly class BackupStatus
             $this->runs->lastRestoreTest(),
             $lastGood === null || CarbonImmutable::instance($lastGood->finishedAt)->lessThan($oldestFresh),
             $hours,
-            $this->runs->lastGood(BackupKind::StoredFiles),
+            $this->runs->lastGood(BackupType::StoredFiles),
         );
     }
 }

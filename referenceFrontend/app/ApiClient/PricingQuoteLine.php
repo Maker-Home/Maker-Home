@@ -14,7 +14,7 @@ final readonly class PricingQuoteLine
     /**
      * The fields, as the contract names them.
      *
-     * @param  InvoiceLineKind|string  $kind  The kind of line it would be.
+     * @param  InvoiceLineType|string  $type  The type of line it would be.
      * @param  string  $forId  The id of what it is for.
      * @param  string  $words  What the line says.
      * @param  Money  $listPrice  Its price before any rule.
@@ -24,7 +24,7 @@ final readonly class PricingQuoteLine
      * @param  Money  $total  What it costs: its price before tax and its taxes.
      */
     public function __construct(
-        public InvoiceLineKind|string $kind,
+        public InvoiceLineType|string $type,
         public string $forId,
         public string $words,
         public Money $listPrice,
@@ -44,7 +44,7 @@ final readonly class PricingQuoteLine
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
             words: Decode::asString(Decode::field($data, 'words')),
             listPrice: Money::fromArray(Decode::asObject(Decode::field($data, 'listPrice'))),
@@ -63,7 +63,7 @@ final readonly class PricingQuoteLine
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof InvoiceLineKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;
         $fields['words'] = $this->words;
         $fields['listPrice'] = $this->listPrice->toArray();

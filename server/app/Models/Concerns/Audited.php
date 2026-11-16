@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
  * to be acting, throws before anything is written. The model implements
  * {@see AuditedRecord}, declaring the audit class of every column, and uses
  * {@see HasPublicId}. PHP itself refuses a model that uses this trait without implementing
- * {@see AuditedRecord}: the trait's `auditReferences()` and `auditRecordKind()` carry `#[\Override]`, and
+ * {@see AuditedRecord}: the trait's `auditReferences()` and `auditRecordType()` carry `#[\Override]`, and
  * with no PHP interface method to replace the class is not declared. Anything that writes the model's table without these three (a mass update through
  * its query, `increment()`, `insert()`, `upsert()`, a raw statement) is refused by the write guard.
  */
@@ -60,10 +60,10 @@ trait Audited
     }
 
     /**
-     * The kind of record, as the trail names it: the class's short name, lower camel case.
+     * The type of record, as the trail names it: the class's short name, lower camel case.
      */
     #[\Override]
-    public function auditRecordKind(): string
+    public function auditRecordType(): string
     {
         return lcfirst((new \ReflectionClass($this))->getShortName());
     }

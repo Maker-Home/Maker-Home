@@ -9,8 +9,8 @@ use App\Enums\Catalogue\TokenScope;
 use App\Services\Scheduling\SchedulerRuns;
 
 /**
- * The operation listScheduledJobRuns (docs/design.md OPS-12): every run with its status, process, host,
- * start and end, the newest first, filtered by job, by row and by status; a skipped run reads as failed.
+ * The operation listScheduledJobRuns (docs/design.md OPS-12): every run with its state, process, host,
+ * start and end, the newest first, filtered by job, by row and by state; a skipped run reads as failed.
  */
 final class ListScheduledJobRunsTest extends JobsTestCase
 {
@@ -29,7 +29,7 @@ final class ListScheduledJobRunsTest extends JobsTestCase
 
         $response->assertStatus(200)->assertJsonPath('nextCursor', null);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['running', 'failed', 'failed', 'succeeded'], array_column((array) $response->json('items'), 'status'));
+        $this->assertSame(['running', 'failed', 'failed', 'succeeded'], array_column((array) $response->json('items'), 'state'));
         $response->assertJsonPath('items.0.endedAt', null)
             ->assertJsonPath('items.0.job', $job)
             ->assertJsonPath('items.0.scheduledJobId', null)
@@ -50,13 +50,13 @@ final class ListScheduledJobRunsTest extends JobsTestCase
         $runs->skipped($job, $row);
         $runs->finish($runs->start($job), null);
 
-        $failed = $this->callOperation('GET', '/api/v1/scheduledJobRuns?job='.urlencode($job).'&status=failed', headers: $as)->assertStatus(200);
+        $failed = $this->callOperation('GET', '/api/v1/scheduledJobRuns?job='.urlencode($job).'&state=failed', headers: $as)->assertStatus(200);
         $ofRow = $this->callOperation('GET', '/api/v1/scheduledJobRuns?scheduledJobId='.$row, headers: $as)->assertStatus(200);
         $first = $this->callOperation('GET', '/api/v1/scheduledJobRuns?job='.urlencode($job).'&limit=2', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', '/api/v1/scheduledJobRuns?job='.urlencode($job).'&limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
 
         $this->assertSame([$row], array_column((array) $failed->json('items'), 'scheduledJobId'));
-        $this->assertSame(['failed', 'succeeded'], array_column((array) $ofRow->json('items'), 'status'));
+        $this->assertSame(['failed', 'succeeded'], array_column((array) $ofRow->json('items'), 'state'));
         $this->assertCount(2, (array) $first->json('items'));
         $this->assertCount(1, (array) $second->json('items'));
         $second->assertJsonPath('nextCursor', null);
@@ -69,8 +69,8 @@ final class ListScheduledJobRunsTest extends JobsTestCase
 
         $this->callOperation('GET', '/api/v1/scheduledJobRuns?host=here', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['host']]]);
-        $this->callOperation('GET', '/api/v1/scheduledJobRuns?status=skipped', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
+        $this->callOperation('GET', '/api/v1/scheduledJobRuns?state=skipped', headers: $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/scheduledJobRuns?scheduledJobId=no-such-id', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['scheduledJobId']]]);
     }

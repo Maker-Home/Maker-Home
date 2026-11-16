@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -66,7 +66,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
 
         $refused = $this->pass('newPasswords', ['password' => 'short'], $handle);
@@ -82,7 +82,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $signIn = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $signIn = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $withSignIn = $this->opened(self::secretOf($signIn->address));
 
         foreach ([$this->pass('newPasswords', ['password' => 'a long enough new password'], $withSignIn), $this->pass('newPasswords', ['password' => 'a long enough new password'])] as $answer) {
@@ -96,7 +96,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
 
         $this->pass('newPasswords', ['password' => 'a long enough new password', 'passwordAgain' => 'a long enough new password'], $handle)

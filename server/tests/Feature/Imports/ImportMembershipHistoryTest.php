@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportedMembershipRecord;
 use App\Models\Imports\ImportLink;
@@ -129,7 +129,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $memberships = $this->app->make(Memberships::class);
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $old->id)->sole();
         $this->assertSame($this->day(-1), $memberships->paidThrough($span), 'The old membership ends on the day before the run.');
-        $this->assertSame(ImportLinkEnd::MovedPlan, $this->linkOf($source, 'f1:one')->end_kind);
+        $this->assertSame(ImportLinkEnd::MovedPlan, $this->linkOf($source, 'f1:one')->end_type);
         $this->assertContains(['memberships', 'f1:one', 'Its holder moved to another plan at the source, so it was ended.'], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $this->differencesOf($run)));
         $this->assertSame([[$this->day(0), $this->day(30)]], $this->spansOf($this->linkedMembership($source, 'f1:two')));
     }
@@ -186,7 +186,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      */
     private function accountRecord(string $outsideId, string $personRef, string $planRef, ?string $paidThrough, bool $inForce = true, ?string $memberSince = '', ?bool $renews = true): ImportedRecord
     {
-        return new ImportedRecord(ImportKind::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $outsideId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => $planRef,
             ImportFields::PAID_THROUGH => $paidThrough,
@@ -271,7 +271,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      */
     private function linkOf(InstalledPlugin $source, string $outsideId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
     }
 
     /**

@@ -6,9 +6,9 @@ namespace Tests\Feature\SearchedRecords;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerAdjustmentKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
@@ -68,7 +68,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         ], $this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]);
 
         foreach ($this->app->make(LedgerReader::class)->linesOf($invoice) as $line) {
-            $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, $line->amount, 'Raised by mistake.', null));
+            $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Raised by mistake.', null));
         }
         $this->drain();
         $this->assertSame(true, $this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]['past'] ?? null, 'An invoice voided whole is past.');
@@ -196,9 +196,9 @@ final class MoneySearchTest extends SearchedRecordsTestCase
     {
         $priced = [];
         foreach ($lines as $words => $amount) {
-            $priced[] = new PricedLine(new DueItem(InvoiceLineKind::Fee, $payer->public_id, (string) $words, $this->rows()->money($amount)));
+            $priced[] = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, (string) $words, $this->rows()->money($amount)));
         }
-        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::ByHand, $priced, $this->rows()->day(7), reason: 'A reason only admins read.'));
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::ByHand, $priced, $this->rows()->day(7), reason: 'A reason only admins read.'));
         $this->assertInstanceOf(Invoice::class, $invoice);
 
         return $invoice;

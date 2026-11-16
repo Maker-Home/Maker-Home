@@ -14,12 +14,12 @@ final readonly class OpenedClaimLink
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $leastLength  The least length of the password, in characters.
-     * @param  int|null  $suggestedLength  The length suggested beside it; null where the least already asks as much.
+     * @param  int  $minPasswordLength  The least length of the password, in characters.
+     * @param  int|null  $suggestedPasswordLength  The length suggested beside it; null where the least already asks as much.
      */
     public function __construct(
-        public int $leastLength,
-        public ?int $suggestedLength,
+        public int $minPasswordLength,
+        public ?int $suggestedPasswordLength,
     ) {}
 
     /**
@@ -32,8 +32,8 @@ final readonly class OpenedClaimLink
     public static function fromArray(array $data): self
     {
         return new self(
-            leastLength: Decode::asInt(Decode::field($data, 'leastLength')),
-            suggestedLength: (Decode::field($data, 'suggestedLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedLength')),
+            minPasswordLength: Decode::asInt(Decode::field($data, 'minPasswordLength')),
+            suggestedPasswordLength: (Decode::field($data, 'suggestedPasswordLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedPasswordLength')),
         );
     }
 
@@ -45,8 +45,8 @@ final readonly class OpenedClaimLink
     public function toArray(): array
     {
         $fields = [];
-        $fields['leastLength'] = $this->leastLength;
-        $fields['suggestedLength'] = $this->suggestedLength;
+        $fields['minPasswordLength'] = $this->minPasswordLength;
+        $fields['suggestedPasswordLength'] = $this->suggestedPasswordLength;
 
         return $fields;
     }

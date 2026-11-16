@@ -24,11 +24,11 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * Search the audit trail (docs/design.md AUD-1 to AUD-7, AUD-9): any record's history field by field,
- * what was done by a person or a key, by time, by kind, by operation and by request, newest first.
+ * what was done by a person or a key, by time, by type, by operation and by request, newest first.
  * Entries are only ever added: no operation edits or removes one.
  * Everything about one person is asked by `aboutPersonId`: what was done to their record, what they
  * did and what was done for them, under their id and under the id of every record merged into theirs.
- * What a person did (`actorPersonId`), and a person's own history (`recordKind` person with
+ * What a person did (`actorPersonId`), and a person's own history (`recordType` person with
  * `recordId`), are read under the ids of the records merged into theirs as well (MEM-14, R73).
  *
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
@@ -43,8 +43,8 @@ use Illuminate\Pagination\Cursor;
  * ({@see VisibilityClass::seenThrough()}), is another person's record opened, as readPerson is (AUD-2):
  * one sensitive read is recorded on each such person, in the request's transaction. A payer who also
  * holds a role and reads the person's addresses in the trail is recorded, though the payer sees
- * their name by the relationship. Such an entry is of the kind `sensitiveRead`, with the operation `listAuditEntries`, and
- * names the person's record and no field; a change is of the kind `change`.
+ * their name by the relationship. Such an entry is of the type `sensitiveRead`, with the operation `listAuditEntries`, and
+ * names the person's record and no field; a change is of the type `change`.
  */
 final readonly class ListAuditEntries
 {
@@ -89,11 +89,11 @@ final readonly class ListAuditEntries
         }
         $about = $request->aboutPersonId();
         $actor = $request->actorPersonId();
-        [$recordKind, $recordId] = $request->record();
+        [$recordType, $recordId] = $request->record();
         $filter = $request->filter(
             $about === null ? [] : $this->people->mergedInto($about),
             $actor === null ? [] : $this->people->mergedInto($actor),
-            $recordId !== null && $recordKind === (new Person)->auditRecordKind() ? $this->people->mergedInto($recordId) : [],
+            $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->mergedInto($recordId) : [],
         );
         $caller = Caller::of($request);
         $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $before, $page->limit);

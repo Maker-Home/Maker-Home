@@ -19,7 +19,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
 #[Describes('Its end, after its start. Left out, it is the start and the event\'s length.', field: 'meetings.*.endsAt')]
 #[Describes('Where it is: a room by its id, online with its link, or elsewhere in words, with that one fact.', field: 'place', checkedBeyondRules: true)]
-#[Describes('Which of the three.', field: 'place.kind')]
+#[Describes('Which of the three.', field: 'place.type')]
 #[Describes('The room, in use or the one the event holds already, for a room.', field: 'place.roomId')]
 #[Describes('The link, for an online event, given to admins alone.', field: 'place.onlineLink')]
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]

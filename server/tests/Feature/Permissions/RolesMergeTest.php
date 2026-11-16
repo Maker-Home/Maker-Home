@@ -44,7 +44,7 @@ final class RolesMergeTest extends PermissionsTestCase
         $this->assertSame($kept->id, $moving->fresh()?->person_id);
         $this->assertSame($kept->id, $keptHolding->fresh()?->person_id);
         $this->assertSame($kept->id, $given->fresh()?->given_by_person_id);
-        $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $duplicate->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $duplicate->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_a_merge_keeps_the_later_end_of_a_role_both_hold_and_never_loses_the_last_lasting_system_admin(): void

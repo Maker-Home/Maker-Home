@@ -594,7 +594,7 @@ final readonly class AffiniPayPlugin implements PaymentInterface, WebhookReceive
             return new ProcessedCall('An event of the payment gateway that reports nothing the core takes.');
         }
 
-        return new ProcessedCall("An event {$held->type} reports a {$report->kind->value}.", [$report]);
+        return new ProcessedCall("An event {$held->type} reports a {$report->type->value}.", [$report]);
     }
 
     /**

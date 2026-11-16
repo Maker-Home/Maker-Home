@@ -6,8 +6,8 @@ namespace App\Http\Middleware;
 
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\AddressVoucher;
-use App\Enums\Contract\RateLimitTargetKind;
-use App\Enums\CredentialKind;
+use App\Enums\Contract\RateLimitTargetType;
+use App\Enums\CredentialType;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -40,7 +40,7 @@ use Symfony\Component\HttpFoundation\Response;
  * refuses, so no call goes uncounted. Over its number the call is answered `overLimit` with
  * `Retry-After`.
  *
- * A target is named by its kind, its field and a keyed digest of its value, so what a caller typed, or a
+ * A target is named by its type, its field and a keyed digest of its value, so what a caller typed, or a
  * link's secret, is never kept or shown in the open and a value of any length or byte is one short
  * subject (LOG-3, SEC-28); a path's record by its id, which is a public id once the record is resolved.
  *
@@ -82,7 +82,7 @@ final readonly class CountTarget
      */
     public static function field(string $field): string
     {
-        return self::class.':'.RateLimitTargetKind::Field->value.','.$field;
+        return self::class.':'.RateLimitTargetType::Field->value.','.$field;
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class CountTarget
      */
     public static function pathRecord(string $parameter): string
     {
-        return self::class.':'.RateLimitTargetKind::PathRecord->value.','.$parameter;
+        return self::class.':'.RateLimitTargetType::PathRecord->value.','.$parameter;
     }
 
     /**
@@ -103,7 +103,7 @@ final readonly class CountTarget
      */
     public static function caller(?string $setting = null): string
     {
-        return self::class.':'.RateLimitTargetKind::Caller->value.($setting === null ? '' : ','.$setting);
+        return self::class.':'.RateLimitTargetType::Caller->value.($setting === null ? '' : ','.$setting);
     }
 
     /**
@@ -114,7 +114,7 @@ final readonly class CountTarget
      */
     public static function typedAddress(string $field): string
     {
-        return self::class.':'.RateLimitTargetKind::TypedAddress->value.','.$field;
+        return self::class.':'.RateLimitTargetType::TypedAddress->value.','.$field;
     }
 
     /**
@@ -122,20 +122,20 @@ final readonly class CountTarget
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
-     * @param  string  $kind  What the target is, a {@see RateLimitTargetKind} value.
+     * @param  string  $type  What the target is, a {@see RateLimitTargetType} value.
      * @param  string  $name  The field or the path's parameter; for the caller, the setting it is counted
      *                        by, or empty for the class's number.
      *
      * @throws \LogicException When the request has no route, or its operation does not declare itself whole.
      */
-    public function handle(Request $request, Closure $next, string $kind, string $name = ''): Response
+    public function handle(Request $request, Closure $next, string $type, string $name = ''): Response
     {
         $route = $request->route();
         if (! $route instanceof Route) {
             throw new \LogicException('A target is counted for an operation, and this request has no route.');
         }
         $declared = $this->operations->read($route);
-        $target = $this->targetOf($request, $route, RateLimitTargetKind::from($kind), $name);
+        $target = $this->targetOf($request, $route, RateLimitTargetType::from($type), $name);
         $refused = $this->limit->limitTarget($declared->rateLimitClass, $target);
 
         return $refused ?? $next($request);
@@ -146,25 +146,25 @@ final readonly class CountTarget
      *
      * @param  Request  $request  The request.
      * @param  Route  $route  Its route.
-     * @param  RateLimitTargetKind  $kind  What the target is.
+     * @param  RateLimitTargetType  $type  What the target is.
      * @param  string  $name  The field or the path's parameter; for the caller, the setting it is counted
      *                        by, or empty.
      */
-    private function targetOf(Request $request, Route $route, RateLimitTargetKind $kind, string $name): RateLimitTarget
+    private function targetOf(Request $request, Route $route, RateLimitTargetType $type, string $name): RateLimitTarget
     {
-        if ($kind === RateLimitTargetKind::Caller) {
+        if ($type === RateLimitTargetType::Caller) {
             return new RateLimitTarget($this->callerSubject($request), $name === '' ? null : $name);
         }
-        $value = $kind === RateLimitTargetKind::PathRecord ? $this->pathValue($route, $name) : $this->fieldValue($request, $route, $name);
+        $value = $type === RateLimitTargetType::PathRecord ? $this->pathValue($route, $name) : $this->fieldValue($request, $route, $name);
         if ($value === null) {
-            return new RateLimitTarget('unnamed:'.$kind->value.':'.$name);
+            return new RateLimitTarget('unnamed:'.$type->value.':'.$name);
         }
-        if ($kind === RateLimitTargetKind::TypedAddress) {
+        if ($type === RateLimitTargetType::TypedAddress) {
             return RateLimitTarget::typedAddress($value, $this->fingerprints);
         }
-        $shown = $kind === RateLimitTargetKind::PathRecord && PublicId::fromText($value) instanceof PublicId ? $value : $this->digest($value);
+        $shown = $type === RateLimitTargetType::PathRecord && PublicId::fromText($value) instanceof PublicId ? $value : $this->digest($value);
 
-        return new RateLimitTarget($kind->value.':'.$name.':'.$shown);
+        return new RateLimitTarget($type->value.':'.$name.':'.$shown);
     }
 
     /**
@@ -180,7 +180,7 @@ final readonly class CountTarget
             return 'caller:person:'.$caller->personId->value;
         }
         $facts = AddressFacts::of($request);
-        if ($caller->credential === CredentialKind::IntegrationKey && $caller->integrationKeyId !== null && $facts->vouchedBy !== AddressVoucher::FrontendKey) {
+        if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null && $facts->vouchedBy !== AddressVoucher::FrontendKey) {
             return 'caller:key:'.$caller->integrationKeyId->value;
         }
         $address = $facts->callerAddress();

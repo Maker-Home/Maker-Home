@@ -7,7 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\Standing;
@@ -51,7 +51,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 {
     /** The field map the account is to be set with, whole. */
     private const string FIELD_MAP = <<<'JSON'
-        {"people":{"name":["FirstName","LastName"],"email":"Email","phone":"Phone","householdRef":"Bundle ID","householdPayer":{"from":"Member role","equals":"Bundle Administrator"},"chatAccount":{"from":"slackid","matches":"^U[A-Z0-9]{8,10}$"}},"memberships":{"planRef":"MembershipLevel.Id","paidThrough":"Renewal due","inForce":"MembershipEnabled","memberSince":"Member since","renewsAutomatically":{"from":"MemberRenewalType","equals":"Automatic"},"standing":{"from":"Status","values":{"Active":"good","PendingRenewal":"grace","Lapsed":"lapsed","PendingNew":"pending","PendingUpgrade":"good"}}},"invoices":{"personRef":"Contact.Id","raisedOn":"DocumentDate","paidAmount":"PaidAmount","total":"Value","invoiceKind":{"from":"OrderType","values":{"MembershipRenewal":"renewal","MembershipApplication":"joining","MembershipLevelChange":"planChange","EventRegistration":"checkout","Undefined":"byHand"}}},"invoiceLines":{"words":"Notes","amount":"Value","kind":{"from":"OrderDetailType","values":{"MemberLevel":"membershipTerm","EventRegistration":"classSeat","Unspecified":"fee"}}},"payments":{"personRef":"Contact.Id","amount":"Value","receivedOn":"DocumentDate","paymentMethod":{"from":"Tender.Name","values":{"8am Affinipay Recurring Payment":"plugin","8am Affinipay Payment":"plugin","PayPal":"plugin","PayPal Express Checkout":"plugin","Cash":"cash","Check":"check","Wire transfer":"transfer"}},"cardLastDigits":"PaymentMethodID","note":"PublicComment","refundedAmount":"RefundedAmount","paymentKind":{"from":"Type","values":{"DonationPayment":"donation"}}}}
+        {"people":{"name":["FirstName","LastName"],"email":"Email","phone":"Phone","householdRef":"Bundle ID","householdPayer":{"from":"Member role","equals":"Bundle Administrator"},"chatAccount":{"from":"slackid","matches":"^U[A-Z0-9]{8,10}$"}},"memberships":{"planRef":"MembershipLevel.Id","paidThrough":"Renewal due","inForce":"MembershipEnabled","memberSince":"Member since","renewsAutomatically":{"from":"MemberRenewalType","equals":"Automatic"},"standing":{"from":"Status","values":{"Active":"good","PendingRenewal":"grace","Lapsed":"lapsed","PendingNew":"pending","PendingUpgrade":"good"}}},"invoices":{"personRef":"Contact.Id","raisedOn":"DocumentDate","paidAmount":"PaidAmount","total":"Value","invoiceType":{"from":"OrderType","values":{"MembershipRenewal":"renewal","MembershipApplication":"joining","MembershipLevelChange":"planChange","EventRegistration":"checkout","Undefined":"byHand"}}},"invoiceLines":{"words":"Notes","amount":"Value","type":{"from":"OrderDetailType","values":{"MemberLevel":"membershipTerm","EventRegistration":"classSeat","Unspecified":"fee"}}},"payments":{"personRef":"Contact.Id","amount":"Value","receivedOn":"DocumentDate","paymentMethod":{"from":"Tender.Name","values":{"8am Affinipay Recurring Payment":"plugin","8am Affinipay Payment":"plugin","PayPal":"plugin","PayPal Express Checkout":"plugin","Cash":"cash","Check":"check","Wire transfer":"transfer"}},"cardLastDigits":"PaymentMethodID","note":"PublicComment","refundedAmount":"RefundedAmount","paymentType":{"from":"Type","values":{"DonationPayment":"donation"}}}}
         JSON;
 
     /** The account's membership level the tests' contacts hold. */
@@ -122,7 +122,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         }
         $ada = $this->personOf($source, (string) $payer);
         $this->assertSame('Ada Sample', $ada->name);
-        $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkKind::Membership, $payer.':'.self::LEVEL)->localId())->sole();
+        $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
         $this->assertSame($plan->id, $membership->plan_id);
         $this->assertSame(Standing::Good, $this->standingNow($membership));
         $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, (string) ($this->base + 801)))->sole();
@@ -152,9 +152,9 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->importFrom($source);
 
         $this->personOf($source, (string) $off);
-        $this->assertNull($this->linkOrNull($source, ImportLinkKind::Membership, $off.':'.self::LEVEL), 'Switched off at the first run, it opens no membership.');
+        $this->assertNull($this->linkOrNull($source, ImportLinkType::Membership, $off.':'.self::LEVEL), 'Switched off at the first run, it opens no membership.');
         $this->assertSame(0, $this->stored(Membership::class)->where('person_id', $this->personOf($source, (string) $off)->id)->count());
-        $held = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkKind::Membership, $member.':'.self::LEVEL)->localId())->sole();
+        $held = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $member.':'.self::LEVEL)->localId())->sole();
         $this->assertSame(Standing::Grace, $this->standingNow($held), 'In force with its last paid day just passed, it reads grace.');
 
         $this->account->remove($member);
@@ -169,7 +169,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->account->hold(RecordedAccount::contact($member, 'Birch', $this->clock->now(), self::LEVEL, ['Renewal due' => RecordedAccount::renewalDue(new \DateTimeImmutable($this->day(50)))]));
         $third = $this->importFrom($source);
 
-        $fresh = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkKind::Membership, $member.':'.self::LEVEL)->localId())->sole();
+        $fresh = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $member.':'.self::LEVEL)->localId())->sole();
         $this->assertNotSame($held->id, $fresh->id, 'Switched on again, it is placed afresh.');
         $this->assertSame(Standing::Good, $this->standingNow($fresh));
         $this->assertSame(Standing::Ended, $this->standingNow($this->stored(Membership::class)->whereKey($held->id)->sole()), 'The one ended stays ended.');
@@ -293,30 +293,30 @@ final class ImportRecordedAccountTest extends ImportsTestCase
     }
 
     /**
-     * A run's link of a kind, by the source's id.
+     * A run's link of a type, by the source's id.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  ImportLinkKind  $kind  The kind of link.
+     * @param  ImportLinkType  $type  The type of link.
      * @param  string  $outsideId  The source's id.
      */
-    private function linkOf(InstalledPlugin $source, ImportLinkKind $kind, string $outsideId): ImportLink
+    private function linkOf(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ImportLink
     {
-        $link = $this->linkOrNull($source, $kind, $outsideId);
-        $this->assertNotNull($link, "A link of {$kind->value} {$outsideId} is made.");
+        $link = $this->linkOrNull($source, $type, $outsideId);
+        $this->assertNotNull($link, "A link of {$type->value} {$outsideId} is made.");
 
         return $link;
     }
 
     /**
-     * A source's last link of a kind, by the source's id, or null where none was made.
+     * A source's last link of a type, by the source's id, or null where none was made.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  ImportLinkKind  $kind  The kind of link.
+     * @param  ImportLinkType  $type  The type of link.
      * @param  string  $outsideId  The source's id.
      */
-    private function linkOrNull(InstalledPlugin $source, ImportLinkKind $kind, string $outsideId): ?ImportLink
+    private function linkOrNull(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ?ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->orderByDesc('id')->first();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $outsideId)->orderByDesc('id')->first();
     }
 
     /**
@@ -327,7 +327,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
      */
     private function personOf(InstalledPlugin $source, string $outsideId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->linkOf($source, ImportLinkKind::Person, $outsideId)->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->linkOf($source, ImportLinkType::Person, $outsideId)->localId())->sole();
     }
 
     /**

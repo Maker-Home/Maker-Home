@@ -28,7 +28,7 @@ use Illuminate\Support\Collection;
 
 /**
  * The one export path (docs/design.md REP-7, AUD-2, ADM-1): every way a report's rows leave the system
- * is recorded here, as an export record and as an entry of the kind `exported` on the audit trail, with
+ * is recorded here, as an export record and as an entry of the type `exported` on the audit trail, with
  * who, what, how many rows and people, and to whom, in the transaction of the call that let them out.
  *
  * A download is a run's rows as the caller may see them, written as a CSV file and kept a short time
@@ -100,7 +100,7 @@ final readonly class ReportExports
     /**
      * Record the reading of a result of a report that holds personal data, once for each answer: a key's
      * pull as an export (REP-6, PRM-12), a person's as their run shown to them, each with its entry of
-     * the kind `sensitiveRead` on the trail (AUD-2). Nothing is recorded for a report that holds none.
+     * the type `sensitiveRead` on the trail (AUD-2). Nothing is recorded for a report that holds none.
      *
      * @param  Caller  $caller  Who read.
      * @param  ReportDefinition  $definition  The report.

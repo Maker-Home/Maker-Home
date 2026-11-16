@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Enums\RateLimits\SecurityEventKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
     public function test_a_sign_in_link_pressed_again_with_either_handle_is_answered_as_the_first(): void
     {
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $handle = $this->opened(self::secretOf($issued->address));
 
         $first = $this->press($handle);
@@ -42,7 +42,7 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
 
         $first = $this->pass('newPasswords', ['password' => 'the first new password chosen'], $handle);
@@ -58,9 +58,9 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
-        $wrongBefore = (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->sum('count');
+        $wrongBefore = (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->sum('count');
 
         $first = $this->pass('newPasswords', ['password' => 'the first new password chosen'], $handle);
         $other = $this->pass('newPasswords', ['password' => 'another password typed after'], $handle);
@@ -73,6 +73,6 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
         $this->assertTrue($passwords->matches($person, 'the first new password chosen'));
         $this->assertFalse($passwords->matches($person, 'another password typed after'));
         $this->assertCount(1, $this->openSessionsOf($person));
-        $this->assertSame($wrongBefore + 1, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->sum('count'), 'The other password is counted as a guess.');
+        $this->assertSame($wrongBefore + 1, (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->sum('count'), 'The other password is counted as a guess.');
     }
 }

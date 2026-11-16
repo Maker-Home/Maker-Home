@@ -11,8 +11,8 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -89,7 +89,7 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->sample = $book->add(new SampleRecord($this->ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $this->memberId = $this->ids->next();
         $this->callers = new ScriptedCallerIdentifier;
-        $this->callers->accept('member', new Caller(CredentialKind::Token, $this->memberId, $this->ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('member', new Caller(CredentialType::Token, $this->memberId, $this->ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->permissions = new ScriptedPermissionAnswer;
         $this->permissions->hold($this->memberId, Permission::MembersPersonUpdate);
@@ -100,7 +100,7 @@ final class RateLimitTargetTest extends ApiTestCase
         $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckFreshProof::using(FreshProof::None), CheckScope::none()];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($declared, $public): void {
             Route::post('/samples/{sampleId}/codedAims', AimSample::class)->middleware([...$declared, CountTarget::field('code')]);
-            Route::post('/samples/{sampleId}/kindAims', AimSample::class)->middleware([...$declared, CountTarget::field('kind')]);
+            Route::post('/samples/{sampleId}/typeAims', AimSample::class)->middleware([...$declared, CountTarget::field('type')]);
             Route::post('/samples/{sampleId}/countedAims', AimSample::class)->middleware([...$declared, CountTarget::pathRecord('sampleId')]);
             Route::post('/samples/{sampleId}/mailedAims', AimSample::class)->middleware([...$declared, CountTarget::typedAddress('address')]);
             Route::post('/samples/{sampleId}/callerAims', AimSample::class)->middleware([...$declared, CountTarget::caller()]);
@@ -146,7 +146,7 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->aim('callerAims', 'Three3')->assertStatus(429);
 
         $otherId = $this->ids->next();
-        $this->callers->accept('other', new Caller(CredentialKind::Token, $otherId, $this->ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('other', new Caller(CredentialType::Token, $otherId, $this->ids->next(), [TokenScope::Everything]));
         $this->permissions->hold($otherId, Permission::MembersPersonUpdate);
         $this->permissions->reach($otherId, $this->sample->id);
         $this->aim('callerAims', 'Four4', 'other')->assertStatus(204);
@@ -162,7 +162,7 @@ final class RateLimitTargetTest extends ApiTestCase
 
         $request = Request::create('/api/v1/anything', 'POST');
         (new AddressFacts('198.51.100.7'))->keepOn($request);
-        (new Caller(CredentialKind::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]))->keepOn($request);
+        (new Caller(CredentialType::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]))->keepOn($request);
         RateLimitTarget::typedAddress($address, $this->app->make(AddressFingerprints::class))->keepOn($request);
         $this->assertInstanceOf(RefusalResponse::class, $this->app->make(SourceLimiter::class)->limit(RateLimitClass::Admin, $request), 'Mail to the address from another class and caller is over the one count.');
     }
@@ -171,7 +171,7 @@ final class RateLimitTargetTest extends ApiTestCase
     {
         $code = 'Code'.$this->ids->next()->value;
         $outsiderId = $this->ids->next();
-        $this->callers->accept('outsider', new Caller(CredentialKind::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('outsider', new Caller(CredentialType::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
 
         foreach ([1, 2, 3] as $call) {
             $this->aim('codedAims', $code, null)->assertStatus(401);
@@ -188,7 +188,7 @@ final class RateLimitTargetTest extends ApiTestCase
     public function test_a_caller_who_may_not_reach_a_record_whose_count_is_full_is_answered_not_found(): void
     {
         $outsiderId = $this->ids->next();
-        $this->callers->accept('outsider', new Caller(CredentialKind::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('outsider', new Caller(CredentialType::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
         $this->permissions->hold($outsiderId, Permission::MembersPersonUpdate);
         $this->aim('countedAims', 'One1')->assertStatus(204);
         $this->aim('countedAims', 'Two2')->assertStatus(204);
@@ -203,17 +203,17 @@ final class RateLimitTargetTest extends ApiTestCase
 
     public function test_a_field_left_out_is_counted_as_the_value_it_is_taken_to_be(): void
     {
-        $this->aim('kindAims', 'One1')->assertStatus(204);
-        $this->aim('kindAims', 'Two2')->assertStatus(204);
+        $this->aim('typeAims', 'One1')->assertStatus(204);
+        $this->aim('typeAims', 'Two2')->assertStatus(204);
 
-        $this->aim('kindAims', 'Three3', 'member', 'a@example.org', ['kind' => 'plain'])->assertStatus(429);
-        $this->aim('kindAims', 'Four4', 'member', 'a@example.org', ['kind' => 'special'])->assertStatus(204);
+        $this->aim('typeAims', 'Three3', 'member', 'a@example.org', ['type' => 'plain'])->assertStatus(429);
+        $this->aim('typeAims', 'Four4', 'member', 'a@example.org', ['type' => 'special'])->assertStatus(204);
     }
 
     public function test_a_key_alone_is_counted_by_the_key_wherever_it_calls_from(): void
     {
-        $this->callers->accept('keyOne', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->ids->next()));
-        $this->callers->accept('keyTwo', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->ids->next()));
+        $this->callers->accept('keyOne', new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next()));
+        $this->callers->accept('keyTwo', new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next()));
 
         $this->aimFrom('198.51.100.21', 'keyOne')->assertStatus(204);
         $this->aimFrom('198.51.100.22', 'keyOne')->assertStatus(204);
@@ -235,7 +235,7 @@ final class RateLimitTargetTest extends ApiTestCase
             $this->aim('codedAims', $code)->assertStatus(429);
 
             $rows = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-                ->where('kind', SecurityEventKind::OverLimit->value)->where('counted_by', 'target')->where('subject', 'like', 'field:code:%')->pluck('subject')->all();
+                ->where('type', SecurityEventType::OverLimit->value)->where('counted_by', 'target')->where('subject', 'like', 'field:code:%')->pluck('subject')->all();
             $this->assertNotSame([], $rows, $what);
             foreach ($rows as $subject) {
                 $this->assertMatchesRegularExpression('/^field:code:[0-9a-f]{64}$/', (string) $subject, $what);

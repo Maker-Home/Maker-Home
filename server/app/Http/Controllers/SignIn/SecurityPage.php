@@ -121,8 +121,8 @@ final readonly class SecurityPage extends SignInPageController
         return $this->page('signIn.security', [
             'name' => $person->name,
             'signInAddress' => $this->signInAddresses->of($person)?->value,
-            'leastLength' => $this->passwords->leastLength($person),
-            'suggestedLength' => $this->passwords->suggestedLength($person),
+            'minPasswordLength' => $this->passwords->minPasswordLength($person),
+            'suggestedPasswordLength' => $this->passwords->suggestedPasswordLength($person),
             'back' => $this->backOf($form->session()),
             'secondFactorPage' => SecondFactorPagesAddresses::FACTORS,
             'offersLink' => ! $this->secondFactors->isSetUp($person),

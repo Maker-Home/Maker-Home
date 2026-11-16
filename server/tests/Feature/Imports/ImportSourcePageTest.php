@@ -34,7 +34,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
 
         $page->assertStatus(200)->assertJsonPath('name', $source->name())->assertJsonPath('capability', 'importSourceInterface');
-        $this->assertSame(['facts', 'importRuns'], array_column((array) $page->json('sections'), 'kind'));
+        $this->assertSame(['facts', 'importRuns'], array_column((array) $page->json('sections'), 'type'));
         $this->assertStringNotContainsString('"settings":{', (string) $page->getContent(), 'No setting, state or address of the plugin is shown.');
         $lines = (array) $page->json('sections.0.facts.lines');
         $this->assertSame([
@@ -98,7 +98,7 @@ final class ImportSourcePageTest extends ImportsTestCase
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
 
-        $page->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.kind', 'settings')->assertJsonPath('sections.0.settings.state', 'inUse');
+        $page->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings')->assertJsonPath('sections.0.settings.state', 'inUse');
     }
 
     public function test_a_caller_who_may_view_neither_is_answered_as_for_a_plugin_that_does_not_exist_and_is_listed_none(): void
@@ -125,7 +125,7 @@ final class ImportSourcePageTest extends ImportsTestCase
 
         $mine = collect((array) $listed->json('items'))->firstWhere('id', $source->id->value);
         $this->assertIsArray($mine);
-        $this->assertSame(['importRuns'], array_column($mine['sections'], 'kind'), 'A list gives no lines, and this caller no settings.');
+        $this->assertSame(['importRuns'], array_column($mine['sections'], 'type'), 'A list gives no lines, and this caller no settings.');
         $this->assertSame([], $byState->json('items'), 'A plugin\'s state is a part of its settings, which this caller may not see.');
     }
 

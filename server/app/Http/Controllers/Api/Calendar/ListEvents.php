@@ -17,7 +17,7 @@ use App\Support\Refusal;
 /**
  * Read the calendar (docs/design.md EVT-2, EVT-16, EVT-28, EVT-29): the published events with a meeting
  * that starts on a day of a span of at most 92 days, days where the organization is, each once, in the
- * order of that meeting, canceled ones included and marked until they are over, filtered by category, kind,
+ * order of that meeting, canceled ones included and marked until they are over, filtered by category, type,
  * course, whether they are free and how a person comes, and, where asked, only those not yet over by the
  * server's clock. Anyone may read it, and any site may. Events for
  * members are listed whole for a member, and for anyone else in the short form, its id, title, audience

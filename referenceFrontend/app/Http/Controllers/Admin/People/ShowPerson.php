@@ -78,7 +78,7 @@ final readonly class ShowPerson
     /** The query's name of the choice that shows every membership, ended ones among them, and its value. */
     public const array ALL_MEMBERSHIPS = ['memberships' => 'all'];
 
-    /** The kind of record a person is in the audit trail. */
+    /** The type of record a person is in the audit trail. */
     public const string PERSON_RECORD = 'person';
 
     /**

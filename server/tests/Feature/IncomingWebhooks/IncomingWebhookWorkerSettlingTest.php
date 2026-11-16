@@ -58,7 +58,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $this->assertSame(['waiting', false, 1], [$row->state, (bool) $row->proven, (int) $row->ask_tries], 'A plugin that no longer says it asks back is neither of the two refusals: the call waits as one whose sender could not be asked.');
         $this->assertSame($body, $this->keptBody($row), 'It keeps what was kept of it.');
         $this->assertSame('Not yet proven: its plugin no longer says that it asks its sender back.', $row->last_error);
-        $this->assertSame(0, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', $address)->sum('count'), 'Its sender is counted no refused credential for the plugin\'s doing.');
+        $this->assertSame(0, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', $address)->sum('count'), 'Its sender is counted no refused credential for the plugin\'s doing.');
     }
 
     public function test_a_push_that_fails_after_a_try_could_not_reach_the_sender_counts_no_try_and_the_job_tried_again_pushes_one_for_the_due_moment(): void

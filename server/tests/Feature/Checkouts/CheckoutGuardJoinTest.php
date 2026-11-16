@@ -68,6 +68,6 @@ final class CheckoutGuardJoinTest extends CheckoutsTestCase
     {
         $source = $this->app->make(CountingCheckoutGuard::class)->sources(new CheckoutAttempt(CheckoutFixture::ADDRESS, payerPersonId: $payer->public_id), null)[0];
 
-        return (int) DB::table('checkout_attempt_counts')->where('source_kind', $source->kind->value)->where('source_key', $source->key)->sum('declines');
+        return (int) DB::table('checkout_attempt_counts')->where('source_type', $source->type->value)->where('source_key', $source->key)->sum('declines');
     }
 }

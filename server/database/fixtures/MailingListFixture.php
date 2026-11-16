@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Enums\MailingLists\ListSubscriptionWay;
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
@@ -49,7 +49,7 @@ final readonly class MailingListFixture
      */
     public function subscribed(bool $openToPublic = true): MailingList
     {
-        return $this->made($this->lists->create(new MailingListWriting('Sample list '.$this->tail(), 'A sample list.', MailingListKind::Subscribed, null, $openToPublic)));
+        return $this->made($this->lists->create(new MailingListWriting('Sample list '.$this->tail(), 'A sample list.', MailingListType::Subscribed, null, $openToPublic)));
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class MailingListFixture
      */
     public function computed(PeopleSetChoice $set): MailingList
     {
-        return $this->made($this->lists->create(new MailingListWriting('Sample members '.$this->tail(), '', MailingListKind::Computed, $set, false)));
+        return $this->made($this->lists->create(new MailingListWriting('Sample members '.$this->tail(), '', MailingListType::Computed, $set, false)));
     }
 
     /**
@@ -71,7 +71,7 @@ final readonly class MailingListFixture
      */
     public function inSourceCharge(): MailingList
     {
-        return $this->made($this->lists->createInSourceCharge(new MailingListWriting('Sample imported list '.$this->tail(), '', MailingListKind::Subscribed, null, true)));
+        return $this->made($this->lists->createInSourceCharge(new MailingListWriting('Sample imported list '.$this->tail(), '', MailingListType::Subscribed, null, true)));
     }
 
     /**

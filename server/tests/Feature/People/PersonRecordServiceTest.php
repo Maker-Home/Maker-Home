@@ -7,7 +7,7 @@ namespace Tests\Feature\People;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\People\DetailsChange;
@@ -178,7 +178,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
 
         $email = $this->people->email($person);
         $this->assertSame($signIn->id, $email?->id);
-        $this->assertCount(1, array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->kind === ContactPointKind::Email));
+        $this->assertCount(1, array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->type === ContactPointType::Email));
     }
 
     public function test_the_name_is_kept_apart_from_the_trail_like_every_other_detail(): void
@@ -187,7 +187,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $person = $this->people->create(new NewPerson($name));
         $this->people->correctName($person, "{$name} Corrected");
 
-        $entries = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->get();
+        $entries = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)->get();
 
         $this->assertCount(2, $entries);
         $this->assertStringNotContainsString($name, (string) json_encode($entries));

@@ -52,7 +52,7 @@ final class HardwareStateTest extends HardwareTestCase
 
         $read = $this->current($reader['key'])->assertStatus(200);
 
-        $read->assertJsonPath('hardware.state', 'online')->assertJsonPath('expectedEverySeconds', 30);
+        $read->assertJsonPath('hardware.state', 'online')->assertJsonPath('heartbeatIntervalSeconds', 30);
         $this->assertSame(CarbonImmutable::now()->getTimestamp(), CarbonImmutable::parse((string) $read->json('hardware.lastSeenAt'))->getTimestamp(), 'Its call is stamped first.');
     }
 

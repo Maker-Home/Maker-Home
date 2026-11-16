@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\PersonRecords;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
@@ -73,11 +73,11 @@ final readonly class PersonRecordService implements PersonRecords
             $person->save();
             $fields = PeopleAnnouncements::changedFields([], $person->getAttributes());
             if ($details->email !== null) {
-                $this->setMessagePoint($person, ContactPointKind::Email, $details->email, $details->emailConfirmed);
+                $this->setMessagePoint($person, ContactPointType::Email, $details->email, $details->emailConfirmed);
                 $fields[] = 'email';
             }
             if ($details->phone !== null) {
-                $this->setMessagePoint($person, ContactPointKind::Phone, $details->phone);
+                $this->setMessagePoint($person, ContactPointType::Phone, $details->phone);
                 $fields[] = 'phone';
             }
             $this->hooks->created($person, $fields);
@@ -160,10 +160,10 @@ final readonly class PersonRecordService implements PersonRecords
             $this->standing->hold($person);
             $person->refresh();
             $changed = [];
-            if ($change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email, $change->emailConfirmed)) {
+            if ($change->changesEmail && $this->setMessagePoint($person, ContactPointType::Email, $change->email, $change->emailConfirmed)) {
                 $changed[] = 'email';
             }
-            if ($change->changesPhone && $this->setMessagePoint($person, ContactPointKind::Phone, $change->phone)) {
+            if ($change->changesPhone && $this->setMessagePoint($person, ContactPointType::Phone, $change->phone)) {
                 $changed[] = 'phone';
             }
             if ($change->changesPostalAddress) {
@@ -200,7 +200,7 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->database->transaction(function () use ($person, $address): bool {
             $this->standing->hold($person);
-            $point = $this->messagePoint($person, ContactPointKind::Email);
+            $point = $this->messagePoint($person, ContactPointType::Email);
             if ($point === null || mb_strtolower($point->value) !== mb_strtolower($address)) {
                 return false;
             }
@@ -226,7 +226,7 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->database->transaction(function () use ($person, $number): bool {
             $this->standing->hold($person);
-            $point = $this->messagePoint($person, ContactPointKind::Phone);
+            $point = $this->messagePoint($person, ContactPointType::Phone);
             if ($point === null || $point->value !== $number) {
                 return false;
             }
@@ -287,7 +287,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function email(Person $person): ?ContactPoint
     {
-        return $this->messagePoint($person, ContactPointKind::Email);
+        return $this->messagePoint($person, ContactPointType::Email);
     }
 
     /**
@@ -304,7 +304,7 @@ final readonly class PersonRecordService implements PersonRecords
         }
         $points = [];
         $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
-            ->where('kind', ContactPointKind::Email->value)->where('for_messages', true)->orderBy('id');
+            ->where('type', ContactPointType::Email->value)->where('for_messages', true)->orderBy('id');
         foreach ($query->get() as $point) {
             $points[$point->person_id] ??= $point;
         }
@@ -320,7 +320,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function phone(Person $person): ?ContactPoint
     {
-        return $this->messagePoint($person, ContactPointKind::Phone);
+        return $this->messagePoint($person, ContactPointType::Phone);
     }
 
     /**
@@ -347,31 +347,31 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
-     * The person's point of a kind that messages go to.
+     * The person's point of a type that messages go to.
      *
      * @param  Person  $person  The person.
-     * @param  ContactPointKind  $kind  Its kind.
+     * @param  ContactPointType  $type  Its type.
      */
-    private function messagePoint(Person $person, ContactPointKind $kind): ?ContactPoint
+    private function messagePoint(Person $person, ContactPointType $type): ?ContactPoint
     {
-        return ContactPoint::query()->where('person_id', $person->id)->where('kind', $kind->value)->where('for_messages', true)->first();
+        return ContactPoint::query()->where('person_id', $person->id)->where('type', $type->value)->where('for_messages', true)->first();
     }
 
     /**
-     * Make an address the one messages of its kind go to, or remove it.
+     * Make an address the one messages of its type go to, or remove it.
      *
      * @param  Person  $person  The person, saved.
-     * @param  ContactPointKind  $kind  Email or phone.
+     * @param  ContactPointType  $type  Email or phone.
      * @param  ?string  $value  The address; null for none.
      * @param  bool  $confirmed  Whether the address counts as confirmed, as one an import brought does: a new
      *                           one, or the one stored already, which is then marked confirmed with
      *                           nothing announced (R120).
      * @return bool Whether the address changed.
      */
-    private function setMessagePoint(Person $person, ContactPointKind $kind, ?string $value, bool $confirmed = false): bool
+    private function setMessagePoint(Person $person, ContactPointType $type, ?string $value, bool $confirmed = false): bool
     {
         $confirmedAt = $confirmed ? CarbonImmutable::instance($this->clock->now())->utc() : null;
-        $current = $this->messagePoint($person, $kind);
+        $current = $this->messagePoint($person, $type);
         if ($value === null) {
             if ($current === null) {
                 return false;
@@ -388,7 +388,7 @@ final readonly class PersonRecordService implements PersonRecords
 
             return false;
         }
-        $same = ContactPoint::query()->where('person_id', $person->id)->where('kind', $kind->value)
+        $same = ContactPoint::query()->where('person_id', $person->id)->where('type', $type->value)
             ->whereRaw('lower(value) = lower(?)', [$value])->orderBy('id')->first();
         if ($same !== null && $current !== null && $same->id === $current->id) {
             $current->value = $value;
@@ -416,7 +416,7 @@ final readonly class PersonRecordService implements PersonRecords
         }
         (new ContactPoint([
             'person_id' => $person->id,
-            'kind' => $kind,
+            'type' => $type,
             'value' => $value,
             'for_messages' => true,
             'for_sign_in' => false,

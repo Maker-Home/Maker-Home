@@ -6,7 +6,7 @@ namespace App\Services\SignInPages;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\SignIn\FreshProof;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Api\Caller;
@@ -21,7 +21,7 @@ use Illuminate\Routing\Router;
  * the operation's controller declares, which is also the operation's summary in the contract, and the
  * records it was asked for. The client that asked has no say in the words.
  *
- * A record is named by its id, unless the part that owns its kind of path record gives words for it, so
+ * A record is named by its id, unless the part that owns its type of path record gives words for it, so
  * the proof's page can say what it is about: the amount and the person of a payout of credit. A part
  * gives them from its service provider's `boot()`, by the name of the path parameter, read from the record
  * as stored and never from what the client sent. It gives them once the registry is first built, never by
@@ -118,8 +118,8 @@ final class FreshProofWords
 
     /**
      * The person a proof is for, as a caller on the sign-in session that asked for it, with the scope that
-     * session's kind gives its tokens; null where the session or a person who may sign in is not there, or
-     * the session is neither a browser's nor a personal token's, since no other kind asks for a proof.
+     * session's type gives its tokens; null where the session or a person who may sign in is not there, or
+     * the session is neither a browser's nor a personal token's, since no other type asks for a proof.
      *
      * @param  FreshProof  $proof  The proof.
      */
@@ -136,7 +136,7 @@ final class FreshProofWords
         }
 
         return new Caller(
-            $personal ? CredentialKind::PersonalToken : CredentialKind::Token,
+            $personal ? CredentialType::PersonalToken : CredentialType::Token,
             $person->publicId(),
             $session->publicId(),
             [$personal ? TokenScope::PersonalToken : TokenScope::Everything],

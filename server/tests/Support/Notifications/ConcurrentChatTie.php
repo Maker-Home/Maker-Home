@@ -8,9 +8,9 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\PersonRecords;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\Notifications\TiedBy;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -76,7 +76,7 @@ final class ConcurrentChatTie
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $actor = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'test:twoTiesAtOnce');
+        $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoTiesAtOnce');
         try {
             $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->tie($person, $plugin, $account, TiedBy::Hand));
         } catch (QueryException) {

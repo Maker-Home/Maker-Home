@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Queues;
 
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\People\Person;
 use App\Support\PublicId;
 
@@ -18,7 +18,7 @@ use App\Support\PublicId;
 final readonly class QueueFact
 {
     /**
-     * @param  QueueRecordKind  $kind  What kind of record the fact is about.
+     * @param  QueueRecordType  $type  What type of record the fact is about.
      * @param  PublicId  $recordId  That record's id.
      * @param  ?Person  $person  The person the item is about; null where it is about none.
      * @param  \DateTimeImmutable  $since  Since when the fact has held, as near as the records say.
@@ -27,7 +27,7 @@ final readonly class QueueFact
      * @param  bool  $staleBackup  Whether the item is the line the backup watch logged that the backup is stale.
      */
     public function __construct(
-        public QueueRecordKind $kind,
+        public QueueRecordType $type,
         public PublicId $recordId,
         public ?Person $person,
         public \DateTimeImmutable $since,

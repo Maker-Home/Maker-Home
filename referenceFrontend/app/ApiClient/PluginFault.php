@@ -16,7 +16,7 @@ final readonly class PluginFault
      *
      * @param  string  $id  The fault's id.
      * @param  \DateTimeImmutable  $at  When it happened.
-     * @param  PluginFaultKind|string  $kind  How the plugin failed.
+     * @param  PluginFaultType|string  $type  How the plugin failed.
      * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where it was not recorded.
      * @param  string  $summary  What happened, as the guard recorded it, in words alone.
      * @param  string|null  $requestId  The request it happened in; null in work no request led to.
@@ -24,7 +24,7 @@ final readonly class PluginFault
     public function __construct(
         public string $id,
         public \DateTimeImmutable $at,
-        public PluginFaultKind|string $kind,
+        public PluginFaultType|string $type,
         public string $action,
         public string $summary,
         public ?string $requestId,
@@ -42,7 +42,7 @@ final readonly class PluginFault
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             at: Decode::asMoment(Decode::field($data, 'at')),
-            kind: Decode::caseOrValue(PluginFaultKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(PluginFaultType::class, Decode::asString(Decode::field($data, 'type'))),
             action: Decode::asString(Decode::field($data, 'action')),
             summary: Decode::asString(Decode::field($data, 'summary')),
             requestId: (Decode::field($data, 'requestId')) === null ? null : Decode::asString(Decode::field($data, 'requestId')),
@@ -59,7 +59,7 @@ final readonly class PluginFault
         $fields = [];
         $fields['id'] = $this->id;
         $fields['at'] = Decode::moment($this->at);
-        $fields['kind'] = ($this->kind instanceof PluginFaultKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof PluginFaultType ? $this->type->value : $this->type);
         $fields['action'] = $this->action;
         $fields['summary'] = $this->summary;
         $fields['requestId'] = $this->requestId;

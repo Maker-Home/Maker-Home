@@ -7,7 +7,7 @@ namespace App\Models\Memberships;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Http\Resources\Memberships\MembershipAssignment;
@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * pays, the household it covers where the plan is a family plan, and who bills it. Its paid spans are
  * {@see MembershipPeriod} rows; its start, its paid-through
  * day and its standing are derived from them when asked and are never stored (P6). An admin's
- * assignment without charge carries its kind, its reason and who made it, and the reason it was ended
+ * assignment without charge carries its type, its reason and who made it, and the reason it was ended
  * early, where an admin ended it. Made and changed only
  * through {@see MembershipService}, which refuses a write of its dates by any writer but the import
  * while the import source bills it (MIG-25). It keeps the day its present biller took charge of it
@@ -47,7 +47,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $biller_since The day its present biller took charge of it, `Y-m-d`.
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
  * @property ?CarbonImmutable $canceled_at
- * @property ?AssignmentKind $assignment_kind
+ * @property ?AssignmentType $assignment_type
  * @property ?string $assignment_reason
  * @property ?int $assigned_by_person_id
  * @property ?string $end_reason Why an admin ended it early, where one did.
@@ -55,7 +55,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'assignment_kind', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'assignment_type', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -81,7 +81,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'biller_since' => AuditClass::Ordinary,
             'ends_on' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
-            'assignment_kind' => AuditClass::Ordinary,
+            'assignment_type' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Sensitive,
             'assigned_by_person_id' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Sensitive,
@@ -147,7 +147,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'household_id' => 'integer',
             'billed_by' => MembershipBiller::class,
             'canceled_at' => 'immutable_datetime',
-            'assignment_kind' => AssignmentKind::class,
+            'assignment_type' => AssignmentType::class,
             'assigned_by_person_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

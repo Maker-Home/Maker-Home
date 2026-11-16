@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\PaymentReports;
 
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeEvent;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeNote;
 use App\Models\PaymentReports\Dispute;
@@ -22,7 +22,7 @@ final readonly class DisputeView
      * @param  Person  $payer  The payer who disputed.
      * @param  PublicId  $chargeId  The charge disputed.
      * @param  ?PublicId  $paymentId  The payment it made; null where none was recorded.
-     * @param  PaymentDisputeStatus  $status  Where it stands now.
+     * @param  PaymentDisputeState  $state  Where it stands now.
      * @param  list<PaymentReportsDisputeEvent>  $events  Every report of it, the oldest first.
      * @param  list<PaymentReportsDisputeNote>  $notes  The notes, the oldest first.
      */
@@ -31,7 +31,7 @@ final readonly class DisputeView
         public Person $payer,
         public PublicId $chargeId,
         public ?PublicId $paymentId,
-        public PaymentDisputeStatus $status,
+        public PaymentDisputeState $state,
         public array $events,
         public array $notes,
     ) {}

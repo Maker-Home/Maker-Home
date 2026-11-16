@@ -10,13 +10,13 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\CredentialType;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportSourceAbility;
+use App\Enums\Integrations\ImportType;
 use App\Enums\LogContextKey;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginRegistry;
@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Works one import run (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
- * It first reads, through the registry's guard, every record of each kind the mirror holds that the
+ * It first reads, through the registry's guard, every record of each type the mirror holds that the
  * source declares it reads (people, and the households they name; then memberships; then invoices and
  * payments), a page at a time and outside any transaction, keeping one record for each source id. Only
  * then does it place them, through {@see PeopleImport}, {@see MembershipImport} and {@see MoneyImport},
@@ -68,7 +68,7 @@ use Psr\Log\LoggerInterface;
  * a payer not placed here are listed from theirs. So the first bring of a large source takes several runs,
  * and a run that finds nothing new reads no document in full.
  *
- * The pages of a kind are read to their end however many there are: a source that gives a cursor it gave
+ * The pages of a type are read to their end however many there are: a source that gives a cursor it gave
  * before in the same read is endless, and the run fails. A page the source refuses as unavailable is asked
  * for again, after a wait, up to {@see UNAVAILABLE_TRIES} times, before the run fails. A refresh of one person is the same run, kept to the records of that person and their
  * memberships, every record of the source linked to them included, and of the memberships of the person
@@ -252,7 +252,7 @@ final readonly class ImportEngine
     }
 
     /**
-     * Read every record of the kinds the mirror holds that the source reads, kept to one person for a
+     * Read every record of the types the mirror holds that the source reads, kept to one person for a
      * refresh: the source's ids of the one person's records, or null for a whole run; the people; the
      * memberships; the invoices and the payments read in full, each null where the source reads none;
      * whether every payment was read, not only those changed since a moment; and, for a whole run of a
@@ -280,14 +280,14 @@ final readonly class ImportEngine
         }
         $wanted = $only === null ? null : $this->refreshedReferences($pluginId, $only);
         $people = [];
-        if ($plugin->can(ImportKind::People->ability())) {
+        if ($plugin->can(ImportType::People->ability())) {
             $mine = $only === null ? null : array_fill_keys($only, true);
-            $people = array_values(array_filter($this->every($source, ImportKind::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
+            $people = array_values(array_filter($this->every($source, ImportType::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
         }
         $memberships = [];
-        if ($plugin->can(ImportKind::Memberships->ability())) {
+        if ($plugin->can(ImportType::Memberships->ability())) {
             $holders = $wanted === null ? null : array_fill_keys($wanted, true);
-            $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
+            $memberships = array_values(array_filter($this->every($source, ImportType::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
 
         if ($only === null && $plugin->can(ImportSourceAbility::ReadsOutlines) && $this->documents->ready()) {
@@ -299,10 +299,10 @@ final readonly class ImportEngine
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
         $payers = $only === null ? null : array_fill_keys($only, true);
         $ofPayers = static fn (ImportedRecord $record): bool => $payers === null || isset($payers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
-        $invoices = $plugin->can(ImportKind::Invoices->ability()) ? array_values(array_filter($this->every($source, ImportKind::Invoices, $only), $ofPayers)) : null;
+        $invoices = $plugin->can(ImportType::Invoices->ability()) ? array_values(array_filter($this->every($source, ImportType::Invoices, $only), $ofPayers)) : null;
         $since = $only === null && $plugin->can(ImportSourceAbility::ReadsChangesSince) ? $this->runs->paymentsPlacedSince($pluginId) : null;
         $since = $since?->modify(self::CHANGED_SINCE_MARGIN);
-        $payments = $plugin->can(ImportKind::Payments->ability()) ? array_values(array_filter($this->every($source, ImportKind::Payments, $only, $since), $ofPayers)) : null;
+        $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($source, ImportType::Payments, $only, $since), $ofPayers)) : null;
 
         return [$only, $people, $memberships, $invoices, $payments, $since === null, null];
     }
@@ -326,22 +326,22 @@ final readonly class ImportEngine
      */
     private function readByOutlines(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, array $memberships, \DateTimeImmutable $started): array
     {
-        $readsInvoices = $plugin->can(ImportKind::Invoices->ability());
-        $readsPayments = $plugin->can(ImportKind::Payments->ability());
+        $readsInvoices = $plugin->can(ImportType::Invoices->ability());
+        $readsPayments = $plugin->can(ImportType::Payments->ability());
         $outlines = [
-            ImportKind::Invoices->value => $readsInvoices ? $this->every($source, ImportKind::Invoices, null, null, true) : [],
-            ImportKind::Payments->value => $readsPayments ? $this->every($source, ImportKind::Payments, null, null, true) : [],
+            ImportType::Invoices->value => $readsInvoices ? $this->every($source, ImportType::Invoices, null, null, true) : [],
+            ImportType::Payments->value => $readsPayments ? $this->every($source, ImportType::Payments, null, null, true) : [],
         ];
         $kept = $this->documents->keptOf($pluginId);
         $waiting = [];
         $wanted = [];
-        foreach ($outlines as $kindValue => $records) {
-            $kind = ImportKind::from($kindValue);
+        foreach ($outlines as $typeValue => $records) {
+            $type = ImportType::from($typeValue);
             foreach ($records as $record) {
-                if ($kind === ImportKind::Invoices && ImportedInvoice::voidedIn($record)) {
+                if ($type === ImportType::Invoices && ImportedInvoice::voidedIn($record)) {
                     continue;
                 }
-                $key = ImportedDocuments::key($kind, $record->outsideId);
+                $key = ImportedDocuments::key($type, $record->outsideId);
                 $moment = ImportedDocuments::momentOf($record->changedAt);
                 if ($moment !== null && array_key_exists($key, $kept) && $kept[$key] === $moment) {
                     continue;
@@ -375,16 +375,16 @@ final readonly class ImportEngine
             $mine = array_fill_keys($chunk, true);
             $ofGroup = static fn (ImportedRecord $record): bool => isset($mine[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
             $read = [
-                ImportKind::Invoices->value => $readsInvoices ? array_filter($this->every($source, ImportKind::Invoices, $chunk), $ofGroup) : [],
-                ImportKind::Payments->value => $readsPayments ? array_filter($this->every($source, ImportKind::Payments, $chunk), $ofGroup) : [],
+                ImportType::Invoices->value => $readsInvoices ? array_filter($this->every($source, ImportType::Invoices, $chunk), $ofGroup) : [],
+                ImportType::Payments->value => $readsPayments ? array_filter($this->every($source, ImportType::Payments, $chunk), $ofGroup) : [],
             ];
-            foreach ($read[ImportKind::Invoices->value] as $record) {
+            foreach ($read[ImportType::Invoices->value] as $record) {
                 $invoices[$record->outsideId] = $record;
-                unset($waiting[ImportedDocuments::key(ImportKind::Invoices, $record->outsideId)]);
+                unset($waiting[ImportedDocuments::key(ImportType::Invoices, $record->outsideId)]);
             }
-            foreach ($read[ImportKind::Payments->value] as $record) {
+            foreach ($read[ImportType::Payments->value] as $record) {
                 $payments[$record->outsideId] = $record;
-                unset($waiting[ImportedDocuments::key(ImportKind::Payments, $record->outsideId)]);
+                unset($waiting[ImportedDocuments::key(ImportType::Payments, $record->outsideId)]);
             }
         }
 
@@ -393,7 +393,7 @@ final readonly class ImportEngine
         return [
             $readsInvoices ? array_values($invoices) : null,
             $readsPayments ? array_values($payments) : null,
-            new ImportOutlines($outlines[ImportKind::Invoices->value], $outlines[ImportKind::Payments->value], $waiting),
+            new ImportOutlines($outlines[ImportType::Invoices->value], $outlines[ImportType::Payments->value], $waiting),
         ];
     }
 
@@ -420,7 +420,7 @@ final readonly class ImportEngine
      */
     private function refreshedReferences(int $pluginId, array $personReferences): array
     {
-        $link = $this->links->find($pluginId, ImportLinkKind::Person, $personReferences[0]);
+        $link = $this->links->find($pluginId, ImportLinkType::Person, $personReferences[0]);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
             return $personReferences;
@@ -470,14 +470,14 @@ final readonly class ImportEngine
      */
     private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, ImportTally $tally): array
     {
-        if ($plugin->can(ImportKind::People->ability())) {
+        if ($plugin->can(ImportType::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($plugin->name());
             foreach ($people as $record) {
                 $this->people->place($pluginId, $record, $tally, $chatTransport);
             }
             $this->people->placeHouseholds($pluginId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
         }
-        if ($plugin->can(ImportKind::Memberships->ability())) {
+        if ($plugin->can(ImportType::Memberships->ability())) {
             $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);
         }
 
@@ -487,14 +487,14 @@ final readonly class ImportEngine
     }
 
     /**
-     * Read every record of a kind, a page at a time, to the end however many pages there are, keeping the
+     * Read every record of a type, a page at a time, to the end however many pages there are, keeping the
      * first record of each source id, since a source paged by position can give one record twice when its
      * records change during the read. A cursor the source gave before in the same read goes nowhere new,
      * so the read is endless and fails. A page refused as unavailable is asked for again, after a wait that
      * grows with each try, up to {@see UNAVAILABLE_TRIES} times; any other refusal fails the read at once.
      *
      * @param  ImportSourceInterface  $source  The source, guarded.
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      * @param  ?list<string>  $onlyPeople  The source's ids of the only people wanted; null for every record.
      * @param  ?\DateTimeImmutable  $changedSince  Only the records changed since then; null for every record.
      * @param  bool  $outline  Whether each record is read as an outline.
@@ -502,16 +502,16 @@ final readonly class ImportEngine
      *
      * @throws SourceRefused When the source refuses a read, or gives a cursor it gave before.
      */
-    private function every(ImportSourceInterface $source, ImportKind $kind, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null, bool $outline = false): array
+    private function every(ImportSourceInterface $source, ImportType $type, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null, bool $outline = false): array
     {
         $records = [];
         $cursor = null;
         $given = [];
         do {
-            $request = new ImportRequest($kind, $cursor, $changedSince, self::PAGE, $onlyPeople, $outline);
+            $request = new ImportRequest($type, $cursor, $changedSince, self::PAGE, $onlyPeople, $outline);
             $page = $source->read($request);
             for ($try = 1; $page instanceof Refusal && $page->code === RefusalCode::Unavailable && $try <= self::UNAVAILABLE_TRIES; $try++) {
-                $this->log->warning('An import source could not answer a read; it is asked again', ['kind' => $kind->value, 'try' => $try]);
+                $this->log->warning('An import source could not answer a read; it is asked again', ['type' => $type->value, 'try' => $try]);
                 $this->pause->wait(self::UNAVAILABLE_WAIT_SECONDS * $try);
                 $page = $source->read($request);
             }
@@ -519,7 +519,7 @@ final readonly class ImportEngine
                 throw new SourceRefused($page);
             }
             foreach ($page->records as $record) {
-                if ($record->kind === $kind) {
+                if ($record->type === $type) {
                     $records[$record->outsideId] ??= $record;
                 }
             }
@@ -527,7 +527,7 @@ final readonly class ImportEngine
             if ($cursor !== null) {
                 $print = hash('sha256', $cursor);
                 if (isset($given[$print])) {
-                    throw new SourceRefused(new Refusal(RefusalCode::Unavailable, "The source gave the same page of {$kind->value} twice, so its pages would not come to an end.", 'The source\'s pages did not come to an end.'));
+                    throw new SourceRefused(new Refusal(RefusalCode::Unavailable, "The source gave the same page of {$type->value} twice, so its pages would not come to an end.", 'The source\'s pages did not come to an end.'));
                 }
                 $given[$print] = true;
             }
@@ -548,8 +548,8 @@ final readonly class ImportEngine
 
         return new Actor(
             origin: ActorOrigin::Import,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: is_string($requestId) ? $requestId : null,
             forPersonId: $run->startedByPerson ?? $this->actors->current()?->forPersonId,
             cause: 'importRun:'.$run->publicId->value,

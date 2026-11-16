@@ -16,13 +16,13 @@ final readonly class CheckoutsPlugin
      *
      * @param  string  $id  The plugin's id, which a checkout is started with.
      * @param  string  $name  The plugin's name.
-     * @param  PaymentPresentationKind|string  $presents  Its own fields on the frontend's page, or its company's own page.
+     * @param  PaymentPresentationType|string  $presents  Its own fields on the frontend's page, or its company's own page.
      * @param  bool  $savesMethod  Whether it saves the method a payer enters, to be charged later.
      */
     public function __construct(
         public string $id,
         public string $name,
-        public PaymentPresentationKind|string $presents,
+        public PaymentPresentationType|string $presents,
         public bool $savesMethod,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class CheckoutsPlugin
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
-            presents: Decode::caseOrValue(PaymentPresentationKind::class, Decode::asString(Decode::field($data, 'presents'))),
+            presents: Decode::caseOrValue(PaymentPresentationType::class, Decode::asString(Decode::field($data, 'presents'))),
             savesMethod: Decode::asBool(Decode::field($data, 'savesMethod')),
         );
     }
@@ -53,7 +53,7 @@ final readonly class CheckoutsPlugin
         $fields = [];
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
-        $fields['presents'] = ($this->presents instanceof PaymentPresentationKind ? $this->presents->value : $this->presents);
+        $fields['presents'] = ($this->presents instanceof PaymentPresentationType ? $this->presents->value : $this->presents);
         $fields['savesMethod'] = $this->savesMethod;
 
         return $fields;

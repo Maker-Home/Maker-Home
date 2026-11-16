@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Shops;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Http\Requests\Areas\ChangeAreaRequest;
 use App\Http\Requests\Areas\CreateAreaRequest;
@@ -69,7 +69,7 @@ abstract class ShopsTestCase extends HardwareTestCase
             $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null, new HoldingLimit(HoldingLimitKind::Shop, $shopId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null, new HoldingLimit(HoldingLimitType::Shop, $shopId)));
 
         return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers']];
     }

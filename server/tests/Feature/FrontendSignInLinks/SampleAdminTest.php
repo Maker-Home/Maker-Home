@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignInLinks;
 
 use App\Enums\EnvironmentName;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Database\RuntimeEnvironment;
@@ -27,10 +27,10 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $sent = count($this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, SampleAdmin::ADDRESS));
 
-        $short = $this->pass('linkRequests', ['address' => SampleAdmin::SHORT_NAME, 'kind' => 'signIn']);
+        $short = $this->pass('linkRequests', ['address' => SampleAdmin::SHORT_NAME, 'type' => 'signIn']);
         $page = $this->browse('POST', '/signIn/link', ['address' => SampleAdmin::SHORT_NAME]);
         $this->assertSame(0, $this->waitingJobs(), 'The page asks no link for the short name either.');
-        $full = $this->pass('linkRequests', ['address' => SampleAdmin::ADDRESS, 'kind' => 'signIn']);
+        $full = $this->pass('linkRequests', ['address' => SampleAdmin::ADDRESS, 'type' => 'signIn']);
         $this->workQueue();
 
         $short->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['address']]]);
@@ -43,7 +43,7 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
     {
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
-        $issued = $this->app->make(SignInLinks::class)->issue($admin, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($admin, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
         $before = count($this->openSessionsOf($admin));
 

@@ -12,8 +12,8 @@ use App\Support\PublicId;
  * newest first.
  *
  * There are four. From the newest, for a first page. Before a moment, every line at it excluded, for a
- * kind that comes before the last line given among lines at one moment. At or before a moment, every
- * line at it included, for a kind that comes after it. And after one of the source's own lines: every
+ * type that comes before the last line given among lines at one moment. At or before a moment, every
+ * line at it included, for a type that comes after it. And after one of the source's own lines: every
  * line older than that line's moment, and the lines at that moment that come after it in the source's
  * own order.
  */

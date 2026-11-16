@@ -8,7 +8,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\People\SignInAddressOutcome;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -167,7 +167,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * own sign-in address this way, which would tell their old address nothing and leave no undo.
      *
      * @param  Person  $person  The person.
-     * @param  string  $idKindSeen  The kind of document.
+     * @param  string  $idTypeSeen  The type of document.
      * @param  Person  $seenBy  The admin.
      * @param  string  $newAddress  The address the check allows.
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
@@ -175,7 +175,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When either was merged into another person.
      */
     #[\Override]
-    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
+    public function recordIdSeen(Person $person, string $idTypeSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
     {
         if ($seenBy->id === $person->id) {
             return new Refusal(
@@ -185,11 +185,11 @@ final readonly class SignInAddressService implements SignInAddresses
             );
         }
 
-        return $this->database->transaction(function () use ($person, $idKindSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
+        return $this->database->transaction(function () use ($person, $idTypeSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
             $this->standing->hold($person, $seenBy);
             $check = new SignInAddressCheck([
                 'person_id' => $person->id,
-                'id_kind_seen' => $idKindSeen,
+                'id_type_seen' => $idTypeSeen,
                 'seen_by_person_id' => $seenBy->id,
                 'new_address' => $newAddress,
                 'by_system_admin' => $bySystemAdmin,
@@ -295,10 +295,10 @@ final readonly class SignInAddressService implements SignInAddresses
             $old->save();
         }
         $hasMessageEmail = ContactPoint::query()->where('person_id', $person->id)
-            ->where('kind', ContactPointKind::Email->value)->where('for_messages', true)->exists();
-        $point = ContactPoint::query()->where('person_id', $person->id)->where('kind', ContactPointKind::Email->value)
+            ->where('type', ContactPointType::Email->value)->where('for_messages', true)->exists();
+        $point = ContactPoint::query()->where('person_id', $person->id)->where('type', ContactPointType::Email->value)
             ->whereRaw('lower(value) = lower(?)', [$address])->orderBy('id')->first()
-            ?? new ContactPoint(['person_id' => $person->id, 'kind' => ContactPointKind::Email, 'for_messages' => false, 'not_working_reason' => null]);
+            ?? new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'for_messages' => false, 'not_working_reason' => null]);
         $point->fill([
             'value' => $address,
             'for_sign_in' => true,

@@ -15,9 +15,9 @@ use App\ApiClient\RateLimitClass;
 final readonly class LimitWords
 {
     /**
-     * A kind of rate limit.
+     * A type of rate limit.
      *
-     * @param  RateLimitClass|string  $class  The kind, or a value the client does not know.
+     * @param  RateLimitClass|string  $class  The type, or a value the client does not know.
      */
     public static function limit(RateLimitClass|string $class): string
     {

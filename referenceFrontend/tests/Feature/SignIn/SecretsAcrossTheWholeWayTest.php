@@ -100,7 +100,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
 
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [
-            'signInAddress' => self::ADDRESS, 'hasPassword' => true, 'leastPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null,
+            'signInAddress' => self::ADDRESS, 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null,
         ]);
         $this->api->answer('POST', '/api/v1/frontendProofs', 200, [
             'id' => self::PASSWORD_PROOF, 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],

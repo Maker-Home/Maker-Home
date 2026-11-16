@@ -36,7 +36,7 @@ final class PluginFaultActionMigrationTest extends IntegrationsTestCase
                 foreach (array_keys($rows) as $summary) {
                     $id = $this->ids->next()->value;
                     $written[$id] = $summary;
-                    DB::table('plugin_faults')->insert(['public_id' => $id, 'plugin_id' => $plugin->recordId, 'kind' => 'threw', 'summary' => $summary, 'occurred_at' => now()]);
+                    DB::table('plugin_faults')->insert(['public_id' => $id, 'plugin_id' => $plugin->recordId, 'type' => 'threw', 'summary' => $summary, 'occurred_at' => now()]);
                 }
                 (require database_path('migrations/2026_11_14_540408_keep_the_action_of_a_plugin_fault_apart.php'))->up();
             });

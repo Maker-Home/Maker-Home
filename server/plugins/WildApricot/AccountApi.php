@@ -29,7 +29,7 @@ use Psr\Http\Message\ResponseInterface;
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
- * kind: 40 a minute for the list of contacts, 400 a minute for the rest. Every call verifies the
+ * type: 40 a minute for the list of contacts, 400 a minute for the rest. Every call verifies the
  * certificate, follows no redirect, and gives up past a time limit and a size limit. An answer that the
  * account is over its limit, that the key is refused, or that is anything but what the documentation
  * gives, is a refusal with code `unavailable` that says which, and carries nothing of the answer's body.
@@ -73,7 +73,7 @@ final class AccountApi
     /** The largest answer taken. */
     public const int MAXIMUM_BYTES = 20_000_000;
 
-    /** @var array<string, float> When the last request of each kind was made, in seconds. */
+    /** @var array<string, float> When the last request of each type was made, in seconds. */
     private array $lastRequestAt = [];
 
     /** The token in hand; null before one is issued. */
@@ -522,18 +522,18 @@ final class AccountApi
     }
 
     /**
-     * Wait for as long as keeps requests of a kind inside their limit, then note the request.
+     * Wait for as long as keeps requests of a type inside their limit, then note the request.
      *
-     * @param  string  $kind  The kind of request.
-     * @param  int  $gapMicroseconds  The least time between two of its kind.
+     * @param  string  $type  The type of request.
+     * @param  int  $gapMicroseconds  The least time between two of its type.
      */
-    private function paceFor(string $kind, int $gapMicroseconds): void
+    private function paceFor(string $type, int $gapMicroseconds): void
     {
-        $last = $this->lastRequestAt[$kind] ?? null;
+        $last = $this->lastRequestAt[$type] ?? null;
         if ($last !== null) {
             $this->pause->wait($gapMicroseconds - (int) round(($this->now() - $last) * 1_000_000));
         }
-        $this->lastRequestAt[$kind] = $this->now();
+        $this->lastRequestAt[$type] = $this->now();
     }
 
     /**

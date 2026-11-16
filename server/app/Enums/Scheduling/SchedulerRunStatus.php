@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * How a run of a scheduled job stands, as `scheduler_runs.status` keeps it (docs/design.md OPS-12).
+ * How a run of a scheduled job stands, as `scheduler_runs.state` keeps it (docs/design.md OPS-12).
  */
 enum SchedulerRunStatus: string
 {
@@ -22,15 +22,15 @@ enum SchedulerRunStatus: string
     case Skipped = 'skipped';
 
     /**
-     * The status the contract gives it: a skipped run did not do its work, so it reads as failed, and the
+     * The state the contract gives it: a skipped run did not do its work, so it reads as failed, and the
      * row's error says it was skipped.
      */
-    public function answered(): ScheduledJobRunStatus
+    public function answered(): ScheduledJobRunState
     {
         return match ($this) {
-            self::Running => ScheduledJobRunStatus::Running,
-            self::Succeeded => ScheduledJobRunStatus::Succeeded,
-            self::Failed, self::Skipped => ScheduledJobRunStatus::Failed,
+            self::Running => ScheduledJobRunState::Running,
+            self::Succeeded => ScheduledJobRunState::Succeeded,
+            self::Failed, self::Skipped => ScheduledJobRunState::Failed,
         };
     }
 }

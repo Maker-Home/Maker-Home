@@ -28,7 +28,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $hiding = new HidingPermissionAnswer($this->permissions);
         $hiding->hide($person->publicId(), VisibilityClass::Name);
         $this->app->instance(PermissionAnswer::class, $hiding);
-        $entries = DB::table('audit_entries')->where('record_kind', 'chatAccount')->count();
+        $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $badInput = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => ''], $as);
         $tie = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U0001SAMPLE'], $as);
@@ -37,7 +37,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $tie->getContent());
         $this->assertSame(0, (new ChatAccount)->newQuery()->where('person_id', $person->id)->count());
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_kind', 'chatAccount')->count());
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'chatAccount')->count());
     }
 
     public function test_untying_the_account_of_a_person_the_caller_may_not_name_is_answered_as_an_unknown_id_and_nothing_is_untied(): void
@@ -50,7 +50,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $hiding = new HidingPermissionAnswer($this->permissions);
         $hiding->hide($person->publicId(), VisibilityClass::Name);
         $this->app->instance(PermissionAnswer::class, $hiding);
-        $entries = DB::table('audit_entries')->where('record_kind', 'chatAccount')->count();
+        $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $badInput = $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value.'?force=1', headers: $as);
         $untie = $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, headers: $as);
@@ -60,6 +60,6 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->assertSame($unknown->getContent(), $untie->getContent());
         $this->assertSame(1, (new ChatAccount)->newQuery()->where('person_id', $person->id)->count(), 'The account is still tied.');
         $this->assertSame(0, DB::table('untied_chat_accounts')->where('person_id', $person->id)->count(), 'Nothing is kept as untied by hand.');
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_kind', 'chatAccount')->count());
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'chatAccount')->count());
     }
 }

@@ -16,7 +16,7 @@
     offered even where they were retired since; $courseLeftLabel, where not null, is what the course's
     empty choice says (the event started from is kept); $courseFixed, where true, draws the course as words,
     since a published event's course does not change; $group who can come as a general event's page drew it,
-    or null for a new event; $kind what type the event drawn for or started from is (EventInput::KIND), or
+    or null for a new event; $type what type the event drawn for or started from is (EventInput::TYPE), or
     empty; $privateOffered whether private is offered, which it is not on a published event; $fromLabel,
     where not null, says under each choice that one left unchosen is the event's it starts from; $currency
     the organization's currency, in which prices are typed, or null where it could not be read.
@@ -65,7 +65,7 @@
     ];
     $isClass = $class !== null;
 @endphp
-<input type="hidden" name="{{ EventInput::KIND }}" value="{{ $kind }}">
+<input type="hidden" name="{{ EventInput::TYPE }}" value="{{ $type }}">
 @if ($courseFixed && $keptCourse !== null)
     <div class="mb-3" data-testid="courseFixed">
         <span class="form-label d-block">Course</span>

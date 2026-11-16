@@ -12,7 +12,7 @@
 @props(['dialog'])
 @php
     $state = $dialog->state;
-    $secondFactor = $dialog->kind === \App\Support\Admin\ProofKind::SecondFactor;
+    $secondFactor = $dialog->type === \App\Support\Admin\ProofType::SecondFactor;
     $title = $secondFactor ? 'Give your second factor' : 'Confirm it is you';
     $ways = \App\ApiClient\ProofWay::class;
     $codeWays = [

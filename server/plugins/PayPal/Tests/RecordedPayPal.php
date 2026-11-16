@@ -24,7 +24,7 @@ use Psr\Http\Message\ResponseInterface;
  * A refund is held to what is left of its capture after the refunds made of it before, and the capture
  * is marked refunded in part or in whole. A `custom_id` past PayPal's 127 characters is turned away, as
  * its references write. A setup token's approval page is on `sandbox.paypal.com`, as PayPal's guide to
- * saving an account shows it. A test can also have PayPal answer the next call of a kind as it says
+ * saving an account shows it. A test can also have PayPal answer the next call of a type as it says
  * ({@see answerNext()}), act on the next capture or refund and lose its answer on the way back
  * ({@see losesNextAnswer()}), or change an order between the plugin's read of it and its capture
  * ({@see afterNextRead()}). The legacy confirmation address answers `VERIFIED` for a message it sent,
@@ -183,7 +183,7 @@ final class RecordedPayPal
     }
 
     /**
-     * PayPal acts on the next call of a kind, keeps its answer under the call's request id as it does for
+     * PayPal acts on the next call of a type, keeps its answer under the call's request id as it does for
      * any answer, and the answer is lost on the way back: the plugin sees no answer in time.
      *
      * @param  string  $call  `capture` or `refund`.
@@ -380,12 +380,12 @@ final class RecordedPayPal
         if ($request->method() === 'POST' && $requestId !== null && ! self::failedOnItsSide($answer)) {
             $this->answered[$call.' '.$requestId] = $answer;
         }
-        $kind = match (true) {
+        $type = match (true) {
             str_ends_with($path, '/capture') => 'capture',
             str_ends_with($path, '/refund') => 'refund',
             default => null,
         };
-        $lost = $kind === null ? false : array_search($kind, $this->losing, true);
+        $lost = $type === null ? false : array_search($type, $this->losing, true);
         if ($request->method() === 'POST' && $lost !== false) {
             array_splice($this->losing, $lost, 1);
 

@@ -19,13 +19,13 @@ final class ActorsTest extends FrontendSignInTestCase
         $this->signOut($signedIn['handle'])->assertStatus(204);
 
         foreach (['created', 'updated'] as $action) {
-            $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $signedIn['session']->public_id)->where('action', $action)->orderByDesc('id')->first();
+            $entry = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $signedIn['session']->public_id)->where('action', $action)->orderByDesc('id')->first();
             $this->assertNotNull($entry, "The sign-in session was {$action}.");
-            $this->assertSame('system', $entry->actor_kind, $action);
+            $this->assertSame('system', $entry->actor_type, $action);
             $this->assertSame('frontendSignIn', $entry->cause, $action);
             $this->assertSame($this->browserAddress, $entry->stated_address, $action);
             $this->assertSame($this->frontend->key->public_id, $entry->vouching_integration_key_id, $action);
-            $this->assertSame('none', $entry->credential_kind, $action);
+            $this->assertSame('none', $entry->credential_type, $action);
             $this->assertSame('frontendKey', $entry->address_vouched_by, $action);
             $this->assertNull($entry->actor_person_id, $action);
         }

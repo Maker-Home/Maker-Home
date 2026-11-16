@@ -14,7 +14,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\SettingType;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\ContactPoint;
@@ -134,7 +134,7 @@ final readonly class ChatAccountMatches
      */
     public function matchAddress(Person $person): ?string
     {
-        $points = array_values(array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->kind === ContactPointKind::Email));
+        $points = array_values(array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->type === ContactPointType::Email));
         foreach ($points as $point) {
             if ($point->for_sign_in) {
                 return $point->value;
@@ -337,7 +337,7 @@ final readonly class ChatAccountMatches
      */
     private function candidates(int $pluginRecordId, ?int $before, int $limit): array
     {
-        $withEmail = ContactPoint::query()->select('person_id')->where('kind', ContactPointKind::Email->value);
+        $withEmail = ContactPoint::query()->select('person_id')->where('type', ContactPointType::Email->value);
         $tied = ChatAccount::query()->select('person_id')->where('plugin_id', $pluginRecordId);
 
         return array_values(Person::query()->whereNull('merged_into_person_id')->when($before !== null, static fn (Builder $people): Builder => $people->where('id', '<', $before))
@@ -353,7 +353,7 @@ final readonly class ChatAccountMatches
      */
     private function ownerOf(string $email): array
     {
-        $points = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->whereRaw('lower(value) = lower(?)', [$email])
+        $points = ContactPoint::query()->where('type', ContactPointType::Email->value)->whereRaw('lower(value) = lower(?)', [$email])
             ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))->orderBy('id')->get();
         $known = [];
         foreach ($points as $point) {

@@ -9,7 +9,7 @@ use App\Contracts\Billing\DueItemSource;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\People\Households;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Models\Ledger\Invoice;
@@ -137,7 +137,7 @@ final readonly class MembershipDueItems implements DueItemSource
             $paidThrough = $own->paidThrough();
             $plan = $this->planFor($membership, $onDay);
             $things[] = new BilledThing(
-                InvoiceLineKind::MembershipTerm,
+                InvoiceLineType::MembershipTerm,
                 $membership->public_id,
                 $plan->name.' membership',
                 self::termHolding($own, $onDay),
@@ -293,7 +293,7 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     private function lastTermUnpaid(Membership $membership): bool
     {
-        $open = $this->ledger->openLinesFor(InvoiceLineKind::MembershipTerm, $membership->public_id);
+        $open = $this->ledger->openLinesFor(InvoiceLineType::MembershipTerm, $membership->public_id);
         if ($open === []) {
             return false;
         }
@@ -311,7 +311,7 @@ final readonly class MembershipDueItems implements DueItemSource
     private function renews(Membership $membership, MembershipFacts $facts): bool
     {
         $paidThrough = $facts->paidThrough();
-        if ($membership->assignment_kind !== null || $membership->canceled_at !== null || $paidThrough === null) {
+        if ($membership->assignment_type !== null || $membership->canceled_at !== null || $paidThrough === null) {
             return false;
         }
 
@@ -331,7 +331,7 @@ final readonly class MembershipDueItems implements DueItemSource
     {
         $query = Membership::query()->orderBy('id');
         if ($biller !== null) {
-            $query->where('billed_by', $biller->value)->whereNull('assignment_kind')->whereNull('canceled_at');
+            $query->where('billed_by', $biller->value)->whereNull('assignment_type')->whereNull('canceled_at');
         }
         if ($payerPersonId !== null) {
             $payer = Person::query()->where('public_id', $payerPersonId)->first();
@@ -367,7 +367,7 @@ final readonly class MembershipDueItems implements DueItemSource
         }
 
         return new DueItem(
-            InvoiceLineKind::MembershipTerm,
+            InvoiceLineType::MembershipTerm,
             $membership->public_id,
             "{$plan->name} membership, {$from} to {$term->lastDay}",
             $amount,

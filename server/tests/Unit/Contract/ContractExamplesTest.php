@@ -48,6 +48,6 @@ final class ContractExamplesTest extends TestCase
         $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame(), everyWebhook: false)));
 
         $this->assertSame([['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person']], $contract['components']['schemas']['sketchOwner']['examples'] ?? null);
-        $this->assertSame([['title' => 'A sketch', 'kind' => 'draft', 'shared' => true]], $contract['components']['schemas']['makeSketchRequest']['examples'] ?? null);
+        $this->assertSame([['title' => 'A sketch', 'type' => 'draft', 'shared' => true]], $contract['components']['schemas']['makeSketchRequest']['examples'] ?? null);
     }
 }

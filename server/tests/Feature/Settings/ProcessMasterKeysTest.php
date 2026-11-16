@@ -29,7 +29,7 @@ use Tests\TestCase;
 /**
  * Which master key each running worker and scheduler says it encrypts under (docs/design.md SEC-64,
  * R214): a worker on each turn of its loop, naming its queue connection, and the scheduler at each tick
- * write one row for their machine and kind, at most once a minute. A row is counted for as long as its
+ * write one row for their machine and type, at most once a minute. A row is counted for as long as its
  * own connection could still hand a claimed job on, a report's interval beyond, whether its process
  * stopped or not, and goes at the next report once it has aged out. The bound service counts every
  * connection past its `retry_after`, so a worker in an hour's import run is still counted. A test run's
@@ -60,7 +60,7 @@ final class ProcessMasterKeysTest extends TestCase
 
         $this->assertCount(1, $listed);
         $this->assertSame($machine.' worker', $listed[0]->process);
-        $this->assertSame('worker', $listed[0]->kind);
+        $this->assertSame('worker', $listed[0]->type);
         $this->assertSame('database', $listed[0]->connection);
         $this->assertSame(7, $listed[0]->masterVersion);
         $this->assertCount(1, $stopped, 'A stopped container keeps the environment it was made with, so its row stays.');

@@ -32,8 +32,8 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentReportType;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
@@ -80,7 +80,7 @@ use PHPUnit\Framework\TestCase;
  * For one that receives calls, what is kept of a call reporting a charge ({@see WebhookReceiver::keep()})
  * is what asking back and processing are handed, as the system hands them; it holds nothing the card
  * check reads as a card's number and none of the details of a card the subclass says its call carries
- * ({@see neverKept()}), and processing it reports the charge. The same holds of each other kind of call
+ * ({@see neverKept()}), and processing it reports the charge. The same holds of each other type of call
  * the plugin reports ({@see sampleCalls()}), a saved card's among them where it updates saved cards:
  * what is kept of it holds nothing of a card but the display hints, and processing it gives as many
  * reports as the subclass says, which hold nothing never kept either.
@@ -126,7 +126,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     /**
      * How its manifest says it presents.
      */
-    abstract protected function presents(): PaymentPresentationKind;
+    abstract protected function presents(): PaymentPresentationType;
 
     /**
      * What the payer's entry gives for a checkout that is to end with an outcome: the entry its own
@@ -214,7 +214,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     abstract protected function keptHeaders(): array;
 
     /**
-     * Make its outside system act on the next call of a kind and give no answer: the money moves, and the
+     * Make its outside system act on the next call of a type and give no answer: the money moves, and the
      * answer is lost on the way back. False where the subclass cannot, as one that plays recorded answers
      * that hold no such case; the cases that need it then say so and assert nothing more.
      *
@@ -226,8 +226,8 @@ abstract class PaymentInterfaceConformance extends TestCase
     }
 
     /**
-     * The other kinds of call the plugin reports, beside the charge's ({@see chargeCall()}): one of each
-     * kind, a saved card's event among them where it reports one. Each entry is the call as it arrives,
+     * The other types of call the plugin reports, beside the charge's ({@see chargeCall()}): one of each
+     * type, a saved card's event among them where it reports one. Each entry is the call as it arrives,
      * the texts of it that are never kept, and how many reports processing what is kept of it gives.
      * Empty for a plugin that receives no calls.
      *
@@ -254,8 +254,8 @@ abstract class PaymentInterfaceConformance extends TestCase
         $start = $this->plugin()->beginCheckout($request);
 
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $this->assertSame($this->presents(), $start->presentation->kind);
-        if ($this->presents() === PaymentPresentationKind::Redirect) {
+        $this->assertSame($this->presents(), $start->presentation->type);
+        if ($this->presents() === PaymentPresentationType::Redirect) {
             $this->assertNotNull($start->presentation->address);
         }
         $this->assertSame(0, $this->timesTaken($request->reference));
@@ -811,7 +811,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertSame([$charge->reference, $charge->companyReference, PaymentOutcome::Succeeded, self::CHARGED], [$report->reference, $report->companyReference, $report->outcome, $report->amount?->amount], 'What is kept of a call reports the charge.');
     }
 
-    public function test_what_is_kept_of_each_other_kind_of_call_holds_nothing_of_a_card_but_the_hints_and_is_reported(): void
+    public function test_what_is_kept_of_each_other_type_of_call_holds_nothing_of_a_card_but_the_hints_and_is_reported(): void
     {
         $plugin = $this->plugin();
         $samples = $this->sampleCalls();
@@ -820,8 +820,8 @@ abstract class PaymentInterfaceConformance extends TestCase
 
             return;
         }
-        $this->assertNotSame([], $samples, 'A plugin that receives calls gives a sample of each other kind of call it reports.');
-        $kinds = [];
+        $this->assertNotSame([], $samples, 'A plugin that receives calls gives a sample of each other type of call it reports.');
+        $types = [];
 
         foreach ($samples as $index => [$call, $never, $reports]) {
             $this->assertSame(CallProofVerdict::Proven, $this->proven($plugin, $call, false)->verdict, "Sample call {$index} is proven.");
@@ -837,7 +837,7 @@ abstract class PaymentInterfaceConformance extends TestCase
             $this->assertCount($reports, $processed->reports, "What is kept of sample call {$index} gives the reports the call gives.");
             foreach ($processed->reports as $report) {
                 if ($report instanceof PaymentReport) {
-                    $kinds[] = $report->kind;
+                    $types[] = $report->type;
                 }
                 $written = json_encode($report, JSON_THROW_ON_ERROR);
                 $this->assertFalse(PaymentCardDigits::otherText()->holds($written), "A report of sample call {$index} holds what could be a card's number.");
@@ -847,7 +847,7 @@ abstract class PaymentInterfaceConformance extends TestCase
             }
         }
         if (in_array(PaymentAbility::UpdatesExpiredCards, $this->abilities(), true)) {
-            $this->assertContains(PaymentReportKind::MethodUpdated, $kinds, 'A plugin that updates saved cards gives a sample of a saved card\'s event.');
+            $this->assertContains(PaymentReportType::MethodUpdated, $types, 'A plugin that updates saved cards gives a sample of a saved card\'s event.');
         }
     }
 
@@ -873,13 +873,13 @@ abstract class PaymentInterfaceConformance extends TestCase
      * door's answer for a plugin that proves at the door, which is then never ask back; for one that
      * proves by asking back, the door answers ask back naming a record, and the answer is that of asking
      * back for the call as it was stored, which names the same record when it proves the call. A sample of
-     * another kind of call goes by the path its door answers, since one plugin may prove one kind at the
+     * another type of call goes by the path its door answers, since one plugin may prove one type at the
      * door and ask back for another, as one that takes both signed calls and unsigned ones of an older
-     * kind does.
+     * type does.
      *
      * @param  WebhookReceiver  $receiver  The plugin, receiving.
      * @param  IncomingCall  $call  The call as it arrives.
-     * @param  bool  $ofACharge  True for a call reporting a charge, false for a sample of another kind.
+     * @param  bool  $ofACharge  True for a call reporting a charge, false for a sample of another type.
      */
     private function proven(WebhookReceiver $receiver, IncomingCall $call, bool $ofACharge = true): CallProof
     {

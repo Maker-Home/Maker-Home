@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PrintedCodes;
 
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Services\Access\CredentialResolvers;
 use App\Services\PrintedCodes\PrintedCodeResolver;
 use App\Services\PrintedCodes\PrintedCodes;
@@ -19,15 +19,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class PrintedCodeResolverTest extends PrintedCodesTestCase
 {
-    public function test_the_printed_code_is_a_kind_of_credential_and_a_code_made_resolves_to_its_person(): void
+    public function test_the_printed_code_is_a_type_of_credential_and_a_code_made_resolves_to_its_person(): void
     {
         $person = $this->people->person();
         $made = $this->codes->code($person);
 
-        $this->assertSame([AccessCredentialKind::PrintedCode], $this->app->make(CredentialResolvers::class)->kinds());
+        $this->assertSame([AccessCredentialType::PrintedCode], $this->app->make(CredentialResolvers::class)->types());
         $resolved = $this->app->make(CredentialResolvers::class)->resolve($made->text->text(), now()->toDateTimeImmutable());
         $this->assertInstanceOf(ResolvedCredential::class, $resolved);
-        $this->assertSame([AccessCredentialKind::PrintedCode, $person->public_id], [$resolved->kind, $resolved->personId->value]);
+        $this->assertSame([AccessCredentialType::PrintedCode, $person->public_id], [$resolved->type, $resolved->personId->value]);
     }
 
     public function test_text_that_is_no_working_code_resolves_to_nobody_each_by_the_same_one_read(): void

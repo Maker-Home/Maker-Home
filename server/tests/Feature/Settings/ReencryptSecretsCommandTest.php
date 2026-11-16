@@ -144,7 +144,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertSame('kept-'.$setting->name, $reader->text($setting->name));
         $entry = DB::table('audit_entries')->where('record_public_id', $row->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
-        $this->assertSame('commandLine', $entry->actor_kind);
+        $this->assertSame('commandLine', $entry->actor_type);
         $this->assertSame($forPerson->public_id, $entry->for_person_id);
         $this->assertStringContainsString('Retired master key version 7 can leave MH_ENCRYPTION_KEY_PREVIOUS once every server process has been made again', $output);
         $this->assertStringContainsString('Workers and schedulers heard from: 2.', $output);

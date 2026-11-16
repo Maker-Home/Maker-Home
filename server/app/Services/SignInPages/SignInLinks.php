@@ -8,7 +8,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
@@ -34,11 +34,11 @@ use Psr\Clock\ClockInterface;
  * A link's secret is 256 random bits from the system's random source, written in base64url; the record
  * keeps only its SHA-256, and the secret is handed back once, in the link's address. A link works once:
  * using it is a claim on its record, taken under a row lock, so two presses of one link use it once. It
- * works until the end its kind's setting gave it when it was made. Making a new link changes no other:
+ * works until the end its type's setting gave it when it was made. Making a new link changes no other:
  * asking again never cancels a link that has not run out, so a person who knows only someone's address
  * cannot keep them from signing in.
  *
- * A change that ends a person's sessions uses up their unused links of every kind in its transaction
+ * A change that ends a person's sessions uses up their unused links of every type in its transaction
  * (R94): a new password, a new sign-in address, an undo of one, a merge; signing everyone out uses up
  * everyone's. A link asked for afterwards works as any other.
  *
@@ -69,11 +69,11 @@ final readonly class SignInLinks
     /**
      * @param  ConnectionInterface  $database  The transaction each change runs in.
      * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  How long each kind lives.
+     * @param  SettingsReader  $settings  How long each type lives.
      * @param  RandomSource  $random  The secrets.
      * @param  SignInPagesAddresses  $addresses  The link's address.
      * @param  DoNotSend  $doNotSend  The list a used link's address leaves.
-     * @param  SignInAddresses  $signInAddresses  The address a link of most kinds was sent to.
+     * @param  SignInAddresses  $signInAddresses  The address a link of most types was sent to.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -89,7 +89,7 @@ final readonly class SignInLinks
      * Make a link for a person.
      *
      * @param  Person  $person  Whom it signs in, proves or asks to confirm.
-     * @param  LinkKind  $kind  What it does.
+     * @param  LinkType  $type  What it does.
      * @param  ?FreshProof  $proof  The proof a fresh proof's link gives.
      * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages,
      *                               or the address a claim's link sets up the sign-in with.
@@ -99,31 +99,31 @@ final readonly class SignInLinks
      * @param  ?SecurityChange  $securityChange  The change a security proof's link allows.
      * @param  ?SignInAddressChange  $change  The change of a sign-in address an undo's link undoes.
      *
-     * @throws \InvalidArgumentException When what the kind needs is missing, or given to a kind that needs none.
+     * @throws \InvalidArgumentException When what the type needs is missing, or given to a type that needs none.
      */
-    public function issue(Person $person, LinkKind $kind, ?FreshProof $proof = null, ?string $newAddress = null, ?SignInAddressCheck $check = null, ?SignInSession $session = null, ?SecurityChange $securityChange = null, ?SignInAddressChange $change = null): IssuedLink
+    public function issue(Person $person, LinkType $type, ?FreshProof $proof = null, ?string $newAddress = null, ?SignInAddressCheck $check = null, ?SignInSession $session = null, ?SecurityChange $securityChange = null, ?SignInAddressChange $change = null): IssuedLink
     {
-        if (($kind === LinkKind::FreshProof) !== ($proof !== null)) {
-            throw new \InvalidArgumentException('A fresh proof\'s link names its proof, and only that kind does.');
+        if (($type === LinkType::FreshProof) !== ($proof !== null)) {
+            throw new \InvalidArgumentException('A fresh proof\'s link names its proof, and only that type does.');
         }
-        if (in_array($kind, [LinkKind::SignInAddress, LinkKind::MessageAddress, LinkKind::Claim], true) !== ($newAddress !== null) || ($kind !== LinkKind::SignInAddress && $check !== null)) {
+        if (in_array($type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true) !== ($newAddress !== null) || ($type !== LinkType::SignInAddress && $check !== null)) {
             throw new \InvalidArgumentException('A confirming link or a claim\'s names the address it is for, and only a sign-in address\'s names an ID check.');
         }
-        if (($kind === LinkKind::SecurityProof) !== ($securityChange !== null) || ($kind === LinkKind::SecurityProof && $session === null)
-            || ($session !== null && ! in_array($kind, [LinkKind::SignInAddress, LinkKind::SecurityProof], true))) {
+        if (($type === LinkType::SecurityProof) !== ($securityChange !== null) || ($type === LinkType::SecurityProof && $session === null)
+            || ($session !== null && ! in_array($type, [LinkType::SignInAddress, LinkType::SecurityProof], true))) {
             throw new \InvalidArgumentException('A security proof\'s link names its change and the session that asked; only it and a confirming link name a session.');
         }
-        if (($kind === LinkKind::UndoSignInAddress) !== ($change !== null)) {
-            throw new \InvalidArgumentException('An undo\'s link names the change it undoes, and only that kind does.');
+        if (($type === LinkType::UndoSignInAddress) !== ($change !== null)) {
+            throw new \InvalidArgumentException('An undo\'s link names the change it undoes, and only that type does.');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
 
-        return $this->database->transaction(function () use ($person, $kind, $proof, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
+        return $this->database->transaction(function () use ($person, $type, $proof, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
             $link = new SignInLink([
                 'person_id' => $person->id,
-                'kind' => $kind,
+                'type' => $type,
                 'fingerprint' => self::fingerprint($secret),
-                'expires_at' => $this->now()->addSeconds($this->settings->integer($kind->lifetimeSetting())),
+                'expires_at' => $this->now()->addSeconds($this->settings->integer($type->lifetimeSetting())),
                 'used_at' => null,
                 'fresh_proof_id' => $proof?->id,
                 'sign_in_address_check_id' => $check?->id,
@@ -174,21 +174,21 @@ final readonly class SignInLinks
 
     /**
      * The link a browser opened, kept in its session, while it can still be used and is of one of the
-     * kinds a page takes; null otherwise.
+     * types a page takes; null otherwise.
      *
      * @param  Session  $session  The browser's session on the sign-in pages.
-     * @param  LinkKind  ...$kinds  The kinds the page takes.
+     * @param  LinkType  ...$types  The types the page takes.
      */
-    public function openedIn(Session $session, LinkKind ...$kinds): ?SignInLink
+    public function openedIn(Session $session, LinkType ...$types): ?SignInLink
     {
         $linkId = OpenedLink::of($session);
         $link = $linkId === null ? null : $this->usable($linkId);
 
-        return $link !== null && in_array($link->kind, $kinds, true) ? $link : null;
+        return $link !== null && in_array($link->type, $types, true) ? $link : null;
     }
 
     /**
-     * The public id of the fresh proof a link gives; null for a link of another kind.
+     * The public id of the fresh proof a link gives; null for a link of another type.
      *
      * @param  SignInLink  $link  The link.
      */
@@ -203,7 +203,7 @@ final readonly class SignInLinks
     }
 
     /**
-     * The fresh proof a link gives, once it has been given; null for a link of another kind, or one whose
+     * The fresh proof a link gives, once it has been given; null for a link of another type, or one whose
      * proof waits still.
      *
      * @param  SignInLink  $link  The link.
@@ -284,19 +284,19 @@ final readonly class SignInLinks
     }
 
     /**
-     * The link of one of a page's kinds that this browser pressed within the last few seconds, whose
+     * The link of one of a page's types that this browser pressed within the last few seconds, whose
      * second press is answered as the first was; null when there is none (R96).
      *
      * @param  Session  $session  The browser's session on the sign-in pages.
-     * @param  LinkKind  ...$kinds  The kinds the page takes.
+     * @param  LinkType  ...$types  The types the page takes.
      */
-    public function recentPress(Session $session, LinkKind ...$kinds): ?SignInLink
+    public function recentPress(Session $session, LinkType ...$types): ?SignInLink
     {
         $link = SignInLink::query()->whereIn('used_by_browser', LinkPresses::knownAs($session))
             ->where('used_at', '>=', $this->now()->subSeconds(self::SECOND_PRESS_SECONDS))
             ->orderByDesc('used_at')->orderByDesc('id')->first();
 
-        if ($link === null || ! in_array($link->kind, $kinds, true)) {
+        if ($link === null || ! in_array($link->type, $types, true)) {
             return null;
         }
         LinkPresses::keep($session, (string) $link->used_by_browser);
@@ -306,18 +306,18 @@ final readonly class SignInLinks
 
     /**
      * Use up every unused link of a person, in one transaction joined to the caller's: a change that ends
-     * their sessions makes every link sent before it stop working (R94), but for the kinds it leaves.
+     * their sessions makes every link sent before it stop working (R94), but for the types it leaves.
      *
      * @param  Person  $person  The person.
-     * @param  LinkKind  ...$left  The kinds left working; none, for every kind.
+     * @param  LinkType  ...$left  The types left working; none, for every type.
      * @return int How many were used up.
      */
-    public function useUpUnusedOf(Person $person, LinkKind ...$left): int
+    public function useUpUnusedOf(Person $person, LinkType ...$left): int
     {
         return $this->database->transaction(function () use ($person, $left): int {
             $links = SignInLink::query()->where('person_id', $person->id);
             if ($left !== []) {
-                $links->whereNotIn('kind', array_map(static fn (LinkKind $kind): string => $kind->value, $left));
+                $links->whereNotIn('type', array_map(static fn (LinkType $type): string => $type->value, $left));
             }
 
             return $this->useUp($links);
@@ -372,13 +372,13 @@ final readonly class SignInLinks
      */
     private function sentTo(SignInLink $link): ?string
     {
-        if ($link->kind === LinkKind::SetUp) {
+        if ($link->type === LinkType::SetUp) {
             return null;
         }
-        if (in_array($link->kind, [LinkKind::SignInAddress, LinkKind::MessageAddress, LinkKind::Claim], true)) {
+        if (in_array($link->type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true)) {
             return $link->new_address;
         }
-        if ($link->kind === LinkKind::UndoSignInAddress) {
+        if ($link->type === LinkType::UndoSignInAddress) {
             $previous = SignInAddressChange::query()->whereKey($link->sign_in_address_change_id)->value('previous_address');
 
             return is_string($previous) ? $previous : null;

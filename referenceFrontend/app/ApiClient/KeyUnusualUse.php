@@ -14,13 +14,13 @@ final readonly class KeyUnusualUse
     /**
      * The fields, as the contract names them.
      *
-     * @param  UnusualKeyUse|string  $kind  What was counted.
+     * @param  UnusualKeyUse|string  $type  What was counted.
      * @param  string|null  $address  The address the key called from, an IPv6 address by its /64, as a rate limit counts it. Null for a volume.
      * @param  string|null  $day  The UTC day whose calls were far above the key's norm, as YYYY-MM-DD. Null for an address.
      * @param  \DateTimeImmutable  $at  When it was first counted.
      */
     public function __construct(
-        public UnusualKeyUse|string $kind,
+        public UnusualKeyUse|string $type,
         public ?string $address,
         public ?string $day,
         public \DateTimeImmutable $at,
@@ -36,7 +36,7 @@ final readonly class KeyUnusualUse
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(UnusualKeyUse::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(UnusualKeyUse::class, Decode::asString(Decode::field($data, 'type'))),
             address: (Decode::field($data, 'address')) === null ? null : Decode::asString(Decode::field($data, 'address')),
             day: (Decode::field($data, 'day')) === null ? null : Decode::asString(Decode::field($data, 'day')),
             at: Decode::asMoment(Decode::field($data, 'at')),
@@ -51,7 +51,7 @@ final readonly class KeyUnusualUse
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof UnusualKeyUse ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof UnusualKeyUse ? $this->type->value : $this->type);
         $fields['address'] = $this->address;
         $fields['day'] = $this->day;
         $fields['at'] = Decode::moment($this->at);

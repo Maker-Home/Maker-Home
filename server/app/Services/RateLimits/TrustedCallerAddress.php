@@ -9,8 +9,8 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -117,7 +117,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
      */
     private function keyMayState(Caller $caller): bool
     {
-        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $caller->integrationKeyId);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $caller->integrationKeyId);
 
         return $this->permissions->forOperation($key, Permission::SystemCallerAddressState) === true;
     }
@@ -141,7 +141,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
         if ($blocked === null) {
             return $facts;
         }
-        $this->events->countRefusal(SecurityEventKind::AddressBlocked, $blocked->countedAs());
+        $this->events->countRefusal(SecurityEventType::AddressBlocked, $blocked->countedAs());
 
         return StandardRefusals::addressBlocked();
     }

@@ -9,9 +9,9 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignInPages\SetUpLinks;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
@@ -111,7 +111,7 @@ final class ClaimPagesTest extends SignInPagesTestCase
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::CLAIM_LINK, $free));
     }
 
-    public function test_a_claims_link_does_nothing_for_a_person_who_signs_in_already_or_on_another_kinds_page(): void
+    public function test_a_claims_link_does_nothing_for_a_person_who_signs_in_already_or_on_another_types_page(): void
     {
         $person = $this->people->person();
         $issued = $this->app->make(LinkMessages::class)->sendClaim($person, $this->onFile($person));
@@ -175,7 +175,7 @@ final class ClaimPagesTest extends SignInPagesTestCase
         DB::transaction(static function () use ($person): void {
             $plugin = new PluginRecord(['name' => 'Source'.Str::random(8), 'state' => PluginState::InUse, 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64)]);
             $plugin->save();
-            (new ImportLink(['plugin_id' => $plugin->id, 'kind' => ImportLinkKind::Person, 'source_reference' => 'p-'.Str::random(8), 'person_id' => $person->id]))->save();
+            (new ImportLink(['plugin_id' => $plugin->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.Str::random(8), 'person_id' => $person->id]))->save();
         });
         $charge = $this->app->make(ContactDetailsCharge::class);
         $this->assertTrue($charge->isInChargeElsewhere($person));
@@ -209,7 +209,7 @@ final class ClaimPagesTest extends SignInPagesTestCase
         $this->workQueue();
 
         $link = $this->linkSentTo(SignInPagesNotices::SET_UP_LINK, $this->addressOf($person));
-        $this->assertSame(LinkKind::SetUp, (new SignInLink)->newQuery()->where('person_id', $person->id)->sole()->kind);
+        $this->assertSame(LinkType::SetUp, (new SignInLink)->newQuery()->where('person_id', $person->id)->sole()->type);
         $this->follow($this->browse('GET', $link))->assertStatus(200)->assertSee('Set your password');
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD])));
     }

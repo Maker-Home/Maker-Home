@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Support\Refusal;
 use Illuminate\Support\Carbon;
 
@@ -49,7 +49,7 @@ final class RecordedSources
      */
     public function read(string $plugin, ImportRequest $request): ImportPage|Refusal
     {
-        if (($this->slow[$plugin] ?? 0) > 0 && ! $request->outline && in_array($request->kind, [ImportKind::Invoices, ImportKind::Payments], true)) {
+        if (($this->slow[$plugin] ?? 0) > 0 && ! $request->outline && in_array($request->type, [ImportType::Invoices, ImportType::Payments], true)) {
             Carbon::setTestNow(Carbon::now()->addSeconds($this->slow[$plugin]));
         }
 

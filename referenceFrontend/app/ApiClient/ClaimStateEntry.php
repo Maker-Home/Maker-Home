@@ -18,14 +18,14 @@ final readonly class ClaimStateEntry
      * @param  ClaimState|string  $state  Where they stand.
      * @param  ClaimHeldBack|string|null  $heldBack  Why no invitation goes to them now; null where one may.
      * @param  \DateTimeImmutable|null  $invitedAt  When they were last invited; null for never.
-     * @param  \DateTimeImmutable|null  $linkEndsAt  When the last link sent to them runs out, or ran out; null where none was sent.
+     * @param  \DateTimeImmutable|null  $linkExpiresAt  When the last link sent to them runs out, or ran out; null where none was sent.
      */
     public function __construct(
         public PersonSummary $person,
         public ClaimState|string $state,
         public ClaimHeldBack|string|null $heldBack,
         public ?\DateTimeImmutable $invitedAt,
-        public ?\DateTimeImmutable $linkEndsAt,
+        public ?\DateTimeImmutable $linkExpiresAt,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class ClaimStateEntry
             state: Decode::caseOrValue(ClaimState::class, Decode::asString(Decode::field($data, 'state'))),
             heldBack: (Decode::field($data, 'heldBack')) === null ? null : Decode::caseOrValue(ClaimHeldBack::class, Decode::asString(Decode::field($data, 'heldBack'))),
             invitedAt: (Decode::field($data, 'invitedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'invitedAt')),
-            linkEndsAt: (Decode::field($data, 'linkEndsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'linkEndsAt')),
+            linkExpiresAt: (Decode::field($data, 'linkExpiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'linkExpiresAt')),
         );
     }
 
@@ -58,7 +58,7 @@ final readonly class ClaimStateEntry
         $fields['state'] = ($this->state instanceof ClaimState ? $this->state->value : $this->state);
         $fields['heldBack'] = $this->heldBack === null ? null : ($this->heldBack instanceof ClaimHeldBack ? $this->heldBack->value : $this->heldBack);
         $fields['invitedAt'] = $this->invitedAt === null ? null : Decode::moment($this->invitedAt);
-        $fields['linkEndsAt'] = $this->linkEndsAt === null ? null : Decode::moment($this->linkEndsAt);
+        $fields['linkExpiresAt'] = $this->linkExpiresAt === null ? null : Decode::moment($this->linkExpiresAt);
 
         return $fields;
     }

@@ -9,7 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignIn\SignInSessionType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\PermissionFunction;
@@ -146,7 +146,7 @@ abstract class AgainTestCase extends FirstPartyTestCase
      */
     protected function openSessionsOf(Person $person): array
     {
-        return array_values((new SignInSession)->newQuery()->where('person_id', $person->id)->where('kind', SignInSessionKind::Browser->value)
+        return array_values((new SignInSession)->newQuery()->where('person_id', $person->id)->where('type', SignInSessionType::Browser->value)
             ->whereNull('ended_at')->orderBy('id')->get()->all());
     }
 

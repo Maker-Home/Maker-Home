@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The one way a file is kept and opened (docs/design.md SEC-17, SEC-62, CNT-3, section 6.2; decision 51
- * of the plan). A file belongs to one record, of the kind its purpose names, and every call names that
+ * of the plan). A file belongs to one record, of the type its purpose names, and every call names that
  * record: a file asked for through any other record, or for another purpose, is not found, exactly as one
  * that does not exist. Who may reach the record is the permission function's to answer, in the operation
  * that calls here; nothing here serves a file from a path or lists one without its record.
@@ -137,13 +137,13 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * Keep a file for a record, inside the transaction of the change it belongs to.
      *
      * @param  string  $purpose  What it is for, as its part declared it.
-     * @param  Model&AuditedRecord  $owner  The record it belongs to, saved, of the kind the purpose names.
+     * @param  Model&AuditedRecord  $owner  The record it belongs to, saved, of the type the purpose names.
      * @param  \SplFileObject  $content  The file, read once from its start.
      * @return StoredFile|FileRefused|Refusal Refused for its type, its size or as empty, which the
      *                                        operation answers as `fileRefused`; a refusal with code
      *                                        `unavailable` when no storage plugin can take it now.
      *
-     * @throws \LogicException When the purpose is not declared, the record is not of its kind or not
+     * @throws \LogicException When the purpose is not declared, the record is not of its type or not
      *                         saved, or no transaction is open.
      * @throws RecordGone When the record is no longer stored, or is a person merged into another, read
      *                    again under its row's lock.
@@ -211,7 +211,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  Model&AuditedRecord  $owner  The record.
      * @return list<StoredFile>
      *
-     * @throws \LogicException When the purpose is not declared or the record is not of its kind.
+     * @throws \LogicException When the purpose is not declared or the record is not of its type.
      */
     public function of(string $purpose, Model&AuditedRecord $owner): array
     {
@@ -230,7 +230,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      *                            this purpose, or is gone; `unavailable` when the plugin that keeps it
      *                            cannot give it now.
      *
-     * @throws \LogicException When the purpose is not declared or the record is not of its kind.
+     * @throws \LogicException When the purpose is not declared or the record is not of its type.
      */
     public function open(string $purpose, Model&AuditedRecord $owner, string $fileId): OpenedFile|Refusal
     {
@@ -260,7 +260,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  string  $name  The name it is saved under, without its extension.
      * @return StoredFileDownload|Refusal As {@see open()}.
      *
-     * @throws \LogicException When the purpose is not declared or the record is not of its kind.
+     * @throws \LogicException When the purpose is not declared or the record is not of its type.
      */
     public function download(string $purpose, Model&AuditedRecord $owner, string $fileId, string $name): StoredFileDownload|Refusal
     {
@@ -288,7 +288,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @return true|Refusal A refusal with code `notFound` for a file that is not this record's for this
      *                      purpose.
      *
-     * @throws \LogicException When the purpose is not declared or the record is not of its kind.
+     * @throws \LogicException When the purpose is not declared or the record is not of its type.
      */
     public function remove(string $purpose, Model&AuditedRecord $owner, string $fileId): true|Refusal
     {
@@ -309,7 +309,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  Model&AuditedRecord  $owner  The record.
      * @return int How many were removed.
      *
-     * @throws \LogicException When the purpose is not declared, the record is not of its kind, or no
+     * @throws \LogicException When the purpose is not declared, the record is not of its type, or no
      *                         transaction is open.
      */
     public function removeAllOf(string $purpose, Model&AuditedRecord $owner): int
@@ -330,7 +330,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
     /**
      * Refuse the deletion of a record that still holds files of any purpose, which would leave them with
      * no record to reach them by and no part to remove them (decision 51). Called by the audited delete
-     * of any record, a quiet one too ({@see DeleteGuards}); a record of a kind no purpose names is let go.
+     * of any record, a quiet one too ({@see DeleteGuards}); a record of a type no purpose names is let go.
      * The record's row is locked before the files are counted, so a file being kept for it, which holds
      * the same row ({@see keep()}), is counted once it has committed, or finds the record gone.
      *
@@ -621,7 +621,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  FilePurpose  $purpose  The purpose.
      * @param  Model&AuditedRecord  $owner  The record.
      *
-     * @throws \LogicException When the record is not of the purpose's kind, or is not saved.
+     * @throws \LogicException When the record is not of the purpose's type, or is not saved.
      */
     private function ownerId(FilePurpose $purpose, Model&AuditedRecord $owner): int
     {

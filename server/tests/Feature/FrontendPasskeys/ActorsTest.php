@@ -23,9 +23,9 @@ final class ActorsTest extends FrontendPasskeysTestCase
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $passkeyId), headers: $browser['headers'])->assertStatus(204);
 
         $entries = DB::table('audit_entries')->where('record_public_id', $passkeyId)->orderBy('sequence')
-            ->get(['action', 'actor_kind', 'actor_person_id', 'operation_id', 'stated_address', 'address_vouched_by', 'vouching_integration_key_id'])
+            ->get(['action', 'actor_type', 'actor_person_id', 'operation_id', 'stated_address', 'address_vouched_by', 'vouching_integration_key_id'])
             ->map(static fn (object $row): array => (array) $row)->all();
-        $by = ['actor_kind' => 'person', 'actor_person_id' => $browser['person']->public_id];
+        $by = ['actor_type' => 'person', 'actor_person_id' => $browser['person']->public_id];
         $vouched = ['stated_address' => '203.0.113.40', 'address_vouched_by' => 'frontendKey', 'vouching_integration_key_id' => $this->frontend->key->public_id];
         $this->assertSame([
             ['action' => 'created', ...$by, 'operation_id' => 'registerPasskey', ...$vouched],

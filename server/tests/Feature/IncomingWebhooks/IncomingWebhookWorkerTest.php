@@ -37,7 +37,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $this->assertSame(['first', 'second'], $this->script->processed[$plugin->name()]);
         $this->assertSame([['processed', 1], ['processed', 1]], array_map(static fn (\stdClass $row): array => [$row->state, (int) $row->attempts], $this->rows($plugin)));
         $this->assertSame('"second"', DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->where('key', 'lastProcessed')->value('value'));
-        $entry = DB::table('audit_entries')->where('record_kind', 'pluginStoreEntry')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'pluginStoreEntry')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['job', 'queuedJob:workIncomingWebhooks'], [$entry->actor_origin, $entry->cause]);
     }
@@ -123,7 +123,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $this->permissions->reach($adminId, $this->publicIdOf($rows[0]));
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$rows[0]->public_id.'/replays', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $this->assertSame(['processed', true], [$rows[1]->state, (bool) $rows[1]->proven]);
-        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'The call refused when its sender was asked back is counted against the address it came from.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'The call refused when its sender was asked back is counted against the address it came from.');
     }
 
     public function test_a_second_arrival_of_an_event_proven_by_asking_back_is_taken_and_not_worked_again_and_another_event_is_worked(): void
@@ -175,7 +175,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? [], 'A call no id names could be posted again and worked again, so it is not worked.');
         $this->assertSame(['waiting', false, 1], [$this->rows($plugin)[0]->state, (bool) $this->rows($plugin)[0]->proven, (int) $this->rows($plugin)[0]->ask_tries]);
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_an_unsigned_call_of_a_plugin_that_cannot_ask_back_is_a_fault_at_the_door(): void
@@ -184,7 +184,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r4', 'id' => 'c', 'unsigned' => true]))->assertStatus(503);
 
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
         $this->assertSame([], $this->rows($plugin));
     }
 

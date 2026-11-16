@@ -10,7 +10,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\People\SignInAddressOutcome;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Jobs\SignInPages\SendSignInAddressLink;
 use App\Jobs\SignInPages\SendUndoAddressLink;
 use App\Models\People\Person;
@@ -142,7 +142,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         $this->database->transaction(function () use ($person, $address, $session): void {
             $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
             if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
-                $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkKind' => LinkKind::SignInAddress->value]);
+                $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkType' => LinkType::SignInAddress->value]);
 
                 return;
             }
@@ -186,15 +186,15 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     /**
      * Confirm a new sign-in address from its link, using the link up.
      *
-     * @param  SignInLink  $link  A link of the kind {@see LinkKind::SignInAddress}, still usable.
+     * @param  SignInLink  $link  A link of the type {@see LinkType::SignInAddress}, still usable.
      * @param  ?Session  $pressedIn  The browser's session of the press.
      * @return bool True once confirmed, which a change to an address someone else has is too; false when
-     *              the link no longer works, was not of that kind, or the change cannot be made any more
+     *              the link no longer works, was not of that type, or the change cannot be made any more
      *              (the person gone, the check used, the session ended), so nothing changed.
      */
     public function confirm(SignInLink $link, ?Session $pressedIn = null): bool
     {
-        if ($link->kind !== LinkKind::SignInAddress || $link->new_address === null) {
+        if ($link->type !== LinkType::SignInAddress || $link->new_address === null) {
             return false;
         }
         $address = $link->new_address;
@@ -271,7 +271,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         if ($change === null || $person === null || $change->previous_address === null) {
             return;
         }
-        $issued = $this->links->issue($person, LinkKind::UndoSignInAddress, change: $change);
+        $issued = $this->links->issue($person, LinkType::UndoSignInAddress, change: $change);
         $this->messages->sendUndoSignInAddress($person, $change->previous_address, $issued);
     }
 

@@ -38,7 +38,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             ->assertJsonPath('lastUsedAt', null)
             ->assertJsonPath('limit', null);
         $this->assertSame(['id', 'person', 'role', 'givenByPersonId', 'givenAt', 'endsAt', 'lastUsedAt', 'limit'], array_keys((array) $response->json()));
-        $entry = DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $response->json('id'))->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin->public_id, $entry->actor_person_id);
         $this->assertSame('giveRole', $entry->operation_id);
@@ -147,7 +147,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->callOperation('PATCH', $path, ['endsAt' => null], $as)->assertStatus(200)->assertJsonPath('endsAt', null);
         $this->callOperation('PATCH', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsAt']]]);
         $this->callOperation('PATCH', $path, ['endsAt' => null, 'roleId' => $grant->public_id], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['roleId']]]);
-        $this->assertSame(['created', 'updated', 'updated'], DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $grant->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated', 'updated'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $grant->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_a_holding_is_found_only_under_its_own_person(): void

@@ -45,7 +45,7 @@ final readonly class AddHardware
     /**
      * Add it.
      *
-     * @param  AddHardwareRequest  $request  Its name, its kind, its location and its shop.
+     * @param  AddHardwareRequest  $request  Its name, its type, its location and its shop.
      * @return AddedHardware|Refusal A refusal with code `malformed` for a type of place its type does not
      *                               allow, `unknownReference` for a place or a shop not found,
      *                               `permissionMissing` for neither, from a caller who may add hardware
@@ -61,7 +61,7 @@ final readonly class AddHardware
         }
         $type = $request->locationType();
         $locationId = $request->locationId();
-        $location = $type === null || $locationId === null ? null : $this->places->target($caller, $request->kind(), $type, $locationId, 'location.');
+        $location = $type === null || $locationId === null ? null : $this->places->target($caller, $request->type(), $type, $locationId, 'location.');
         if ($location instanceof Refusal) {
             return $location;
         }
@@ -69,7 +69,7 @@ final readonly class AddHardware
         if ($shop instanceof Refusal) {
             return $shop;
         }
-        $added = $this->hardware->add($request->name(), $request->kind(), $caller->personId, $location, $shop);
+        $added = $this->hardware->add($request->name(), $request->type(), $caller->personId, $location, $shop);
         if ($added instanceof Refusal) {
             return $added;
         }

@@ -19,13 +19,13 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/jobs/queue`: the job queue, the work that follows from something that happened
- * (listJobQueueItems, docs/design.md section 5.5, OPS-4), filtered by state and by kind of work, a page
+ * (listJobQueueItems, docs/design.md section 5.5, OPS-4), filtered by state and by type of work, a page
  * at a time by the API's cursor. A failed item stays visible and can be tried again.
  */
 final readonly class ListJobQueueItems
 {
     /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['state', 'kind'];
+    public const array FILTERS = ['state', 'type'];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -53,7 +53,7 @@ final readonly class ListJobQueueItems
     {
         $filters = QueryText::all($request, self::FILTERS);
         $cursor = QueryText::of($request, 'cursor');
-        $list = $this->api->listJobQueueItems(JobQueueItemState::tryFrom($filters['state'] ?? ''), $filters['kind'] ?? null, $cursor);
+        $list = $this->api->listJobQueueItems(JobQueueItemState::tryFrom($filters['state'] ?? ''), $filters['type'] ?? null, $cursor);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listJobQueueItems') : null;
 
         return new Response($this->views->make('admin.jobs.queue', [

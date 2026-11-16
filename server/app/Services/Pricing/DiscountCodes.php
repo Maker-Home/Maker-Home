@@ -122,7 +122,7 @@ final readonly class DiscountCodes
             $record = new DiscountCode([
                 'code' => $kept,
                 'words' => $code->words,
-                'line_kind' => $code->lineKind,
+                'line_type' => $code->lineType,
                 'amount_off' => $code->amountOff?->amount,
                 'amount_off_currency' => $code->amountOff?->currency,
                 'share_off_millionths' => $code->shareOffMillionths,

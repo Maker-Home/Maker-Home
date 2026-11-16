@@ -8,9 +8,9 @@ use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\SignIn\SignInSessionKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\CredentialType;
+use App\Enums\SignIn\SignInSessionType;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
@@ -95,7 +95,7 @@ final readonly class SecondFactorPagesFixture
     {
         $made = $this->signInPages->withoutPassword();
         $this->systemAdmins->make($made['person']);
-        $link = $this->links->issue($made['person'], LinkKind::SetUp)->address;
+        $link = $this->links->issue($made['person'], LinkType::SetUp)->address;
 
         return [...$made, 'link' => (string) parse_url($link, PHP_URL_PATH).'?'.(string) parse_url($link, PHP_URL_QUERY)];
     }
@@ -113,9 +113,9 @@ final readonly class SecondFactorPagesFixture
         if ($person === null) {
             return false;
         }
-        foreach ((new SignInSession)->newQuery()->where('person_id', $person->id)->where('kind', SignInSessionKind::Browser->value)->whereNull('ended_at')->orderByDesc('id')->get() as $session) {
+        foreach ((new SignInSession)->newQuery()->where('person_id', $person->id)->where('type', SignInSessionType::Browser->value)->whereNull('ended_at')->orderByDesc('id')->get() as $session) {
             if ($this->sessions->isLive($session)) {
-                return $this->rolePowers->areLive(new Caller(CredentialKind::Token, $person->publicId(), $session->publicId(), [TokenScope::Everything]));
+                return $this->rolePowers->areLive(new Caller(CredentialType::Token, $person->publicId(), $session->publicId(), [TokenScope::Everything]));
             }
         }
 

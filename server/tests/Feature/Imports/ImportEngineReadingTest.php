@@ -7,7 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Models\Imports\ImportLink;
 use App\Services\Imports\ImportEngine;
 use App\Support\Imports\ImportFields;
@@ -113,7 +113,7 @@ final class ImportEngineReadingTest extends ImportsTestCase
         $this->held->hold(
             $source->name(),
             self::personRecord('w1', "Woad Sample {$tail}"),
-            new ImportedRecord(ImportKind::People, 'w2', [ImportFields::NAME => "Wren \xff Sample {$tail}"]),
+            new ImportedRecord(ImportType::People, 'w2', [ImportFields::NAME => "Wren \xff Sample {$tail}"]),
             self::personRecord('w3', "Yarrow Sample {$tail}"),
         );
 

@@ -6,7 +6,7 @@ namespace App\Support\RateLimits;
 
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
@@ -14,7 +14,7 @@ use App\Support\SettingDeclaration;
  * The settings of the rate limits part, by name, with their defaults (docs/design.md SEC-7, SEC-28,
  * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, and
  * one more for a class that is also counted by target. Each counts calls a minute. So are the numbers at
- * which a security event reaches a person: one setting a kind, the count in one window, and how long it
+ * which a security event reaches a person: one setting a type, the count in one window, and how long it
  * stays in its queue.
  */
 final class RateLimitSettings
@@ -78,35 +78,35 @@ final class RateLimitSettings
     public const int DEFAULT_SECURITY_ALERT_HOURS = 72;
 
     /**
-     * The name of a kind's setting for the count of one window at which it reaches the security events
+     * The name of a type's setting for the count of one window at which it reaches the security events
      * queue (SEC-28).
      *
-     * @param  SecurityEventKind  $kind  The kind.
+     * @param  SecurityEventType  $type  The type.
      */
-    public static function alertAt(SecurityEventKind $kind): string
+    public static function alertAt(SecurityEventType $type): string
     {
-        return 'securityAlertAt'.ucfirst($kind->value);
+        return 'securityAlertAt'.ucfirst($type->value);
     }
 
     /**
-     * The count at which a kind reaches the queue until its setting is changed: a key calling from a new
+     * The count at which a type reaches the queue until its setting is changed: a key calling from a new
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
      * a hardware's key from outside the building's network at once, since the hardware does not work
      * from there; the rest when a window holds more than a mistake would make.
      *
-     * @param  SecurityEventKind  $kind  The kind.
+     * @param  SecurityEventType  $type  The type.
      */
-    public static function defaultAlertAt(SecurityEventKind $kind): int
+    public static function defaultAlertAt(SecurityEventType $type): int
     {
-        return match ($kind) {
-            SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume, SecurityEventKind::KeyOutsideBuilding => 1,
-            SecurityEventKind::PermissionRefused => 10,
-            SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword, SecurityEventKind::WrongPasswordForAddress => 20,
-            SecurityEventKind::AddressBlocked => 100,
-            SecurityEventKind::KeyPasswordChecksOverLimit, SecurityEventKind::KeyLinkRequestsOverLimit, SecurityEventKind::KeyBrowsersOverLimit => 1,
-            SecurityEventKind::MarkedKeyOutlivesMaker => 1,
+        return match ($type) {
+            SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume, SecurityEventType::KeyOutsideBuilding => 1,
+            SecurityEventType::PermissionRefused => 10,
+            SecurityEventType::OverLimit, SecurityEventType::BadCredential, SecurityEventType::WrongPassword, SecurityEventType::WrongPasswordForAddress => 20,
+            SecurityEventType::AddressBlocked => 100,
+            SecurityEventType::KeyPasswordChecksOverLimit, SecurityEventType::KeyLinkRequestsOverLimit, SecurityEventType::KeyBrowsersOverLimit => 1,
+            SecurityEventType::MarkedKeyOutlivesMaker => 1,
         };
     }
 
@@ -122,24 +122,24 @@ final class RateLimitSettings
             ? null : 'This is the name of the header the front states the scheme in, such as '.self::DEFAULT_FRONT_SCHEME_HEADER.': letters, digits and dashes, at most '.self::HEADER_NAME_MAX_LENGTH.'.';
     }
 
-    /** The highest count of one window a kind may be set to reach the queue at: higher would silence it. */
+    /** The highest count of one window a type may be set to reach the queue at: higher would silence it. */
     public const int MOST_ALERT_AT = 1000;
 
     /**
-     * The check of a kind's setting for the count at which it reaches the queue: exactly 1 for a key's
-     * kinds and for a first-party frontend's key that outlived its maker, each counted once for what it
+     * The check of a type's setting for the count at which it reaches the queue: exactly 1 for a key's
+     * types and for a first-party frontend's key that outlived its maker, each counted once for what it
      * marks, so any other number would end that alert; from 1 to {@see MOST_ALERT_AT} for the rest, which
      * no window of a working limit fails to reach when it is being abused.
      *
-     * @param  SecurityEventKind  $kind  The kind.
+     * @param  SecurityEventType  $type  The type.
      * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
      */
-    public static function alertAtCheck(SecurityEventKind $kind): \Closure
+    public static function alertAtCheck(SecurityEventType $type): \Closure
     {
-        if (in_array($kind, [SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume], true)) {
+        if (in_array($type, [SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume], true)) {
             return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A key\'s new address and its unusual volume are each counted once, so each alerts at 1 and at nothing else.';
         }
-        if ($kind === SecurityEventKind::MarkedKeyOutlivesMaker) {
+        if ($type === SecurityEventType::MarkedKeyOutlivesMaker) {
             return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A first-party frontend\'s key that outlived its maker is counted once, so it alerts at 1 and at nothing else.';
         }
 
@@ -182,8 +182,8 @@ final class RateLimitSettings
             new SettingDeclaration(self::SECURITY_ALERT_HOURS, SettingType::Integer, self::DEFAULT_SECURITY_ALERT_HOURS),
             new SettingDeclaration(self::TYPED_ADDRESS_PER_TARGET, SettingType::Integer, self::DEFAULT_TYPED_ADDRESS_PER_TARGET),
         ];
-        foreach (SecurityEventKind::cases() as $kind) {
-            $declarations[] = new SettingDeclaration(self::alertAt($kind), SettingType::Integer, self::defaultAlertAt($kind));
+        foreach (SecurityEventType::cases() as $type) {
+            $declarations[] = new SettingDeclaration(self::alertAt($type), SettingType::Integer, self::defaultAlertAt($type));
         }
         foreach (RateLimitClass::cases() as $class) {
             $declarations[] = new SettingDeclaration(self::perSource($class), SettingType::Integer, self::defaultPerSource($class));

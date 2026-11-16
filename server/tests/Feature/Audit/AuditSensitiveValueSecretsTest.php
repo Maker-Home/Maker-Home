@@ -94,7 +94,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $after = DB::table('audit_sensitive_values')->where('public_id', $before->public_id)->first();
         $this->assertNotNull($after);
         $this->assertStringStartsWith('{enc:'.($this->retired->version + 1).'.1}', (string) $after->encrypted_values);
-        $this->assertSame([$before->audit_entry_id, $before->record_kind, $before->record_public_id, $before->field], [$after->audit_entry_id, $after->record_kind, $after->record_public_id, $after->field]);
+        $this->assertSame([$before->audit_entry_id, $before->record_type, $before->record_public_id, $before->field], [$after->audit_entry_id, $after->record_type, $after->record_public_id, $after->field]);
         $alone = new Keyring($this->current, [], $this->app->make(RandomSource::class));
         $this->assertSame(['after' => 'kept-apart@example.org'], json_decode($alone->decrypt(AuditChainWriter::sensitiveValuePurpose(), (string) $after->encrypted_values), true));
         $this->assertEquals($entry, DB::table('audit_entries')->where('id', $before->audit_entry_id)->first());

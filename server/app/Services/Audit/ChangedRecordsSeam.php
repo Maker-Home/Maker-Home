@@ -6,7 +6,7 @@ namespace App\Services\Audit;
 
 use App\Contracts\ChangedRecordsListener;
 use App\Enums\AuditAction;
-use App\Enums\AuditEntryKind;
+use App\Enums\AuditEntryType;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\Audit\PendingEntry;
@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The audit path's one seam (docs/design.md AUD-1): just before a transaction commits, after its committing
- * listeners have run and before its entries are written, it hands the kinds and the public ids of the
+ * listeners have run and before its entries are written, it hands the types and the public ids of the
  * records the transaction made, changed or removed to every registered listener ({@see
  * ChangedRecordsListener}). It hands them from the entries held for the commit, so a change rolled back,
  * whose entries were dropped with it, is handed to nobody; a reading, an export and a removal of kept-apart
@@ -46,10 +46,10 @@ final readonly class ChangedRecordsSeam
     {
         $changed = [];
         foreach ($entries as $entry) {
-            if ($entry->kind !== AuditEntryKind::Change || ! in_array($entry->action, [AuditAction::Created, AuditAction::Updated, AuditAction::Deleted], true)) {
+            if ($entry->type !== AuditEntryType::Change || ! in_array($entry->action, [AuditAction::Created, AuditAction::Updated, AuditAction::Deleted], true)) {
                 continue;
             }
-            $changed[$entry->recordKind."\0".$entry->recordPublicId] ??= new ChangedRecord($entry->recordKind, $entry->recordPublicId);
+            $changed[$entry->recordType."\0".$entry->recordPublicId] ??= new ChangedRecord($entry->recordType, $entry->recordPublicId);
         }
 
         return array_values($changed);

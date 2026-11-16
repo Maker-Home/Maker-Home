@@ -6,7 +6,7 @@ namespace Tests\Feature\RateLimits;
 
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\RefusalResponse;
@@ -108,7 +108,7 @@ final class RefusedCredentialTest extends RateLimitsTestCase
     private function counts(string $subject): array
     {
         $counts = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::BadCredential->value)->where('subject', $subject)->pluck('count');
+            ->where('type', SecurityEventType::BadCredential->value)->where('subject', $subject)->pluck('count');
 
         return array_values(array_map(static fn (mixed $count): int => (int) $count, $counts->all()));
     }

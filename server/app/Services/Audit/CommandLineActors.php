@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Audit;
 
 use App\Contracts\OperatorFacts;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Support\Audit\Actor;
 use App\Support\PublicId;
@@ -40,8 +40,8 @@ final readonly class CommandLineActors
 
         return new Actor(
             origin: ActorOrigin::CommandLine,
-            kind: ActorKind::CommandLine,
-            credentialKind: CredentialKind::CommandLine,
+            type: ActorType::CommandLine,
+            credentialType: CredentialType::CommandLine,
             requestId: is_string($requestId) ? $requestId : null,
             forPersonId: $forPerson->value,
             host: $this->operator->host(),

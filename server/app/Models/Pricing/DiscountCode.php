@@ -6,7 +6,7 @@ namespace App\Models\Pricing;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A discount code (docs/design.md PAY-17, R187): the code a payer types, kept in capitals, its words, and
- * what it takes off a line of one kind, or of any kind but a donation: an amount in minor units of a
+ * what it takes off a line of one type, or of any type but a donation: an amount in minor units of a
  * currency, or a share in millionths, never both. Its limits: one person or anyone, how many uses in all
  * and for one person, and the days it may be used on, both ends included. What it takes off never changes
  * once it is made; its limits and its end do, and it can be ended at once, after which it is never usable
@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $code
  * @property string $words What it is, as the line's adjustment says it.
- * @property ?InvoiceLineKind $line_kind The kind of line it applies to; null for any kind but a donation.
+ * @property ?InvoiceLineType $line_type The type of line it applies to; null for any type but a donation.
  * @property ?int $amount_off What it takes off, in minor units; null where it takes a share.
  * @property ?string $amount_off_currency The ISO 4217 code of that amount.
  * @property ?int $share_off_millionths The share it takes off, in millionths: 250000 is a quarter.
@@ -46,7 +46,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('discount_codes')]
-#[Fillable(['code', 'words', 'line_kind', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on', 'ended_at'])]
+#[Fillable(['code', 'words', 'line_type', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on', 'ended_at'])]
 final class DiscountCode extends Model implements AuditedRecord
 {
     use Audited;
@@ -65,7 +65,7 @@ final class DiscountCode extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'code' => AuditClass::Ordinary,
             'words' => AuditClass::Ordinary,
-            'line_kind' => AuditClass::Ordinary,
+            'line_type' => AuditClass::Ordinary,
             'amount_off' => AuditClass::Ordinary,
             'amount_off_currency' => AuditClass::Ordinary,
             'share_off_millionths' => AuditClass::Ordinary,
@@ -119,7 +119,7 @@ final class DiscountCode extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'line_kind' => InvoiceLineKind::class,
+            'line_type' => InvoiceLineType::class,
             'amount_off' => 'integer',
             'share_off_millionths' => 'integer',
             'for_person_id' => 'integer',

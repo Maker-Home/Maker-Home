@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\AddHardwareRequest;
 use App\ApiClient\AddHardwareRequestLocation;
 use App\ApiClient\ApiClient;
-use App\ApiClient\HardwareKind;
+use App\ApiClient\HardwareType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
@@ -55,9 +55,9 @@ final readonly class AddHardware
     public function __invoke(Request $request): RedirectResponse|Response
     {
         $backTo = $this->urls->route('admin.hardware.new');
-        $kind = HardwareKind::tryFrom(FormInput::text($request, 'kind'));
-        if ($kind === null) {
-            $this->feedback->refused(new ShownRefusal('malformed', 'Nothing was added: choose what type of hardware it is.', ['kind' => 'Choose what type of hardware it is.']), self::FORM);
+        $type = HardwareType::tryFrom(FormInput::text($request, 'type'));
+        if ($type === null) {
+            $this->feedback->refused(new ShownRefusal('malformed', 'Nothing was added: choose what type of hardware it is.', ['type' => 'Choose what type of hardware it is.']), self::FORM);
             $request->flashExcept(['_token']);
 
             return new RedirectResponse($backTo, 303);
@@ -66,7 +66,7 @@ final readonly class AddHardware
         $shopId = FormInput::filled($request, 'shopId');
         $added = $this->api->addHardware(new AddHardwareRequest(
             FormInput::text($request, 'name'),
-            $kind,
+            $type,
             $location === null ? Omitted::Field : new AddHardwareRequestLocation($location->type, $location->id),
             $shopId ?? Omitted::Field,
         ), FormInput::text($request, IdempotencyKeys::FIELD));

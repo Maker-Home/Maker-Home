@@ -115,6 +115,6 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      */
     private static function foldKey(RoleGrant $grant): string
     {
-        return $grant->role_id.' '.($grant->limit_kind ?? '').' '.($grant->limit_record ?? '');
+        return $grant->role_id.' '.($grant->limit_type ?? '').' '.($grant->limit_record ?? '');
     }
 }

@@ -42,8 +42,8 @@ final readonly class ReadSignInSecurity
         return new SignInSecurity(
             $this->signInAddresses->of($personId)?->value,
             $this->passwords->has($personId),
-            $this->passwords->leastLength($personId),
-            $this->passwords->suggestedLength($personId),
+            $this->passwords->minPasswordLength($personId),
+            $this->passwords->suggestedPasswordLength($personId),
             $this->undos->ownChangeHeldUntil($personId),
             $personId->publicId(),
         );

@@ -8,7 +8,7 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\Client;
@@ -39,15 +39,15 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Frontend', 'permissions' => ['system.callerAddress.state', 'system.signIn.pass'], 'clientId' => $client->public_id], $admin['headers']);
 
-        $made->assertStatus(201)->assertJsonPath('integrationKey.firstParty', true)->assertJsonPath('integrationKey.clientId', $client->public_id)->assertJsonPath('integrationKey.kind', 'frontend');
+        $made->assertStatus(201)->assertJsonPath('integrationKey.firstParty', true)->assertJsonPath('integrationKey.clientId', $client->public_id)->assertJsonPath('integrationKey.type', 'frontend');
         $id = (string) $made->json('integrationKey.id');
         $key = $this->app->make(IntegrationKeyService::class)->find($id);
-        $this->assertSame([$client->public_id, IntegrationKeyKind::Frontend], [$key?->client_id, $key?->kind()]);
+        $this->assertSame([$client->public_id, IntegrationKeyType::Frontend], [$key?->client_id, $key?->type()]);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $admin['headers'])->assertStatus(200)
             ->assertJsonPath('firstParty', true)->assertJsonPath('clientId', $client->public_id)->assertJsonPath('outlivesMaker', false);
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $id));
         $this->assertSame([[true, $client->public_id]], array_map(static fn (array $item): array => [$item['firstParty'], $item['clientId']], $listed));
-        $this->assertSame([['integrationKeyId' => $id, 'kind' => 'frontend', 'readsPersonalData' => false, 'firstParty' => true, 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyCreated));
+        $this->assertSame([['integrationKeyId' => $id, 'type' => 'frontend', 'readsPersonalData' => false, 'firstParty' => true, 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyCreated));
     }
 
     public function test_any_other_key_says_it_is_no_first_party_frontends_and_names_no_client(): void

@@ -6,7 +6,7 @@ namespace App\Support;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
@@ -58,10 +58,10 @@ final readonly class Refusal
     }
 
     /**
-     * The kind of refusal, from the code.
+     * The type of refusal, from the code.
      */
-    public function kind(): RefusalKind
+    public function type(): RefusalType
     {
-        return $this->code->kind();
+        return $this->code->type();
     }
 }

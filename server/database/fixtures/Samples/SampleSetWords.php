@@ -46,7 +46,7 @@ final class SampleSetWords
     /** The room that was retired. */
     public const string RETIRED_ROOM = 'Unit 4933';
 
-    /** The categories of event, the kinds the organization's own site names. */
+    /** The categories of event, the types the organization's own site names. */
     public const array CATEGORIES = [
         'signOff' => 'Sign-off',
         'makeAndTake' => 'Make & Take',
@@ -80,7 +80,7 @@ final class SampleSetWords
         'timer555' => ['Electronics 101: 555 Timers', "This course will introduce participants to using a breadboard to prototype circuits, with resistors, capacitors and RC timing circuits made with a 555 timer. Along the way we will learn to read schematics.\nNo prior experience with electronics is required. All materials are provided.", 2000, 3000, null, 180, 9, [], false],
         'drawstringBag' => ['Make a Drawstring Bag!', "Come sew with us!\nIn this free class you will make a fun drawstring bag embellished with your initials and in doing so you will learn the basics of how to use a sewing machine.", 0, 0, null, 120, 6, [], false],
         'quilting' => ['Quilting 101', "Make a quilted patchwork potholder to learn the basics of quilting: a 6 inch square in the Railfence pattern.\nIdeally you can already sew a straight line on a sewing machine. Otherwise, this is a beginner-friendly class!", 2500, 5000, null, 240, 6, [], true],
-        'clayChia' => ['Clay Chia Pet Workshop', "In this beginner-friendly pottery workshop, you'll handbuild your own one-of-a-kind clay Chia Pet from scratch. Choose an animal, monster, mythical creature, or completely made-up character.\nNo pottery experience is needed.", 4500, 6500, null, 120, 19, [], true],
+        'clayChia' => ['Clay Chia Pet Workshop', "In this beginner-friendly pottery workshop, you'll handbuild your own one-of-a-type clay Chia Pet from scratch. Choose an animal, monster, mythical creature, or completely made-up character.\nNo pottery experience is needed.", 4500, 6500, null, 120, 19, [], true],
         'charcuterie' => ['Live Edge Prep - Make a Charcuterie Board', "Turn a debarked maple live edge board into a serving board you'll be proud to put on the table, using the shop's bandsaw, drill press, routers and random orbital sander.\nPrerequisites: Basic Shop Safety, and Planer, Bandsaw & Jointer. Students without the router sign-off will be trained and signed off on the router during class.", 5000, null, null, 360, 4, [], false],
         'freecadModeling' => ['Intro to 3D Modeling with FreeCAD', 'Dip your toes into FreeCAD, engineering 3D modeling software which is free to use for any purpose and works completely offline. We will simplify the screen to get past the first hurdle and model a part of your own.', 3000, null, null, 150, 6, [], false],
         'multimeter' => ['Multimeter Skills', 'Learn how to check for continuity, AC voltage, and AC current using a digital multimeter. You can bring your own multimeter or use one of ours.', 0, null, null, 60, 5, [], false],
@@ -102,7 +102,7 @@ final class SampleSetWords
             'description' => 'This is our weekly open house, open to everyone. We will be giving tours of our space throughout the evening. No registration needed, you can just show up.',
             'states' => [-3 => ['canceled', 'The building is closed tonight for the storm.']]],
         'sewAwesome' => ['title' => 'Sew Awesome!', 'category' => 'publicEvent', 'registration' => 'none', 'room' => 'sewingArea', 'weekday' => 7, 'start' => '17:30', 'minutes' => 180, 'every' => 2, 'run' => true,
-            'description' => 'Sewers, costumers, quilters, cosplayers, clothing designers, and textile artists & crafters of all kinds, come see what Tampa Hackerspace has to offer and meet others who share your interest in making things out of fabric and fiber!'],
+            'description' => 'Sewers, costumers, quilters, cosplayers, clothing designers, and textile artists & crafters of all types, come see what Tampa Hackerspace has to offer and meet others who share your interest in making things out of fabric and fiber!'],
         'boardGameNight' => ['title' => 'Board Game Night', 'category' => 'publicEvent', 'registration' => 'none', 'room' => 'tealDoor', 'weekday' => 6, 'start' => '19:00', 'minutes' => 180, 'every' => 'lastOfMonth', 'run' => true,
             'description' => "Bring games, bring food, bring a friend and let's have some fun!"],
         'tableTop' => ['title' => 'Table Top and TCG Maker Meetup', 'category' => 'publicEvent', 'registration' => 'here', 'room' => 'bigClassroom', 'weekday' => 5, 'start' => '18:30', 'minutes' => 180, 'every' => 6, 'member' => 0, 'nonmember' => 0, 'seats' => 12,

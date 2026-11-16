@@ -87,10 +87,10 @@ final class AuditedWriteTest extends TestCase
         $this->assertCount(1, $entries);
         $entry = $entries[0];
         $this->assertSame('created', $entry->action);
-        $this->assertSame('change', $entry->kind);
-        $this->assertSame('auditedThing', $entry->record_kind);
+        $this->assertSame('change', $entry->type);
+        $this->assertSame('auditedThing', $entry->record_type);
         $this->assertSame('P3rsonActing000000000a', $entry->actor_person_id);
-        $this->assertSame('token', $entry->credential_kind);
+        $this->assertSame('token', $entry->credential_type);
         $this->assertSame('R3questId0000000000001', $entry->request_id);
         $this->assertSame('203.0.113.7', $entry->stated_address);
         $this->assertSame('192.0.2.1', $entry->connection_address);
@@ -253,7 +253,7 @@ final class AuditedWriteTest extends TestCase
 
         $entry = $this->entriesOf($thing)[0];
         $this->assertSame(['commandLine', 'commandLine', 'P3rsonFor000000000001a', 'server-host', 'operator'],
-            [$entry->actor_origin, $entry->actor_kind, $entry->for_person_id, $entry->host, $entry->system_account]);
+            [$entry->actor_origin, $entry->actor_type, $entry->for_person_id, $entry->host, $entry->system_account]);
     }
 
     public function test_an_entry_that_cannot_be_written_at_a_manual_commit_leaves_nothing_and_the_next_save_is_recorded(): void
@@ -643,11 +643,11 @@ final class AuditedWriteTest extends TestCase
      * The entries of one record, oldest first.
      *
      * @param  AuditedThing  $thing  The record.
-     * @return list<object{action: string, kind: string, record_kind: string, changes: string, actor_person_id: ?string, credential_kind: string, request_id: ?string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, actor_origin: string, actor_kind: string, for_person_id: ?string, host: ?string, system_account: ?string}>
+     * @return list<object{action: string, type: string, record_type: string, changes: string, actor_person_id: ?string, credential_type: string, request_id: ?string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, actor_origin: string, actor_type: string, for_person_id: ?string, host: ?string, system_account: ?string}>
      */
     private function entriesOf(AuditedThing $thing): array
     {
-        /** @var list<object{action: string, kind: string, record_kind: string, changes: string, actor_person_id: ?string, credential_kind: string, request_id: ?string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, actor_origin: string, actor_kind: string, for_person_id: ?string, host: ?string, system_account: ?string}> $entries */
+        /** @var list<object{action: string, type: string, record_type: string, changes: string, actor_person_id: ?string, credential_type: string, request_id: ?string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, actor_origin: string, actor_type: string, for_person_id: ?string, host: ?string, system_account: ?string}> $entries */
         $entries = DB::table('audit_entries')->where('record_public_id', $thing->public_id)->orderBy('sequence')->get()->all();
 
         return $entries;

@@ -27,7 +27,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $response->assertStatus(204)->assertContent('');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertNotNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'));
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $removal = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
         $this->assertNotNull($removal);
         $this->assertSame(['added' => false, 'removed' => true, 'carriesPersonalData' => false, 'personalDataToNewAddress' => false], json_decode((string) $removal->facts, true), 'The removal is announced.');
@@ -46,7 +46,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(204);
 
         $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
-        $entry = DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertStringContainsString('"field": "encryptedSigningSecret", "auditClass": "secret"}', (string) $entry->changes, 'The trail says the secret changed, and not what it was.');
         $named = array_map(static fn (StoredSecret $secret): string => $secret->id, $this->app->make(WebhookSigningSecrets::class)->underOldKeys());

@@ -116,12 +116,12 @@ final readonly class Services
     }
 
     /**
-     * Set a service's lines apart in a tax class, or put them back in the class of their kind, on whose
+     * Set a service's lines apart in a tax class, or put them back in the class of their type, on whose
      * advice, through the tax table's one function for it ({@see TaxTable::setApart()}): a taxed class
      * takes somebody's advice, which the service's row keeps. A change that changes nothing writes nothing.
      *
      * @param  Service  $service  The service; it is given the stored values after the change.
-     * @param  ?string  $classKey  The class's key; null for the class of the kind of line `serviceTerm`.
+     * @param  ?string  $classKey  The class's key; null for the class of the type of line `serviceTerm`.
      * @param  ?string  $advisedBy  On whose advice; null where nobody's was given.
      * @return Service|Refusal A refusal: `unknownReference` naming `taxClassKey` for a key no class has;
      *                         `malformed` naming `advisedBy` for a taxed class with nobody's advice.

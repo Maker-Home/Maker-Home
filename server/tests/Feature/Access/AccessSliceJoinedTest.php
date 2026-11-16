@@ -6,7 +6,7 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
@@ -22,7 +22,7 @@ use Tests\Support\TableText;
  * ACC-1, ACC-3, ACC-4, ACC-8, API-22, INT-14, SEC-10, LOG-3): the bench's samples are checked with the
  * bench's key and answered as the reader's contract writes each row; a code an admin makes through the
  * operation is allowed, unknown once revoked, follows its person through a merge, and is refused while its
- * person is suspended; every kind of credential has its resolver; nothing scanned is kept; a key reads its
+ * person is suspended; every type of credential has its resolver; nothing scanned is kept; a key reads its
  * own state, its words and what it last said of itself; and a role that views access lists codes and does
  * nothing else.
  */
@@ -45,7 +45,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
     private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0];
 
     /** The own-state read of a general key named Sample reader, which stands for no hardware, byte for byte. */
-    private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"hardware":null}';
+    private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
 
     /** What the bench reader is told to show, as its own read writes it, byte for byte. */
     private const string BENCH_SCREEN = '"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}';
@@ -55,7 +55,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
     public function test_the_slice_joined_answers_as_the_readers_contract_says_and_keeps_nothing_scanned(): void
     {
-        $this->assertSame(AccessCredentialKind::cases(), $this->app->make(CredentialResolvers::class)->kinds(), 'Every kind of credential has its resolver in the booted application.');
+        $this->assertSame(AccessCredentialType::cases(), $this->app->make(CredentialResolvers::class)->types(), 'Every type of credential has its resolver in the booted application.');
         $this->app->make(AccessBenchFixture::class)->bench();
         $bench = ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT];
         $texts = [...array_keys(self::BENCH_ANSWERS), AccessBenchFixture::REVOKED];
@@ -120,9 +120,9 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT]);
 
         $read->assertStatus(200);
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys((array) $read->json()));
+        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
         $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.check.start'])->assertJsonPath('hardware.name', 'Sample reader')
-            ->assertJsonPath('hardware.kind', 'reader')->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.setUpEndsAt', null)->assertJsonPath('hardware.demonstration', null);
+            ->assertJsonPath('hardware.type', 'reader')->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.setUpExpiresAt', null)->assertJsonPath('hardware.demonstration', null);
         $this->assertStringContainsString(self::BENCH_SCREEN, (string) $read->getContent(), 'The bench reader, with its sample words.');
         $benchId = (string) DB::table('integration_keys')->where('name', AccessBenchFixture::KEY_NAME)->whereNull('revoked_at')->orderByDesc('id')->value('public_id');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$benchId, headers: $admin['headers'])->assertStatus(200)

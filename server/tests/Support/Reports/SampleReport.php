@@ -8,7 +8,7 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -30,7 +30,7 @@ final class SampleReport implements ReportDefinition
 
     /**
      * @param  string  $key  Its key, the test's own.
-     * @param  ReportPeriodKind  $period  What it is run for.
+     * @param  ReportPeriodType  $period  What it is run for.
      * @param  bool  $heavy  Whether it is heavy.
      * @param  Permission  $permission  The permission it needs.
      * @param  Closure(ReportQuery): list<ReportRowValues>  $rows  Its rows for a query.
@@ -44,7 +44,7 @@ final class SampleReport implements ReportDefinition
      */
     public function __construct(
         private readonly string $key,
-        private readonly ReportPeriodKind $period,
+        private readonly ReportPeriodType $period,
         private readonly bool $heavy,
         private readonly Permission $permission,
         private readonly Closure $rows,
@@ -125,7 +125,7 @@ final class SampleReport implements ReportDefinition
      * What it is run for.
      */
     #[\Override]
-    public function period(): ReportPeriodKind
+    public function period(): ReportPeriodType
     {
         return $this->period;
     }
@@ -136,7 +136,7 @@ final class SampleReport implements ReportDefinition
     #[\Override]
     public function comparesPeriods(): bool
     {
-        return $this->period === ReportPeriodKind::Period;
+        return $this->period === ReportPeriodType::Period;
     }
 
     /**

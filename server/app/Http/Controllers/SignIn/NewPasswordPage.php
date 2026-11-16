@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\NewPasswordRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkFacts;
@@ -19,7 +19,7 @@ use Illuminate\Routing\Redirector;
 
 /**
  * The page a set-up link or a reset link opens (docs/design.md SEC-20, SEC-21, OPS-31): the person
- * chooses a password, of the least length their account asks and with no rule about kinds of character.
+ * chooses a password, of the least length their account asks and with no rule about types of character.
  *
  * Setting it is the flow's ({@see SignInFlows::setPassword()}), which a first-party frontend's operation
  * runs too. A person who has a second factor gives it first, in this browser, for this link: until they
@@ -54,7 +54,7 @@ final readonly class NewPasswordPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, LinkKind::SetUp, LinkKind::Reset);
+        $facts = $this->flows->openedFacts($request, LinkType::SetUp, LinkType::Reset);
         if (! $facts instanceof LinkFacts) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
@@ -63,9 +63,9 @@ final readonly class NewPasswordPage extends SignInPageController
         }
 
         return $this->page('signIn.newPassword', [
-            'setUp' => $facts->kind === LinkKind::SetUp,
-            'leastLength' => $facts->leastLength,
-            'suggestedLength' => $facts->suggestedLength,
+            'setUp' => $facts->type === LinkType::SetUp,
+            'minPasswordLength' => $facts->minPasswordLength,
+            'suggestedPasswordLength' => $facts->suggestedPasswordLength,
         ]);
     }
 

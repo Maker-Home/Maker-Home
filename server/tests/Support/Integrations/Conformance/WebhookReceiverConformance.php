@@ -57,8 +57,8 @@ use PHPUnit\Framework\TestCase;
  * On both paths a call sent again is named by the same sender's id, and on the asking-back path every
  * proven call is named: with no age rule there, the sender's id is what stops a captured call posted
  * again from being worked twice (R205, PAY-54). A receiver that proves its signed calls at the door and
- * asks back for calls of another kind, as one with an older unsigned kind of notice does, says it proves
- * at the door, and the cases of unsigned calls hold its other kind to the same two steps.
+ * asks back for calls of another type, as one with an older unsigned type of notice does, says it proves
+ * at the door, and the cases of unsigned calls hold its other type to the same two steps.
  *
  * The suite sees what a receiver asks of its sender, not only its verdicts ({@see senderRequests()}): the
  * door's answer of ask back asks nobody, asking back for a call asks the sender at most once, and once

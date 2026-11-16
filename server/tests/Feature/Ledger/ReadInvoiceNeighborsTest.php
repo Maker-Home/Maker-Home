@@ -89,13 +89,13 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         [, $moneyOnly] = $this->signedIn([Permission::MoneyInvoiceList]);
         [, $as] = $this->signedIn(self::LISTS);
         $path = "/api/v1/invoices/{$invoice->public_id}/neighbors";
-        $countedBefore = (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count');
+        $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $path, headers: $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $path, headers: $moneyOnly)->assertStatus(404);
-        $this->assertGreaterThan($countedBefore, (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count'), 'A refusal is counted as a security event.');
+        $this->assertGreaterThan($countedBefore, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'A refusal is counted as a security event.');
         $this->callOperation('GET', $path.'?state=owing', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', $path.'?limit=2', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);
     }

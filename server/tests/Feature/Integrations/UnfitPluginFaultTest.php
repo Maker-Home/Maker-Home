@@ -258,7 +258,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     }
 
     /**
-     * The items of the system faults queue now, each as its kind and record id.
+     * The items of the system faults queue now, each as its type and record id.
      *
      * @return list<string>
      */
@@ -267,6 +267,6 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
 
-        return array_map(static fn (QueueFact $fact): string => $fact->kind->value.':'.$fact->recordId->value, $reader->items());
+        return array_map(static fn (QueueFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
     }
 }

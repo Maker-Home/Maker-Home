@@ -12,12 +12,12 @@ final readonly class QuotePriceRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  InvoiceLineKind  $kind  The kind of thing whose price is asked.
-     * @param  string|Omitted  $thingId  The id of the thing, such as a plan the public can buy, for a kind priced by what it is. A kind whose amount is the payer's, such as a donation, takes amount instead.
+     * @param  InvoiceLineType  $type  The type of thing whose price is asked.
+     * @param  string|Omitted  $thingId  The id of the thing, such as a plan the public can buy, for a type priced by what it is. A type whose amount is the payer's, such as a donation, takes amount instead.
      * @param  string|Omitted  $code  A discount code the payer typed, in any case. A code that cannot be used is refused, whatever the reason, and counted as a wrong guess against the caller's address.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string|Omitted $thingId = Omitted::Field,
         public MoneyInput|Omitted $amount = Omitted::Field,
         public string|Omitted $code = Omitted::Field,
@@ -33,7 +33,7 @@ final readonly class QuotePriceRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::case(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             thingId: array_key_exists('thingId', $data) ? (Decode::asString($data['thingId'])) : Omitted::Field,
             amount: array_key_exists('amount', $data) ? (MoneyInput::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
             code: array_key_exists('code', $data) ? (Decode::asString($data['code'])) : Omitted::Field,
@@ -48,7 +48,7 @@ final readonly class QuotePriceRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         if ($this->thingId !== Omitted::Field) {
             $fields['thingId'] = $this->thingId;
         }

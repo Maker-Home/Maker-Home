@@ -7,9 +7,9 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerAdjustmentKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Memberships\MembershipWriter;
@@ -175,7 +175,7 @@ final readonly class MoneySamples implements SampleChapter
             while ($through !== null && $through < $context->today()) {
                 $start = self::dayAfter($through);
                 $end = self::termEnd($start, $plan->term);
-                $this->term($context, $person, $membership, $plan, $start, $end, LedgerInvoiceKind::Renewal, true, null);
+                $this->term($context, $person, $membership, $plan, $start, $end, LedgerInvoiceType::Renewal, true, null);
                 $made++;
                 $through = $end;
             }
@@ -244,13 +244,13 @@ final readonly class MoneySamples implements SampleChapter
                 $unpaid++;
             }
             $end = CarbonImmutable::parse(self::termStart($anchor, $plan->term, $place - $back + 1))->subDay()->format('Y-m-d');
-            $kind = $place === 0 && $sample->joins > 0.0 ? LedgerInvoiceKind::Joining : LedgerInvoiceKind::Renewal;
-            $actions[] = new SampleAction($at, $this->key(), function () use ($context, $sample, $plan, $day, $end, $kind, $pay, $outside): int {
+            $type = $place === 0 && $sample->joins > 0.0 ? LedgerInvoiceType::Joining : LedgerInvoiceType::Renewal;
+            $actions[] = new SampleAction($at, $this->key(), function () use ($context, $sample, $plan, $day, $end, $type, $pay, $outside): int {
                 $byHand = $pay && $plan->term === PlanTerm::Yearly && $outside['left'] > 0;
                 if ($byHand) {
                     $outside['left']--;
                 }
-                $this->term($context, $context->people[$sample->number], $context->memberships[$sample->number], $plan, $day, $end, $kind, $pay, $byHand ? ($outside['left'] % 2 === 0 ? LedgerOutsideMethod::Check : LedgerOutsideMethod::Cash) : null);
+                $this->term($context, $context->people[$sample->number], $context->memberships[$sample->number], $plan, $day, $end, $type, $pay, $byHand ? ($outside['left'] % 2 === 0 ? LedgerOutsideMethod::Check : LedgerOutsideMethod::Cash) : null);
 
                 return 1;
             });
@@ -268,24 +268,24 @@ final readonly class MoneySamples implements SampleChapter
      * @param  Plan  $plan  Its plan.
      * @param  string  $start  The term's first day, `Y-m-d`.
      * @param  string  $end  Its last day, `Y-m-d`.
-     * @param  LedgerInvoiceKind  $kind  A joining or a renewal.
+     * @param  LedgerInvoiceType  $type  A joining or a renewal.
      * @param  bool  $pay  Whether it is paid.
      * @param  ?LedgerOutsideMethod  $byHand  How it was paid at the front desk; null for through the plugin.
      */
-    private function term(SampleContext $context, Person $payer, Membership $membership, Plan $plan, string $start, string $end, LedgerInvoiceKind $kind, bool $pay, ?LedgerOutsideMethod $byHand): void
+    private function term(SampleContext $context, Person $payer, Membership $membership, Plan $plan, string $start, string $end, LedgerInvoiceType $type, bool $pay, ?LedgerOutsideMethod $byHand): void
     {
         $words = sprintf(SampleSetWords::REASONS['term'], $plan->name, $start, $end);
         $invoice = self::accepted($this->ledger->raise(new NewInvoice(
             $payer,
-            $kind,
-            [new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, $membership->public_id, $words, $plan->price(), new LineTerm($start, $end)))],
+            $type,
+            [new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, $words, $plan->price(), new LineTerm($start, $end)))],
             $start,
         )));
         if (! $pay) {
             return;
         }
         $this->pay($context, $invoice, $byHand);
-        if ($this->handlers->of(InvoiceLineKind::MembershipTerm) === null) {
+        if ($this->handlers->of(InvoiceLineType::MembershipTerm) === null) {
             self::accepted($this->memberships->recordPeriod($membership, $start, $end, MembershipWriter::Payment));
         }
     }
@@ -312,13 +312,13 @@ final readonly class MoneySamples implements SampleChapter
             $payer = $sample->guardian !== null ? $context->people[$sample->guardian] : $context->people[$sample->number];
             $invoice = self::accepted($this->ledger->raise(new NewInvoice(
                 $payer,
-                LedgerInvoiceKind::ByHand,
-                [new PricedLine(new DueItem(InvoiceLineKind::ClassSeat, $event->public_id, sprintf(SampleSetWords::REASONS['classSeat'], $row['title']), $this->money($price)))],
+                LedgerInvoiceType::ByHand,
+                [new PricedLine(new DueItem(InvoiceLineType::ClassSeat, $event->public_id, sprintf(SampleSetWords::REASONS['classSeat'], $row['title']), $this->money($price)))],
                 $this->today($context),
             )));
             if ($outside['waived'] > 0) {
                 $outside['waived']--;
-                self::accepted($this->ledger->adjust($invoice, $this->lines($invoice)[0], LedgerAdjustmentKind::Waive, intdiv($price, 2), SampleSetWords::REASONS['waived'], $context->admin()));
+                self::accepted($this->ledger->adjust($invoice, $this->lines($invoice)[0], LedgerAdjustmentType::Waive, intdiv($price, 2), SampleSetWords::REASONS['waived'], $context->admin()));
             }
             $this->pay($context, $invoice, null);
 
@@ -348,8 +348,8 @@ final readonly class MoneySamples implements SampleChapter
             $title = SampleSetWords::EVENTS[explode(':', $missed)[0]]['title'];
             $invoice = self::accepted($this->ledger->raise(new NewInvoice(
                 $context->people[$sample->number],
-                LedgerInvoiceKind::ByHand,
-                [new PricedLine(new DueItem(InvoiceLineKind::NoShowFee, $event->public_id, sprintf(SampleSetWords::REASONS['noShow'], $title), $this->money(SampleSetWords::NO_SHOW_LADDER[min($place, 3)])))],
+                LedgerInvoiceType::ByHand,
+                [new PricedLine(new DueItem(InvoiceLineType::NoShowFee, $event->public_id, sprintf(SampleSetWords::REASONS['noShow'], $title), $this->money(SampleSetWords::NO_SHOW_LADDER[min($place, 3)])))],
                 $this->today($context),
                 blocksRegistrations: true,
                 reason: sprintf(SampleSetWords::REASONS['noShow'], $title),

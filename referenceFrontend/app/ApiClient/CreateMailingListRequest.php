@@ -13,14 +13,14 @@ final readonly class CreateMailingListRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  What the list is called, one line.
-     * @param  MailingListKind  $kind  A computed list follows the roll by itself; a subscribed list is joined and left.
+     * @param  MailingListType  $type  A computed list follows the roll by itself; a subscribed list is joined and left.
      * @param  string|Omitted  $description  What the list is for, shown to people choosing it.
      * @param  CreateMailingListRequestPeopleSet|Omitted  $peopleSet  The set of people a computed list is, sent exactly for a computed list. A set that is no part's, or a plan or role not on record, is refused with unknownReference.
      * @param  bool|Omitted  $openToPublic  Whether the public may ask to join it: a subscribed list only.
      */
     public function __construct(
         public string $name,
-        public MailingListKind $kind,
+        public MailingListType $type,
         public string|Omitted $description = Omitted::Field,
         public CreateMailingListRequestPeopleSet|Omitted $peopleSet = Omitted::Field,
         public bool|Omitted $openToPublic = Omitted::Field,
@@ -37,7 +37,7 @@ final readonly class CreateMailingListRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            kind: Decode::case(MailingListKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(MailingListType::class, Decode::asString(Decode::field($data, 'type'))),
             description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             peopleSet: array_key_exists('peopleSet', $data) ? (CreateMailingListRequestPeopleSet::fromArray(Decode::asObject($data['peopleSet']))) : Omitted::Field,
             openToPublic: array_key_exists('openToPublic', $data) ? (Decode::asBool($data['openToPublic'])) : Omitted::Field,
@@ -53,7 +53,7 @@ final readonly class CreateMailingListRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         if ($this->description !== Omitted::Field) {
             $fields['description'] = $this->description;
         }

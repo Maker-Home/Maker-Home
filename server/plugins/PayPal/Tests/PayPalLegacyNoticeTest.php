@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
-use App\Enums\Integrations\SubscriptionReportKind;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalApi;
@@ -128,9 +128,9 @@ final class PayPalLegacyNoticeTest extends TestCase
     }
 
     /**
-     * A message posted again is named alike and a notice of no payment by its kind and its body.
+     * A message posted again is named alike and a notice of no payment by its type and its body.
      */
-    public function test_a_message_posted_again_is_named_alike_and_a_notice_of_no_payment_by_its_kind_and_its_body(): void
+    public function test_a_message_posted_again_is_named_alike_and_a_notice_of_no_payment_by_its_type_and_its_body(): void
     {
         $payment = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
         $ended = array_filter(PayPalHarness::subscriptionPayment(['txn_type' => 'subscr_eot', 'txn_id' => '', 'payment_status' => '', 'payment_date' => '']), static fn (string $value): bool => $value !== '');
@@ -146,9 +146,9 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertSame('payment:61E67681CH3238416:Completed', $first, 'A payment is named by its id with its status (PAY-54 step 4).');
         $this->assertSame($first, $again, 'A message posted again is the same call, so the worker sets it aside.');
         $this->assertNotNull($endedFirst);
-        $this->assertStringStartsWith('notice:subscr_eot:I-3XV47BD5TPRA:', $endedFirst, 'A notice of no payment is named by its kind, its subscription and a digest of its body.');
+        $this->assertStringStartsWith('notice:subscr_eot:I-3XV47BD5TPRA:', $endedFirst, 'A notice of no payment is named by its type, its subscription and a digest of its body.');
         $this->assertSame($endedFirst, $endedAgain);
-        $this->assertNotSame($endedFirst, $endedNext, 'Another notice of the same kind is another call.');
+        $this->assertNotSame($endedFirst, $endedNext, 'Another notice of the same type is another call.');
     }
 
     /**
@@ -172,7 +172,7 @@ final class PayPalLegacyNoticeTest extends TestCase
             $this->assertSame(CallProofVerdict::Proven, $proof->verdict, $case);
             $this->assertInstanceOf(ProcessedCall::class, $processed, $case);
             $this->assertCount(1, $processed->reports, "{$case}: the address, in any case of letters, says the message is the account's own.");
-            $this->assertSame(SubscriptionReportKind::PaymentReceived, $processed->reports[0]->kind, $case);
+            $this->assertSame(SubscriptionReportType::PaymentReceived, $processed->reports[0]->type, $case);
         }
     }
 
@@ -219,7 +219,7 @@ final class PayPalLegacyNoticeTest extends TestCase
 
         foreach ($reports as $report) {
             $this->assertInstanceOf(SubscriptionReport::class, $report);
-            $this->assertSame([SubscriptionReportKind::Refunded, '61E67681CH3238416', 'Refunded'], [$report->kind, $report->paymentReference, $report->companyStatus]);
+            $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Refunded'], [$report->type, $report->paymentReference, $report->companyStatus]);
         }
         $this->assertSame(['7MS51296C8217391L', '8NT62307D9328402M'], array_map(static fn (mixed $report): ?string => $report instanceof SubscriptionReport ? $report->refundReference : null, $reports), 'Each carries the refund\'s own id, so the second is not taken for the first sent again.');
     }
@@ -263,37 +263,37 @@ final class PayPalLegacyNoticeTest extends TestCase
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(SubscriptionReport::class, $report);
         $this->assertSame(
-            [SubscriptionReportKind::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'USD', 'member@example.org'],
-            [$report->kind, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->amount?->currency, $report->payerAddress],
+            [SubscriptionReportType::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'USD', 'member@example.org'],
+            [$report->type, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->amount?->currency, $report->payerAddress],
         );
         $this->assertSame('2027-01-14T16:30:00+00:00', $report->at->setTimezone(new \DateTimeZone('UTC'))->format('c'), 'PayPal writes its time in its own zone.');
     }
 
     /**
-     * Each kind of message is translated as itself.
+     * Each type of message is translated as itself.
      */
-    public function test_each_kind_of_message_is_translated_as_itself(): void
+    public function test_each_type_of_message_is_translated_as_itself(): void
     {
         $cases = [
-            'failed' => [['txn_type' => 'subscr_failed', 'payment_status' => 'Failed'], SubscriptionReportKind::PaymentFailed, '61E67681CH3238416'],
-            'skipped' => [['txn_type' => 'recurring_payment_skipped', 'txn_id' => '', 'payment_status' => ''], SubscriptionReportKind::PaymentFailed, 'a2c3d1f0b9e8a'],
-            'denied' => [['payment_status' => 'Denied'], SubscriptionReportKind::PaymentFailed, '61E67681CH3238416'],
-            'canceled' => [['txn_type' => 'subscr_cancel', 'txn_id' => '', 'payment_status' => '', 'subscr_date' => '10:00:00 Feb 01, 2027 PST', 'payment_date' => ''], SubscriptionReportKind::Ended, null],
-            'expired' => [['txn_type' => 'subscr_eot', 'txn_id' => '', 'payment_status' => ''], SubscriptionReportKind::Ended, null],
-            'refunded' => [['txn_type' => '', 'payment_status' => 'Refunded', 'mc_gross' => '-45.00', 'txn_id' => '7MS51296C8217391L', 'parent_txn_id' => '61E67681CH3238416'], SubscriptionReportKind::Refunded, '61E67681CH3238416'],
-            'pending' => [['payment_status' => 'Pending'], SubscriptionReportKind::Other, '61E67681CH3238416'],
-            'outstanding payment' => [['txn_type' => 'recurring_payment_outstanding_payment'], SubscriptionReportKind::PaymentReceived, '61E67681CH3238416'],
-            'outstanding payment failed' => [['txn_type' => 'recurring_payment_outstanding_payment_failed', 'payment_status' => 'Failed'], SubscriptionReportKind::PaymentFailed, '61E67681CH3238416'],
-            'signed up' => [['txn_type' => 'subscr_signup', 'txn_id' => '', 'payment_status' => '', 'mc_gross' => '', 'mc_amount3' => '45.00', 'period3' => '1 M'], SubscriptionReportKind::Other, null],
+            'failed' => [['txn_type' => 'subscr_failed', 'payment_status' => 'Failed'], SubscriptionReportType::PaymentFailed, '61E67681CH3238416'],
+            'skipped' => [['txn_type' => 'recurring_payment_skipped', 'txn_id' => '', 'payment_status' => ''], SubscriptionReportType::PaymentFailed, 'a2c3d1f0b9e8a'],
+            'denied' => [['payment_status' => 'Denied'], SubscriptionReportType::PaymentFailed, '61E67681CH3238416'],
+            'canceled' => [['txn_type' => 'subscr_cancel', 'txn_id' => '', 'payment_status' => '', 'subscr_date' => '10:00:00 Feb 01, 2027 PST', 'payment_date' => ''], SubscriptionReportType::Ended, null],
+            'expired' => [['txn_type' => 'subscr_eot', 'txn_id' => '', 'payment_status' => ''], SubscriptionReportType::Ended, null],
+            'refunded' => [['txn_type' => '', 'payment_status' => 'Refunded', 'mc_gross' => '-45.00', 'txn_id' => '7MS51296C8217391L', 'parent_txn_id' => '61E67681CH3238416'], SubscriptionReportType::Refunded, '61E67681CH3238416'],
+            'pending' => [['payment_status' => 'Pending'], SubscriptionReportType::Other, '61E67681CH3238416'],
+            'outstanding payment' => [['txn_type' => 'recurring_payment_outstanding_payment'], SubscriptionReportType::PaymentReceived, '61E67681CH3238416'],
+            'outstanding payment failed' => [['txn_type' => 'recurring_payment_outstanding_payment_failed', 'payment_status' => 'Failed'], SubscriptionReportType::PaymentFailed, '61E67681CH3238416'],
+            'signed up' => [['txn_type' => 'subscr_signup', 'txn_id' => '', 'payment_status' => '', 'mc_gross' => '', 'mc_amount3' => '45.00', 'period3' => '1 M'], SubscriptionReportType::Other, null],
         ];
-        foreach ($cases as $name => [$changes, $kind, $payment]) {
+        foreach ($cases as $name => [$changes, $type, $payment]) {
             $fields = array_filter(PayPalHarness::subscriptionPayment($changes), static fn (string $value): bool => $value !== '');
             $harness = new PayPalHarness($this->now);
 
             $report = $harness->plugin()->process($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
             $this->assertInstanceOf(SubscriptionReport::class, $report, $name);
-            $this->assertSame([$kind, $payment], [$report->kind, $report->paymentReference], $name);
+            $this->assertSame([$type, $payment], [$report->type, $report->paymentReference], $name);
         }
     }
 
@@ -308,7 +308,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         $report = $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
         $this->assertInstanceOf(SubscriptionReport::class, $report);
-        $this->assertSame([SubscriptionReportKind::Refunded, '61E67681CH3238416', 'Reversed', 4500], [$report->kind, $report->paymentReference, $report->companyStatus, $report->amount?->amount]);
+        $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Reversed', 4500], [$report->type, $report->paymentReference, $report->companyStatus, $report->amount?->amount]);
     }
 
     /**
@@ -321,7 +321,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         $report = $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
         $this->assertInstanceOf(SubscriptionReport::class, $report);
-        $this->assertSame([SubscriptionReportKind::Other, 45000, 12], [$report->kind, $report->amount?->amount, $report->intervalMonths]);
+        $this->assertSame([SubscriptionReportType::Other, 45000, 12], [$report->type, $report->amount?->amount, $report->intervalMonths]);
         $this->assertSame('2027-02-01T18:00:00+00:00', $report->at->setTimezone(new \DateTimeZone('UTC'))->format('c'));
     }
 
@@ -337,10 +337,10 @@ final class PayPalLegacyNoticeTest extends TestCase
             $report = $this->harness->plugin()->process($this->stored($body))->reports[0] ?? null;
 
             $this->assertInstanceOf(SubscriptionReport::class, $report, $charset);
-            $reports[$charset] = [$report->kind, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->payerAddress];
+            $reports[$charset] = [$report->type, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->payerAddress];
         }
 
-        $this->assertSame([[SubscriptionReportKind::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'member@example.org']], array_values(array_unique($reports, SORT_REGULAR)), 'Only plain values are reported, and none depends on the character set.');
+        $this->assertSame([[SubscriptionReportType::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'member@example.org']], array_values(array_unique($reports, SORT_REGULAR)), 'Only plain values are reported, and none depends on the character set.');
     }
 
     /**
@@ -406,9 +406,9 @@ final class PayPalLegacyNoticeTest extends TestCase
     }
 
     /**
-     * A call that is neither kind of notification is refused at the door.
+     * A call that is neither type of notification is refused at the door.
      */
-    public function test_a_call_that_is_neither_kind_of_notification_is_refused_at_the_door(): void
+    public function test_a_call_that_is_neither_type_of_notification_is_refused_at_the_door(): void
     {
         $proof = $this->harness->plugin()->prove(new IncomingCall('hello', 'text/plain', [], $this->now));
 

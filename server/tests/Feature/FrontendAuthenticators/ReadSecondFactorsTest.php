@@ -60,7 +60,7 @@ final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
 
         $this->as('GET', $this->of($theirs['person'], 'secondFactors'), $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->as('GET', '/people/'.$this->ids->next()->value.'/secondFactors', $as)->assertStatus(404);
-        $this->as('GET', $this->of($as['person'], 'secondFactors?kind=authenticator'), $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->as('GET', $this->of($as['person'], 'secondFactors?type=authenticator'), $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 
     public function test_it_needs_the_frontends_marked_key_and_a_browser_signed_in_to_the_tokens_session(): void

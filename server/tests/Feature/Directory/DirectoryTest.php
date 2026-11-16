@@ -7,7 +7,7 @@ namespace Tests\Feature\Directory;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Directory\DirectoryListing;
 use App\Models\People\ContactPoint;
@@ -59,7 +59,7 @@ final class DirectoryTest extends DirectoryTestCase
 
         $this->assertSame('no-store', $entry->headers->get('Cache-Control'));
         $this->assertSame(['personId', 'name', 'hasPhoto', 'email', 'fields'], array_keys((array) $entry->json()));
-        $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('kind', ContactPointKind::Email->value)->where('for_messages', true)->value('value');
+        $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->where('for_messages', true)->value('value');
         $entry->assertJsonPath('name', $listed->name)->assertJsonPath('hasPhoto', false)->assertJsonPath('email', $email)
             ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'value' => 'Laser cutting']]);
         $this->callOperation('GET', '/api/v1/directoryListings/'.$listed->public_id.'/photo', headers: $as)->assertStatus(404);

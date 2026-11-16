@@ -13,7 +13,7 @@ use App\Support\SettingDeclaration;
  */
 final readonly class IntegrationSettings
 {
-    /** The seconds one call to a plugin may take before it is a fault of the kind `timedOut`. */
+    /** The seconds one call to a plugin may take before it is a fault of the type `timedOut`. */
     public const string CALL_SECONDS = 'pluginCallSeconds';
 
     /** How many days a plugin's fault is kept. */

@@ -34,7 +34,7 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found), 'The form carries an idempotency key the page drew.');
         $key = $found[1] ?? '';
-        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idKindSeen' => 'Driver license', 'idempotencyKey' => $key])
+        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license', 'idempotencyKey' => $key])
             ->assertRedirect(self::PAGE);
         $asked = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
         $this->assertSame(['operationId' => 'changeSignInAddressForPerson', 'pathParameters' => ['personId' => self::OTHER]], $asked);
@@ -46,7 +46,7 @@ final class PersonPageTest extends AdminTestCase
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/signInAddressChanges');
         $this->assertCount(2, $calls);
-        $this->assertSame(['newAddress' => 'given@example.org', 'idKindSeen' => 'Driver license'], $calls[1]['body']);
+        $this->assertSame(['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license'], $calls[1]['body']);
         $this->assertSame($key, $calls[0]['headers']['Idempotency-Key']);
         $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the proof carries the same key.');
         $page->assertSee('data-testid="signInAddressForm"', false)->assertSee('Type of photo ID checked')->assertSee('Set up their sign-in');
@@ -65,7 +65,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
 
         $this->get(self::PAGE)->assertOk();
-        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idKindSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)])
+        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)])
             ->assertRedirect(self::PAGE);
         $state = session(FreshProofs::DIALOG_KEY.'.state');
         $this->assertIsString($state);
@@ -85,9 +85,9 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['newAddress' => 'This is not an email address.']));
         $sent = str_repeat('cd', 16);
 
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idKindSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.self::PAGE);
         $again = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'not an address', 'idKindSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'not an address', 'idTypeSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.self::PAGE);
         $afterFault = $this->get(self::PAGE)->assertOk();
 
         $again->assertSee('name="idempotencyKey" value="'.$sent.'"', false)->assertSee('The system cannot answer just now.');

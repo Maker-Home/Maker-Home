@@ -24,7 +24,7 @@ final class DatabaseFailureReportTest extends TestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $marker = 'private-'.bin2hex(random_bytes(6));
-        $row = ['migration' => $marker, 'kind' => 'cleanup', 'position' => 0, 'description' => 'Reported', 'state' => 'waiting', 'attempts' => 0];
+        $row = ['migration' => $marker, 'type' => 'cleanup', 'position' => 0, 'description' => 'Reported', 'state' => 'waiting', 'attempts' => 0];
         $store = $this->app->make(WorkingStore::class);
         $store->write(WorkingTable::MigrationSteps, fn (Builder $table): bool => $table->insert($row));
 
@@ -48,7 +48,7 @@ final class DatabaseFailureReportTest extends TestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $marker = 'wrapped-'.bin2hex(random_bytes(6));
-        $row = ['migration' => $marker, 'kind' => 'cleanup', 'position' => 0, 'description' => 'Reported', 'state' => 'waiting', 'attempts' => 0];
+        $row = ['migration' => $marker, 'type' => 'cleanup', 'position' => 0, 'description' => 'Reported', 'state' => 'waiting', 'attempts' => 0];
         $store = $this->app->make(WorkingStore::class);
         $store->write(WorkingTable::MigrationSteps, fn (Builder $table): bool => $table->insert($row));
 

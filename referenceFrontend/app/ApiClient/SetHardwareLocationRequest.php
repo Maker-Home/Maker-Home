@@ -12,7 +12,7 @@ final readonly class SetHardwareLocationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  HardwareLocationType  $type  What type of place it goes to, one its hardware type allows (`locationTypes` of `x-catalogues.hardwareKinds`).
+     * @param  HardwareLocationType  $type  What type of place it goes to, one its hardware type allows (`locationTypes` of `x-catalogues.hardwareTypes`).
      * @param  string  $id  The id of that tool or area, which the caller must reach as well as the hardware.
      */
     public function __construct(

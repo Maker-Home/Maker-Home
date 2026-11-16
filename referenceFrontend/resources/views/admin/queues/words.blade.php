@@ -1,6 +1,6 @@
 {{--
     A queue's words for a value the API sends as a key, until the API gives each a name of its own:
-    $of says which list ('event', a kind of security alert; 'record', a kind of record an item is about;
+    $of says which list ('event', a type of security alert; 'record', a type of record an item is about;
     'per', what a limit counts by) and $value is the value, a case of the client's enum or the text a
     newer server sent, which reads as its key in words.
 --}}

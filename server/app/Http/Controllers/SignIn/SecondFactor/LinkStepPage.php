@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\FrontendSignIn\SecondFactorStepKind;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\FrontendSignIn\SecondFactorStepType;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Services\SecondFactorPages\StepFlows;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
@@ -54,7 +54,7 @@ final readonly class LinkStepPage extends StepPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $begun = $this->flows->begin($request, SecondFactorStepKind::Link);
+        $begun = $this->flows->begin($request, SecondFactorStepType::Link);
         if ($begun instanceof StepOutcome) {
             return $this->goOn($request, $begun);
         }
@@ -66,14 +66,14 @@ final readonly class LinkStepPage extends StepPageController
      * Keep the second factor for the link, once the answer is right.
      *
      * @param  PageRequest  $form  The form.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
      */
     #[\Override]
-    protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
+    protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
-        return $this->goOn($form, $this->flows->answer($form, SecondFactorStepKind::Link, $way, $answer, $ceremony));
+        return $this->goOn($form, $this->flows->answer($form, SecondFactorStepType::Link, $way, $answer, $ceremony));
     }
 
     /**
@@ -82,6 +82,6 @@ final readonly class LinkStepPage extends StepPageController
     #[\Override]
     protected function stepName(): string
     {
-        return SecondFactorStepKind::Link->value;
+        return SecondFactorStepType::Link->value;
     }
 }

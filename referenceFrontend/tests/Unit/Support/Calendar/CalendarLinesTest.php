@@ -71,8 +71,8 @@ final class CalendarLinesTest extends TestCase
     {
         $line = self::line(C::event('priced', 'A priced class', self::at(1)));
 
-        $this->assertSame('Sample category', $line->kind);
-        $this->assertSame(CalendarTone::Teaching, $line->kindTone);
+        $this->assertSame('Sample category', $line->type);
+        $this->assertSame(CalendarTone::Teaching, $line->typeTone);
         $this->assertSame('A priced class', $line->title);
         $this->assertSame('6:30 pm to 8:30 pm · Room one', $line->whenAndWhere());
         $this->assertSame('$35', $line->price);
@@ -93,7 +93,7 @@ final class CalendarLinesTest extends TestCase
 
         $line = self::line($short);
 
-        $this->assertSame([CalendarLines::FOR_MEMBERS, CalendarTone::Plain, 'Members night'], [$line->kind, $line->kindTone, $line->title]);
+        $this->assertSame([CalendarLines::FOR_MEMBERS, CalendarTone::Plain, 'Members night'], [$line->type, $line->typeTone, $line->title]);
         $this->assertSame('6:30 pm to 8:30 pm', $line->whenAndWhere(), 'No place.');
         $this->assertSame([null, null, null, CalendarSeats::NoSignUp], [$line->price, $line->otherPrice, $line->seatsWords, $line->seats]);
         $this->assertSame([CalendarLines::ACTION, false, false], [$line->action, $line->actionLeads, $line->mine]);
@@ -133,8 +133,8 @@ final class CalendarLinesTest extends TestCase
     {
         $line = self::line(C::dropIn('open', 'Open night', self::at(2)));
 
-        $this->assertSame('Drop-in', $line->kind);
-        $this->assertSame(CalendarTone::Open, $line->kindTone);
+        $this->assertSame('Drop-in', $line->type);
+        $this->assertSame(CalendarTone::Open, $line->typeTone);
         $this->assertSame('Free', $line->price);
         $this->assertNull($line->otherPrice);
         $this->assertSame('No sign-up needed', $line->seatsWords);
@@ -145,10 +145,10 @@ final class CalendarLinesTest extends TestCase
     public function test_an_event_whose_sign_up_is_elsewhere_states_no_price_and_says_so_and_its_place_is_its_words(): void
     {
         $line = self::line(C::event('fair', 'A fair', self::at(3), [
-            'kind' => 'generalEvent',
+            'type' => 'generalEvent',
             'course' => null,
             'registration' => 'elsewhere',
-            'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
+            'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
             'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
             'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]));
@@ -157,12 +157,12 @@ final class CalendarLinesTest extends TestCase
         $this->assertNull($line->otherPrice);
         $this->assertSame('Sign-up is elsewhere', $line->seatsWords);
         $this->assertSame('At a hall across town', $line->place);
-        $this->assertSame(CalendarTone::Plain, $line->kindTone);
+        $this->assertSame(CalendarTone::Plain, $line->typeTone);
     }
 
     public function test_an_online_event_is_online_and_one_with_no_place_says_when_alone(): void
     {
-        $online = self::line(C::event('online', 'Online class', self::at(1), ['place' => ['kind' => 'online', 'room' => null, 'words' => null]]));
+        $online = self::line(C::event('online', 'Online class', self::at(1), ['place' => ['type' => 'online', 'room' => null, 'words' => null]]));
         $nowhere = self::line(C::event('nowhere', 'A class', self::at(1), ['place' => null]));
 
         $this->assertSame('Online', $online->place);
@@ -189,15 +189,15 @@ final class CalendarLinesTest extends TestCase
         $times[1]['startsAt'] = self::at(2)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT);
         $times[1]['endsAt'] = self::at(2, 20)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT);
         $times[1]['day'] = self::at(2)->format('Y-m-d');
-        $mixed = self::line(C::event('mixed', 'A general event', self::at(1), ['kind' => 'generalEvent', 'course' => null, 'meetings' => $times]));
+        $mixed = self::line(C::event('mixed', 'A general event', self::at(1), ['type' => 'generalEvent', 'course' => null, 'meetings' => $times]));
 
-        $this->assertSame('Class · 4 '.self::at(1)->format('l').'s', $weekly->kind);
-        $this->assertSame(CalendarTone::Teaching, $weekly->kindTone);
+        $this->assertSame('Class · 4 '.self::at(1)->format('l').'s', $weekly->type);
+        $this->assertSame(CalendarTone::Teaching, $weekly->typeTone);
         $this->assertCount(4, $weekly->days);
-        $this->assertSame('3 meetings', $mixed->kind);
-        $this->assertSame(CalendarTone::Plain, $mixed->kindTone);
+        $this->assertSame('3 meetings', $mixed->type);
+        $this->assertSame(CalendarTone::Plain, $mixed->typeTone);
         $this->assertSame(['Sample category'], self::marks($weekly));
-        $this->assertStringNotContainsString('Course', $weekly->kind);
+        $this->assertStringNotContainsString('Course', $weekly->type);
     }
 
     public function test_a_series_begun_before_the_span_stands_on_its_first_meeting_in_it(): void
@@ -217,7 +217,7 @@ final class CalendarLinesTest extends TestCase
             'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'A sample reason.'],
         ]));
 
-        $this->assertSame('First', $line->kind);
+        $this->assertSame('First', $line->type);
         $this->assertSame(['Second', 'Third', 'Moved', 'Canceled'], self::marks($line));
         $this->assertSame(CalendarTone::Lacking, $line->marks[2]->tone);
         $this->assertSame(CalendarTone::Stopped, $line->marks[3]->tone);
@@ -226,7 +226,7 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_line_carries_the_age_marks_alone_in_the_servers_words(): void
     {
-        $line = self::line(C::event('asks', 'A class', self::at(1), ['asks' => [['kind' => 'membersOnly', 'words' => 'For members.'], ['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'waiver', 'words' => 'Another sample sentence.'], ['kind' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
+        $line = self::line(C::event('asks', 'A class', self::at(1), ['asks' => [['type' => 'membersOnly', 'words' => 'For members.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'Another sample sentence.'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
 
         $this->assertSame(['Ages 16 and up', 'Ages 16 and 17 come with a guardian'], $line->asks, 'The waiver and being for members are said on the event\'s page.');
     }

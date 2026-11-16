@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Activity;
 
-use App\Enums\Activity\ActivityKind;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
@@ -12,8 +12,8 @@ use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 
 /**
- * One kind of line in a person's activity (docs/design.md ADM-2, R525, P6): the part that keeps the
- * records implements one and adds it to {@see ActivitySources} under its kind, from its own
+ * One type of line in a person's activity (docs/design.md ADM-2, R525, P6): the part that keeps the
+ * records implements one and adds it to {@see ActivitySources} under its type, from its own
  * service provider, so the activity part names no other part.
  *
  * A source reads the records its part already keeps and writes nothing: no line is stored. It is asked
@@ -21,14 +21,14 @@ use App\Support\Activity\ActivityLine;
  * caller has given a recent one. Its lines come newest first; lines at one moment come in an order of
  * its own that is total and never changes, so that the lines after one of its own are found again from
  * that line's moment and record. A source that throws is left out of the page and logged, and the
- * other kinds answer.
+ * other types answer.
  */
 interface ActivitySource
 {
     /**
-     * The kind of line it gives.
+     * The type of line it gives.
      */
-    public function kind(): ActivityKind;
+    public function type(): ActivityType;
 
     /**
      * The permission that shows its lines: its own part's, asked of the caller for the person.

@@ -6,7 +6,7 @@ namespace Tests\Feature\Payments;
 
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
@@ -109,7 +109,7 @@ final class NoCardDataTest extends PaymentsTestCase
         $method = $this->payments->savedMethod($person, $old, $this->fakeMethod());
         $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(4));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $strangers = ['fake-pm-nobody-'.bin2hex(random_bytes(4)), 'fake-pm-nobody-'.bin2hex(random_bytes(4))];
         [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
         $answers = [];

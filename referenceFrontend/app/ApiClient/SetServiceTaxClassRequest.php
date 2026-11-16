@@ -12,7 +12,7 @@ final readonly class SetServiceTaxClassRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|null  $taxClassKey  The key of the tax class to set the service's lines apart in; null puts them back in the class of the kind of line serviceTerm. Nothing follows the last letter or digit, not even a line feed.
+     * @param  string|null  $taxClassKey  The key of the tax class to set the service's lines apart in; null puts them back in the class of the type of line serviceTerm. Nothing follows the last letter or digit, not even a line feed.
      * @param  string|Omitted  $advisedBy  On whose advice the service is set apart in the class, such as the accountant who confirmed it. Required where the class is taxed; left out, no advice is recorded.
      */
     public function __construct(

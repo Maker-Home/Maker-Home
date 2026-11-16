@@ -31,11 +31,11 @@
 declare(strict_types=1);
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\ActorType;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -86,7 +86,7 @@ return new class extends Migration
             $table->index('hardware_id');
         });
 
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, function (): void {
             $rows = DB::table('integration_keys')->whereNull('revoked_at')->whereRaw('permissions @> ?::jsonb', [json_encode([Permission::AccessCheckStart->value])])->orderBy('id')
                 ->get(['id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at']);
@@ -115,7 +115,7 @@ return new class extends Migration
         $values = $row->screen_values === null ? null : json_decode($row->screen_values, true, flags: JSON_THROW_ON_ERROR);
         $hardware = new Hardware([
             'name' => $key->name,
-            'kind' => HardwareKind::Reader->value,
+            'kind' => HardwareType::Reader->value,
             'added_by_person_id' => $maker?->id,
             'set_up_by_person_id' => $maker?->id,
             'set_up_fingerprint' => null,
@@ -128,7 +128,7 @@ return new class extends Migration
         ]);
         $hardware->save();
         $key->hardware_id = $hardware->id;
-        $key->permissions = array_map(static fn (Permission $permission): string => $permission->value, HardwareKind::Reader->permissions());
+        $key->permissions = array_map(static fn (Permission $permission): string => $permission->value, HardwareType::Reader->permissions());
         $key->save();
     }
 };

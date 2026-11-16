@@ -81,11 +81,11 @@ final class PaymentFields
     }
 
     /**
-     * Whether a plugin's answer is a list of one kind of value and nothing else: what it gives is held
+     * Whether a plugin's answer is a list of one type of value and nothing else: what it gives is held
      * at the boundary, whatever its types claim (INT-11).
      *
      * @param  array<array-key, mixed>  $values  What it gave.
-     * @param  class-string  $class  The kind of value each must be.
+     * @param  class-string  $class  The type of value each must be.
      */
     public static function isListOf(array $values, string $class): bool
     {

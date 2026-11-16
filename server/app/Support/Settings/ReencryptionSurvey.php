@@ -36,7 +36,7 @@ final class ReencryptionSurvey
     private int $damagedCount = 0;
 
     /**
-     * @param  int  $listed  How many values of each kind are named one by one; past it they are counted only.
+     * @param  int  $listed  How many values of each type are named one by one; past it they are counted only.
      */
     public function __construct(private readonly int $listed) {}
 

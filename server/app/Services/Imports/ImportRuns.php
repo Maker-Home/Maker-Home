@@ -9,11 +9,11 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
@@ -294,7 +294,7 @@ final readonly class ImportRuns
             $stored = array_fill_keys(Person::query()->whereKey($named)->pluck('id')->all(), true);
             $unplaced = array_map(static fn (array $one): array => [
                 'import_run_id' => $run->id,
-                'kind' => $one['kind'],
+                'type' => $one['type'],
                 'source_reference' => $one['reference'],
                 'reason' => $one['reason'],
                 'not_placed' => $one['notPlaced'],
@@ -480,7 +480,7 @@ final readonly class ImportRuns
         if ($found instanceof Refusal) {
             return $found;
         }
-        /** @var list<object{kind: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $rows */
+        /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $rows */
         $rows = $found->items;
 
         return new Page($this->entriesOf($run, $rows), $found->nextCursor);
@@ -498,7 +498,7 @@ final readonly class ImportRuns
         $waiting = 0;
         $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $run->id)->orderBy('id')
             ->chunk(self::CHUNK, function (iterable $rows) use ($run, &$waiting): void {
-                /** @var list<object{kind: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $listed */
+                /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}> $listed */
                 $listed = [...$rows];
                 foreach ($this->entriesOf($run, $listed) as $entry) {
                     $waiting += $entry->linkable || ($entry->gone && $entry->linkEnd === null) ? 1 : 0;
@@ -538,55 +538,55 @@ final readonly class ImportRuns
      * The entries of some of a run's records it could not place, each with whether it is settled since.
      *
      * @param  ImportRunRecord  $run  The run.
-     * @param  list<object{kind: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}>  $rows  Their rows.
+     * @param  list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, gone: ?bool, person_id: int|string|null}>  $rows  Their rows.
      * @return list<UnplacedEntry>
      */
     private function entriesOf(ImportRunRecord $run, array $rows): array
     {
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (object $row): ?int => $row->person_id === null ? null : (int) $row->person_id, $rows))))->get()->keyBy('id');
         $references = array_map(static fn (object $row): string => $row->source_reference, $rows);
-        $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('plugin_id', $run->pluginId)->where('kind', ImportLinkKind::Person->value)
+        $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('plugin_id', $run->pluginId)->where('type', ImportLinkType::Person->value)
             ->whereIn('source_reference', $references)->pluck('source_reference')->all(), true);
         $ended = [];
         if ($this->columns->ends()) {
             foreach (ImportLink::query()->whereNotNull('ended_at')->where('plugin_id', $run->pluginId)->whereIn('source_reference', $references)->get() as $link) {
-                $ended[$link->kind->value.':'.$link->source_reference] = $link->end_kind;
+                $ended[$link->type->value.':'.$link->source_reference] = $link->end_type;
             }
         }
         $entries = [];
         foreach ($rows as $row) {
             /** @var ?Person $person */
             $person = $row->person_id === null ? null : $people[(int) $row->person_id] ?? null;
-            $linkable = $row->not_placed && $row->kind === ImportKind::People->value && ($row->linkable ?? true);
+            $linkable = $row->not_placed && $row->type === ImportType::People->value && ($row->linkable ?? true);
             $settled = $linkable && isset($linked[$row->source_reference]);
             $gone = (bool) $row->gone;
             $linkEnd = null;
             if ($gone) {
                 // Settled only by a settlement: a link undone, or ended when its person left a household, says so apart (R117).
-                $linkEnd = $ended[self::linkKindOf($row->kind)?->value.':'.$row->source_reference] ?? null;
+                $linkEnd = $ended[self::linkTypeOf($row->type)?->value.':'.$row->source_reference] ?? null;
                 $settled = $linkEnd === ImportLinkEnd::Settled;
             }
-            $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason, $person?->publicId(), $settled, $linkable && ! $settled, $gone, $linkEnd);
+            $entries[] = new UnplacedEntry($row->type, $row->source_reference, $row->reason, $person?->publicId(), $settled, $linkable && ! $settled, $gone, $linkEnd);
         }
 
         return $entries;
     }
 
     /**
-     * Whether the newest finished run of the whole source lists a record of a kind as not placed, so an
+     * Whether the newest finished run of the whole source lists a record of a type as not placed, so an
      * admin may settle it by hand (R252). A refresh of one person is a run of its own that lists only that
      * person's records, so it changes nothing of which records can be linked.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      * @param  string  $reference  The source's id for the record.
      */
-    public function latestListsAsNotPlaced(int $pluginId, ImportKind $kind, string $reference): bool
+    public function latestListsAsNotPlaced(int $pluginId, ImportType $type, string $reference): bool
     {
         $latest = $this->latestWholeRun($pluginId);
 
         return $latest !== null && $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest)
-            ->where('kind', $kind->value)->where('source_reference', $reference)->where('not_placed', true)
+            ->where('type', $type->value)->where('source_reference', $reference)->where('not_placed', true)
             ->where(static fn (Builder $line): Builder => $line->whereNull('linkable')->orWhere('linkable', true))->exists();
     }
 
@@ -617,7 +617,7 @@ final readonly class ImportRuns
             return null;
         }
         $waiting = $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest->id)
-            ->where('kind', ImportKind::Payments->value)->where('not_placed', true)->exists();
+            ->where('type', ImportType::Payments->value)->where('not_placed', true)->exists();
 
         return $waiting ? null : self::day($latest->started_at);
     }
@@ -643,9 +643,9 @@ final readonly class ImportRuns
         $settled = [];
         $counts = $this->store->table(WorkingTable::ImportUnplacedRecords)->join('import_runs', 'import_runs.id', '=', 'import_unplaced_records.import_run_id')
             ->whereIn('import_unplaced_records.import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))
-            ->where('import_unplaced_records.not_placed', true)->where('import_unplaced_records.kind', ImportKind::People->value)
+            ->where('import_unplaced_records.not_placed', true)->where('import_unplaced_records.type', ImportType::People->value)
             ->whereExists(fn (Builder $links): Builder => $this->columns->live($links->selectRaw('1')->from('import_links')->whereColumn('import_links.plugin_id', 'import_runs.plugin_id')
-                ->where('import_links.kind', ImportLinkKind::Person->value)->whereColumn('import_links.source_reference', 'import_unplaced_records.source_reference')))
+                ->where('import_links.type', ImportLinkType::Person->value)->whereColumn('import_links.source_reference', 'import_unplaced_records.source_reference')))
             ->groupBy('import_unplaced_records.import_run_id')->selectRaw('import_unplaced_records.import_run_id as run_id, count(*) as settled')->get();
         foreach ($counts as $count) {
             /** @var object{run_id: int|string, settled: int|string} $count */
@@ -741,32 +741,32 @@ final readonly class ImportRuns
     }
 
     /**
-     * Whether the newest finished run of the whole source lists a record of a kind as no longer given, so
+     * Whether the newest finished run of the whole source lists a record of a type as no longer given, so
      * an admin may settle it (R117).
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  string  $kind  The kind the line names, as a line writes it.
+     * @param  string  $type  The type the line names, as a line writes it.
      * @param  string  $reference  The source's id for the record.
      */
-    public function latestListsAsGone(int $pluginId, string $kind, string $reference): bool
+    public function latestListsAsGone(int $pluginId, string $type, string $reference): bool
     {
         $latest = $this->latestWholeRun($pluginId);
 
         return $latest !== null && $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $latest)
-            ->where('kind', $kind)->where('source_reference', $reference)->where('gone', true)->exists();
+            ->where('type', $type)->where('source_reference', $reference)->where('gone', true)->exists();
     }
 
     /**
-     * The kind of link a line's kind names; null for a kind no link has.
+     * The type of link a line's type names; null for a type no link has.
      *
-     * @param  string  $kind  The kind, as a line writes it.
+     * @param  string  $type  The type, as a line writes it.
      */
-    public static function linkKindOf(string $kind): ?ImportLinkKind
+    public static function linkTypeOf(string $type): ?ImportLinkType
     {
-        return match ($kind) {
-            ImportKind::People->value => ImportLinkKind::Person,
-            ImportTally::HOUSEHOLD_KIND => ImportLinkKind::Household,
-            ImportKind::Memberships->value => ImportLinkKind::Membership,
+        return match ($type) {
+            ImportType::People->value => ImportLinkType::Person,
+            ImportTally::HOUSEHOLD_TYPE => ImportLinkType::Household,
+            ImportType::Memberships->value => ImportLinkType::Membership,
             default => null,
         };
     }

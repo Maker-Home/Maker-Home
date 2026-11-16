@@ -11,17 +11,17 @@ use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
 
 /**
- * What one part offers search of one kind of record (docs/design.md ADM-13, D212): added in its own
+ * What one part offers search of one type of record (docs/design.md ADM-13, D212): added in its own
  * service provider through {@see SearchSources::add()}, one source for each group. The search part names
- * no part, and the engine names no kind: a source says everything about its kind.
+ * no part, and the engine names no type: a source says everything about its type.
  *
  * A source keeps three rules. A document holds recorded facts only (P6), and of a person only the name and,
  * where they are searched, the contact details: never a field of another visibility class. An ask is made
- * only for a caller who may list the kind, matches only fields that caller sees for every record, and
+ * only for a caller who may list the type, matches only fields that caller sees for every record, and
  * carries the conditions that hold what that caller may see, so the words typed change nothing of them.
  * And the lines are the final check: each is read from the record through the reader its own operation
  * uses, as this caller, so a document that is stale or wrong shows nothing the caller could not read.
@@ -39,8 +39,8 @@ interface SearchSource
     public function collection(): SearchCollection;
 
     /**
-     * The kinds of record, as the audit trail names them, whose changes may change one of its documents:
-     * its own kind, and the kinds whose fields its documents copy, such as a person's for an invoice that
+     * The types of record, as the audit trail names them, whose changes may change one of its documents:
+     * its own type, and the types whose fields its documents copy, such as a person's for an invoice that
      * names its payer.
      *
      * @return list<string>
@@ -49,10 +49,10 @@ interface SearchSource
 
     /**
      * The ids of its documents a changed record feeds, whether each document is to be written or removed:
-     * the record's own for a record of its kind, those of the records that copy a field of it otherwise.
+     * the record's own for a record of its type, those of the records that copy a field of it otherwise.
      * It reads and never writes, inside the transaction that made the change.
      *
-     * @param  ChangedRecord  $record  A record of a kind it watches.
+     * @param  ChangedRecord  $record  A record of a type it watches.
      * @return list<string>
      */
     public function fedBy(ChangedRecord $record): array;
@@ -77,7 +77,7 @@ interface SearchSource
 
     /**
      * The ask for a caller's words, with the fields that caller may search and the conditions that hold
-     * what the caller may see; null where the caller may not search this kind.
+     * what the caller may see; null where the caller may not search this type.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words typed.
@@ -93,7 +93,7 @@ interface SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The documents found, best first.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     public function lines(Caller $caller, array $hits): array;
 }

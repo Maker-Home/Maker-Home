@@ -52,16 +52,16 @@ final class CalendarPagesTest extends PortalTestCase
     {
         return [
             C::dropIn('openNight', 'Open night', self::at(1, 19)),
-            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few'], 'asks' => [['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
-            C::event('online', 'Online class one', self::at(2, 12), ['place' => ['kind' => 'online', 'room' => null, 'words' => null]]),
+            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few'], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
+            C::event('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'room' => null, 'words' => null]]),
             C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
             C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),
             C::dropIn('canceled', 'Canceled night', self::at(5), ['cancellation' => ['canceledAt' => self::at(-1)->format(C::MOMENT), 'reason' => 'A sample reason.']]),
             C::event('fair', 'Fair elsewhere', self::at(6, 10), [
-                'kind' => 'generalEvent',
+                'type' => 'generalEvent',
                 'course' => null,
                 'registration' => 'elsewhere',
-                'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
+                'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'At a hall across town'],
                 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
                 'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
             ]),
@@ -80,7 +80,7 @@ final class CalendarPagesTest extends PortalTestCase
             'prices' => ['member' => C::money(0), 'nonmember' => null, 'materialsFee' => null],
             'seats' => ['limit' => 4, 'left' => 4, 'standing' => 'many'],
             'priceFor' => 'member',
-            'asks' => [['kind' => 'membersOnly', 'words' => 'It is for members only.']],
+            'asks' => [['type' => 'membersOnly', 'words' => 'It is for members only.']],
         ]);
     }
 
@@ -175,7 +175,7 @@ final class CalendarPagesTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
         $this->get('/events?show=classes,free&category='.A::id('other'))->assertOk();
         $query = $this->lastListed();
-        $this->assertSame(['class', 'true', A::id('other')], [$query['kind'], $query['free'], $query['categoryId']]);
+        $this->assertSame(['class', 'true', A::id('other')], [$query['type'], $query['free'], $query['categoryId']]);
 
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
         $this->get('/events?category='.A::id('notOffered'))->assertOk()->assertDontSee('notOffered');

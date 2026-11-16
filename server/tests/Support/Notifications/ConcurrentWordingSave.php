@@ -6,9 +6,9 @@ namespace Tests\Support\Notifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Notifications\NotificationWordings;
 use App\Support\Audit\Actor;
 use App\Support\Notifications\NotificationCatalogue;
@@ -66,7 +66,7 @@ final class ConcurrentWordingSave
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $actor = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'test:twoFirstWordingSaves');
+        $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoFirstWordingSaves');
         try {
             $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): true|Refusal => $database->transaction(static fn (): true|Refusal => $wordings->change($entry, [Wording::short($body)], null)));
         } catch (QueryException) {

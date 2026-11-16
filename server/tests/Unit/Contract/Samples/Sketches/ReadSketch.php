@@ -7,7 +7,7 @@ namespace Tests\Unit\Contract\Samples\Sketches;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Tests\Unit\Contract\Samples\SketchAnswer;
-use Tests\Unit\Contract\Samples\SketchKind;
+use Tests\Unit\Contract\Samples\SketchType;
 
 /**
  * Read one sketch (docs/design.md API-1): the one its path names. Its path names a record, as
@@ -22,6 +22,6 @@ final readonly class ReadSketch
      */
     public function __invoke(): SketchAnswer
     {
-        return new SketchAnswer(PublicId::fromBits(str_repeat("\x01", 17)), 'Title', null, SketchKind::Draft, CarbonImmutable::now(), CarbonImmutable::now()->toDateString(), [], [], null, 0, 1.0, false, null, [], [], null, null);
+        return new SketchAnswer(PublicId::fromBits(str_repeat("\x01", 17)), 'Title', null, SketchType::Draft, CarbonImmutable::now(), CarbonImmutable::now()->toDateString(), [], [], null, 0, 1.0, false, null, [], [], null, null);
     }
 }

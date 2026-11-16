@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Middleware\TraceRequest;
 use App\Services\SignInPages\SignInLinks;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ final class ActorsTest extends FrontendSignInLinksTestCase
     public function test_a_link_pressed_through_a_frontend_is_recorded_as_the_systems_doing_vouched_for_by_the_key(): void
     {
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
         $pressed = $this->press($this->opened(self::secretOf($issued->address)));
 
@@ -34,7 +34,7 @@ final class ActorsTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
 
         $set = $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->opened(self::secretOf($issued->address)));
 
@@ -44,21 +44,21 @@ final class ActorsTest extends FrontendSignInLinksTestCase
 
     /**
      * That every audit entry a call wrote names the actor of a call a frontend passed on, and that the
-     * entries include records of each kind given.
+     * entries include records of each type given.
      *
      * @param  TestResponse<Response>  $response  The call's answer.
      * @param  string  $operationId  The operation it called.
-     * @param  list<string>  $kinds  Kinds of record it wrote.
+     * @param  list<string>  $types  Types of record it wrote.
      */
-    private function assertActors(TestResponse $response, string $operationId, array $kinds): void
+    private function assertActors(TestResponse $response, string $operationId, array $types): void
     {
         $entries = DB::table('audit_entries')->where('request_id', $response->headers->get(TraceRequest::HEADER))->get();
         $this->assertNotCount(0, $entries);
-        foreach ($kinds as $kind) {
-            $this->assertContains($kind, $entries->pluck('record_kind')->all(), "The call wrote a {$kind}.");
+        foreach ($types as $type) {
+            $this->assertContains($type, $entries->pluck('record_type')->all(), "The call wrote a {$type}.");
         }
         foreach ($entries as $entry) {
-            $this->assertSame('system', $entry->actor_kind);
+            $this->assertSame('system', $entry->actor_type);
             $this->assertNull($entry->actor_person_id);
             $this->assertNull($entry->actor_integration_key_id);
             $this->assertSame('frontendSignIn', $entry->cause);

@@ -16,7 +16,7 @@ use Tests\Support\JobQueue\BoundlessJob;
 
 /**
  * The operation listJobQueueItems (docs/design.md section 5.5, OPS-4): the failed items, visible with
- * their attempts and error, then the items waiting or being worked, filtered by state and by kind.
+ * their attempts and error, then the items waiting or being worked, filtered by state and by type.
  */
 final class ListJobQueueItemsTest extends JobQueueApiTestCase
 {
@@ -31,14 +31,14 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $runningId = $this->pushItem($runningQueue);
         $this->app->make(QueueFactory::class)->connection()->pop($runningQueue);
 
-        $failed = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&kind=writeThingJob&limit=200', headers: $as);
-        $waiting = $this->callOperation('GET', '/api/v1/jobQueueItems?state=waiting&kind=writeThingJob&limit=200', headers: $as);
-        $running = $this->callOperation('GET', '/api/v1/jobQueueItems?state=running&kind=writeThingJob&limit=200', headers: $as);
+        $failed = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&type=writeThingJob&limit=200', headers: $as);
+        $waiting = $this->callOperation('GET', '/api/v1/jobQueueItems?state=waiting&type=writeThingJob&limit=200', headers: $as);
+        $running = $this->callOperation('GET', '/api/v1/jobQueueItems?state=running&type=writeThingJob&limit=200', headers: $as);
 
         $failed->assertStatus(200);
         $this->assertSame('no-store', $failed->headers->get('Cache-Control'));
         $item = $this->itemOf($failed, $failedId);
-        $this->assertSame(['writeThingJob', 'failed', QueuePayloads::TRIES, null], [$item['kind'], $item['state'], $item['attempts'], $item['nextAttemptAt']]);
+        $this->assertSame(['writeThingJob', 'failed', QueuePayloads::TRIES, null], [$item['type'], $item['state'], $item['attempts'], $item['nextAttemptAt']]);
         $this->assertStringContainsString('The job was told to fail.', (string) $item['lastError']);
         $this->assertStringNotContainsString('/srv/', (string) $item['lastError']);
         $waitingItem = $this->itemOf($waiting, $waitingId);
@@ -47,7 +47,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $this->assertSame('running', $this->itemOf($running, $runningId)['state']);
         $this->assertNotContains($waitingId, array_column((array) $running->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/jobQueueItems?state=done', headers: $as)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
-        $this->callOperation('GET', '/api/v1/jobQueueItems?kind=noSuchKind', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/jobQueueItems?type=noSuchType', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
     }
 
     public function test_a_job_with_a_private_property_is_listed_and_found_waiting_and_failed(): void
@@ -60,18 +60,18 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $this->assertStringContainsString('\\u0000', (string) DB::table('jobs')->where('queue', $waitingQueue)->value('payload'), 'The payload holds an escaped NUL.');
 
         $all = $this->callOperation('GET', '/api/v1/jobQueueItems?limit=200', headers: $as);
-        $kind = $this->callOperation('GET', '/api/v1/jobQueueItems?kind=boundlessJob&limit=200', headers: $as);
-        $failedKind = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&kind=boundlessJob&limit=200', headers: $as);
+        $type = $this->callOperation('GET', '/api/v1/jobQueueItems?type=boundlessJob&limit=200', headers: $as);
+        $failedType = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&type=boundlessJob&limit=200', headers: $as);
         $this->permissions->reach($adminId, $failedId);
         $this->permissions->hold($adminId, Permission::SystemJobRetry);
         $retried = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$failedId.'/retries', headers: $as);
 
         $all->assertStatus(200);
         $this->itemOnSomePage($all, $waitingId, $as);
-        $this->assertSame(['failed', 'boundlessJob'], [$this->itemOf($kind, $failedId)['state'], $this->itemOf($kind, $failedId)['kind']]);
-        $this->assertSame('waiting', $this->itemOf($kind, $waitingId)['state']);
-        $this->assertStringContainsString('The boundless job was told to fail.', (string) $this->itemOf($failedKind, $failedId)['lastError']);
-        $this->assertNotContains($waitingId, array_column((array) $failedKind->json('items'), 'id'));
+        $this->assertSame(['failed', 'boundlessJob'], [$this->itemOf($type, $failedId)['state'], $this->itemOf($type, $failedId)['type']]);
+        $this->assertSame('waiting', $this->itemOf($type, $waitingId)['state']);
+        $this->assertStringContainsString('The boundless job was told to fail.', (string) $this->itemOf($failedType, $failedId)['lastError']);
+        $this->assertNotContains($waitingId, array_column((array) $failedType->json('items'), 'id'));
         $retried->assertStatus(202)->assertJsonPath('id', $failedId)->assertJsonPath('state', 'waiting');
     }
 
@@ -82,7 +82,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $queue = $this->ownName('statement');
         $id = $this->failedItem($queue, 'statement', true);
 
-        $item = $this->itemOf($this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&kind=boundlessJob&limit=200', headers: $as), $id);
+        $item = $this->itemOf($this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&type=boundlessJob&limit=200', headers: $as), $id);
 
         $this->assertStringContainsString(BoundlessJob::BOUND_VALUE, (string) DB::table('failed_jobs')->where('queue', $queue)->value('exception'), 'Laravel\'s own text holds the value.');
         $error = (string) $item['lastError'];
@@ -102,19 +102,19 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
             $this->pushItem($queue);
         }
 
-        // Kept to the test's own kind of job: the run's database holds every job the other tests left, and
+        // Kept to the test's own type of job: the run's database holds every job the other tests left, and
         // paging all of them three at a time would pass the admin's rate limit.
         $whole = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?kind=writeThingJob&limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?type=writeThingJob&limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             $whole = [...$whole, ...array_column((array) $page->json('items'), 'id')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
         $paged = [];
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?kind=writeThingJob&limit=3'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/jobQueueItems?type=writeThingJob&limit=3'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             $paged = [...$paged, ...array_column((array) $page->json('items'), 'id')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));

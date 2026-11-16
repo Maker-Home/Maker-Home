@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
  * filters, each optional, as {@see InvoiceListFields} reads them, and no page.
  */
 #[Describes('Only invoices this person pays.', field: 'personId')]
-#[Describes('Only invoices of this kind.', field: 'kind')]
+#[Describes('Only invoices of this type.', field: 'type')]
 #[Describes('Only invoices that stand so now.', field: 'state')]
 #[Describes('Only invoices raised at or after this time.', field: 'raisedFrom')]
 #[Describes('Only invoices raised before this time.', field: 'raisedBefore')]

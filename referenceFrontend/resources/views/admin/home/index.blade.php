@@ -164,7 +164,7 @@
                     <ul class="list-group list-group-flush">
                         @foreach ($failedJobs->items as $job)
                             <li class="list-group-item" data-testid="failedJob">
-                                <span class="text-break">{{ $job->kind }}</span>
+                                <span class="text-break">{{ $job->type }}</span>
                                 <div class="small text-secondary">{{ $job->attempts === 1 ? 'Tried once' : 'Tried '.$job->attempts.' times' }}; queued <x-moment :at="$job->createdAt" /></div>
                             </li>
                         @endforeach
@@ -204,10 +204,10 @@
                             <li class="list-group-item" data-testid="quietKey">
                                 <a href="{{ route('admin.keys.show', ['integrationKeyId' => $integrationKey->id]) }}">{{ $integrationKey->name }}</a>
                                 <div class="small text-secondary">
-                                    @if ($integrationKey->lastCalledAt === null)
+                                    @if ($integrationKey->lastUsedAt === null)
                                         It has never called.
                                     @else
-                                        It last called <x-moment :at="$integrationKey->lastCalledAt" />.
+                                        It last called <x-moment :at="$integrationKey->lastUsedAt" />.
                                     @endif
                                 </div>
                             </li>
@@ -227,7 +227,7 @@
                     <x-empty>No import has run.</x-empty>
                 @else
                     <dl class="mb-0">
-                        <dt>Where it stands</dt>
+                        <dt>Status</dt>
                         <dd><span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="importState">{{ IntegrationWords::importState($run->state) }}</span>@if ($run->dryRun) <span class="badge bg-secondary-lt">A trial run</span>@endif</dd>
                         @if ($run->failure !== null)
                             <dd class="text-danger" data-testid="importFailure">{{ $run->failure }}</dd>

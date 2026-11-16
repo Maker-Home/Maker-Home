@@ -10,7 +10,7 @@ use App\Contracts\Pricing\PriceVerdict;
 use App\Contracts\Pricing\TaxRule;
 use App\Contracts\Pricing\TaxVerdict;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
@@ -173,7 +173,7 @@ final class RuleCallsTest extends TestCase
      */
     private function item(): DueItem
     {
-        return new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
+        return new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
     }
 
     /**

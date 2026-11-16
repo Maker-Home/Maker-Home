@@ -6,7 +6,7 @@ namespace Tests\Feature\SignInFlows;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\Passwords;
@@ -117,11 +117,11 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $address = $this->addressOf($person);
         $landing = SignInPagesAddresses::frontendLanding('https://frontend.example.org', SignInPagesAddresses::FRONTEND_LINK);
 
-        $this->assertTrue($this->flows()->askLink($this->flowRequest(self::newKey()), $address, LinkKind::SignIn, $landing));
+        $this->assertTrue($this->flows()->askLink($this->flowRequest(self::newKey()), $address, LinkType::SignIn, $landing));
         $this->workQueue();
         $onFrontend = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);
         $this->cookie = null;
-        $this->assertTrue($this->flows()->askLink($this->flowRequest(), $address, LinkKind::Reset));
+        $this->assertTrue($this->flows()->askLink($this->flowRequest(), $address, LinkType::Reset));
         $this->workQueue();
         $onServer = $this->notifier->to(SignInPagesNotices::RESET_LINK, $address);
 
@@ -131,7 +131,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertCount(1, $onServer);
         $this->assertIsString($onServer[0]->secrets['link'] ?? null);
         $this->assertStringStartsWith(rtrim((string) config('app.url'), '/').SignInPagesAddresses::LINK.'?secret=', $onServer[0]->secrets['link']);
-        $opened = $this->flows()->openLink($this->flowRequest(), self::secretOf($onFrontend[0]->secrets['link']), LinkKind::SignIn);
+        $opened = $this->flows()->openLink($this->flowRequest(), self::secretOf($onFrontend[0]->secrets['link']), LinkType::SignIn);
         $this->assertInstanceOf(LinkOpened::class, $opened, 'The secret that landed on the frontend opens its link.');
     }
 
@@ -144,9 +144,9 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->browse('POST', '/signIn/link', ['address' => $address]);
 
         $this->cookie = null;
-        $lastWay = $this->flows()->askLink($this->flowRequest($key), $address, LinkKind::SignIn);
+        $lastWay = $this->flows()->askLink($this->flowRequest($key), $address, LinkType::SignIn);
         $this->cookie = null;
-        $past = $this->flows()->askLink($this->flowRequest($key), $address, LinkKind::SignIn);
+        $past = $this->flows()->askLink($this->flowRequest($key), $address, LinkType::SignIn);
 
         $this->assertTrue($lastWay, 'Past the number the interval\'s one link still goes.');
         $this->assertInstanceOf(RefusalResponse::class, $past);
@@ -155,33 +155,33 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertSame(2, $this->waitingJobs(), 'The page\'s link and the last way in; the refused one pushed nothing.');
     }
 
-    public function test_a_link_opens_only_for_the_kinds_a_caller_takes_and_says_whose_it_is(): void
+    public function test_a_link_opens_only_for_the_types_a_caller_takes_and_says_whose_it_is(): void
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $secret = self::secretOf($issued->address);
 
         $other = $this->flowRequest();
-        $refused = $this->flows()->openLink($other, $secret, LinkKind::SignIn);
+        $refused = $this->flows()->openLink($other, $secret, LinkType::SignIn);
         $this->finish($other);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::LinkNotWorking, $refused->code);
-        $this->assertInstanceOf(Refusal::class, $this->flows()->openedFacts($this->flowRequest(), LinkKind::Reset), 'A link refused is not kept.');
+        $this->assertInstanceOf(Refusal::class, $this->flows()->openedFacts($this->flowRequest(), LinkType::Reset), 'A link refused is not kept.');
 
         $request = $this->flowRequest();
-        $opened = $this->flows()->openLink($request, $secret, LinkKind::SignIn, LinkKind::Reset);
+        $opened = $this->flows()->openLink($request, $secret, LinkType::SignIn, LinkType::Reset);
         $this->finish($request);
-        $facts = $this->flows()->openedFacts($this->flowRequest(), LinkKind::Reset);
+        $facts = $this->flows()->openedFacts($this->flowRequest(), LinkType::Reset);
 
         $this->assertInstanceOf(LinkOpened::class, $opened);
-        $this->assertSame(LinkKind::Reset, $opened->kind);
+        $this->assertSame(LinkType::Reset, $opened->type);
         $this->assertSame(SignInPagesAddresses::NEW_PASSWORD, $opened->next);
         $this->assertInstanceOf(LinkFacts::class, $facts);
         $this->assertSame($person->name, $facts->name);
         $this->assertSame($this->addressOf($person), $facts->signInAddress);
         $this->assertNull($facts->replaces);
-        $this->assertSame($this->app->make(Passwords::class)->leastLength($person), $facts->leastLength);
+        $this->assertSame($this->app->make(Passwords::class)->minPasswordLength($person), $facts->minPasswordLength);
         $this->assertNull($facts->stepFirst);
         $this->assertNull($this->link($issued->link)->used_at, 'Opening never acts.');
     }
@@ -194,12 +194,12 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->flows()->byPassword($request, $this->addressOf($signedIn), self::PASSWORD);
         $this->finish($request);
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
         $request = $this->flowRequest();
         $this->flows()->openLink($request, self::secretOf($issued->address));
         $this->finish($request);
-        $facts = $this->flows()->openedFacts($this->flowRequest(), LinkKind::SignIn);
+        $facts = $this->flows()->openedFacts($this->flowRequest(), LinkType::SignIn);
 
         $this->assertInstanceOf(LinkFacts::class, $facts);
         $this->assertSame($signedIn->name, $facts->replaces);
@@ -208,9 +208,9 @@ final class SignInFlowsTest extends SignInFlowsTestCase
     public function test_a_press_signs_in_and_a_second_press_with_the_handle_the_store_no_longer_held_is_answered_as_the_first(): void
     {
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $request = $this->flowRequest(self::newKey());
-        $this->flows()->openLink($request, self::secretOf($issued->address), LinkKind::SignIn);
+        $this->flows()->openLink($request, self::secretOf($issued->address), LinkType::SignIn);
         $this->finish($request);
         $handle = (string) $this->cookie;
 
@@ -235,7 +235,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
     public function test_a_password_from_a_link_is_refused_by_its_rules_waits_for_a_second_factor_and_then_signs_in(): void
     {
         $plain = $this->people->withSignIn();
-        $this->openIn($this->app->make(SignInLinks::class)->issue($plain, LinkKind::Reset)->link, $plain);
+        $this->openIn($this->app->make(SignInLinks::class)->issue($plain, LinkType::Reset)->link, $plain);
         $short = $this->flows()->setPassword($this->flowRequest(), 'short');
         $outcome = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password');
 
@@ -248,7 +248,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
 
         $made = $this->withAuthenticator();
         $this->cookie = null;
-        $link = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset)->link;
+        $link = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset)->link;
         $this->openIn($link, $made['person']);
         $waits = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password');
 

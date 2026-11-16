@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Recovery;
 
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
@@ -167,16 +167,16 @@ final readonly class RecoveryNotices
     }
 
     /**
-     * The sequence a case for a thing of one kind runs: a service's, a donation's, or a membership's dues
-     * for any other kind, since a renewal bills nothing else.
+     * The sequence a case for a thing of one type runs: a service's, a donation's, or a membership's dues
+     * for any other type, since a renewal bills nothing else.
      *
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      */
-    public static function sequenceOf(InvoiceLineKind $kind): string
+    public static function sequenceOf(InvoiceLineType $type): string
     {
-        return match ($kind) {
-            InvoiceLineKind::ServiceTerm => self::SERVICE,
-            InvoiceLineKind::Donation => self::DONATION,
+        return match ($type) {
+            InvoiceLineType::ServiceTerm => self::SERVICE,
+            InvoiceLineType::Donation => self::DONATION,
             default => self::DUES,
         };
     }

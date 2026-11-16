@@ -6,7 +6,7 @@ namespace Tests\Unit\Api;
 
 use App\Contracts\CallerAddress;
 use App\Enums\AddressVoucher;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\TraceRequest;
@@ -88,7 +88,7 @@ final class FrontendRequestIdTest extends TestCase
         $context = new Repository(new Dispatcher);
         $request = Request::create('/api/v1/anything', 'GET', server: ['HTTP_'.strtoupper(str_replace('-', '_', TraceRequest::HEADER)) => $sentId]);
         (new AddressFacts('203.0.113.9'))->keepOn($request);
-        (new Caller(CredentialKind::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat('k', 16))))->keepOn($request);
+        (new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat('k', 16))))->keepOn($request);
 
         $response = (new ResolveCallerAddress($addresses, $context))->handle($request, static fn (Request $passed): Response => new Response);
 

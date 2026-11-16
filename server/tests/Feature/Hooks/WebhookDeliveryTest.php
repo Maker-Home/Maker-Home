@@ -131,11 +131,11 @@ final class WebhookDeliveryTest extends HooksTestCase
         $hookId = $this->announce(HookName::MembershipSuspended, ['personId' => $personId, 'reason' => 'Unpaid dues']);
         $this->workAll();
 
-        $exports = DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('action', 'exported')->whereIn('record_public_id', [$plain, $personal])->get();
+        $exports = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->whereIn('record_public_id', [$plain, $personal])->get();
         $this->assertCount(1, $exports);
         $export = $exports->first();
         $this->assertNotNull($export);
-        $this->assertSame(['webhookSubscription', $personal, 'system'], [$export->record_kind, $export->record_public_id, $export->actor_kind]);
+        $this->assertSame(['webhookSubscription', $personal, 'system'], [$export->record_type, $export->record_public_id, $export->actor_type]);
         $facts = [];
         foreach ((array) json_decode((string) $export->changes, true) as $change) {
             $this->assertIsArray($change);

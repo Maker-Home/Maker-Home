@@ -48,7 +48,7 @@ final class PaymentReportsCensusTest extends TestCase
     public function test_a_kept_report_is_never_of_a_method_and_only_a_failed_refund_says_why(): void
     {
         $this->assertSame(
-            "CHECK ((kind = ANY (ARRAY['charge'::text, 'refund'::text, 'dispute'::text])))",
+            "CHECK ((type = ANY (ARRAY['charge'::text, 'refund'::text, 'dispute'::text])))",
             DB::scalar("select pg_get_constraintdef(oid) from pg_constraint where conname = 'unmatched_payment_reports_no_method'"),
         );
         $this->assertSame(

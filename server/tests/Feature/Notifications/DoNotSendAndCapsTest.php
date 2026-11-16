@@ -8,7 +8,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\People\NotWorkingReason;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\SignInPages\SignInLink;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\SignInPages\LinkMessages;
@@ -59,7 +59,7 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
         $this->listed($signIn, NotWorkingReason::Bounced);
 
         $this->asJob(function () use ($person): void {
-            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
         });
         $this->assertCount(1, $this->outbox->to($signIn), 'The link the person asked for is sent though the address is listed.');
         $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor($signIn), 'Sending it lifts nothing.');
@@ -68,7 +68,7 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SignInLinks::class)->claim($link)));
 
         $this->assertNull($this->app->make(DoNotSend::class)->reasonFor($signIn), 'Using the link takes the address off the list.');
-        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_kind', 'doNotSendAddress')->where('action', 'deleted')->count(), 'The listing ended through the audit path.');
+        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'doNotSendAddress')->where('action', 'deleted')->count(), 'The listing ended through the audit path.');
     }
 
     public function test_an_address_nobody_confirmed_is_sent_a_set_number_a_day_and_a_known_one_is_not_capped(): void

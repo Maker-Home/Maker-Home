@@ -7,10 +7,10 @@ namespace Tests\Feature\PaymentReports;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Integrations\PaymentDisputeStatus;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentDisputeState;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsMethodEnd;
@@ -93,7 +93,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
         $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
         $this->work();
-        $dispute = new PaymentReport(PaymentReportKind::Dispute, 'fake-dp-early', new \DateTimeImmutable('-1 minute'), chargeCompanyReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeStatus::Opened);
+        $dispute = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-early', new \DateTimeImmutable('-1 minute'), chargeCompanyReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
         $kept = $this->kept();
 
         $this->report($plugin, $dispute, $dispute, $this->chargeReport(null, 'fake-ch-never-seen'));
@@ -118,7 +118,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $kept = $this->kept();
         $token = 'fake-pm-unknown-'.bin2hex(random_bytes(4));
 
-        $this->report($plugin, new PaymentReport(PaymentReportKind::MethodRemoved, $token, new \DateTimeImmutable));
+        $this->report($plugin, new PaymentReport(PaymentReportType::MethodRemoved, $token, new \DateTimeImmutable));
 
         $this->assertSame($kept, $this->kept());
         $this->assertSame(0, DB::table('unmatched_payment_reports')->where('company_reference', $token)->count());
@@ -129,7 +129,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $paid = $this->paid([1800]);
         $plugin = $paid['plugin'];
         $charge = $paid['charge'];
-        $opened = $this->disputeReport((string) $charge->company_reference, PaymentDisputeStatus::Opened, '-2 hours');
+        $opened = $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Opened, '-2 hours');
         $refunds = $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count();
 
         $this->report($plugin, $opened, $opened);
@@ -141,9 +141,9 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertNotNull($queue->reader()->find($dispute->publicId()));
         $this->assertSame($paid['payer']->id, $queue->reader()->find($dispute->publicId())->person?->id);
 
-        $this->report($plugin, $this->disputeReport((string) $charge->company_reference, PaymentDisputeStatus::Won, '-1 hour'));
+        $this->report($plugin, $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Won, '-1 hour'));
         $this->assertNull($queue->reader()->find($dispute->publicId()), 'A decided dispute leaves the queue.');
-        $this->report($plugin, $this->disputeReport((string) $charge->company_reference, PaymentDisputeStatus::Opened, '-3 hours'));
+        $this->report($plugin, $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Opened, '-3 hours'));
         $this->assertNull($queue->reader()->find($dispute->publicId()), 'An older report never undoes a newer.');
 
         $this->assertSame(1, $this->hooksAbout('payment.disputed', 'disputeId', $dispute->public_id));
@@ -180,7 +180,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
 
         $this->company->settleRefund($order->public_id, new \DateTimeImmutable);
-        $this->report($plugin, new PaymentReport(PaymentReportKind::Refund, 'fake-re-'.$order->public_id, new \DateTimeImmutable, $order->public_id, $paid['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(300, self::CURRENCY)));
+        $this->report($plugin, new PaymentReport(PaymentReportType::Refund, 'fake-re-'.$order->public_id, new \DateTimeImmutable, $order->public_id, $paid['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(300, self::CURRENCY)));
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state, 'A report of a refund ordered here hands it to its worker.');
         $this->assertSame(2, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
@@ -194,11 +194,11 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $method = $this->payments->savedMethod($payer, $plugin, $saved);
         $removals = $this->stored(MethodRemoval::class)->count();
 
-        $this->report($plugin, new PaymentReport(PaymentReportKind::MethodUpdated, $saved->token, new \DateTimeImmutable, method: new PaymentSavedMethod($saved->token, PaymentMethodKind::Card, 'Fake', '4242', 3, 2099)));
+        $this->report($plugin, new PaymentReport(PaymentReportType::MethodUpdated, $saved->token, new \DateTimeImmutable, method: new PaymentSavedMethod($saved->token, PaymentMethodType::Card, 'Fake', '4242', 3, 2099)));
         $updated = $this->stored(PaymentMethod::class)->whereKey($method->id)->sole();
         $this->assertSame([3, 2099, null], [$updated->expiry_month, $updated->expiry_year, $updated->ended_at]);
 
-        $this->report($plugin, new PaymentReport(PaymentReportKind::MethodRemoved, $saved->token, new \DateTimeImmutable));
+        $this->report($plugin, new PaymentReport(PaymentReportType::MethodRemoved, $saved->token, new \DateTimeImmutable));
         $ended = $this->stored(PaymentMethod::class)->whereKey($method->id)->sole();
         $this->assertSame(PaymentsMethodEnd::RemovedAtCompany, $ended->end_reason);
         $this->assertSame($removals, $this->stored(MethodRemoval::class)->count(), 'Nothing is left there to remove.');
@@ -230,19 +230,19 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
      */
     private function chargeReport(?string $reference, string $companyReference): PaymentReport
     {
-        return new PaymentReport(PaymentReportKind::Charge, $companyReference, new \DateTimeImmutable('-1 minute'), $reference, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
+        return new PaymentReport(PaymentReportType::Charge, $companyReference, new \DateTimeImmutable('-1 minute'), $reference, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
     }
 
     /**
      * A report of a dispute of a charge.
      *
      * @param  string  $chargeCompanyReference  The company's own id for the charge.
-     * @param  PaymentDisputeStatus  $status  Where it stands.
+     * @param  PaymentDisputeState  $status  Where it stands.
      * @param  string  $when  When, relative to now.
      */
-    private function disputeReport(string $chargeCompanyReference, PaymentDisputeStatus $status, string $when): PaymentReport
+    private function disputeReport(string $chargeCompanyReference, PaymentDisputeState $status, string $when): PaymentReport
     {
-        return new PaymentReport(PaymentReportKind::Dispute, str_replace('fake-ch-', 'fake-dp-', $chargeCompanyReference), new \DateTimeImmutable($when), chargeCompanyReference: $chargeCompanyReference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status);
+        return new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $chargeCompanyReference), new \DateTimeImmutable($when), chargeCompanyReference: $chargeCompanyReference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status);
     }
 
     /**
@@ -254,7 +254,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
      */
     private function refundReport(string $chargeCompanyReference, string $companyReference, int $amount): PaymentReport
     {
-        return new PaymentReport(PaymentReportKind::Refund, $companyReference, new \DateTimeImmutable('-1 minute'), null, $chargeCompanyReference, PaymentOutcome::Succeeded, amount: new Money($amount, self::CURRENCY));
+        return new PaymentReport(PaymentReportType::Refund, $companyReference, new \DateTimeImmutable('-1 minute'), null, $chargeCompanyReference, PaymentOutcome::Succeeded, amount: new Money($amount, self::CURRENCY));
     }
 
     /**

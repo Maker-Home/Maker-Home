@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Jobs\IntegrationKeys;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\IntegrationKeys\KeySummaries;
 use App\Support\Audit\Actor;
 use Psr\Log\LoggerInterface;
@@ -33,7 +33,7 @@ final readonly class SendKeySummaries
      */
     public function handle(KeySummaries $summaries, LoggerInterface $log, ActorContext $actors): void
     {
-        $handed = $actors->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE), static fn (): int => $summaries->send());
+        $handed = $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE), static fn (): int => $summaries->send());
         if ($handed > 0) {
             $log->info('The summary of integration keys made and replaced was handed to the system admins', ['admins' => $handed]);
         }

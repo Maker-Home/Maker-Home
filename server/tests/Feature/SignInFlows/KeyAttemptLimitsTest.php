@@ -6,8 +6,8 @@ namespace Tests\Feature\SignInFlows;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\RateLimits\SecurityEventKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\KeyAttemptLimits;
 use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The numbers a frontend's key is held to whatever it states (docs/design.md SEC-28, SEC-63): password
  * checks a minute and links an hour for browsers not known to the address typed, refused past the
- * number with a security event of their own kind against the key and an error line, while a browser
+ * number with a security event of their own type against the key and an error line, while a browser
  * known to the address goes on; a call of the server's pages is never counted by a key.
  */
 final class KeyAttemptLimitsTest extends SignInFlowsTestCase
@@ -45,7 +45,7 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
         $this->assertGreaterThan(0, (int) $stranger->headers->get('Retry-After'));
         $this->assertInstanceOf(SignInOutcome::class, $again, 'A browser known to the address is not held by the key\'s number.');
         $this->assertSame(FrontendSignInState::SignedIn, $again->state);
-        $this->assertSame(1, $this->eventsAbout(SecurityEventKind::KeyPasswordChecksOverLimit, $key->value));
+        $this->assertSame(1, $this->eventsAbout(SecurityEventType::KeyPasswordChecksOverLimit, $key->value));
         $this->assertCount(1, $this->log->messages('error'));
     }
 
@@ -56,18 +56,18 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
         $first = 'someone-'.bin2hex(random_bytes(4)).'@example.org';
         $second = 'someone-else-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $this->assertTrue($this->flows()->askLink($this->flowRequest($key), $first, LinkKind::SignIn));
+        $this->assertTrue($this->flows()->askLink($this->flowRequest($key), $first, LinkType::SignIn));
         $this->cookie = null;
-        $lastWay = $this->flows()->askLink($this->flowRequest($key), $second, LinkKind::Reset);
-        $refused = $this->flows()->askLink($this->flowRequest($key), $second, LinkKind::Reset);
-        $other = $this->flows()->askLink($this->flowRequest(self::newKey()), $first, LinkKind::Reset);
+        $lastWay = $this->flows()->askLink($this->flowRequest($key), $second, LinkType::Reset);
+        $refused = $this->flows()->askLink($this->flowRequest($key), $second, LinkType::Reset);
+        $other = $this->flows()->askLink($this->flowRequest(self::newKey()), $first, LinkType::Reset);
 
         $this->assertTrue($lastWay, 'The address\'s one link an interval goes past the key\'s number.');
         $this->assertInstanceOf(RefusalResponse::class, $refused);
         $this->assertSame(RefusalCode::OverLimit, $refused->refusal->code);
         $this->assertTrue($other, 'Another key has a number of its own.');
         $this->assertSame(3, $this->waitingJobs());
-        $this->assertSame(2, $this->eventsAbout(SecurityEventKind::KeyLinkRequestsOverLimit, $key->value));
+        $this->assertSame(2, $this->eventsAbout(SecurityEventType::KeyLinkRequestsOverLimit, $key->value));
     }
 
     public function test_past_its_number_a_key_writes_one_error_line_a_window_and_warnings_after(): void
@@ -89,7 +89,7 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
         $words = 'A frontend\'s key is past its number of password checks for browsers not known to the address';
         $this->assertSame([$words, $words], array_values(array_filter($this->log->messages('error'), static fn (string $line): bool => $line === $words)), 'One error line in each window.');
         $this->assertSame([$words, $words], array_values(array_filter($this->log->messages('warning'), static fn (string $line): bool => $line === $words)));
-        $this->assertSame(4, $this->eventsAbout(SecurityEventKind::KeyPasswordChecksOverLimit, $key->value), 'The event counts every call past the number.');
+        $this->assertSame(4, $this->eventsAbout(SecurityEventType::KeyPasswordChecksOverLimit, $key->value), 'The event counts every call past the number.');
     }
 
     public function test_a_call_of_the_server_pages_is_never_counted_by_a_key(): void
@@ -112,13 +112,13 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
     }
 
     /**
-     * The count of the security events of a kind against a key.
+     * The count of the security events of a type against a key.
      *
-     * @param  SecurityEventKind  $kind  The kind.
+     * @param  SecurityEventType  $type  The type.
      * @param  string  $keyId  The key's public id.
      */
-    private function eventsAbout(SecurityEventKind $kind, string $keyId): int
+    private function eventsAbout(SecurityEventType $type, string $keyId): int
     {
-        return (int) DB::table('security_events')->where('kind', $kind->value)->where('subject', $keyId)->sum('count');
+        return (int) DB::table('security_events')->where('type', $type->value)->where('subject', $keyId)->sum('count');
     }
 }

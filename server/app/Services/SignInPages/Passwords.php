@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionInterface;
  * A check does the same work whether or not the person is known and has a password: where there is no
  * hash to check against, the password is checked against a stand-in hash made with the same method and
  * parameters, and the answer is no. So the time of an answer does not tell who is on file. A password
- * has a least length, a setting, shorter where the person has a second factor, and no rule about kinds
+ * has a least length, a setting, shorter where the person has a second factor, and no rule about types
  * of character; one that is too long to be a password is refused too, and so is one chosen that is
  * known to have been breached ({@see BreachedPasswords}), which is asked only of a password chosen,
  * never of one typed to sign in. A password checked and found
@@ -88,7 +88,7 @@ final readonly class Passwords
         if (! $right || $stored === null) {
             return PasswordCheck::Wrong;
         }
-        if (mb_strlen($password) < $this->leastLength($person) && ! $this->sampleAdmin->mayKeepShortPassword($this->signInAddresses->of($person)?->value)) {
+        if (mb_strlen($password) < $this->minPasswordLength($person) && ! $this->sampleAdmin->mayKeepShortPassword($this->signInAddresses->of($person)?->value)) {
             return PasswordCheck::TooShort;
         }
         if ($this->hasher->needsRehash($stored->hash)) {
@@ -129,7 +129,7 @@ final readonly class Passwords
      */
     public function refusalOf(Person $person, #[\SensitiveParameter] string $password): ?string
     {
-        $least = $this->leastLength($person);
+        $least = $this->minPasswordLength($person);
         $length = mb_strlen($password);
         if ($length < $least) {
             return "A password has at least {$least} characters. Any characters will do: a few words make a good one.";
@@ -149,7 +149,7 @@ final readonly class Passwords
      *
      * @param  Person  $person  The person.
      */
-    public function leastLength(Person $person): int
+    public function minPasswordLength(Person $person): int
     {
         return $this->settings->integer($this->secondFactors->isSetUp($person)
             ? SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR
@@ -162,9 +162,9 @@ final readonly class Passwords
      *
      * @param  Person  $person  The person.
      */
-    public function suggestedLength(Person $person): ?int
+    public function suggestedPasswordLength(Person $person): ?int
     {
-        return $this->leastLength($person) < self::SUGGESTED_LENGTH ? self::SUGGESTED_LENGTH : null;
+        return $this->minPasswordLength($person) < self::SUGGESTED_LENGTH ? self::SUGGESTED_LENGTH : null;
     }
 
     /**

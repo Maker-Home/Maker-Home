@@ -16,11 +16,11 @@ final readonly class PhoneConfirmationState
     /**
      * @param  string  $phone  The number, in full form.
      * @param  bool  $confirmed  Whether it is confirmed as the person's and is not on the list of numbers that stopped working.
-     * @param  ?CarbonImmutable  $codeEndsAt  When the code asked for stops working; null when none was asked by this call.
+     * @param  ?CarbonImmutable  $codeExpiresAt  When the code asked for stops working; null when none was asked by this call.
      */
     public function __construct(
         public string $phone,
         public bool $confirmed,
-        public ?CarbonImmutable $codeEndsAt,
+        public ?CarbonImmutable $codeExpiresAt,
     ) {}
 }

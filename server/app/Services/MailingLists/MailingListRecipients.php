@@ -6,8 +6,8 @@ namespace App\Services\MailingLists;
 
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\PersonRecords;
-use App\Enums\MailingLists\MailingListKind;
-use App\Enums\People\ContactPointKind;
+use App\Enums\MailingLists\MailingListType;
+use App\Enums\People\ContactPointType;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
 use App\Models\People\ContactPoint;
@@ -116,7 +116,7 @@ final readonly class MailingListRecipients
      */
     public function peopleAt(MessageAddress $address): array
     {
-        $keys = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->whereRaw('lower(value) = ?', [$address->address])
+        $keys = ContactPoint::query()->where('type', ContactPointType::Email->value)->whereRaw('lower(value) = ?', [$address->address])
             ->distinct()->pluck('person_id')->all();
         if ($keys === []) {
             return [];
@@ -160,7 +160,7 @@ final readonly class MailingListRecipients
         if ($list->retired_at !== null) {
             return [];
         }
-        if ($list->kind === MailingListKind::Subscribed) {
+        if ($list->type === MailingListType::Subscribed) {
             return array_map(static fn (MessageAddress $address): ListRecipient => new ListRecipient($address->address, null), $this->subscriptions->subscribedTo($list));
         }
         $set = $list->peopleSet();

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Console\Commands\Db;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\EnvironmentName;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
@@ -75,7 +75,7 @@ final class LoadSamplesCommand extends DatabaseCommand
         if ($this->refusedInProduction($environment)) {
             return self::FAILURE;
         }
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         $frontend = $actors->actingAs($system, static fn (): array|Refusal => $container->make(FrontendFixture::class)->development());
         if ($frontend instanceof Refusal) {
             $this->error($frontend->message.' Nothing was loaded.');

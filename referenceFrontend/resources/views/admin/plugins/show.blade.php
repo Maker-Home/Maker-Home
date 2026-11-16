@@ -17,7 +17,7 @@
     (admin.plugins.sections.importRuns).
 --}}
 @php
-    use App\ApiClient\PluginSectionKind;
+    use App\ApiClient\PluginSectionType;
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
     $stateRoute = route('admin.plugins.state', ['pluginId' => $plugin->id]);
@@ -81,12 +81,12 @@
         <div class="alert alert-warning" role="status" data-testid="unfitReason">This plugin is not being used here. {{ $settings->unfitReason ?? 'The server gives no reason.' }}</div>
     @endif
 
-    @foreach ($kinds as $kind)
-        @if ($kind === PluginSectionKind::Settings && $settings !== null)
+    @foreach ($types as $type)
+        @if ($type === PluginSectionType::Settings && $settings !== null)
             @include('admin.plugins.sections.settings')
-        @elseif ($kind === PluginSectionKind::Facts && $facts !== [])
+        @elseif ($type === PluginSectionType::Facts && $facts !== [])
             @include('admin.plugins.sections.facts')
-        @elseif ($kind === PluginSectionKind::ImportRuns && $importRuns !== null)
+        @elseif ($type === PluginSectionType::ImportRuns && $importRuns !== null)
             @include('admin.plugins.sections.importRuns')
         @endif
     @endforeach

@@ -75,7 +75,7 @@ final class LiveSearchTest extends AdminScreenTestCase
     {
         $script = (string) file_get_contents(public_path('assets/search.js'));
 
-        $this->assertSame(1, preg_match_all('/\bfetch\(/', $script), 'The script makes one kind of call.');
+        $this->assertSame(1, preg_match_all('/\bfetch\(/', $script), 'The script makes one type of call.');
         $this->assertStringContainsString("fetch(action.href, { method: 'POST', body,", $script, 'It posts to the page\'s own address, the words in the body.');
         $this->assertStringContainsString("body.set('_token', secret.value);", $script, 'It sends the forgery secret beside them.');
         $this->assertStringContainsString('const body = new URLSearchParams({ search: words });', $script);

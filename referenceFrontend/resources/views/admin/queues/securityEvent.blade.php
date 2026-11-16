@@ -7,8 +7,8 @@
 @php
     $word = static fn (string $of, \BackedEnum|string $value): string => trim(view('admin.queues.words', ['of' => $of, 'value' => $value])->render());
 @endphp
-<x-layouts.admin :title="$word('event', $event->kind)">
-    <x-page-header :title="$word('event', $event->kind)" :back="route('admin.queues.show', ['queueKey' => 'securityEvents'])" back-label="Security events">
+<x-layouts.admin :title="$word('event', $event->type)">
+    <x-page-header :title="$word('event', $event->type)" :back="route('admin.queues.show', ['queueKey' => 'securityEvents'])" back-label="Security events">
         @if ($mayBlock)
             <x-slot:actions>
                 <a class="btn btn-outline-primary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
@@ -21,7 +21,7 @@
         </div>
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-6 col-md-3">What happened</dt><dd class="col-6 col-md-9">{{ $word('event', $event->kind) }}</dd>
+                <dt class="col-6 col-md-3">What happened</dt><dd class="col-6 col-md-9">{{ $word('event', $event->type) }}</dd>
                 @if ($event->rateLimitClass !== null)
                     <dt class="col-6 col-md-3">Limit</dt><dd class="col-6 col-md-9">{{ Words::of($event->rateLimitClass) }}</dd>
                 @endif

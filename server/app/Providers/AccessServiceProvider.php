@@ -12,7 +12,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The access part (docs/design.md ACC-1, ACC-2, ACC-8, ACC-13): the one decider, the access check and
  * its record, each made by the container as it is asked for, none keeping state. It registers its
- * holder of references to people for a merge. The kinds of credential add their resolvers to the
+ * holder of references to people for a merge. The types of credential add their resolvers to the
  * registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider

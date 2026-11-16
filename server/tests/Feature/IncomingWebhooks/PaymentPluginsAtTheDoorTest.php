@@ -104,7 +104,7 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
     {
         $rows = array_slice($this->rows($plugin), $before);
         $this->assertSame([['refused', false, null]], array_map(static fn (\stdClass $row): array => [$row->state, (bool) $row->proven, $row->kept_body], $rows), 'It is stored refused, with nothing of its body.');
-        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($this->address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($this->address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
     }
 
     /**

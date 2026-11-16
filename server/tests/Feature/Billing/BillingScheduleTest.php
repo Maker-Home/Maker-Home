@@ -9,8 +9,8 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
@@ -99,14 +99,14 @@ final class BillingScheduleTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         $due = $billingDay->monthsAfter($today, 1);
-        $totes->fallsDue($payer->public_id, $due, new DueItem(InvoiceLineKind::ServiceTerm, 'sampleTote', 'A tote, one month', new Money(700, self::CURRENCY), new LineTerm($due, MembershipTermDays::lastOf($billingDay, $due))));
+        $totes->fallsDue($payer->public_id, $due, new DueItem(InvoiceLineType::ServiceTerm, 'sampleTote', 'A tote, one month', new Money(700, self::CURRENCY), new LineTerm($due, MembershipTermDays::lastOf($billingDay, $due))));
 
         $this->onDay($due);
         $this->runHour();
 
         $renewals = $this->renewals($payer);
         $this->assertCount(1, $renewals);
-        $this->assertSame([InvoiceLineKind::MembershipTerm, InvoiceLineKind::ServiceTerm], array_map(static fn (InvoiceLine $line): InvoiceLineKind => $line->kind, $this->linesOf($renewals[0])));
+        $this->assertSame([InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm], array_map(static fn (InvoiceLine $line): InvoiceLineType => $line->type, $this->linesOf($renewals[0])));
         $charge = $this->stored(Charge::class)->where('person_id', $payer->id)->sole();
         $this->assertSame([3200, PaymentsChargeState::Succeeded], [$charge->amount, $charge->state]);
         $this->assertSame(2, $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count(), 'The join\'s payment and one receipt for both.');
@@ -123,7 +123,7 @@ final class BillingScheduleTest extends BillingTestCase
 
         for ($month = 1; $month <= 12; $month++) {
             $due = $billingDay->monthsAfter($today, $month);
-            $totes->fallsDue($payer->public_id, $due, new DueItem(InvoiceLineKind::ServiceTerm, 'sampleTote', 'A tote, one month', new Money(700, self::CURRENCY), new LineTerm($due, MembershipTermDays::lastOf($billingDay, $due))));
+            $totes->fallsDue($payer->public_id, $due, new DueItem(InvoiceLineType::ServiceTerm, 'sampleTote', 'A tote, one month', new Money(700, self::CURRENCY), new LineTerm($due, MembershipTermDays::lastOf($billingDay, $due))));
             $this->onDay($due);
             $this->runHour();
         }
@@ -246,7 +246,7 @@ final class BillingScheduleTest extends BillingTestCase
         $this->assertSame(PaymentsChargeState::Failed, $charge->state);
         $this->assertCount(1, $this->cases->opened);
         $opening = array_values($this->cases->opened)[0];
-        $this->assertSame([InvoiceLineKind::MembershipTerm, $membership->public_id, $payer->public_id, RecoveryCause::NeverWorks, $charge->public_id], [$opening->kind, $opening->forId, $opening->payerPersonId, $opening->cause, $opening->failedChargeId]);
+        $this->assertSame([InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, RecoveryCause::NeverWorks, $charge->public_id], [$opening->type, $opening->forId, $opening->payerPersonId, $opening->cause, $opening->failedChargeId]);
         $this->assertSame(BillingRunOutcome::LeftOut->value, DB::table('billing_run_rows')->where('payer_person_id', $payer->id)->where('on_day', MembershipTermDays::after($due, 1))->value('outcome'));
     }
 
@@ -259,13 +259,13 @@ final class BillingScheduleTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $membership = $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         $due = $billingDay->monthsAfter($today, 1);
-        $totes->fallsDue($payer->public_id, $due, new DueItem(InvoiceLineKind::ServiceTerm, 'sampleTote', 'A tote, one month', new Money(700, self::CURRENCY)));
+        $totes->fallsDue($payer->public_id, $due, new DueItem(InvoiceLineType::ServiceTerm, 'sampleTote', 'A tote, one month', new Money(700, self::CURRENCY)));
 
         $this->onDay($due);
         $this->runHour();
 
-        $opened = array_map(static fn (RecoveryOpening $opening): array => [$opening->kind, $opening->forId, $opening->cause, count($opening->lineIds)], array_values($this->cases->opened));
-        $this->assertSame([[InvoiceLineKind::MembershipTerm, $membership->public_id, RecoveryCause::TryAgainLater, 1], [InvoiceLineKind::ServiceTerm, 'sampleTote', RecoveryCause::TryAgainLater, 1]], $opened);
+        $opened = array_map(static fn (RecoveryOpening $opening): array => [$opening->type, $opening->forId, $opening->cause, count($opening->lineIds)], array_values($this->cases->opened));
+        $this->assertSame([[InvoiceLineType::MembershipTerm, $membership->public_id, RecoveryCause::TryAgainLater, 1], [InvoiceLineType::ServiceTerm, 'sampleTote', RecoveryCause::TryAgainLater, 1]], $opened);
 
         $dropped = $this->stored(Charge::class)->where('person_id', $payer->id)->sole();
         $dropped->state = PaymentsChargeState::Dropped;
@@ -375,15 +375,15 @@ final class BillingScheduleTest extends BillingTestCase
         $today = $this->billingToday();
         $schedule = $this->app->make(BillingSchedule::class);
         $imported = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $brought = $this->actors->actingAs(self::importActor(), fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [
-            new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, $imported->public_id, 'A term the source billed', new Money(2500, self::CURRENCY))),
+        $brought = $this->actors->actingAs(self::importActor(), fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $imported->public_id, 'A term the source billed', new Money(2500, self::CURRENCY))),
         ], $today, originKey: 'sample-import:'.$this->ids->next()->value, raisedAt: CarbonImmutable::now()->subDays(40)->toDateTimeImmutable())));
         $this->assertInstanceOf(Invoice::class, $brought);
         $this->assertContains($payer->public_id, $schedule->payersDue($today, MembershipBiller::Here), 'A line an import brought never holds a renewal back.');
 
         $other = $this->payer();
         $held = $this->paidMembership($other, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $this->ledgerRows->invoice($other, [900], InvoiceLineKind::MembershipTerm, forId: $held->public_id);
+        $this->ledgerRows->invoice($other, [900], InvoiceLineType::MembershipTerm, forId: $held->public_id);
         $this->assertNotContains($other->public_id, $schedule->payersDue($today, MembershipBiller::Here), 'A line raised here and still owed holds it back.');
     }
 

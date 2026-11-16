@@ -78,6 +78,6 @@ abstract class PrintedCodesTestCase extends MembershipsTestCase
      */
     protected function refusals(Person $person): int
     {
-        return (int) DB::table('security_events')->where('kind', 'permissionRefused')->where('subject', 'person:'.$person->public_id)->sum('count');
+        return (int) DB::table('security_events')->where('type', 'permissionRefused')->where('subject', 'person:'.$person->public_id)->sum('count');
     }
 }

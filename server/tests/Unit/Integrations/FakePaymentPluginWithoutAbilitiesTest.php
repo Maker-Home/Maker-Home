@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use Tests\Support\Integrations\FakePaymentCompany;
 
 /**
@@ -21,7 +21,7 @@ final class FakePaymentPluginWithoutAbilitiesTest extends FakePaymentPluginTest
     protected function company(): FakePaymentCompany
     {
         $company = new FakePaymentCompany([]);
-        $company->presents = PaymentPresentationKind::Redirect;
+        $company->presents = PaymentPresentationType::Redirect;
 
         return $company;
     }

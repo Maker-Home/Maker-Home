@@ -185,7 +185,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $number = '+1 555 201 '.sprintf('%04d', random_int(0, 9999));
         $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
         $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
-            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'phone')->where('for_messages', true)->firstOrFail();
+            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
             $point->confirmed_at = CarbonImmutable::now()->utc();
             $point->save();
 
@@ -301,10 +301,10 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     {
         $fields = $this->app->make(ProfileFields::class);
         foreach ($values as $visibility => $value) {
-            $kind = ProfileFieldVisibility::from($visibility);
-            $field = $fields->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'A sample field', $kind, false));
+            $type = ProfileFieldVisibility::from($visibility);
+            $field = $fields->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'A sample field', $type, false));
             $this->assertInstanceOf(ProfileField::class, $field);
-            $this->assertTrue($fields->set($person, [new ProfileFieldValueToSet($field->key, $value)], [$kind->visibilityClass()]));
+            $this->assertTrue($fields->set($person, [new ProfileFieldValueToSet($field->key, $value)], [$type->visibilityClass()]));
         }
     }
 
@@ -356,7 +356,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $admin);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 

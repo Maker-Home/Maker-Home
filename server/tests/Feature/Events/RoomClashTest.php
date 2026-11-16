@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -33,7 +33,7 @@ final class RoomClashTest extends EventsTestCase
         $this->events->event('First held', [$category], EventFixture::room($room), $this->at(3), ['registration' => EventRegistration::None]);
         $title = 'Clashing '.$this->unknownId()->value;
 
-        $refused = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['kind' => 'room', 'roomId' => $room->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'room', 'roomId' => $room->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'roomClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
         $this->assertStringContainsString('First held', (string) $refused->json('error.message'));
@@ -80,7 +80,7 @@ final class RoomClashTest extends EventsTestCase
         $room = $this->ground->room();
         $category = $this->ground->category();
         $book = $this->app->make(EventBook::class);
-        foreach ([new EventPlaceInput(EventPlaceKind::Online, onlineLink: 'https://meet.example.org/a'), new EventPlaceInput(EventPlaceKind::Elsewhere, words: 'A hall in town')] as $place) {
+        foreach ([new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/a'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A hall in town')] as $place) {
             $this->assertNotInstanceOf(Refusal::class, $book->create(new EventInput(['title', 'categoryIds'], title: 'Away', categoryIds: [$category->id]), null, $place, [new MeetingInput(null, $this->at(5), $this->at(5, 22))]));
         }
 
@@ -97,9 +97,9 @@ final class RoomClashTest extends EventsTestCase
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $path = '/api/v1/events/'.$event->public_id.'/meetings';
 
-        $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => ['kind' => 'room', 'roomId' => $room->id]], $as)
+        $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14))]], 'place' => ['type' => 'room', 'roomId' => $room->id]], $as)
             ->assertStatus(200)->assertJsonPath('event.meetings.0.id', $meeting->public_id)->assertJsonPath('event.meetings.0.startsAt', self::iso($this->at(6, 12)));
-        $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['kind' => 'room', 'roomId' => $room->id]], $as)
+        $this->callOperation('PUT', $path, ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(7, 11)), 'endsAt' => self::iso($this->at(7, 13))]], 'place' => ['type' => 'room', 'roomId' => $room->id]], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'roomClash');
 
         $this->assertSame(self::iso($this->at(6, 12)), self::iso($this->stored(EventMeeting::class)->whereKey($meeting->id)->sole()->starts_at));
@@ -111,7 +111,7 @@ final class RoomClashTest extends EventsTestCase
         $retired = $this->ground->room('Room two', retired: true);
         $category = $this->ground->category();
 
-        $this->callOperation('POST', '/api/v1/events', ['title' => 'In a retired room', 'categoryIds' => [$category->id], 'place' => ['kind' => 'room', 'roomId' => $retired->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/events', ['title' => 'In a retired room', 'categoryIds' => [$category->id], 'place' => ['type' => 'room', 'roomId' => $retired->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['place.roomId']]]);
         $this->callOperation('POST', '/api/v1/events', ['title' => 'In a retired category', 'categoryIds' => [$this->ground->category('Old', retired: true)->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
@@ -130,7 +130,7 @@ final class RoomClashTest extends EventsTestCase
         return $this->app->make(EventBook::class)->create(
             new EventInput(['title', 'categoryIds'], title: 'Wanted', categoryIds: [$categoryId]),
             null,
-            new EventPlaceInput(EventPlaceKind::Room, roomId: $roomId),
+            new EventPlaceInput(EventPlaceType::Room, roomId: $roomId),
             [new MeetingInput(null, $start, $end)],
         );
     }

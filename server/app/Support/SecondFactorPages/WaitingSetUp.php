@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\SecondFactorPages;
 
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\SignIn\SignInSession;
 use App\Support\SecondFactor\NewAuthenticator;
 use Carbon\CarbonImmutable;
@@ -52,7 +52,7 @@ final readonly class WaitingSetUp
     public static function authenticator(Session $browser, SignInSession $session, NewAuthenticator $authenticator, bool $hadSecondFactor, CarbonImmutable $now): void
     {
         $browser->put(self::SESSION_KEY, [
-            'kind' => SecondFactorKind::AuthenticatorCode->value,
+            'type' => SecondFactorType::AuthenticatorCode->value,
             'id' => self::newId(),
             'session' => $session->public_id,
             'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp(),
@@ -74,7 +74,7 @@ final readonly class WaitingSetUp
     public static function passkey(Session $browser, SignInSession $session, bool $hadSecondFactor, CarbonImmutable $now): void
     {
         $browser->put(self::SESSION_KEY, [
-            'kind' => SecondFactorKind::PasskeyOrSecurityKey->value,
+            'type' => SecondFactorType::PasskeyOrSecurityKey->value,
             'id' => self::newId(),
             'session' => $session->public_id,
             'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp(),
@@ -83,7 +83,7 @@ final readonly class WaitingSetUp
     }
 
     /**
-     * Whether the set-up waiting in this browser and sign-in session, of either kind, began while the
+     * Whether the set-up waiting in this browser and sign-in session, of either type, began while the
      * person had no second factor; false when none waits. A note that does not say counts as begun
      * without one, so it is never confirmed past the person's second factor.
      *
@@ -108,7 +108,7 @@ final readonly class WaitingSetUp
      */
     public static function authenticatorOf(Session $browser, SignInSession $session, CarbonImmutable $now): ?NewAuthenticator
     {
-        $kept = self::kept($browser, $session, $now, SecondFactorKind::AuthenticatorCode);
+        $kept = self::kept($browser, $session, $now, SecondFactorType::AuthenticatorCode);
 
         return $kept !== null && is_string($kept['secret'] ?? null) && is_string($kept['address'] ?? null)
             ? new NewAuthenticator($kept['secret'], $kept['address'])
@@ -124,11 +124,11 @@ final readonly class WaitingSetUp
      */
     public static function passkeyWaits(Session $browser, SignInSession $session, CarbonImmutable $now): bool
     {
-        return self::kept($browser, $session, $now, SecondFactorKind::PasskeyOrSecurityKey) !== null;
+        return self::kept($browser, $session, $now, SecondFactorType::PasskeyOrSecurityKey) !== null;
     }
 
     /**
-     * The id of the set-up waiting in this browser and sign-in session, of either kind; null when none
+     * The id of the set-up waiting in this browser and sign-in session, of either type; null when none
      * waits or its time is past.
      *
      * @param  Session  $browser  The browser's session.
@@ -161,7 +161,7 @@ final readonly class WaitingSetUp
             return null;
         }
 
-        return ($kept['kind'] ?? null) === SecondFactorKind::AuthenticatorCode->value ? SecondFactorPagesAddresses::AUTHENTICATOR : SecondFactorPagesAddresses::PASSKEY;
+        return ($kept['type'] ?? null) === SecondFactorType::AuthenticatorCode->value ? SecondFactorPagesAddresses::AUTHENTICATOR : SecondFactorPagesAddresses::PASSKEY;
     }
 
     /**
@@ -192,15 +192,15 @@ final readonly class WaitingSetUp
     }
 
     /**
-     * What waits, when it is of the kind, for the session, and in its time; anything else is forgotten.
+     * What waits, when it is of the type, for the session, and in its time; anything else is forgotten.
      *
      * @param  Session  $browser  The browser's session.
      * @param  SignInSession  $session  The browser's sign-in session.
      * @param  CarbonImmutable  $now  The time now.
-     * @param  ?SecondFactorKind  $kind  The kind asked about; null for either.
+     * @param  ?SecondFactorType  $type  The type asked about; null for either.
      * @return ?array<array-key, mixed>
      */
-    private static function kept(Session $browser, SignInSession $session, CarbonImmutable $now, ?SecondFactorKind $kind): ?array
+    private static function kept(Session $browser, SignInSession $session, CarbonImmutable $now, ?SecondFactorType $type): ?array
     {
         $kept = $browser->get(self::SESSION_KEY);
         if (! is_array($kept) || ($kept['session'] ?? null) !== $session->public_id || ! is_int($kept['until'] ?? null) || $now->getTimestamp() >= $kept['until']) {
@@ -209,7 +209,7 @@ final readonly class WaitingSetUp
             return null;
         }
 
-        return $kind === null || ($kept['kind'] ?? null) === $kind->value ? $kept : null;
+        return $type === null || ($kept['type'] ?? null) === $type->value ? $kept : null;
     }
 
     /**

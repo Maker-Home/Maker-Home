@@ -8,9 +8,9 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
 use App\Support\Ledger\PriceAdjustment;
@@ -33,8 +33,8 @@ final class SeamFakesTest extends TestCase
     public function test_the_fake_price_quote_prices_at_list_price_or_with_what_the_test_sets(): void
     {
         $quotes = new FakePriceQuotes;
-        $fee = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(5000, 'USD'));
-        $other = new DueItem(InvoiceLineKind::Fee, 'otherFee', 'Another sample fee', new Money(300, 'USD'));
+        $fee = new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(5000, 'USD'));
+        $other = new DueItem(InvoiceLineType::Fee, 'otherFee', 'Another sample fee', new Money(300, 'USD'));
         $quotes->adjust('sampleFee', [new PriceAdjustment(new Money(-1000, 'USD'), 'A sample code', 'sampleCodes')]);
         $quotes->tax('sampleFee', [new LineTax('Sample tax', 60000, new Money(240, 'USD'))]);
 
@@ -47,7 +47,7 @@ final class SeamFakesTest extends TestCase
 
     public function test_the_fake_price_quote_is_refused_with_each_code_its_contract_names_and_no_other(): void
     {
-        $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(5000, 'USD'));
+        $item = new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(5000, 'USD'));
         foreach ([RefusalCode::PriceUnavailable, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused] as $code) {
             $quotes = new FakePriceQuotes;
             $quotes->refuseWith($code);
@@ -61,14 +61,14 @@ final class SeamFakesTest extends TestCase
     public function test_the_fake_cases_keep_the_cause_open_one_case_for_a_thing_and_a_new_one_after_closing(): void
     {
         $cases = new FakeRecoveryCases;
-        $opening = new RecoveryOpening(InvoiceLineKind::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::ofFailure(PaymentFailureReason::NeverWorks), 'sampleCharge');
+        $opening = new RecoveryOpening(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::ofFailure(PaymentFailureReason::NeverWorks), 'sampleCharge');
 
         $first = $cases->open($opening);
         $this->assertIsString($first);
         $this->assertSame($first, $cases->open($opening));
         $this->assertSame(RecoveryCause::NeverWorks, $cases->opened[$first]->cause);
         $cases->close($first);
-        $this->assertNull($cases->openCaseOf(InvoiceLineKind::MembershipTerm, 'sampleMembership'));
+        $this->assertNull($cases->openCaseOf(InvoiceLineType::MembershipTerm, 'sampleMembership'));
         $this->assertNotSame($first, $cases->open($opening));
 
         $cases->refuse();
@@ -78,13 +78,13 @@ final class SeamFakesTest extends TestCase
     public function test_a_case_names_the_failed_charge_exactly_when_there_was_one(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new RecoveryOpening(InvoiceLineKind::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod, 'sampleCharge');
+        new RecoveryOpening(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod, 'sampleCharge');
     }
 
     public function test_a_case_of_a_failed_charge_names_the_charge(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new RecoveryOpening(InvoiceLineKind::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::TryAgainLater);
+        new RecoveryOpening(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::TryAgainLater);
     }
 
     public function test_the_fake_links_are_refused_with_each_code_the_contract_names(): void
@@ -92,7 +92,7 @@ final class SeamFakesTest extends TestCase
         foreach ([RefusalCode::Unavailable, RefusalCode::NotFound] as $code) {
             $links = new FakeSinglePurposeLinks;
             $links->refuseWith($code);
-            $this->assertRefused($code, $links->issue(SinglePurposeLinkKind::PayOverdue, 'sampleCase'));
+            $this->assertRefused($code, $links->issue(SinglePurposeLinkType::PayOverdue, 'sampleCase'));
             $this->assertSame([], $links->issued);
         }
     }

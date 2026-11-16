@@ -12,7 +12,7 @@ use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Household;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\HoldingsMemo;
@@ -322,17 +322,17 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $keyId = $this->ids->next();
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView]]));
         $answers = $this->answersAgain();
-        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();
 
         $this->assertTrue($answers->forOperation($key, Permission::SystemRateLimitView));
         $this->assertRefused('permissionMissing', $answers->forOperation($key, Permission::SystemAddressBlock));
         $this->assertRefused('permissionMissing', $answers->forOperation($key, Permission::SystemJobView));
-        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->ids->next()), Permission::SystemRateLimitView));
+        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next()), Permission::SystemRateLimitView));
         $this->assertTrue($answers->forRecord($key, Permission::MembersPersonView, $person));
         $this->assertContains(VisibilityClass::Profile, $answers->visibleClasses($key, $person->publicId()));
 
-        $beside = new Caller(CredentialKind::Token, $person->publicId(), $this->ids->next(), [TokenScope::Everything], $keyId);
+        $beside = new Caller(CredentialType::Token, $person->publicId(), $this->ids->next(), [TokenScope::Everything], $keyId);
         $this->assertRefused('permissionMissing', $answers->forOperation($beside, Permission::SystemRateLimitView), 'A key beside a token calls for the person.');
     }
 

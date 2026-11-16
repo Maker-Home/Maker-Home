@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Scheduling;
 
-use App\Enums\Scheduling\ScheduledJobRunStatus;
+use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Enums\Scheduling\SchedulerRunStatus;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * `skipped`. A row left `running` by a process that died stays so: the row says what was last known, and
  * nothing repairs it. An error is kept as its writer described it, so no row value reaches it.
  *
- * Every run's start is also a log line at debug and its end one at info with its status, so the log
+ * Every run's start is also a log line at debug and its end one at info with its state, so the log
  * shows every scheduled job as it shows every request (LOG-1); a failure's error is in the row, and its
  * runner logs it.
  */
@@ -90,19 +90,19 @@ final readonly class SchedulerRuns
      */
     public function finish(int $runId, ?string $error): bool
     {
-        $status = $error === null ? SchedulerRunStatus::Succeeded : SchedulerRunStatus::Failed;
+        $state = $error === null ? SchedulerRunStatus::Succeeded : SchedulerRunStatus::Failed;
         if ($runId === 0) {
-            $this->log->info('Scheduled job ended', ['status' => $status->value]);
+            $this->log->info('Scheduled job ended', ['state' => $state->value]);
 
             return false;
         }
         $job = $this->store->table(WorkingTable::SchedulerRuns)->where('id', $runId)->value('job');
-        $this->log->info('Scheduled job ended', ['job' => is_string($job) ? $job : null, 'status' => $status->value]);
+        $this->log->info('Scheduled job ended', ['job' => is_string($job) ? $job : null, 'state' => $state->value]);
 
         return $this->store->write(WorkingTable::SchedulerRuns, fn (Builder $table): int => $table
-            ->where('id', $runId)->where('status', SchedulerRunStatus::Running->value)
+            ->where('id', $runId)->where('state', SchedulerRunStatus::Running->value)
             ->update([
-                'status' => $status->value,
+                'state' => $state->value,
                 'ended_at' => $this->now(),
                 'error' => $error === null ? null : mb_substr($error, 0, self::ERROR_LENGTH),
             ])) === 1;
@@ -119,8 +119,8 @@ final readonly class SchedulerRuns
             return;
         }
         $this->store->write(WorkingTable::SchedulerRuns, fn (Builder $table): int => $table
-            ->where('id', $runId)->where('status', SchedulerRunStatus::Running->value)
-            ->update(['status' => SchedulerRunStatus::Skipped->value, 'ended_at' => $this->now(), 'error' => self::skippedError()]));
+            ->where('id', $runId)->where('state', SchedulerRunStatus::Running->value)
+            ->update(['state' => SchedulerRunStatus::Skipped->value, 'ended_at' => $this->now(), 'error' => self::skippedError()]));
     }
 
     /**
@@ -149,7 +149,7 @@ final readonly class SchedulerRuns
     public function finishInBackground(string $job, ?string $error): void
     {
         $runId = $this->whilePending(null, fn (): mixed => $this->store->table(WorkingTable::SchedulerRuns)
-            ->where('job', $job)->where('host', $this->process->host)->where('status', SchedulerRunStatus::Running->value)
+            ->where('job', $job)->where('host', $this->process->host)->where('state', SchedulerRunStatus::Running->value)
             ->orderByDesc('id')->value('id'));
         if (is_int($runId)) {
             $this->finish($runId, $error);
@@ -173,11 +173,11 @@ final readonly class SchedulerRuns
      *
      * @param  ?string  $job  Only runs of the job with this key.
      * @param  ?string  $scheduledJobId  Only runs of this job a person scheduled.
-     * @param  ?ScheduledJobRunStatus  $status  Only runs with this status, as the API names it.
+     * @param  ?ScheduledJobRunState  $state  Only runs with this state, as the API names it.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<\stdClass>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?string $job, ?string $scheduledJobId, ?ScheduledJobRunStatus $status, PageRequest $page): Page|Refusal
+    public function page(?string $job, ?string $scheduledJobId, ?ScheduledJobRunState $state, PageRequest $page): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::SchedulerRuns)->orderByDesc('id');
         if ($job !== null) {
@@ -186,8 +186,8 @@ final readonly class SchedulerRuns
         if ($scheduledJobId !== null) {
             $query->where('scheduled_job_id', $scheduledJobId);
         }
-        if ($status !== null) {
-            $query->whereIn('status', array_map(static fn (SchedulerRunStatus $stored): string => $stored->value, $status->stored()));
+        if ($state !== null) {
+            $query->whereIn('state', array_map(static fn (SchedulerRunStatus $stored): string => $stored->value, $state->stored()));
         }
 
         /** @var Page<\stdClass>|Refusal */
@@ -223,9 +223,9 @@ final readonly class SchedulerRuns
         }
         $rows = $this->store->table(WorkingTable::SchedulerRuns)
             ->whereIn($column, $names)
-            ->whereIn('status', [SchedulerRunStatus::Running->value, SchedulerRunStatus::Succeeded->value, SchedulerRunStatus::Failed->value])
+            ->whereIn('state', [SchedulerRunStatus::Running->value, SchedulerRunStatus::Succeeded->value, SchedulerRunStatus::Failed->value])
             ->groupBy($column)
-            ->selectRaw("{$column} AS name, max(started_at) AS last_run_at, max(started_at) FILTER (WHERE status = ?) AS last_success_at", [SchedulerRunStatus::Succeeded->value])
+            ->selectRaw("{$column} AS name, max(started_at) AS last_run_at, max(started_at) FILTER (WHERE state = ?) AS last_success_at", [SchedulerRunStatus::Succeeded->value])
             ->get();
         foreach ($rows as $row) {
             $answer[(string) $row->name] = [
@@ -268,16 +268,16 @@ final readonly class SchedulerRuns
      *
      * @param  string  $job  The job's key.
      * @param  ?string  $scheduledJobId  The row it runs for.
-     * @param  SchedulerRunStatus  $status  Its status.
+     * @param  SchedulerRunStatus  $state  Its state.
      * @return array<string, string|int|null>
      */
-    private function newRow(string $job, ?string $scheduledJobId, SchedulerRunStatus $status): array
+    private function newRow(string $job, ?string $scheduledJobId, SchedulerRunStatus $state): array
     {
         return [
             'public_id' => $this->ids->next()->value,
             'job' => mb_substr($job, 0, 200),
             'scheduled_job_id' => $scheduledJobId,
-            'status' => $status->value,
+            'state' => $state->value,
             'host' => $this->process->host,
             'process_id' => $this->process->processId,
             'started_at' => $this->now(),

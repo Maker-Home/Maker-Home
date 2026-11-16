@@ -66,7 +66,7 @@
         @elseif ($earlier === [])
             <div class="card-body"><x-empty icon="calendar-event" testid="nothingEarlier">Nothing yet.</x-empty></div>
         @else
-            <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Where it stands', 'Registered']">
+            <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
                 @foreach ($earlier as $registration)
                     <tr data-testid="earlierRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>

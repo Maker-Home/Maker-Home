@@ -15,8 +15,8 @@ use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCursors;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchGroupPage;
-use App\Support\Search\SearchLine;
-use App\Support\Search\SearchLinePage;
+use App\Support\Search\SearchResult;
+use App\Support\Search\SearchResultPage;
 use App\Support\Search\SearchSources;
 use Psr\Log\LoggerInterface;
 
@@ -74,10 +74,10 @@ final readonly class SearchAnswers
      * @param  Caller  $caller  Who searches.
      * @param  string  $words  The words typed, checked by the form request.
      * @param  ?list<SearchGroup>  $groups  Only these groups; null for every group.
-     * @param  int  $lineLimit  The most lines of each group, from 1.
+     * @param  int  $resultLimit  The most lines of each group, from 1.
      * @return list<SearchGroupPage>|Refusal A refusal with code `unavailable` when search is not set up or the engine cannot answer.
      */
-    public function groups(Caller $caller, string $words, ?array $groups, int $lineLimit): array|Refusal
+    public function groups(Caller $caller, string $words, ?array $groups, int $resultLimit): array|Refusal
     {
         $engine = $this->engine();
         if ($engine instanceof Refusal) {
@@ -88,7 +88,7 @@ final readonly class SearchAnswers
             if ($groups !== null && ! in_array($source->group(), $groups, true)) {
                 continue;
             }
-            $ask = $source->ask($caller, $words, $lineLimit + self::LOOKAHEAD, 0);
+            $ask = $source->ask($caller, $words, $resultLimit + self::LOOKAHEAD, 0);
             if ($ask !== null) {
                 $asked[] = [$source, $ask];
             }
@@ -108,7 +108,7 @@ final readonly class SearchAnswers
 
                 continue;
             }
-            $page = $this->page($caller, $source, $words, $one, 0, $lineLimit);
+            $page = $this->page($caller, $source, $words, $one, 0, $resultLimit);
             if ($page->lines !== []) {
                 $answer[] = new SearchGroupPage($source->group(), $page);
             }
@@ -125,11 +125,11 @@ final readonly class SearchAnswers
      * @param  string  $words  The words typed, checked by the form request.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      * @param  int  $limit  The most lines, from 1.
-     * @return SearchLinePage|Refusal A refusal with code `malformed` for a cursor not given for this group
-     *                                and these words, `unavailable` when search is not set up or the engine
-     *                                cannot answer.
+     * @return SearchResultPage|Refusal A refusal with code `malformed` for a cursor not given for this group
+     *                                  and these words, `unavailable` when search is not set up or the engine
+     *                                  cannot answer.
      */
-    public function lines(Caller $caller, SearchGroup $group, string $words, ?string $cursor, int $limit): SearchLinePage|Refusal
+    public function lines(Caller $caller, SearchGroup $group, string $words, ?string $cursor, int $limit): SearchResultPage|Refusal
     {
         $offset = 0;
         if ($cursor !== null) {
@@ -146,7 +146,7 @@ final readonly class SearchAnswers
         $source = $this->sources->source($group);
         $ask = $source?->ask($caller, $words, min($limit + self::LOOKAHEAD, self::DEEPEST - $offset), $offset);
         if ($source === null || $ask === null) {
-            return new SearchLinePage([], null);
+            return new SearchResultPage([], null);
         }
         $found = $engine->find([$ask]);
         $one = $found instanceof Refusal ? $found : $found[0];
@@ -189,7 +189,7 @@ final readonly class SearchAnswers
      * @param  int  $offset  The place in the engine's order the ask started from.
      * @param  int  $limit  The most lines.
      */
-    private function page(Caller $caller, SearchSource $source, string $words, SearchFound $found, int $offset, int $limit): SearchLinePage
+    private function page(Caller $caller, SearchSource $source, string $words, SearchFound $found, int $offset, int $limit): SearchResultPage
     {
         $given = [];
         $start = $offset;
@@ -217,12 +217,12 @@ final readonly class SearchAnswers
         }
         $lines = array_values($given);
         if (count($lines) <= $limit) {
-            return new SearchLinePage(array_map(static fn (array $one): SearchLine => $one[0], $lines), null);
+            return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), null);
         }
         $lines = array_slice($lines, 0, $limit);
         $next = $lines[$limit - 1][1] + 1;
 
-        return new SearchLinePage(array_map(static fn (array $one): SearchLine => $one[0], $lines), $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null);
+        return new SearchResultPage(array_map(static fn (array $one): SearchResult => $one[0], $lines), $next < self::DEEPEST ? $this->cursors->seal($source->group(), $words, $next) : null);
     }
 
     /**
@@ -232,7 +232,7 @@ final readonly class SearchAnswers
      * @param  SearchSource  $source  The group's source.
      * @param  SearchFound  $found  What the engine found.
      * @param  int  $start  The place in the engine's order of its first document.
-     * @return list<array{SearchLine, int}>
+     * @return list<array{SearchResult, int}>
      */
     private function checked(Caller $caller, SearchSource $source, SearchFound $found, int $start): array
     {

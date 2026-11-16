@@ -8,8 +8,8 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Enums\Payments\PaymentsChargeOrigin;
-use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Recovery\AnnounceRecoveryMoments;
 use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Payments\Charge;
@@ -30,7 +30,7 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Recovery\RecoverySettings;
 use App\Support\Scheduling\SchedulableJobs;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
@@ -45,7 +45,7 @@ use Illuminate\Support\ServiceProvider;
  * of each case, and the requests to save a method. The admins' work on cases is added to the part later.
  *
  * It fulfils the seam {@see RecoveryCases}, by which the follow-up of a failed charge opens a case. It
- * declares its settings, its notices and its sequences; resolves `recoveryCaseId`; owns the kind of link
+ * declares its settings, its notices and its sequences; resolves `recoveryCaseId`; owns the type of link
  * `payOverdue` and finds the case a link is for, whose invoices and charges are under it for the link's
  * token; registers what follows a retry's outcome and what follows a method saved, which retries every
  * open case of its payer at once; moves a merged person's references; and schedules the hourly retries
@@ -96,7 +96,7 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $case === null ? null : new LinkSubject($case, $reader->payerOf($case));
         });
-        $this->app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, function (string $caseId): bool {
+        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, function (string $caseId): bool {
             $reader = $this->app->make(RecoveryReader::class);
             $case = $reader->find($caseId);
 

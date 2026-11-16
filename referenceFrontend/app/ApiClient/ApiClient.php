@@ -1150,11 +1150,11 @@ final readonly class ApiClient
      * `PATCH /api/v1/people/{personId}`, permission members.person.update.
      *
      * @param  string  $personId  The person's id.
-     * @param  UpdatePersonDetailsRequest  $body  What the operation takes.
+     * @param  ChangePersonRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function updatePersonDetails(string $personId, UpdatePersonDetailsRequest $body): Person|Refusal
+    public function changePerson(string $personId, ChangePersonRequest $body): Person|Refusal
     {
         $response = $this->transport->send('PATCH', strtr('/api/v1/people/{personId}', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
@@ -2310,7 +2310,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List what a person chose for each kind of notification.
+     * List what a person chose for each type of notification.
      *
      * `GET /api/v1/people/{personId}/notificationPreferences`, permission messages.preference.view.
      *
@@ -3080,20 +3080,20 @@ final readonly class ApiClient
      * `GET /api/v1/jobQueueItems`, permission system.job.view.
      *
      * @param  JobQueueItemState|null  $state  Only items in this state.
-     * @param  string|null  $kind  Only items of this kind of work.
+     * @param  string|null  $type  Only items of this type of work.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $kind = null, ?string $cursor = null, ?int $limit = null): JobQueueItemList|Refusal
+    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null): JobQueueItemList|Refusal
     {
         $query = [];
         if ($state !== null) {
             $query['state'] = $state->value;
         }
-        if ($kind !== null) {
-            $query['kind'] = $kind;
+        if ($type !== null) {
+            $query['type'] = $type;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -3162,13 +3162,13 @@ final readonly class ApiClient
      *
      * @param  string|null  $job  Only runs of the job with this key.
      * @param  string|null  $scheduledJobId  Only runs of this job a person scheduled.
-     * @param  ScheduledJobRunStatus|null  $status  Only runs with this status.
+     * @param  ScheduledJobRunState|null  $state  Only runs with this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listScheduledJobRuns(?string $job = null, ?string $scheduledJobId = null, ?ScheduledJobRunStatus $status = null, ?string $cursor = null, ?int $limit = null): ScheduledJobRunList|Refusal
+    public function listScheduledJobRuns(?string $job = null, ?string $scheduledJobId = null, ?ScheduledJobRunState $state = null, ?string $cursor = null, ?int $limit = null): ScheduledJobRunList|Refusal
     {
         $query = [];
         if ($job !== null) {
@@ -3177,8 +3177,8 @@ final readonly class ApiClient
         if ($scheduledJobId !== null) {
             $query['scheduledJobId'] = $scheduledJobId;
         }
-        if ($status !== null) {
-            $query['status'] = $status->value;
+        if ($state !== null) {
+            $query['state'] = $state->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -3268,9 +3268,9 @@ final readonly class ApiClient
      * @param  \DateTimeImmutable|null  $to  Only entries before this time.
      * @param  string|null  $actorPersonId  Only what this person did.
      * @param  string|null  $integrationKeyId  Only what was done with this integration key.
-     * @param  string|null  $recordKind  Only entries about this kind of record. Used with recordId.
+     * @param  string|null  $recordType  Only entries about this type of record. Used with recordId.
      * @param  string|null  $recordId  Only entries about this record.
-     * @param  AuditEntryKind|null  $kind  Only entries of this kind.
+     * @param  AuditEntryType|null  $type  Only entries of this type.
      * @param  string|null  $operationId  Only entries made through this operation.
      * @param  string|null  $requestId  Only entries this request led to (LOG-2).
      * @param  string|null  $aboutPersonId  Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
@@ -3280,7 +3280,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordKind = null, ?string $recordId = null, ?AuditEntryKind $kind = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -3295,14 +3295,14 @@ final readonly class ApiClient
         if ($integrationKeyId !== null) {
             $query['integrationKeyId'] = $integrationKeyId;
         }
-        if ($recordKind !== null) {
-            $query['recordKind'] = $recordKind;
+        if ($recordType !== null) {
+            $query['recordType'] = $recordType;
         }
         if ($recordId !== null) {
             $query['recordId'] = $recordId;
         }
-        if ($kind !== null) {
-            $query['kind'] = $kind->value;
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($operationId !== null) {
             $query['operationId'] = $operationId;
@@ -3568,11 +3568,11 @@ final readonly class ApiClient
      * `PATCH /api/v1/settings/{settingKey}`, permission system.setting.manage.
      *
      * @param  string  $settingKey  The setting's key.
-     * @param  PatchSettingRequest  $body  What the operation takes.
+     * @param  ChangeSettingRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function patchSetting(string $settingKey, PatchSettingRequest $body): Setting|Refusal
+    public function changeSetting(string $settingKey, ChangeSettingRequest $body): Setting|Refusal
     {
         $response = $this->transport->send('PATCH', strtr('/api/v1/settings/{settingKey}', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], $body->toArray(), []);
         if (! $response->successful()) {
@@ -3591,7 +3591,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function unsetSetting(string $settingKey): true|Refusal
+    public function clearSetting(string $settingKey): true|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/settings/{settingKey}', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], null, []);
         if (! $response->successful()) {
@@ -3919,7 +3919,7 @@ final readonly class ApiClient
      * `GET /api/v1/invoices`, permission money.invoice.list.
      *
      * @param  string|null  $personId  Only invoices this person pays.
-     * @param  LedgerInvoiceKind|null  $kind  Only invoices of this kind.
+     * @param  LedgerInvoiceType|null  $type  Only invoices of this type.
      * @param  LedgerInvoiceState|null  $state  Only invoices that stand so now.
      * @param  \DateTimeImmutable|null  $raisedFrom  Only invoices raised at or after this time.
      * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
@@ -3929,14 +3929,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInvoices(?string $personId = null, ?LedgerInvoiceKind $kind = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
+    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
     {
         $query = [];
         if ($personId !== null) {
             $query['personId'] = $personId;
         }
-        if ($kind !== null) {
-            $query['kind'] = $kind->value;
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($state !== null) {
             $query['state'] = $state->value;
@@ -4035,7 +4035,7 @@ final readonly class ApiClient
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  string|null  $personId  Only invoices this person pays.
-     * @param  LedgerInvoiceKind|null  $kind  Only invoices of this kind.
+     * @param  LedgerInvoiceType|null  $type  Only invoices of this type.
      * @param  LedgerInvoiceState|null  $state  Only invoices that stand so now.
      * @param  \DateTimeImmutable|null  $raisedFrom  Only invoices raised at or after this time.
      * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
@@ -4043,14 +4043,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readInvoiceNeighbors(string $invoiceId, ?string $personId = null, ?LedgerInvoiceKind $kind = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?bool $overdue = null): ListNeighbors|Refusal
+    public function readInvoiceNeighbors(string $invoiceId, ?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?bool $overdue = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($personId !== null) {
             $query['personId'] = $personId;
         }
-        if ($kind !== null) {
-            $query['kind'] = $kind->value;
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($state !== null) {
             $query['state'] = $state->value;
@@ -4362,7 +4362,7 @@ final readonly class ApiClient
      * `GET /api/v1/discountCodes/{discountCodeId}/claims`, permission money.discountCode.view.
      *
      * @param  string  $discountCodeId  The discount code's id.
-     * @param  string|null  $orderReference  Only the claims of the order with this reference, of any kind, as each claim gives it in orderReference; left out, every claim of the code.
+     * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
@@ -4389,23 +4389,23 @@ final readonly class ApiClient
     }
 
     /**
-     * Put a kind of invoice line in a tax class, or in none.
+     * Put a type of invoice line in a tax class, or in none.
      *
-     * `PUT /api/v1/lineKinds/{lineKind}/taxClass`, permission money.taxTable.manage.
+     * `PUT /api/v1/lineTypes/{lineType}/taxClass`, permission money.taxTable.manage.
      *
-     * @param  InvoiceLineKind  $lineKind  A kind of invoice line.
-     * @param  SetLineKindTaxClassRequest  $body  What the operation takes.
+     * @param  InvoiceLineType  $lineType  A type of invoice line.
+     * @param  SetLineTypeTaxClassRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setLineKindTaxClass(InvoiceLineKind $lineKind, SetLineKindTaxClassRequest $body): LineKindTaxClass|Refusal
+    public function setLineTypeTaxClass(InvoiceLineType $lineType, SetLineTypeTaxClassRequest $body): LineTypeTaxClass|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/lineKinds/{lineKind}/taxClass', ['{lineKind}' => rawurlencode((string) $lineKind->value)]), [], $body->toArray(), []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/lineTypes/{lineType}/taxClass', ['{lineType}' => rawurlencode((string) $lineType->value)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return LineKindTaxClass::fromArray(Decode::asObject($response->object()));
+        return LineTypeTaxClass::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -4428,7 +4428,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set an extra service's lines apart in a tax class, or put them back in the class of their kind of line.
+     * Set an extra service's lines apart in a tax class, or put them back in the class of their type of line.
      *
      * `PUT /api/v1/services/{serviceId}/taxClass`, permission money.taxTable.manage.
      *
@@ -5048,7 +5048,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Exchange a single-purpose link's secret for a token of its kind's scope.
+     * Exchange a single-purpose link's secret for a token of its type's scope.
      *
      * `POST /api/v1/linkExchanges`, public.
      *
@@ -5530,7 +5530,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function putPersonPhoto(string $personId, string $file): PersonPhoto|Refusal
+    public function setPersonPhoto(string $personId, string $file): PersonPhoto|Refusal
     {
         $headers = [];
         $headers['Content-Type'] = 'application/octet-stream';
@@ -7223,7 +7223,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/hardware`, permission access.hardware.view.
      *
-     * @param  HardwareKind|null  $kind  Only hardware of this type.
+     * @param  HardwareType|null  $type  Only hardware of this type.
      * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
      * @param  string|null  $shopId  Only hardware whose shop is this one, by its id: its location's shop, or the one it was added for where it is located nowhere.
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
@@ -7232,11 +7232,11 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listHardware(?HardwareKind $kind = null, ?string $state = null, ?string $shopId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
+    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $shopId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
     {
         $query = [];
-        if ($kind !== null) {
-            $query['kind'] = $kind->value;
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($state !== null) {
             $query['state'] = $state;
@@ -8199,7 +8199,7 @@ final readonly class ApiClient
      * @param  string  $from  The span's first day, where the organization is.
      * @param  string  $until  Its last day, where the organization is: not before from, and at most 92 days after it.
      * @param  string|null  $categoryId  Only events that name this category.
-     * @param  EventKind|null  $kind  Only events of this kind.
+     * @param  EventType|null  $type  Only events of this type.
      * @param  string|null  $courseId  Only classes of this course.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
@@ -8210,7 +8210,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventKind $kind = null, ?string $courseId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         $query['from'] = $from;
@@ -8218,8 +8218,8 @@ final readonly class ApiClient
         if ($categoryId !== null) {
             $query['categoryId'] = $categoryId;
         }
-        if ($kind !== null) {
-            $query['kind'] = $kind->value;
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($courseId !== null) {
             $query['courseId'] = $courseId;
@@ -8678,19 +8678,19 @@ final readonly class ApiClient
      *
      * @param  string  $search  The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.
      * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
-     * @param  int|null  $lineLimit  How many lines at most each group answers, from 1 to 10.
+     * @param  int|null  $resultLimit  How many lines at most each group answers, from 1 to 10.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSearchGroups(string $search, ?string $groups = null, ?int $lineLimit = null): SearchGroupList|Refusal
+    public function listSearchGroups(string $search, ?string $groups = null, ?int $resultLimit = null): SearchGroupList|Refusal
     {
         $query = [];
         $query['search'] = $search;
         if ($groups !== null) {
             $query['groups'] = $groups;
         }
-        if ($lineLimit !== null) {
-            $query['lineLimit'] = (string) $lineLimit;
+        if ($resultLimit !== null) {
+            $query['resultLimit'] = (string) $resultLimit;
         }
         $response = $this->transport->send('GET', '/api/v1/searchGroups', $query, null, []);
         if (! $response->successful()) {
@@ -8703,7 +8703,7 @@ final readonly class ApiClient
     /**
      * List one group's lines of a search.
      *
-     * `GET /api/v1/searchGroups/{searchGroupKey}/lines`, permission system.search.own.
+     * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.own.
      *
      * @param  SearchGroup  $searchGroupKey  The key of a group of search.
      * @param  string  $search  The words to find, one to eight with spaces between, as given for the page before.
@@ -8712,7 +8712,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSearchLines(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null): SearchLineList|Refusal
+    public function listSearchResults(SearchGroup $searchGroupKey, string $search, ?string $cursor = null, ?int $limit = null): SearchResultList|Refusal
     {
         $query = [];
         $query['search'] = $search;
@@ -8722,12 +8722,12 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', strtr('/api/v1/searchGroups/{searchGroupKey}/lines', ['{searchGroupKey}' => rawurlencode((string) $searchGroupKey->value)]), $query, null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/searchGroups/{searchGroupKey}/results', ['{searchGroupKey}' => rawurlencode((string) $searchGroupKey->value)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return SearchLineList::fromArray(Decode::asObject($response->object()));
+        return SearchResultList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -8772,17 +8772,17 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}/activity`, permission members.activity.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $kinds  Only lines of these kinds, by their values with a comma between, as `scan,payment`. Left out for every kind offered. A kind the caller is not offered gives no line.
+     * @param  string|null  $types  Only lines of these types, by their values with a comma between, as `scan,payment`. Left out for every type offered. A type the caller is not offered gives no line.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  How many lines at most, from 1 to 50.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonActivity(string $personId, ?string $kinds = null, ?string $cursor = null, ?int $limit = null): PersonActivity|Refusal
+    public function listPersonActivity(string $personId, ?string $types = null, ?string $cursor = null, ?int $limit = null): PersonActivity|Refusal
     {
         $query = [];
-        if ($kinds !== null) {
-            $query['kinds'] = $kinds;
+        if ($types !== null) {
+            $query['types'] = $types;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

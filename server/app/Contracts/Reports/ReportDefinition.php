@@ -6,7 +6,7 @@ namespace App\Contracts\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -76,7 +76,7 @@ interface ReportDefinition
     /**
      * Whether it is run for one day or over a period.
      */
-    public function period(): ReportPeriodKind;
+    public function period(): ReportPeriodType;
 
     /**
      * Whether a run over a period may set the totals of the period just before beside its own (REP-9).

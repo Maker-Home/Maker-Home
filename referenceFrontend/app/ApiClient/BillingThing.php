@@ -14,7 +14,7 @@ final readonly class BillingThing
     /**
      * The fields, as the contract names them.
      *
-     * @param  InvoiceLineKind|string  $kind  The kind of line it is billed as.
+     * @param  InvoiceLineType|string  $type  The type of line it is billed as.
      * @param  string  $forId  The public id of the thing.
      * @param  string  $words  What it is, for the payer.
      * @param  string|null  $termStartsOn  The first day of its present term, `Y-m-d`; null where it is not billed by term or has none yet.
@@ -25,7 +25,7 @@ final readonly class BillingThing
      * @param  bool  $renewsByInvoice  Whether it is invoiced on that day and paid by hand, never charged to the saved method.
      */
     public function __construct(
-        public InvoiceLineKind|string $kind,
+        public InvoiceLineType|string $type,
         public string $forId,
         public string $words,
         public ?string $termStartsOn,
@@ -46,7 +46,7 @@ final readonly class BillingThing
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
             words: Decode::asString(Decode::field($data, 'words')),
             termStartsOn: (Decode::field($data, 'termStartsOn')) === null ? null : Decode::asString(Decode::field($data, 'termStartsOn')),
@@ -66,7 +66,7 @@ final readonly class BillingThing
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof InvoiceLineKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;
         $fields['words'] = $this->words;
         $fields['termStartsOn'] = $this->termStartsOn;

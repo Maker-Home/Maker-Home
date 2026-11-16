@@ -205,8 +205,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             self::line(['sourceReference' => 'source-4711', 'reason' => 'Nobody here holds its address.', 'linkable' => true]),
             self::line(['sourceReference' => 'source-4712', 'reason' => 'Its name differs from the one here.', 'personId' => self::LINKED_ID]),
             self::line(['sourceReference' => 'source-4713', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true]),
-            self::line(['kind' => 'memberships', 'sourceReference' => 'source-4714', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true]),
-            self::line(['kind' => 'people', 'sourceReference' => 'source-4715', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
+            self::line(['type' => 'memberships', 'sourceReference' => 'source-4714', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true]),
+            self::line(['type' => 'people', 'sourceReference' => 'source-4715', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
         ], 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
@@ -222,7 +222,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('Their details stay as they are now, and later imports no longer update them.', false);
         $this->assertSame(1, substr_count($html, 'data-testid="settleForm"'), 'Only the record gone and not settled offers the settling.');
         $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements"', false);
-        $response->assertSee('name="kind" value="memberships"', false)->assertSee('name="sourceReference" value="source-4714"', false)->assertSee('name="endsOn"', false);
+        $response->assertSee('name="type" value="memberships"', false)->assertSee('name="sourceReference" value="source-4714"', false)->assertSee('name="endsOn"', false);
         $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'Not dealt with']);
         $response->assertSeeInOrder(['source-4713', 'Linked by an admin', 'source-4714', 'Mark as dealt with', 'source-4715', 'Dealt with']);
     }
@@ -234,7 +234,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['sourceReference' => 'source-4722', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true, 'linkEnd' => 'settled']),
             self::line(['sourceReference' => 'source-4723', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'undone']),
-            self::line(['kind' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'leftHousehold']),
+            self::line(['type' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'leftHousehold']),
         ], 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
@@ -403,7 +403,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $action = '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements';
         $day = substr(self::at('-3 days'), 0, 10);
 
-        $this->from('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->post($action, ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
+        $this->from('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->post($action, ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
             ->assertRedirect();
         $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
         $this->assertIsArray($body);
@@ -415,7 +415,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.done', 'The record is marked as dealt with. It is off the list and out of the counts.');
         $sent = $this->api->callsTo('POST', '/api/v1/importSettlements');
         $this->assertCount(2, $sent);
-        $this->assertSame(['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
+        $this->assertSame(['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
     }
 
     public function test_a_gone_record_is_settled_without_a_day_where_none_is_given_or_it_is_not_a_membership(): void
@@ -424,13 +424,13 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/importSettlements', 204);
         $this->api->answer('POST', '/api/v1/importSettlements', 204);
 
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => '']);
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'people', 'sourceReference' => 'source-4715', 'endsOn' => substr(self::at('-3 days'), 0, 10)]);
+        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => '']);
+        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715', 'endsOn' => substr(self::at('-3 days'), 0, 10)]);
 
         $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importSettlements'));
         $this->assertSame([
-            ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714'],
-            ['pluginId' => self::SOURCE_ID, 'kind' => 'people', 'sourceReference' => 'source-4715'],
+            ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714'],
+            ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715'],
         ], $sent);
     }
 
@@ -440,11 +440,11 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/importSettlements', 422, self::refusal('inChargeElsewhere', 'Another system bills this membership.', ['endsOn' => 'Give no day for this membership.']));
         $day = substr(self::at('-3 days'), 0, 10);
 
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
+        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['kind' => 'memberships', 'sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
+            self::line(['type' => 'memberships', 'sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
         ], 'nextCursor' => null]);
 
         $page = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk();
@@ -452,9 +452,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $page->assertSee('Another system bills this membership.')->assertSee('Give no day for this membership.');
         $page->assertSee('is-invalid', false)->assertSee('value="'.$day.'"', false);
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="settle-[0-9a-f]{16}"[^>]*data-testid="settleForm"[^>]*\sopen[\s=>]#', (string) $page->getContent(), 'The refused row\'s box is drawn open, so its words are seen with script off.');
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'kind' => 'contact', 'sourceReference' => 'source-4714'])
+        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'contact', 'sourceReference' => 'source-4714'])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/importSettlements'), 'A line of no kind the API names is not sent.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/importSettlements'), 'A line of no type the API names is not sent.');
     }
 
     public function test_a_failed_run_says_why_and_a_real_one_says_what_it_did(): void
@@ -520,7 +520,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     private static function line(array $overrides = []): array
     {
         return [...[
-            'kind' => 'people',
+            'type' => 'people',
             'sourceReference' => 'source-4711',
             'reason' => 'Nobody here holds its address.',
             'personId' => null,

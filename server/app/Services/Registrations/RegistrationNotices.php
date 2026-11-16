@@ -7,7 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\EventGround\RoomBook;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -166,10 +166,10 @@ final readonly class RegistrationNotices
      */
     private function where(Event $event): string
     {
-        return match ($event->place_kind) {
-            EventPlaceKind::Room => $event->room_id === null ? 'a room still to be set' : ($this->rooms->byKeys([$event->room_id])[$event->room_id]->name ?? 'a room still to be set'),
-            EventPlaceKind::Online => $event->online_link === null ? 'online, by a link still to be sent' : 'online, at '.$event->online_link,
-            EventPlaceKind::Elsewhere => $event->place_words ?? 'a place still to be set',
+        return match ($event->place_type) {
+            EventPlaceType::Room => $event->room_id === null ? 'a room still to be set' : ($this->rooms->byKeys([$event->room_id])[$event->room_id]->name ?? 'a room still to be set'),
+            EventPlaceType::Online => $event->online_link === null ? 'online, by a link still to be sent' : 'online, at '.$event->online_link,
+            EventPlaceType::Elsewhere => $event->place_words ?? 'a place still to be set',
             null => 'a place still to be set',
         };
     }

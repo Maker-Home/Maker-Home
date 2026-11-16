@@ -6,7 +6,7 @@ namespace App\Services\Recovery;
 
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Support\Ledger\LedgerAmounts;
@@ -49,7 +49,7 @@ final readonly class RecoveryTargets
      */
     public function payerWithLink(RecoveryCase $case, array $more = []): ?NotificationTarget
     {
-        $secret = $this->links->issue(SinglePurposeLinkKind::PayOverdue, $case->public_id);
+        $secret = $this->links->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
         if ($secret instanceof Refusal) {
             $this->log->warning('A case\'s link could not be made, so its message is not sent', ['recoveryCaseId' => $case->public_id, 'code' => $secret->code->value]);
 

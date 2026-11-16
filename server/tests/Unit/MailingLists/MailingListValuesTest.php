@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\MailingLists;
 
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Enums\Notifications\Channel;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
@@ -16,7 +16,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The mailing lists part's values (docs/design.md MSG-3, SEC-14): a list's kind and its set agree; a change
+ * The mailing lists part's values (docs/design.md MSG-3, SEC-14): a list's type and its set agree; a change
  * that takes a list into this system's charge alone changes nothing else; an address alone is a recipient
  * of its own, told from a person at the same address; and the notice that asks for a sign-up to be
  * confirmed goes by email alone, with its link secret.
@@ -27,16 +27,16 @@ final class MailingListValuesTest extends TestCase
     {
         $set = new PeopleSetChoice(PeopleSetKey::GoodStanding);
 
-        $this->assertSame($set, (new MailingListWriting('Members', '', MailingListKind::Computed, $set, false))->set);
-        $this->assertNull((new MailingListWriting('News', '', MailingListKind::Subscribed, null, true))->set);
+        $this->assertSame($set, (new MailingListWriting('Members', '', MailingListType::Computed, $set, false))->set);
+        $this->assertNull((new MailingListWriting('News', '', MailingListType::Subscribed, null, true))->set);
         $this->expectException(\InvalidArgumentException::class);
-        new MailingListWriting('Members', '', MailingListKind::Computed, null, false);
+        new MailingListWriting('Members', '', MailingListType::Computed, null, false);
     }
 
     public function test_a_computed_list_is_never_open_to_the_public(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new MailingListWriting('Members', '', MailingListKind::Computed, new PeopleSetChoice(PeopleSetKey::GoodStanding), true);
+        new MailingListWriting('Members', '', MailingListType::Computed, new PeopleSetChoice(PeopleSetKey::GoodStanding), true);
     }
 
     public function test_taking_a_list_into_charge_alone_changes_nothing_of_the_list(): void

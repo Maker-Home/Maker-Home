@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Plugins;
 
-use App\Enums\Integrations\PluginFaultKind;
+use App\Enums\Integrations\PluginFaultType;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
@@ -17,7 +17,7 @@ final readonly class PluginFault
     /**
      * @param  PublicId  $id  The fault's id.
      * @param  \DateTimeInterface  $at  When it happened.
-     * @param  PluginFaultKind  $kind  How the plugin failed.
+     * @param  PluginFaultType  $type  How the plugin failed.
      * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as
      *                          the plugin's capability is, for a client to put in words of its own. Empty
      *                          where it was not recorded.
@@ -27,7 +27,7 @@ final readonly class PluginFault
     public function __construct(
         public PublicId $id,
         public \DateTimeInterface $at,
-        public PluginFaultKind $kind,
+        public PluginFaultType $type,
         public string $action,
         public string $summary,
         public ?PublicId $requestId,
@@ -36,19 +36,19 @@ final readonly class PluginFault
     /**
      * The answer for a stored fault.
      *
-     * @param  \stdClass  $row  The row, with `public_id`, `occurred_at`, `kind`, `action`, `summary` and `request_id`.
+     * @param  \stdClass  $row  The row, with `public_id`, `occurred_at`, `type`, `action`, `summary` and `request_id`.
      *
-     * @throws \LogicException When a stored id or kind is not one the table writes.
+     * @throws \LogicException When a stored id or type is not one the table writes.
      */
     public static function of(\stdClass $row): self
     {
         $id = PublicId::fromText((string) $row->public_id);
-        $kind = PluginFaultKind::tryFrom((string) $row->kind);
+        $type = PluginFaultType::tryFrom((string) $row->type);
         $requestId = is_string($row->request_id) ? PublicId::fromText($row->request_id) : null;
-        if (! $id instanceof PublicId || $kind === null) {
-            throw new \LogicException('A plugin fault holds an id and a kind the table writes.');
+        if (! $id instanceof PublicId || $type === null) {
+            throw new \LogicException('A plugin fault holds an id and a type the table writes.');
         }
 
-        return new self($id, CarbonImmutable::parse((string) $row->occurred_at)->utc(), $kind, (string) $row->action, (string) $row->summary, $requestId instanceof PublicId ? $requestId : null);
+        return new self($id, CarbonImmutable::parse((string) $row->occurred_at)->utc(), $type, (string) $row->action, (string) $row->summary, $requestId instanceof PublicId ? $requestId : null);
     }
 }

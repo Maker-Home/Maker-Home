@@ -14,7 +14,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Contract\RateLimitTargetKind;
+use App\Enums\Contract\RateLimitTargetType;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AnswerStatus;
@@ -313,8 +313,8 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * The declaration of what a limit is also counted by: a kind, and the field or the path's parameter
-     * for any kind but the caller; for the caller, the setting it is counted by, where it names one.
+     * The declaration of what a limit is also counted by: a type, and the field or the path's parameter
+     * for any type but the caller; for the caller, the setting it is counted by, where it names one.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -323,15 +323,15 @@ final readonly class OperationDeclarations
      */
     private function target(array $values, array &$problems): ?CountedTarget
     {
-        $kind = RateLimitTargetKind::tryFrom($values[0] ?? '');
+        $type = RateLimitTargetType::tryFrom($values[0] ?? '');
         $name = $values[1] ?? null;
-        if ($kind === null || count($values) > 2 || ($kind !== RateLimitTargetKind::Caller && $name === null) || $name === '') {
+        if ($type === null || count($values) > 2 || ($type !== RateLimitTargetType::Caller && $name === null) || $name === '') {
             $problems[] = 'declares a target to count that is not a field, a path\'s parameter or the caller: '.implode(',', $values);
 
             return null;
         }
 
-        return new CountedTarget($kind, $name);
+        return new CountedTarget($type, $name);
     }
 
     /**
@@ -350,10 +350,10 @@ final readonly class OperationDeclarations
         if ($class !== null && ! in_array(CountedBy::Target, $class->countedBy(), true)) {
             $problems[] = "declares a target to count, {$target->text()}, and its rate limit class {$class->value} counts none";
         }
-        if ($target->kind === RateLimitTargetKind::PathRecord && ! in_array($target->name, $route->parameterNames(), true)) {
+        if ($target->type === RateLimitTargetType::PathRecord && ! in_array($target->name, $route->parameterNames(), true)) {
             $problems[] = "counts its limit by the path's parameter {$target->name}, which its path does not have";
         }
-        if ($target->kind === RateLimitTargetKind::Field || $target->kind === RateLimitTargetKind::TypedAddress) {
+        if ($target->type === RateLimitTargetType::Field || $target->type === RateLimitTargetType::TypedAddress) {
             $problems = [...$problems, ...$this->fieldTargetProblems($route, $target)];
         }
 
@@ -403,7 +403,7 @@ final readonly class OperationDeclarations
         if (in_array('nullable', $named, true)) {
             $problems[] = "counts its limit by the field {$field}, which may be sent as null";
         }
-        if ($target->kind === RateLimitTargetKind::TypedAddress) {
+        if ($target->type === RateLimitTargetType::TypedAddress) {
             if (! in_array('string', $named, true)) {
                 $problems[] = "counts its limit by the address in the field {$field}, which is not text";
             }

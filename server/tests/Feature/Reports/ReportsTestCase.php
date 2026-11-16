@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Reports\ChangeSavedViewRequest;
@@ -134,7 +134,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
      */
     protected function emailOf(Person $person): string
     {
-        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('kind', 'email')->value('value');
+        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
     }
 
     /**
@@ -209,14 +209,14 @@ abstract class ReportsTestCase extends MembershipsTestCase
      *
      * @param  Closure(ReportQuery): list<ReportRowValues>  $rows  Its rows for a query.
      * @param  Permission  $permission  The permission it needs.
-     * @param  ReportPeriodKind  $period  What it is run for.
+     * @param  ReportPeriodType  $period  What it is run for.
      * @param  bool  $heavy  Whether it is heavy.
      * @param  bool  $personal  Whether it holds personal data.
      * @param  ?Closure(ReportQuery): array<string, list<Money>>  $moneyTotals  Its money totals for a
      *                                                                          query, which give it a
      *                                                                          money column; null for none.
      */
-    protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonList, ReportPeriodKind $period = ReportPeriodKind::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null): SampleReport
+    protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonList, ReportPeriodType $period = ReportPeriodType::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null): SampleReport
     {
         $report = new SampleReport('sample'.substr($this->ids->next()->value, 0, 12), $period, $heavy, $permission, $rows, $personal, moneyTotals: $moneyTotals);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $report);
@@ -275,7 +275,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
         [, $admin] = $this->signedIn(array_values($held));
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
         ], $admin)->assertStatus(201)->json('key');
 

@@ -11,7 +11,7 @@ namespace App\Support\Contract;
  * marks the field as a secret, as it marks a {@see SecretInput}, and the generated client marks the body
  * that carries it sensitive; it is never logged, kept, put in an address or repeated back. It is apart
  * from {@see SecretInput} because a person's own secret is typed into a first-party frontend alone, while
- * such a token is sent by an admin from any client, so an operation of any kind may take one.
+ * such a token is sent by an admin from any client, so an operation of any type may take one.
  */
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::IS_REPEATABLE)]
 final readonly class OutsideTokenInput

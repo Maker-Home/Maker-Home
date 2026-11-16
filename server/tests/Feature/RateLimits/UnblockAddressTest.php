@@ -33,7 +33,7 @@ final class UnblockAddressTest extends RateLimitsTestCase
 
         $response->assertStatus(204)->assertContent('');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'blockedAddress')
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'blockedAddress')
             ->where('record_public_id', $id->value)->orderBy('sequence')->pluck('action')->all());
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $as)->assertStatus(200);

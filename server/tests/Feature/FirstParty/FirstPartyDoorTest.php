@@ -40,7 +40,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
 
         $response->assertStatus(200);
         $this->assertSame([
-            'actorKind' => 'system',
+            'actorType' => 'system',
             'actorCredential' => 'none',
             'actorCause' => 'frontendSignIn',
             'actorKeyId' => null,
@@ -205,7 +205,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
 
         $passed = $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $this->frontend->headers($signedInHandle, $signedIn['headers']));
 
-        $passed->assertStatus(200)->assertJsonPath('actorKind', 'person')->assertJsonPath('vouchingKeyId', $this->frontend->key->public_id);
+        $passed->assertStatus(200)->assertJsonPath('actorType', 'person')->assertJsonPath('vouchingKeyId', $this->frontend->key->public_id);
         $this->assertSame($signedInHandle, $this->handleOf($passed), 'A browser signed in keeps its handle.');
     }
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
-use App\Enums\Events\EventKind;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventType;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * which the caller would pay, what it asks, and whether it was moved or canceled. It names no person and
  * never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
- * Every event is answered in this one shape whatever its kind (R570): a class's title, text, categories,
+ * Every event is answered in this one shape whatever its type (R570): a class's title, text, categories,
  * who can come and the waiver are its course's, read at the moment of the answer, and its course is named.
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
@@ -37,7 +37,7 @@ final readonly class CalendarEvent
      * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled.
      * @param  ?string  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  ?string  $description  Plain text, which a client shows as the text it is; left out of the short answer.
-     * @param  ?EventKind  $kind  A class of a course, or a general event; left out of the short answer.
+     * @param  ?EventType  $type  A class of a course, or a general event; left out of the short answer.
      * @param  ?CalendarNamed  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  ?list<CalendarNamed>  $categories  Its categories, one or more; left out of the short answer.
      * @param  ?CalendarPlace  $place  Where it is; left out only for a draft with no place yet, and of the short answer.
@@ -62,7 +62,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarCancellation $cancellation = null,
         #[MayBeLeftOut] public ?string $forWhom = null,
         #[MayBeLeftOut] public ?string $description = null,
-        #[MayBeLeftOut] public ?EventKind $kind = null,
+        #[MayBeLeftOut] public ?EventType $type = null,
         #[MayBeLeftOut] public ?CalendarNamed $course = null,
         #[MayBeLeftOut] public ?array $categories = null,
         #[MayBeLeftOut] public ?CalendarPlace $place = null,

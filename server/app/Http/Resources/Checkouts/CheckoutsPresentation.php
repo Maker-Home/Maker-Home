@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Checkouts;
 
 use App\Contracts\Capabilities\PaymentPresentation;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 
 /**
  * How a checkout is shown (docs/design.md PAY-2, SEC-18, section 8.2; decision 23 of the plan): the
@@ -17,14 +17,14 @@ use App\Enums\Integrations\PaymentPresentationKind;
 final readonly class CheckoutsPresentation
 {
     /**
-     * @param  PaymentPresentationKind  $kind  The plugin's own fields, or its company's page.
+     * @param  PaymentPresentationType  $type  The plugin's own fields, or its company's page.
      * @param  list<CheckoutsOutsideScript>  $scripts  The outside scripts the page loads; none for a redirect.
      * @param  CheckoutsHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|bool|null>  $settings  What the plugin's own script is given to mount its fields, passed to it unread; none for a redirect. It holds no secret.
      * @param  ?string  $address  Where the payer is sent; null for fields.
      */
     public function __construct(
-        public PaymentPresentationKind $kind,
+        public PaymentPresentationType $type,
         public array $scripts,
         public CheckoutsHosts $hosts,
         public array $settings,
@@ -39,7 +39,7 @@ final readonly class CheckoutsPresentation
     public static function of(PaymentPresentation $presentation): self
     {
         return new self(
-            $presentation->kind,
+            $presentation->type,
             array_map(static fn (string $script): CheckoutsOutsideScript => new CheckoutsOutsideScript($script, $presentation->integrity[$script] ?? null), $presentation->scripts),
             CheckoutsHosts::of($presentation->hosts),
             $presentation->settings,

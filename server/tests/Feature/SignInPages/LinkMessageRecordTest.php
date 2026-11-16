@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddresses;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\LinkMessages;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -40,7 +40,7 @@ final class LinkMessageRecordTest extends NotificationsTestCase
         $address = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
 
         $this->asJob(function () use ($person): void {
-            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
         });
 
         $carried = $this->outbox->to($address);
@@ -65,11 +65,11 @@ final class LinkMessageRecordTest extends NotificationsTestCase
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addHours(10));
 
         $this->asJob(function () use ($person): void {
-            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
         });
         $this->travel(7)->minutes();
         $this->asJob(function () use ($person): void {
-            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
         });
 
         $carried = $this->outbox->to($address);

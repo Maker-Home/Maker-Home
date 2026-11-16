@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Support\Permissions\HoldingLimit;
 
 /**
@@ -32,7 +32,7 @@ trait UnderShopLimit
             return false;
         }
         foreach ($limits as $limit) {
-            if ($limit->equals(new HoldingLimit(HoldingLimitKind::Shop, $shop))) {
+            if ($limit->equals(new HoldingLimit(HoldingLimitType::Shop, $shop))) {
                 return true;
             }
         }

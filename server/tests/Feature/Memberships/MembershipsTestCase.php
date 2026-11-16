@@ -9,14 +9,14 @@ use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Http\Requests\Memberships\ChangePlanRequest;
@@ -209,7 +209,7 @@ abstract class MembershipsTestCase extends ApiTestCase
      */
     protected static function importActor(): Actor
     {
-        return new Actor(origin: ActorOrigin::Import, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'import');
+        return new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'import');
     }
 
     /**

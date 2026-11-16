@@ -16,12 +16,12 @@ final readonly class NotificationPhoneConfirmation
      *
      * @param  string  $phone  The number, in full form: a plus, the country code and the digits.
      * @param  bool  $confirmed  Whether the number is confirmed as the person's and is not on the list of numbers that stopped working. Once it is, consent to texts may be given at it.
-     * @param  \DateTimeImmutable|null  $codeEndsAt  When the code texted at this call's asking stops working; null when no code was asked, because the number is confirmed already.
+     * @param  \DateTimeImmutable|null  $codeExpiresAt  When the code texted at this call's asking stops working; null when no code was asked, because the number is confirmed already.
      */
     public function __construct(
         public string $phone,
         public bool $confirmed,
-        public ?\DateTimeImmutable $codeEndsAt,
+        public ?\DateTimeImmutable $codeExpiresAt,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class NotificationPhoneConfirmation
         return new self(
             phone: Decode::asString(Decode::field($data, 'phone')),
             confirmed: Decode::asBool(Decode::field($data, 'confirmed')),
-            codeEndsAt: (Decode::field($data, 'codeEndsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'codeEndsAt')),
+            codeExpiresAt: (Decode::field($data, 'codeExpiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'codeExpiresAt')),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class NotificationPhoneConfirmation
         $fields = [];
         $fields['phone'] = $this->phone;
         $fields['confirmed'] = $this->confirmed;
-        $fields['codeEndsAt'] = $this->codeEndsAt === null ? null : Decode::moment($this->codeEndsAt);
+        $fields['codeExpiresAt'] = $this->codeExpiresAt === null ? null : Decode::moment($this->codeExpiresAt);
 
         return $fields;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Billing;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\DueItem;
 
@@ -15,7 +15,7 @@ use App\Support\Ledger\DueItem;
 final readonly class BillingDueThing
 {
     /**
-     * @param  InvoiceLineKind  $kind  The kind of line it would be.
+     * @param  InvoiceLineType  $type  The type of line it would be.
      * @param  string  $forId  The public id of what it is for.
      * @param  string  $words  What it says, for the payer.
      * @param  Money  $listPrice  Its list price, before any discount or tax.
@@ -23,7 +23,7 @@ final readonly class BillingDueThing
      * @param  ?string  $termEndsOn  The last day it pays for, `Y-m-d`; null for none.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string $forId,
         public string $words,
         public Money $listPrice,
@@ -38,6 +38,6 @@ final readonly class BillingDueThing
      */
     public static function of(DueItem $item): self
     {
-        return new self($item->kind, $item->forId, $item->words, Money::of($item->amount), $item->term?->startsOn, $item->term?->endsOn);
+        return new self($item->type, $item->forId, $item->words, Money::of($item->amount), $item->term?->startsOn, $item->term?->endsOn);
     }
 }

@@ -33,7 +33,7 @@ final class ChangeIntegrationKeyRequest extends ApiRequest
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:'.IntegrationKeyFields::NAME_LENGTH],
-            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
+            'heartbeatIntervalSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
         ];
     }
 
@@ -66,15 +66,15 @@ final class ChangeIntegrationKeyRequest extends ApiRequest
      */
     public function changesExpectation(): bool
     {
-        return array_key_exists('expectedEverySeconds', $this->validated());
+        return array_key_exists('heartbeatIntervalSeconds', $this->validated());
     }
 
     /**
      * The new expectation, when sent; null for none.
      */
-    public function expectedEverySeconds(): ?int
+    public function heartbeatIntervalSeconds(): ?int
     {
-        $seconds = $this->validated('expectedEverySeconds');
+        $seconds = $this->validated('heartbeatIntervalSeconds');
 
         return is_int($seconds) ? $seconds : null;
     }

@@ -21,7 +21,7 @@ final readonly class PageVersion
      * @param  PageAudience|null  $audience  Who it showed the page to; null for everyone.
      * @param  list<PageVersionFile>  $files  The files the page held as it stood at this version, in the order they were first put, each saying whether its bytes are still kept.
      * @param  string|null  $madeByPersonId  The person who made it; null where an integration key did.
-     * @param  \DateTimeImmutable  $madeAt  When it was made.
+     * @param  \DateTimeImmutable  $createdAt  When it was made.
      */
     public function __construct(
         public string $pageId,
@@ -31,7 +31,7 @@ final readonly class PageVersion
         public ?PageAudience $audience,
         public array $files,
         public ?string $madeByPersonId,
-        public \DateTimeImmutable $madeAt,
+        public \DateTimeImmutable $createdAt,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class PageVersion
             audience: (Decode::field($data, 'audience')) === null ? null : PageAudience::fromArray(Decode::asObject(Decode::field($data, 'audience'))),
             files: array_map(static fn (mixed $item): PageVersionFile => PageVersionFile::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'files'))),
             madeByPersonId: (Decode::field($data, 'madeByPersonId')) === null ? null : Decode::asString(Decode::field($data, 'madeByPersonId')),
-            madeAt: Decode::asMoment(Decode::field($data, 'madeAt')),
+            createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
         );
     }
 
@@ -70,7 +70,7 @@ final readonly class PageVersion
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         $fields['files'] = array_map(static fn (PageVersionFile $item): array => $item->toArray(), $this->files);
         $fields['madeByPersonId'] = $this->madeByPersonId;
-        $fields['madeAt'] = Decode::moment($this->madeAt);
+        $fields['createdAt'] = Decode::moment($this->createdAt);
 
         return $fields;
     }

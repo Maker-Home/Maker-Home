@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 
 /**
  * One record as another system holds it (docs/design.md MIG-2): its id there and its fields as plain
@@ -13,7 +13,7 @@ use App\Enums\Integrations\ImportKind;
 final readonly class ImportedRecord
 {
     /**
-     * @param  ImportKind  $kind  The kind of record.
+     * @param  ImportType  $type  The type of record.
      * @param  string  $outsideId  Its id in the other system.
      * @param  array<string, string|int|float|bool|null>  $fields  Its fields.
      * @param  ?\DateTimeImmutable  $changedAt  When the other system says it last changed, where it says.
@@ -21,7 +21,7 @@ final readonly class ImportedRecord
      * @throws PluginNonsense When the id is empty.
      */
     public function __construct(
-        public ImportKind $kind,
+        public ImportType $type,
         public string $outsideId,
         public array $fields,
         public ?\DateTimeImmutable $changedAt = null,

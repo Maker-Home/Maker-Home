@@ -66,7 +66,7 @@
                 </x-empty>
             </div>
         @else
-            <x-table label="The messages" :headings="['Received', 'Plugin', 'Where it stands', 'Attempts', 'Last error']" data-testid="calls">
+            <x-table label="The messages" :headings="['Received', 'Plugin', 'Status', 'Attempts', 'Last error']" data-testid="calls">
                 @foreach ($calls as $call)
                     <tr data-testid="call">
                         <td><a href="{{ route('admin.incomingWebhooks.show', ['incomingWebhookId' => $call->id]) }}"><x-moment :at="$call->receivedAt" /></a></td>

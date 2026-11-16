@@ -10,7 +10,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\Contract\AnswerSchemaCheck;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -55,7 +55,7 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();
         $this->sample = $book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
-        $callers->accept('memberToken', new Caller(CredentialKind::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
+        $callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
         foreach ([Permission::MembersPersonView, Permission::MembersPersonUpdate] as $permission) {
             $this->permissions->hold($this->memberId, $permission);
         }

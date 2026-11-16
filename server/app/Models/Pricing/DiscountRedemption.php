@@ -6,7 +6,7 @@ namespace App\Models\Pricing;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Enums\Pricing\ClaimingOrderKind;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One use of a discount code, claimed by an order (docs/design.md PAY-17; the plan's decision 11): the
- * code, the person who pays, and the order's kind and own reference, one claim an order and a code. A
+ * code, the person who pays, and the order's type and own reference, one claim an order and a code. A
  * claim not released is a use while its order is live; one released, because its order was dropped or
  * failed or an admin freed it, is not. The one change a row takes is its release, and a merge of two
  * people moving its payer (MEM-14). Written only through {@see DiscountRedemptions}.
@@ -29,15 +29,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $discount_code_id
  * @property int $person_id The person who pays.
- * @property ?ClaimingOrderKind $order_kind The kind of the order that claimed it; null for a claim made
- *                                          before claims named their kind, which always counts.
- * @property string $order_reference The reference of the order that claimed it, within its kind.
+ * @property ?ClaimingOrderType $order_type The type of the order that claimed it; null for a claim made
+ *                                          before claims named their type, which always counts.
+ * @property string $order_reference The reference of the order that claimed it, within its type.
  * @property ?CarbonImmutable $released_at When it was released; null while it is a use.
  * @property CarbonImmutable $created_at When it was claimed.
  * @property CarbonImmutable $updated_at
  */
 #[Table('discount_redemptions')]
-#[Fillable(['discount_code_id', 'person_id', 'order_kind', 'order_reference', 'released_at'])]
+#[Fillable(['discount_code_id', 'person_id', 'order_type', 'order_reference', 'released_at'])]
 final class DiscountRedemption extends Model implements AuditedRecord
 {
     use Audited;
@@ -56,7 +56,7 @@ final class DiscountRedemption extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'discount_code_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'order_kind' => AuditClass::Ordinary,
+            'order_type' => AuditClass::Ordinary,
             'order_reference' => AuditClass::Ordinary,
             'released_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -89,7 +89,7 @@ final class DiscountRedemption extends Model implements AuditedRecord
         return [
             'discount_code_id' => 'integer',
             'person_id' => 'integer',
-            'order_kind' => ClaimingOrderKind::class,
+            'order_type' => ClaimingOrderType::class,
             'released_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

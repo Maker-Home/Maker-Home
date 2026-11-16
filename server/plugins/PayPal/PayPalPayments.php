@@ -181,8 +181,8 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if (! $request->givesReturn()) {
             return self::malformed('A checkout on PayPal\'s pages is given the addresses the payer comes back to.');
         }
-        $kind = $request->amount->amount === 0 ? 'setup' : 'order';
-        if ($kind === 'order' && PayPalValues::amount($request->amount) === null) {
+        $type = $request->amount->amount === 0 ? 'setup' : 'order';
+        if ($type === 'order' && PayPalValues::amount($request->amount) === null) {
             return self::malformed('PayPal takes this currency in whole units only, and the amount holds a part of one.');
         }
         $begun = $this->begun($request->reference);
@@ -205,7 +205,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             // Run out, or begun again with another state or way back, whose return the old one cannot carry.
             $requestId .= ':again:'.$last['id'];
         }
-        $answer = $kind === 'order' ? $this->createOrder($settings, $request, $requestId) : $this->createSetup($settings, $request, $requestId);
+        $answer = $type === 'order' ? $this->createOrder($settings, $request, $requestId) : $this->createSetup($settings, $request, $requestId);
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -214,7 +214,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
         if ($id === null || $address === null) {
             throw new PluginNonsense('PayPal\'s answer to a new checkout names no id, or no page of PayPal\'s to send the payer to.');
         }
-        $begun[] = ['kind' => $kind, 'id' => $id, 'address' => $address, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)];
+        $begun[] = ['type' => $type, 'id' => $id, 'address' => $address, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod, 'wayBack' => self::wayBack($request)];
         $this->context->store->put(self::key($request->reference), ['begun' => $begun]);
 
         return new PaymentCheckoutStart(PaymentPresentation::redirect($address), $id);
@@ -257,7 +257,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             return self::malformed('The payer came back from another checkout than the one begun last under this reference, or the return names none.');
         }
 
-        return $kept['kind'] === 'order' ? $this->completeOrder($settings, $kept['id'], self::orderIds($begun), $completion) : $this->completeSetup($settings, $kept['id'], $completion);
+        return $kept['type'] === 'order' ? $this->completeOrder($settings, $kept['id'], self::orderIds($begun), $completion) : $this->completeSetup($settings, $kept['id'], $completion);
     }
 
     /**
@@ -548,7 +548,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
 
             return $report === null
                 ? new ProcessedCall($notice->summary().' is about no subscription, so it reports nothing.')
-                : new ProcessedCall($notice->summary().' reports '.$report->kind->value.'.', [$report]);
+                : new ProcessedCall($notice->summary().' reports '.$report->type->value.'.', [$report]);
         }
         $notice = SignedNotice::read($call->body);
         if (is_string($notice)) {
@@ -776,7 +776,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * can go on with it, or a refusal where one may hold the payment already.
      *
      * @param  PayPalSettings  $settings  The settings.
-     * @param  non-empty-list<array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
+     * @param  non-empty-list<array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
      * @return bool|Refusal Whether the last is still open; a refusal with code `malformed` where one is
      *                      approved, completed or holds a capture, and `unavailable` where one could not be read.
      *
@@ -787,7 +787,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     {
         $open = false;
         foreach ($begun as $kept) {
-            $path = $kept['kind'] === 'order' ? '/v2/checkout/orders/' : '/v3/vault/setup-tokens/';
+            $path = $kept['type'] === 'order' ? '/v2/checkout/orders/' : '/v3/vault/setup-tokens/';
             $answer = $this->api->json($settings, 'GET', $path.rawurlencode($kept['id']));
             if ($answer instanceof Refusal) {
                 return $answer;
@@ -862,19 +862,23 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * The checkouts begun under a reference, in the order they were begun; none when nothing is.
      *
      * @param  string  $reference  The system's own id for the checkout's charge.
-     * @return list<array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>
+     * @return list<array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>
      */
     private function begun(string $reference): array
     {
         $stored = $this->context->store->get(self::key($reference));
         $begun = [];
         foreach (is_array($stored) && is_array($stored['begun'] ?? null) ? $stored['begun'] : [] as $kept) {
-            if (! is_array($kept) || ! in_array($kept['kind'] ?? null, ['order', 'setup'], true) || ! is_string($kept['id'] ?? null)
+            // A checkout kept before the word kind became type names whether it is an order or a set-up `kind`.
+            if (is_array($kept) && ! array_key_exists('type', $kept) && array_key_exists('kind', $kept)) {
+                $kept['type'] = $kept['kind'];
+            }
+            if (! is_array($kept) || ! in_array($kept['type'] ?? null, ['order', 'setup'], true) || ! is_string($kept['id'] ?? null)
                 || ! is_string($kept['address'] ?? null) || ! is_int($kept['amount'] ?? null) || ! is_string($kept['currency'] ?? null) || ! is_bool($kept['saveMethod'] ?? null)
                 || ! is_string($kept['wayBack'] ?? null)) {
                 continue;
             }
-            $begun[] = ['kind' => $kept['kind'], 'id' => $kept['id'], 'address' => $kept['address'], 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
+            $begun[] = ['type' => $kept['type'], 'id' => $kept['id'], 'address' => $kept['address'], 'amount' => $kept['amount'], 'currency' => $kept['currency'], 'saveMethod' => $kept['saveMethod'], 'wayBack' => $kept['wayBack']];
         }
 
         return $begun;
@@ -883,12 +887,12 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     /**
      * PayPal's ids for the orders among checkouts begun.
      *
-     * @param  list<array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts.
+     * @param  list<array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts.
      * @return list<string>
      */
     private static function orderIds(array $begun): array
     {
-        return array_values(array_map(static fn (array $kept): string => $kept['id'], array_filter($begun, static fn (array $kept): bool => $kept['kind'] === 'order')));
+        return array_values(array_map(static fn (array $kept): string => $kept['id'], array_filter($begun, static fn (array $kept): bool => $kept['type'] === 'order')));
     }
 
     /**
@@ -907,12 +911,12 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * return, so a setup token's return is bound by the checkout's state alone, and one that names a setup
      * token as `approval_token_id` must name this one.
      *
-     * @param  array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
      * @param  array<array-key, mixed>  $entry  The query.
      */
     private static function returnedFrom(array $kept, array $entry): bool
     {
-        if ($kept['kind'] === 'order') {
+        if ($kept['type'] === 'order') {
             return ($entry['token'] ?? null) === $kept['id'];
         }
 
@@ -922,7 +926,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     /**
      * Whether a checkout kept was begun for an amount and a saving.
      *
-     * @param  array{kind: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
+     * @param  array{type: string, id: string, address: string, amount: int, currency: string, saveMethod: bool, wayBack: string}  $kept  The checkout.
      * @param  Money  $amount  The amount.
      * @param  bool  $saveMethod  Whether it saves the method.
      */
@@ -946,7 +950,7 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * Whether a call is a legacy notification: form-encoded, and not a signed notification, which a call
      * carrying PayPal's signature always is, whatever its type ({@see SignedNoticeProof::isSigned()}). The
      * manifest keeps the signature's header, so a call as stored is told apart the same way, and proving,
-     * keeping and processing it never take it for the other kind.
+     * keeping and processing it never take it for the other type.
      *
      * @param  IncomingCall  $call  The call, as it arrived or as stored.
      */

@@ -10,10 +10,10 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\SignedNoticeProof;
@@ -59,7 +59,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(1, $processed->reports);
         $report = $processed->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportKind::Charge, '2GG279541U471931P', 'chk:Qm7aXz2Lp9Rt4Vb1Nc8D', PaymentOutcome::Succeeded, 1800], [$report->kind, $report->companyReference, $report->reference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Charge, '2GG279541U471931P', 'chk:Qm7aXz2Lp9Rt4Vb1Nc8D', PaymentOutcome::Succeeded, 1800], [$report->type, $report->companyReference, $report->reference, $report->outcome, $report->amount?->amount]);
         $this->assertSame('2027-01-15T08:00:01+00:00', $report->at->format('c'));
     }
 
@@ -202,7 +202,7 @@ final class PayPalSignedNoticeTest extends TestCase
             $this->assertStringNotContainsString($detail, $kept, 'A call carrying PayPal\'s signature is kept as a signed one, whatever its type.');
         }
         $this->assertInstanceOf(ProcessedCall::class, $processed);
-        $this->assertCount(1, $processed->reports, 'Processing takes it for the kind proving and keeping took it for.');
+        $this->assertCount(1, $processed->reports, 'Processing takes it for the type proving and keeping took it for.');
     }
 
     /**
@@ -305,7 +305,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertInstanceOf(CallProof::class, $proof);
         $this->assertSame('2GG279541U471931P', $proof->recordKey, 'A refund is ordered with the other calls about its charge.');
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportKind::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentOutcome::Succeeded, 1000], [$report->kind, $report->companyReference, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentOutcome::Succeeded, 1000], [$report->type, $report->companyReference, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
     }
 
     /**
@@ -320,9 +320,9 @@ final class PayPalSignedNoticeTest extends TestCase
         $disputed = $plugin->process($this->stored($this->dispute('WH-1AB23456CD789012E-3FG45678HI901234R', 'CUSTOMER.DISPUTE.CREATED', 'OPEN')))->reports[0] ?? null;
 
         $this->assertInstanceOf(PaymentReport::class, $charge);
-        $this->assertSame([PaymentReportKind::Charge, PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$charge->kind, $charge->outcome, $charge->failureReason]);
+        $this->assertSame([PaymentReportType::Charge, PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$charge->type, $charge->outcome, $charge->failureReason]);
         $this->assertInstanceOf(PaymentReport::class, $disputed);
-        $this->assertSame([PaymentReportKind::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeStatus::Opened], [$disputed->kind, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
+        $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
     }
 
     /**
@@ -331,13 +331,13 @@ final class PayPalSignedNoticeTest extends TestCase
     public function test_a_dispute_says_where_it_stands_opened_until_paypal_resolves_it_and_then_won_or_lost(): void
     {
         $cases = [
-            'waiting on the account' => ['CUSTOMER.DISPUTE.UPDATED', 'WAITING_FOR_SELLER_RESPONSE', null, PaymentDisputeStatus::Opened],
-            'under review' => ['CUSTOMER.DISPUTE.UPDATED', 'UNDER_REVIEW', null, PaymentDisputeStatus::Opened],
-            'found for the payer' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'RESOLVED_BUYER_FAVOUR', PaymentDisputeStatus::Lost],
-            'accepted' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'ACCEPTED', PaymentDisputeStatus::Lost],
-            'found for the account' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'RESOLVED_SELLER_FAVOUR', PaymentDisputeStatus::Won],
-            'withdrawn by the payer' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'CANCELED_BY_BUYER', PaymentDisputeStatus::Won],
-            'resolved on an update' => ['CUSTOMER.DISPUTE.UPDATED', 'RESOLVED', 'RESOLVED_BUYER_FAVOUR', PaymentDisputeStatus::Lost],
+            'waiting on the account' => ['CUSTOMER.DISPUTE.UPDATED', 'WAITING_FOR_SELLER_RESPONSE', null, PaymentDisputeState::Opened],
+            'under review' => ['CUSTOMER.DISPUTE.UPDATED', 'UNDER_REVIEW', null, PaymentDisputeState::Opened],
+            'found for the payer' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'RESOLVED_BUYER_FAVOUR', PaymentDisputeState::Lost],
+            'accepted' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'ACCEPTED', PaymentDisputeState::Lost],
+            'found for the account' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'RESOLVED_SELLER_FAVOUR', PaymentDisputeState::Won],
+            'withdrawn by the payer' => ['CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', 'CANCELED_BY_BUYER', PaymentDisputeState::Won],
+            'resolved on an update' => ['CUSTOMER.DISPUTE.UPDATED', 'RESOLVED', 'RESOLVED_BUYER_FAVOUR', PaymentDisputeState::Lost],
         ];
         $plugin = $this->harness->plugin();
         foreach ($cases as $case => [$type, $status, $outcome, $standing]) {

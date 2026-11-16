@@ -6,7 +6,7 @@ namespace App\Services\PaymentReports;
 
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeEvent;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeNote;
@@ -36,8 +36,8 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class Disputes
 {
-    /** The status of a dispute's newest report, as SQL over the row `disputes`. */
-    private const string STATUS_SQL = '(select e.status from dispute_events e where e.dispute_id = disputes.id order by e.happened_at desc, e.id desc limit 1)';
+    /** The state of a dispute's newest report, as SQL over the row `disputes`. */
+    private const string STATUS_SQL = '(select e.state from dispute_events e where e.dispute_id = disputes.id order by e.happened_at desc, e.id desc limit 1)';
 
     /**
      * @param  HookAnnouncer  $hooks  Announces a dispute opened.
@@ -67,11 +67,11 @@ final readonly class Disputes
      * @param  InstalledPlugin  $plugin  The plugin whose company reported it, with a record.
      * @param  Charge  $charge  The charge it disputes.
      * @param  string  $companyReference  The company's own id for the dispute.
-     * @param  PaymentDisputeStatus  $status  Where the report says it stands.
+     * @param  PaymentDisputeState  $state  Where the report says it stands.
      * @param  \DateTimeImmutable  $at  When it came to stand so, by the company.
      * @param  ?Money  $amount  The amount it names.
      */
-    public function record(InstalledPlugin $plugin, Charge $charge, string $companyReference, PaymentDisputeStatus $status, \DateTimeImmutable $at, ?Money $amount): Dispute
+    public function record(InstalledPlugin $plugin, Charge $charge, string $companyReference, PaymentDisputeState $state, \DateTimeImmutable $at, ?Money $amount): Dispute
     {
         $dispute = Dispute::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $companyReference)->lockForUpdate()->first();
         if ($dispute === null) {
@@ -87,10 +87,10 @@ final readonly class Disputes
             $this->log->info('A payment was disputed', ['disputeId' => $dispute->public_id, 'chargeId' => $charge->public_id]);
         }
         $moment = $at->format('Y-m-d H:i:s.uP');
-        $kept = DisputeEvent::query()->where('dispute_id', $dispute->id)->where('status', $status->value)->where('happened_at', $moment)->exists();
+        $kept = DisputeEvent::query()->where('dispute_id', $dispute->id)->where('state', $state->value)->where('happened_at', $moment)->exists();
         if (! $kept) {
-            (new DisputeEvent(['dispute_id' => $dispute->id, 'status' => $status, 'happened_at' => $at, 'amount' => $amount?->amount, 'currency' => $amount?->currency]))->save();
-            $this->log->info('A dispute\'s report was recorded', ['disputeId' => $dispute->public_id, 'status' => $status->value]);
+            (new DisputeEvent(['dispute_id' => $dispute->id, 'state' => $state, 'happened_at' => $at, 'amount' => $amount?->amount, 'currency' => $amount?->currency]))->save();
+            $this->log->info('A dispute\'s report was recorded', ['disputeId' => $dispute->public_id, 'state' => $state->value]);
         }
 
         return $dispute;
@@ -104,7 +104,7 @@ final readonly class Disputes
      */
     public function view(Dispute $dispute): DisputeView
     {
-        $events = array_map(static fn (DisputeEvent $event): PaymentReportsDisputeEvent => new PaymentReportsDisputeEvent($event->status, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency)), $this->eventsOf($dispute));
+        $events = array_map(static fn (DisputeEvent $event): PaymentReportsDisputeEvent => new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency)), $this->eventsOf($dispute));
         $notes = [];
         foreach ($this->notesOf($dispute) as $note) {
             $by = Person::query()->whereKey($note->written_by_person_id)->first()?->publicId();
@@ -156,12 +156,12 @@ final readonly class Disputes
      *
      * @param  Dispute  $dispute  The dispute.
      */
-    public function statusOf(Dispute $dispute): PaymentDisputeStatus
+    public function statusOf(Dispute $dispute): PaymentDisputeState
     {
         $events = $this->eventsOf($dispute);
         $newest = $events[count($events) - 1] ?? null;
 
-        return $newest === null ? PaymentDisputeStatus::Opened : $newest->status;
+        return $newest === null ? PaymentDisputeState::Opened : $newest->state;
     }
 
     /**
@@ -220,6 +220,6 @@ final readonly class Disputes
      */
     public function open(): Builder
     {
-        return Dispute::query()->whereRaw(self::STATUS_SQL.' = ?', [PaymentDisputeStatus::Opened->value]);
+        return Dispute::query()->whereRaw(self::STATUS_SQL.' = ?', [PaymentDisputeState::Opened->value]);
     }
 }

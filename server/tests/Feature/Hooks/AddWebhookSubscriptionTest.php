@@ -8,7 +8,7 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +44,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $stored = (string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret');
         $this->assertStringStartsWith('{enc:', $stored, 'The secret is kept encrypted through the keyring.');
         $this->assertStringNotContainsString($secret, $stored);
-        $this->assertSame(['created'], DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->pluck('action')->all());
+        $this->assertSame(['created'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->pluck('action')->all());
 
         $this->permissions->reach($adminId, $id);
         $this->app->instance(OutboundHttp::class, $calls);
@@ -124,7 +124,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         [, $personal] = $this->person([Permission::SystemWebhookSubscriptionManage], TokenScope::PersonalToken);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         $keyId = $this->ids->next();
-        $this->callers->accept('key-'.$keyId->value, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $this->permissions->hold($keyId, Permission::SystemWebhookSubscriptionManage);
 
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');

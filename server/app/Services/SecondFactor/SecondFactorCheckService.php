@@ -6,14 +6,14 @@ namespace App\Services\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SecondFactor\Guess;
 use App\Support\SecondFactor\PasskeyCeremony;
-use App\Support\SignIn\SignInSessionKinds;
+use App\Support\SignIn\SignInSessionTypes;
 use Illuminate\Database\ConnectionInterface;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Psr\Log\LoggerInterface;
@@ -57,7 +57,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  VerifyPasskeyAtAddress  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
      * @param  WrongAnswers  $wrong  Counts each answer for the person.
-     * @param  SignInSessionKinds  $kinds  Whether a factor is ever proven in a session of each kind.
+     * @param  SignInSessionTypes  $types  Whether a factor is ever proven in a session of each type.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -68,7 +68,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         private VerifyPasskeyAtAddress $verifyPasskey,
         private PasskeyCeremonies $ceremonies,
         private WrongAnswers $wrong,
-        private SignInSessionKinds $kinds,
+        private SignInSessionTypes $types,
         private LoggerInterface $log,
     ) {}
 
@@ -77,20 +77,20 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * request's address.
      *
      * @param  Person  $person  The person.
-     * @return list<SecondFactorKind>
+     * @return list<SecondFactorType>
      */
     #[\Override]
     public function waysFor(Person $person): array
     {
         $ways = [];
         if ($this->factors->passkeysHere($person) !== []) {
-            $ways[] = SecondFactorKind::PasskeyOrSecurityKey;
+            $ways[] = SecondFactorType::PasskeyOrSecurityKey;
         }
         if ($this->factors->authenticatorsOf($person) !== []) {
-            $ways[] = SecondFactorKind::AuthenticatorCode;
+            $ways[] = SecondFactorType::AuthenticatorCode;
         }
         if ($this->factors->isSetUp($person) && $this->factors->unusedRecoveryCodes($person) > 0) {
-            $ways[] = SecondFactorKind::RecoveryCode;
+            $ways[] = SecondFactorType::RecoveryCode;
         }
 
         return $ways;
@@ -139,7 +139,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if (preg_match('/^[0-9]{6}$/', $code) !== 1 || ! $this->factors->codeMatches($person, $code)) {
             return $this->wrong($person, 'code', 'That code is not right, or was used already. Type the code your app shows now.');
         }
-        $this->database->transaction(fn (): true => $this->proven($prover, $person, SecondFactorKind::AuthenticatorCode));
+        $this->database->transaction(fn (): true => $this->proven($prover, $person, SecondFactorType::AuthenticatorCode));
 
         return $this->right($guess);
     }
@@ -179,7 +179,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
             $this->database->transaction(function () use ($prover, $person, $credential, $options): true {
                 ($this->verifyPasskey)($credential, $options, $this->factors->ownerOf($person));
 
-                return $this->proven($prover, $person, SecondFactorKind::PasskeyOrSecurityKey);
+                return $this->proven($prover, $person, SecondFactorType::PasskeyOrSecurityKey);
             });
         } catch (InvalidPasskeyException|WebauthnException|\InvalidArgumentException) {
             return $this->wrong($person, 'passkey', 'That did not work. Try your passkey again.');
@@ -206,7 +206,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
             return $guess;
         }
         $used = $this->database->transaction(fn (): bool => $this->factors->useRecoveryCode($person, $code)
-            && $this->proven($prover, $person, SecondFactorKind::RecoveryCode));
+            && $this->proven($prover, $person, SecondFactorType::RecoveryCode));
 
         return $used ? $this->right($guess) : $this->wrong($person, 'recoveryCode', 'That recovery code is not right, or was used already.');
     }
@@ -217,8 +217,8 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  SignInSession|Person  $prover  The session, or the person signing in.
      * @return Person|Refusal A refusal with code `noCredential` for a session that is not live.
      *
-     * @throws \LogicException For a session of a kind whose rule proves no factor, a personal token's,
-     *                         a link's or a hand-over's, or a kind with no rule: no factor is ever proven
+     * @throws \LogicException For a session of a type whose rule proves no factor, a personal token's,
+     *                         a link's or a hand-over's, or a type with no rule: no factor is ever proven
      *                         there, and no operation that checks one is in such a token's scope.
      */
     private function personProving(SignInSession|Person $prover): Person|Refusal
@@ -226,8 +226,8 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($prover instanceof Person) {
             return $prover;
         }
-        if (! $prover->isBrowser() || $this->kinds->ruleOf($prover->kind)?->provesFactors !== true) {
-            throw new \LogicException("No factor is ever proven in a session of the kind {$prover->kind->value} (API-18, API-19).");
+        if (! $prover->isBrowser() || $this->types->ruleOf($prover->type)?->provesFactors !== true) {
+            throw new \LogicException("No factor is ever proven in a session of the type {$prover->type->value} (API-18, API-19).");
         }
 
         return $this->sessions->isLive($prover) ? $prover->signedInPerson() : StandardRefusals::noCredential();
@@ -239,14 +239,14 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      *
      * @param  SignInSession|Person  $prover  The session, or the person signing in.
      * @param  Person  $person  The person.
-     * @param  SecondFactorKind  $kind  What they proved with.
+     * @param  SecondFactorType  $type  What they proved with.
      */
-    private function proven(SignInSession|Person $prover, Person $person, SecondFactorKind $kind): true
+    private function proven(SignInSession|Person $prover, Person $person, SecondFactorType $type): true
     {
         if ($prover instanceof SignInSession) {
-            $this->sessions->prove($prover, $kind->signInFactor());
+            $this->sessions->prove($prover, $type->signInFactor());
         }
-        $this->log->info('Second factor proven', ['personId' => $person->public_id, 'signInSessionId' => $prover instanceof SignInSession ? $prover->public_id : null, 'factor' => $kind->value]);
+        $this->log->info('Second factor proven', ['personId' => $person->public_id, 'signInSessionId' => $prover instanceof SignInSession ? $prover->public_id : null, 'factor' => $type->value]);
 
         return true;
     }

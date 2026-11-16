@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Models\Recovery\RecoveryClosure;
 use App\Services\Notifications\SequenceStepSends;
@@ -27,7 +27,7 @@ final class RecoveryMembershipTest extends RecoveryTestCase
     {
         ['membership' => $membership, 'payer' => $payer, 'adult' => $adult] = $this->fixture->family();
         $this->travel(20)->days();
-        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'neverWorks', InvoiceLineKind::MembershipTerm, $membership->public_id);
+        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'neverWorks', InvoiceLineType::MembershipTerm, $membership->public_id);
         $case = $this->openCase($invoice, $charge);
         $graceEnds = MembershipFacts::addDays($this->ledgerRows->day(0), $this->fixtureGraceDays());
 

@@ -20,7 +20,7 @@ final readonly class Report
      * @param  list<ReportNumberDefinition>  $numbers  The definition of every thing it counts or shows.
      * @param  list<ReportParameterDefinition>  $parameters  Its own parameters.
      * @param  list<ReportColumnDefinition>  $columns  Its columns, in order.
-     * @param  ReportPeriodKind|string  $period  Whether it is run for a day or over a period.
+     * @param  ReportPeriodType|string  $period  Whether it is run for a day or over a period.
      * @param  bool  $comparesPeriods  Whether a run may set the period before beside its own.
      * @param  string  $permission  The permission it needs beside `reports.report.run`.
      * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a key needs the permission to export personal data to run it and a download of it is a personal export.
@@ -35,7 +35,7 @@ final readonly class Report
         public array $numbers,
         public array $parameters,
         public array $columns,
-        public ReportPeriodKind|string $period,
+        public ReportPeriodType|string $period,
         public bool $comparesPeriods,
         public string $permission,
         public bool $holdsPersonalData,
@@ -60,7 +60,7 @@ final readonly class Report
             numbers: array_map(static fn (mixed $item): ReportNumberDefinition => ReportNumberDefinition::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'numbers'))),
             parameters: array_map(static fn (mixed $item): ReportParameterDefinition => ReportParameterDefinition::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'parameters'))),
             columns: array_map(static fn (mixed $item): ReportColumnDefinition => ReportColumnDefinition::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'columns'))),
-            period: Decode::caseOrValue(ReportPeriodKind::class, Decode::asString(Decode::field($data, 'period'))),
+            period: Decode::caseOrValue(ReportPeriodType::class, Decode::asString(Decode::field($data, 'period'))),
             comparesPeriods: Decode::asBool(Decode::field($data, 'comparesPeriods')),
             permission: Decode::asString(Decode::field($data, 'permission')),
             holdsPersonalData: Decode::asBool(Decode::field($data, 'holdsPersonalData')),
@@ -84,7 +84,7 @@ final readonly class Report
         $fields['numbers'] = array_map(static fn (ReportNumberDefinition $item): array => $item->toArray(), $this->numbers);
         $fields['parameters'] = array_map(static fn (ReportParameterDefinition $item): array => $item->toArray(), $this->parameters);
         $fields['columns'] = array_map(static fn (ReportColumnDefinition $item): array => $item->toArray(), $this->columns);
-        $fields['period'] = ($this->period instanceof ReportPeriodKind ? $this->period->value : $this->period);
+        $fields['period'] = ($this->period instanceof ReportPeriodType ? $this->period->value : $this->period);
         $fields['comparesPeriods'] = $this->comparesPeriods;
         $fields['permission'] = $this->permission;
         $fields['holdsPersonalData'] = $this->holdsPersonalData;

@@ -14,12 +14,12 @@ final readonly class CalendarPlace
     /**
      * The fields, as the contract names them.
      *
-     * @param  EventPlaceKind|string  $kind  Which of the three.
+     * @param  EventPlaceType|string  $type  Which of the three.
      * @param  CalendarNamed|null  $room  The room, for a room; null otherwise.
      * @param  string|null  $words  The words, for a place elsewhere; null otherwise.
      */
     public function __construct(
-        public EventPlaceKind|string $kind,
+        public EventPlaceType|string $type,
         public ?CalendarNamed $room,
         public ?string $words,
     ) {}
@@ -34,7 +34,7 @@ final readonly class CalendarPlace
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(EventPlaceKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(EventPlaceType::class, Decode::asString(Decode::field($data, 'type'))),
             room: (Decode::field($data, 'room')) === null ? null : CalendarNamed::fromArray(Decode::asObject(Decode::field($data, 'room'))),
             words: (Decode::field($data, 'words')) === null ? null : Decode::asString(Decode::field($data, 'words')),
         );
@@ -48,7 +48,7 @@ final readonly class CalendarPlace
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof EventPlaceKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof EventPlaceType ? $this->type->value : $this->type);
         $fields['room'] = $this->room === null ? null : $this->room->toArray();
         $fields['words'] = $this->words;
 

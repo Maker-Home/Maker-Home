@@ -7,7 +7,7 @@ namespace Database\Fixtures;
 use App\Contracts\SettingsReader;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventRepeatPattern;
 use App\Models\Events\Event;
@@ -27,7 +27,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * Events for tests and samples (docs/codingStandards.md, Tests; section 0.1 of the events plan), built
- * through the events part's services as an operation would build them, never by writing rows. Each kind of
+ * through the events part's services as an operation would build them, never by writing rows. Each type of
  * event the organization runs has a method of its own, under a placeholder name: a weekly open night that
  * nobody registers for, a class for members with few seats and no nonmember's price, a class with two
  * prices and a materials fee, a free public meetup every other week, a members' social, a monthly work
@@ -202,7 +202,7 @@ final readonly class EventFixture
      */
     public function onlineClass(EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
     {
-        return $this->event('Online class one', [$category], new EventPlaceInput(EventPlaceKind::Online, onlineLink: 'https://meet.example.org/class-one'), $start, ['courseId' => $course->id]);
+        return $this->event('Online class one', [$category], new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/class-one'), $start, ['courseId' => $course->id]);
     }
 
     /**
@@ -262,7 +262,7 @@ final readonly class EventFixture
      */
     public static function room(RoomFacts $room): EventPlaceInput
     {
-        return new EventPlaceInput(EventPlaceKind::Room, roomId: $room->id);
+        return new EventPlaceInput(EventPlaceType::Room, roomId: $room->id);
     }
 
     /**

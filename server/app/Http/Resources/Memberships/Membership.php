@@ -67,8 +67,8 @@ final readonly class Membership implements PersonRecordAnswer
     {
         $membership = $view->membership;
         $assignment = null;
-        if ($membership->assignment_kind !== null && $view->assignedById !== null) {
-            $assignment = new MembershipAssignment($membership->assignment_kind, (string) $membership->assignment_reason, $view->assignedById, $membership->end_reason, $view->holder->publicId());
+        if ($membership->assignment_type !== null && $view->assignedById !== null) {
+            $assignment = new MembershipAssignment($membership->assignment_type, (string) $membership->assignment_reason, $view->assignedById, $membership->end_reason, $view->holder->publicId());
         }
 
         return new self(

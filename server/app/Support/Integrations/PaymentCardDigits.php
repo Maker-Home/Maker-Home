@@ -6,11 +6,11 @@ namespace App\Support\Integrations;
 
 /**
  * The check that keeps card numbers out of the payment contract (docs/design.md PAY-1): no value a
- * payment plugin answers or is handed holds what could be a card's number. It reads two kinds of text
+ * payment plugin answers or is handed holds what could be a card's number. It reads two types of text
  * in two ways, and every caller names which.
  *
  * A text is read in stretches, each ended by a letter. Within a stretch every mark that is not a digit
- * is a separator (a space of any kind, a dash, a dot, a slash, an underscore, a tab), and a digit of any
+ * is a separator (a space of any type, a dash, a dot, a slash, an underscore, a tab), and a digit of any
  * script, such as a full-width one, is read as its value, so a stretch is a row of groups of digits.
  * Several groups count as one number only in a card's own grouping: four groups of four, that with a
  * group of three after it, four, six and five, four, six and four, or single digits. Otherwise each group

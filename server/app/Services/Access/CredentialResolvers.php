@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\Access\CredentialResolver;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Support\Access\ResolvedCredential;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every kind of credential a reader may be shown, each with what finds whose it is (docs/design.md
- * ACC-4, SEC-10, LOG-3). The part that owns a kind adds its resolver once, under its case of
- * {@see AccessCredentialKind}, from its own service provider's `boot()`; phase 4 adds the badge, the
+ * Every type of credential a reader may be shown, each with what finds whose it is (docs/design.md
+ * ACC-4, SEC-10, LOG-3). The part that owns a type adds its resolver once, under its case of
+ * {@see AccessCredentialType}, from its own service provider's `boot()`; phase 4 adds the badge, the
  * access card and the class pass the same way, and the access check changes no line.
  *
  * A part adds a closure that makes its resolver, so nothing a resolver depends on is built at boot in
@@ -29,31 +29,31 @@ use Illuminate\Container\Attributes\Singleton;
 #[Singleton]
 final class CredentialResolvers
 {
-    /** @var array<string, \Closure(): CredentialResolver> What makes each kind's resolver, by the kind's value. */
+    /** @var array<string, \Closure(): CredentialResolver> What makes each type's resolver, by the type's value. */
     private array $makers = [];
 
-    /** @var array<string, CredentialResolver> Each resolver made so far, by its kind's value. */
+    /** @var array<string, CredentialResolver> Each resolver made so far, by its type's value. */
     private array $made = [];
 
     /**
-     * Add the resolver of one kind of credential.
+     * Add the resolver of one type of credential.
      *
-     * @param  AccessCredentialKind  $kind  The kind it resolves, which its part owns.
+     * @param  AccessCredentialType  $type  The type it resolves, which its part owns.
      * @param  \Closure(): CredentialResolver  $resolver  What makes the resolver, called the first time a
      *                                                    credential is resolved.
      *
-     * @throws \LogicException When a resolver of that kind is added already.
+     * @throws \LogicException When a resolver of that type is added already.
      */
-    public function add(AccessCredentialKind $kind, \Closure $resolver): void
+    public function add(AccessCredentialType $type, \Closure $resolver): void
     {
-        if (isset($this->makers[$kind->value])) {
-            throw new \LogicException("The resolver of {$kind->value} is added twice: one part owns a kind of credential.");
+        if (isset($this->makers[$type->value])) {
+            throw new \LogicException("The resolver of {$type->value} is added twice: one part owns a type of credential.");
         }
-        $this->makers[$kind->value] = $resolver;
+        $this->makers[$type->value] = $resolver;
     }
 
     /**
-     * Whose the text shown is: the first kind, in the order of the enum's cases, whose resolver found a
+     * Whose the text shown is: the first type, in the order of the enum's cases, whose resolver found a
      * person, with every resolver asked.
      *
      * @param  string  $presented  What the reader was shown, exactly as it was scanned but for the line ending.
@@ -68,8 +68,8 @@ final class CredentialResolvers
             throw new \InvalidArgumentException('A credential is resolved only from text that was shown.');
         }
         $found = null;
-        foreach ($this->kinds() as $kind) {
-            $resolved = $this->resolverOf($kind)->resolve($presented, $at);
+        foreach ($this->types() as $type) {
+            $resolved = $this->resolverOf($type)->resolve($presented, $at);
             $found ??= $resolved;
         }
 
@@ -77,29 +77,29 @@ final class CredentialResolvers
     }
 
     /**
-     * The kinds a resolver is added for, in the order of the enum's cases.
+     * The types a resolver is added for, in the order of the enum's cases.
      *
-     * @return list<AccessCredentialKind>
+     * @return list<AccessCredentialType>
      */
-    public function kinds(): array
+    public function types(): array
     {
-        $kinds = [];
-        foreach (AccessCredentialKind::cases() as $kind) {
-            if (isset($this->makers[$kind->value])) {
-                $kinds[] = $kind;
+        $types = [];
+        foreach (AccessCredentialType::cases() as $type) {
+            if (isset($this->makers[$type->value])) {
+                $types[] = $type;
             }
         }
 
-        return $kinds;
+        return $types;
     }
 
     /**
-     * The resolver of a kind that is added, made once.
+     * The resolver of a type that is added, made once.
      *
-     * @param  AccessCredentialKind  $kind  The kind.
+     * @param  AccessCredentialType  $type  The type.
      */
-    private function resolverOf(AccessCredentialKind $kind): CredentialResolver
+    private function resolverOf(AccessCredentialType $type): CredentialResolver
     {
-        return $this->made[$kind->value] ??= ($this->makers[$kind->value])();
+        return $this->made[$type->value] ??= ($this->makers[$type->value])();
     }
 }

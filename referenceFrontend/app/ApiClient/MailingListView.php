@@ -17,7 +17,7 @@ final readonly class MailingListView
      * @param  string  $id  The list's id.
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
-     * @param  MailingListKind|string  $kind  Its kind.
+     * @param  MailingListType|string  $type  Its type.
      * @param  PageAudience|null  $peopleSet  The set of people a computed list is; null for a subscribed list.
      * @param  bool  $openToPublic  Whether the public may ask to join it.
      * @param  MailingListCharge|string  $inCharge  Which system is in charge of it; while it is the import source, the list is read-only here and nothing is sent to it.
@@ -29,7 +29,7 @@ final readonly class MailingListView
         public string $id,
         public string $name,
         public string $description,
-        public MailingListKind|string $kind,
+        public MailingListType|string $type,
         public ?PageAudience $peopleSet,
         public bool $openToPublic,
         public MailingListCharge|string $inCharge,
@@ -51,7 +51,7 @@ final readonly class MailingListView
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
-            kind: Decode::caseOrValue(MailingListKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(MailingListType::class, Decode::asString(Decode::field($data, 'type'))),
             peopleSet: (Decode::field($data, 'peopleSet')) === null ? null : PageAudience::fromArray(Decode::asObject(Decode::field($data, 'peopleSet'))),
             openToPublic: Decode::asBool(Decode::field($data, 'openToPublic')),
             inCharge: Decode::caseOrValue(MailingListCharge::class, Decode::asString(Decode::field($data, 'inCharge'))),
@@ -72,7 +72,7 @@ final readonly class MailingListView
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
-        $fields['kind'] = ($this->kind instanceof MailingListKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof MailingListType ? $this->type->value : $this->type);
         $fields['peopleSet'] = $this->peopleSet === null ? null : $this->peopleSet->toArray();
         $fields['openToPublic'] = $this->openToPublic;
         $fields['inCharge'] = ($this->inCharge instanceof MailingListCharge ? $this->inCharge->value : $this->inCharge);

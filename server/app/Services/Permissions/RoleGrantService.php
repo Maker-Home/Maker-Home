@@ -41,9 +41,9 @@ use Psr\Clock\ClockInterface;
  * change still holds the global admin permission. Each change is applied to the row as stored, and takes
  * effect at once: on the person's next request.
  *
- * A holding may carry a limit (PRM-5): one record of one kind. It is refused with `limitNotAllowed` for a
- * role that gives no permission that may be limited to that kind, so a limit never reads as limiting a
- * holding it does not; and with `unknownReference` for a record the part owning the kind does not answer
+ * A holding may carry a limit (PRM-5): one record of one type. It is refused with `limitNotAllowed` for a
+ * role that gives no permission that may be limited to that type, so a limit never reads as limiting a
+ * holding it does not; and with `unknownReference` for a record the part owning the type does not answer
  * for ({@see HoldingLimitRecords}). Both are read under the roles' lock. A person may hold one role under
  * several limits, a holding for each; one role with one limit is one holding.
  *
@@ -136,7 +136,7 @@ final readonly class RoleGrantService implements SystemAdmins
                 'role_id' => $role->id,
                 'given_by_person_id' => $by?->id,
                 'ends_at' => $end,
-                'limit_kind' => $limit?->kind->value,
+                'limit_type' => $limit?->type->value,
                 'limit_record' => $limit?->recordId,
             ]);
             $grant->save();
@@ -195,7 +195,7 @@ final readonly class RoleGrantService implements SystemAdmins
                 if ($refused !== null) {
                     return $refused;
                 }
-                $stored->limit_kind = $limit?->kind->value;
+                $stored->limit_type = $limit?->type->value;
                 $stored->limit_record = $limit?->recordId;
             }
             $now = CarbonImmutable::instance($this->clock->now())->utc();
@@ -423,7 +423,7 @@ final readonly class RoleGrantService implements SystemAdmins
 
     /**
      * Why a role cannot be held under a limit: it gives no permission that may be limited to the limit's
-     * kind, or the limit's record is not there; null where it can.
+     * type, or the limit's record is not there; null where it can.
      *
      * @param  Role  $role  The role.
      * @param  HoldingLimit  $limit  The limit.
@@ -433,13 +433,13 @@ final readonly class RoleGrantService implements SystemAdmins
         if (array_filter($this->holdings->gives($role), $limit->limits(...)) === []) {
             return new Refusal(
                 RefusalCode::LimitNotAllowed,
-                'This role gives nothing that can be limited to one record of that kind.',
-                "The role gives no permission that may be limited to {$limit->kind->value}.",
-                ['limit.kind' => 'This role cannot be limited to that kind of record.'],
+                'This role gives nothing that can be limited to one record of that type.',
+                "The role gives no permission that may be limited to {$limit->type->value}.",
+                ['limit.type' => 'This role cannot be limited to that type of record.'],
             );
         }
         if (! $this->limitRecords->exists($limit)) {
-            return new Refusal(RefusalCode::UnknownReference, 'There is no such record to limit the role to.', 'limit.recordId names no record of that kind.', ['limit.recordId' => 'There is no such record.']);
+            return new Refusal(RefusalCode::UnknownReference, 'There is no such record to limit the role to.', 'limit.recordId names no record of that type.', ['limit.recordId' => 'There is no such record.']);
         }
 
         return null;

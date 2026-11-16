@@ -7,7 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Imports\ImportLink;
@@ -307,7 +307,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
      */
     private function person(InstalledPlugin $source, string $outsideId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

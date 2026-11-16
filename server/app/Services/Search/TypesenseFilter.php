@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Search;
 
-use App\Enums\Search\SearchConditionKind;
+use App\Enums\Search\SearchConditionType;
 use App\Support\Search\SearchCondition;
 
 /**
@@ -79,10 +79,10 @@ final class TypesenseFilter
             return null;
         }
 
-        return $condition->field.match ($condition->kind) {
-            SearchConditionKind::Equals, SearchConditionKind::OneOf => ':=',
-            SearchConditionKind::Above => ':>',
-            SearchConditionKind::Below => ':<',
+        return $condition->field.match ($condition->type) {
+            SearchConditionType::Equals, SearchConditionType::OneOf => ':=',
+            SearchConditionType::Above => ':>',
+            SearchConditionType::Below => ':<',
         }.$written;
     }
 

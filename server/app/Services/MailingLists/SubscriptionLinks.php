@@ -6,7 +6,7 @@ namespace App\Services\MailingLists;
 
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\MessageAddress;
 use App\Support\Refusal;
@@ -58,7 +58,7 @@ final readonly class SubscriptionLinks
      */
     public function confirmLink(ListSubscriptionRequest $request): ?string
     {
-        $secret = $this->issue(SinglePurposeLinkKind::ConfirmSubscription, $request->public_id);
+        $secret = $this->issue(SinglePurposeLinkType::ConfirmSubscription, $request->public_id);
 
         return $secret === null ? null : $this->pageAddress(self::CONFIRM_PATH, $secret);
     }
@@ -76,7 +76,7 @@ final readonly class SubscriptionLinks
         if ($this->frontend() === '') {
             return null;
         }
-        $secret = $this->issue(SinglePurposeLinkKind::ManageSubscriptions, $this->subscriptions->address($address)->public_id);
+        $secret = $this->issue(SinglePurposeLinkType::ManageSubscriptions, $this->subscriptions->address($address)->public_id);
 
         return $secret === null ? null : ['secret' => $secret, 'page' => $this->pageAddress(self::MANAGE_PATH, $secret)];
     }
@@ -138,16 +138,16 @@ final readonly class SubscriptionLinks
     /**
      * Issue a link, where a frontend's address is set.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The record's public id.
      * @return ?string The secret; null where none is set or the record does not stand.
      */
-    private function issue(SinglePurposeLinkKind $kind, string $recordId): ?string
+    private function issue(SinglePurposeLinkType $type, string $recordId): ?string
     {
         if ($this->frontend() === '') {
             return null;
         }
-        $secret = $this->links->issue($kind, $recordId);
+        $secret = $this->links->issue($type, $recordId);
 
         return $secret instanceof Refusal ? null : $secret;
     }

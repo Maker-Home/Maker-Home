@@ -6,8 +6,8 @@ namespace Tests\Feature\Billing;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Recovery\RecoveryCases;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Requests\Billing\ListBillingRunsRequest;
@@ -69,7 +69,7 @@ abstract class BillingTestCase extends PaymentsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, fn (): MembershipTermPaid => $this->app->make(MembershipTermPaid::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): MembershipTermPaid => $this->app->make(MembershipTermPaid::class));
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Renewal, function (Charge $charge): void {
             $this->app->make(RenewalCases::class)->told($charge);
         });
@@ -205,8 +205,8 @@ abstract class BillingTestCase extends PaymentsTestCase
      */
     protected function firstTerm(Person $payer, Membership $membership, string $from, string $through, int $amount): Invoice
     {
-        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Joining, [
-            new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, $membership->public_id, 'First term', new Money($amount, self::CURRENCY), new LineTerm($from, $through))),
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money($amount, self::CURRENCY), new LineTerm($from, $through))),
         ], $from));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $this->ledgerRows->pay($invoice);
@@ -222,8 +222,8 @@ abstract class BillingTestCase extends PaymentsTestCase
     {
         $source = new SampleDueItemSource;
         $sources = new DueItemSources;
-        $sources->add('memberships', [InvoiceLineKind::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
-        $sources->add('sampleTotes', [InvoiceLineKind::ServiceTerm], static fn (): SampleDueItemSource => $source);
+        $sources->add('memberships', [InvoiceLineType::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
+        $sources->add('sampleTotes', [InvoiceLineType::ServiceTerm], static fn (): SampleDueItemSource => $source);
         $this->app->instance(DueItemSources::class, $sources);
         $this->app->forgetInstance(BillingSchedule::class);
 
@@ -274,6 +274,6 @@ abstract class BillingTestCase extends PaymentsTestCase
      */
     protected function renewals(Person $payer): array
     {
-        return array_values($this->stored(Invoice::class)->where('payer_person_id', $payer->id)->where('kind', LedgerInvoiceKind::Renewal->value)->orderBy('id')->get()->all());
+        return array_values($this->stored(Invoice::class)->where('payer_person_id', $payer->id)->where('type', LedgerInvoiceType::Renewal->value)->orderBy('id')->get()->all());
     }
 }

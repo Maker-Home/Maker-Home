@@ -32,7 +32,7 @@ use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PluginWork;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
@@ -70,7 +70,7 @@ use Psr\Log\LoggerInterface;
  *
  * An answer is held to what was asked, so one that names another charge, another amount, a method nobody
  * asked to save, a checkout's charge that was only held, or more than its manifest lets a checkout page
- * allow is nonsense, recorded as a fault: a presentation of the kind the manifest presents, whose hosts
+ * allow is nonsense, recorded as a fault: a presentation of the type the manifest presents, whose hosts
  * are among the manifest's under each directive, whose redirect goes to a host the manifest names, and
  * which carries the value of none of the plugin's secret settings. The read that settles an outcome
  * not known ({@see settleCharge()}) holds the charge it reads to what was asked in the same way, so the
@@ -127,7 +127,7 @@ final readonly class GuardedPaymentPlugin
             return $refused;
         }
         $presents = $this->plugin->manifest->presents;
-        if ($presents === PaymentPresentationKind::Redirect && ! $request->givesReturn()) {
+        if ($presents === PaymentPresentationType::Redirect && ! $request->givesReturn()) {
             return new Refusal(RefusalCode::Malformed, "The {$this->plugin->name()} plugin sends the payer away, and was given no address to send them back to.", 'A checkout of a plugin that presents redirect gives its return and cancel addresses and its state.');
         }
 
@@ -454,7 +454,7 @@ final readonly class GuardedPaymentPlugin
     }
 
     /**
-     * Whether a checkout's beginning may be shown as it is: of the kind the manifest presents, within the
+     * Whether a checkout's beginning may be shown as it is: of the type the manifest presents, within the
      * hosts it declares, sending a payer away only to a host it names, and carrying none of its secrets.
      *
      * @param  PaymentCheckoutStart  $start  The beginning.
@@ -463,10 +463,10 @@ final readonly class GuardedPaymentPlugin
     {
         $presentation = $start->presentation;
         $manifest = $this->plugin->manifest;
-        if ($presentation->kind !== $manifest->presents || ! $presentation->hosts->within($manifest->checkoutHosts)) {
+        if ($presentation->type !== $manifest->presents || ! $presentation->hosts->within($manifest->checkoutHosts)) {
             return false;
         }
-        if ($presentation->kind === PaymentPresentationKind::Redirect) {
+        if ($presentation->type === PaymentPresentationType::Redirect) {
             $host = parse_url((string) $presentation->address, PHP_URL_HOST);
             if (! is_string($host) || ! PaymentCheckoutHosts::allows(strtolower($host), $manifest->redirectHosts)) {
                 return false;

@@ -24,7 +24,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\ManifestSetting;
 use App\Support\Integrations\PluginManifest;
@@ -70,7 +70,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $this->assertSame(SquarePlugin::class, $manifest->class);
         $this->assertSame($this->abilities(), $manifest->abilities);
-        $this->assertSame([PaymentPresentationKind::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
+        $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertFileExists($folder.'/checkout.js');
         $this->assertNull(PluginFolders::unfit($manifest), 'Its class, its versions and its services fit what the registry hands a plugin.');
         $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches Square, so it is never switched on on a developer\'s machine.');
@@ -914,9 +914,9 @@ final class SquarePluginTest extends PaymentInterfaceConformance
      * It shows Square's own fields.
      */
     #[\Override]
-    protected function presents(): PaymentPresentationKind
+    protected function presents(): PaymentPresentationType
     {
-        return PaymentPresentationKind::Fields;
+        return PaymentPresentationType::Fields;
     }
 
     /**

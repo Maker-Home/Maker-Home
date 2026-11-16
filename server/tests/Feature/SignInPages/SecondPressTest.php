@@ -324,7 +324,7 @@ final class SecondPressTest extends SignInPagesTestCase
     {
         $passwordId = DB::table('passwords')->where('person_id', $personKey)->value('public_id');
 
-        return DB::table('audit_entries')->where('record_kind', 'password')->where('record_public_id', $passwordId)->count();
+        return DB::table('audit_entries')->where('record_type', 'password')->where('record_public_id', $passwordId)->count();
     }
 
     /**

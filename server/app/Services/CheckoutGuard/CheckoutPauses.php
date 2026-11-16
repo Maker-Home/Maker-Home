@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\CheckoutGuard;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Models\CheckoutGuard\CheckoutPause;
 use App\Support\Audit\Actor;
@@ -139,8 +139,8 @@ final readonly class CheckoutPauses
         $requestId = $this->context->get(LogContextKey::RequestId->value);
         $system = new Actor(
             origin: ActorOrigin::Job,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: is_string($requestId) ? $requestId : null,
             cause: self::SYSTEM_CAUSE,
         );

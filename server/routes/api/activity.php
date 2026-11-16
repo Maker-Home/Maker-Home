@@ -19,7 +19,7 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
-// The operation asks no proof of its own: a kind that asks one is held back without it, and named.
+// The operation asks no proof of its own: a type that asks one is held back without it, and named.
 Route::get('/people/{personId}/activity', [ListPersonActivity::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersActivityView),
     RateLimit::using(RateLimitClass::Admin),

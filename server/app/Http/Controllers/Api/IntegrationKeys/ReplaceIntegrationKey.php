@@ -63,7 +63,7 @@ final readonly class ReplaceIntegrationKey
         if ($this->keys->standingOf($integrationKeyId)->state !== IntegrationKeyState::Working) {
             return StandardRefusals::notFound();
         }
-        $allowed = $this->rules->kindOf($replacer, $integrationKeyId->givenPermissions(), $integrationKeyId->ends_at?->toDateTimeImmutable());
+        $allowed = $this->rules->typeOf($replacer, $integrationKeyId->givenPermissions(), $integrationKeyId->expires_at?->toDateTimeImmutable());
         if ($allowed instanceof Refusal) {
             return $allowed;
         }

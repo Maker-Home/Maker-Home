@@ -12,11 +12,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Settings\ChangeSetting;
+use App\Http\Controllers\Api\Settings\ClearSetting;
 use App\Http\Controllers\Api\Settings\ListSettings;
-use App\Http\Controllers\Api\Settings\PatchSetting;
 use App\Http\Controllers\Api\Settings\ReadSetting;
 use App\Http\Controllers\Api\Settings\SetSetting;
-use App\Http\Controllers\Api\Settings\UnsetSetting;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
@@ -43,14 +43,14 @@ Route::put('/settings/{settingKey}', [SetSetting::class, '__invoke'])->middlewar
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::KeyedSetting),
 ]);
-Route::patch('/settings/{settingKey}', [PatchSetting::class, '__invoke'])->middleware([
+Route::patch('/settings/{settingKey}', [ChangeSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotStructured),
 ]);
-Route::delete('/settings/{settingKey}', [UnsetSetting::class, '__invoke'])->middleware([
+Route::delete('/settings/{settingKey}', [ClearSetting::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSettingManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),

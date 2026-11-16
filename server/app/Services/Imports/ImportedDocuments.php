@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Models\Imports\ImportedDocument;
 use App\Models\Imports\ImportLink;
 use Carbon\CarbonImmutable;
@@ -59,12 +59,12 @@ final class ImportedDocuments
     /**
      * The key of one document, as {@see keptOf()} answers by it.
      *
-     * @param  ImportKind  $kind  Invoices or payments.
+     * @param  ImportType  $type  Invoices or payments.
      * @param  string  $outsideId  The source's id for it.
      */
-    public static function key(ImportKind $kind, string $outsideId): string
+    public static function key(ImportType $type, string $outsideId): string
     {
-        return $kind->value.':'.$outsideId;
+        return $type->value.':'.$outsideId;
     }
 
     /**
@@ -90,9 +90,9 @@ final class ImportedDocuments
             return [];
         }
         $kept = [];
-        foreach (ImportedDocument::query()->where('plugin_id', $pluginId)->toBase()->select(['kind', 'source_reference', 'source_changed_at'])->cursor() as $row) {
-            /** @var object{kind: string, source_reference: string, source_changed_at: ?string} $row */
-            $kept[$row->kind.':'.$row->source_reference] = $row->source_changed_at === null ? null : self::momentOf(CarbonImmutable::parse($row->source_changed_at));
+        foreach (ImportedDocument::query()->where('plugin_id', $pluginId)->toBase()->select(['type', 'source_reference', 'source_changed_at'])->cursor() as $row) {
+            /** @var object{type: string, source_reference: string, source_changed_at: ?string} $row */
+            $kept[$row->type.':'.$row->source_reference] = $row->source_changed_at === null ? null : self::momentOf(CarbonImmutable::parse($row->source_changed_at));
         }
 
         return $kept;
@@ -110,7 +110,7 @@ final class ImportedDocuments
     {
         $placed = [];
         foreach (array_chunk(array_values(array_unique($references)), self::CHUNK) as $chunk) {
-            $linked = $this->columns->live(ImportLink::query())->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Person->value)
+            $linked = $this->columns->live(ImportLink::query())->where('plugin_id', $pluginId)->where('type', ImportLinkType::Person->value)
                 ->whereIn('source_reference', $chunk)->pluck('source_reference')->all();
             foreach ($linked as $reference) {
                 $placed[(string) $reference] = true;
@@ -125,29 +125,29 @@ final class ImportedDocuments
      * or differs, left alone otherwise.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportKind  $kind  Invoices or payments.
+     * @param  ImportType  $type  Invoices or payments.
      * @param  string  $outsideId  The source's id for it; never one that could hold a card's number.
      * @param  ?\DateTimeImmutable  $changedAt  When the source said it last changed, as it gave it in full.
      * @param  bool  $brought  Whether it is brought here.
      *
-     * @throws \LogicException For a kind that is not a document.
+     * @throws \LogicException For a type that is not a document.
      */
-    public function keep(int $pluginId, ImportKind $kind, string $outsideId, ?\DateTimeImmutable $changedAt, bool $brought): void
+    public function keep(int $pluginId, ImportType $type, string $outsideId, ?\DateTimeImmutable $changedAt, bool $brought): void
     {
-        if ($kind !== ImportKind::Invoices && $kind !== ImportKind::Payments) {
+        if ($type !== ImportType::Invoices && $type !== ImportType::Payments) {
             throw new \LogicException('Only an invoice or a payment is kept as a document read.');
         }
         if (! $this->ready()) {
             return;
         }
-        $row = ImportedDocument::query()->where('plugin_id', $pluginId)->where('kind', $kind->value)->where('source_reference', $outsideId)->first() ?? new ImportedDocument;
+        $row = ImportedDocument::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->first() ?? new ImportedDocument;
         $moment = self::momentOf($changedAt);
         if ($row->exists && self::momentOf($row->source_changed_at) === $moment && $row->brought === $brought) {
             return;
         }
         $row->fill([
             'plugin_id' => $pluginId,
-            'kind' => $kind,
+            'type' => $type,
             'source_reference' => $outsideId,
             'source_changed_at' => $changedAt === null ? null : CarbonImmutable::instance($changedAt),
             'brought' => $brought,

@@ -18,7 +18,7 @@ final readonly class StandingPhoneCode
      * @param  int  $personKey  The row key of the person it is for.
      * @param  string  $numberFingerprint  The keyed fingerprint of the number, in full form, it was asked for.
      * @param  ?string  $codeFingerprint  The keyed fingerprint of the code; null until the code is made.
-     * @param  CarbonImmutable  $endsAt  When it stops working.
+     * @param  CarbonImmutable  $expiresAt  When it stops working.
      * @param  int  $wrongAnswers  The answers counted against it and not taken back.
      * @param  bool  $used  Whether it was used.
      */
@@ -28,7 +28,7 @@ final readonly class StandingPhoneCode
         public int $personKey,
         public string $numberFingerprint,
         public ?string $codeFingerprint,
-        public CarbonImmutable $endsAt,
+        public CarbonImmutable $expiresAt,
         public int $wrongAnswers,
         public bool $used,
     ) {}
@@ -40,6 +40,6 @@ final readonly class StandingPhoneCode
      */
     public function standsAt(\DateTimeInterface $now): bool
     {
-        return ! $this->used && $this->endsAt->greaterThan($now) && $this->wrongAnswers < PhoneConfirmationSettings::MOST_WRONG_ANSWERS;
+        return ! $this->used && $this->expiresAt->greaterThan($now) && $this->wrongAnswers < PhoneConfirmationSettings::MOST_WRONG_ANSWERS;
     }
 }

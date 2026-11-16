@@ -6,9 +6,9 @@ namespace App\Jobs\Reports;
 
 use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Reports\ReportExports;
 use App\Services\Reports\ReportRuns;
 use App\Support\Audit\Actor;
@@ -43,7 +43,7 @@ final readonly class PurgeReportRuns
     {
         $before = CarbonImmutable::instance($clock->now())->subHours(max(1, $settings->integer(ReportsSettings::RUN_KEEP_HOURS)))->toDateTimeImmutable();
         [$removedRuns, $removedFiles] = $actors->actingAs(
-            new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE),
+            new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE),
             static fn (): array => [$runs->purge(), $exports->removeFilesBefore($before)],
         );
         $log->info('Report runs purged', ['removedRuns' => $removedRuns, 'removedFiles' => $removedFiles]);

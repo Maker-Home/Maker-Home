@@ -6,7 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
@@ -73,8 +73,8 @@ final class BillingServiceProvider extends ServiceProvider
             $checks->add($declaration->name, $declaration->name === BillingSettings::CHARGE_FROM_HOUR ? SettingChecks::between(0, 23) : SettingChecks::atLeast(1));
         }
 
-        $this->app->make(DueItemSources::class)->add('memberships', [InvoiceLineKind::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, fn (): PaidLineHandler => $this->app->make(MembershipTermPaid::class));
+        $this->app->make(DueItemSources::class)->add('memberships', [InvoiceLineType::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): PaidLineHandler => $this->app->make(MembershipTermPaid::class));
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Renewal, function (Charge $charge): void {
             $this->app->make(RenewalCases::class)->told($charge);
         });

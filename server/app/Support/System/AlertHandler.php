@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * where a plugin wrote the line through the log it is given ({@see PLUGIN_LINE}), it is one constant
  * text, since its message is the plugin's and may carry anything. What it is about is the one context
  * field {@see ABOUT}, which a line that many faults share fills with a value that names no person (a
- * plugin's name, a job's kind, a migration, an operation's id, a subscription's id), so two such faults
+ * plugin's name, a job's type, a migration, an operation's id, a subscription's id), so two such faults
  * are two alerts, each saying which; a plugin's line is about that plugin.
  *
  * A line logged while the database's default connection is inside a transaction is posted once that

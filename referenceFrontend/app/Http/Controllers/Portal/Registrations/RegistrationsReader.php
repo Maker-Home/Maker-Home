@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventPlaceType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationState;
@@ -159,8 +159,8 @@ final readonly class RegistrationsReader
 
         return match (true) {
             $place === null => null,
-            $place->kind === EventPlaceKind::Room => $place->room?->name,
-            $place->kind === EventPlaceKind::Online => 'Online',
+            $place->type === EventPlaceType::Room => $place->room?->name,
+            $place->type === EventPlaceType::Online => 'Online',
             default => $place->words,
         };
     }

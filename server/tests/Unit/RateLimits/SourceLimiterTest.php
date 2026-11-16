@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -49,8 +49,8 @@ final class SourceLimiterTest extends TestCase
     public function test_a_person_is_counted_as_the_person_and_a_personal_token_as_itself(): void
     {
         [$person, $session] = [$this->id(1), $this->id(2)];
-        $token = new Caller(CredentialKind::Token, $person, $session, [TokenScope::Everything]);
-        $personal = new Caller(CredentialKind::PersonalToken, $person, $session, [TokenScope::PersonalToken]);
+        $token = new Caller(CredentialType::Token, $person, $session, [TokenScope::Everything]);
+        $personal = new Caller(CredentialType::PersonalToken, $person, $session, [TokenScope::PersonalToken]);
 
         $this->assertSame([[CountedBy::Person, $person->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, $token));
         $this->assertSame([[CountedBy::Token, $session->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, $personal));
@@ -63,8 +63,8 @@ final class SourceLimiterTest extends TestCase
         $key = $this->id(3);
         $person = $this->id(4);
 
-        $this->assertSame([[CountedBy::Key, $key->value, 600]], $this->countsFor(RateLimitClass::Integration, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $key)));
-        $this->assertSame([[CountedBy::Person, $person->value, 300]], $this->countsFor(RateLimitClass::Admin, new Caller(CredentialKind::Token, $person, $this->id(5), [TokenScope::Everything], $key)));
+        $this->assertSame([[CountedBy::Key, $key->value, 600]], $this->countsFor(RateLimitClass::Integration, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key)));
+        $this->assertSame([[CountedBy::Person, $person->value, 300]], $this->countsFor(RateLimitClass::Admin, new Caller(CredentialType::Token, $person, $this->id(5), [TokenScope::Everything], $key)));
     }
 
     public function test_a_named_target_is_counted_too_where_the_class_counts_targets_with_its_own_number(): void

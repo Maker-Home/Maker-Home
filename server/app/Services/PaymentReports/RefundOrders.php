@@ -9,7 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginWork;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
@@ -470,7 +470,7 @@ final readonly class RefundOrders
     {
         $figures = $this->ledger->figures(array_map(static fn (array $part): int => $part[0]->id, $parts));
         foreach ($parts as [$line, $back]) {
-            if ($line->kind !== InvoiceLineKind::MembershipTerm || $line->term_starts_on === null || $back !== ($figures[$line->id] ?? null)?->charged()) {
+            if ($line->type !== InvoiceLineType::MembershipTerm || $line->term_starts_on === null || $back !== ($figures[$line->id] ?? null)?->charged()) {
                 return false;
             }
         }

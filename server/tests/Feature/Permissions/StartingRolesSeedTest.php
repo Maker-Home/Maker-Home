@@ -48,10 +48,10 @@ final class StartingRolesSeedTest extends PermissionsTestCase
     {
         $first = $this->stored(Role::class)->where('name', StartingRoles::SYSTEM_ADMIN)->orderBy('id')->firstOrFail();
 
-        $entry = DB::table('audit_entries')->where('record_kind', 'role')->where('record_public_id', $first->public_id)->where('action', 'created')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $first->public_id)->where('action', 'created')->first();
 
         $this->assertNotNull($entry);
-        $this->assertSame('system', $entry->actor_kind);
+        $this->assertSame('system', $entry->actor_type);
         $this->assertSame(StartingRoleSeeder::CAUSE, $entry->cause);
     }
 

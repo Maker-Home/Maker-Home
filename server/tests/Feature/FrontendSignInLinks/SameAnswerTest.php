@@ -27,7 +27,7 @@ final class SameAnswerTest extends FrontendSignInLinksTestCase
 
         $answers = [];
         foreach ($addresses as $address) {
-            $answers[] = $this->shapeOf($this->pass('linkRequests', ['address' => $address, 'kind' => 'passwordReset']));
+            $answers[] = $this->shapeOf($this->pass('linkRequests', ['address' => $address, 'type' => 'passwordReset']));
             $this->assertSame(1, $this->workQueue(), 'One job for each ask, on file or not.');
         }
 

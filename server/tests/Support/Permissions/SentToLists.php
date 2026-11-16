@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Permissions;
 
 use App\Contracts\Permissions\LimitedRecord;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Support\Permissions\HoldingLimit;
 
 /**
@@ -27,7 +27,7 @@ final readonly class SentToLists implements LimitedRecord
     #[\Override]
     public function isUnderLimits(array $limits): bool
     {
-        $covered = static fn (string $listId): bool => array_filter($limits, static fn (HoldingLimit $limit): bool => $limit->equals(new HoldingLimit(HoldingLimitKind::MailingList, $listId))) !== [];
+        $covered = static fn (string $listId): bool => array_filter($limits, static fn (HoldingLimit $limit): bool => $limit->equals(new HoldingLimit(HoldingLimitType::MailingList, $listId))) !== [];
 
         return $this->listIds !== [] && array_filter($this->listIds, static fn (string $listId): bool => ! $covered($listId)) === [];
     }

@@ -11,7 +11,7 @@ use App\Enums\Hooks\WebhookDeliveryState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Http\Resources\Hooks\HookDelivery;
 use App\Http\Resources\Hooks\WebhookDelivery;
 use App\Services\Audit\AuditChainVerifier;
@@ -41,7 +41,7 @@ use Tests\TestRun;
  * The migration that renames what the code called a provider to a plugin
  * (database/migrations/2026_11_14_400000_rename_providers_to_plugins.php), run on a database that holds
  * the old names, in the order an upgrade applies them: a scratch database is made from every migration
- * before it, a row of every kind the migration rewrites is written in the old shape, the migration is
+ * before it, a row of every type the migration rewrites is written in the old shape, the migration is
  * run, then every migration after it, and each row is read back under the names the code has now. A
  * webhook delivery's body, which the migration leaves as the old code wrote it, no longer reads: the log
  * reads the delivery without it, and it is never posted but failed for good. The secrets decrypt under their new key purposes and no longer under the
@@ -133,7 +133,7 @@ final class RenameToPluginsMigrationTest extends TestCase
     }
 
     /**
-     * Write one row of every kind the migration rewrites, in the shape the old code wrote it.
+     * Write one row of every type the migration rewrites, in the shape the old code wrote it.
      *
      * @return array<string, string> What the reads back look for: the plugin's public id, the two secrets
      *                               and the public id of the permission held apart.
@@ -250,8 +250,8 @@ final class RenameToPluginsMigrationTest extends TestCase
         $this->assertSame(1, DB::table('notification_wordings')->where('notification_key', 'board.pluginSettingsChanged')->count());
         $this->assertSame(1, DB::table('notification_shared_places')->where('notification_key', 'board.pluginSettingsChanged')->where('plugin_id', $record->id)->count());
 
-        $this->assertSame(1, DB::table('queue_item_notes')->where('record_kind', QueueRecordKind::PluginFault->value)->count());
-        $this->assertSame(1, DB::table('queue_item_takes')->where('record_kind', QueueRecordKind::PluginFault->value)->count());
+        $this->assertSame(1, DB::table('queue_item_notes')->where('record_type', QueueRecordType::PluginFault->value)->count());
+        $this->assertSame(1, DB::table('queue_item_takes')->where('record_type', QueueRecordType::PluginFault->value)->count());
         $counted = DB::table('queue_items_counted')->where('transport_id', $old['plugin'])->first();
         $this->assertStringContainsString('.pluginFault.', (string) $counted?->item_origin);
         $this->assertStringContainsString('.pluginFault.', (string) $counted?->line_origin);

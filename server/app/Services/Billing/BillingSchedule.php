@@ -12,8 +12,8 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginWork;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Invoice;
@@ -229,7 +229,7 @@ final readonly class BillingSchedule
         $method = $this->methods->savedFor($payer);
         $plugin = $method === null ? null : $this->methods->pluginOf($method);
         $chargeable = $plugin !== null && $plugin->fits() === true && PluginWork::Ongoing->allowedIn($plugin->state);
-        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, $priced, $onDay, originKey: $key, chargeOrdered: $chargeable && $byInvoice === []));
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::Renewal, $priced, $onDay, originKey: $key, chargeOrdered: $chargeable && $byInvoice === []));
         if ($invoice instanceof Refusal) {
             throw new RenewalNotRaised($invoice);
         }
@@ -286,7 +286,7 @@ final readonly class BillingSchedule
     private function owing(Invoice $invoice, array $byInvoice): array
     {
         $lines = array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0
-            && ! ($line->kind === InvoiceLineKind::MembershipTerm && in_array($line->for_record, $byInvoice, true))));
+            && ! ($line->type === InvoiceLineType::MembershipTerm && in_array($line->for_record, $byInvoice, true))));
         $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
 
         return array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $figures[$line->id]->owed() > 0));
@@ -302,7 +302,7 @@ final readonly class BillingSchedule
     {
         $memberships = [];
         foreach ($items as $item) {
-            if ($item->kind === InvoiceLineKind::MembershipTerm) {
+            if ($item->type === InvoiceLineType::MembershipTerm) {
                 $membership = $this->memberships->find($item->forId);
                 if ($membership instanceof Membership) {
                     $memberships[] = $membership;

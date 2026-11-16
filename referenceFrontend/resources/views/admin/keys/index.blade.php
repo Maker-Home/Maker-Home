@@ -67,14 +67,14 @@
                 </x-empty>
             @endif
         @else
-            <x-table label="Integration keys" :headings="['Name', 'State', 'Signs people in', 'Last used', 'End date']">
+            <x-table label="Integration keys" :headings="['Name', 'Status', 'Signs people in', 'Last used', 'End date']">
                 @foreach ($keys->items as $key)
                     <tr>
                         <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
                         <td><x-admin.key-state :key="$key" /></td>
                         <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
-                        <td>{{ $moments->show($key->lastCalledAt) }}</td>
-                        <td>{{ $moments->show($key->endsAt, 'No end date') }}</td>
+                        <td>{{ $moments->show($key->lastUsedAt) }}</td>
+                        <td>{{ $moments->show($key->expiresAt, 'No end date') }}</td>
                     </tr>
                 @endforeach
             </x-table>

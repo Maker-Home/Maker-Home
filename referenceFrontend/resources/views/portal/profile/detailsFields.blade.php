@@ -1,5 +1,5 @@
 {{--
-    The fields of a person's contact details and emergency contact, named as updatePersonDetails names
+    The fields of a person's contact details and emergency contact, named as changePerson names
     them (App\Http\Controllers\Portal\Profile\DetailsInput), for the form $form. $person is the record
     they start from; $own is false for a child's details, kept by their guardian. What was typed comes
     back after a refusal of this form (portal.shared.field). The form around them is the page's

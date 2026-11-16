@@ -12,11 +12,11 @@ use App\Support\PublicId;
 final readonly class AuditRecord
 {
     /**
-     * @param  string  $kind  The kind of record, such as person or membership.
+     * @param  string  $type  The type of record, such as person or membership.
      * @param  PublicId  $id  The record's id.
      */
     public function __construct(
-        public string $kind,
+        public string $type,
         public PublicId $id,
     ) {}
 }

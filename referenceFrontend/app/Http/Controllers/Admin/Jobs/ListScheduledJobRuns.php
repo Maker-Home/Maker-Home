@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\ScheduledJobRunStatus;
+use App\ApiClient\ScheduledJobRunState;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -17,15 +17,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/runs`: every run of a scheduled job, with its status, process, host, start and end
+ * `GET /admin/jobs/runs`: every run of a scheduled job, with its state, process, host, start and end
  * (listScheduledJobRuns, docs/design.md OPS-12), filtered by the job's key, by the job a person
- * scheduled and by status, a page at a time by the API's cursor. Runs older than a week are purged by
+ * scheduled and by state, a page at a time by the API's cursor. Runs older than a week are purged by
  * the server.
  */
 final readonly class ListScheduledJobRuns
 {
     /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['job', 'scheduledJobId', 'status'];
+    public const array FILTERS = ['job', 'scheduledJobId', 'state'];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -54,7 +54,7 @@ final readonly class ListScheduledJobRuns
         $list = $this->api->listScheduledJobRuns(
             $filters['job'] ?? null,
             $filters['scheduledJobId'] ?? null,
-            ScheduledJobRunStatus::tryFrom($filters['status'] ?? ''),
+            ScheduledJobRunState::tryFrom($filters['state'] ?? ''),
             $cursor,
         );
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listScheduledJobRuns') : null;
@@ -62,7 +62,7 @@ final readonly class ListScheduledJobRuns
         return new Response($this->views->make('admin.jobs.runs', [
             'runs' => $list instanceof Refusal ? [] : $list->items,
             'filters' => $filters,
-            'statuses' => ScheduledJobRunStatus::cases(),
+            'statuses' => ScheduledJobRunState::cases(),
             'listRefusal' => $refused,
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.runs', [...$filters, 'cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs.runs', $filters),

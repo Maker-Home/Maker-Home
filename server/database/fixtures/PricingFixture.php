@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
@@ -25,7 +25,7 @@ use App\Support\Refusal;
  */
 final readonly class PricingFixture
 {
-    /** The advice every taxed class and every kind put in one is given on. */
+    /** The advice every taxed class and every type put in one is given on. */
     public const string ADVICE = 'A sample accountant.';
 
     /**
@@ -42,16 +42,16 @@ final readonly class PricingFixture
     ) {}
 
     /**
-     * A tax class with its rates, each from today unless a day is given, and kinds of line put in it on a
+     * A tax class with its rates, each from today unless a day is given, and types of line put in it on a
      * sample accountant's advice. It is made untaxed, given its rates and then switched to taxed where it
      * is, as a treasurer does, so a taxed class is given at least one rate.
      *
      * @param  array<string, int>  $rates  The rate of each tax, in millionths, by the tax's name.
-     * @param  list<InvoiceLineKind>  $kinds  The kinds of line to put in it.
+     * @param  list<InvoiceLineType>  $types  The types of line to put in it.
      * @param  bool  $taxed  Whether it is taxed.
      * @param  ?string  $startsOn  The first day of every rate, `Y-m-d`; null for today.
      */
-    public function taxClass(array $rates = [], array $kinds = [], bool $taxed = true, ?string $startsOn = null): TaxClass
+    public function taxClass(array $rates = [], array $types = [], bool $taxed = true, ?string $startsOn = null): TaxClass
     {
         $key = 'sample'.bin2hex($this->random->bytes(4));
         $class = $this->accepted($this->table->setClass($key, 'Sample class', false, null));
@@ -61,8 +61,8 @@ final readonly class PricingFixture
         if ($taxed) {
             $class = $this->accepted($this->table->setClass($key, 'Sample class', true, self::ADVICE));
         }
-        foreach ($kinds as $kind) {
-            $this->accepted($this->table->putKindInClass($kind, $class, self::ADVICE));
+        foreach ($types as $type) {
+            $this->accepted($this->table->putTypeInClass($type, $class, self::ADVICE));
         }
 
         return $class;
@@ -72,14 +72,14 @@ final readonly class PricingFixture
      * A code that takes a share off, for anyone and with no limit unless given.
      *
      * @param  int  $shareOffMillionths  The share, in millionths.
-     * @param  ?InvoiceLineKind  $kind  The kind it applies to; null for any.
+     * @param  ?InvoiceLineType  $type  The type it applies to; null for any.
      * @param  ?int  $usesAllowed  Its uses in all.
      * @param  ?string  $forPersonId  The one person it is for.
      * @param  ?int  $usesPerPerson  Its uses for one person.
      */
-    public function shareCode(int $shareOffMillionths = 250000, ?InvoiceLineKind $kind = null, ?int $usesAllowed = null, ?string $forPersonId = null, ?int $usesPerPerson = null): DiscountCode
+    public function shareCode(int $shareOffMillionths = 250000, ?InvoiceLineType $type = null, ?int $usesAllowed = null, ?string $forPersonId = null, ?int $usesPerPerson = null): DiscountCode
     {
-        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', $kind, null, $shareOffMillionths, $forPersonId, $usesAllowed, $usesPerPerson)));
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample discount', $type, null, $shareOffMillionths, $forPersonId, $usesAllowed, $usesPerPerson)));
     }
 
     /**
@@ -110,11 +110,11 @@ final readonly class PricingFixture
      * A code that takes an amount off, for anyone and with no limit.
      *
      * @param  Money  $amountOff  The amount.
-     * @param  ?InvoiceLineKind  $kind  The kind it applies to; null for any.
+     * @param  ?InvoiceLineType  $type  The type it applies to; null for any.
      */
-    public function amountCode(Money $amountOff, ?InvoiceLineKind $kind = null): DiscountCode
+    public function amountCode(Money $amountOff, ?InvoiceLineType $type = null): DiscountCode
     {
-        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample amount off', $kind, $amountOff, null)));
+        return $this->accepted($this->codes->create(new NewDiscountCode(self::codeText($this->random), 'A sample amount off', $type, $amountOff, null)));
     }
 
     /**

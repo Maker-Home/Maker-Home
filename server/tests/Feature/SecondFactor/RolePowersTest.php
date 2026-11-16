@@ -8,7 +8,7 @@ use App\Contracts\Permissions\RolePowers;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Support\Api\Caller;
 use App\Support\SignIn\SignInSettings;
@@ -106,9 +106,9 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->assertFalse(class_exists('App\\Support\\Permissions\\LiveRolePowers'));
         $this->assertTrue($powers->areLive($this->callers->caller($admin)));
         $this->assertFalse($powers->areLive($this->callers->caller($admin, TokenScope::PersonalToken)));
-        $this->assertFalse($powers->areLive(new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->ids->next())));
-        $this->assertFalse($powers->areLive(new Caller(CredentialKind::Token, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])));
-        $this->assertFalse($powers->areLive(new Caller(CredentialKind::Token, $admin->publicId(), $this->ids->next(), [TokenScope::Everything])));
+        $this->assertFalse($powers->areLive(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next())));
+        $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])));
+        $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $this->ids->next(), [TokenScope::Everything])));
     }
 
     public function test_a_proof_counts_only_for_a_person_who_has_a_second_factor_set_up(): void

@@ -7,7 +7,7 @@ namespace Tests\Unit\Reports;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -47,7 +47,7 @@ final class ReportDefinitionsTest extends TestCase
     public function test_a_report_that_shows_a_persons_field_and_says_it_holds_no_personal_data_is_refused(): void
     {
         $definitions = new ReportDefinitions;
-        $definitions->add(static fn (): SampleReport => new SampleReport('hiding', ReportPeriodKind::Day, false, Permission::MembersPersonList, static fn (): array => [], saysPersonal: false));
+        $definitions->add(static fn (): SampleReport => new SampleReport('hiding', ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (): array => [], saysPersonal: false));
 
         $this->expectException(\LogicException::class);
         $definitions->all();
@@ -67,7 +67,7 @@ final class ReportDefinitionsTest extends TestCase
     public function test_a_report_that_filters_on_a_persons_field_and_says_it_holds_no_personal_data_is_refused(): void
     {
         $definitions = new ReportDefinitions;
-        $definitions->add(static fn (): SampleReport => new SampleReport('filtering', ReportPeriodKind::Day, false, Permission::MembersPersonList, static fn (): array => [], personal: false, colourFilters: VisibilityClass::Account));
+        $definitions->add(static fn (): SampleReport => new SampleReport('filtering', ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (): array => [], personal: false, colourFilters: VisibilityClass::Account));
 
         $this->expectException(\LogicException::class);
         $definitions->all();
@@ -115,6 +115,6 @@ final class ReportDefinitionsTest extends TestCase
      */
     private static function sample(string $key): SampleReport
     {
-        return new SampleReport($key, ReportPeriodKind::Day, false, Permission::MembersPersonList, static fn (): array => []);
+        return new SampleReport($key, ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (): array => []);
     }
 }

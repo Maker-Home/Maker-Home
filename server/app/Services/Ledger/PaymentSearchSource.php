@@ -24,7 +24,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -86,7 +86,7 @@ final readonly class PaymentSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Payment)->auditRecordKind(), (new Charge)->auditRecordKind(), (new ImportedPaymentDetail)->auditRecordKind()];
+        return [(new Payment)->auditRecordType(), (new Charge)->auditRecordType(), (new ImportedPaymentDetail)->auditRecordType()];
     }
 
     /**
@@ -99,10 +99,10 @@ final readonly class PaymentSearchSource implements SearchSource
     #[\Override]
     public function fedBy(ChangedRecord $record): array
     {
-        return match ($record->kind) {
-            (new Payment)->auditRecordKind() => [$record->publicId],
-            (new Charge)->auditRecordKind() => $this->idsOf(Payment::query()->where('reference', $record->publicId)),
-            (new ImportedPaymentDetail)->auditRecordKind() => $this->idsOf(Payment::query()->whereIn('id', ImportedPaymentDetail::query()->where('public_id', $record->publicId)->select('payment_id'))),
+        return match ($record->type) {
+            (new Payment)->auditRecordType() => [$record->publicId],
+            (new Charge)->auditRecordType() => $this->idsOf(Payment::query()->where('reference', $record->publicId)),
+            (new ImportedPaymentDetail)->auditRecordType() => $this->idsOf(Payment::query()->whereIn('id', ImportedPaymentDetail::query()->where('public_id', $record->publicId)->select('payment_id'))),
             default => [],
         };
     }
@@ -179,7 +179,7 @@ final readonly class PaymentSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -197,7 +197,7 @@ final readonly class PaymentSearchSource implements SearchSource
             }
             $payment = $summary->payment;
             $detail = LedgerAmounts::words(new Money($payment->amount, $payment->currency)).', received on '.(new \DateTimeImmutable($payment->received_on))->format(self::DAY).', '.self::how($payment->method);
-            $lines[] = new SearchLine($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->refundedWhole());
+            $lines[] = new SearchResult($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->refundedWhole());
         }
 
         return $lines;

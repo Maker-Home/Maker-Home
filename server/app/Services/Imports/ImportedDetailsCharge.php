@@ -6,8 +6,8 @@ namespace App\Services\Imports;
 
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\SignInAddresses;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
@@ -61,7 +61,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
 
         return $this->brought->at(
             array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->plugin_id, $links->all()))),
-            ImportKind::People->value,
+            ImportType::People->value,
             array_values(array_map(static fn (ImportLink $link): string => $link->source_reference, $links->all())),
             [$person->id],
         );
@@ -75,7 +75,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
      */
     private function links(Person $person): Builder
     {
-        return $this->columns->live(ImportLink::query())->where('kind', ImportLinkKind::Person->value)->where('person_id', $person->id)
+        return $this->columns->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->where('person_id', $person->id)
             ->whereIn('plugin_id', PluginRecord::query()->select('id')->whereIn('state', [PluginState::InUse->value, PluginState::Closing->value]));
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Billing;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Ledger\LineTerm;
 
 /**
@@ -15,7 +15,7 @@ use App\Support\Ledger\LineTerm;
 final readonly class BilledThing
 {
     /**
-     * @param  InvoiceLineKind  $kind  The kind of line it is billed as.
+     * @param  InvoiceLineType  $type  The type of line it is billed as.
      * @param  string  $forId  The public id of the thing: the membership, the holding, the donation.
      * @param  string  $words  What it is, for the payer.
      * @param  ?LineTerm  $term  Its present term, where it is billed by term.
@@ -25,7 +25,7 @@ final readonly class BilledThing
      * @param  ?string  $nextDueOn  The next day it falls due, `Y-m-d`; null where it falls due no more.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string $forId,
         public string $words,
         public ?LineTerm $term,

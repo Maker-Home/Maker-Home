@@ -425,7 +425,7 @@ final readonly class PluginRegistry
             return $fits;
         }
         if ($capability !== null && $plugin->manifest->capability !== $capability) {
-            return new Refusal(RefusalCode::NotFound, 'That plugin does another kind of work.', "The core asked for a {$capability->value}.");
+            return new Refusal(RefusalCode::NotFound, 'That plugin does another type of work.', "The core asked for a {$capability->value}.");
         }
         if ($work !== null && ! $work->allowedIn($plugin->state)) {
             return $plugin->state === PluginState::Off

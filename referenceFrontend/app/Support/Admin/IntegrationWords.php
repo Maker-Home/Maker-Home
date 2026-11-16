@@ -10,7 +10,7 @@ use App\ApiClient\Channel;
 use App\ApiClient\HookName;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
-use App\ApiClient\PluginFaultKind;
+use App\ApiClient\PluginFaultType;
 use App\ApiClient\PluginSettings;
 use App\ApiClient\PluginState;
 use App\ApiClient\Timing;
@@ -162,11 +162,11 @@ final readonly class IntegrationWords
     }
 
     /**
-     * One thing a plugin can do beyond the basics of its kind (INT-4), in a few plain words, or null for
-     * one only a developer needs. The same value can mean different things for two kinds, so the kind is
+     * One thing a plugin can do beyond the basics of its type (INT-4), in a few plain words, or null for
+     * one only a developer needs. The same value can mean different things for two types, so the type is
      * given too; a value with no words here reads as its text does.
      *
-     * @param  Capability|string  $capability  The plugin's kind.
+     * @param  Capability|string  $capability  The plugin's type.
      * @param  string  $ability  The value the API sent.
      */
     public static function ability(Capability|string $capability, string $ability): ?string
@@ -222,17 +222,17 @@ final readonly class IntegrationWords
     }
 
     /**
-     * What kind of fault a plugin had.
+     * What type of fault a plugin had.
      *
-     * @param  PluginFaultKind|string  $kind  The kind.
+     * @param  PluginFaultType|string  $type  The type.
      */
-    public static function faultKind(PluginFaultKind|string $kind): string
+    public static function faultType(PluginFaultType|string $type): string
     {
-        return match ($kind) {
-            PluginFaultKind::Threw => 'Error',
-            PluginFaultKind::TimedOut => 'Too slow or no answer',
-            PluginFaultKind::Nonsense => 'Unusable answer',
-            default => Words::of($kind),
+        return match ($type) {
+            PluginFaultType::Threw => 'Error',
+            PluginFaultType::TimedOut => 'Too slow or no answer',
+            PluginFaultType::Nonsense => 'Unusable answer',
+            default => Words::of($type),
         };
     }
 
@@ -333,19 +333,19 @@ final readonly class IntegrationWords
     }
 
     /**
-     * The kind of record an import could not match, in words: `people` reads "Person".
+     * The type of record an import could not match, in words: `people` reads "Person".
      *
-     * @param  string  $kind  The kind as the API wrote it.
+     * @param  string  $type  The type as the API wrote it.
      */
-    public static function importKind(string $kind): string
+    public static function importType(string $type): string
     {
-        return match ($kind) {
+        return match ($type) {
             'people' => 'Person',
             'households' => 'Household',
             'memberships' => 'Membership',
             'invoices' => 'Invoice',
             'payments' => 'Payment',
-            default => Words::of($kind),
+            default => Words::of($type),
         };
     }
 

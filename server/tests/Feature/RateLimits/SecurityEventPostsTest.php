@@ -10,7 +10,7 @@ use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Queues\PostingMode;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Jobs\Queues\PostQueueItems;
 use App\Services\Queues\QueueSettings;
 use App\Services\Queues\QueueSummaries;
@@ -66,8 +66,8 @@ final class SecurityEventPostsTest extends QueuesTestCase
     public function test_one_count_past_its_number_is_posted_once_however_often_the_job_runs(): void
     {
         $subject = '2001:db8:26::'.dechex(random_int(1, 65535));
-        for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventKind::BadCredential); $count++) {
-            $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::BadCredential, $subject);
+        for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventType::BadCredential); $count++) {
+            $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         }
 
         $this->runItemsJob();
@@ -81,11 +81,11 @@ final class SecurityEventPostsTest extends QueuesTestCase
     {
         $keyId = $this->ids->next()->value;
         $events = $this->app->make(SecurityEvents::class);
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $keyId.' 2001:db8:26::a');
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $keyId.' 2001:db8:26::a');
         $this->runItemsJob();
         $this->travel(1)->hours();
 
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $keyId.' 2001:db8:26::b');
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $keyId.' 2001:db8:26::b');
         $this->runItemsJob();
 
         $this->assertCount(2, $this->outbox->to($this->place), 'The second address is posted while the first is still in the queue.');
@@ -96,7 +96,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $subject = '2001:db8:26::'.dechex(random_int(1, 65535));
         $events = $this->app->make(SecurityEvents::class);
         for ($window = 0; $window < 3; $window++) {
-            for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventKind::OverLimit); $count++) {
+            for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventType::OverLimit); $count++) {
                 $events->countOverLimit(RateLimitClass::SignIn, CountedBy::Address, $subject, CarbonImmutable::now()->addSeconds(30));
             }
             $this->runItemsJob();
@@ -111,8 +111,8 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $events = $this->app->make(SecurityEvents::class);
         for ($source = 0; $source < QueueSettingNames::DEFAULT_POSTS_PER_RUN + 7; $source++) {
             $subject = '2001:db8:27:'.dechex($source + 1).'::'.dechex(random_int(1, 65535));
-            for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventKind::BadCredential); $count++) {
-                $events->countRefusal(SecurityEventKind::BadCredential, $subject);
+            for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventType::BadCredential); $count++) {
+                $events->countRefusal(SecurityEventType::BadCredential, $subject);
             }
             $this->travel(1)->seconds();
         }
@@ -123,7 +123,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
 
         $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 1, $texts, 'A run that comes again posts nothing more.');
         $this->assertSame('Security events: 7 more new items are waiting.', $texts[QueueSettingNames::DEFAULT_POSTS_PER_RUN]);
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:27::1');
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:27::1');
         $this->runItemsJob();
         $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 2, $this->outbox->to($this->place), 'An item after them is posted as new.');
     }
@@ -144,7 +144,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
         $this->assertNotNull($declaration);
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $queues->change($queues->of($declaration), null, new QueuePosting(PostingMode::AlertPlace, []))));
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:28::1');
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:28::1');
 
         $this->runItemsJob();
 
@@ -158,9 +158,9 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->outbox->refused = [$this->place];
         $events = $this->app->make(SecurityEvents::class);
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::1');
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::1');
         $this->travel(1)->seconds();
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::2');
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::2');
 
         $this->runItemsJob();
 

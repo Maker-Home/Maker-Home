@@ -17,7 +17,7 @@ final readonly class DiscountCodeWithClaims
      * @param  string  $id  The code's id.
      * @param  string  $code  The code a payer types, in capitals.
      * @param  string  $words  What it is, as a line it takes something off says it.
-     * @param  InvoiceLineKind|string|null  $lineKind  The kind of line it applies to; null for any kind but a donation.
+     * @param  InvoiceLineType|string|null  $lineType  The type of line it applies to; null for any type but a donation.
      * @param  Money|null  $amountOff  The amount it takes off; null where it takes a share.
      * @param  int|null  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
      * @param  string|null  $forPersonId  The id of the one person who may use it; null for anyone.
@@ -35,7 +35,7 @@ final readonly class DiscountCodeWithClaims
         public string $id,
         public string $code,
         public string $words,
-        public InvoiceLineKind|string|null $lineKind,
+        public InvoiceLineType|string|null $lineType,
         public ?Money $amountOff,
         public ?int $shareOffMillionths,
         public ?string $forPersonId,
@@ -63,7 +63,7 @@ final readonly class DiscountCodeWithClaims
             id: Decode::asString(Decode::field($data, 'id')),
             code: Decode::asString(Decode::field($data, 'code')),
             words: Decode::asString(Decode::field($data, 'words')),
-            lineKind: (Decode::field($data, 'lineKind')) === null ? null : Decode::caseOrValue(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'lineKind'))),
+            lineType: (Decode::field($data, 'lineType')) === null ? null : Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'lineType'))),
             amountOff: (Decode::field($data, 'amountOff')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amountOff'))),
             shareOffMillionths: (Decode::field($data, 'shareOffMillionths')) === null ? null : Decode::asInt(Decode::field($data, 'shareOffMillionths')),
             forPersonId: (Decode::field($data, 'forPersonId')) === null ? null : Decode::asString(Decode::field($data, 'forPersonId')),
@@ -90,7 +90,7 @@ final readonly class DiscountCodeWithClaims
         $fields['id'] = $this->id;
         $fields['code'] = $this->code;
         $fields['words'] = $this->words;
-        $fields['lineKind'] = $this->lineKind === null ? null : ($this->lineKind instanceof InvoiceLineKind ? $this->lineKind->value : $this->lineKind);
+        $fields['lineType'] = $this->lineType === null ? null : ($this->lineType instanceof InvoiceLineType ? $this->lineType->value : $this->lineType);
         $fields['amountOff'] = $this->amountOff === null ? null : $this->amountOff->toArray();
         $fields['shareOffMillionths'] = $this->shareOffMillionths;
         $fields['forPersonId'] = $this->forPersonId;

@@ -12,11 +12,11 @@ namespace App\Support\SignInPages;
 final readonly class ClaimLinkFacts
 {
     /**
-     * @param  int  $leastLength  The least length of the password, in characters.
-     * @param  ?int  $suggestedLength  The length suggested beside it; null where none is.
+     * @param  int  $minPasswordLength  The least length of the password, in characters.
+     * @param  ?int  $suggestedPasswordLength  The length suggested beside it; null where none is.
      */
     public function __construct(
-        public int $leastLength,
-        public ?int $suggestedLength,
+        public int $minPasswordLength,
+        public ?int $suggestedPasswordLength,
     ) {}
 }

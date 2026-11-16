@@ -6,7 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Refusal;
@@ -26,7 +26,7 @@ final class SuspendedAndMergedTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $address = $this->addressOf($person);
-        $before = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $before = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $this->suspend($person);
 
         $this->assertRefusedAsNobody($person, $address);
@@ -41,7 +41,7 @@ final class SuspendedAndMergedTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $address = $this->addressOf($person);
-        $before = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $before = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $kept = $this->people->withSignIn();
         DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $person, $kept));
 

@@ -547,7 +547,7 @@ enum Permission: string
     case AccessHardwareView = 'access.hardware.view';
 
     /**
-     * Add hardware, set it up, change it, cut it off and retire it, and set what it shows and its
+     * Add hardware, set it up, change it, revoke it and retire it, and set what it shows and its
      * demonstration (D38, R586). For a person only: making a way for hardware to get a key is not for a
      * key, as making a key is not (PRM-14).
      */
@@ -630,7 +630,7 @@ enum Permission: string
     // The search part.
 
     /**
-     * Search across the system for what one may read (ADM-13). It gives no record by itself: each kind is
+     * Search across the system for what one may read (ADM-13). It gives no record by itself: each type is
      * searched only for a caller who may list it, and each line is read through the record's own
      * operation. For a person only, for their own search alone.
      */
@@ -645,7 +645,7 @@ enum Permission: string
     // The activity part.
 
     /**
-     * Read a person's activity, one list in time order (ADM-2, R525). Each kind of line asks its own
+     * Read a person's activity, one list in time order (ADM-2, R525). Each type of line asks its own
      * part's permission besides. No relationship gives it, so the list is an admin's.
      */
     case MembersActivityView = 'members.activity.view';
@@ -1284,16 +1284,16 @@ enum Permission: string
     }
 
     /**
-     * The kinds of record a holding of the permission may be limited to, so that the holder has it only
+     * The types of record a holding of the permission may be limited to, so that the holder has it only
      * for that one record (PRM-5, R190): sending may be limited to one mailing list. Empty where a
      * holding of it is never limited.
      *
-     * @return list<HoldingLimitKind>
+     * @return list<HoldingLimitType>
      */
     public function mayBeLimitedTo(): array
     {
         return match ($this) {
-            self::MessagesBlastSend => [HoldingLimitKind::MailingList],
+            self::MessagesBlastSend => [HoldingLimitType::MailingList],
             // The access part.
             self::AccessCheckStart => [],
             // The printed codes part.
@@ -1301,7 +1301,7 @@ enum Permission: string
             self::AccessPrintedCodeManage => [],
             // The hardware part: a shop steward keeps the hardware of their shop (D109, D126).
             self::AccessHardwareView,
-            self::AccessHardwareManage => [HoldingLimitKind::Shop],
+            self::AccessHardwareManage => [HoldingLimitType::Shop],
             // The shops, tools and areas part: a shop steward keeps their own shop, and makes none.
             self::AccessShopManage => [],
             self::AccessShopView,
@@ -1309,7 +1309,7 @@ enum Permission: string
             self::AccessToolManage,
             self::AccessAreaView,
             self::AccessAreaManage,
-            self::AccessOutOfServiceMark => [HoldingLimitKind::Shop],
+            self::AccessOutOfServiceMark => [HoldingLimitType::Shop],
             default => [],
         };
     }

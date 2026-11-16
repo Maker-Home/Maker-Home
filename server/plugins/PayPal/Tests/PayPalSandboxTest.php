@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Memberships\Money;
 use Illuminate\Contracts\Config\Repository;
@@ -84,7 +84,7 @@ final class PayPalSandboxTest extends TestCase
         $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(100, 'USD'), false, 'A sandbox checkout', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12))));
 
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $this->assertSame(PaymentPresentationKind::Redirect, $start->presentation->kind);
+        $this->assertSame(PaymentPresentationType::Redirect, $start->presentation->type);
         $this->assertStringStartsWith('https://www.sandbox.paypal.com/', (string) $start->presentation->address);
     }
 

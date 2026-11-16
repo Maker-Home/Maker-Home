@@ -33,15 +33,15 @@ final class ServiceOperationsTest extends ServicesTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'terms', 'units', 'freeUnits', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its kind\'s default tax class leaves the class out.');
+        $this->assertSame(['id', 'name', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'terms', 'units', 'freeUnits', 'createdAt', 'updatedAt'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
         $response->assertJsonPath('name', 'Storage tote')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
             ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
             ->assertJsonPath('terms.0.term', 'monthly')->assertJsonPath('terms.0.price', ['amount' => 600, 'currency' => 'USD'])
             ->assertJsonPath('terms.1.term', 'yearly')->assertJsonPath('terms.1.price', ['amount' => 6000, 'currency' => 'USD']);
         $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_kind', 'service')->where('record_public_id', $id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'service')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createService'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
-        $this->assertSame(2, DB::table('audit_entries')->where('record_kind', 'serviceTerm')->where('operation_id', 'createService')->whereIn('record_public_id', [(string) $response->json('terms.0.id'), (string) $response->json('terms.1.id')])->count());
+        $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'serviceTerm')->where('operation_id', 'createService')->whereIn('record_public_id', [(string) $response->json('terms.0.id'), (string) $response->json('terms.1.id')])->count());
     }
 
     public function test_a_service_is_refused_a_price_in_another_currency_a_tax_class_and_a_length_twice(): void

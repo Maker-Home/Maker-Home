@@ -12,10 +12,10 @@ final readonly class BeginSecondFactorStepRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  SecondFactorStepKind  $step  Which step: the one a sign-in waits at, or the one a set-up or reset link waits at.
+     * @param  SecondFactorStepType  $step  Which step: the one a sign-in waits at, or the one a set-up or reset link waits at.
      */
     public function __construct(
-        public SecondFactorStepKind $step,
+        public SecondFactorStepType $step,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class BeginSecondFactorStepRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            step: Decode::case(SecondFactorStepKind::class, Decode::asString(Decode::field($data, 'step'))),
+            step: Decode::case(SecondFactorStepType::class, Decode::asString(Decode::field($data, 'step'))),
         );
     }
 

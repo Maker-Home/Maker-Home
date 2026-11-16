@@ -7,9 +7,9 @@ namespace Tests\Feature\Files;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
+use App\Enums\Backups\BackupRunType;
 use App\Enums\Files\StoredFileType;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Enums\Integrations\PluginState;
 use App\Jobs\Files\RemoveKeptFile;
 use App\Models\Files\StoredFile;
@@ -122,7 +122,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $test = $this->app->make(RestoreTester::class)->test((string) $backup->name);
 
         $this->assertSame(BackupOutcome::Succeeded, $backup->outcome, (string) $backup->detail);
-        $this->assertSame([BackupRunKind::Backup, BackupOutcome::Succeeded], [$kept->kind, $kept->outcome], (string) $kept->detail);
+        $this->assertSame([BackupRunType::Backup, BackupOutcome::Succeeded], [$kept->type, $kept->outcome], (string) $kept->detail);
         $this->assertStringStartsWith('storedFiles-', (string) $kept->name);
         $atDestination = (string) file_get_contents($this->folder.'/'.$kept->name);
         $this->assertStringStartsWith(EncryptedBackupFile::MAGIC, $atDestination);
@@ -235,7 +235,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $again = $this->app->make(BackupRestorer::class)->restoreFiles((string) $backup->name, null, static function (EncryptedBackupReader $reader, StoredBackup $stored): void {});
 
         $this->assertInstanceOf(Refusal::class, $lost, 'With its bytes gone the file does not open.');
-        $this->assertSame([BackupRunKind::Restore, BackupKind::StoredFiles, BackupOutcome::Succeeded], [$run->kind, $run->contents, $run->outcome], (string) $run->detail);
+        $this->assertSame([BackupRunType::Restore, BackupType::StoredFiles, BackupOutcome::Succeeded], [$run->type, $run->contents, $run->outcome], (string) $run->detail);
         $this->assertCount(1, $told);
         $this->assertStringContainsString('2 stored files were put back', (string) $run->detail);
         $this->assertStringContainsString('0 stored files were put back, 2 were held whole already', (string) $again->detail, 'It can be run again, and puts back nothing held.');
@@ -274,7 +274,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         }
 
         [$code, $printed] = $this->runCommand('mh:backup:restore-files', ['name' => $backup->name, '--for' => $this->ids->next()->value]);
-        $run = DB::table('backup_runs')->where('kind', BackupRunKind::Restore->value)->orderByDesc('id')->first(['outcome', 'detail']);
+        $run = DB::table('backup_runs')->where('type', BackupRunType::Restore->value)->orderByDesc('id')->first(['outcome', 'detail']);
 
         $this->assertSame(1, $code, $printed);
         $this->assertNotNull($run);
@@ -421,10 +421,10 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
      */
     private function storedFilesOf(BackupRunRecord $backup): BackupRunRecord
     {
-        $row = DB::table('backup_runs')->where('batch', $backup->batch)->where('kind', BackupRunKind::Backup->value)->where('contents', BackupKind::StoredFiles->value)->first(['kind', 'outcome', 'name', 'detail', 'finished_at']);
+        $row = DB::table('backup_runs')->where('batch', $backup->batch)->where('type', BackupRunType::Backup->value)->where('contents', BackupType::StoredFiles->value)->first(['type', 'outcome', 'name', 'detail', 'finished_at']);
         $this->assertNotNull($row, 'The run made a backup of the stored files.');
 
-        return new BackupRunRecord($backup->batch, BackupRunKind::from((string) $row->kind), BackupKind::StoredFiles, BackupOutcome::from((string) $row->outcome), $backup->startedAt, CarbonImmutable::parse((string) $row->finished_at)->utc()->toDateTimeImmutable(), name: $row->name === null ? null : (string) $row->name, detail: (string) $row->detail);
+        return new BackupRunRecord($backup->batch, BackupRunType::from((string) $row->type), BackupType::StoredFiles, BackupOutcome::from((string) $row->outcome), $backup->startedAt, CarbonImmutable::parse((string) $row->finished_at)->utc()->toDateTimeImmutable(), name: $row->name === null ? null : (string) $row->name, detail: (string) $row->detail);
     }
 
     /**

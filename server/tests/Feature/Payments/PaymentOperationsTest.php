@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
@@ -79,7 +79,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
     {
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly());
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyInvoicePay, Permission::MoneyTaxTableView]);
-        $body = ['name' => 'Key '.$this->ids->next()->value, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')];
+        $body = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')];
         $this->assertNotSame(201, $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'permissions' => [Permission::MoneyInvoicePay->value]], $admin)->getStatusCode(), 'No key is given the permission.');
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'permissions' => [Permission::MoneyTaxTableView->value]], $admin)->assertStatus(201)->json('key');
         $invoice = $this->ledgerRows->invoice(amounts: [500]);
@@ -209,7 +209,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $person = $this->people->person();
         $method = $this->savedFake($person, $old);
         $newToken = 'fake-pm-succeeded-new'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 

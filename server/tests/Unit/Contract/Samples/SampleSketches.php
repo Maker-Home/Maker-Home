@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route as Routes;
 use Tests\Unit\Contract\Samples\Sketches\ListSketches;
 use Tests\Unit\Contract\Samples\Sketches\MakeSketch;
 use Tests\Unit\Contract\Samples\Sketches\ReadSketch;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketchKind;
+use Tests\Unit\Contract\Samples\Sketches\ReadSketchType;
 use Tests\Unit\Contract\Samples\Sketches\ReceiveSketchNotice;
 use Tests\Unit\Contract\Samples\Sketches\RemoveSketch;
 
@@ -46,7 +46,7 @@ final class SampleSketches
      */
     public static function register(Application $app): array
     {
-        $app->make(PathParameterSchemas::class)->declare('sketchKind', 'How far the sketches are.', enum: SketchKind::class);
+        $app->make(PathParameterSchemas::class)->declare('sketchType', 'How far the sketches are.', enum: SketchType::class);
         $routes = [];
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::get('/sketches', ListSketches::class)->middleware([
@@ -84,7 +84,7 @@ final class SampleSketches
                 CheckScope::none(),
                 DeclareRefusals::using(RefusalCode::NoCredential),
             ]);
-            $routes[] = Routes::get('/sketchKinds/{sketchKind}', ReadSketchKind::class)->middleware([
+            $routes[] = Routes::get('/sketchTypes/{sketchType}', ReadSketchType::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicReading),
                 CheckFreshProof::using(FreshProof::None),

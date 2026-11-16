@@ -6,8 +6,8 @@ namespace Tests\Feature\RateLimits;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\Caller;
@@ -33,7 +33,7 @@ final class BlockedAddressStepTest extends RateLimitsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'addressBlocked');
 
         $row = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::AddressBlocked->value)->where('subject', $prefix.'::/64')->first();
+            ->where('type', SecurityEventType::AddressBlocked->value)->where('subject', $prefix.'::/64')->first();
         $this->assertNotNull($row);
         $this->assertSame(2, (int) $row->count);
 
@@ -65,7 +65,7 @@ final class BlockedAddressStepTest extends RateLimitsTestCase
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $blocked, 'reason' => 'Abuse.'], $as)->assertStatus(201);
         $keyId = $this->ids->next();
         $this->permissions->hold($keyId, Permission::SystemCallerAddressState);
-        $this->callers->accept('frontendKey', new Caller(CredentialKind::Token, $adminId, $this->ids->next(), [TokenScope::Everything], $keyId));
+        $this->callers->accept('frontendKey', new Caller(CredentialType::Token, $adminId, $this->ids->next(), [TokenScope::Everything], $keyId));
         $this->permissions->hold($adminId, Permission::SystemRateLimitView);
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
 

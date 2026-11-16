@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Integrations\BackupDestinationAbility;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
@@ -59,7 +59,7 @@ abstract class BackupDestinationInterfaceConformance extends TestCase
         $again = $destination->store($backup);
 
         $this->assertInstanceOf(StoredBackup::class, $stored);
-        $this->assertSame([$backup->sizeBytes, $backup->sha256, BackupKind::Database], [$stored->sizeBytes, $stored->sha256, $stored->kind]);
+        $this->assertSame([$backup->sizeBytes, $backup->sha256, BackupType::Database], [$stored->sizeBytes, $stored->sha256, $stored->type]);
         $this->assertInstanceOf(StoredBackup::class, $again);
         $this->assertSame($stored->location, $again->location);
     }
@@ -101,7 +101,7 @@ abstract class BackupDestinationInterfaceConformance extends TestCase
      */
     private function backup(string $name, string $bytes): BackupObject
     {
-        return new BackupObject($name.'-'.bin2hex(random_bytes(6)).'.dump', BackupKind::Database, $this->file($bytes), strlen($bytes), hash('sha256', $bytes));
+        return new BackupObject($name.'-'.bin2hex(random_bytes(6)).'.dump', BackupType::Database, $this->file($bytes), strlen($bytes), hash('sha256', $bytes));
     }
 
     /**

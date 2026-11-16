@@ -7,7 +7,7 @@ namespace App\Services\Checkouts;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -99,7 +99,7 @@ final readonly class PaymentPluginOffers
     public function scriptOf(InstalledPlugin $plugin): ?string
     {
         $file = $plugin->manifest->checkoutScript;
-        if ($plugin->manifest->presents !== PaymentPresentationKind::Fields || $file === null) {
+        if ($plugin->manifest->presents !== PaymentPresentationType::Fields || $file === null) {
             return null;
         }
 

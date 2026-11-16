@@ -11,7 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\Payments\PaymentMethods;
@@ -90,7 +90,7 @@ final readonly class ClaimNotices
     public function tellOf(string $personId, string $linkId): void
     {
         $person = $this->people->find($personId);
-        $link = SignInLink::query()->where('public_id', $linkId)->where('kind', LinkKind::Claim->value)->first();
+        $link = SignInLink::query()->where('public_id', $linkId)->where('type', LinkType::Claim->value)->first();
         if ($person !== null && $link?->used_at !== null) {
             $this->tell($person, $link->used_at, $linkId);
         }

@@ -14,7 +14,7 @@ final readonly class SearchGroupList
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<SearchGroupLines>  $items  The groups that have lines, in the fixed order.
+     * @param  list<SearchGroupResults>  $items  The groups that have lines, in the fixed order.
      */
     public function __construct(
         public array $items,
@@ -30,7 +30,7 @@ final readonly class SearchGroupList
     public static function fromArray(array $data): self
     {
         return new self(
-            items: array_map(static fn (mixed $item): SearchGroupLines => SearchGroupLines::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
+            items: array_map(static fn (mixed $item): SearchGroupResults => SearchGroupResults::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
         );
     }
 
@@ -42,7 +42,7 @@ final readonly class SearchGroupList
     public function toArray(): array
     {
         $fields = [];
-        $fields['items'] = array_map(static fn (SearchGroupLines $item): array => $item->toArray(), $this->items);
+        $fields['items'] = array_map(static fn (SearchGroupResults $item): array => $item->toArray(), $this->items);
 
         return $fields;
     }

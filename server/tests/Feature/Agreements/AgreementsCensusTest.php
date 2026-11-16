@@ -115,6 +115,6 @@ final class AgreementsCensusTest extends AgreementsTestCase
 
         $stored = $this->stored(AgreementSignature::class)->whereKey($signature->id)->firstOrFail();
         $this->assertSame([$keptMinor->id, $keptGuardian->id, 'Signed Name'], [$stored->person_id, $stored->guardian_person_id, $stored->name_as_signed]);
-        $this->assertSame(2, DB::table('audit_entries')->where('record_kind', 'agreementSignature')->where('record_public_id', $signature->public_id)->where('action', 'updated')->count());
+        $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'agreementSignature')->where('record_public_id', $signature->public_id)->where('action', 'updated')->count());
     }
 }

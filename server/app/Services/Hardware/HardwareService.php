@@ -6,7 +6,7 @@ namespace App\Services\Hardware;
 
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Hardware\HardwareState;
 use App\Models\Areas\Area;
@@ -52,7 +52,7 @@ use Psr\Clock\ClockInterface;
  * Adding a piece makes its record and a set-up code. A code is {@see SetUpCodeText}: shown once, kept as
  * its fingerprint alone, good once and for {@see SET_UP_MINUTES} minutes, and a new code takes the place
  * of one that waits. A code is made only for a piece that holds no working key: one that is set up is
- * revoked first. The key is made only when the hardware hands its code in, by the system, holding the kind's
+ * revoked first. The key is made only when the hardware hands its code in, by the system, holding the type's
  * permissions, so no person ever sees it; any key the hardware still had is revoked then. Handing a code in reads the hardware again under a lock and uses the code in the same
  * transaction as the key is made, so of two hand-ins at once one makes the key and the other finds the
  * code used.
@@ -77,7 +77,7 @@ final readonly class HardwareService
     private const string UNDEFINED_TABLE = '42P01';
 
     /** A key of the hardware row that works now, as SQL over `hardware`, taking the moment twice over. */
-    private const string WORKING_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz))';
+    private const string WORKING_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz))';
 
     /** The hardware row's shop, as SQL over `hardware`: its location's where it is located, and otherwise the shop it was added for. */
     private const string SHOP_SQL = '(CASE WHEN hardware.tool_id IS NOT NULL THEN (SELECT tools.shop_id FROM tools WHERE tools.id = hardware.tool_id) WHEN hardware.area_id IS NOT NULL THEN (SELECT areas.shop_id FROM areas WHERE areas.id = hardware.area_id) ELSE hardware.shop_id END)';
@@ -109,9 +109,9 @@ final readonly class HardwareService
      * or for none. The caller has its actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
-     * @param  HardwareKind  $kind  Its kind.
+     * @param  HardwareType  $type  Its type.
      * @param  PublicId  $byId  Who adds it, a person on record.
-     * @param  Tool|Area|null  $location  Where it is located, of a type its kind allows, not retired and locked; null for nowhere.
+     * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
      * @param  ?Shop  $shop  The shop it is added for, not retired and locked; null for none, when it is
      *                       added for its location's shop, where it has one.
      * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
@@ -119,24 +119,24 @@ final readonly class HardwareService
      *
      * @throws \LogicException When nobody on record has that id.
      */
-    public function add(string $name, HardwareKind $kind, PublicId $byId, Tool|Area|null $location = null, ?Shop $shop = null): SetUpStarted|Refusal
+    public function add(string $name, HardwareType $type, PublicId $byId, Tool|Area|null $location = null, ?Shop $shop = null): SetUpStarted|Refusal
     {
         $by = $this->person($byId);
 
-        return $this->database->transaction(function () use ($name, $kind, $by, $location, $shop): SetUpStarted|Refusal {
+        return $this->database->transaction(function () use ($name, $type, $by, $location, $shop): SetUpStarted|Refusal {
             if ($location !== null && $this->isFull($location)) {
                 return self::locationFull();
             }
             $hardware = new Hardware([
                 'name' => $name,
-                'kind' => $kind->value,
+                'type' => $type->value,
                 'shop_id' => $shop->id ?? $location->shop_id ?? null,
                 'tool_id' => $location instanceof Tool ? $location->id : null,
                 'area_id' => $location instanceof Area ? $location->id : null,
                 'added_by_person_id' => $by->id,
                 'set_up_by_person_id' => null,
                 'set_up_fingerprint' => null,
-                'set_up_ends_at' => null,
+                'set_up_expires_at' => null,
                 'screen_layout' => null,
                 'screen_values' => null,
                 'demonstration_name' => null,
@@ -153,22 +153,22 @@ final readonly class HardwareService
      * reader so that a reader running with that text goes on working. The caller has its actor set.
      *
      * @param  string  $name  What it is called.
-     * @param  HardwareKind  $kind  Its kind.
+     * @param  HardwareType  $type  Its type.
      * @param  KeyText  $text  Its key's text.
      * @param  Person  $by  Who adds it.
      *
      * @throws \LogicException In production, where every key's text comes from the random source.
      */
-    public function addKnown(string $name, HardwareKind $kind, #[\SensitiveParameter] KeyText $text, Person $by): HardwareKeyMade
+    public function addKnown(string $name, HardwareType $type, #[\SensitiveParameter] KeyText $text, Person $by): HardwareKeyMade
     {
-        return $this->database->transaction(function () use ($name, $kind, $text, $by): HardwareKeyMade {
+        return $this->database->transaction(function () use ($name, $type, $text, $by): HardwareKeyMade {
             $hardware = new Hardware([
                 'name' => $name,
-                'kind' => $kind->value,
+                'type' => $type->value,
                 'added_by_person_id' => $by->id,
                 'set_up_by_person_id' => $by->id,
                 'set_up_fingerprint' => null,
-                'set_up_ends_at' => null,
+                'set_up_expires_at' => null,
                 'screen_layout' => null,
                 'screen_values' => null,
                 'demonstration_name' => null,
@@ -179,7 +179,7 @@ final readonly class HardwareService
                 'retired_at' => null,
             ]);
             $hardware->save();
-            $key = $this->keys->makeKnown($text, $name, $kind->permissions(), $by->publicId(), null, $hardware->id);
+            $key = $this->keys->makeKnown($text, $name, $type->permissions(), $by->publicId(), null, $hardware->id);
 
             return new HardwareKeyMade($hardware, $key);
         });
@@ -240,7 +240,7 @@ final readonly class HardwareService
     }
 
     /**
-     * Hand in a set-up code: the hardware it waits for is given a new key, of its kind's shape, made by
+     * Hand in a set-up code: the hardware it waits for is given a new key, of its type's shape, made by
      * whoever started the set-up, and any key it had is revoked. The code is used. The caller has its
      * actor set, and is the system: no person is calling.
      *
@@ -273,11 +273,11 @@ final readonly class HardwareService
                 throw new \LogicException('A set-up code is made by a person on record, who stays on record or is merged into one.');
             }
             $locked->set_up_fingerprint = null;
-            $locked->set_up_ends_at = null;
+            $locked->set_up_expires_at = null;
             $locked->save();
             $this->revokeKeysOf($locked);
-            $kind = $locked->kindOf();
-            $key = $this->keys->make($locked->name, $kind->permissions(), null, $kind->expectedEverySeconds(), $maker->publicId(), null, $locked->id);
+            $type = $locked->typeOf();
+            $key = $this->keys->make($locked->name, $type->permissions(), null, $type->heartbeatIntervalSeconds(), $maker->publicId(), null, $locked->id);
 
             return new HardwareKeyMade($locked, $key);
         });
@@ -324,7 +324,7 @@ final readonly class HardwareService
             }
             $this->revokeKeysOf($locked);
             $locked->set_up_fingerprint = null;
-            $locked->set_up_ends_at = null;
+            $locked->set_up_expires_at = null;
             $locked->retired_at = $this->now();
             $locked->save();
 
@@ -357,7 +357,7 @@ final readonly class HardwareService
      * @param  ?\DateTimeImmutable  $endsAt  When it ends, later than now and at most a day ahead; null
      *                                       for as many minutes ahead as the setting says.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
-     *                          is retired, or gone, by the time it is locked, or of a kind whose key does
+     *                          is retired, or gone, by the time it is locked, or of a type whose key does
      *                          not ask the access check, for which no demonstration is offered.
      *
      * @throws \InvalidArgumentException When the name is not of its shape.
@@ -368,7 +368,7 @@ final readonly class HardwareService
         $demonstration = new Demonstration($name, $endsAt ?? $now->addMinutes($this->settings->integer(IntegrationKeySettings::DEMONSTRATION_MINUTES))->toDateTimeImmutable());
 
         return $this->act($hardware, static function (Hardware $locked) use ($demonstration): Hardware|Refusal {
-            if (! $locked->kindOf()->asksTheAccessCheck()) {
+            if (! $locked->typeOf()->asksTheAccessCheck()) {
                 return StandardRefusals::notFound();
             }
             $locked->demonstrate($demonstration);
@@ -403,7 +403,7 @@ final readonly class HardwareService
      * already changes nothing. The caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  Tool|Area  $location  Where it goes, of a type its kind allows, not retired and locked, so two
+     * @param  Tool|Area  $location  Where it goes, of a type its type allows, not retired and locked, so two
      *                               acts at once count in turn.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one that
      *                          is retired, or gone, by the time it is locked, or `locationFull` where the
@@ -495,14 +495,14 @@ final readonly class HardwareService
      * One page of the hardware, by name.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?HardwareKind  $kind  Only hardware of this kind; null for every kind.
+     * @param  ?HardwareType  $type  Only hardware of this type; null for every type.
      * @param  list<HardwareState>  $states  Only hardware that stands in one of these; none for every state.
      * @param  ?list<int>  $shopKeys  Only hardware whose shop is one of these, by row key; null for all.
      * @param  ?Shop  $shop  Only hardware whose shop is this one; null for any.
      * @param  Tool|Area|null  $location  Only hardware located here; null for any.
      * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?HardwareKind $kind, array $states, ?array $shopKeys = null, ?Shop $shop = null, Tool|Area|null $location = null): Page|Refusal
+    public function page(PageRequest $page, ?HardwareType $type, array $states, ?array $shopKeys = null, ?Shop $shop = null, Tool|Area|null $location = null): Page|Refusal
     {
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
         $query = Hardware::query();
@@ -515,8 +515,8 @@ final readonly class HardwareService
         if ($location !== null) {
             $query->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id);
         }
-        if ($kind !== null) {
-            $query->where('kind', $kind->value);
+        if ($type !== null) {
+            $query->where('type', $type->value);
         }
         if ($states !== []) {
             $query->where(function (Builder $either) use ($states, $now): void {
@@ -614,7 +614,7 @@ final readonly class HardwareService
         $code = SetUpCodeText::made($this->random);
         $endsAt = $this->now()->addMinutes(self::SET_UP_MINUTES);
         $hardware->set_up_fingerprint = $code->fingerprint();
-        $hardware->set_up_ends_at = $endsAt;
+        $hardware->set_up_expires_at = $endsAt;
         $hardware->set_up_by_person_id = $by->id;
         $hardware->save();
 
@@ -667,9 +667,9 @@ final readonly class HardwareService
      */
     private function isOffline(Hardware $hardware, IntegrationKey $working, ?KeyHealthFacts $seen, CarbonImmutable $now): bool
     {
-        $since = CarbonImmutable::instance($seen->lastCalledAt ?? $working->created_at);
+        $since = CarbonImmutable::instance($seen->lastUsedAt ?? $working->created_at);
 
-        return $since->addSeconds($hardware->kindOf()->expectedEverySeconds() + KeyHealth::STAMP_EVERY_SECONDS) < $now;
+        return $since->addSeconds($hardware->typeOf()->heartbeatIntervalSeconds() + KeyHealth::STAMP_EVERY_SECONDS) < $now;
     }
 
     /**
@@ -705,16 +705,16 @@ final readonly class HardwareService
      */
     private function offlineCondition(string $now): array
     {
-        $expected = 'CASE hardware.kind';
+        $expected = 'CASE hardware.type';
         $bindings = [];
-        foreach (HardwareKind::cases() as $kind) {
+        foreach (HardwareType::cases() as $type) {
             $expected .= ' WHEN ? THEN ?::integer';
-            $bindings[] = $kind->value;
-            $bindings[] = $kind->expectedEverySeconds();
+            $bindings[] = $type->value;
+            $bindings[] = $type->heartbeatIntervalSeconds();
         }
         $expected .= ' END';
-        $since = '(SELECT COALESCE(key_activity.last_called_at, integration_keys.created_at) FROM integration_keys LEFT JOIN key_activity ON key_activity.integration_key_id = integration_keys.id '
-            .'WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz) '
+        $since = '(SELECT COALESCE(key_activity.last_used_at, integration_keys.created_at) FROM integration_keys LEFT JOIN key_activity ON key_activity.integration_key_id = integration_keys.id '
+            .'WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz) '
             .'ORDER BY integration_keys.id DESC LIMIT 1)';
 
         return [

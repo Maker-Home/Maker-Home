@@ -20,7 +20,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PluginManifest;
@@ -58,7 +58,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
 
         $this->assertSame(SamplePayments::class, $manifest->class);
         $this->assertSame($this->abilities(), $manifest->abilities);
-        $this->assertSame([PaymentPresentationKind::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
+        $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertSame([[], [], [], []], [$manifest->checkoutHosts->scriptHosts, $manifest->checkoutHosts->frameHosts, $manifest->checkoutHosts->connectHosts, $manifest->checkoutHosts->imageHosts], 'Its fields load nothing from outside.');
         $this->assertFileExists(dirname(__DIR__, 2).'/Support/Integrations/DevelopmentPlugins/SamplePayments/checkout.js');
     }
@@ -177,9 +177,9 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
      * It shows its own fields.
      */
     #[\Override]
-    protected function presents(): PaymentPresentationKind
+    protected function presents(): PaymentPresentationType
     {
-        return PaymentPresentationKind::Fields;
+        return PaymentPresentationType::Fields;
     }
 
     /**

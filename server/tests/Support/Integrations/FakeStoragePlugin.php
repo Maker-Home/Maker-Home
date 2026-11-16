@@ -160,6 +160,6 @@ final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
     #[\Override]
     public function facts(): array
     {
-        return [new PluginFact('Kind', 'A fake store in memory')];
+        return [new PluginFact('Type', 'A fake store in memory')];
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
-use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Support\PublicId;
@@ -17,17 +17,17 @@ final readonly class LedgerAdjustment
 {
     /**
      * @param  PublicId  $id  The adjustment's id.
-     * @param  LedgerAdjustmentKind  $kind  A void, or an amount waived.
+     * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
      * @param  Money  $amount  How much of what the line charges it took off.
      * @param  string  $reason  Why.
-     * @param  \DateTimeInterface  $madeAt  When it was made.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
      */
     public function __construct(
         public PublicId $id,
-        public LedgerAdjustmentKind $kind,
+        public LedgerAdjustmentType $type,
         public Money $amount,
         public string $reason,
-        public \DateTimeInterface $madeAt,
+        public \DateTimeInterface $createdAt,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class LedgerAdjustment
      */
     public static function of(InvoiceAdjustment $adjustment, string $currency): self
     {
-        return new self($adjustment->publicId(), $adjustment->kind, new Money($adjustment->amount, $currency), $adjustment->reason, $adjustment->created_at);
+        return new self($adjustment->publicId(), $adjustment->type, new Money($adjustment->amount, $currency), $adjustment->reason, $adjustment->created_at);
     }
 }

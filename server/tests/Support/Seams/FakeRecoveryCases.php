@@ -7,7 +7,7 @@ namespace Tests\Support\Seams;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Refusal;
 
 /**
@@ -60,7 +60,7 @@ final class FakeRecoveryCases implements RecoveryCases
         if ($this->refusing) {
             return new Refusal(RefusalCode::Unavailable, 'The case cannot be opened now.', 'The fake cases of failed payments refuse.');
         }
-        $open = $this->openCaseOf($opening->kind, $opening->forId);
+        $open = $this->openCaseOf($opening->type, $opening->forId);
         if ($open !== null) {
             return $open;
         }
@@ -73,14 +73,14 @@ final class FakeRecoveryCases implements RecoveryCases
     /**
      * The case open for the thing.
      *
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  string  $forId  The thing.
      */
     #[\Override]
-    public function openCaseOf(InvoiceLineKind $kind, string $forId): ?string
+    public function openCaseOf(InvoiceLineType $type, string $forId): ?string
     {
         foreach ($this->opened as $id => $opening) {
-            if (! isset($this->closed[$id]) && $opening->kind === $kind && $opening->forId === $forId) {
+            if (! isset($this->closed[$id]) && $opening->type === $type && $opening->forId === $forId) {
                 return $id;
             }
         }

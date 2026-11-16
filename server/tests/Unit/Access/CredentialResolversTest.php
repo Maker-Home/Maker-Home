@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Access;
 
 use App\Contracts\Access\CredentialResolver;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Services\Access\CredentialResolvers;
 use App\Support\Access\ResolvedCredential;
 use App\Support\PublicId;
@@ -13,9 +13,9 @@ use Tests\Support\Access\FakeCredentialResolver;
 use Tests\TestCase;
 
 /**
- * The registry of kinds of credential (docs/design.md ACC-4, SEC-10, LOG-3): it answers nobody while it
+ * The registry of types of credential (docs/design.md ACC-4, SEC-10, LOG-3): it answers nobody while it
  * is empty, asks every resolver every time and answers the first that found a person, makes a resolver
- * once and only when a credential is first resolved, refuses a kind added twice and a text that is
+ * once and only when a credential is first resolved, refuses a type added twice and a text that is
  * empty, and leaves the text shown out of every exception's trace. The container gives one per process.
  */
 final class CredentialResolversTest extends TestCase
@@ -36,26 +36,26 @@ final class CredentialResolversTest extends TestCase
     {
         $registry = new CredentialResolvers;
 
-        $this->assertSame([], $registry->kinds());
+        $this->assertSame([], $registry->types());
         $this->assertNull($registry->resolve(self::TEXT, $this->at));
     }
 
-    public function test_it_answers_whose_a_text_is_with_the_kind_of_its_resolver(): void
+    public function test_it_answers_whose_a_text_is_with_the_type_of_its_resolver(): void
     {
         $person = $this->personId("\x01");
         $fake = new FakeCredentialResolver;
         $fake->holds(self::TEXT, $person);
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => $fake);
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => $fake);
 
         $resolved = $registry->resolve(self::TEXT, $this->at);
 
         $this->assertInstanceOf(ResolvedCredential::class, $resolved);
-        $this->assertSame(AccessCredentialKind::PrintedCode, $resolved->kind);
+        $this->assertSame(AccessCredentialType::PrintedCode, $resolved->type);
         $this->assertSame($person->value, $resolved->personId->value);
         $this->assertNull($registry->resolve(self::TEXT.'x', $this->at), 'A text that only begins as a held one is nobody\'s.');
         $this->assertNull($registry->resolve('not a code at all', $this->at));
-        $this->assertSame([AccessCredentialKind::PrintedCode], $registry->kinds());
+        $this->assertSame([AccessCredentialType::PrintedCode], $registry->types());
     }
 
     public function test_it_asks_every_resolver_every_time_whether_or_not_the_text_is_somebodys(): void
@@ -63,7 +63,7 @@ final class CredentialResolversTest extends TestCase
         $fake = new FakeCredentialResolver;
         $fake->holds(self::TEXT, $this->personId("\x02"));
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => $fake);
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => $fake);
 
         $this->assertNotNull($registry->resolve(self::TEXT, $this->at));
         $this->assertNull($registry->resolve('nobody\'s', $this->at));
@@ -76,12 +76,12 @@ final class CredentialResolversTest extends TestCase
     {
         $made = 0;
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialKind::PrintedCode, static function () use (&$made): CredentialResolver {
+        $registry->add(AccessCredentialType::PrintedCode, static function () use (&$made): CredentialResolver {
             $made++;
 
             return new FakeCredentialResolver;
         });
-        $this->assertSame(0, $made, 'Adding a kind builds nothing.');
+        $this->assertSame(0, $made, 'Adding a type builds nothing.');
 
         $registry->resolve(self::TEXT, $this->at);
         $registry->resolve(self::TEXT, $this->at);
@@ -89,20 +89,20 @@ final class CredentialResolversTest extends TestCase
         $this->assertSame(1, $made);
     }
 
-    public function test_a_kind_added_twice_is_refused(): void
+    public function test_a_type_added_twice_is_refused(): void
     {
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
 
         $this->expectException(\LogicException::class);
-        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
     }
 
     public function test_no_text_is_refused_before_any_resolver_is_asked(): void
     {
         $fake = new FakeCredentialResolver;
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => $fake);
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => $fake);
 
         try {
             $registry->resolve('', $this->at);
@@ -117,7 +117,7 @@ final class CredentialResolversTest extends TestCase
     public function test_the_text_shown_is_in_no_trace_of_an_exception_a_resolver_throws(): void
     {
         $registry = new CredentialResolvers;
-        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new class implements CredentialResolver
+        $registry->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => new class implements CredentialResolver
         {
             /**
              * Fails as a resolver whose database is gone would.
@@ -149,10 +149,10 @@ final class CredentialResolversTest extends TestCase
         $first = $this->app->make(CredentialResolvers::class);
 
         $this->assertSame($first, $this->app->make(CredentialResolvers::class));
-        $this->assertSame(AccessCredentialKind::cases(), $this->app->make(CredentialResolvers::class)->kinds(), 'What the parts added at boot is kept, a kind for every case.');
+        $this->assertSame(AccessCredentialType::cases(), $this->app->make(CredentialResolvers::class)->types(), 'What the parts added at boot is kept, a type for every case.');
 
         $this->expectException(\LogicException::class);
-        $this->app->make(CredentialResolvers::class)->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
+        $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
     }
 
     /**

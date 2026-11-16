@@ -9,7 +9,7 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\KeyText;
@@ -31,14 +31,14 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $soon = now()->addDay()->toDateTimeImmutable();
         $as = fn (array $admin): Caller => $this->callers->caller($admin['person']);
 
-        $this->assertSame('malformed', $this->code($rules->kindOf($as($exporter), [Permission::SystemCallerAddressState, Permission::SystemJobView], $soon)));
-        $this->assertSame('personOnlyPermission', $this->code($rules->kindOf($as($exporter), [Permission::MembersPersonList, Permission::SystemGlobalAdmin], $soon)));
-        $this->assertSame('permissionNotHeld', $this->code($rules->kindOf($as($plain), [Permission::MembersPersonList], $soon)));
-        $this->assertSame('exportPermissionNeeded', $this->code($rules->kindOf($as($reader), [Permission::MembersPersonList], $soon)));
-        $this->assertSame('endDateNeeded', $this->code($rules->kindOf($as($exporter), [Permission::MembersPersonList], null)));
-        $this->assertSame(IntegrationKeyKind::General, $rules->kindOf($as($exporter), [Permission::MembersPersonList], $soon));
-        $this->assertSame(IntegrationKeyKind::General, $rules->kindOf($as($plain), [Permission::SystemJobView], null), 'A key that reads no personal data needs no end.');
-        $this->assertSame(IntegrationKeyKind::Frontend, $rules->kindOf($as($exporter), [Permission::SystemCallerAddressState], null));
+        $this->assertSame('malformed', $this->code($rules->typeOf($as($exporter), [Permission::SystemCallerAddressState, Permission::SystemJobView], $soon)));
+        $this->assertSame('personOnlyPermission', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonList, Permission::SystemGlobalAdmin], $soon)));
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonList], $soon)));
+        $this->assertSame('exportPermissionNeeded', $this->code($rules->typeOf($as($reader), [Permission::MembersPersonList], $soon)));
+        $this->assertSame('endDateNeeded', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonList], null)));
+        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($exporter), [Permission::MembersPersonList], $soon));
+        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($plain), [Permission::SystemJobView], null), 'A key that reads no personal data needs no end.');
+        $this->assertSame(IntegrationKeyType::Frontend, $rules->typeOf($as($exporter), [Permission::SystemCallerAddressState], null));
     }
 
     public function test_the_grant_rules_answer_a_person_named_on_the_command_line_from_their_roles(): void
@@ -49,11 +49,11 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', $maker['person']));
         $rules = $this->app->make(KeyGrantRules::class);
 
-        $this->assertSame(IntegrationKeyKind::Frontend, $rules->kindForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));
-        $this->assertSame('permissionMissing', $this->code($rules->kindForNamedMaker($plain['person'], [Permission::SystemJobView], null)), 'Viewing the system does not give making keys.');
-        $this->assertSame('permissionNotHeld', $this->code($rules->kindForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
-        $this->assertSame('permissionNotHeld', $this->code($rules->kindForNamedMaker($maker['person'], [Permission::MembersPersonList], now()->addDay()->toDateTimeImmutable())));
-        $this->assertSame('personOnlyPermission', $this->code($rules->kindForNamedMaker($maker['person'], [Permission::SystemGlobalAdmin], null)));
+        $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));
+        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView], null)), 'Viewing the system does not give making keys.');
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonList], now()->addDay()->toDateTimeImmutable())));
+        $this->assertSame('personOnlyPermission', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::SystemGlobalAdmin], null)));
     }
 
     public function test_the_verifier_answers_a_live_key_and_nothing_for_any_other_text(): void
@@ -75,9 +75,9 @@ final class KeyServicesTest extends IntegrationKeysTestCase
     /**
      * The code of a refusal, failing the test for anything else.
      *
-     * @param  IntegrationKeyKind|Refusal  $answer  What the rules answered.
+     * @param  IntegrationKeyType|Refusal  $answer  What the rules answered.
      */
-    private function code(IntegrationKeyKind|Refusal $answer): string
+    private function code(IntegrationKeyType|Refusal $answer): string
     {
         $this->assertInstanceOf(Refusal::class, $answer);
 

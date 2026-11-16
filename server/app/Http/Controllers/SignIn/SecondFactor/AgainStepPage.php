@@ -7,7 +7,7 @@ namespace App\Http\Controllers\SignIn\SecondFactor;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\FrontendSignIn\ProofWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\ProofPasswordRequest;
 use App\Http\Requests\SignInPages\SecondFactor\AgainRequest;
@@ -115,12 +115,12 @@ final readonly class AgainStepPage extends StepPageController
      * Record the answer on the browser's session and send the browser back, once it is right.
      *
      * @param  PageRequest  $form  The form.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
      */
     #[\Override]
-    protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
+    protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
         return $this->answer($this->flows->give($form, $way, $answer, $ceremony));
     }

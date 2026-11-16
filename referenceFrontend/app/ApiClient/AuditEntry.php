@@ -16,7 +16,7 @@ final readonly class AuditEntry
      *
      * @param  string  $id  The entry's id.
      * @param  \DateTimeImmutable  $at  When the change was made.
-     * @param  AuditEntryKind|string  $kind  What the entry is about.
+     * @param  AuditEntryType|string  $type  What the entry is about.
      * @param  AuditActor  $actor  Who did it.
      * @param  AuditCredential  $credential  Through which credential, and with what scope.
      * @param  string|null  $operationId  The operation used.
@@ -28,7 +28,7 @@ final readonly class AuditEntry
     public function __construct(
         public string $id,
         public \DateTimeImmutable $at,
-        public AuditEntryKind|string $kind,
+        public AuditEntryType|string $type,
         public AuditActor $actor,
         public AuditCredential $credential,
         public ?string $operationId,
@@ -50,7 +50,7 @@ final readonly class AuditEntry
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             at: Decode::asMoment(Decode::field($data, 'at')),
-            kind: Decode::caseOrValue(AuditEntryKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(AuditEntryType::class, Decode::asString(Decode::field($data, 'type'))),
             actor: AuditActor::fromArray(Decode::asObject(Decode::field($data, 'actor'))),
             credential: AuditCredential::fromArray(Decode::asObject(Decode::field($data, 'credential'))),
             operationId: (Decode::field($data, 'operationId')) === null ? null : Decode::asString(Decode::field($data, 'operationId')),
@@ -71,7 +71,7 @@ final readonly class AuditEntry
         $fields = [];
         $fields['id'] = $this->id;
         $fields['at'] = Decode::moment($this->at);
-        $fields['kind'] = ($this->kind instanceof AuditEntryKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof AuditEntryType ? $this->type->value : $this->type);
         $fields['actor'] = $this->actor->toArray();
         $fields['credential'] = $this->credential->toArray();
         $fields['operationId'] = $this->operationId;

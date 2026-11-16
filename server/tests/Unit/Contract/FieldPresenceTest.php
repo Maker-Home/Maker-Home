@@ -6,7 +6,7 @@ namespace Tests\Unit\Contract;
 
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\Contract\TypeSchemas;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
@@ -52,7 +52,7 @@ final class FieldPresenceTest extends TestCase
         $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
         $this->app->make(TypeSchemas::class)->resource(SketchCredit::class, $registry);
         $schemas = $registry->all();
-        $caller = new Caller(CredentialKind::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
         $drawer = PublicId::fromBits(str_repeat("\3", 16));
         $reviewer = PublicId::fromBits(str_repeat("\4", 16));
         $helper = PublicId::fromBits(str_repeat("\5", 16));

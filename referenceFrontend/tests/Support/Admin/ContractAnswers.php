@@ -186,10 +186,10 @@ final class ContractAnswers
     public static function integrationKey(string $word, string $name, array $permissions = ['system.callerAddress.state'], ?string $revokedAt = null, bool $quiet = false): array
     {
         return [
-            'id' => self::id($word), 'publicId' => 'pub'.$word, 'name' => $name, 'permissions' => $permissions, 'endsAt' => null,
-            'madeBy' => ['id' => self::id('maker'), 'name' => 'Sample Maker'], 'createdAt' => self::MOMENT, 'lastCalledAt' => null, 'expectedEverySeconds' => null,
+            'id' => self::id($word), 'publicId' => 'pub'.$word, 'name' => $name, 'permissions' => $permissions, 'expiresAt' => null,
+            'madeBy' => ['id' => self::id('maker'), 'name' => 'Sample Maker'], 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'heartbeatIntervalSeconds' => null,
             'quiet' => $quiet, 'revokedAt' => $revokedAt, 'state' => $revokedAt === null ? 'working' : 'revoked',
-            'kind' => $permissions === ['system.callerAddress.state'] ? 'frontend' : 'general',
+            'type' => $permissions === ['system.callerAddress.state'] ? 'frontend' : 'general',
             'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false, 'unusualUses' => [],
             'firstParty' => false, 'clientId' => null, 'clientName' => null, 'clientVersion' => null,
         ];

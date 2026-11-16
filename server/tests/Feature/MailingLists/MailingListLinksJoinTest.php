@@ -6,11 +6,11 @@ namespace Tests\Feature\MailingLists;
 
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscription;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,13 +26,13 @@ final class MailingListLinksJoinTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         [$request, $secret] = $this->lists->signUp($list);
         $token = $this->exchanged($secret);
-        $kinds = $this->app->make(SinglePurposeLinkKinds::class);
-        $this->assertTrue($kinds->stands(SinglePurposeLinkKind::ConfirmSubscription, $request->public_id));
+        $types = $this->app->make(SinglePurposeLinkTypes::class);
+        $this->assertTrue($types->stands(SinglePurposeLinkType::ConfirmSubscription, $request->public_id));
 
         $inside = [];
-        DB::transaction(function () use ($request, $kinds, &$inside): void {
+        DB::transaction(function () use ($request, $types, &$inside): void {
             $confirmed = $this->app->make(ListSubscriptions::class)->confirm($request);
-            $inside = [$confirmed instanceof ListSubscription, $kinds->stands(SinglePurposeLinkKind::ConfirmSubscription, $request->public_id)];
+            $inside = [$confirmed instanceof ListSubscription, $types->stands(SinglePurposeLinkType::ConfirmSubscription, $request->public_id)];
         });
 
         $this->assertSame([true, false], $inside, 'Confirmed, the request no longer stands inside the transaction that confirmed it.');

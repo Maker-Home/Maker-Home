@@ -8,7 +8,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\RateLimits\BlockAddressRequest;
 use App\Http\Requests\RateLimits\ListRateLimitHitsRequest;
@@ -105,7 +105,7 @@ abstract class RateLimitsTestCase extends ApiTestCase
     protected function person(TokenScope $scope = TokenScope::Everything): array
     {
         $personId = $this->ids->next();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
 
         return [$personId, ['Authorization' => 'Bearer '.$personId->value]];

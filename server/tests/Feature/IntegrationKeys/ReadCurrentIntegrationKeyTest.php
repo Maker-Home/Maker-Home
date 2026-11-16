@@ -43,13 +43,13 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"hardware":null}', $read->getContent());
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}', $read->getContent());
     }
 
     public function test_a_readers_key_is_answered_its_hardware_whole_with_its_words_byte_for_byte(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage]);
-        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Sample reader', 'kind' => 'reader'], $admin['headers'])->assertStatus(201);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Sample reader', 'type' => 'reader'], $admin['headers'])->assertStatus(201);
         $hardwareId = (string) $added->json('hardware.id');
         $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
         $this->callOperation('PUT', '/api/v1/hardware/'.$hardwareId.'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
@@ -57,7 +57,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"'.$hardwareId.'","name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","kind":"reader","location":null,"shop":null,"inService":true,"outOfServiceReason":null,"state":"online","setUpEndsAt":null,"lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"key":null,"addedBy":null}}', $read->getContent());
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","type":"reader","location":null,"shop":null,"inService":true,"outOfServiceReason":null,"state":"online","setUpExpiresAt":null,"lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"key":null,"addedBy":null}}', $read->getContent());
         $this->assertNotNull($read->json('hardware.lastSeenAt'), 'The read is a call of the key, and is seen.');
         foreach (['heartbeat', 'saysItIs', 'place'] as $gone) {
             $this->assertArrayNotHasKey($gone, (array) $read->json('hardware'));
@@ -67,13 +67,13 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_it_answers_how_often_the_key_is_expected_to_call_and_when_it_ends(): void
     {
         $admin = $this->admin();
-        $endsAt = now()->addDays(3)->utc()->startOfSecond();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 120, 'endsAt' => $endsAt->format('Y-m-d\TH:i:s\Z')]);
+        $expiresAt = now()->addDays(3)->utc()->startOfSecond();
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 120, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')]);
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
-        $read->assertJsonPath('expectedEverySeconds', 120);
-        $this->assertSame($endsAt->getTimestamp(), strtotime((string) $read->json('endsAt')));
+        $read->assertJsonPath('heartbeatIntervalSeconds', 120);
+        $this->assertSame($expiresAt->getTimestamp(), strtotime((string) $read->json('expiresAt')));
     }
 
     public function test_a_key_whose_maker_lost_a_role_reads_fewer_permissions(): void
@@ -85,7 +85,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         }
         $members = $this->app->make(RoleGrantService::class)->give($maker['person'], $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), [])), null, null);
         $this->assertInstanceOf(RoleGrant::class, $members);
-        $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list'], ['endsAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list']);
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, null));
@@ -143,8 +143,8 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys((array) $read->json()));
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
+        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
+        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
         $this->assertSame(['layout', 'values'], array_keys($schemas['components']['schemas']['hardwareScreen']['properties']));
         $content = (string) $read->getContent();
         foreach ([$admin['personId'], $made['id'], 'Another key', $this->address] as $absent) {
@@ -157,12 +157,12 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_a_read_with_a_key_is_heard_from_as_any_call_with_a_key_is(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 600]);
-        $this->assertNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_called_at'));
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
+        $this->assertNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_used_at'));
 
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('quiet', false);
-        $this->assertNotNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_called_at'));
+        $this->assertNotNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_used_at'));
     }
 }

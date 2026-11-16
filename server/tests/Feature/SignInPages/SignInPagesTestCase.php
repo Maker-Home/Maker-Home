@@ -6,7 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
-use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignIn\SignInSessionType;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
@@ -250,7 +250,7 @@ abstract class SignInPagesTestCase extends SignInTestCase
      */
     protected function openSessionsOf(Person $person): array
     {
-        return array_values((new SignInSession)->newQuery()->where('person_id', $person->id)->where('kind', SignInSessionKind::Browser->value)
+        return array_values((new SignInSession)->newQuery()->where('person_id', $person->id)->where('type', SignInSessionType::Browser->value)
             ->whereNull('ended_at')->orderBy('id')->get()->all());
     }
 

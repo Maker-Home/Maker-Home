@@ -38,7 +38,7 @@ final class FrontendClaimsTest extends FrontendSignInLinksTestCase
         $password = 'a first password '.bin2hex(random_bytes(6));
 
         $opened = $this->claimCall('openedLinks', ['secret' => $secret]);
-        $opened->assertStatus(200)->assertExactJson(['leastLength' => 8, 'suggestedLength' => 15]);
+        $opened->assertStatus(200)->assertExactJson(['minPasswordLength' => 8, 'suggestedPasswordLength' => 15]);
         $this->claimCall('openedLinks', ['secret' => $secret, 'name' => 'x'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $claimed = $this->claimCall('claims', ['password' => $password], $this->handleOf($opened));
 

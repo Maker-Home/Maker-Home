@@ -10,8 +10,8 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -186,7 +186,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $membership = $this->fixture->inGoodStanding();
         $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
         $this->savedFake($payer, $plugin);
-        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [4000], InvoiceLineKind::MembershipTerm, forId: $membership->public_id));
+        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [4000], InvoiceLineType::MembershipTerm, forId: $membership->public_id));
 
         DB::transaction(fn (): bool => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource));
         $this->work();
@@ -203,8 +203,8 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $key = MoneyImport::invoiceKey($source->id->value, 'inv-'.$this->unknownId()->value);
-        $line = new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, $payer->public_id, 'A term', $this->ledgerRows->money(3000)));
-        $invoice = $this->actors->actingAs(self::importActor(), fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $this->ledgerRows->day(0), originKey: $key)));
+        $line = new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $payer->public_id, 'A term', $this->ledgerRows->money(3000)));
+        $invoice = $this->actors->actingAs(self::importActor(), fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::Renewal, [$line], $this->ledgerRows->day(0), originKey: $key)));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $this->assertTrue($this->app->make(LedgerReader::class)->billedAtSource($invoice), 'The charger asks the ledger\'s one answer.');
         $jobs = $this->waiting();

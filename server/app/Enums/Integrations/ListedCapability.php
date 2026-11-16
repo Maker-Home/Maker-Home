@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 /**
- * A kind of plugin, defined by one capability contract, as the API names it.
+ * A type of plugin, defined by one capability contract, as the API names it.
  *
  * It names every {@see Capability}, each by the same value, so the API's list is the code's.
  */

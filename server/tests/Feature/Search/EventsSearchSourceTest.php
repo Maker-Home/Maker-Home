@@ -7,7 +7,7 @@ namespace Tests\Feature\Search;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -98,7 +98,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $category = $this->ground->category();
         $title = "Welding {$this->word()}";
 
-        $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['kind' => 'room', 'roomId' => $room->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/events', ['title' => $title, 'categoryIds' => [$category->id], 'place' => ['type' => 'room', 'roomId' => $room->id], 'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('event.id');
         $this->drain();
         $this->assertHeldAsRebuilt(SearchGroup::Events, $id);
@@ -164,7 +164,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
      */
     private function event(string $title, array $facts = [], ?EventPlaceInput $place = null, ?\DateTimeImmutable $start = null, bool $publish = true): Event
     {
-        return $this->eventFixture->event($title, [$this->ground->category()], $place ?? new EventPlaceInput(EventPlaceKind::Elsewhere, words: 'The yard'), $start ?? $this->at(3), ['registration' => EventRegistration::None, ...$facts], publish: $publish);
+        return $this->eventFixture->event($title, [$this->ground->category()], $place ?? new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The yard'), $start ?? $this->at(3), ['registration' => EventRegistration::None, ...$facts], publish: $publish);
     }
 
     /**

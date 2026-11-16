@@ -101,7 +101,7 @@
                     @foreach ($unplaced as $record)
                         <tr>
                             <td><code>{{ $record->sourceReference }}</code></td>
-                            <td>{{ IntegrationWords::importKind($record->kind) }}</td>
+                            <td>{{ IntegrationWords::importType($record->type) }}</td>
                             <td>{{ $record->reason }}</td>
                             <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'refusal' => $refusal])</td>
                         </tr>

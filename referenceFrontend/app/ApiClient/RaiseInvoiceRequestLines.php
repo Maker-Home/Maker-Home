@@ -15,7 +15,7 @@ final readonly class RaiseInvoiceRequestLines
      * @param  string  $words  What the line says, for the payer.
      */
     public function __construct(
-        public RaiseInvoiceRequestLinesKind $kind,
+        public RaiseInvoiceRequestLinesType $type,
         public string $words,
         public RaiseInvoiceRequestLinesAmount $amount,
     ) {}
@@ -30,7 +30,7 @@ final readonly class RaiseInvoiceRequestLines
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::case(RaiseInvoiceRequestLinesKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(RaiseInvoiceRequestLinesType::class, Decode::asString(Decode::field($data, 'type'))),
             words: Decode::asString(Decode::field($data, 'words')),
             amount: RaiseInvoiceRequestLinesAmount::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
         );
@@ -44,7 +44,7 @@ final readonly class RaiseInvoiceRequestLines
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         $fields['words'] = $this->words;
         $fields['amount'] = $this->amount->toArray();
 

@@ -30,7 +30,7 @@ final readonly class MailingListAnswers
             $list->publicId(),
             $list->name,
             $list->description,
-            $list->kind,
+            $list->type,
             PageAudience::of($list->peopleSet()),
             $list->open_to_public,
             $list->in_charge,

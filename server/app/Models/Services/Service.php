@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * An extra service a member pays for (docs/design.md SVC-1, SVC-3, PAY-67): its name, who may take it,
  * its grace past a paid term, the tax class its lines are set apart in where it differs from the class of
- * its kind of line, whether it is offered, and whether it hands out numbered units, which is fixed when it
+ * its type of line, whether it is offered, and whether it hands out numbered units, which is fixed when it
  * is made. Each term it is offered on is a {@see ServiceTerm}, with the term's price; each unit is a
  * {@see ServiceUnit}. A service's name is data, never code. Made and changed only through {@see Services}.
  *
@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ServiceTakenBy $taken_by
  * @property int $grace_period_seconds How long past the last paid day a holding of it is in grace.
  * @property ?string $tax_class_key The key of the tax class its lines are set apart in; null for the class
- *                                  of its kind of line. Set only by the tax table ({@see TaxTable::setApart()}).
+ *                                  of its type of line. Set only by the tax table ({@see TaxTable::setApart()}).
  * @property ?string $tax_class_advised_by On whose advice its lines were set apart in their class, which a
  *                                         taxed class requires (PAY-72); null where nobody's was given.
  * @property bool $offered Whether it may be taken now.

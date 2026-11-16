@@ -115,7 +115,7 @@ final class BillingOperationsTest extends BillingTestCase
 
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly());
         $this->assertFalse(Permission::MoneyBillingRun->personOnly(), 'A key may hold the permission to run billing, and is still refused the charge.');
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyBillingRun->value, Permission::MembersPersonView->value]], $keys);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyBillingRun->value, Permission::MembersPersonView->value]], $keys);
         $this->assertSame(201, $key->getStatusCode(), (string) $key->getContent());
         $key = $key->json('key');
         $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)

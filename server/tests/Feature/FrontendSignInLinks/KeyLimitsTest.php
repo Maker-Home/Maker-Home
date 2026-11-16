@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\SignInPages\KeyAttemptLimits;
 use App\Support\SignInPages\KeyAttemptSettings;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -35,10 +35,10 @@ final class KeyLimitsTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $address = $this->addressOf($person);
-        $this->pass('linkRequests', ['address' => 'someone-'.bin2hex(random_bytes(4)).'@example.org', 'kind' => 'passwordReset'])->assertStatus(202);
+        $this->pass('linkRequests', ['address' => 'someone-'.bin2hex(random_bytes(4)).'@example.org', 'type' => 'passwordReset'])->assertStatus(202);
         $this->settings->set(KeyAttemptSettings::LINK_REQUESTS_PER_HOUR, 1);
         foreach (range(1, 3) as $try) {
-            $this->pass('linkRequests', ['address' => 'made-up-'.$try.'-'.bin2hex(random_bytes(4)).'@example.org', 'kind' => 'passwordReset'])->assertStatus(202);
+            $this->pass('linkRequests', ['address' => 'made-up-'.$try.'-'.bin2hex(random_bytes(4)).'@example.org', 'type' => 'passwordReset'])->assertStatus(202);
         }
         $this->statedAddress = self::randomAddress('2001:db8:42', '9');
 
@@ -60,14 +60,14 @@ final class KeyLimitsTest extends FrontendSignInLinksTestCase
         $first = 'someone-'.bin2hex(random_bytes(4)).'@example.org';
         $second = 'someone-else-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $lastWay = $this->elsewhere(['address' => $first, 'kind' => 'passwordReset']);
-        $refused = $this->elsewhere(['address' => $first, 'kind' => 'passwordReset']);
-        $otherAddress = $this->elsewhere(['address' => $second, 'kind' => 'signIn']);
-        $knownAsks = $this->elsewhere(['address' => $address, 'kind' => 'signIn'], $known);
-        $atHome = $this->pass('linkRequests', ['address' => 'third-'.bin2hex(random_bytes(4)).'@example.org', 'kind' => 'signIn']);
+        $lastWay = $this->elsewhere(['address' => $first, 'type' => 'passwordReset']);
+        $refused = $this->elsewhere(['address' => $first, 'type' => 'passwordReset']);
+        $otherAddress = $this->elsewhere(['address' => $second, 'type' => 'signIn']);
+        $knownAsks = $this->elsewhere(['address' => $address, 'type' => 'signIn'], $known);
+        $atHome = $this->pass('linkRequests', ['address' => 'third-'.bin2hex(random_bytes(4)).'@example.org', 'type' => 'signIn']);
         $holder = $this->frontend;
         $this->frontend = $this->frontends->make();
-        $otherKeyAsks = $this->pass('linkRequests', ['address' => $first, 'kind' => 'signIn']);
+        $otherKeyAsks = $this->pass('linkRequests', ['address' => $first, 'type' => 'signIn']);
 
         $lastWay->assertStatus(202);
         $refused->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
@@ -118,9 +118,9 @@ final class KeyLimitsTest extends FrontendSignInLinksTestCase
 
         $typed = 'someone-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $asked = $this->pass('linkRequests', ['address' => 'someone-'.bin2hex(random_bytes(4)).'@example.org', 'kind' => 'signIn']);
-        $lastWay = $this->elsewhere(['address' => $typed, 'kind' => 'signIn']);
-        $refused = $this->elsewhere(['address' => $typed, 'kind' => 'signIn']);
+        $asked = $this->pass('linkRequests', ['address' => 'someone-'.bin2hex(random_bytes(4)).'@example.org', 'type' => 'signIn']);
+        $lastWay = $this->elsewhere(['address' => $typed, 'type' => 'signIn']);
+        $refused = $this->elsewhere(['address' => $typed, 'type' => 'signIn']);
 
         $asked->assertStatus(202);
         $lastWay->assertStatus(202);
@@ -136,6 +136,6 @@ final class KeyLimitsTest extends FrontendSignInLinksTestCase
      */
     private function eventsAbout(MarkedFrontend $frontend): int
     {
-        return (int) DB::table('security_events')->where('kind', SecurityEventKind::KeyLinkRequestsOverLimit->value)->where('subject', $frontend->key->public_id)->sum('count');
+        return (int) DB::table('security_events')->where('type', SecurityEventType::KeyLinkRequestsOverLimit->value)->where('subject', $frontend->key->public_id)->sum('count');
     }
 }

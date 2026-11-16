@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinks;
@@ -15,7 +15,7 @@ use App\Support\SignInPages\SignInPagesNotices;
  * The operation openSignInLink (docs/design.md SEC-20, SEC-32, R96, R191): a sign-in link or a reset
  * link that landed on the frontend is opened and kept for the browser, and the answer says whose it is,
  * whose sign-in a press replaces, and for a reset link how long the password must be, as the server's
- * page says it, with nothing used; a secret that opens nothing, a link of a kind the frontend does not
+ * page says it, with nothing used; a secret that opens nothing, a link of a type the frontend does not
  * open and a field the operation does not declare are each refused.
  */
 final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
@@ -33,12 +33,12 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $this->assertIsString($openingId);
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $openingId, 'An opening is named by a public id.');
         $this->assertSame([
-            'kind' => 'signIn',
+            'type' => 'signIn',
             'name' => $person->name,
             'signInAddress' => $this->addressOf($person),
             'replaces' => null,
-            'leastLength' => null,
-            'suggestedLength' => null,
+            'minPasswordLength' => null,
+            'suggestedPasswordLength' => null,
             'secondFactorFirst' => false,
             'openingId' => $openingId,
         ], $response->json());
@@ -59,10 +59,10 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $response = $this->pass('openedLinks', ['secret' => $secret]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('kind', 'passwordReset')
+            ->assertJsonPath('type', 'passwordReset')
             ->assertJsonPath('name', $person->name)
-            ->assertJsonPath('leastLength', $passwords->leastLength($person))
-            ->assertJsonPath('suggestedLength', $passwords->suggestedLength($person))
+            ->assertJsonPath('minPasswordLength', $passwords->minPasswordLength($person))
+            ->assertJsonPath('suggestedPasswordLength', $passwords->suggestedPasswordLength($person))
             ->assertJsonPath('secondFactorFirst', false);
         $this->assertNull($this->linkOf($secret)->used_at);
     }
@@ -72,18 +72,18 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $signedIn = $this->people->withSignIn();
         $handle = $this->frontends->signedInHandle($this->frontend, $this->callers->signedIn($signedIn)['session']);
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
         $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)], $handle)
             ->assertStatus(200)->assertJsonPath('name', $person->name)->assertJsonPath('replaces', $signedIn->name);
     }
 
-    public function test_a_secret_that_opens_nothing_and_a_link_of_another_kind_are_refused_alike(): void
+    public function test_a_secret_that_opens_nothing_and_a_link_of_another_type_are_refused_alike(): void
     {
         $person = $this->people->withSignIn();
-        $used = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $used = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $this->press($this->opened(self::secretOf($used->address)))->assertStatus(200);
-        $setUp = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
+        $setUp = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
 
         $answers = [
             $this->pass('openedLinks', ['secret' => str_repeat('A', 43)]),
@@ -101,11 +101,11 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
     public function test_an_undeclared_input_field_is_refused_and_nothing_is_opened(): void
     {
         $person = $this->people->withSignIn();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
-        $refused = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address), 'kind' => 'signIn']);
+        $refused = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address), 'type' => 'signIn']);
 
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->assertNull($refused->headers->get(FirstPartyCall::HANDLE_HEADER), 'A refused opening keeps no browser.');
         $this->press($this->frontends->handle($this->frontend))->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
     }

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Support\Activity;
 
-use App\Enums\Activity\ActivityKind;
+use App\Enums\Activity\ActivityType;
 
 /**
  * One page of a person's activity (docs/design.md ADM-2, R525, API-5): the lines, newest first and at one
- * moment in the order of the kinds, the cursor of the next page, the kinds this caller is offered and the
- * kinds of this page that were held back for want of a proof.
+ * moment in the order of the types, the cursor of the next page, the types this caller is offered and the
+ * types of this page that were held back for want of a proof.
  */
 final readonly class ActivityPage
 {
     /**
      * @param  list<ActivityEntry>  $entries  The lines, in the list's order.
      * @param  ?string  $nextCursor  The sealed point of the last line given; null on the last page.
-     * @param  list<ActivityKind>  $offered  Every kind whose permission the caller holds for the person
-     *                                       and that some part gives, in the order of the kinds.
-     * @param  list<ActivityKind>  $waitingOnProof  The kinds asked for that were held back because the
+     * @param  list<ActivityType>  $offered  Every type whose permission the caller holds for the person
+     *                                       and that some part gives, in the order of the types.
+     * @param  list<ActivityType>  $waitingOnProof  The types asked for that were held back because the
      *                                              caller has not given a recent proof.
      */
     public function __construct(

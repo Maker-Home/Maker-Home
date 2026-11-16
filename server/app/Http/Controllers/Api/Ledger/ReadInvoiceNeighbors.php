@@ -75,7 +75,7 @@ final readonly class ReadInvoiceNeighbors
                 return ListNeighbors::of(Neighbors::none());
             }
         }
-        $neighbors = $this->reader->invoiceNeighbors(new InvoiceFilter($payer, $request->kind(), $request->state(), $request->raisedFrom(), $request->raisedBefore(), $request->overdue()), $invoiceId);
+        $neighbors = $this->reader->invoiceNeighbors(new InvoiceFilter($payer, $request->type(), $request->state(), $request->raisedFrom(), $request->raisedBefore(), $request->overdue()), $invoiceId);
 
         return ListNeighbors::of($neighbors->map(static fn (Invoice $invoice): ListNeighbor => new ListNeighbor($invoice->publicId(), LedgerReferences::of($invoice->public_id))));
     }

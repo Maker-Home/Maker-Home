@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Backups;
 
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 
 /**
  * The form of an encrypted backup file (docs/design.md OPS-3, OPS-30): what {@see EncryptedBackupWriter}
  * writes and {@see EncryptedBackupReader} reads.
  *
  * The file opens with a header: the four bytes `MHBK`, the format's version as one byte, the version of
- * the backup key as four bytes, big-endian, what the backup holds as one byte ({@see kindByte()}), when it
+ * the backup key as four bytes, big-endian, what the backup holds as one byte ({@see typeByte()}), when it
  * was made as microseconds since 1970 in UTC, eight bytes big-endian, the version of the code that made
  * it as the twenty bytes of its commit, all zero when it was not known, and the header of libsodium's
  * secret stream (XChaCha20-Poly1305). A restore needs the code whose migrations and plugins match the
@@ -53,31 +53,31 @@ final readonly class EncryptedBackupFile
     public const int HEADER_BYTES = self::STREAM_HEADER_AT + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES;
 
     /**
-     * The byte a kind of backup is written as.
+     * The byte a type of backup is written as.
      *
-     * @param  BackupKind  $kind  What the backup holds.
+     * @param  BackupType  $type  What the backup holds.
      * @return int<1, 3>
      */
-    public static function kindByte(BackupKind $kind): int
+    public static function typeByte(BackupType $type): int
     {
-        return match ($kind) {
-            BackupKind::Database => 1,
-            BackupKind::AuditTrail => 2,
-            BackupKind::StoredFiles => 3,
+        return match ($type) {
+            BackupType::Database => 1,
+            BackupType::AuditTrail => 2,
+            BackupType::StoredFiles => 3,
         };
     }
 
     /**
-     * The kind a byte names; null for a byte that names none.
+     * The type a byte names; null for a byte that names none.
      *
      * @param  int  $byte  The byte as read.
      */
-    public static function kindOf(int $byte): ?BackupKind
+    public static function typeOf(int $byte): ?BackupType
     {
         return match ($byte) {
-            1 => BackupKind::Database,
-            2 => BackupKind::AuditTrail,
-            3 => BackupKind::StoredFiles,
+            1 => BackupType::Database,
+            2 => BackupType::AuditTrail,
+            3 => BackupType::StoredFiles,
             default => null,
         };
     }
@@ -96,20 +96,20 @@ final readonly class EncryptedBackupFile
      * The header's fields before the stream's own header.
      *
      * @param  int  $keyVersion  The backup key's version.
-     * @param  BackupKind  $kind  What it holds.
+     * @param  BackupType  $type  What it holds.
      * @param  \DateTimeImmutable  $madeAt  When it was made.
      * @param  ?string  $codeVersion  The commit of the code that made it, forty hex digits; null when not known.
      *
      * @throws \InvalidArgumentException When the code's version is not forty hex digits.
      */
-    public static function headerStart(int $keyVersion, BackupKind $kind, \DateTimeImmutable $madeAt, ?string $codeVersion = null): string
+    public static function headerStart(int $keyVersion, BackupType $type, \DateTimeImmutable $madeAt, ?string $codeVersion = null): string
     {
         $microseconds = (int) $madeAt->format('U') * 1000000 + (int) $madeAt->format('u');
         if ($codeVersion !== null && preg_match('/^[0-9a-f]{40}$/D', $codeVersion) !== 1) {
             throw new \InvalidArgumentException('A code\'s version is a commit, forty hex digits.');
         }
 
-        return self::MAGIC.chr(self::FORMAT).pack('N', $keyVersion).chr(self::kindByte($kind)).pack('J', $microseconds)
+        return self::MAGIC.chr(self::FORMAT).pack('N', $keyVersion).chr(self::typeByte($type)).pack('J', $microseconds)
             .($codeVersion === null ? str_repeat("\0", self::CODE_VERSION_BYTES) : (string) hex2bin($codeVersion));
     }
 

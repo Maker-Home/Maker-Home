@@ -132,7 +132,7 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
 
     /**
      * Why the script refuses to run for a person who is on file, or null when it does not: a script whose
-     * changes are for one kind of person only says so here. Every script runs for anyone on file unless it
+     * changes are for one type of person only says so here. Every script runs for anyone on file unless it
      * says otherwise.
      *
      * @param  Person  $person  The person named with `--for`, who stands.

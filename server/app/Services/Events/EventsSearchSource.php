@@ -12,7 +12,7 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Search\SearchFieldType;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
@@ -28,7 +28,7 @@ use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,17 +55,17 @@ final readonly class EventsSearchSource implements SearchSource
     /** The collection's name at the engine. */
     public const string COLLECTION = 'events';
 
-    /** The kind of a course, as the audit trail names it: a class takes its title and text from it. */
-    private const string COURSE_KIND = 'course';
+    /** The type of a course, as the audit trail names it: a class takes its title and text from it. */
+    private const string COURSE_TYPE = 'course';
 
-    /** The kind of the link from a course to a category, as the audit trail names it. */
-    private const string COURSE_CATEGORY_LINK_KIND = 'courseCategoryLink';
+    /** The type of the link from a course to a category, as the audit trail names it. */
+    private const string COURSE_CATEGORY_LINK_TYPE = 'courseCategoryLink';
 
-    /** The kind of a room, as the audit trail names it. */
-    private const string ROOM_KIND = 'room';
+    /** The type of a room, as the audit trail names it. */
+    private const string ROOM_TYPE = 'room';
 
-    /** The kind of a category of events, as the audit trail names it. */
-    private const string CATEGORY_KIND = 'eventCategory';
+    /** The type of a category of events, as the audit trail names it. */
+    private const string CATEGORY_TYPE = 'eventCategory';
 
     /** How the first meeting is written in a line. */
     private const string WHEN = 'D j M Y, g:i a';
@@ -130,13 +130,13 @@ final readonly class EventsSearchSource implements SearchSource
     public function watches(): array
     {
         return [
-            (new Event)->auditRecordKind(),
-            (new EventMeeting)->auditRecordKind(),
-            (new EventCategoryLink)->auditRecordKind(),
-            self::COURSE_KIND,
-            self::COURSE_CATEGORY_LINK_KIND,
-            self::ROOM_KIND,
-            self::CATEGORY_KIND,
+            (new Event)->auditRecordType(),
+            (new EventMeeting)->auditRecordType(),
+            (new EventCategoryLink)->auditRecordType(),
+            self::COURSE_TYPE,
+            self::COURSE_CATEGORY_LINK_TYPE,
+            self::ROOM_TYPE,
+            self::CATEGORY_TYPE,
         ];
     }
 
@@ -153,18 +153,18 @@ final readonly class EventsSearchSource implements SearchSource
     public function fedBy(ChangedRecord $record): array
     {
         $events = Event::query();
-        switch ($record->kind) {
-            case (new Event)->auditRecordKind():
+        switch ($record->type) {
+            case (new Event)->auditRecordType():
                 return [$record->publicId];
-            case (new EventMeeting)->auditRecordKind():
+            case (new EventMeeting)->auditRecordType():
                 $events->whereIn('id', EventMeeting::query()->select('event_id')->where('public_id', $record->publicId));
 
                 break;
-            case (new EventCategoryLink)->auditRecordKind():
+            case (new EventCategoryLink)->auditRecordType():
                 $events->whereIn('id', EventCategoryLink::query()->select('event_id')->where('public_id', $record->publicId));
 
                 break;
-            case self::COURSE_KIND:
+            case self::COURSE_TYPE:
                 $course = $this->courses->find($record->publicId);
                 if ($course === null) {
                     return [];
@@ -172,19 +172,19 @@ final readonly class EventsSearchSource implements SearchSource
                 $events->where('course_id', $course->key);
 
                 break;
-            case self::COURSE_CATEGORY_LINK_KIND:
+            case self::COURSE_CATEGORY_LINK_TYPE:
                 $events->whereIn('course_id', $this->database->table('course_category_links')->select('course_id')->where('public_id', $record->publicId));
 
                 break;
-            case self::ROOM_KIND:
+            case self::ROOM_TYPE:
                 $room = $this->rooms->find($record->publicId);
                 if ($room === null) {
                     return [];
                 }
-                $events->where('place_kind', EventPlaceKind::Room->value)->where('room_id', $room->key);
+                $events->where('place_type', EventPlaceType::Room->value)->where('room_id', $room->key);
 
                 break;
-            case self::CATEGORY_KIND:
+            case self::CATEGORY_TYPE:
                 $category = $this->categories->find($record->publicId);
                 if ($category === null) {
                     return [];
@@ -239,7 +239,7 @@ final readonly class EventsSearchSource implements SearchSource
         $courseKeys = [];
         $categoryKeys = [];
         foreach ($events as $event) {
-            if ($event->place_kind === EventPlaceKind::Room && $event->room_id !== null) {
+            if ($event->place_type === EventPlaceType::Room && $event->room_id !== null) {
                 $roomKeys[$event->room_id] = true;
             }
             if ($event->course_id !== null) {
@@ -262,7 +262,7 @@ final readonly class EventsSearchSource implements SearchSource
             if ($event->course_id !== null && isset($courses[$event->course_id])) {
                 $about[] = $courses[$event->course_id]->name;
             }
-            if ($event->place_kind === EventPlaceKind::Room && $event->room_id !== null && isset($rooms[$event->room_id])) {
+            if ($event->place_type === EventPlaceType::Room && $event->room_id !== null && isset($rooms[$event->room_id])) {
                 $about[] = $rooms[$event->room_id]->name;
             }
             foreach ($set->categoryKeys as $key) {
@@ -321,7 +321,7 @@ final readonly class EventsSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -342,7 +342,7 @@ final readonly class EventsSearchSource implements SearchSource
             if ($answer === null) {
                 continue;
             }
-            $lines[] = new SearchLine($hit->id, MarkedText::marking($answer->title, $hit->matched['title'] ?? []), $this->detail($answer), $all && ($answer->cancellation !== null || $answer->over === true));
+            $lines[] = new SearchResult($hit->id, MarkedText::marking($answer->title, $hit->matched['title'] ?? []), $this->detail($answer), $all && ($answer->cancellation !== null || $answer->over === true));
         }
 
         return $lines;
@@ -423,11 +423,11 @@ final readonly class EventsSearchSource implements SearchSource
         if ($answer->meetings !== []) {
             $parts[] = $this->days->local($answer->meetings[0]->startsAt)->format(self::WHEN);
         }
-        $place = match ($answer->place?->kind) {
+        $place = match ($answer->place?->type) {
             null => null,
-            EventPlaceKind::Room => $answer->place->room?->name,
-            EventPlaceKind::Online => 'Online',
-            EventPlaceKind::Elsewhere => $answer->place->words,
+            EventPlaceType::Room => $answer->place->room?->name,
+            EventPlaceType::Online => 'Online',
+            EventPlaceType::Elsewhere => $answer->place->words,
         };
         if ($place !== null && $place !== '') {
             $parts[] = $place;

@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * no fingerprint of its plain bytes: the sealed stream proves them, and a fingerprint kept in clear here
  * and in the audit trail would let anyone who reads either confirm a guessed document (SEC-4, AUD-9).
  *
- * The record it belongs to is named by its purpose, which says the kind of record, and the row of that
+ * The record it belongs to is named by its purpose, which says the type of record, and the row of that
  * record; nothing reaches a file but through that record. A row is made when a file is kept, its owner
  * moves only when two people are merged, and it is removed when the file is; nothing else about it ever
  * changes. Written and read only through {@see StoredFiles}.
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property string $purpose The name of what it is kept for.
- * @property int $owner_id The row of the record it belongs to, of the kind its purpose names.
+ * @property int $owner_id The row of the record it belongs to, of the type its purpose names.
  * @property StoredFileType $file_type Its type.
  * @property int $size_bytes Its own size.
  * @property ?string $sha256 The SHA-256 of its own bytes, in hex; null for a file kept encrypted.
@@ -81,7 +81,7 @@ final class StoredFile extends Model implements AuditedRecord
     }
 
     /**
-     * What each reference column refers to. The owner is a record of the kind the purpose names, so no
+     * What each reference column refers to. The owner is a record of the type the purpose names, so no
      * one model is named for it, and the entry says only that it changed.
      *
      * @return array<string, AuditReference>

@@ -8,7 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\People\SignInAddressOutcome;
 use App\Models\People\ContactPoint;
 use App\Models\People\SignInAddressChange;
@@ -43,7 +43,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $point = $this->signIns->of($person);
         $this->assertInstanceOf(ContactPoint::class, $point);
         $this->assertSame($address, $point->value);
-        $this->assertSame(ContactPointKind::Email, $point->kind);
+        $this->assertSame(ContactPointType::Email, $point->type);
         $this->assertNotNull($point->confirmed_at);
         $hooks = $this->announced(HookName::SignInAddressChanged);
         $change = $this->signIns->findChange((string) ($hooks[0]['signInAddressChangeId'] ?? ''));
@@ -84,7 +84,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $this->signIns->changeOwn($first, $address);
 
         $this->assertRefusedBy('contact_points_sign_in_address_unique', static function () use ($second, $address): void {
-            (new ContactPoint(['person_id' => $second->id, 'kind' => ContactPointKind::Email, 'value' => strtoupper($address),
+            (new ContactPoint(['person_id' => $second->id, 'type' => ContactPointType::Email, 'value' => strtoupper($address),
                 'for_messages' => false, 'for_sign_in' => true, 'confirmed_at' => null, 'not_working_reason' => null]))->save();
         });
     }
@@ -95,7 +95,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
 
         $address = $this->address();
         $this->assertRefusedBy('contact_points_one_sign_in_per_person', static function () use ($person, $address): void {
-            (new ContactPoint(['person_id' => $person->id, 'kind' => ContactPointKind::Email, 'value' => $address,
+            (new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'value' => $address,
                 'for_messages' => false, 'for_sign_in' => true, 'confirmed_at' => null, 'not_working_reason' => null]))->save();
         });
     }
@@ -168,7 +168,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
 
         $this->assertSame(SignInAddressOutcome::Changed, $outcome);
         $stored = $this->stored(SignInAddressCheck::class)->whereKey($check->id)->firstOrFail();
-        $this->assertSame('Government photo ID', $stored->id_kind_seen);
+        $this->assertSame('Government photo ID', $stored->id_type_seen);
         $this->assertSame($checker->id, $stored->seen_by_person_id);
         $this->assertSame($person->id, $stored->person_id);
         $this->assertSame($address, $stored->new_address);

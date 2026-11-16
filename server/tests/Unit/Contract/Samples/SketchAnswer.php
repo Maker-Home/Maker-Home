@@ -11,7 +11,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
 /**
- * A sketch as an answer: a field of every kind an answer can carry.
+ * A sketch as an answer: a field of every type an answer can carry.
  */
 final readonly class SketchAnswer
 {
@@ -19,7 +19,7 @@ final readonly class SketchAnswer
      * @param  PublicId  $id  The sketch's id.
      * @param  string  $title  Its title.
      * @param  ?string  $note  What its drawer noted.
-     * @param  SketchKind  $kind  How far it is.
+     * @param  SketchType  $type  How far it is.
      * @param  CarbonImmutable  $createdAt  When it was started.
      * @param  string  $dueOn  The day it is due.
      * @param  list<SketchTag>  $tags  Its tags.
@@ -38,7 +38,7 @@ final readonly class SketchAnswer
         public PublicId $id,
         public string $title,
         public ?string $note,
-        public SketchKind $kind,
+        public SketchType $type,
         public CarbonImmutable $createdAt,
         #[Format(StringFormat::Date)] public string $dueOn,
         public array $tags,

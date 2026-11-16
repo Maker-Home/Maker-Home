@@ -8,8 +8,8 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Queues\QueueRecordKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\Queues\QueueRecordType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use App\Support\Queues\SecurityEventFacts;
@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The items of the security events queue (docs/design.md SEC-28, QUE-2, QUE-4): the counts of the security
- * events that reached the number its kind's setting gives, in one window, last counted within the hours
+ * events that reached the number its type's setting gives, in one window, last counted within the hours
  * another setting gives. A count has no fact that changes afterwards, so it leaves by age, as a logged
  * error leaves the system faults queue; a person's step (blocking the address, revoking the key) is
  * theirs, and the queue does none. The queue can post each new item to an admin channel, so a security
@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  * A key calling from an address it has not called from before, or calling far more on a day than its
  * norm, is one item about that key, the record a person opens to revoke it, held since the newest such
  * count: so each new address is a new moment, posted again and ending a take of the item, however many came before it.
- * Every other count is folded with the others of its kind, class and subject into one item, about no
+ * Every other count is folded with the others of its type, class and subject into one item, about no
  * person, so one source that stays over a limit for window after window is one item and one post. The
  * item is named by the random id stored with the row of the fold's first count: nobody can work a subject
  * or a row key out of it, and it does not change when the master key is replaced, so a take or a note
@@ -40,14 +40,14 @@ use Psr\Clock\ClockInterface;
  * count is in, so one source that never stops is posted again once in each such step, as an item named
  * by the first count still read, and not once a window, while a fold that stopped keeps its id and its
  * first moment until it leaves. What a fold says, for a person to act on, is {@see fold()}.
- * Such an item carries the fold's kind, class, what it counts and its subject, and how many events its
+ * Such an item carries the fold's type, class, what it counts and its subject, and how many events its
  * counts read back hold since its first, so a person can act on it where it stands.
  */
 final readonly class SecurityAlerts implements QueueReader
 {
     /**
      * @param  SecurityEvents  $events  The counts.
-     * @param  SettingsReader  $settings  Each kind's number, and how long an item stays.
+     * @param  SettingsReader  $settings  Each type's number, and how long an item stays.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -120,8 +120,8 @@ final readonly class SecurityAlerts implements QueueReader
      */
     private function foldItem(SecurityEventFold $fold): QueueFact
     {
-        return new QueueFact(QueueRecordKind::SecurityEvent, $fold->id, null, $fold->since->toDateTimeImmutable(), securityEvent: new SecurityEventFacts(
-            $fold->kind,
+        return new QueueFact(QueueRecordType::SecurityEvent, $fold->id, null, $fold->since->toDateTimeImmutable(), securityEvent: new SecurityEventFacts(
+            $fold->type,
             $fold->rateLimitClass === null ? null : RateLimitClass::tryFrom($fold->rateLimitClass),
             $fold->countedBy === null ? null : CountedBy::tryFrom($fold->countedBy),
             $fold->subject,
@@ -148,19 +148,19 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The id the counts of one kind, class and subject are folded under now: the stored id of the first
+     * The id the counts of one type, class and subject are folded under now: the stored id of the first
      * count of the fold that is read back, whether or not the fold is still in the queue.
      *
-     * @param  SecurityEventKind  $kind  The kind.
+     * @param  SecurityEventType  $type  The type.
      * @param  ?string  $rateLimitClass  The limit's class, for a limit.
      * @param  ?string  $countedBy  What the limit counts, for a limit.
      * @param  string  $subject  What the counts are against.
      * @return ?PublicId Null when no count of them past its number is read back.
      */
-    public function itemId(SecurityEventKind $kind, ?string $rateLimitClass, ?string $countedBy, string $subject): ?PublicId
+    public function itemId(SecurityEventType $type, ?string $rateLimitClass, ?string $countedBy, string $subject): ?PublicId
     {
         foreach ($this->foldsRead(null) as $fold) {
-            if ($fold->kind === $kind && $fold->rateLimitClass === $rateLimitClass && $fold->countedBy === $countedBy && $fold->subject === $subject) {
+            if ($fold->type === $type && $fold->rateLimitClass === $rateLimitClass && $fold->countedBy === $countedBy && $fold->subject === $subject) {
                 return $fold->id;
             }
         }
@@ -182,13 +182,13 @@ final readonly class SecurityAlerts implements QueueReader
         $folds = [];
         foreach ($this->events->folds($this->least(), $span, $readFrom, $countId) as $row) {
             $id = PublicId::fromText((string) $row->public_id);
-            $kind = SecurityEventKind::tryFrom((string) $row->kind);
-            if (! $id instanceof PublicId || $kind === null) {
+            $type = SecurityEventType::tryFrom((string) $row->type);
+            if (! $id instanceof PublicId || $type === null) {
                 continue;
             }
             $folds[] = new SecurityEventFold(
                 $id,
-                $kind,
+                $type,
                 is_string($row->rate_limit_class) ? $row->rate_limit_class : null,
                 is_string($row->counted_by) ? $row->counted_by : null,
                 (string) $row->subject,
@@ -211,20 +211,20 @@ final readonly class SecurityAlerts implements QueueReader
         $keyId = PublicId::fromText((string) $row->key_id);
 
         return $keyId instanceof PublicId
-            ? new QueueFact(QueueRecordKind::IntegrationKey, $keyId, null, CarbonImmutable::parse((string) $row->since)->utc()->toDateTimeImmutable())
+            ? new QueueFact(QueueRecordType::IntegrationKey, $keyId, null, CarbonImmutable::parse((string) $row->since)->utc()->toDateTimeImmutable())
             : null;
     }
 
     /**
-     * The least count of each kind for it to be an item.
+     * The least count of each type for it to be an item.
      *
      * @return array<string, int>
      */
     private function least(): array
     {
         $least = [];
-        foreach (SecurityEventKind::cases() as $kind) {
-            $least[$kind->value] = max(1, $this->settings->integer(RateLimitSettings::alertAt($kind)));
+        foreach (SecurityEventType::cases() as $type) {
+            $least[$type->value] = max(1, $this->settings->integer(RateLimitSettings::alertAt($type)));
         }
 
         return $least;

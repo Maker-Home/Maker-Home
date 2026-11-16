@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /portal/profile`: change one's own contact details and emergency contact (docs/design.md POR-9,
- * `updatePersonDetails`), each part as the form holds it, a part left empty as none. A refusal goes back
+ * `changePerson`), each part as the form holds it, a part left empty as none. A refusal goes back
  * to the form's own page ({@see ShowProfileForm}) in the API's words, with what was typed, each field at
  * fault marked, so a form sent from a modal is drawn again in it; a change saved goes to the profile,
  * which says so.
@@ -51,9 +51,9 @@ final readonly class UpdateProfile
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
-        $changed = $this->api->updatePersonDetails($token->personId, (new DetailsInput($request))->change());
+        $changed = $this->api->changePerson($token->personId, (new DetailsInput($request))->change());
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'updatePersonDetails', self::FORM, $backTo);
+            return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.profile'), 'Your details were saved.');

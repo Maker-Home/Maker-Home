@@ -12,7 +12,7 @@ use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\People\Person;
@@ -51,7 +51,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $response->assertJsonPath('personId', $person->public_id)->assertJsonPath('guardianPersonId', null)->assertJsonPath('place', 'portal')->assertJsonPath('nameAsSigned', 'Sample Signer');
         $signatureId = (string) $response->json('id');
         $this->assertSame(1, $this->hooksWith('agreement.signed', 'signatureId', $signatureId));
-        $entry = DB::table('audit_entries')->where('record_kind', 'agreementSignature')->where('record_public_id', $signatureId)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'agreementSignature')->where('record_public_id', $signatureId)->sole();
         $this->assertSame(['created', 'signAgreement'], [$entry->action, $entry->operation_id]);
 
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
@@ -182,7 +182,7 @@ final class SignAgreementTest extends AgreementsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         $session = $this->callers->caller($guardian)->signInSessionId;
         $this->assertNotNull($session);
-        $identified->accept('both', new Caller(CredentialKind::Token, $guardian->publicId(), $session, [TokenScope::Everything, TokenScope::HandOver]));
+        $identified->accept('both', new Caller(CredentialType::Token, $guardian->publicId(), $session, [TokenScope::Everything, TokenScope::HandOver]));
 
         $signed = $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'], ['Authorization' => 'Bearer both'])->assertStatus(201);
 

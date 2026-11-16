@@ -23,7 +23,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
@@ -81,7 +81,7 @@ final readonly class InvoiceSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Invoice)->auditRecordKind()];
+        return [(new Invoice)->auditRecordType()];
     }
 
     /**
@@ -157,7 +157,7 @@ final readonly class InvoiceSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -175,7 +175,7 @@ final readonly class InvoiceSearchSource implements SearchSource
             }
             $detail = LedgerAmounts::words(new Money($summary->total, $summary->currency)).', '
                 .LedgerAmounts::words(new Money($summary->owed, $summary->currency)).' owed, raised on '.(new \DateTimeImmutable($this->days->dayOf($summary->raisedAt)))->format(self::DAY);
-            $lines[] = new SearchLine($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->state === LedgerInvoiceState::Void);
+            $lines[] = new SearchResult($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->state === LedgerInvoiceState::Void);
         }
 
         return $lines;

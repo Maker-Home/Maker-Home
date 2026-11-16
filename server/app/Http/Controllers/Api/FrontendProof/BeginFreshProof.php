@@ -8,7 +8,7 @@ use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\FrontendSignIn\ProofWay;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\FrontendProof\BeginFreshProofRequest;
 use App\Http\Resources\FrontendProof\BegunFreshProof;
@@ -83,7 +83,7 @@ final readonly class BeginFreshProof
         $elsewhere = false;
         if ($this->secondFactor->forProof($proof) !== null) {
             $offer = StepOffer::make($this->checks, $request->session(), ProofGiving::STEP, $person);
-            $ways = array_map(static fn (SecondFactorKind $way): ProofWay => ProofWay::from($way->value), $offer->ways);
+            $ways = array_map(static fn (SecondFactorType $way): ProofWay => ProofWay::from($way->value), $offer->ways);
             $options = $offer->passkeyOptions === null ? null : self::byName($offer->passkeyOptions);
             $elsewhere = $offer->elsewhere;
         } else {

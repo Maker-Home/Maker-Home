@@ -35,7 +35,7 @@ use Psr\Clock\ClockInterface;
  * items are listed, counted and found, and taken, given back and noted.
  *
  * An item is what the queue's reader says now and is never stored; nobody ticks one off. The queue's
- * own records are the notes and the takes, each kept by the queue, the kind of record the item's fact is
+ * own records are the notes and the takes, each kept by the queue, the type of record the item's fact is
  * about and that record's id. A take counts only while all of these hold, read when the item is read:
  * its item is in the queue and was taken since the item's fact began; it was taken within the time the
  * setting gives (R105), which the taker renews by taking the item again; and its taker still holds one
@@ -195,7 +195,7 @@ final readonly class QueueItems
             }
             $take ??= new QueueItemTake([
                 'queue_key' => $item->queue->declaration->key,
-                'record_kind' => $item->fact->kind,
+                'record_type' => $item->fact->type,
                 'record_reference' => $item->fact->recordId->value,
             ]);
             $take->fill(['person_id' => $person->id, 'taken_at' => CarbonImmutable::instance($this->clock->now())]);
@@ -246,7 +246,7 @@ final readonly class QueueItems
         return $this->database->transaction(function () use ($item, $person, $text): QueueItemState {
             new QueueItemNote([
                 'queue_key' => $item->queue->declaration->key,
-                'record_kind' => $item->fact->kind,
+                'record_type' => $item->fact->type,
                 'record_reference' => $item->fact->recordId->value,
                 'person_id' => $person->id,
                 'text' => $text,
@@ -272,7 +272,7 @@ final readonly class QueueItems
         $takes = $this->countingTakes($queue, $facts, $this->takesOf($queue, $references));
         $notes = [];
         foreach (QueueItemNote::query()->where('queue_key', $queue->declaration->key->value)->whereIn('record_reference', $references)->orderBy('id')->get() as $note) {
-            $notes[$note->record_kind->value.':'.$note->record_reference][] = $note;
+            $notes[$note->record_type->value.':'.$note->record_reference][] = $note;
         }
         $personKeys = [
             ...array_map(static fn (QueueItemTake $take): int => $take->person_id, array_values($takes)),
@@ -348,7 +348,7 @@ final readonly class QueueItems
         $oldest = $now->subSeconds(max(1, $this->settings->integer(QueueSettingNames::TAKE_SECONDS)));
         $timely = [];
         foreach ($takes as $take) {
-            $itemKey = $take->record_kind->value.':'.$take->record_reference;
+            $itemKey = $take->record_type->value.':'.$take->record_reference;
             $began = $since[$itemKey] ?? null;
             if ($began !== null && $take->taken_at->greaterThanOrEqualTo($began) && $take->taken_at->greaterThan($oldest)) {
                 $timely[$itemKey] = $take;
@@ -373,7 +373,7 @@ final readonly class QueueItems
     {
         return QueueItemTake::query()
             ->where('queue_key', $item->queue->declaration->key->value)
-            ->where('record_kind', $item->fact->kind->value)
+            ->where('record_type', $item->fact->type->value)
             ->where('record_reference', $item->fact->recordId->value)
             ->first();
     }
@@ -390,13 +390,13 @@ final readonly class QueueItems
     }
 
     /**
-     * An item's key among its queue's takes and notes: the kind of its record and the record's id.
+     * An item's key among its queue's takes and notes: the type of its record and the record's id.
      *
      * @param  QueueFact  $fact  The item.
      */
     private static function itemKey(QueueFact $fact): string
     {
-        return $fact->kind->value.':'.$fact->recordId->value;
+        return $fact->type->value.':'.$fact->recordId->value;
     }
 
     /**
@@ -408,7 +408,7 @@ final readonly class QueueItems
      */
     private function lock(QueueItemInPath $item): void
     {
-        $name = 'queues.item:'.$item->queue->declaration->key->value.':'.$item->fact->kind->value.':'.$item->fact->recordId->value;
+        $name = 'queues.item:'.$item->queue->declaration->key->value.':'.$item->fact->type->value.':'.$item->fact->recordId->value;
         if (! $this->locks->takeForTransaction($name, self::TAKE_WAIT_SECONDS)) {
             throw new \RuntimeException('Another take of the queue item held its lock past the wait.');
         }

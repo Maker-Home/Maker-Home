@@ -10,7 +10,7 @@ use App\Support\PrintedCodes\PrintedCodeText;
 /**
  * What a piece of hardware is told to show while it waits (docs/design.md INT-14, R519, D38): the name of
  * a layout and a few named lines of words, which an admin types for it. It is the one place their shape
- * is checked, and it is for any kind of hardware that has something to show.
+ * is checked, and it is for any type of hardware that has something to show.
  *
  * The layout is empty, or a letter followed by letters and digits, at most {@see LAYOUT_LENGTH}
  * characters; an empty layout with no values is nothing set, and the thing shows its own words. There

@@ -8,10 +8,10 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
-use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\SignIn\ExchangedLink;
 use App\Support\SignIn\LinkSubject;
@@ -68,14 +68,14 @@ final class ConcurrentLinkExchange
         $people = $app->make(PersonRecords::class);
         // The recovery part registers its own cases at boot; the stand-in takes their place.
         $app->instance(LinkSubjects::class, new LinkSubjects);
-        $app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $app->forgetInstance(SinglePurposeLinkService::class);
         $app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static function (string $id) use ($people): ?LinkSubject {
             $person = $people->find($id);
 
             return $person === null ? null : new LinkSubject($person, $person);
         });
-        $app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, static fn (string $id): bool => true);
+        $app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
         $links = $app->make(SinglePurposeLinkService::class);
 
         $locks = $app->make(NamedLock::class);

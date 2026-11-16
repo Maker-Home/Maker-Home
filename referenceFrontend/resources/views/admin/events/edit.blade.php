@@ -49,7 +49,7 @@
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
             'keptCourse' => $event->course, 'keptCategories' => $event->categories ?? [], 'courseLeftLabel' => null, 'courseFixed' => $published,
             'class' => $isClass ? $event : null, 'group' => $isClass ? null : $event->whoCanCome,
-            'kind' => $isClass ? EventInput::CLASS_KIND : '',
+            'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
         ])
     </x-modal-page>

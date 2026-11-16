@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MailingLists;
 
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
@@ -16,19 +16,19 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a mailing list (docs/design.md MSG-3): its name, what it is for, its kind, the set of
+ * The input of making a mailing list (docs/design.md MSG-3): its name, what it is for, its type, the set of
  * people a computed list is, and whether the public may ask to join a subscribed one.
  */
 #[Describes('What the list is called, one line.', field: 'name')]
 #[Describes('What the list is for, shown to people choosing it.', field: 'description')]
 #[InputDefault('description', '')]
-#[Describes('A computed list follows the roll by itself; a subscribed list is joined and left.', field: 'kind')]
+#[Describes('A computed list follows the roll by itself; a subscribed list is joined and left.', field: 'type')]
 #[Describes('The set of people a computed list is, sent exactly for a computed list. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
 #[Describes('The id of the plan or the role in use the set names, sent exactly for a set that names one.', field: 'peopleSet.recordId')]
 #[Describes('Whether the public may ask to join it: a subscribed list only.', field: 'openToPublic', checkedBeyondRules: true)]
 #[InputDefault('openToPublic', false)]
-#[Example(['name' => 'Newsletter', 'description' => 'News once a month.', 'kind' => 'subscribed', 'openToPublic' => true])]
+#[Example(['name' => 'Newsletter', 'description' => 'News once a month.', 'type' => 'subscribed', 'openToPublic' => true])]
 final class CreateMailingListRequest extends ApiRequest
 {
     /**
@@ -42,7 +42,7 @@ final class CreateMailingListRequest extends ApiRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:'.MailingListFields::NAME_MAX, MailingListFields::LINE_PATTERN],
             'description' => ['sometimes', 'string', 'max:'.MailingListFields::DESCRIPTION_MAX, MailingListFields::TEXT_PATTERN],
-            'kind' => ['required', Rule::enum(MailingListKind::class)],
+            'type' => ['required', Rule::enum(MailingListType::class)],
             'peopleSet' => ['sometimes', 'array', 'min:1'],
             'peopleSet.set' => ['required_with:peopleSet', Rule::enum(PeopleSetKey::class)],
             'peopleSet.recordId' => ['sometimes', 'string', MailingListFields::ID_PATTERN],
@@ -58,17 +58,17 @@ final class CreateMailingListRequest extends ApiRequest
      */
     public function after(): array
     {
-        $kind = MailingListKind::tryFrom(is_string($this->input('kind')) ? $this->input('kind') : '');
+        $type = MailingListType::tryFrom(is_string($this->input('type')) ? $this->input('type') : '');
         $set = $this->input('peopleSet');
         $open = $this->input('openToPublic');
 
         return [
-            'peopleSet' => static function (Validator $validator) use ($kind, $set): void {
-                if ($kind === null) {
+            'peopleSet' => static function (Validator $validator) use ($type, $set): void {
+                if ($type === null) {
                     return;
                 }
-                if (($kind === MailingListKind::Computed) !== is_array($set)) {
-                    $validator->errors()->add('peopleSet', $kind === MailingListKind::Computed ? 'A computed list names its set of people.' : 'A subscribed list names no set of people.');
+                if (($type === MailingListType::Computed) !== is_array($set)) {
+                    $validator->errors()->add('peopleSet', $type === MailingListType::Computed ? 'A computed list names its set of people.' : 'A subscribed list names no set of people.');
 
                     return;
                 }
@@ -77,8 +77,8 @@ final class CreateMailingListRequest extends ApiRequest
                     $validator->errors()->add('peopleSet', $key->namesRecord() ? 'This set names a plan or a role: send its id as recordId.' : 'This set names no plan or role: send no recordId.');
                 }
             },
-            'openToPublic' => static function (Validator $validator) use ($kind, $open): void {
-                if ($open === true && $kind === MailingListKind::Computed) {
+            'openToPublic' => static function (Validator $validator) use ($type, $open): void {
+                if ($open === true && $type === MailingListType::Computed) {
                     $validator->errors()->add('openToPublic', 'Only a list people join can be open to the public.');
                 }
             },
@@ -100,7 +100,7 @@ final class CreateMailingListRequest extends ApiRequest
         return new MailingListWriting(
             (string) $this->validated('name'),
             (string) $this->validated('description', InputDefault::of(self::class, 'description')),
-            MailingListKind::from((string) $this->validated('kind')),
+            MailingListType::from((string) $this->validated('type')),
             $choice,
             $this->validated('openToPublic', InputDefault::of(self::class, 'openToPublic')) === true,
         );

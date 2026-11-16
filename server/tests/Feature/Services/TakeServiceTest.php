@@ -84,7 +84,7 @@ final class TakeServiceTest extends ServiceHoldingsTestCase
         $this->assertSame(0, $this->stored(ServiceHoldingPeriod::class)->where('service_holding_id', $holding->id)->count());
         $invoice = $this->stored(Invoice::class)->where('payer_person_id', $member->id)->sole();
         $line = $this->linesOf($invoice)[0];
-        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->where('kind', 'void')->count());
+        $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->where('type', 'void')->count());
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'Nothing is owed for a service never held.');
         $this->assertSame(0, DB::table('hook_outbox')->where('name', 'recoveryCase.opened')->whereRaw("ids->>'personId' = ?", [$member->public_id])->count());
         $this->assertSame([], $this->noticesFor($holding->public_id), 'A take undone tells nothing of a take.');

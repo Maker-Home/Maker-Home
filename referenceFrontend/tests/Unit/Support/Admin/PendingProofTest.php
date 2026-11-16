@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Admin;
 
 use App\Support\Admin\PendingProof;
-use App\Support\Admin\ProofKind;
+use App\Support\Admin\ProofType;
 use PHPUnit\Framework\TestCase;
 
 final class PendingProofTest extends TestCase
@@ -24,14 +24,14 @@ final class PendingProofTest extends TestCase
 
     public function test_one_kept_is_read_back_as_it_was(): void
     {
-        $pending = new PendingProof('changeRole', 'PATCH', '/admin/roles/abc', ['name' => 'Helpers'], 'ProofProofProofProof01', 1, '/admin/roles/abc?tab=holders', ['roleId' => 'abc'], 'PersonPersonPerson0001', ProofKind::FreshProof, [ProofKind::SecondFactor]);
+        $pending = new PendingProof('changeRole', 'PATCH', '/admin/roles/abc', ['name' => 'Helpers'], 'ProofProofProofProof01', 1, '/admin/roles/abc?tab=holders', ['roleId' => 'abc'], 'PersonPersonPerson0001', ProofType::FreshProof, [ProofType::SecondFactor]);
 
         $this->assertEquals($pending, PendingProof::fromStored($pending->toArray()));
     }
 
     public function test_one_that_waits_for_the_second_factor_has_no_proof_and_is_read_back(): void
     {
-        $pending = new PendingProof('readPage', 'GET', '/admin/roles', ['cursor' => 'next'], null, 1, null, [], 'PersonPersonPerson0001', ProofKind::SecondFactor);
+        $pending = new PendingProof('readPage', 'GET', '/admin/roles', ['cursor' => 'next'], null, 1, null, [], 'PersonPersonPerson0001', ProofType::SecondFactor);
 
         $this->assertEquals($pending, PendingProof::fromStored($pending->toArray()));
         $this->assertTrue($pending->isPage());
@@ -49,8 +49,8 @@ final class PendingProofTest extends TestCase
 
     public function test_the_dialogs_it_went_through_count_its_own_once(): void
     {
-        $this->assertSame([ProofKind::SecondFactor, ProofKind::FreshProof], (new PendingProof('a', 'POST', '/a', [], 'p', null, null, [], null, ProofKind::FreshProof, [ProofKind::SecondFactor]))->tripsMade());
-        $this->assertSame([ProofKind::FreshProof], (new PendingProof('a', 'POST', '/a', [], 'p', null, null, [], null, ProofKind::FreshProof, [ProofKind::FreshProof]))->tripsMade());
+        $this->assertSame([ProofType::SecondFactor, ProofType::FreshProof], (new PendingProof('a', 'POST', '/a', [], 'p', null, null, [], null, ProofType::FreshProof, [ProofType::SecondFactor]))->tripsMade());
+        $this->assertSame([ProofType::FreshProof], (new PendingProof('a', 'POST', '/a', [], 'p', null, null, [], null, ProofType::FreshProof, [ProofType::FreshProof]))->tripsMade());
     }
 
     public function test_it_is_sent_only_for_the_person_who_sent_it_and_waits_until_its_end(): void

@@ -27,7 +27,7 @@ final class DatabaseCommandsTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), $table);
         }
         $this->assertTrue(Schema::hasColumns('jobs', ['queue', 'payload', 'attempts', 'reserved_at', 'available_at', 'created_at']));
-        $this->assertTrue(Schema::hasColumns('migration_steps', ['migration', 'kind', 'position', 'state', 'attempts', 'error', 'started_at', 'ended_at']));
+        $this->assertTrue(Schema::hasColumns('migration_steps', ['migration', 'type', 'position', 'state', 'attempts', 'error', 'started_at', 'ended_at']));
     }
 
     public function test_status_counts_the_migrations_and_shows_the_free_disk(): void

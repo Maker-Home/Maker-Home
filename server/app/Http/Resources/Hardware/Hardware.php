@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hardware;
 
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareState;
 use App\Http\Resources\Roles\PersonSummary;
@@ -26,13 +26,13 @@ final readonly class Hardware
      * @param  PublicId  $id  The piece's id.
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeInterface  $createdAt  When it was added.
-     * @param  HardwareKind  $kind  Its type, a key of x-catalogues.hardwareKinds, which says the permissions its key holds, where it may be located and its pace.
+     * @param  HardwareType  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
      * @param  ?ShopSummary  $shop  The shop it belongs to: its location's where it is located, and otherwise the shop it was added for; null for none. Derived.
      * @param  bool  $inService  False while the tool or area it is located at is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  ?string  $outOfServiceReason  The reason given with that mark, one line that whoever stands there reads; null while in service.
      * @param  HardwareState  $state  Where it stands. Derived.
-     * @param  ?\DateTimeInterface  $setUpEndsAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
+     * @param  ?\DateTimeInterface  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
      * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
      * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
@@ -44,13 +44,13 @@ final readonly class Hardware
         public PublicId $id,
         public string $name,
         public \DateTimeInterface $createdAt,
-        public HardwareKind $kind,
+        public HardwareType $type,
         public ?HardwareLocation $location,
         public ?ShopSummary $shop,
         public bool $inService,
         public ?string $outOfServiceReason,
         public HardwareState $state,
-        public ?\DateTimeInterface $setUpEndsAt,
+        public ?\DateTimeInterface $setUpExpiresAt,
         public ?\DateTimeInterface $lastSeenAt,
         public ?HardwareSoftware $software,
         public HardwareScreen $screen,
@@ -69,7 +69,7 @@ final readonly class Hardware
      * @param  \DateTimeInterface  $now  The moment of the answer, against which a code and a demonstration last.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
-     * @throws \LogicException When its kind is not in the catalogue.
+     * @throws \LogicException When its type is not in the catalogue.
      */
     public static function of(HardwareRecord $hardware, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
     {
@@ -85,14 +85,14 @@ final readonly class Hardware
             $hardware->publicId(),
             $hardware->name,
             $hardware->created_at,
-            $hardware->kindOf(),
+            $hardware->typeOf(),
             $location,
             ShopSummary::of($place === null ? $hardware->shop : $place->shop),
             $place === null || $place->inService(),
             $place?->out_of_service_reason,
             $facts->state,
             $hardware->retired_at === null ? $hardware->setUpEndsAfter($now) : null,
-            $seen?->lastCalledAt,
+            $seen?->lastUsedAt,
             $seen?->clientName === null ? null : new HardwareSoftware($seen->clientName, $seen->clientVersion),
             HardwareScreen::of($hardware->screen()),
             HardwareDemonstration::of($hardware->demonstrationAt($now)),

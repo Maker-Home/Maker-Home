@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\SignInPages;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 
 /**
  * What a page or an operation says about a link a browser opened and has not pressed (docs/design.md
@@ -14,25 +14,25 @@ use App\Enums\SignInPages\LinkKind;
 final readonly class LinkFacts
 {
     /**
-     * @param  LinkKind  $kind  The link's kind.
+     * @param  LinkType  $type  The link's type.
      * @param  string  $name  The name of the person it is for.
      * @param  ?string  $signInAddress  Their sign-in address; null where they have none now.
      * @param  ?string  $replaces  The name of the person this browser is signed in as now, where a press
      *                             would replace that sign-in; null where it is signed in as nobody or as the
      *                             link's person.
-     * @param  int  $leastLength  The least length of a password for the person, in characters.
-     * @param  ?int  $suggestedLength  The length suggested beside it; null where none is.
+     * @param  int  $minPasswordLength  The least length of a password for the person, in characters.
+     * @param  ?int  $suggestedPasswordLength  The length suggested beside it; null where none is.
      * @param  ?string  $stepFirst  For a link that sets a password, the path of the second factor's step the
      *                              person gives first, in this browser, before the password is set; null
      *                              where none is asked, and for a sign-in link.
      */
     public function __construct(
-        public LinkKind $kind,
+        public LinkType $type,
         public string $name,
         public ?string $signInAddress,
         public ?string $replaces,
-        public int $leastLength,
-        public ?int $suggestedLength,
+        public int $minPasswordLength,
+        public ?int $suggestedPasswordLength,
         public ?string $stepFirst,
     ) {}
 }

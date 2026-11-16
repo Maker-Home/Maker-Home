@@ -35,7 +35,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
         $category = $this->stored(EventCategory::class)->where('name', $name)->sole();
         $this->assertSame($category->public_id, $response->json('id'));
-        $entry = DB::table('audit_entries')->where('record_kind', 'eventCategory')->where('record_public_id', $category->public_id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'eventCategory')->where('record_public_id', $category->public_id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createEventCategory'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 

@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * is on {@see SERVICES}, the fixed list of what a plugin may be given. Its settings, its secrets, other
  * plugins' stores and the database are reached through its context, or not at all (SEC-25, INT-6). The
  * taker of text replies, which can end anyone's consent to texts, is given only to a message transport
- * that declares it carries text, the one kind of plugin that hears replies to texts. No
+ * that declares it carries text, the one type of plugin that hears replies to texts. No
  * service on the list offers a way to the container, and nor does what its public getters hand out: one
  * that would, such as Laravel's mail manager and the mailer it builds, is given only through a narrow
  * contract of the core's own ({@see Mailers}), and Laravel's HTTP client is given as one made with no
@@ -190,10 +190,10 @@ final class PluginFolders
         $capability = $manifest->capability;
         $contract = $capability->contract();
         if ($contract === null) {
-            return 'This version of the server cannot do the kind of work this plugin is for. Update the server to a version that can, or remove the plugin.';
+            return 'This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.';
         }
         if ($manifest->contractVersion !== $capability->contractVersion()) {
-            return "It was made for another version of this server: it is of version {$manifest->contractVersion} of its kind, and this server takes version {$capability->contractVersion()}. Install the version of the plugin made for this server.";
+            return "It was made for another version of this server: it is of version {$manifest->contractVersion} of its type, and this server takes version {$capability->contractVersion()}. Install the version of the plugin made for this server.";
         }
         if (! class_exists($manifest->class)) {
             return 'Its code is not all there. Install the plugin again, or ask its developer for a version that works.';

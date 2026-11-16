@@ -6,7 +6,7 @@
  * MH_LOG_LEVEL is the lowest level written, debug when nothing is set. Any other value stops the process
  * at start, rather than logging somewhere nobody looks.
  *
- * stdout is the container's output: the log goes to the process's standard error, in every kind of
+ * stdout is the container's output: the log goes to the process's standard error, in every type of
  * process, a request and a command alike, as the server's does (docs/design.md LOG-7, R209). Standard
  * output is a command's answer and nothing else. Where a host's journal collects the stream, the
  * priority it gives a line is the stream's and not the log's level: the level is in the line.

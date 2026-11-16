@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignIn;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Support\Audit\Actor;
@@ -71,8 +71,8 @@ final class PeopleThroughKeyTest extends FrontendSignInTestCase
     {
         $actor = new Actor(
             origin: ActorOrigin::Request,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: $this->app->make(PublicIdGenerator::class)->next()->value,
             cause: 'frontendSignIn',
             statedAddress: $this->browserAddress,
@@ -80,6 +80,6 @@ final class PeopleThroughKeyTest extends FrontendSignInTestCase
             addressVouchedBy: AddressVoucher::FrontendKey,
             vouchingIntegrationKeyId: $frontend->key->public_id,
         );
-        $this->app->make(ActorContext::class)->actingAs($actor, fn (): mixed => $this->app->make(Passwords::class)->set($person, 'a new password of the sample kind'));
+        $this->app->make(ActorContext::class)->actingAs($actor, fn (): mixed => $this->app->make(Passwords::class)->set($person, 'a new password of the sample type'));
     }
 }

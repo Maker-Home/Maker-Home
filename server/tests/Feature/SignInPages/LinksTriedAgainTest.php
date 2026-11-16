@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddresses;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Services\JobQueue\QueuePayloads;
@@ -200,7 +200,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $this->outbox->unavailable[$address] = 1;
 
         $this->asJob(function () use ($person): void {
-            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::SignIn);
+            $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
         });
 
         $this->assertSame([['email', 'failed']], $this->channelStates($person), 'Worth nothing by the time a retry comes.');

@@ -12,7 +12,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Models\Memberships\Membership;
@@ -110,8 +110,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $this->assertSame($other->date_of_birth, $values['person']['dateOfBirth']);
         $this->assertSame(2, $this->readingsOf($other), 'One sensitive read for each page that showed the values.');
-        $reading = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $other->public_id)
-            ->where('kind', 'sensitiveRead')->orderByDesc('sequence')->first();
+        $reading = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $other->public_id)
+            ->where('type', 'sensitiveRead')->orderByDesc('sequence')->first();
         $this->assertNotNull($reading);
         $this->assertSame(['listAuditEntries', $reader->public_id, '[]'], [$reading->operation_id, $reading->actor_person_id, $reading->changes]);
         $this->assertSame(0, $this->readingsOf($reader), 'Nobody is recorded whose values the page did not show.');
@@ -154,13 +154,13 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$holder->public_id, headers: $this->signedIn($reader))->assertStatus(200);
 
-        /** @var list<array{record: array{kind: string, id: string}}> $items */
+        /** @var list<array{record: array{type: string, id: string}}> $items */
         $items = (array) $response->json('items');
-        $records = array_map(static fn (array $entry): string => $entry['record']['kind'].' '.$entry['record']['id'], $items);
-        $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $records);
-        $this->assertContains($period->auditRecordKind().' '.$period->public_id, $records, 'A paid period names the membership, not the person.');
-        $this->assertContains($correction->auditRecordKind().' '.$correction->public_id, $records, 'A correction names the period, made by someone else.');
-        $this->assertContains($renewal->auditRecordKind().' '.$renewal->public_id, $records, 'A paid period recorded by someone else names the membership.');
+        $records = array_map(static fn (array $entry): string => $entry['record']['type'].' '.$entry['record']['id'], $items);
+        $this->assertContains($membership->auditRecordType().' '.$membership->public_id, $records);
+        $this->assertContains($period->auditRecordType().' '.$period->public_id, $records, 'A paid period names the membership, not the person.');
+        $this->assertContains($correction->auditRecordType().' '.$correction->public_id, $records, 'A correction names the period, made by someone else.');
+        $this->assertContains($renewal->auditRecordType().' '.$renewal->public_id, $records, 'A paid period recorded by someone else names the membership.');
     }
 
     public function test_a_households_membership_a_paid_period_and_a_change_of_payer_are_in_the_history_of_a_member_who_does_not_hold_it(): void
@@ -179,10 +179,10 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $payersHistory = $this->recordsAbout($payer, $reader);
 
         $this->assertNotSame($adult->id, $membership->person_id, 'The adult is a member of the household and does not hold its membership.');
-        $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $adultsHistory, 'The household\'s membership is in the history of each of its members.');
-        $this->assertContains($renewal->auditRecordKind().' '.$renewal->public_id, $adultsHistory, 'So is a paid period of it.');
-        $this->assertContains($household->auditRecordKind().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
-        $this->assertContains($household->auditRecordKind().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
+        $this->assertContains($membership->auditRecordType().' '.$membership->public_id, $adultsHistory, 'The household\'s membership is in the history of each of its members.');
+        $this->assertContains($renewal->auditRecordType().' '.$renewal->public_id, $adultsHistory, 'So is a paid period of it.');
+        $this->assertContains($household->auditRecordType().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
+        $this->assertContains($household->auditRecordType().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
     }
 
     public function test_past_the_ceiling_of_records_followed_the_answer_says_the_history_is_cut_short_and_by_how_many_records(): void
@@ -198,16 +198,16 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         // Past a ceiling of one, the membership the person's id names is followed no further, to its period.
         $this->app->when(AuditReader::class)->needs('$recordCeiling')->give(static fn (): int => 1);
-        $cut = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&kind=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
+        $cut = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&type=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
 
-        $records = array_map(static fn (array $entry): string => $entry['record']['kind'].' '.$entry['record']['id'], (array) $cut->json('items'));
-        $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $records);
-        $this->assertNotContains($period->auditRecordKind().' '.$period->public_id, $records);
+        $records = array_map(static fn (array $entry): string => $entry['record']['type'].' '.$entry['record']['id'], (array) $cut->json('items'));
+        $this->assertContains($membership->auditRecordType().' '.$membership->public_id, $records);
+        $this->assertNotContains($period->auditRecordType().' '.$period->public_id, $records);
         $this->assertGreaterThan(0, $cut->json('recordsNotFollowed'), 'The answer says the history was cut short.');
         $this->assertNull($cut->json('nextCursor'), 'Its last page reads as the last, so only the field says what is missing.');
     }
 
-    public function test_a_persons_history_paged_two_at_a_time_across_kinds_of_record_holds_every_entry_once_newest_first(): void
+    public function test_a_persons_history_paged_two_at_a_time_across_types_of_record_holds_every_entry_once_newest_first(): void
     {
         $memberships = $this->app->make(MembershipFixture::class);
         $holder = $this->person(36);
@@ -217,15 +217,15 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->give($reader, $this->auditReader());
         $as = $this->signedIn($reader);
         // Changes alone: each read records a reading on the person, which would be the next page's newest entry.
-        $whole = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&kind=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
-        /** @var list<array{id: string, at: string, record: array{kind: string}}> $all */
+        $whole = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&type=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
+        /** @var list<array{id: string, at: string, record: array{type: string}}> $all */
         $all = (array) $whole->json('items');
 
         $paged = [];
         $cursor = null;
         $pages = 0;
         do {
-            $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=2&kind=change&aboutPersonId='.$holder->public_id.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=2&type=change&aboutPersonId='.$holder->public_id.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             /** @var list<array{id: string}> $items */
             $items = (array) $response->json('items');
             array_push($paged, ...array_map(static fn (array $entry): string => $entry['id'], $items));
@@ -233,9 +233,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
             $pages++;
         } while (is_string($cursor) && $pages < 100);
 
-        $kinds = array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['kind'], $all)));
-        $this->assertGreaterThanOrEqual(3, count($kinds), 'The history holds entries of the person, their contact point and their membership and its period.');
-        $this->assertContains($membership->auditRecordKind(), $kinds);
+        $types = array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['type'], $all)));
+        $this->assertGreaterThanOrEqual(3, count($types), 'The history holds entries of the person, their contact point and their membership and its period.');
+        $this->assertContains($membership->auditRecordType(), $types);
         $this->assertSame(array_map(static fn (array $entry): string => $entry['id'], $all), $paged, 'Paged two at a time, every entry comes once, in the same order as one page.');
         $this->assertSame((int) ceil(count($all) / 2), $pages);
         $times = array_map(static fn (array $entry): string => $entry['at'], $all);
@@ -252,8 +252,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $reader = $this->staff(Level::Work);
         $this->give($reader, $this->auditReader());
 
-        $this->assertContains($guardianship->auditRecordKind().' '.$guardianship->public_id, $this->recordsAbout($guardian, $reader));
-        $this->assertContains($guardianship->auditRecordKind().' '.$guardianship->public_id, $this->recordsAbout($minor, $reader));
+        $this->assertContains($guardianship->auditRecordType().' '.$guardianship->public_id, $this->recordsAbout($guardian, $reader));
+        $this->assertContains($guardianship->auditRecordType().' '.$guardianship->public_id, $this->recordsAbout($minor, $reader));
     }
 
     public function test_a_merged_records_entries_are_the_kept_persons_and_are_read_as_theirs(): void
@@ -268,10 +268,10 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$kept->public_id, headers: $this->signedIn($reader))->assertStatus(200);
 
         $datesOfBirth = [];
-        /** @var list<array{record: array{kind: string, id: string}, changes: list<array{field: string, after: mixed}>}> $items */
+        /** @var list<array{record: array{type: string, id: string}, changes: list<array{field: string, after: mixed}>}> $items */
         $items = (array) $response->json('items');
         foreach ($items as $entry) {
-            foreach ($entry['record'] === ['kind' => 'person', 'id' => $merged->public_id] ? $entry['changes'] : [] as $change) {
+            foreach ($entry['record'] === ['type' => 'person', 'id' => $merged->public_id] ? $entry['changes'] : [] as $change) {
                 if ($change['field'] === 'dateOfBirth') {
                     $datesOfBirth[] = $change['after'];
                 }
@@ -279,7 +279,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         }
         $this->assertContains($merged->date_of_birth, $datesOfBirth, 'The merged record\'s own history is the kept person\'s, and its values are read as theirs.');
         $this->assertSame(1, $this->readingsOf($kept), 'The merged record\'s values are read on the person kept.');
-        $this->assertSame(0, DB::table('audit_entries')->where('record_public_id', $merged->public_id)->where('kind', 'sensitiveRead')->count());
+        $this->assertSame(0, DB::table('audit_entries')->where('record_public_id', $merged->public_id)->where('type', 'sensitiveRead')->count());
     }
 
     /**
@@ -301,7 +301,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     }
 
     /**
-     * The records of every entry about a person, as kind and id, read by a reader of the trail.
+     * The records of every entry about a person, as type and id, read by a reader of the trail.
      *
      * @param  Person  $about  The person.
      * @param  Person  $reader  Who reads.
@@ -310,10 +310,10 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     private function recordsAbout(Person $about, Person $reader): array
     {
         $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$about->public_id, headers: $this->signedIn($reader))->assertStatus(200);
-        /** @var list<array{record: array{kind: string, id: string}}> $items */
+        /** @var list<array{record: array{type: string, id: string}}> $items */
         $items = (array) $response->json('items');
 
-        return array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['kind'].' '.$entry['record']['id'], $items)));
+        return array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['type'].' '.$entry['record']['id'], $items)));
     }
 
     /**
@@ -339,7 +339,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     }
 
     /**
-     * The newest value after of each field of each kind of record, in everything about a person, as a
+     * The newest value after of each field of each type of record, in everything about a person, as a
      * caller reads it: null where it is not shown.
      *
      * @param  Person  $about  The person.
@@ -348,14 +348,14 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
      */
     private function valuesAbout(Person $about, array $as): array
     {
-        $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&kind=change&aboutPersonId='.$about->public_id, headers: $as)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&type=change&aboutPersonId='.$about->public_id, headers: $as)->assertStatus(200);
         $values = [];
-        /** @var list<array{record: array{kind: string}, changes: list<array{field: string, after: mixed}>}> $items */
+        /** @var list<array{record: array{type: string}, changes: list<array{field: string, after: mixed}>}> $items */
         $items = (array) $response->json('items');
         foreach ($items as $entry) {
             foreach ($entry['changes'] as $change) {
-                if (! array_key_exists($change['field'], $values[$entry['record']['kind']] ?? [])) {
-                    $values[$entry['record']['kind']][$change['field']] = $change['after'];
+                if (! array_key_exists($change['field'], $values[$entry['record']['type']] ?? [])) {
+                    $values[$entry['record']['type']][$change['field']] = $change['after'];
                 }
             }
         }
@@ -370,8 +370,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
      */
     private function readingsOf(Person $person): int
     {
-        return DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)
-            ->where('kind', 'sensitiveRead')->where('operation_id', 'listAuditEntries')->count();
+        return DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)
+            ->where('type', 'sensitiveRead')->where('operation_id', 'listAuditEntries')->count();
     }
 
     /**
@@ -388,7 +388,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
             $keyId = $this->ids->next();
             $given[$keyId->value] = $permissions;
             $token = $this->ids->next()->value;
-            $this->callers->accept($token, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+            $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
             $headers[] = ['Authorization' => 'Bearer '.$token];
         }
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions($given));

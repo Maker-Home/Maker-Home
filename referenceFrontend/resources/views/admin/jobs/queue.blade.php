@@ -1,7 +1,7 @@
 {{--
     The background tasks (App\Http\Controllers\Admin\Jobs\ListJobQueueItems): the work the system does in
-    the background, filtered by status with plain choices that are links, and by the kind of task with
-    one field. Each task is shown by its kind in words. A failed task can be tried again, and See the log
+    the background, filtered by status with plain choices that are links, and by the type of task with
+    one field. Each task is shown by its type in words. A failed task can be tried again, and See the log
     leads to its lines in the system log.
 --}}
 @php
@@ -17,10 +17,10 @@
     @include('admin.jobs.tabs')
     <x-admin-notices :done="$done" :refusal="$refusal" />
     <x-chips label="Which tasks" :chips="$chips" class="mb-3" />
-    <x-filters :action="route('admin.jobs.queue')" id="queueFilters" :active="($filters['kind'] ?? '') !== '' ? 1 : 0" label="Find a task type">
+    <x-filters :action="route('admin.jobs.queue')" id="queueFilters" :active="($filters['type'] ?? '') !== '' ? 1 : 0" label="Find a task type">
         <div>
-            <label class="form-label" for="filterKind">Task type</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $listRefusal?->concerns('kind')]) id="filterKind" name="kind" value="{{ $filters['kind'] ?? '' }}" spellcheck="false">
+            <label class="form-label" for="filterType">Task type</label>
+            <input type="text" @class(['form-control', 'is-invalid' => $listRefusal?->concerns('type')]) id="filterType" name="type" value="{{ $filters['type'] ?? '' }}" spellcheck="false">
         </div>
         @if ($stateNow !== '')
             <input type="hidden" name="state" value="{{ $stateNow }}">
@@ -32,11 +32,11 @@
         @elseif ($items === [])
             <x-empty testid="noQueueItems">No tasks found.</x-empty>
         @else
-            <x-table label="The tasks" :headings="['Task', 'Status', 'Tries', 'Next try', 'What went wrong', 'Added', 'Log', 'Actions']" actions>
+            <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'What went wrong', 'Added', 'Log', 'Actions']" actions>
                 @foreach ($items as $item)
                     @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
                     <tr data-testid="queueItem" data-id="{{ $item->id }}">
-                        <td>{{ \App\Support\Admin\Words::of($item->kind) }}</td>
+                        <td>{{ \App\Support\Admin\Words::of($item->type) }}</td>
                         <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ $stateWords[$itemState] ?? \App\Support\Admin\Words::of($itemState) }}</span></td>
                         <td>{{ $item->attempts }}</td>
                         <td data-minor><x-moment :at="$item->nextAttemptAt" /></td>
@@ -53,7 +53,7 @@
                             @if ($itemState === 'failed')
                                 <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}">
                                     @csrf
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Try again<span class="visually-hidden">: {{ \App\Support\Admin\Words::of($item->kind) }}</span></button>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Try again<span class="visually-hidden">: {{ \App\Support\Admin\Words::of($item->type) }}</span></button>
                                 </form>
                             @endif
                         </td>

@@ -54,7 +54,7 @@ final class MessageRecordTest extends NotificationsTestCase
                 $this->assertStringNotContainsString($needle, (string) json_encode($row), "No row of {$table} holds the secret.");
             }
         }
-        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_kind', 'message')->where('record_public_id', $message->public_id)->count(), 'The message was written through the audit path.');
+        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'message')->where('record_public_id', $message->public_id)->count(), 'The message was written through the audit path.');
         $this->assertNotSame([], $this->log->entries());
         $this->assertStringNotContainsString($needle, (string) json_encode($this->log->entries()), 'No log line holds the secret.');
     }

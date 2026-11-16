@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
  * while the set-up waits there ({@see WaitingSetUp}).
  *
  * Beginning makes the app's new secret and notes it in the browser's session with whether the person had
- * a second factor then, replacing any set-up of either kind that waited. Confirming takes the first code
+ * a second factor then, replacing any set-up of either type that waited. Confirming takes the first code
  * the app makes: the second factor part counts it as an answer before it checks it, outside any
  * transaction, and stores the app with the person's new recovery codes in a transaction of its own.
  *
@@ -64,7 +64,7 @@ final readonly class AuthenticatorSetUpFlows
     /**
      * Begin a set-up in the browser the request names, for the sign-in session it is signed in to: the
      * app's new secret, noted there with whether the person has a second factor now. A set-up that waited
-     * there before, of either kind, is replaced.
+     * there before, of either type, is replaced.
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  SignInSession  $session  The sign-in session the browser is signed in to.

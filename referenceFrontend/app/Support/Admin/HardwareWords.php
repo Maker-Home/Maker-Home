@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Hardware;
-use App\ApiClient\HardwareKind;
 use App\ApiClient\HardwareState;
+use App\ApiClient\HardwareType;
 
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14): its type, its
@@ -18,13 +18,13 @@ final readonly class HardwareWords
     /**
      * A type in words.
      *
-     * @param  HardwareKind|string  $kind  The type, as a case of the client's enum or as the text the API sent.
+     * @param  HardwareType|string  $type  The type, as a case of the client's enum or as the text the API sent.
      */
-    public static function kind(HardwareKind|string $kind): string
+    public static function type(HardwareType|string $type): string
     {
-        return match ($kind) {
-            HardwareKind::Reader => 'Reader',
-            default => Words::of($kind),
+        return match ($type) {
+            HardwareType::Reader => 'Reader',
+            default => Words::of($type),
         };
     }
 

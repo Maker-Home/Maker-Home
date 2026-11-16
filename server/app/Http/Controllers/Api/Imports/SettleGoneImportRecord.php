@@ -54,7 +54,7 @@ final readonly class SettleGoneImportRecord
         if ($source === null) {
             return ImportRuns::notASource();
         }
-        $settled = $this->links->settleGone($source, $request->kind()->value, $request->sourceReference(), $request->endsOn());
+        $settled = $this->links->settleGone($source, $request->type()->value, $request->sourceReference(), $request->endsOn());
 
         return $settled instanceof Refusal ? $settled : null;
     }

@@ -174,13 +174,13 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId(), headers: $this->signedIn($viewer))->assertStatus(404);
 
-        $reads = DB::table('audit_entries')->where('kind', 'sensitiveRead')
+        $reads = DB::table('audit_entries')->where('type', 'sensitiveRead')
             ->whereIn('record_public_id', [$person->public_id, $viewer->public_id, $minor->public_id, $payer->public_id])->get();
         $this->assertCount(1, $reads, 'Only the admin opening another person by a role is a sensitive read.');
         $read = $reads->first();
         $this->assertNotNull($read);
         $this->assertSame(['person', $person->public_id, 'read', $viewer->public_id, 'readPerson', '[]'], [
-            $read->record_kind, $read->record_public_id, $read->action, $read->actor_person_id, $read->operation_id, $read->changes,
+            $read->record_type, $read->record_public_id, $read->action, $read->actor_person_id, $read->operation_id, $read->changes,
         ]);
         $this->assertTrue($this->app->make(AuditChainVerifier::class)->verify()->isWhole(), 'The read is chained like any other entry.');
     }
@@ -193,7 +193,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $answer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
 
         $this->assertSame($adult->date_of_birth, $answer->json('dateOfBirth'), 'The role shows the age class, which a payer\'s relationship does not.');
-        $this->assertSame(1, DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $adult->public_id)->where('operation_id', 'readPerson')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $adult->public_id)->where('operation_id', 'readPerson')->count());
     }
 
     public function test_an_undeclared_field_and_no_credential_are_refused(): void

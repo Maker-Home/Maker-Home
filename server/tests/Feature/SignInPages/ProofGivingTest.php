@@ -9,7 +9,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\EnvironmentName;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\FreshProof;
 use App\Services\SignIn\SignInSessionService;
@@ -119,9 +119,9 @@ final class ProofGivingTest extends FlowsTestCase
         $code = $this->nextCode($made['secret']);
         $before = $this->cookie;
 
-        $given = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorKind::AuthenticatorCode, $code, null));
+        $given = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorType::AuthenticatorCode, $code, null));
         $givenAt = $this->proofNow($proof)->given_at;
-        $again = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorKind::AuthenticatorCode, $code, null));
+        $again = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorType::AuthenticatorCode, $code, null));
 
         $this->assertTrue($given->isGiven());
         $this->assertNull($given->next);
@@ -156,10 +156,10 @@ final class ProofGivingTest extends FlowsTestCase
         $proof = $this->askedWithNoAddress($session, 'changeOwnPassword', ['personId' => $made['person']->public_id]);
         $wrongCode = $this->wrongCode($made['secret']);
 
-        $none = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorKind::AuthenticatorCode, $wrongCode, null));
-        $wrong = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorKind::AuthenticatorCode, $wrongCode, null, 'not the password at all'));
+        $none = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null));
+        $wrong = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null, 'not the password at all'));
         $code = $this->nextCode($made['secret']);
-        $given = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorKind::AuthenticatorCode, $code, null, self::PASSWORD));
+        $given = $this->firstParty(fn (Request $request): ProofOutcome => $this->giving()->bySecondFactor($request, $proof->public_id, SecondFactorType::AuthenticatorCode, $code, null, self::PASSWORD));
 
         $this->assertTrue($this->giving()->asksPasswordInUse($proof));
         foreach (['none sent' => $none, 'a wrong one' => $wrong] as $case => $refused) {
@@ -248,9 +248,9 @@ final class ProofGivingTest extends FlowsTestCase
     }
 
     /**
-     * Run as if on a machine of another kind, the services that hold the environment made afresh.
+     * Run as if on a machine of another type, the services that hold the environment made afresh.
      *
-     * @param  EnvironmentName  $name  The kind of machine.
+     * @param  EnvironmentName  $name  The type of machine.
      */
     private function inEnvironment(EnvironmentName $name): void
     {

@@ -12,7 +12,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\People\SignInAddressOutcome;
 use App\Models\Agreements\Agreement;
 use App\Models\Files\StoredFile;
@@ -323,7 +323,7 @@ final readonly class PeopleSamples implements SampleChapter
         }
         $plan = $context->plans[$sample->planKey];
         $membership = $sample->assignment !== null
-            ? $this->memberships->assign($person, $plan, AssignmentKind::from($sample->assignment), SampleSetWords::REASONS['assignment'][$sample->assignment], null, $context->admin())
+            ? $this->memberships->assign($person, $plan, AssignmentType::from($sample->assignment), SampleSetWords::REASONS['assignment'][$sample->assignment], null, $context->admin())
             : $this->memberships->open(new NewMembership($person, $plan, household: $household));
         $context->memberships[$sample->number] = self::accepted($membership);
     }

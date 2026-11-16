@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\StorageInterface;
 
 /**
- * The capabilities (docs/design.md section 6.2): each a kind of thing the core needs done by an outside
+ * The capabilities (docs/design.md section 6.2): each a type of thing the core needs done by an outside
  * system, defined by one contract and never by a product (INT-1). A plugin's manifest names the one
  * it implements.
  *

@@ -36,7 +36,7 @@ final class RoomOperationsTest extends RoomsTestCase
         $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
         $room = $this->stored(Room::class)->where('name', $name)->sole();
         $this->assertSame($room->public_id, $response->json('id'));
-        $entry = DB::table('audit_entries')->where('record_kind', 'room')->where('record_public_id', $room->public_id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'room')->where('record_public_id', $room->public_id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createRoom'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 

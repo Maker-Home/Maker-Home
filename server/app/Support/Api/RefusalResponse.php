@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Support\Refusal;
 use Illuminate\Http\JsonResponse;
 
 /**
  * A refusal as it leaves the server: the one envelope, `{"error": {"code", "message", "devMessage",
- * "fields"}}` (docs/design.md API-3), with the status its kind gives, and for a missing permission one
+ * "fields"}}` (docs/design.md API-3), with the status its type gives, and for a missing permission one
  * more field, `permission`, its key (PRM-8, R238). It keeps the refusal, so a later step can read the
  * code without parsing the body.
  */
@@ -33,7 +33,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->audience === null ? [] : ['audience' => ['set' => $refusal->audience->key->value, 'recordId' => $refusal->audience->recordId]]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
-            self::statusOf($refusal->kind()),
+            self::statusOf($refusal->type()),
             $headers,
             0,
             true,
@@ -41,23 +41,23 @@ final class RefusalResponse extends JsonResponse
     }
 
     /**
-     * The HTTP status of a kind of refusal. Nothing else chooses a status for one.
+     * The HTTP status of a type of refusal. Nothing else chooses a status for one.
      *
-     * @param  RefusalKind  $kind  The kind.
+     * @param  RefusalType  $type  The type.
      */
-    public static function statusOf(RefusalKind $kind): int
+    public static function statusOf(RefusalType $type): int
     {
-        return match ($kind) {
-            RefusalKind::Malformed => 400,
-            RefusalKind::NoCredential => 401,
-            RefusalKind::Forbidden => 403,
-            RefusalKind::NotFound => 404,
-            RefusalKind::Conflict => 409,
-            RefusalKind::Rule => 422,
-            RefusalKind::RateLimited => 429,
-            RefusalKind::TooLarge => 413,
-            RefusalKind::Unexpected => 500,
-            RefusalKind::Unavailable => 503,
+        return match ($type) {
+            RefusalType::Malformed => 400,
+            RefusalType::NoCredential => 401,
+            RefusalType::Forbidden => 403,
+            RefusalType::NotFound => 404,
+            RefusalType::Conflict => 409,
+            RefusalType::Rule => 422,
+            RefusalType::RateLimited => 429,
+            RefusalType::TooLarge => 413,
+            RefusalType::Unexpected => 500,
+            RefusalType::Unavailable => 503,
         };
     }
 }

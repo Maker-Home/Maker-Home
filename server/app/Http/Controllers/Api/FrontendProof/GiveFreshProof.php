@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\FrontendProof;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\FrontendProof\GiveFreshProofRequest;
 use App\Services\SignInPages\ProofGiving;
 use App\Services\SignInPages\SecurityProofs;
@@ -72,7 +72,7 @@ final readonly class GiveFreshProof
                 $proofId,
                 $factor,
                 $request->answer(),
-                $factor === SecondFactorKind::PasskeyOrSecurityKey ? KeptInBrowser::takeCeremony($request->session(), ProofGiving::STEP) : null,
+                $factor === SecondFactorType::PasskeyOrSecurityKey ? KeptInBrowser::takeCeremony($request->session(), ProofGiving::STEP) : null,
                 $request->passwordInUse(),
             );
         if ($outcome->isGiven()) {

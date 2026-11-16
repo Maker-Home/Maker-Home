@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
 
@@ -25,7 +25,7 @@ final readonly class Caller
     private const string ATTRIBUTE = 'mh.caller';
 
     /**
-     * @param  CredentialKind  $credential  The token's kind, a key alone, or none.
+     * @param  CredentialType  $credential  The token's type, a key alone, or none.
      * @param  ?PublicId  $personId  The person, when a token came; none for a link's token that stands
      *                               for an address.
      * @param  ?PublicId  $signInSessionId  The sign-in session the token belongs to, when a token came.
@@ -35,29 +35,29 @@ final readonly class Caller
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
     public function __construct(
-        public CredentialKind $credential,
+        public CredentialType $credential,
         public ?PublicId $personId = null,
         public ?PublicId $signInSessionId = null,
         public array $scopes = [],
         public ?PublicId $integrationKeyId = null,
     ) {
-        $isToken = in_array($credential, [CredentialKind::Token, CredentialKind::PersonalToken, CredentialKind::Link, CredentialKind::HandOver], true);
+        $isToken = in_array($credential, [CredentialType::Token, CredentialType::PersonalToken, CredentialType::Link, CredentialType::HandOver], true);
         if ($isToken !== ($signInSessionId !== null) || ($personId !== null && ! $isToken)) {
             throw new \InvalidArgumentException('A token names its sign-in session, and only a token names a session or a person.');
         }
-        if ($isToken && $personId === null && $credential !== CredentialKind::Link) {
+        if ($isToken && $personId === null && $credential !== CredentialType::Link) {
             throw new \InvalidArgumentException('Only a link\'s token may name no person (R56).');
         }
         if ($isToken !== ($scopes !== [])) {
             throw new \InvalidArgumentException('A token carries its scopes, and only a token does.');
         }
-        if ($credential === CredentialKind::IntegrationKey && $integrationKeyId === null) {
+        if ($credential === CredentialType::IntegrationKey && $integrationKeyId === null) {
             throw new \InvalidArgumentException('A key alone names the key.');
         }
-        if ($credential === CredentialKind::None && $integrationKeyId !== null) {
+        if ($credential === CredentialType::None && $integrationKeyId !== null) {
             throw new \InvalidArgumentException('A call with no credential names no key.');
         }
-        if ($credential === CredentialKind::CommandLine) {
+        if ($credential === CredentialType::CommandLine) {
             throw new \InvalidArgumentException('The command line does not call the API.');
         }
     }
@@ -67,7 +67,7 @@ final readonly class Caller
      */
     public static function nobody(): self
     {
-        return new self(CredentialKind::None);
+        return new self(CredentialType::None);
     }
 
     /**
@@ -102,7 +102,7 @@ final readonly class Caller
      */
     public function isNobody(): bool
     {
-        return $this->credential === CredentialKind::None;
+        return $this->credential === CredentialType::None;
     }
 
     /**
@@ -121,7 +121,7 @@ final readonly class Caller
      */
     public function signedInPersonId(): ?PublicId
     {
-        return in_array($this->credential, [CredentialKind::Token, CredentialKind::PersonalToken], true) ? $this->personId : null;
+        return in_array($this->credential, [CredentialType::Token, CredentialType::PersonalToken], true) ? $this->personId : null;
     }
 
     /**

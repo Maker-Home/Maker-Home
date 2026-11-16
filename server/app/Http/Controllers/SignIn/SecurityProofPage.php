@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Models\SignInPages\SignInLink;
@@ -76,7 +76,7 @@ final readonly class SecurityProofPage extends SignInPageController
         $link = $this->ownLink($session);
         $browser = $this->signIns->current();
         if ($link === null || $link->security_change === null || $browser === null || ! $this->links->claim($link, $session)) {
-            $again = $this->links->recentPress($session, LinkKind::SecurityProof);
+            $again = $this->links->recentPress($session, LinkType::SecurityProof);
 
             return $this->onTo($again?->security_change === null ? SignInPagesAddresses::LINK_NOT_WORKING : self::changePage($again->security_change));
         }
@@ -94,7 +94,7 @@ final readonly class SecurityProofPage extends SignInPageController
      */
     private function ownLink(Session $session): ?SignInLink
     {
-        $link = $this->links->openedIn($session, LinkKind::SecurityProof);
+        $link = $this->links->openedIn($session, LinkType::SecurityProof);
         $browser = $this->signIns->current();
 
         return $link !== null && $browser !== null && $link->sign_in_session_id === $browser->id && $link->person_id === $browser->personKey() ? $link : null;

@@ -14,13 +14,13 @@ final readonly class HardwareSetUp
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $code  The code: `mhs_` and 12 characters of 2 to 9 and the upper-case letters but I, L, O and U. It works once, until endsAt, and a code made later takes its place. Shown this once and never again.
-     * @param  \DateTimeImmutable  $endsAt  When it stops working: ten minutes after it was made.
+     * @param  string  $code  The code: `mhs_` and 12 characters of 2 to 9 and the upper-case letters but I, L, O and U. It works once, until expiresAt, and a code made later takes its place. Shown this once and never again.
+     * @param  \DateTimeImmutable  $expiresAt  When it stops working: ten minutes after it was made.
      * @param  string  $qrCode  The same code as a QR image, an `<svg>` element with no script and no `style` attribute, holding exactly the code's text and nothing around it. Shown this once and never again.
      */
     public function __construct(
         public string $code,
-        public \DateTimeImmutable $endsAt,
+        public \DateTimeImmutable $expiresAt,
         public string $qrCode,
     ) {}
 
@@ -35,7 +35,7 @@ final readonly class HardwareSetUp
     {
         return new self(
             code: Decode::asString(Decode::field($data, 'code')),
-            endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
+            expiresAt: Decode::asMoment(Decode::field($data, 'expiresAt')),
             qrCode: Decode::asString(Decode::field($data, 'qrCode')),
         );
     }
@@ -49,7 +49,7 @@ final readonly class HardwareSetUp
     {
         $fields = [];
         $fields['code'] = $this->code;
-        $fields['endsAt'] = Decode::moment($this->endsAt);
+        $fields['expiresAt'] = Decode::moment($this->expiresAt);
         $fields['qrCode'] = $this->qrCode;
 
         return $fields;

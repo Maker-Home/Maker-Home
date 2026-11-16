@@ -6,8 +6,8 @@ namespace Tests\Feature\Services;
 
 use App\Contracts\Billing\BilledThing;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -64,7 +64,7 @@ final class ServiceHoldingDuesTest extends ServiceHoldingsTestCase
         $this->assertContains($member->public_id, $dues->payersDue($next, MembershipBiller::Here));
         $items = $dues->itemsDue($member->public_id, $next, MembershipBiller::Here);
         $this->assertCount(1, $items);
-        $this->assertSame([InvoiceLineKind::ServiceTerm, $taken->holding->public_id, 3000, $next], [$items[0]->kind, $items[0]->forId, $items[0]->amount->amount, $items[0]->term?->startsOn]);
+        $this->assertSame([InvoiceLineType::ServiceTerm, $taken->holding->public_id, 3000, $next], [$items[0]->type, $items[0]->forId, $items[0]->amount->amount, $items[0]->term?->startsOn]);
         $this->assertSame((new Term($day, PlanTerm::Monthly, $next))->lastDay, $items[0]->term?->endsOn);
         $things = $dues->billedThings($member->public_id, $this->fixture->day(0));
         $this->assertSame([[$taken->holding->public_id, 'active', $whole->lastDay, $next]], array_map(static fn (BilledThing $thing): array => [$thing->forId, $thing->state, $thing->paidThrough, $thing->nextDueOn], $things));
@@ -101,7 +101,7 @@ final class ServiceHoldingDuesTest extends ServiceHoldingsTestCase
         $this->assertSame(0, $this->hooksOfHolding('service.started', $holding->public_id), 'A holding an import brings is announced to nobody.');
         DB::beginTransaction();
         try {
-            $invoice = $this->ledger()->raise(new NewInvoice($member, LedgerInvoiceKind::Renewal, [new PricedLine(new DueItem(InvoiceLineKind::ServiceTerm, $holding->public_id, 'A tote', new Money(6000, self::CURRENCY)))], $this->fixture->day(0)));
+            $invoice = $this->ledger()->raise(new NewInvoice($member, LedgerInvoiceType::Renewal, [new PricedLine(new DueItem(InvoiceLineType::ServiceTerm, $holding->public_id, 'A tote', new Money(6000, self::CURRENCY)))], $this->fixture->day(0)));
             $this->assertNotInstanceOf(Refusal::class, $invoice);
             $refused = $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($member, $this->linesOf($invoice), PaymentsChargeOrigin::Renewal, 'A tote', false));
         } finally {

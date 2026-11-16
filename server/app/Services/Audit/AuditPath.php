@@ -9,7 +9,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\NamedLock;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
-use App\Enums\AuditEntryKind;
+use App\Enums\AuditEntryType;
 use App\Enums\WorkingTable;
 use App\Enums\WriteVerb;
 use App\Models\Concerns\Audited;
@@ -42,7 +42,7 @@ use Psr\Clock\ClockInterface;
  * not wait on a row being inserted that refers to this one; FOR UPDATE for a delete), and takes every
  * value before from it: what the database holds, never what
  * the model held when it was loaded, which another caller may since have changed. A row no longer stored
- * is {@see RecordGone}, and nothing is written. A delete then asks its kind's guards, under that lock
+ * is {@see RecordGone}, and nothing is written. A delete then asks its type's guards, under that lock
  * ({@see DeleteGuards}). It then opens the guard for the one statement the save
  * sends, and after it, holds an entry on the connection with each field's change: every column for a
  * record made, every stored column for one removed, only the columns written that the write really
@@ -67,7 +67,7 @@ final readonly class AuditPath
      * @param  ClockInterface  $clock  When.
      * @param  ConnectionResolverInterface  $connections  The database, for removing kept-apart values.
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
-     * @param  DeleteGuards  $deleteGuards  What must hold before a record of a kind is deleted.
+     * @param  DeleteGuards  $deleteGuards  What must hold before a record of a type is deleted.
      */
     public function __construct(
         private ActorContext $actors,
@@ -82,12 +82,12 @@ final readonly class AuditPath
      * before it reads them, and so does each encryption again of one of them, which takes the value's row
      * out and puts it back. So a removal never runs between the two and misses the value put back.
      *
-     * @param  string  $recordKind  The kind of record.
+     * @param  string  $recordType  The type of record.
      * @param  string  $recordPublicId  The record's public id.
      */
-    public static function keptApartValuesLock(string $recordKind, string $recordPublicId): string
+    public static function keptApartValuesLock(string $recordType, string $recordPublicId): string
     {
-        return 'audit.keptApartValues.'.$recordKind.'.'.$recordPublicId;
+        return 'audit.keptApartValues.'.$recordType.'.'.$recordPublicId;
     }
 
     /**
@@ -258,11 +258,11 @@ final readonly class AuditPath
         }
 
         return new PendingEntry(
-            AuditEntryKind::Change,
+            AuditEntryType::Change,
             $action,
             $actor,
             $this->now(),
-            $record->auditRecordKind(),
+            $record->auditRecordType(),
             (string) AuditValue::of(($stored ?? $attributes)['public_id'] ?? null),
             $table,
             $changes,
@@ -305,34 +305,34 @@ final readonly class AuditPath
      * one transaction removes them in the order of their locks' names, as the re-encryption takes a
      * batch's, so neither holds a lock the other waits for.
      *
-     * @param  string  $recordKind  The kind of record.
+     * @param  string  $recordType  The type of record.
      * @param  string  $recordPublicId  The record's public id.
      * @return int How many kept-apart values were removed; none, and no entry, when it had none.
      *
      * @throws AuditPathViolation Outside a transaction or with nobody acting.
      * @throws \RuntimeException When the lock is not taken in the time a removal waits for it.
      */
-    public function removeSensitiveValues(string $recordKind, string $recordPublicId): int
+    public function removeSensitiveValues(string $recordType, string $recordPublicId): int
     {
         $connection = $this->connections->connection();
         if (! $connection instanceof AuditedConnection) {
             throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
         }
         $actor = $this->requireContext($connection);
-        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($recordKind, $recordPublicId), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($recordType, $recordPublicId), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The kept-apart values of the record are being encrypted again for longer than a removal waits. Nothing was removed; try again.');
         }
 
         $recordTable = $connection->table(WriteGuard::AUDIT_ENTRIES)
-            ->where('record_kind', $recordKind)->where('record_public_id', $recordPublicId)
+            ->where('record_type', $recordType)->where('record_public_id', $recordPublicId)
             ->orderByDesc('sequence')->value('record_table');
         if (! is_string($recordTable)) {
             return 0;
         }
         // The entry names exactly the fields of the rows the one statement removed.
         $removedRows = $connection->writeGuard()->asAuditTrail(static fn (): array => $connection->select(
-            'DELETE FROM '.WriteGuard::AUDIT_SENSITIVE_VALUES.' WHERE record_kind = ? AND record_public_id = ? RETURNING field',
-            [$recordKind, $recordPublicId],
+            'DELETE FROM '.WriteGuard::AUDIT_SENSITIVE_VALUES.' WHERE record_type = ? AND record_public_id = ? RETURNING field',
+            [$recordType, $recordPublicId],
             false,
         ));
         if ($removedRows === []) {
@@ -347,11 +347,11 @@ final readonly class AuditPath
         sort($fields);
 
         $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryKind::Change,
+            AuditEntryType::Change,
             AuditAction::SensitiveValuesRemoved,
             $actor,
             $this->now(),
-            $recordKind,
+            $recordType,
             $recordPublicId,
             $recordTable,
             array_map(static fn (string $field): PendingChange => new PendingChange($field, AuditClass::Sensitive, false, null, false, null), $fields),
@@ -380,16 +380,16 @@ final readonly class AuditPath
             throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
         }
         $actor = $this->requireContext($connection);
-        /** @var ?object{record_kind: string, record_public_id: string} $named */
-        $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->first(['record_kind', 'record_public_id']);
+        /** @var ?object{record_type: string, record_public_id: string} $named */
+        $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->first(['record_type', 'record_public_id']);
         if ($named === null) {
             return false;
         }
-        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($named->record_kind, $named->record_public_id), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($named->record_type, $named->record_public_id), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The kept-apart values of the record are being encrypted again for longer than a removal waits. Nothing was removed; try again.');
         }
         $recordTable = $connection->table(WriteGuard::AUDIT_ENTRIES)
-            ->where('record_kind', $named->record_kind)->where('record_public_id', $named->record_public_id)
+            ->where('record_type', $named->record_type)->where('record_public_id', $named->record_public_id)
             ->orderByDesc('sequence')->value('record_table');
         if (! is_string($recordTable)) {
             throw new \LogicException('A kept-apart value whose record no entry names cannot be removed with an entry. Nothing was removed.');
@@ -405,11 +405,11 @@ final readonly class AuditPath
         /** @var object{field: string} $row */
         $row = $removed[0];
         $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryKind::Change,
+            AuditEntryType::Change,
             AuditAction::SensitiveValuesRemoved,
             $actor,
             $this->now(),
-            $named->record_kind,
+            $named->record_type,
             $named->record_public_id,
             $recordTable,
             [new PendingChange($row->field, AuditClass::Sensitive, false, null, false, null)],
@@ -420,7 +420,7 @@ final readonly class AuditPath
 
     /**
      * Record that a record was read where its reading is recorded (AUD-2), such as an admin opening
-     * another person's record: an entry of the kind `sensitiveRead`, by whoever is acting, naming the
+     * another person's record: an entry of the type `sensitiveRead`, by whoever is acting, naming the
      * record and no field or value, and, as ordinary facts beside it, what else the caller names, such as
      * the includes given with it (R579). It is written at commit like any other entry, so a read whose
      * call is refused or fails records nothing.
@@ -440,11 +440,11 @@ final readonly class AuditPath
             throw new AuditPathViolation($model::class.' was read without its public id, so its entry could not name the record.');
         }
         $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryKind::SensitiveRead,
+            AuditEntryType::SensitiveRead,
             AuditAction::Read,
             $actor,
             $this->now(),
-            $record->auditRecordKind(),
+            $record->auditRecordType(),
             $publicId,
             $this->tableOf($model),
             array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts)),
@@ -452,7 +452,7 @@ final readonly class AuditPath
     }
 
     /**
-     * Record that personal data left the system (AUD-2, REP-7, INT-8): an entry of the kind
+     * Record that personal data left the system (AUD-2, REP-7, INT-8): an entry of the type
      * `sensitiveRead` and the action `exported`, by whoever is acting, naming the record it was sent
      * through or about (a webhook subscription, an integration key) and, as ordinary facts beside it,
      * what was sent and where: how many people it held, the address it went to, and what else the caller
@@ -481,11 +481,11 @@ final readonly class AuditPath
             $changes[] = new PendingChange($name, AuditClass::Ordinary, false, null, true, $value);
         }
         $connection->holdAuditEntry(new PendingEntry(
-            AuditEntryKind::SensitiveRead,
+            AuditEntryType::SensitiveRead,
             AuditAction::Exported,
             $actor,
             $this->now(),
-            $record->auditRecordKind(),
+            $record->auditRecordType(),
             $publicId,
             $this->tableOf($model),
             $changes,

@@ -6,7 +6,7 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\RoleGrantService;
@@ -138,7 +138,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
 
         $prefix = implode(':', array_slice(explode(':', $this->address), 0, 4)).'::/64';
         $this->assertSame(0, (int) $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::BadCredential->value)->where('subject', $prefix)->sum('count'));
+            ->where('type', SecurityEventType::BadCredential->value)->where('subject', $prefix)->sum('count'));
     }
 
     public function test_over_the_classs_limit_the_key_is_answered_over_limit_with_the_seconds_to_wait(): void
@@ -166,6 +166,6 @@ final class CheckAccessRefusalsTest extends AccessTestCase
     private function newAddressEvents(string $keyId): int
     {
         return (int) $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::KeyNewAddress->value)->where('subject', 'like', $keyId.' %')->sum('count');
+            ->where('type', SecurityEventType::KeyNewAddress->value)->where('subject', 'like', $keyId.' %')->sum('count');
     }
 }

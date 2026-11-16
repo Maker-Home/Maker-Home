@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Ledger;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTax;
 use App\Support\Ledger\LineTerm;
@@ -36,12 +36,12 @@ final class PricedLineTest extends TestCase
     public function test_a_line_at_list_price_costs_its_list_price_and_a_credit_line_is_below_nothing(): void
     {
         $this->assertSame(5000, (new PricedLine(self::item(5000)))->total()->amount);
-        $this->assertSame(-1200, (new PricedLine(new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'))))->total()->amount);
+        $this->assertSame(-1200, (new PricedLine(new DueItem(InvoiceLineType::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'))))->total()->amount);
     }
 
     public function test_a_taxed_credit_line_gives_its_tax_back_with_it(): void
     {
-        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'));
+        $credit = new DueItem(InvoiceLineType::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'));
         $line = new PricedLine($credit, [], [new LineTax('Sample tax', 60000, new Money(-72, 'USD'))]);
 
         $this->assertSame(-1200, $line->beforeTax()->amount);
@@ -51,7 +51,7 @@ final class PricedLineTest extends TestCase
 
     public function test_a_tax_of_the_other_sign_from_its_price_is_refused(): void
     {
-        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'));
+        $credit = new DueItem(InvoiceLineType::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1200, 'USD'));
 
         $this->expectException(\InvalidArgumentException::class);
         new PricedLine($credit, [], [new LineTax('Sample tax', 60000, new Money(72, 'USD'))]);
@@ -82,7 +82,7 @@ final class PricedLineTest extends TestCase
 
     public function test_a_credit_line_is_adjusted_only_between_its_amount_and_nothing(): void
     {
-        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1000, 'USD'));
+        $credit = new DueItem(InvoiceLineType::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1000, 'USD'));
         $this->assertSame(-800, (new PricedLine($credit, [new PriceAdjustment(new Money(200, 'USD'), 'A sample rule', 'sampleRules')]))->total()->amount);
         $this->assertSame(0, (new PricedLine($credit, [new PriceAdjustment(new Money(1000, 'USD'), 'A sample rule', 'sampleRules')]))->total()->amount);
 
@@ -92,7 +92,7 @@ final class PricedLineTest extends TestCase
 
     public function test_a_credit_line_is_never_taken_past_nothing(): void
     {
-        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1000, 'USD'));
+        $credit = new DueItem(InvoiceLineType::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1000, 'USD'));
 
         $this->expectException(\InvalidArgumentException::class);
         new PricedLine($credit, [new PriceAdjustment(new Money(1500, 'USD'), 'A sample rule', 'sampleRules')]);
@@ -128,7 +128,7 @@ final class PricedLineTest extends TestCase
     public function test_a_thing_to_bill_says_what_it_is(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new DueItem(InvoiceLineKind::Fee, 'sampleFee', '  ', new Money(500, 'USD'));
+        new DueItem(InvoiceLineType::Fee, 'sampleFee', '  ', new Money(500, 'USD'));
     }
 
     /**
@@ -138,6 +138,6 @@ final class PricedLineTest extends TestCase
      */
     private static function item(int $amount): DueItem
     {
-        return new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money($amount, 'USD'));
+        return new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money($amount, 'USD'));
     }
 }

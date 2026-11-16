@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
@@ -84,7 +84,7 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
      */
     private function sample(SamplePerson $sample): Person
     {
-        $key = DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', $sample->email())->value('person_id');
+        $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $sample->email())->value('person_id');
 
         return (new Person)->newQuery()->whereKey((int) $key)->sole();
     }

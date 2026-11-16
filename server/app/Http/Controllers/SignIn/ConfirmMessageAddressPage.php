@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
@@ -62,7 +62,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $link = $this->links->openedIn($request->session(), LinkKind::MessageAddress);
+        $link = $this->links->openedIn($request->session(), LinkType::MessageAddress);
         if ($link === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
@@ -78,7 +78,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
     public function press(PressRequest $form): RedirectResponse
     {
         $session = $form->session();
-        $link = $this->links->openedIn($session, LinkKind::MessageAddress);
+        $link = $this->links->openedIn($session, LinkType::MessageAddress);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null || $link->new_address === null) {
             return $this->onTo($this->again($session));
@@ -122,6 +122,6 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
      */
     private function again(Session $session): string
     {
-        return $this->links->recentPress($session, LinkKind::MessageAddress) !== null ? SignInPagesAddresses::MESSAGE_ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING;
+        return $this->links->recentPress($session, LinkType::MessageAddress) !== null ? SignInPagesAddresses::MESSAGE_ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING;
     }
 }

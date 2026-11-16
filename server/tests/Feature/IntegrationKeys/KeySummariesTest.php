@@ -266,7 +266,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin([Area::System->value => Level::Manage]);
         $this->app->make(SystemAdmins::class)->make($admin['person']);
-        $address = (string) (new ContactPoint)->newQuery()->where('person_id', $admin['person']->id)->where('for_messages', true)->where('kind', 'email')->value('value');
+        $address = (string) (new ContactPoint)->newQuery()->where('person_id', $admin['person']->id)->where('for_messages', true)->where('type', 'email')->value('value');
         $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($admin['person'], $address));
 
         return ['personId' => $admin['personId'], 'headers' => $admin['headers'], 'person' => $admin['person']];

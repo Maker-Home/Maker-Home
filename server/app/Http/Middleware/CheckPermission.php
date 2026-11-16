@@ -112,7 +112,7 @@ final readonly class CheckPermission
      * whose own code asks the permission function of each record its body names, for a permission a
      * holding may be limited for (PRM-5).
      *
-     * @param  Permission  $permission  The permission, one {@see Permission::mayBeLimitedTo()} names a kind for.
+     * @param  Permission  $permission  The permission, one {@see Permission::mayBeLimitedTo()} names a type for.
      */
     public static function eachRecord(Permission $permission): string
     {

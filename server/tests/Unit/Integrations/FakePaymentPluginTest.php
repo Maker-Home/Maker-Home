@@ -16,9 +16,9 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\FakePaymentCompany;
@@ -66,7 +66,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     }
 
     /**
-     * Tell its company to act on the next call of a kind and give no answer.
+     * Tell its company to act on the next call of a type and give no answer.
      *
      * @param  string  $call  The call.
      */
@@ -126,7 +126,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * How its company shows a checkout.
      */
     #[\Override]
-    protected function presents(): PaymentPresentationKind
+    protected function presents(): PaymentPresentationType
     {
         return $this->company->presents;
     }
@@ -240,7 +240,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     }
 
     /**
-     * The company's other two kinds of call: a refund that moved on, with its charge's card, and a saved
+     * The company's other two types of call: a refund that moved on, with its charge's card, and a saved
      * card it updated, with its holder's name, billing address and fingerprint beside its hints. Each
      * gives one report.
      *
@@ -251,7 +251,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
         $refund = new PaymentRefund($this->reference('refund-sample'), 'fake-re-sample', PaymentOutcome::Succeeded, null, new Money(500, self::CURRENCY), $at->modify('-1 hour'));
-        $method = new PaymentSavedMethod('fake-pm-succeeded-sample', PaymentMethodKind::Card, 'Visa', '4242', 12, (int) $at->modify('+3 years')->format('Y'));
+        $method = new PaymentSavedMethod('fake-pm-succeeded-sample', PaymentMethodType::Card, 'Visa', '4242', 12, (int) $at->modify('+3 years')->format('Y'));
 
         return [
             [$this->callOf('call-refund-sample', FakePaymentPlugin::refundCallBody('call-refund-sample', $refund, 'fake-ch-sample'), $at), FakePaymentPlugin::neverKept(), 1],

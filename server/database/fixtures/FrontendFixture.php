@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
@@ -125,7 +125,7 @@ final readonly class FrontendFixture
             $this->sampleAdmin->sampleAdmin(),
         );
         $earlier = $this->keys->liveKeyOf(self::EARLIER_DEVELOPMENT_KEY);
-        if ($earlier === null || IntegrationKeyKind::marked($earlier->givenPermissions())) {
+        if ($earlier === null || IntegrationKeyType::marked($earlier->givenPermissions())) {
             return [...$made, 'revoked' => null];
         }
         $this->keys->revoke($earlier);

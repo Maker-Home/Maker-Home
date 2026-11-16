@@ -11,7 +11,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Integrations\PluginState;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Backups\BackupDecrypter;
@@ -357,7 +357,7 @@ abstract class BackupsTestCase extends ApiTestCase
     protected function person(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
     {
         $personId = $this->ids->next();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         foreach ($permissions as $permission) {
             $this->permissions->hold($personId, $permission);

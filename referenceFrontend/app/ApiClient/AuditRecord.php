@@ -14,11 +14,11 @@ final readonly class AuditRecord
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $kind  The kind of record, such as person or membership.
+     * @param  string  $type  The type of record, such as person or membership.
      * @param  string  $id  The record's id.
      */
     public function __construct(
-        public string $kind,
+        public string $type,
         public string $id,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class AuditRecord
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::asString(Decode::field($data, 'kind')),
+            type: Decode::asString(Decode::field($data, 'type')),
             id: Decode::asString(Decode::field($data, 'id')),
         );
     }
@@ -45,7 +45,7 @@ final readonly class AuditRecord
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = $this->kind;
+        $fields['type'] = $this->type;
         $fields['id'] = $this->id;
 
         return $fields;

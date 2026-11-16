@@ -28,9 +28,9 @@ final readonly class CalendarEvent
 
     /**
      * @param  string  $href  The event's own page.
-     * @param  string  $kind  The first mark: "Drop-in", "Class · 4 Wednesdays", the organization's own
+     * @param  string  $type  The first mark: "Drop-in", "Class · 4 Wednesdays", the organization's own
      *                        category, or "Class".
-     * @param  CalendarTone  $kindTone  The colour of the first mark.
+     * @param  CalendarTone  $typeTone  The colour of the first mark.
      * @param  string  $title  Its title.
      * @param  \DateTimeImmutable  $starts  When the meeting the line stands for starts, in the organization's
      *                                      time zone.
@@ -46,7 +46,7 @@ final readonly class CalendarEvent
      *                               price" for a member; null for none.
      * @param  string  $action  What its one button says: "Register" where the server says the caller
      *                          may register, "Details" otherwise.
-     * @param  bool  $actionLeads  Whether the button is the page's main kind.
+     * @param  bool  $actionLeads  Whether the button is the page's main type.
      * @param  bool  $mine  Whether the person is registered for it.
      * @param  list<string>  $asks  What it asks of a person who comes.
      * @param  list<string>  $lacks  What it asks that the person lacks.
@@ -55,8 +55,8 @@ final readonly class CalendarEvent
      */
     public function __construct(
         public string $href,
-        public string $kind,
-        public CalendarTone $kindTone,
+        public string $type,
+        public CalendarTone $typeTone,
         public string $title,
         public \DateTimeImmutable $starts,
         public \DateTimeImmutable $ends,

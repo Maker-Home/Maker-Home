@@ -103,7 +103,7 @@ final readonly class RecoveryHolds
         $hold->fill(['released_by_person_id' => $admin->id, 'released_at' => $this->clock->now()]);
         $hold->save();
         if ($this->reader->standing($case)->isOpen()) {
-            $this->sequences->start(RecoveryNotices::sequenceOf($case->kind), $hold->publicId());
+            $this->sequences->start(RecoveryNotices::sequenceOf($case->type), $hold->publicId());
         }
         $this->log->info('Recovery case released', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
 

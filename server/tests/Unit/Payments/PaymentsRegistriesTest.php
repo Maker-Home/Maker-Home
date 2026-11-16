@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Payments;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\InvoiceLine;
@@ -19,24 +19,24 @@ use Tests\TestCase;
 
 /**
  * The payments part's registries and its order (docs/design.md PAY-9, PAY-16, PAY-34, MIG-14): who bills
- * a line's thing elsewhere, by its kind, with a kind nobody registered billed here alone; what follows a
+ * a line's thing elsewhere, by its type, with a type nobody registered billed here alone; what follows a
  * charge, by its origin, and what follows a method becoming the saved one, each told once and each
  * registered once; and an order that pays no line, a line twice or says nothing of what it is for is
  * refused as it is made.
  */
 final class PaymentsRegistriesTest extends TestCase
 {
-    public function test_who_bills_a_line_elsewhere_is_answered_by_its_kind_and_a_kind_nobody_registered_is_billed_here(): void
+    public function test_who_bills_a_line_elsewhere_is_answered_by_its_type_and_a_type_nobody_registered_is_billed_here(): void
     {
         $billed = new BilledElsewhere;
-        $billed->add(InvoiceLineKind::MembershipTerm, static fn (string $forId): bool => $forId === 'elsewhere');
+        $billed->add(InvoiceLineType::MembershipTerm, static fn (string $forId): bool => $forId === 'elsewhere');
 
-        $this->assertTrue($billed->bills($this->line(InvoiceLineKind::MembershipTerm, 'elsewhere')));
-        $this->assertFalse($billed->bills($this->line(InvoiceLineKind::MembershipTerm, 'here')));
-        $this->assertFalse($billed->bills($this->line(InvoiceLineKind::ServiceTerm, 'elsewhere')));
-        $this->assertSame([InvoiceLineKind::MembershipTerm], $billed->kinds());
+        $this->assertTrue($billed->bills($this->line(InvoiceLineType::MembershipTerm, 'elsewhere')));
+        $this->assertFalse($billed->bills($this->line(InvoiceLineType::MembershipTerm, 'here')));
+        $this->assertFalse($billed->bills($this->line(InvoiceLineType::ServiceTerm, 'elsewhere')));
+        $this->assertSame([InvoiceLineType::MembershipTerm], $billed->types());
         $this->expectException(\LogicException::class);
-        $billed->add(InvoiceLineKind::MembershipTerm, static fn (string $forId): bool => true);
+        $billed->add(InvoiceLineType::MembershipTerm, static fn (string $forId): bool => true);
     }
 
     public function test_a_charge_s_outcome_is_told_to_its_origin_s_follow_up_alone_and_an_origin_is_registered_once(): void
@@ -80,7 +80,7 @@ final class PaymentsRegistriesTest extends TestCase
     public function test_an_order_pays_at_least_one_line_each_once_and_says_what_it_is_for(): void
     {
         $payer = new Person;
-        $line = $this->line(InvoiceLineKind::Fee, 'payer', 7);
+        $line = $this->line(InvoiceLineType::Fee, 'payer', 7);
         $made = new ChargeOrder($payer, [$line], PaymentsChargeOrigin::InvoicePayment, 'A fee', true);
         $this->assertSame([$line], $made->lines);
 
@@ -97,13 +97,13 @@ final class PaymentsRegistriesTest extends TestCase
     /**
      * A line of an invoice, made in memory and never saved.
      *
-     * @param  InvoiceLineKind  $kind  Its kind.
+     * @param  InvoiceLineType  $type  Its type.
      * @param  string  $forId  What it is for.
      * @param  int  $key  Its row key.
      */
-    private function line(InvoiceLineKind $kind, string $forId, int $key = 1): InvoiceLine
+    private function line(InvoiceLineType $type, string $forId, int $key = 1): InvoiceLine
     {
-        $line = new InvoiceLine(['kind' => $kind, 'for_record' => $forId]);
+        $line = new InvoiceLine(['type' => $type, 'for_record' => $forId]);
         $line->id = $key;
 
         return $line;

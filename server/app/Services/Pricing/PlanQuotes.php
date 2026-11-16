@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Services\Memberships\PlanService;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
@@ -43,6 +43,6 @@ final readonly class PlanQuotes
         }
         $term = new Term(new BillingDay($ask->onDay), $plan->term, $ask->onDay);
 
-        return new DueItem(InvoiceLineKind::MembershipTerm, $plan->public_id, $plan->name, $plan->price(), new LineTerm($ask->onDay, $term->lastDay));
+        return new DueItem(InvoiceLineType::MembershipTerm, $plan->public_id, $plan->name, $plan->price(), new LineTerm($ask->onDay, $term->lastDay));
     }
 }

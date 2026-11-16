@@ -29,7 +29,7 @@ use Tests\Unit\Contract\Samples\Bad\ReturnsMutable;
 use Tests\Unit\Contract\Samples\Bad\ReturnsUntypedList;
 use Tests\Unit\Contract\Samples\Bad\TakesUuid;
 use Tests\Unit\Contract\Samples\Bad\Undocumented;
-use Tests\Unit\Contract\Samples\HalfDocumentedKind;
+use Tests\Unit\Contract\Samples\HalfDocumentedType;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\Sketches\ReadSketch;
@@ -123,23 +123,23 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
     public function test_a_value_whose_case_says_nothing_of_what_it_means_stops_it(): void
     {
         try {
-            $this->app->make(TypeSchemas::class)->enum(HalfDocumentedKind::class, new SchemaRegistry);
+            $this->app->make(TypeSchemas::class)->enum(HalfDocumentedType::class, new SchemaRegistry);
             $this->fail('The enum was written.');
         } catch (ContractError $error) {
-            $this->assertSame([HalfDocumentedKind::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
+            $this->assertSame([HalfDocumentedType::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
         }
     }
 
     public function test_a_catalogue_value_whose_case_says_nothing_of_what_it_means_stops_it(): void
     {
         $catalogues = $this->app->make(CatalogueBlock::class);
-        $this->assertSame('Said.', $catalogues->meaning(HalfDocumentedKind::class, HalfDocumentedKind::Said));
+        $this->assertSame('Said.', $catalogues->meaning(HalfDocumentedType::class, HalfDocumentedType::Said));
 
         try {
-            $catalogues->meaning(HalfDocumentedKind::class, HalfDocumentedKind::Unsaid);
+            $catalogues->meaning(HalfDocumentedType::class, HalfDocumentedType::Unsaid);
             $this->fail('The empty meaning was written.');
         } catch (ContractError $error) {
-            $this->assertSame([HalfDocumentedKind::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
+            $this->assertSame([HalfDocumentedType::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
         }
     }
 

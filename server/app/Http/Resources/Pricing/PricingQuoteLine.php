@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Pricing;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Ledger\PricedLine;
 
@@ -16,7 +16,7 @@ use App\Support\Ledger\PricedLine;
 final readonly class PricingQuoteLine
 {
     /**
-     * @param  InvoiceLineKind  $kind  The kind of line it would be.
+     * @param  InvoiceLineType  $type  The type of line it would be.
      * @param  string  $forId  The id of what it is for.
      * @param  string  $words  What the line says.
      * @param  Money  $listPrice  Its price before any rule.
@@ -26,7 +26,7 @@ final readonly class PricingQuoteLine
      * @param  Money  $total  What it costs: its price before tax and its taxes.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string $forId,
         public string $words,
         public Money $listPrice,
@@ -44,7 +44,7 @@ final readonly class PricingQuoteLine
     public static function of(PricedLine $line): self
     {
         return new self(
-            $line->item->kind,
+            $line->item->type,
             $line->item->forId,
             $line->item->words,
             Money::of($line->item->amount),

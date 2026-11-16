@@ -124,19 +124,19 @@ final readonly class ComingCharges
     /**
      * Claim one announcement and, where it is new, do what it announces, in one transaction.
      *
-     * @param  string  $kind  What is announced.
+     * @param  string  $type  What is announced.
      * @param  string  $subjectId  The public id of what it is about.
      * @param  string  $renewsOn  The renewal it is for, `Y-m-d`.
      * @param  \Closure(): void  $announce  What it does.
      * @return int 1 where it was announced now, 0 where it was before.
      */
-    private function once(string $kind, string $subjectId, string $renewsOn, \Closure $announce): int
+    private function once(string $type, string $subjectId, string $renewsOn, \Closure $announce): int
     {
-        return $this->database->transaction(function () use ($kind, $subjectId, $renewsOn, $announce): int {
+        return $this->database->transaction(function () use ($type, $subjectId, $renewsOn, $announce): int {
             $claimed = $this->store->statement(
                 WorkingTable::ComingChargeAnnouncements,
-                'INSERT INTO coming_charge_announcements (kind, subject_id, renews_on, announced_at) VALUES (?, ?, ?::date, ?::timestamptz) ON CONFLICT (kind, subject_id, renews_on) DO NOTHING',
-                [$kind, $subjectId, $renewsOn, CarbonImmutable::instance($this->days->now())->utc()->format(self::MOMENT_FORMAT)],
+                'INSERT INTO coming_charge_announcements (type, subject_id, renews_on, announced_at) VALUES (?, ?, ?::date, ?::timestamptz) ON CONFLICT (type, subject_id, renews_on) DO NOTHING',
+                [$type, $subjectId, $renewsOn, CarbonImmutable::instance($this->days->now())->utc()->format(self::MOMENT_FORMAT)],
             );
             if ($claimed !== 1) {
                 return 0;

@@ -93,6 +93,6 @@ final class PagesCensusTest extends PagesTestCase
 
         $stored = $this->stored(PageVersion::class)->whereKey($version->id)->firstOrFail();
         $this->assertSame([$kept->id, 'Made by hand.'], [$stored->made_by_person_id, $stored->body]);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'pageVersion')->where('record_public_id', $version->public_id)->where('action', 'updated')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'pageVersion')->where('record_public_id', $version->public_id)->where('action', 'updated')->count());
     }
 }

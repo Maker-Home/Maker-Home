@@ -8,7 +8,7 @@ use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Contracts\Seams\SeamDefault;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Refusal;
 
 /**
@@ -31,11 +31,11 @@ final readonly class RefusingRecoveryCases implements RecoveryCases, SeamDefault
     /**
      * Know of none.
      *
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  string  $forId  The thing.
      */
     #[\Override]
-    public function openCaseOf(InvoiceLineKind $kind, string $forId): null
+    public function openCaseOf(InvoiceLineType $type, string $forId): null
     {
         return null;
     }

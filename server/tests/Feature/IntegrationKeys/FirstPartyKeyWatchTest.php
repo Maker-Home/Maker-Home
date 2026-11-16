@@ -9,7 +9,7 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -186,7 +186,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
         $this->callFrom($this->address, $replaced)->assertStatus(200);
 
         $this->assertSame(2, $this->outlivedAlerts(), 'A new maker who leaves is a new report.');
-        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::MarkedKeyOutlivesMaker->value)->where('subject', 'like', $made->key->public_id.' %')->count(), 'One claim for each maker.');
+        $this->assertSame(2, (int) DB::table('security_events')->where('type', SecurityEventType::MarkedKeyOutlivesMaker->value)->where('subject', 'like', $made->key->public_id.' %')->count(), 'One claim for each maker.');
     }
 
     public function test_a_key_that_is_no_first_party_frontends_is_not_reported_for_outliving_its_maker(): void
@@ -297,7 +297,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
      */
     private function outlivedEvents(MadeKey $made): int
     {
-        return (int) DB::table('security_events')->where('kind', SecurityEventKind::MarkedKeyOutlivesMaker->value)->where('subject', $made->key->public_id.' '.$made->key->made_by_person)->sum('count');
+        return (int) DB::table('security_events')->where('type', SecurityEventType::MarkedKeyOutlivesMaker->value)->where('subject', $made->key->public_id.' '.$made->key->made_by_person)->sum('count');
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\DeliveryReport;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Notifications\MessageState;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
@@ -53,7 +53,7 @@ final readonly class DeliveryReportService implements DeliveryReports
     public function record(DeliveryReport $report): true
     {
         return $this->database->transaction(function () use ($report): true {
-            $complained = $report->kind === DeliveryReportKind::Complained;
+            $complained = $report->type === DeliveryReportType::Complained;
             $state = $complained ? MessageState::Complained : MessageState::Bounced;
             $message = $this->records->lockByOutsideMessageId($report->outsideMessageId);
             if ($message !== null && ! in_array($message->state, [MessageState::Bounced, MessageState::Complained], true)) {
@@ -70,7 +70,7 @@ final readonly class DeliveryReportService implements DeliveryReports
             if ($complained || $report->permanent) {
                 $listed = $this->doNotSend->add($message->address ?? $report->address, $complained ? NotWorkingReason::Complained : NotWorkingReason::Bounced, $message);
                 if ($listed) {
-                    $this->log->info('Address put on the do-not-send list', ['messageId' => $message?->public_id, 'kind' => $report->kind->value]);
+                    $this->log->info('Address put on the do-not-send list', ['messageId' => $message?->public_id, 'type' => $report->type->value]);
                 }
             }
 

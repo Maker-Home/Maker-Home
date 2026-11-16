@@ -14,7 +14,7 @@ namespace App\Enums;
  */
 enum CalendarShow: string
 {
-    /** Classes, which the server answers as the kind `class`. */
+    /** Classes, which the server answers as the type `class`. */
     case Classes = 'classes';
 
     /** What a person can simply come to: the server's events that nobody registers for. */

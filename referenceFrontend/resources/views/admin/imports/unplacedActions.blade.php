@@ -15,18 +15,18 @@
     - any other line is shown as it is.
 --}}
 @php
-    use App\ApiClient\ImportLineKind;
+    use App\ApiClient\ImportLineType;
     $endsOnField = \App\Http\Controllers\Admin\Imports\SettleGoneImportRecord::ENDS_ON_FIELD;
     $thisRow = old('sourceReference') === $record->sourceReference;
-    $rowId = substr(hash('sha256', $record->kind.' '.$record->sourceReference), 0, 16);
-    $isMembership = $record->kind === ImportLineKind::Memberships->value;
+    $rowId = substr(hash('sha256', $record->type.' '.$record->sourceReference), 0, 16);
+    $isMembership = $record->type === ImportLineType::Memberships->value;
     $endsOnAtFault = $thisRow && $refusal?->concerns($endsOnField) === true;
 @endphp
 @if ($record->settled)
     <span class="badge bg-success-lt" data-testid="unplacedSettled">{{ $record->gone ? 'Dealt with' : 'Linked by an admin' }}</span>
     @if ($record->personId !== null)
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
-        @if ($mayLink && ! $record->gone && $record->kind === ImportLineKind::People->value)
+        @if ($mayLink && ! $record->gone && $record->type === ImportLineType::People->value)
             <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3">
                 <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
                 <p>Nothing from this import is linked to the person any more. Their details stay as they are now, and later imports no longer update them.</p>
@@ -44,7 +44,7 @@
     <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as dealt with" :title="'Mark record '.$record->sourceReference.' as dealt with?'" confirm="Mark as dealt with" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
         <x-slot:fields>
             <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
-            <input type="hidden" name="kind" value="{{ $record->kind }}">
+            <input type="hidden" name="type" value="{{ $record->type }}">
             <input type="hidden" name="sourceReference" value="{{ $record->sourceReference }}">
         </x-slot:fields>
         <p>This record is gone from the system you are importing from. Marking it as dealt with takes it off this list and out of the counts.</p>

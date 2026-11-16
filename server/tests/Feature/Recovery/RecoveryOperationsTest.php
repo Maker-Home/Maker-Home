@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Recovery\MethodRequest;
 use App\Services\Recovery\RecoveryNotices;
 use App\Support\Notifications\NotificationTarget;
@@ -29,7 +29,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         [, $other] = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('id', $case->public_id)->assertJsonPath('payer.id', $payer->public_id)->assertJsonPath('kind', 'serviceTerm')
+            ->assertJsonPath('id', $case->public_id)->assertJsonPath('payer.id', $payer->public_id)->assertJsonPath('type', 'serviceTerm')
             ->assertJsonPath('forId', $forId)->assertJsonPath('cause', 'tryAgainLater')->assertJsonPath('standing', 'retrying')
             ->assertJsonPath('owed.amount', 1800)->assertJsonPath('lines.0.invoiceId', $invoice->public_id)->assertJsonPath('charges.0.chargeId', $charge->public_id)
             ->assertJsonPath('charges.0.failureReason', 'tryAgainLater')->assertJsonPath('held', false)->assertJsonPath('closedAt', null)
@@ -61,14 +61,14 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $payer = $this->people->person();
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'neverWorks');
         $case = $this->openCase($invoice, $charge);
-        $otherInvoice = $this->ledgerRows->invoice($payer, [700], InvoiceLineKind::ServiceTerm, forId: $this->unknownId()->value);
+        $otherInvoice = $this->ledgerRows->invoice($payer, [700], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
         $otherCase = $this->openCase($otherInvoice, null);
         $this->runSteps();
         $message = $this->messageAbout($case->public_id);
         $secret = substr($message->secrets['payLink'], strlen(self::FRONTEND.RecoveryNotices::LINK_PATH.'?'.RecoveryNotices::LINK_QUERY.'='));
 
         $exchanged = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)
-            ->assertJsonPath('kind', 'payOverdue')->assertJsonPath('recordId', $case->public_id);
+            ->assertJsonPath('type', 'payOverdue')->assertJsonPath('recordId', $case->public_id);
         $token = ['Authorization' => 'Bearer '.$exchanged->json('token')];
 
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $token)->assertStatus(200)

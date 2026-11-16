@@ -549,7 +549,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             return $report;
         }
 
-        return new ProcessedCall("Square's {$notification->type} reports a {$report->kind->value}.", [$report]);
+        return new ProcessedCall("Square's {$notification->type} reports a {$report->type->value}.", [$report]);
     }
 
     /**

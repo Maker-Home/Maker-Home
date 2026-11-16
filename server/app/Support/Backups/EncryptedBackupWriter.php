@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Backups;
 
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 
 /**
  * Writes one encrypted backup file as its bytes arrive (docs/design.md OPS-3, OPS-30), in the form
@@ -41,13 +41,13 @@ final class EncryptedBackupWriter
      *
      * @param  string  $path  The file to make; it must not exist.
      * @param  BackupKey  $key  The backup key, always the current one.
-     * @param  BackupKind  $kind  What the backup holds.
+     * @param  BackupType  $type  What the backup holds.
      * @param  \DateTimeImmutable  $madeAt  When it was made.
      * @param  ?string  $codeVersion  The commit of the code that makes it; null when not known.
      *
      * @throws BackupFailure When the file cannot be made.
      */
-    public function __construct(private readonly string $path, BackupKey $key, BackupKind $kind, \DateTimeImmutable $madeAt, ?string $codeVersion = null)
+    public function __construct(private readonly string $path, BackupKey $key, BackupType $type, \DateTimeImmutable $madeAt, ?string $codeVersion = null)
     {
         try {
             $this->file = new \SplFileObject($path, 'xb');
@@ -56,7 +56,7 @@ final class EncryptedBackupWriter
         }
         $this->digest = hash_init('sha256');
         [$this->state, $streamHeader] = sodium_crypto_secretstream_xchacha20poly1305_init_push($key->streamKey());
-        $this->header = EncryptedBackupFile::headerStart($key->version, $kind, $madeAt, $codeVersion).$streamHeader;
+        $this->header = EncryptedBackupFile::headerStart($key->version, $type, $madeAt, $codeVersion).$streamHeader;
         $this->put($this->header);
     }
 

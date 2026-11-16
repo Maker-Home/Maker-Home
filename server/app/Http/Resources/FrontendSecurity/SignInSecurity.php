@@ -22,8 +22,8 @@ final readonly class SignInSecurity implements PersonRecordAnswer
      * @param  bool  $hasPassword  Whether the person has a password. One that an undo of a moved sign-in
      *                             address forgot is no password: it signs nobody in until a new one is set
      *                             from an emailed link.
-     * @param  int  $leastPasswordLength  The fewest characters a new password of this person has, which can be
-     *                                    fewer where they have a second factor. Any characters will do.
+     * @param  int  $minPasswordLength  The fewest characters a new password of this person has, which can be
+     *                                  fewer where they have a second factor. Any characters will do.
      * @param  ?int  $suggestedPasswordLength  The length the pages suggest for a new password; null where the
      *                                         least length already asks as much.
      * @param  ?\DateTimeInterface  $signInAddressChangeWaitsUntil  Until when the person's own change of
@@ -35,7 +35,7 @@ final readonly class SignInSecurity implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?string $signInAddress,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $hasPassword,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public int $leastPasswordLength,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public int $minPasswordLength,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?int $suggestedPasswordLength,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $signInAddressChangeWaitsUntil,
         private PublicId $personId,

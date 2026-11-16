@@ -14,7 +14,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
  * The search part's listener to changed records (docs/design.md ADM-13, AUD-1): just before a change
- * commits, it asks each source that watches a changed record's kind which of its documents the record
+ * commits, it asks each source that watches a changed record's type which of its documents the record
  * feeds, and pushes one job, {@see KeepSearchDocuments}, in that transaction, naming them. So the job
  * exists if and only if the change did, and a change rolled back pushes nothing. It reads and never calls
  * the engine. Where search is not set up, or no document is fed, no job is pushed. Nothing is asked
@@ -51,7 +51,7 @@ final readonly class KeepSearchCurrent implements ChangedRecordsListener
         }
         $fed = [];
         foreach ($records as $record) {
-            foreach ($this->sources->watching($record->kind) as $source) {
+            foreach ($this->sources->watching($record->type) as $source) {
                 foreach ($source->fedBy($record) as $id) {
                     $fed[$source->group()->value][$id] = true;
                 }

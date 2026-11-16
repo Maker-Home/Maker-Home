@@ -671,7 +671,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
         $input = ['shellAccess' => [A::id('sam'), A::id('alex'), A::id('sam')], 'shellAccessListed' => [A::id('sam'), A::id('gone')]];
 
-        $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'patchSetting', ['settingKey' => 'shellAccessPersonIds']);
+        $answer = $this->sendThroughFreshProof('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
 
         $answer->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'The list of who has access to the server was saved.');
         $this->assertEquals(['patch' => (object) [A::id('alex') => true, A::id('gone') => null]], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds')[1]['body']);
@@ -705,7 +705,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The setting that lists who has a shell, as readSetting and patchSetting answer it.
+     * The setting that lists who has a shell, as readSetting and changeSetting answer it.
      *
      * @param  list<string>  $ids  The people it names.
      * @return array<string, mixed>

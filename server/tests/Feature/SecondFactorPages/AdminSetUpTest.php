@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\SignInAccounts;
@@ -123,7 +123,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
     public function test_a_member_set_up_from_a_link_is_not_led_to_a_second_factor(): void
     {
         $person = $this->people->withSignIn();
-        $link = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp)->address;
+        $link = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp)->address;
 
         $this->browse('GET', self::linkPath($link));
         $signedIn = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +73,6 @@ final class TwoVolumeJudgesAtOnceTest extends IntegrationKeysTestCase
 
         $subject = $key->public_id.' '.$today->copy()->subDay()->format('Y-m-d');
         $this->assertSame(1, array_sum($counted));
-        $this->assertSame([1], array_map(static fn (mixed $count): int => (int) $count, DB::table('security_events')->where('kind', SecurityEventKind::KeyUnusualVolume->value)->where('subject', $subject)->pluck('count')->all()));
+        $this->assertSame([1], array_map(static fn (mixed $count): int => (int) $count, DB::table('security_events')->where('type', SecurityEventType::KeyUnusualVolume->value)->where('subject', $subject)->pluck('count')->all()));
     }
 }

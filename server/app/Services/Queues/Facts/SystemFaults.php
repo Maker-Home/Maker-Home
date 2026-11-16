@@ -6,7 +6,7 @@ namespace App\Services\Queues\Facts;
 
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Enums\System\LogLevel;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -150,7 +150,7 @@ final readonly class SystemFaults implements QueueReader
             ...$this->staleBackup($only),
             ...$this->unfitPlugins($only),
         ] as $fact) {
-            $facts[$fact->kind->value.':'.$fact->recordId->value] ??= $fact;
+            $facts[$fact->type->value.':'.$fact->recordId->value] ??= $fact;
         }
 
         return array_values($facts);
@@ -171,7 +171,7 @@ final readonly class SystemFaults implements QueueReader
             $job = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
             $id = $job === null ? null : PublicId::fromText($job->id);
             if ($id instanceof PublicId && ($only === null || $id->value === $only)) {
-                $facts[] = new QueueFact(QueueRecordKind::JobQueueItem, $id, null, CarbonImmutable::parse((string) $row->failed_at, 'UTC')->toDateTimeImmutable());
+                $facts[] = new QueueFact(QueueRecordType::JobQueueItem, $id, null, CarbonImmutable::parse((string) $row->failed_at, 'UTC')->toDateTimeImmutable());
             }
         }
 
@@ -189,7 +189,7 @@ final readonly class SystemFaults implements QueueReader
         $facts = [];
         foreach ($this->stuckJobs->stuck() as $stuck) {
             if ($only === null || $stuck['id']->value === $only) {
-                $facts[] = new QueueFact(QueueRecordKind::JobQueueItem, $stuck['id'], null, $stuck['since']->toDateTimeImmutable());
+                $facts[] = new QueueFact(QueueRecordType::JobQueueItem, $stuck['id'], null, $stuck['since']->toDateTimeImmutable());
             }
         }
 
@@ -208,7 +208,7 @@ final readonly class SystemFaults implements QueueReader
         foreach ($this->deliveries->replayableFailures($only) as $row) {
             $id = PublicId::fromText($row->public_id);
             if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::WebhookDelivery, $id, null, CarbonImmutable::parse($row->last_attempt_at ?? $row->updated_at)->toDateTimeImmutable());
+                $facts[] = new QueueFact(QueueRecordType::WebhookDelivery, $id, null, CarbonImmutable::parse($row->last_attempt_at ?? $row->updated_at)->toDateTimeImmutable());
             }
         }
 
@@ -235,7 +235,7 @@ final readonly class SystemFaults implements QueueReader
             $id = PublicId::fromText((string) $row->public_id);
             $plugin = PublicId::fromText((string) $row->plugin_public_id);
             if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::PluginFault, $id, null, CarbonImmutable::parse((string) $row->occurred_at)->toDateTimeImmutable(), pluginId: $plugin instanceof PublicId ? $plugin : null);
+                $facts[] = new QueueFact(QueueRecordType::PluginFault, $id, null, CarbonImmutable::parse((string) $row->occurred_at)->toDateTimeImmutable(), pluginId: $plugin instanceof PublicId ? $plugin : null);
             }
         }
 
@@ -372,7 +372,7 @@ final readonly class SystemFaults implements QueueReader
         foreach ($rows as $row) {
             $id = PublicId::fromText((string) ($row->public_id ?? ''));
             if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::LogEntry, $id, null, CarbonImmutable::parse((string) ($row->at ?? ''))->toDateTimeImmutable(), staleBackup: $staleBackup);
+                $facts[] = new QueueFact(QueueRecordType::LogEntry, $id, null, CarbonImmutable::parse((string) ($row->at ?? ''))->toDateTimeImmutable(), staleBackup: $staleBackup);
             }
         }
 

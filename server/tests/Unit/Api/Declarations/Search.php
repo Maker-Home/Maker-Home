@@ -27,7 +27,7 @@ final class Search
             'idempotencyKey' => false,
             'refusals' => ['unavailable'],
         ],
-        'listSearchLines' => [
+        'listSearchResults' => [
             'permission' => 'system.search.own',
             'rateLimitClass' => 'signedInMember',
             'freshProof' => 'none',

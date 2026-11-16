@@ -8,12 +8,12 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The facts the queue keeps in a job's payload, under its own key: the item's id, its kind, the request
+ * The facts the queue keeps in a job's payload, under its own key: the item's id, its type, the request
  * that led to it, the person who caused it, and, once it has failed for good, how many attempts it had and
  * what it failed with, as a person may read it. Laravel's own fields beside it are left as Laravel writes
  * them.
  *
- * The block is written with its id first and its kind second, and the item's id is 22 letters and
+ * The block is written with its id first and its type second, and the item's id is 22 letters and
  * digits, so the block's opening is fixed text ({@see opening()}): Laravel's tables are searched by that
  * text, since a payload may hold an escaped NUL that PostgreSQL refuses to read as JSON.
  */
@@ -27,7 +27,7 @@ final readonly class QueuedJobFacts
 
     /**
      * @param  string  $id  The item's public id.
-     * @param  string  $kind  What the work is: the job class's short name, lower camel case.
+     * @param  string  $type  What the work is: the job class's short name, lower camel case.
      * @param  ?string  $requestId  The request id it was pushed under (LOG-2).
      * @param  ?string  $forPersonId  The public id of the person who caused it, when a person did.
      * @param  ?int  $attempts  The attempts it had when it failed for good; null before.
@@ -35,7 +35,7 @@ final readonly class QueuedJobFacts
      */
     public function __construct(
         public string $id,
-        public string $kind,
+        public string $type,
         public ?string $requestId,
         public ?string $forPersonId,
         public ?int $attempts,
@@ -54,11 +54,11 @@ final readonly class QueuedJobFacts
     }
 
     /**
-     * The kind of a job, from the name Laravel gives it.
+     * The type of a job, from the name Laravel gives it.
      *
      * @param  string  $displayName  Laravel's display name, a class name for a job object.
      */
-    public static function kindOf(string $displayName): string
+    public static function typeOf(string $displayName): string
     {
         $short = substr($displayName, (int) strrpos('\\'.$displayName, '\\'));
 
@@ -73,7 +73,7 @@ final readonly class QueuedJobFacts
     public static function fromPayload(array $payload): ?self
     {
         $block = $payload[self::PAYLOAD_KEY] ?? null;
-        if (! is_array($block) || ! is_string($block['id'] ?? null) || ! is_string($block['kind'] ?? null)
+        if (! is_array($block) || ! is_string($block['id'] ?? null) || ! is_string($block['type'] ?? null)
             || PublicId::fromText($block['id']) instanceof Refusal) {
             return null;
         }
@@ -84,7 +84,7 @@ final readonly class QueuedJobFacts
 
         return new self(
             $block['id'],
-            $block['kind'],
+            $block['type'],
             is_string($requestId) && ! PublicId::fromText($requestId) instanceof Refusal ? $requestId : null,
             is_string($forPersonId) && ! PublicId::fromText($forPersonId) instanceof Refusal ? $forPersonId : null,
             is_int($attempts) ? $attempts : null,
@@ -95,11 +95,11 @@ final readonly class QueuedJobFacts
     /**
      * The facts as the payload keeps them.
      *
-     * @return array{id: string, kind: string, requestId: ?string, forPersonId: ?string, attempts?: int, lastError?: string}
+     * @return array{id: string, type: string, requestId: ?string, forPersonId: ?string, attempts?: int, lastError?: string}
      */
     public function toArray(): array
     {
-        $block = ['id' => $this->id, 'kind' => $this->kind, 'requestId' => $this->requestId, 'forPersonId' => $this->forPersonId];
+        $block = ['id' => $this->id, 'type' => $this->type, 'requestId' => $this->requestId, 'forPersonId' => $this->forPersonId];
         if ($this->attempts !== null) {
             $block['attempts'] = $this->attempts;
         }
@@ -118,7 +118,7 @@ final readonly class QueuedJobFacts
      */
     public function withFailure(int $attempts, ?string $lastError): self
     {
-        return new self($this->id, $this->kind, $this->requestId, $this->forPersonId, $attempts, $lastError);
+        return new self($this->id, $this->type, $this->requestId, $this->forPersonId, $attempts, $lastError);
     }
 
     /**
@@ -126,6 +126,6 @@ final readonly class QueuedJobFacts
      */
     public function beforeFailure(): self
     {
-        return new self($this->id, $this->kind, $this->requestId, $this->forPersonId, null, null);
+        return new self($this->id, $this->type, $this->requestId, $this->forPersonId, null, null);
     }
 }

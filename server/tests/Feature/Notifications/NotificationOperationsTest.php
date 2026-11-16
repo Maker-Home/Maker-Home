@@ -112,7 +112,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $response->assertStatus(200)->assertJsonPath('longVersion', [...$long, 'channels' => ['email']])->assertJsonPath('shortVersion', $shortBefore);
         $this->assertAnswersAsDeclared($response);
         $this->assertSame([['fresh' => 'recent', 'operation' => 'changeNotification']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
-        $entry = DB::table('audit_entries')->where('record_kind', 'notificationWording')->orderByDesc('id')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'notificationWording')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'changeNotification'], [$entry->actor_person_id, $entry->operation_id]);
         $this->assertSame(['long'], DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->pluck('version')->all());

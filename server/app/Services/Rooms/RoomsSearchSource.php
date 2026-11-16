@@ -17,7 +17,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
@@ -61,7 +61,7 @@ final readonly class RoomsSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Room)->auditRecordKind()];
+        return [(new Room)->auditRecordType()];
     }
 
     /**
@@ -129,7 +129,7 @@ final readonly class RoomsSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -145,7 +145,7 @@ final readonly class RoomsSearchSource implements SearchSource
         foreach ($hits as $hit) {
             $room = $rooms[$hit->id] ?? null;
             if ($room !== null) {
-                $lines[] = new SearchLine($hit->id, MarkedText::marking($room->name, $hit->matched['name'] ?? []), $room->retired_at === null ? null : new MarkedText('Retired'), $room->retired_at !== null);
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($room->name, $hit->matched['name'] ?? []), $room->retired_at === null ? null : new MarkedText('Retired'), $room->retired_at !== null);
             }
         }
 

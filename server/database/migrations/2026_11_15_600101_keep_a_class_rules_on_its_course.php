@@ -24,9 +24,9 @@
 declare(strict_types=1);
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseCategoryLink;
@@ -75,7 +75,7 @@ return new class extends Migration
             $table->boolean('waiver_asked')->nullable()->change();
         });
 
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, function (): void {
             $this->fillCourses();
             $this->fillEvents();

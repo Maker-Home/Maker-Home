@@ -127,9 +127,9 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $path = '/api/v1/people/'.$signedIn['person']->public_id;
 
         $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0001'], $personal['headers'])->assertStatus(200);
-        $byPersonal = DB::table('audit_entries')->where('actor_person_id', $signedIn['person']->public_id)->where('operation_id', 'updatePersonDetails')->pluck('sign_in_session_id')->unique()->values()->all();
+        $byPersonal = DB::table('audit_entries')->where('actor_person_id', $signedIn['person']->public_id)->where('operation_id', 'changePerson')->pluck('sign_in_session_id')->unique()->values()->all();
         $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0002'], $signedIn['headers'])->assertStatus(200);
-        $byBoth = DB::table('audit_entries')->where('actor_person_id', $signedIn['person']->public_id)->where('operation_id', 'updatePersonDetails')->pluck('sign_in_session_id')->unique()->values()->all();
+        $byBoth = DB::table('audit_entries')->where('actor_person_id', $signedIn['person']->public_id)->where('operation_id', 'changePerson')->pluck('sign_in_session_id')->unique()->values()->all();
 
         $this->assertSame([$personal['session']->public_id], $byPersonal);
         $this->assertEqualsCanonicalizing([$personal['session']->public_id, $signedIn['session']->public_id], $byBoth);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignIn;
 
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Support\FirstParty\FirstPartySettings;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\KeyAttemptSettings;
@@ -57,7 +57,7 @@ final class KeyLimitsTest extends FrontendSignInTestCase
         $this->assertGreaterThan(0, (int) $stranger->headers->get('Retry-After'));
         $owner->assertStatus(200)->assertJsonPath('state', 'signedIn');
         $this->assertSame(1, $this->hasher->checks, 'The stranger\'s password is not checked.');
-        $this->assertSame(1, $this->eventsAbout(SecurityEventKind::KeyPasswordChecksOverLimit));
+        $this->assertSame(1, $this->eventsAbout(SecurityEventType::KeyPasswordChecksOverLimit));
     }
 
     public function test_past_its_password_checks_strangers_through_the_frontend_server_lock_nobody_out(): void
@@ -76,7 +76,7 @@ final class KeyLimitsTest extends FrontendSignInTestCase
 
         $owner->assertStatus(200)->assertJsonPath('state', 'signedIn');
         $this->assertSame(1, $this->hasher->checks, 'The owner\'s password is checked in a new browser.');
-        $this->assertSame(3, $this->eventsAbout(SecurityEventKind::KeyPasswordChecksOverLimit));
+        $this->assertSame(3, $this->eventsAbout(SecurityEventType::KeyPasswordChecksOverLimit));
         $words = 'A frontend\'s key is past its number of password checks for browsers not known to the address';
         $this->assertCount(1, array_filter($this->log->messages('error'), static fn (string $line): bool => $line === $words), 'One error line for the key, not one a call.');
     }
@@ -97,16 +97,16 @@ final class KeyLimitsTest extends FrontendSignInTestCase
         $second->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $again->assertStatus(422)->assertJsonPath('error.code', 'signInRefused');
         $this->assertSame(1, $this->hasher->checks, 'The refused browser\'s password is not checked.');
-        $this->assertSame(1, $this->eventsAbout(SecurityEventKind::KeyBrowsersOverLimit));
+        $this->assertSame(1, $this->eventsAbout(SecurityEventType::KeyBrowsersOverLimit));
     }
 
     /**
-     * The count of the security events of a kind against the frontend's key.
+     * The count of the security events of a type against the frontend's key.
      *
-     * @param  SecurityEventKind  $kind  The kind.
+     * @param  SecurityEventType  $type  The type.
      */
-    private function eventsAbout(SecurityEventKind $kind): int
+    private function eventsAbout(SecurityEventType $type): int
     {
-        return (int) DB::table('security_events')->where('kind', $kind->value)->where('subject', $this->frontend->key->public_id)->sum('count');
+        return (int) DB::table('security_events')->where('type', $type->value)->where('subject', $this->frontend->key->public_id)->sum('count');
     }
 }

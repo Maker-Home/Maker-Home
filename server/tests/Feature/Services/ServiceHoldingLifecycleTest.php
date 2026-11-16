@@ -86,7 +86,7 @@ final class ServiceHoldingLifecycleTest extends ServiceHoldingsTestCase
         $this->holdings->given($member, $this->yearly($service), $this->people->person());
         [, $viewer] = $this->signedIn([Permission::MembersServiceUnitView, Permission::MembersPersonView, Permission::MembersMembershipView]);
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MembersServiceUnitView, Permission::ReportsPersonalDataExport]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersServiceUnitView->value, Permission::ReportsPersonalDataExport->value]], $admin)
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersServiceUnitView->value, Permission::ReportsPersonalDataExport->value]], $admin)
             ->assertStatus(201)->json('key');
 
         $this->callOperation('GET', '/api/v1/serviceUnits/'.$unit->public_id, headers: $viewer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')

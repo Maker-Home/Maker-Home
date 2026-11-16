@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Support\Refusal;
 
 /**
@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * is reported here as nothing; so is a card saved there, a payout, read by the read of settlements, and
  * anything else.
  *
- * A notification of one of those kinds whose object cannot be read as the API version set gives it, such
+ * A notification of one of those types whose object cannot be read as the API version set gives it, such
  * as a payment that names no application, a state Square does not document or a field it renamed, is
  * refused, so the call waits to be replayed once the version is put right, and is never marked as done.
  */
@@ -98,7 +98,7 @@ final readonly class NotificationReport
                 }
                 $reason = $outcome === PaymentOutcome::Failed ? SquareTerms::paymentReason($object) : null;
 
-                return new PaymentReport(PaymentReportKind::Charge, $id, $at, SquareTerms::ownReference($object, $applicationId), null, $outcome, $reason, $amount);
+                return new PaymentReport(PaymentReportType::Charge, $id, $at, SquareTerms::ownReference($object, $applicationId), null, $outcome, $reason, $amount);
             }
             if (in_array($notification->type, self::REFUND, true) && $notification->objectType === 'refund' && $id !== null) {
                 $payment = self::paymentNamed($notification);
@@ -112,7 +112,7 @@ final readonly class NotificationReport
                 }
                 $reason = $outcome === PaymentOutcome::Failed ? SquareTerms::refundReason($object) : null;
 
-                return new PaymentReport(PaymentReportKind::Refund, $id, $at, null, $payment, $outcome, $reason, $amount);
+                return new PaymentReport(PaymentReportType::Refund, $id, $at, null, $payment, $outcome, $reason, $amount);
             }
             if (in_array($notification->type, self::DISPUTE, true) && $notification->objectType === 'dispute' && $id !== null) {
                 $payment = self::paymentNamed($notification);
@@ -124,7 +124,7 @@ final readonly class NotificationReport
                     return $outside;
                 }
 
-                return new PaymentReport(PaymentReportKind::Dispute, $id, $at, null, $payment, null, null, SquareTerms::money($object['amount_money'] ?? null), null, $status);
+                return new PaymentReport(PaymentReportType::Dispute, $id, $at, null, $payment, null, null, SquareTerms::money($object['amount_money'] ?? null), null, $status);
             }
             if ($notification->objectType === 'card' && $id !== null && in_array($notification->type, [...self::CARD_UPDATED, ...self::CARD_REMOVED], true)) {
                 if (! SquareTerms::ownCard($object, $applicationId)) {
@@ -132,10 +132,10 @@ final readonly class NotificationReport
                 }
                 $method = SquareTerms::method($object);
                 if (in_array($notification->type, self::CARD_REMOVED, true)) {
-                    return new PaymentReport(PaymentReportKind::MethodRemoved, $method->token, $at);
+                    return new PaymentReport(PaymentReportType::MethodRemoved, $method->token, $at);
                 }
 
-                return new PaymentReport(PaymentReportKind::MethodUpdated, $method->token, $at, method: $method);
+                return new PaymentReport(PaymentReportType::MethodUpdated, $method->token, $at, method: $method);
             }
         } catch (PluginNonsense) {
             return self::unreadable($notification);

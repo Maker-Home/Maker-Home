@@ -10,7 +10,7 @@ use App\ApiClient\FrontendSignInState;
 use App\ApiClient\ProofWay;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\SecondFactorStepKind;
+use App\ApiClient\SecondFactorStepType;
 use App\ApiClient\UnexpectedAnswer;
 use App\Enums\SignInRefusal;
 use App\Http\Controllers\SignIn\SignInWithPassword;
@@ -67,13 +67,13 @@ final readonly class SecondFactorStepPage
      * Begin the step and draw it, or send the browser on where the step's state says.
      *
      * @param  Request  $request  The request, for the address the browser used.
-     * @param  SecondFactorStepKind  $step  Which step.
+     * @param  SecondFactorStepType  $step  Which step.
      * @param  ?ShownRefusal  $refused  A refusal of the answer just sent, shown above the ways, the page
      *                                  then answering with its status; null for none.
      *
      * @throws UnexpectedAnswer When the API answers outside its contract.
      */
-    public function draw(Request $request, SecondFactorStepKind $step, ?ShownRefusal $refused = null): Response|RedirectResponse
+    public function draw(Request $request, SecondFactorStepType $step, ?ShownRefusal $refused = null): Response|RedirectResponse
     {
         if ($refused !== null && $refused->knownCode() === RefusalCode::PermissionMissing) {
             return $this->stopped($refused, $step);
@@ -110,9 +110,9 @@ final readonly class SecondFactorStepPage
      * for that ({@see SignInWithPassword::refused()}).
      *
      * @param  ShownRefusal  $refusal  Why, as the API said it.
-     * @param  SecondFactorStepKind  $step  Which step, so that a wait can be tried again.
+     * @param  SecondFactorStepType  $step  Which step, so that a wait can be tried again.
      */
-    public function stopped(ShownRefusal $refusal, SecondFactorStepKind $step): Response
+    public function stopped(ShownRefusal $refusal, SecondFactorStepType $step): Response
     {
         if ($refusal->knownCode() === RefusalCode::PermissionMissing) {
             return self::unstored(SignInWithPassword::refused($this->views, SignInRefusal::KeyMayNotSignIn));

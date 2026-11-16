@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignIn\SignInSessionType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\CursorPager;
@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
  * Personal tokens (docs/design.md API-18, D128, R52, D177): the one place a member's token for their
  * own scripts is made, found, listed and revoked.
  *
- * Each is Passport's personal access token, issued on a sign-in session of its own kind, whose public id
+ * Each is Passport's personal access token, issued on a sign-in session of its own type, whose public id
  * is the token's id. It carries the personal token's scope alone, so none of the member's roles and no
  * fresh proof, and an end read from the setting when it is made; the token's own end and its session's
  * are the same moment. It works while its session is live, so not while the person is suspended. The
@@ -67,7 +67,7 @@ final readonly class PersonalTokenService
             $this->clients->personalAccessClient();
             $session = new SignInSession([
                 'person_id' => $person->id,
-                'kind' => SignInSessionKind::PersonalToken,
+                'type' => SignInSessionType::PersonalToken,
                 'name' => $name,
                 'device' => SignInSessionService::PERSONAL_TOKEN_DEVICE,
                 'made_from_address' => $address,
@@ -140,7 +140,7 @@ final readonly class PersonalTokenService
     private function ofPerson(Person $person): Builder
     {
         return SignInSession::query()->where('person_id', $person->id)
-            ->where('kind', SignInSessionKind::PersonalToken->value)->whereNull('ended_at');
+            ->where('type', SignInSessionType::PersonalToken->value)->whereNull('ended_at');
     }
 
     /**

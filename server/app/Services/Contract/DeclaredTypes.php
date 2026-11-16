@@ -416,7 +416,7 @@ final class DeclaredTypes
     }
 
     /**
-     * The text of each tag of a kind in a doc comment, continuation lines joined.
+     * The text of each tag of a type in a doc comment, continuation lines joined.
      *
      * @param  string  $docComment  The doc comment, or empty.
      * @param  string  $tag  The tag, without `@`: `param`.

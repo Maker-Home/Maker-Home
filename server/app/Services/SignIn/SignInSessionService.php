@@ -10,7 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignIn\SignInSessionType;
 use App\Enums\WorkingTable;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
@@ -21,7 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\SignIn\SignInSessionKinds;
+use App\Support\SignIn\SignInSessionTypes;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
@@ -36,14 +36,14 @@ use Psr\Clock\ClockInterface;
  * session is live, and the one place one is made, proven, stamped and ended.
  *
  * Live is derived at the moment asked from the record, the stamp and the clock, by the rule of the
- * session's kind ({@see SignInSessionKinds}): not ended; before its end, where it has one; used within
- * the kind's idle limit and younger than its greatest age, where the kind has them (a browser has both, a
+ * session's type ({@see SignInSessionTypes}): not ended; before its end, where it has one; used within
+ * the type's idle limit and younger than its greatest age, where the type has them (a browser has both, a
  * personal token and a link's token end at their end, a link's also when idle); its person, where it
  * names one, standing and not suspended; and made after their latest suspension began, so a session that
  * a suspension ended stays ended though the listener that records the end never ran; and, for a browser,
  * made after the person's latest change of sign-in address that ends sessions, unless it is the session
  * that change was made in, so a change whose listener failed for good still ends the others (SEC-21). A
- * kind with no rule has no live session. A link's session that stands for an address names no person,
+ * type with no rule has no live session. A link's session that stands for an address names no person,
  * and only its own limits end it (R56). Only a browser's session is listed as where a person is signed
  * in, and only a browser's ends with a change of sign-in address.
  * Ending writes the end on the record, through the audit path, and in the same transaction revokes
@@ -73,7 +73,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
      * @param  SampleAdmin  $sampleAdmin  Whether a development sign-in starts the timers here.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
-     * @param  SignInSessionKinds  $kinds  What keeps each kind of session alive.
+     * @param  SignInSessionTypes  $types  What keeps each type of session alive.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -85,7 +85,7 @@ final readonly class SignInSessionService implements SignInSessions
         private SignInAddresses $addresses,
         private SampleAdmin $sampleAdmin,
         private RuntimeEnvironment $environment,
-        private SignInSessionKinds $kinds,
+        private SignInSessionTypes $types,
     ) {}
 
     /**
@@ -106,7 +106,7 @@ final readonly class SignInSessionService implements SignInSessions
             ->select('sign_in_sessions.*')
             ->leftJoin(WorkingTable::SignInSessionUses->value, 'sign_in_session_uses.sign_in_session_id', '=', 'sign_in_sessions.id')
             ->where('sign_in_sessions.person_id', $person->id)
-            ->where('sign_in_sessions.kind', SignInSessionKind::Browser->value)
+            ->where('sign_in_sessions.type', SignInSessionType::Browser->value)
             ->whereNull('sign_in_sessions.ended_at')
             ->where('sign_in_sessions.created_at', '>', $bornSince)
             ->whereRaw('coalesce(sign_in_session_uses.last_used_at, sign_in_sessions.created_at) > ?', [$idleSince])
@@ -130,7 +130,7 @@ final readonly class SignInSessionService implements SignInSessions
         return $this->database->transaction(function () use ($person, $factor, $device, $address): SignInSession {
             $session = new SignInSession([
                 'person_id' => $person->id,
-                'kind' => SignInSessionKind::Browser,
+                'type' => SignInSessionType::Browser,
                 'name' => null,
                 'device' => $device,
                 'made_from_address' => $address,
@@ -159,14 +159,14 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SignInSession  $session  The session.
      * @param  SignInFactor  $factor  The factor.
      *
-     * @throws \LogicException For a session of a kind where no factor is ever proven: a personal
+     * @throws \LogicException For a session of a type where no factor is ever proven: a personal
      *                         token's, a link's.
      */
     #[\Override]
     public function prove(SignInSession $session, SignInFactor $factor): SignInSession
     {
-        if (! ($this->kinds->ruleOf($session->kind)->provesFactors ?? false)) {
-            throw new \LogicException('No factor is ever proven in a session of this kind (API-18, API-19).');
+        if (! ($this->types->ruleOf($session->type)->provesFactors ?? false)) {
+            throw new \LogicException('No factor is ever proven in a session of this type (API-18, API-19).');
         }
 
         return $this->database->transaction(function () use ($session, $factor): SignInSession {
@@ -221,8 +221,8 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * Whether a session is live now: within every limit of its kind's rule, its person still reachable,
-     * and, last, what its kind says it was issued for still standing, which for a link's session is
+     * Whether a session is live now: within every limit of its type's rule, its person still reachable,
+     * and, last, what its type says it was issued for still standing, which for a link's session is
      * whether its link still works.
      *
      * @param  SignInSession  $session  The session.
@@ -230,12 +230,12 @@ final readonly class SignInSessionService implements SignInSessions
     #[\Override]
     public function isLive(SignInSession $session): bool
     {
-        $rule = $this->kinds->ruleOf($session->kind);
+        $rule = $this->types->ruleOf($session->type);
         if ($session->ended_at !== null || $rule === null) {
             return false;
         }
         $now = $this->now();
-        // A kind with no idle limit and no greatest age lives only to the end set when it was made.
+        // A type with no idle limit and no greatest age lives only to the end set when it was made.
         if ($session->expires_at === null ? $rule->idleSetting === null && $rule->greatestAgeSetting === null : ! $session->expires_at->greaterThan($now)) {
             return false;
         }
@@ -357,7 +357,7 @@ final readonly class SignInSessionService implements SignInSessions
         }
         $now = $this->now();
         $lapsed = 0;
-        foreach ($this->openSessionsOf($person)->where('kind', SignInSessionKind::Browser->value)->orderBy('id')->get() as $session) {
+        foreach ($this->openSessionsOf($person)->where('type', SignInSessionType::Browser->value)->orderBy('id')->get() as $session) {
             if (! $this->isLive($session)) {
                 continue;
             }
@@ -418,7 +418,7 @@ final readonly class SignInSessionService implements SignInSessions
     #[\Override]
     public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
     {
-        $query = $this->openSessionsOf($person, $madeBy)->where('kind', SignInSessionKind::Browser->value);
+        $query = $this->openSessionsOf($person, $madeBy)->where('type', SignInSessionType::Browser->value);
         if ($except !== null) {
             $query->whereKeyNot($except->id);
         }

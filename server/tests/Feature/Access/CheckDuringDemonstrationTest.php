@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The access check from a reader in a demonstration (docs/design.md R576, D240, ACC-13): every check is
  * refused with the reason `keyInDemonstration` and its two lines, always 200, a member in good standing
- * among them; it is recorded and logged as any check is, with no person and no kind, and nothing is
+ * among them; it is recorded and logged as any check is, with no person and no type, and nothing is
  * resolved or decided; another key is decided as before; and once the demonstration ends, or is cleared,
  * the key's checks are decided as before.
  */
@@ -42,7 +42,7 @@ final class CheckDuringDemonstrationTest extends AccessTestCase
         $records = $this->recordsAfter($before);
         $this->assertCount(3, $records);
         foreach ($records as $record) {
-            $this->assertSame([null, null, false, AccessReason::KeyInDemonstration], [$record->person_id, $record->credential_kind, $record->allowed, $record->reason]);
+            $this->assertSame([null, null, false, AccessReason::KeyInDemonstration], [$record->person_id, $record->credential_type, $record->allowed, $record->reason]);
             $this->assertNotNull($record->integration_key_id);
         }
         $lines = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));

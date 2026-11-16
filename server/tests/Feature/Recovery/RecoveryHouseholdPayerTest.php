@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Contracts\People\Households;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCaseStanding;
@@ -32,7 +32,7 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
     {
         $family = $this->fixture->family();
         [$former, $new] = [$family['payer'], $family['adult']];
-        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'tryAgainLater', InvoiceLineKind::MembershipTerm, $family['membership']->public_id);
+        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'tryAgainLater', InvoiceLineType::MembershipTerm, $family['membership']->public_id);
         $this->assertSame(PaymentsChargeState::Failed, $charge->state);
         $case = $this->openCase($invoice, $charge);
         $this->runSteps();
@@ -69,9 +69,9 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
     {
         $family = $this->fixture->family();
         [$former, $new] = [$family['payer'], $family['adult']];
-        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'neverWorks', InvoiceLineKind::MembershipTerm, $family['membership']->public_id);
+        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'neverWorks', InvoiceLineType::MembershipTerm, $family['membership']->public_id);
         $case = $this->openCase($invoice, $charge);
-        $own = $this->ledgerRows->invoice($former, [900], InvoiceLineKind::ClassSeat, forId: $this->unknownId()->value);
+        $own = $this->ledgerRows->invoice($former, [900], InvoiceLineType::ClassSeat, forId: $this->unknownId()->value);
 
         $this->changePayer($family['household'], $new);
 

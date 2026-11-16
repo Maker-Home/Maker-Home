@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Audit;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\AuditEntryKind;
 use App\ApiClient\AuditEntryList;
+use App\ApiClient\AuditEntryType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
@@ -20,10 +20,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/audit`: the audit trail searched and read (listAuditEntries, docs/design.md AUD-7, AUD-2):
- * by time, by who did it (a person or an integration key), by the record and its kind, by a system
+ * by time, by who did it (a person or an integration key), by the record and its type, by a system
  * setting's key (every value it was given, changed or put back to its default, across the rows that held
  * it), by the person an entry is about (what was done to their record and the records of their own, what
- * they did and what was done for them), by the kind of entry, by the operation and by the request, a page
+ * they did and what was done for them), by the type of entry, by the operation and by the request, a page
  * at a time by the API's cursor. Each entry shows who
  * did it and through what, where the request came from, and each field's change as its audit class
  * allows. Times are typed and shown in the organization's time zone. Entries are only ever added: the
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
 final readonly class ListAuditEntries
 {
     /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['from', 'to', 'actorPersonId', 'integrationKeyId', 'recordKind', 'recordId', 'settingKey', 'kind', 'operationId', 'requestId', 'aboutPersonId'];
+    public const array FILTERS = ['from', 'to', 'actorPersonId', 'integrationKeyId', 'recordType', 'recordId', 'settingKey', 'type', 'operationId', 'requestId', 'aboutPersonId'];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -64,9 +64,9 @@ final readonly class ListAuditEntries
             to: $moments['to'] ?? null,
             actorPersonId: $filters['actorPersonId'] ?? null,
             integrationKeyId: $filters['integrationKeyId'] ?? null,
-            recordKind: $filters['recordKind'] ?? null,
+            recordType: $filters['recordType'] ?? null,
             recordId: $filters['recordId'] ?? null,
-            kind: AuditEntryKind::tryFrom($filters['kind'] ?? ''),
+            type: AuditEntryType::tryFrom($filters['type'] ?? ''),
             operationId: $filters['operationId'] ?? null,
             requestId: $filters['requestId'] ?? null,
             aboutPersonId: $filters['aboutPersonId'] ?? null,
@@ -82,7 +82,7 @@ final readonly class ListAuditEntries
         return new Response($this->views->make('admin.audit.index', [
             'entries' => $list instanceof AuditEntryList ? $list->items : [],
             'filters' => $filters,
-            'kinds' => AuditEntryKind::cases(),
+            'types' => AuditEntryType::cases(),
             'listRefusal' => $refused,
             'next' => $list instanceof AuditEntryList && $list->nextCursor !== null ? $this->urls->route('admin.audit', [...$filters, 'cursor' => $list->nextCursor]) : null,
             'first' => $cursor === null ? null : $this->urls->route('admin.audit', $filters),

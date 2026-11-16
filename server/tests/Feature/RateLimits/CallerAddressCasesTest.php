@@ -9,7 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -134,25 +134,25 @@ final class CallerAddressCasesTest extends TestCase
     /**
      * The caller a case names, with the key's permission given or not.
      *
-     * @param  string  $kind  The case's caller.
+     * @param  string  $type  The case's caller.
      * @param  RateLimitsPermissions  $permissions  The permission fake.
      *
      * @throws \UnexpectedValueException For a caller the file does not define.
      */
-    private function caller(string $kind, RateLimitsPermissions $permissions): Caller
+    private function caller(string $type, RateLimitsPermissions $permissions): Caller
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $keyId = $ids->next();
-        if ($kind === 'keyWithPermission' || $kind === 'personTokenAndKeyWithPermission') {
+        if ($type === 'keyWithPermission' || $type === 'personTokenAndKeyWithPermission') {
             $permissions->hold($keyId, Permission::SystemCallerAddressState);
         }
 
-        return match ($kind) {
+        return match ($type) {
             'nobody' => Caller::nobody(),
-            'personToken' => new Caller(CredentialKind::Token, $ids->next(), $ids->next(), [TokenScope::Everything]),
-            'keyWithoutPermission', 'keyWithPermission' => new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId),
-            'personTokenAndKeyWithPermission' => new Caller(CredentialKind::Token, $ids->next(), $ids->next(), [TokenScope::Everything], $keyId),
-            default => throw new \UnexpectedValueException("The cases name a caller {$kind} the test does not know."),
+            'personToken' => new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]),
+            'keyWithoutPermission', 'keyWithPermission' => new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId),
+            'personTokenAndKeyWithPermission' => new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything], $keyId),
+            default => throw new \UnexpectedValueException("The cases name a caller {$type} the test does not know."),
         };
     }
 

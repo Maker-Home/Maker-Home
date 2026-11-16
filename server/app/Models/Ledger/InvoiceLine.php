@@ -6,7 +6,7 @@ namespace App\Models\Ledger;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One line of an invoice (docs/design.md PAY-5, PAY-42, PAY-70): its kind, the public id of what it is
+ * One line of an invoice (docs/design.md PAY-5, PAY-42, PAY-70): its type, the public id of what it is
  * for, its words, its price before tax after its price changes, the days it pays for, and the tax class
  * it was set apart in where it was (PAY-67). A line below
  * nothing gives back, and is spent on the invoice's other lines as it is raised. Its price changes are
@@ -30,18 +30,18 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $invoice_id
  * @property int $position Its place on the invoice, from 0.
- * @property InvoiceLineKind $kind
+ * @property InvoiceLineType $type
  * @property string $for_record The public id of what it is for: the membership, the holding, the donation, or the payer for a fee raised by hand.
  * @property string $words What it says, for the payer.
  * @property int $amount Its price before tax, in minor units: below nothing for a line that gives back.
  * @property ?string $term_starts_on The first day it pays for, `Y-m-d`; null for a line that pays for no days.
  * @property ?string $term_ends_on The last day it pays for, `Y-m-d`.
- * @property ?string $tax_class_key The key of the tax class the line was priced in, its own or its kind's, as the price quote answered it; null for a line in no class. What it was charged is its tax rows.
+ * @property ?string $tax_class_key The key of the tax class the line was priced in, its own or its type's, as the price quote answered it; null for a line in no class. What it was charged is its tax rows.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoice_lines')]
-#[Fillable(['invoice_id', 'position', 'kind', 'for_record', 'words', 'amount', 'term_starts_on', 'term_ends_on', 'tax_class_key'])]
+#[Fillable(['invoice_id', 'position', 'type', 'for_record', 'words', 'amount', 'term_starts_on', 'term_ends_on', 'tax_class_key'])]
 final class InvoiceLine extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -64,7 +64,7 @@ final class InvoiceLine extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'invoice_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'for_record' => AuditClass::Ordinary,
             'words' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
@@ -111,7 +111,7 @@ final class InvoiceLine extends Model implements AuditedRecord
         return [
             'invoice_id' => 'integer',
             'position' => 'integer',
-            'kind' => InvoiceLineKind::class,
+            'type' => InvoiceLineType::class,
             'amount' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

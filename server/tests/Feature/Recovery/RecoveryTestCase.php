@@ -7,7 +7,7 @@ namespace Tests\Feature\Recovery;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCaseStanding;
@@ -90,16 +90,16 @@ abstract class RecoveryTestCase extends PaymentsTestCase
      *
      * @param  Person  $payer  The payer, who is given the method.
      * @param  string  $word  How the charge ends: a reason of failure, or `succeeded`.
-     * @param  InvoiceLineKind  $kind  The kind of the thing's line.
+     * @param  InvoiceLineType  $type  The type of the thing's line.
      * @param  ?string  $forId  The thing; a new id when null.
      * @param  int  $amount  The line's price, in minor units.
      * @return array{invoice: Invoice, charge: Charge, forId: string}
      */
-    protected function chargedInvoice(Person $payer, string $word = 'tryAgainLater', InvoiceLineKind $kind = InvoiceLineKind::ServiceTerm, ?string $forId = null, int $amount = 2500): array
+    protected function chargedInvoice(Person $payer, string $word = 'tryAgainLater', InvoiceLineType $type = InvoiceLineType::ServiceTerm, ?string $forId = null, int $amount = 2500): array
     {
         $this->savedFake($payer, $this->plugin, $word);
         $forId ??= $this->unknownId()->value;
-        $invoice = $this->ledgerRows->invoice($payer, [$amount], $kind, forId: $forId);
+        $invoice = $this->ledgerRows->invoice($payer, [$amount], $type, forId: $forId);
         $charge = $this->payments->charge($invoice);
         $this->work();
 
@@ -119,7 +119,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
         $this->assertNotSame([], $lines);
         $cause ??= $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
         $payer = $this->app->make(LedgerReader::class)->view($invoice)->payer;
-        $opening = new RecoveryOpening($lines[0]->kind, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
+        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
         $caseId = $this->opened($opening);
         $this->assertIsString($caseId);
         $case = $this->app->make(RecoveryReader::class)->find($caseId);

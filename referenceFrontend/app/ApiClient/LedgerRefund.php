@@ -17,13 +17,13 @@ final readonly class LedgerRefund
      * @param  string  $id  The refund's id.
      * @param  Money  $amount  What it gave back, tax included.
      * @param  string  $reason  Why.
-     * @param  \DateTimeImmutable  $madeAt  When it was made.
+     * @param  \DateTimeImmutable  $createdAt  When it was made.
      */
     public function __construct(
         public string $id,
         public Money $amount,
         public string $reason,
-        public \DateTimeImmutable $madeAt,
+        public \DateTimeImmutable $createdAt,
     ) {}
 
     /**
@@ -39,7 +39,7 @@ final readonly class LedgerRefund
             id: Decode::asString(Decode::field($data, 'id')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
-            madeAt: Decode::asMoment(Decode::field($data, 'madeAt')),
+            createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
         );
     }
 
@@ -54,7 +54,7 @@ final readonly class LedgerRefund
         $fields['id'] = $this->id;
         $fields['amount'] = $this->amount->toArray();
         $fields['reason'] = $this->reason;
-        $fields['madeAt'] = Decode::moment($this->madeAt);
+        $fields['createdAt'] = Decode::moment($this->createdAt);
 
         return $fields;
     }

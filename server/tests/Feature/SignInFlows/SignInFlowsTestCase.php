@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInFlows;
 
 use App\Enums\AddressVoucher;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -54,7 +54,7 @@ abstract class SignInFlowsTestCase extends SecondFactorPagesTestCase
             (new AddressFacts($this->browserAddress))->keepOn($request);
         } else {
             (new AddressFacts(self::FRONTEND_CONNECTION, $this->browserAddress, AddressVoucher::FrontendKey, $key))->keepOn($request);
-            (new Caller(CredentialKind::IntegrationKey, integrationKeyId: $key))->keepOn($request);
+            (new Caller(CredentialType::IntegrationKey, integrationKeyId: $key))->keepOn($request);
         }
         foreach ($attributes as $name => $value) {
             $request->attributes->set($name, $value);

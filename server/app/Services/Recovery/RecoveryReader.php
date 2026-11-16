@@ -8,7 +8,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCaseStanding;
@@ -253,7 +253,7 @@ final readonly class RecoveryReader
      */
     public function thingEnded(RecoveryCase $case): bool
     {
-        if ($case->kind !== InvoiceLineKind::MembershipTerm) {
+        if ($case->type !== InvoiceLineType::MembershipTerm) {
             return false;
         }
         $membership = $this->memberships->find($case->for_record);
@@ -343,12 +343,12 @@ final readonly class RecoveryReader
      * The open case of one thing; null where none is open. A thing has at most one open case, since a
      * case is opened only where none is.
      *
-     * @param  InvoiceLineKind  $kind  The kind of its lines.
+     * @param  InvoiceLineType  $type  The type of its lines.
      * @param  string  $forId  The public id of the thing.
      */
-    public function openCaseFor(InvoiceLineKind $kind, string $forId): ?RecoveryCase
+    public function openCaseFor(InvoiceLineType $type, string $forId): ?RecoveryCase
     {
-        $cases = RecoveryCase::query()->where('kind', $kind->value)->where('for_record', $forId)
+        $cases = RecoveryCase::query()->where('type', $type->value)->where('for_record', $forId)
             ->whereNotIn('id', RecoveryClosure::query()->select('recovery_case_id'))->orderByDesc('id')->get();
         foreach ($cases as $case) {
             if ($this->standing($case)->isOpen()) {

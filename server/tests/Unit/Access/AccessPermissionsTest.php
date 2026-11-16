@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Access;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Support\Permissions\RoleDefinition;
@@ -40,7 +40,7 @@ final class AccessPermissionsTest extends TestCase
             $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
             $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
             $this->assertFalse($permission->heldInGoodStanding(), "{$key}: good standing does not give it.");
-            $this->assertSame($row['mayBeLimitedTo'], array_map(static fn (HoldingLimitKind $kind): string => $kind->value, $permission->mayBeLimitedTo()), "{$key}: a holding of it is limited as its row says.");
+            $this->assertSame($row['mayBeLimitedTo'], array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), "{$key}: a holding of it is limited as its row says.");
         }
     }
 

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Unit\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use PHPUnit\Framework\TestCase;
 
 /**
  * What a key's record says it was given, and so what it is for (docs/design.md API-17, API-22): a stored
  * permission the catalogue no longer holds is left out, so the key holds less and never more and never
- * fails, and the kind is worked out from what is left.
+ * fails, and the type is worked out from what is left.
  */
 final class IntegrationKeyRecordTest extends TestCase
 {
@@ -21,19 +21,19 @@ final class IntegrationKeyRecordTest extends TestCase
         $key = new IntegrationKey(['permissions' => ['system.renamedLongAgo', 'system.job.view']]);
 
         $this->assertSame([Permission::SystemJobView], $key->givenPermissions());
-        $this->assertSame(IntegrationKeyKind::General, $key->kind());
+        $this->assertSame(IntegrationKeyType::General, $key->type());
     }
 
-    public function test_the_kind_follows_from_the_permissions(): void
+    public function test_the_type_follows_from_the_permissions(): void
     {
-        $this->assertSame(IntegrationKeyKind::Frontend, (new IntegrationKey(['permissions' => ['system.callerAddress.state']]))->kind());
-        $this->assertSame(IntegrationKeyKind::General, (new IntegrationKey(['permissions' => ['system.job.view']]))->kind());
+        $this->assertSame(IntegrationKeyType::Frontend, (new IntegrationKey(['permissions' => ['system.callerAddress.state']]))->type());
+        $this->assertSame(IntegrationKeyType::General, (new IntegrationKey(['permissions' => ['system.job.view']]))->type());
     }
 
-    public function test_permissions_that_fit_no_kind_are_never_a_kind(): void
+    public function test_permissions_that_fit_no_type_are_never_a_type(): void
     {
         $this->expectException(\LogicException::class);
 
-        (new IntegrationKey(['permissions' => ['system.callerAddress.state', 'system.job.view']]))->kind();
+        (new IntegrationKey(['permissions' => ['system.callerAddress.state', 'system.job.view']]))->type();
     }
 }

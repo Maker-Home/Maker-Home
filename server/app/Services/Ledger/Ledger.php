@@ -11,7 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Jobs\Ledger\SendLedgerNotice;
 use App\Models\Ledger\Credit;
@@ -64,7 +64,7 @@ use Psr\Log\LoggerInterface;
  * What follows a line paid in full happens in the transaction of the write that leaves it paid in full,
  * under the payer's lock ({@see PaidLineHandlers}). A line is paid in full when nothing is owed of it and
  * it was not voided whole, as the reader decides it from the rows ({@see LedgerReader::figures()}); a line
- * paid in full stays so or is voided, so its kind's handler runs once, whichever write leaves it paid in
+ * paid in full stays so or is voided, so its type's handler runs once, whichever write leaves it paid in
  * full: the raising, for a line priced at nothing or paid by the invoice's lines that give back; a
  * payment; credit spent; an amount waived; or a void of part of the line that leaves what was paid
  * covering it. A line of an invoice an import brought runs none, whatever pays it. A line voided whole
@@ -95,7 +95,7 @@ final readonly class Ledger
      * @param  ConnectionInterface  $database  The database the rows are in.
      * @param  ActorContext  $actors  Who acts: an import run, or anyone else.
      * @param  LedgerReader  $reader  What the rows come to.
-     * @param  PaidLineHandlers  $handlers  What follows a paid line of each kind.
+     * @param  PaidLineHandlers  $handlers  What follows a paid line of each type.
      * @param  HookAnnouncer  $hooks  Announces a payment and a refund.
      * @param  Dispatcher  $jobs  Pushes the jobs that send the notices.
      * @param  NamedLock  $locks  Each payer's lock.
@@ -328,7 +328,7 @@ final readonly class Ledger
      *
      * @param  Invoice  $invoice  The invoice.
      * @param  InvoiceLine  $line  One of its lines.
-     * @param  LedgerAdjustmentKind  $kind  A void, or an amount waived.
+     * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
      * @param  int  $amount  How much of what the line charges, in minor units, above nothing.
      * @param  string  $reason  Why.
      * @param  ?Person  $madeBy  The admin who makes it.
@@ -342,7 +342,7 @@ final readonly class Ledger
      *                         not above nothing.
      * @throws PaidLineHandlerFailed When the handler of the line it leaves paid in full throws: nothing is written.
      */
-    public function adjust(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentKind $kind, int $amount, string $reason, ?Person $madeBy): InvoiceAdjustment|Refusal
+    public function adjust(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, int $amount, string $reason, ?Person $madeBy): InvoiceAdjustment|Refusal
     {
         $this->refuseImport();
         if ($line->invoice_id !== $invoice->id || $amount <= 0) {
@@ -354,7 +354,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($line, $kind, $amount, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal {
+            return $this->database->transaction(function () use ($line, $type, $amount, $reason, $madeBy, $payer, $invoice): InvoiceAdjustment|Refusal {
                 $present = Person::query()->whereKey($invoice->presentPayerKey())->first();
                 // A household's invoice is paid by its present payer, under that payer's lock: both are
                 // taken, in the order of their keys, so an adjustment and a payment of it never overlap.
@@ -362,18 +362,18 @@ final readonly class Ledger
                     $this->lock($held);
                 }
                 $figures = $this->reader->figures([$line->id])[$line->id];
-                $refusal = $this->adjustmentRefusal($figures, $kind, $amount, $invoice->currency);
+                $refusal = $this->adjustmentRefusal($figures, $type, $amount, $invoice->currency);
                 if ($refusal !== null) {
                     return $refusal;
                 }
                 $row = $this->create(new InvoiceAdjustment, [
                     'invoice_line_id' => $line->id,
-                    'kind' => $kind,
+                    'type' => $type,
                     'amount' => $amount,
                     'reason' => $reason,
                     'made_by_person_id' => $madeBy?->id,
                 ]);
-                if ($kind === LedgerAdjustmentKind::Void) {
+                if ($type === LedgerAdjustmentType::Void) {
                     $this->giveBack($payer, $line);
                 }
                 $this->runPaidInFull([$line], [$line->id => $figures->paidInFull], null);
@@ -677,7 +677,7 @@ final readonly class Ledger
     {
         $row = $this->create(new Invoice, [
             'payer_person_id' => $invoice->payer->id,
-            'kind' => $invoice->kind,
+            'type' => $invoice->type,
             'origin_key' => $invoice->originKey,
             'reason' => $invoice->reason,
             'currency' => $this->reader->currency(),
@@ -692,7 +692,7 @@ final readonly class Ledger
             $line = $this->create(new InvoiceLine, [
                 'invoice_id' => $row->id,
                 'position' => $position,
-                'kind' => $priced->item->kind,
+                'type' => $priced->item->type,
                 'for_record' => $priced->item->forId,
                 'words' => $priced->item->words,
                 'amount' => $priced->beforeTax()->amount,
@@ -968,7 +968,7 @@ final readonly class Ledger
             if (($before[$line->id] ?? false) || ! ($after[$line->id] ?? null)?->paidInFull) {
                 continue;
             }
-            $handler = $this->handlers->of($line->kind);
+            $handler = $this->handlers->of($line->type);
             if ($handler === null) {
                 continue;
             }
@@ -979,7 +979,7 @@ final readonly class Ledger
             try {
                 $handler->paid(new PaidLine($line, $invoice, $payment));
             } catch (\Throwable $thrown) {
-                throw new PaidLineHandlerFailed("The handler of a {$line->kind->value} line paid in full threw: {$thrown->getMessage()}", 0, $thrown);
+                throw new PaidLineHandlerFailed("The handler of a {$line->type->value} line paid in full threw: {$thrown->getMessage()}", 0, $thrown);
             }
         }
     }
@@ -1023,8 +1023,8 @@ final readonly class Ledger
             if ($part === 0) {
                 continue;
             }
-            [$kind, $key] = explode(':', $source);
-            $this->create(new Credit, ['payer_person_id' => $payer->id, 'amount' => $part, 'currency' => $this->reader->currency(), 'reason' => "Given back of a line voided: {$line->words}", 'from_payment_id' => $kind === 'payment' ? (int) $key : null, 'from_line_id' => $kind === 'line' ? (int) $key : null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
+            [$type, $key] = explode(':', $source);
+            $this->create(new Credit, ['payer_person_id' => $payer->id, 'amount' => $part, 'currency' => $this->reader->currency(), 'reason' => "Given back of a line voided: {$line->words}", 'from_payment_id' => $type === 'payment' ? (int) $key : null, 'from_line_id' => $type === 'line' ? (int) $key : null, 'given_back_of_line_id' => $line->id, 'awaiting_decision' => false, 'brought_by_import' => false]);
             $excess -= $part;
             if ($excess === 0) {
                 return;
@@ -1051,22 +1051,22 @@ final readonly class Ledger
      * The refusal of an adjustment the line cannot take; null where it can.
      *
      * @param  LineFigures  $figures  What the line comes to now.
-     * @param  LedgerAdjustmentKind  $kind  A void, or an amount waived.
+     * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
      * @param  int  $amount  How much, in minor units.
      * @param  string  $currency  The invoice's currency.
      */
-    private function adjustmentRefusal(LineFigures $figures, LedgerAdjustmentKind $kind, int $amount, string $currency): ?Refusal
+    private function adjustmentRefusal(LineFigures $figures, LedgerAdjustmentType $type, int $amount, string $currency): ?Refusal
     {
         if ($figures->total < 0 || $figures->void) {
             return new Refusal(RefusalCode::NothingOwed, 'That line gives back or is void already, so there is nothing on it to void or waive.', 'The line is below nothing or was voided whole.');
         }
-        $most = $kind === LedgerAdjustmentKind::Waive ? $figures->owed() : $figures->total - $figures->voided;
+        $most = $type === LedgerAdjustmentType::Waive ? $figures->owed() : $figures->total - $figures->voided;
         if ($amount <= $most) {
             return null;
         }
         $words = LedgerAmounts::words(new Money($most, $currency));
 
-        return $kind === LedgerAdjustmentKind::Waive
+        return $type === LedgerAdjustmentType::Waive
             ? new Refusal(RefusalCode::NothingOwed, "Only {$words} is owed on that line. What was paid is given back by a refund or a void.", "The line owes {$most}; an amount waived forgives no more than is owed.", ['amount' => "At most {$most}."])
             : new Refusal(RefusalCode::NothingOwed, "Only {$words} is left of that line to void.", "The line has {$most} that is not voided; a void takes no more.", ['amount' => "At most {$most}."]);
     }

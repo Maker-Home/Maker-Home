@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Ledger;
 
-use App\Enums\Ledger\LedgerInvoiceKind;
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Support\Contract\QueryBoolean;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 
 /**
  * The fields that say which invoices a list of them keeps (docs/design.md ADM-1, PAY-5): the payer, the
- * kind, where they stand, when they were raised and whether something on them is overdue, each optional,
+ * type, where they stand, when they were raised and whether something on them is overdue, each optional,
  * as the list and an invoice's place in it both read them.
  */
 trait InvoiceListFields
@@ -26,7 +26,7 @@ trait InvoiceListFields
     {
         return [
             'personId' => ['sometimes', 'string', LedgerFields::ID_PATTERN],
-            'kind' => ['sometimes', Rule::enum(LedgerInvoiceKind::class)],
+            'type' => ['sometimes', Rule::enum(LedgerInvoiceType::class)],
             'state' => ['sometimes', Rule::enum(LedgerInvoiceState::class)],
             'raisedFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             'raisedBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
@@ -45,13 +45,13 @@ trait InvoiceListFields
     }
 
     /**
-     * The kind asked for; null for every kind.
+     * The type asked for; null for every type.
      */
-    public function kind(): ?LedgerInvoiceKind
+    public function type(): ?LedgerInvoiceType
     {
-        $kind = $this->validated('kind');
+        $type = $this->validated('type');
 
-        return is_string($kind) ? LedgerInvoiceKind::from($kind) : null;
+        return is_string($type) ? LedgerInvoiceType::from($type) : null;
     }
 
     /**

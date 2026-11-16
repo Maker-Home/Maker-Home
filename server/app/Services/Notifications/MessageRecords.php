@@ -126,7 +126,7 @@ final readonly class MessageRecords
     /**
      * Whether the same message went to the same place today already: the same notification, to the same
      * address or shared place, filled with the same plain values, and not failed (NTF-7). A test is no
-     * message of this kind.
+     * message of this type.
      *
      * @param  string  $notificationKey  The notification.
      * @param  Destination  $destination  Where it would go.

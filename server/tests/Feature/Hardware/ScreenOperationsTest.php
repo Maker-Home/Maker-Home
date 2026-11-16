@@ -67,7 +67,7 @@ final class ScreenOperationsTest extends HardwareTestCase
 
         $this->setScreen($made['id'], 'welcome', ['heading' => 'Hello'], $admin['headers'])->assertStatus(200);
         $this->assertSame(2, $this->changesAfterSetUp($made['id']));
-        $entry = DB::table('audit_entries')->where('record_kind', 'hardware')->where('record_public_id', $made['id'])->where('action', 'updated')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'hardware')->where('record_public_id', $made['id'])->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin['personId'], $entry->actor_person_id);
         $changes = [];

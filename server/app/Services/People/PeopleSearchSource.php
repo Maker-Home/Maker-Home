@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -24,7 +24,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
@@ -90,7 +90,7 @@ final readonly class PeopleSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Person)->auditRecordKind(), (new ContactPoint)->auditRecordKind()];
+        return [(new Person)->auditRecordType(), (new ContactPoint)->auditRecordType()];
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class PeopleSearchSource implements SearchSource
     #[\Override]
     public function fedBy(ChangedRecord $record): array
     {
-        if ($record->kind === (new Person)->auditRecordKind()) {
+        if ($record->type === (new Person)->auditRecordType()) {
             return [$record->publicId];
         }
         $personKey = ContactPoint::query()->where('public_id', $record->publicId)->value('person_id');
@@ -147,9 +147,9 @@ final readonly class PeopleSearchSource implements SearchSource
         $points = [];
         if ($people !== []) {
             $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
-                ->whereIn('kind', [ContactPointKind::Email->value, ContactPointKind::Phone->value])->where('for_messages', true)->orderBy('id');
+                ->whereIn('type', [ContactPointType::Email->value, ContactPointType::Phone->value])->where('for_messages', true)->orderBy('id');
             foreach ($query->get() as $point) {
-                $points[$point->person_id][$point->kind === ContactPointKind::Email ? 'email' : 'phone'] ??= $point->value;
+                $points[$point->person_id][$point->type === ContactPointType::Email ? 'email' : 'phone'] ??= $point->value;
             }
         }
         $documents = [];
@@ -190,7 +190,7 @@ final readonly class PeopleSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -208,7 +208,7 @@ final readonly class PeopleSearchSource implements SearchSource
             $person = $people[$hit->id] ?? null;
             if ($person !== null) {
                 $detail = $details[$person->id] ?? null;
-                $lines[] = new SearchLine($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail === null ? null : new MarkedText($detail));
+                $lines[] = new SearchResult($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail === null ? null : new MarkedText($detail));
             }
         }
 

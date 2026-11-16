@@ -182,7 +182,7 @@ final readonly class SettingsStore
             return new Refusal(
                 RefusalCode::NotStructured,
                 'This setting is a single value, so it is replaced, not changed in part.',
-                'patchSetting changes a structured setting only; setSetting replaces any setting.',
+                'changeSetting changes a structured setting only; setSetting replaces any setting.',
             );
         }
         $row = $this->lockedRow($declaration);
@@ -263,7 +263,7 @@ final readonly class SettingsStore
         return new Refusal(
             RefusalCode::KeyedSetting,
             'This setting is changed one entry at a time, so that no change made meanwhile is taken back; it is never replaced or removed whole.',
-            'A setting kept by key is changed in place with patchSetting; setSetting and unsetSetting refuse it.',
+            'A setting kept by key is changed in place with changeSetting; setSetting and clearSetting refuse it.',
         );
     }
 

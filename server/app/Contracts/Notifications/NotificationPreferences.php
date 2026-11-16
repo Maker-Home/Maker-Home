@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
 
 /**
- * What a person chose for each kind of notification (docs/design.md NTF-3): whether they want it at all,
+ * What a person chose for each type of notification (docs/design.md NTF-3): whether they want it at all,
  * and on which of its channels, in their order. It only answers what they chose: that a notification
  * that cannot be switched off still goes, on at least one channel, and that some go everywhere whatever
  * was chosen (NTF-9), is the sender's to apply.

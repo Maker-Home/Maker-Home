@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Hardware;
 
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Hardware\HardwareState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
  * hardware that stands in one of some states, only that of one shop, only that located at one tool or
  * area, each if wanted, and the page.
  */
-#[Describes('Only hardware of this type.', field: 'kind')]
+#[Describes('Only hardware of this type.', field: 'type')]
 #[Describes('Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.', field: 'state')]
 #[Describes('Only hardware whose shop is this one, by its id: its location\'s shop, or the one it was added for where it is located nowhere.', field: 'shopId')]
 #[Describes('Only hardware located at this tool or area, by its id.', field: 'locationId')]
@@ -36,7 +36,7 @@ final class ListHardwareRequest extends ApiRequest
         $state = '(?:'.implode('|', array_map(static fn (HardwareState $state): string => $state->value, HardwareState::cases())).')';
 
         return [
-            'kind' => ['sometimes', Rule::enum(HardwareKind::class)],
+            'type' => ['sometimes', Rule::enum(HardwareType::class)],
             'state' => ['sometimes', 'string', 'max:128', 'regex:/^'.$state.'(?:,'.$state.')*$/'],
             'shopId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'locationId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
@@ -47,11 +47,11 @@ final class ListHardwareRequest extends ApiRequest
     /**
      * Only hardware of this type; null for every type.
      */
-    public function kind(): ?HardwareKind
+    public function type(): ?HardwareType
     {
-        $kind = $this->validated('kind');
+        $type = $this->validated('type');
 
-        return is_string($kind) ? HardwareKind::from($kind) : null;
+        return is_string($type) ? HardwareType::from($type) : null;
     }
 
     /**

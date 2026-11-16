@@ -7,7 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Notifications\DoNotSend;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\People\NotWorkingReason;
 use App\Services\Notifications\DeliveryReportService;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +34,8 @@ final class DeliveryReportsTest extends NotificationsTestCase
         $message = $this->messagesOf($person)[0];
         $email = $this->emailOf($person);
 
-        $this->report((string) $message->outside_message_ref, $email, DeliveryReportKind::Bounced, true);
-        $this->report((string) $message->outside_message_ref, $email, DeliveryReportKind::Bounced, true);
+        $this->report((string) $message->outside_message_ref, $email, DeliveryReportType::Bounced, true);
+        $this->report((string) $message->outside_message_ref, $email, DeliveryReportType::Bounced, true);
 
         $this->assertSame([['email', 'bounced']], $this->channelStates($person));
         $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor(strtoupper($email)));
@@ -56,7 +56,7 @@ final class DeliveryReportsTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $message = $this->messagesOf($person)[0];
 
-        $this->report((string) $message->outside_message_ref, $this->emailOf($person), DeliveryReportKind::Complained, false);
+        $this->report((string) $message->outside_message_ref, $this->emailOf($person), DeliveryReportType::Complained, false);
 
         $this->assertSame([['email', 'complained']], $this->channelStates($person));
         $this->assertSame(NotWorkingReason::Complained, $this->app->make(DoNotSend::class)->reasonFor($this->emailOf($person)));
@@ -70,7 +70,7 @@ final class DeliveryReportsTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $message = $this->messagesOf($person)[0];
 
-        $this->report((string) $message->outside_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, false);
+        $this->report((string) $message->outside_message_ref, $this->emailOf($person), DeliveryReportType::Bounced, false);
 
         $this->assertSame([['email', 'bounced']], $this->channelStates($person));
         $this->assertNull($this->app->make(DoNotSend::class)->reasonFor($this->emailOf($person)));
@@ -85,7 +85,7 @@ final class DeliveryReportsTest extends NotificationsTestCase
         $message = $this->messagesOf($person)[0];
         $forwardedTo = 'forwarded-'.bin2hex(random_bytes(4)).'@elsewhere.example.org';
 
-        $this->report((string) $message->outside_message_ref, $forwardedTo, DeliveryReportKind::Bounced, true);
+        $this->report((string) $message->outside_message_ref, $forwardedTo, DeliveryReportType::Bounced, true);
 
         $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor($this->emailOf($person)), 'The address on the message\'s record is listed.');
         $this->assertNull($this->app->make(DoNotSend::class)->reasonFor($forwardedTo), 'The address the report names is not.');
@@ -95,7 +95,7 @@ final class DeliveryReportsTest extends NotificationsTestCase
     {
         $address = 'unknown-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $this->report('elsewhere-'.bin2hex(random_bytes(4)), $address, DeliveryReportKind::Bounced, true);
+        $this->report('elsewhere-'.bin2hex(random_bytes(4)), $address, DeliveryReportType::Bounced, true);
 
         $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor($address));
         $this->assertSame([], $this->messageHooks());

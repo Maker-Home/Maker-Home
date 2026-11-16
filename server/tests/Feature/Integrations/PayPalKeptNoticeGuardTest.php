@@ -45,7 +45,7 @@ final class PayPalKeptNoticeGuardTest extends IntegrationsTestCase
         $this->assertSame($receipt, $kept, 'A genuine notice of a payment by card is kept whole, so PayPal can confirm it byte for byte.');
         $this->assertInstanceOf(Refusal::class, $refused, 'A card\'s number in another field is never kept.');
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
         $this->assertStringNotContainsString('4111', (string) json_encode(DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('summary')->all()));
     }
 }

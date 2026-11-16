@@ -6,7 +6,7 @@ namespace App\Models\SignInPages;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * It holds the fingerprint of the link's secret and never the secret, which lives only in the message
  * or on the terminal it went to. It works once (`used_at`), until its end, and a newer link of the same
- * kind does not end it. What it is for: the person it signs in or proves; the fresh proof it gives; or
+ * type does not end it. What it is for: the person it signs in or proves; the fresh proof it gives; or
  * the new sign-in address it confirms, with the ID check made for a change for another person or the
  * sign-in session in which the person asked for their own; the change on the security page a proof's
  * link allows, with the session that asked; or the change of a sign-in address an undo's link undoes.
@@ -39,14 +39,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id
- * @property LinkKind $kind
+ * @property LinkType $type
  * @property string $fingerprint The SHA-256 of the secret, in hexadecimal.
  * @property CarbonImmutable $expires_at
  * @property ?CarbonImmutable $used_at
- * @property ?int $fresh_proof_id The fresh proof a link of that kind gives.
+ * @property ?int $fresh_proof_id The fresh proof a link of that type gives.
  * @property ?int $sign_in_address_check_id The ID check of a change made for another person.
  * @property ?int $sign_in_session_id The sign-in session a person asked for their own change in.
- * @property ?string $new_address The sign-in address a link of that kind confirms.
+ * @property ?string $new_address The sign-in address a link of that type confirms.
  * @property ?SecurityChange $security_change The change a security proof's link allows.
  * @property ?int $sign_in_address_change_id The change of a sign-in address an undo's link undoes.
  * @property ?string $used_by_browser The SHA-256 of the pages' session id of the press that used it.
@@ -56,7 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_links')]
-#[Fillable(['person_id', 'kind', 'fingerprint', 'expires_at', 'used_at', 'fresh_proof_id', 'sign_in_address_check_id', 'sign_in_session_id', 'new_address', 'security_change', 'sign_in_address_change_id', 'used_by_browser', 'started_sign_in_session_id', 'went_to'])]
+#[Fillable(['person_id', 'type', 'fingerprint', 'expires_at', 'used_at', 'fresh_proof_id', 'sign_in_address_check_id', 'sign_in_session_id', 'new_address', 'security_change', 'sign_in_address_change_id', 'used_by_browser', 'started_sign_in_session_id', 'went_to'])]
 final class SignInLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -74,7 +74,7 @@ final class SignInLink extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'fingerprint' => AuditClass::Secret,
             'expires_at' => AuditClass::Ordinary,
             'used_at' => AuditClass::Ordinary,
@@ -120,7 +120,7 @@ final class SignInLink extends Model implements AuditedRecord
     {
         return [
             'person_id' => 'integer',
-            'kind' => LinkKind::class,
+            'type' => LinkType::class,
             'expires_at' => 'immutable_datetime',
             'used_at' => 'immutable_datetime',
             'fresh_proof_id' => 'integer',

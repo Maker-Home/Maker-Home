@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
  * the forms that change it, each shaped by the type the setting is declared with and never by the value
  * it holds now, so a secret whole number is still sent as a number. A structured setting is replaced
  * whole as JSON (setSetting), which is how a list is changed, and an object is also changed in place,
- * part by part (patchSetting). A setting that is set can be put back to its default (unsetSetting,
+ * part by part (changeSetting). A setting that is set can be put back to its default (clearSetting,
  * R133), behind a confirm. Each asks for a fresh proof each time, which the API says when the form is
  * sent. A secret's value is never shown: only whether it is set. The setting's declared default is shown
  * beside its value and again in the confirm that puts it back (R133), and the page leads to the setting's

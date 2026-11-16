@@ -96,7 +96,7 @@ final readonly class ImportedPayment
      */
     public static function isDonation(ImportedRecord $record): bool
     {
-        return ImportFields::text($record->fields, ImportFields::PAYMENT_KIND) === ImportFields::DONATION;
+        return ImportFields::text($record->fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION;
     }
 
     /**
@@ -161,6 +161,6 @@ final readonly class ImportedPayment
             $allocations[$reference] = [$reference, $part];
         }
 
-        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_KIND) === ImportFields::DONATION);
+        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION);
     }
 }

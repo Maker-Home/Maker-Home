@@ -18,15 +18,15 @@ final readonly class IntegrationKey
      * @param  string  $publicId  The short public id that is part of the key, so that a key can be named in a list or a log without being shown.
      * @param  string  $name  What it is called.
      * @param  list<string>  $permissions  What it was given.
-     * @param  \DateTimeImmutable|null  $endsAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
+     * @param  \DateTimeImmutable|null  $expiresAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
      * @param  PersonSummary|null  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller may not see their name.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  \DateTimeImmutable|null  $lastCalledAt  When the key last called (INT-14).
-     * @param  int|null  $expectedEverySeconds  Set where the key is expected to call at least this often.
+     * @param  \DateTimeImmutable|null  $lastUsedAt  When the key last called (INT-14).
+     * @param  int|null  $heartbeatIntervalSeconds  Set where the key is expected to call at least this often.
      * @param  bool  $quiet  True where the key is expected to call and has not. Derived.
      * @param  \DateTimeImmutable|null  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState|string  $state  Whether the key is accepted now. Derived.
-     * @param  IntegrationKeyKind|string  $kind  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
+     * @param  IntegrationKeyType|string  $type  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
      * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended (R71). Empty where the key is not working. Derived.
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
@@ -41,15 +41,15 @@ final readonly class IntegrationKey
         public string $publicId,
         public string $name,
         public array $permissions,
-        public ?\DateTimeImmutable $endsAt,
+        public ?\DateTimeImmutable $expiresAt,
         public ?PersonSummary $madeBy,
         public \DateTimeImmutable $createdAt,
-        public ?\DateTimeImmutable $lastCalledAt,
-        public ?int $expectedEverySeconds,
+        public ?\DateTimeImmutable $lastUsedAt,
+        public ?int $heartbeatIntervalSeconds,
         public bool $quiet,
         public ?\DateTimeImmutable $revokedAt,
         public IntegrationKeyState|string $state,
-        public IntegrationKeyKind|string $kind,
+        public IntegrationKeyType|string $type,
         public array $permissionsHeld,
         public bool $outlivesMaker,
         public bool $readsPersonalData,
@@ -74,15 +74,15 @@ final readonly class IntegrationKey
             publicId: Decode::asString(Decode::field($data, 'publicId')),
             name: Decode::asString(Decode::field($data, 'name')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
-            endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
+            expiresAt: (Decode::field($data, 'expiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'expiresAt')),
             madeBy: (Decode::field($data, 'madeBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'madeBy'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
-            lastCalledAt: (Decode::field($data, 'lastCalledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastCalledAt')),
-            expectedEverySeconds: (Decode::field($data, 'expectedEverySeconds')) === null ? null : Decode::asInt(Decode::field($data, 'expectedEverySeconds')),
+            lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
+            heartbeatIntervalSeconds: (Decode::field($data, 'heartbeatIntervalSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'heartbeatIntervalSeconds')),
             quiet: Decode::asBool(Decode::field($data, 'quiet')),
             revokedAt: (Decode::field($data, 'revokedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'revokedAt')),
             state: Decode::caseOrValue(IntegrationKeyState::class, Decode::asString(Decode::field($data, 'state'))),
-            kind: Decode::caseOrValue(IntegrationKeyKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(IntegrationKeyType::class, Decode::asString(Decode::field($data, 'type'))),
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
             outlivesMaker: Decode::asBool(Decode::field($data, 'outlivesMaker')),
             readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
@@ -106,15 +106,15 @@ final readonly class IntegrationKey
         $fields['publicId'] = $this->publicId;
         $fields['name'] = $this->name;
         $fields['permissions'] = $this->permissions;
-        $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        $fields['expiresAt'] = $this->expiresAt === null ? null : Decode::moment($this->expiresAt);
         $fields['madeBy'] = $this->madeBy === null ? null : $this->madeBy->toArray();
         $fields['createdAt'] = Decode::moment($this->createdAt);
-        $fields['lastCalledAt'] = $this->lastCalledAt === null ? null : Decode::moment($this->lastCalledAt);
-        $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
+        $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
+        $fields['heartbeatIntervalSeconds'] = $this->heartbeatIntervalSeconds;
         $fields['quiet'] = $this->quiet;
         $fields['revokedAt'] = $this->revokedAt === null ? null : Decode::moment($this->revokedAt);
         $fields['state'] = ($this->state instanceof IntegrationKeyState ? $this->state->value : $this->state);
-        $fields['kind'] = ($this->kind instanceof IntegrationKeyKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof IntegrationKeyType ? $this->type->value : $this->type);
         $fields['permissionsHeld'] = $this->permissionsHeld;
         $fields['outlivesMaker'] = $this->outlivesMaker;
         $fields['readsPersonalData'] = $this->readsPersonalData;

@@ -9,7 +9,7 @@ use App\Services\Admin\FreshProofs;
 
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
- * answering as the contract describes listSettings, readSetting, setSetting, patchSetting,
+ * answering as the contract describes listSettings, readSetting, setSetting, changeSetting,
  * readOrganization and beginFreshProof, with giveFreshProof.
  */
 final class SettingsScreensTest extends SystemScreenTestCase
@@ -116,7 +116,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
 
         $response = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
-        $response->assertSee('<dt class="col-sm-4">Type of value</dt>', false)->assertDontSee('Kind of value');
+        $response->assertSee('<dt class="col-sm-4">Type of value</dt>', false);
 
         $response->assertSee('type="number"', false)->assertSee('value="600"', false)->assertSee('name="type" value="integer"', false);
         $response->assertSee('A whole number')->assertSee('<h1 class="page-title">Sign in token seconds</h1>', false)->assertSee('In seconds.');
@@ -292,7 +292,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $response->assertSee('data-testid="settingPatch"', false)->assertDontSee('data-testid="settingSet"', false);
         $response->assertDontSee('Reset to default')->assertDontSee('Save as a hidden value');
-        $this->assertSame('patchSetting', $asked['operationId']);
+        $this->assertSame('changeSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'importChatTransport'], $asked['pathParameters']);
         $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
         $this->assertCount(2, $patches);
@@ -371,7 +371,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
         $this->sendAgainAfterTheProof('/admin/settings/organization.name/unset')->assertRedirect('http://localhost/admin/settings/organization.name');
 
-        $this->assertSame('unsetSetting', $asked['operationId']);
+        $this->assertSame('clearSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'organization.name'], $asked['pathParameters']);
         $this->assertCount(2, $this->sent('DELETE', '/api/v1/settings/organization.name'));
         $this->assertSame('', $this->sent('DELETE', '/api/v1/settings/organization.name')[1]->body());

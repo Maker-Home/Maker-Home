@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Queues;
 
 use App\Contracts\People\PersonReferenceHolder;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\Queues\QueueItemNote;
 use App\Models\Queues\QueueItemTake;
 use App\Support\People\PersonMerge;
@@ -62,7 +62,7 @@ final readonly class QueuesReferenceHolder implements PersonReferenceHolder
     private function moveItemsAbout(PersonMerge $merge): void
     {
         $about = static fn (string $personId): \Closure => static function (Builder $rows) use ($personId): void {
-            $rows->where('record_kind', QueueRecordKind::Person->value)->where('record_reference', $personId);
+            $rows->where('record_type', QueueRecordType::Person->value)->where('record_reference', $personId);
         };
         [$from, $to] = [$merge->from->public_id, $merge->to->public_id];
         foreach (QueueItemNote::query()->where($about($from))->orderBy('id')->get() as $note) {

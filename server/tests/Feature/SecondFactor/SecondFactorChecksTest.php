@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactor;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\SecondFactor\Passkey;
 use App\Services\SecondFactor\PasskeyCeremonies;
 use App\Services\SecondFactor\SecondFactorCheckService;
@@ -72,12 +72,12 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $setUp = $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser));
 
         $this->assertInstanceOf(FactorSetUp::class, $setUp);
-        $this->assertSame(SecondFactorKind::PasskeyOrSecurityKey, $setUp->kind);
+        $this->assertSame(SecondFactorType::PasskeyOrSecurityKey, $setUp->type);
         $passkey = (new Passkey)->newQuery()->where('public_id', $setUp->id->value)->firstOrFail();
         $this->assertSame($device->credentialId(), $passkey->credential_id);
         $this->assertSame($person->id, $passkey->person_id);
         $this->assertSame([['personId' => $person->public_id, 'factor' => 'passkeyOrSecurityKey']], $this->announced(HookName::SecondFactorSetUp));
-        $this->assertSame([SecondFactorKind::PasskeyOrSecurityKey, SecondFactorKind::RecoveryCode], $this->checks->waysFor($person));
+        $this->assertSame([SecondFactorType::PasskeyOrSecurityKey, SecondFactorType::RecoveryCode], $this->checks->waysFor($person));
         $again = $this->factors->registerPasskey($person, 'Twice', $registration->kept, (new SoftwareAuthenticator($this->origin()))->register($registration->forBrowser));
         $this->assertInstanceOf(Refusal::class, $again, 'Options are good for one answer, even from another key.');
 
@@ -121,7 +121,7 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         }
     }
 
-    public function test_a_ceremony_is_good_only_for_the_person_and_the_kind_it_was_begun_for(): void
+    public function test_a_ceremony_is_good_only_for_the_person_and_the_type_it_was_begun_for(): void
     {
         $person = $this->people->withSignIn();
         $other = $this->people->withSignIn();

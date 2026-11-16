@@ -9,7 +9,7 @@ use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\SignInAddressOutcome;
 use App\Listeners\Notifications\SendInsteadOfBounced;
@@ -180,7 +180,7 @@ final class SendPathTest extends NotificationsTestCase
         $bounced = $this->messagesOf($person)[0];
         $this->assertContains(SendInsteadOfBounced::class, $this->app->make(HookListeners::class)->of(HookName::MessageBounced));
 
-        $this->report((string) $bounced->outside_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, true);
+        $this->report((string) $bounced->outside_message_ref, $this->emailOf($person), DeliveryReportType::Bounced, true);
         [$name, $about] = end($this->hooks->announced) ?: [null, []];
         $this->assertSame(HookName::MessageBounced, $name);
         $announced = $this->hook(HookName::MessageBounced, $about);
@@ -204,7 +204,7 @@ final class SendPathTest extends NotificationsTestCase
         });
         $bounced = $this->messagesOf($person)[0];
 
-        $this->report((string) $bounced->outside_message_ref, $this->emailOf($person), DeliveryReportKind::Bounced, true);
+        $this->report((string) $bounced->outside_message_ref, $this->emailOf($person), DeliveryReportType::Bounced, true);
         [, $about] = end($this->hooks->announced) ?: [null, []];
         $this->bounced($this->hook(HookName::MessageBounced, $about));
 

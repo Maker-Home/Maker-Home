@@ -7,8 +7,8 @@ namespace Tests\Feature\PaymentReports;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Ledger\Invoice;
@@ -169,12 +169,12 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
     private function imported(int $amount, bool $withCompanyId = true): array
     {
         $payer = $this->people->person(name: 'Imported Payer');
-        $line = new PricedLine(new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'A fee brought from before', new Money($amount, self::CURRENCY)));
+        $line = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A fee brought from before', new Money($amount, self::CURRENCY)));
         $sourceId = $this->unknownId()->value;
         $companyReference = $withCompanyId ? $this->company->chargedElsewhere($amount, self::CURRENCY, $this->app->make(ClockInterface::class)->now()) : null;
         $payment = $this->actors->actingAs(self::importActor(), function () use ($payer, $line, $sourceId, $amount, $companyReference): Payment {
             return DB::transaction(function () use ($payer, $line, $sourceId, $amount, $companyReference): Payment {
-                $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceKind::ByHand, [$line], $this->ledgerRows->day(0), originKey: 'import:'.$this->source->id->value.':invoice:'.$sourceId));
+                $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [$line], $this->ledgerRows->day(0), originKey: 'import:'.$this->source->id->value.':invoice:'.$sourceId));
                 $this->assertInstanceOf(Invoice::class, $invoice);
                 $payment = $this->ledger()->bringPayment(new NewPayment($payer, new Money($amount, self::CURRENCY), LedgerPaymentMethod::Plugin, MoneyImport::paymentKey($this->source->id->value, $sourceId), $this->ledgerRows->day(0), $this->linesOf($invoice)));
                 $this->assertInstanceOf(Payment::class, $payment);

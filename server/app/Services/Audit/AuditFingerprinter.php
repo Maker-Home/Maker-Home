@@ -15,6 +15,11 @@ namespace App\Services\Audit;
  * reads a row as it is about to be inserted and as it is read back, so the writer and the verifier
  * cannot disagree. A column added to the trail later is chained only where it holds a value, so an entry
  * written before it keeps its fingerprint, and setting or clearing the value still breaks the link.
+ *
+ * Four columns were renamed after entries were written under them: the word kind became type. The hash
+ * covers each column's name, so those four are hashed under the names they had, whatever the columns are
+ * called now, and a row is read under either name: an entry written on a fresh install before the rename
+ * carries the old names (AuditTrailColumns).
  */
 final readonly class AuditFingerprinter
 {
@@ -23,9 +28,9 @@ final readonly class AuditFingerprinter
 
     /** The columns a fingerprint covers: every column of an entry but its row key and its own fingerprint. */
     public const array CHAINED = [
-        'public_id', 'sequence', 'created_at', 'kind', 'action', 'actor_origin', 'actor_kind', 'actor_person_id',
-        'actor_integration_key_id', 'for_person_id', 'cause', 'credential_kind', 'credential_scope', 'operation_id',
-        'request_id', 'host', 'system_account', 'record_kind', 'record_public_id', 'record_table',
+        'public_id', 'sequence', 'created_at', 'type', 'action', 'actor_origin', 'actor_type', 'actor_person_id',
+        'actor_integration_key_id', 'for_person_id', 'cause', 'credential_type', 'credential_scope', 'operation_id',
+        'request_id', 'host', 'system_account', 'record_type', 'record_public_id', 'record_table',
         'changes', 'stated_address', 'connection_address', 'address_vouched_by', 'vouching_integration_key_id',
         'previous_fingerprint',
     ];
@@ -35,6 +40,14 @@ final readonly class AuditFingerprinter
      * those added to the trail after entries were already written, whose fingerprints did not cover them.
      */
     public const array CHAINED_WHEN_SET = ['sign_in_session_id'];
+
+    /** @var array<string, string> The columns hashed under the names they had when the first entries were written: column to that name. */
+    public const array HASHED_AS = [
+        'type' => 'kind',
+        'actor_type' => 'actor_kind',
+        'credential_type' => 'credential_kind',
+        'record_type' => 'record_kind',
+    ];
 
     /**
      * The fingerprint of an entry.
@@ -50,11 +63,15 @@ final readonly class AuditFingerprinter
         $columns = (array) $row;
         $facts = [];
         foreach (self::CHAINED as $column) {
-            if (! array_key_exists($column, $columns)) {
+            $hashedAs = self::HASHED_AS[$column] ?? $column;
+            if (array_key_exists($column, $columns)) {
+                $value = $columns[$column];
+            } elseif (array_key_exists($hashedAs, $columns)) {
+                $value = $columns[$hashedAs];
+            } else {
                 throw new \InvalidArgumentException("An audit entry has no {$column}.");
             }
-            $value = $columns[$column];
-            $facts[$column] = match ($column) {
+            $facts[$hashedAs] = match ($column) {
                 'sequence' => (int) (is_numeric($value) ? $value : 0),
                 'created_at' => $this->moment($value),
                 'changes' => $this->sorted(is_string($value) ? json_decode($value, true, 32, JSON_THROW_ON_ERROR) : $value),

@@ -6,8 +6,8 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
@@ -44,7 +44,7 @@ final class ImportMembershipsTest extends ImportsTestCase
 
         $shared = $this->linkedMembership($source->recordId, 'h1');
         $this->assertSame($shared->id, $this->linkedMembership($source->recordId, 'h2')->id, 'The member\'s record is linked to the household\'s one membership.');
-        $payer = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', 'h1')->sole();
+        $payer = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', 'h1')->sole();
         $this->assertSame($payer->localId(), $shared->person_id, 'It is opened from the payer\'s record.');
         $this->assertNotNull($shared->household_id);
         $this->assertSame(1, $this->stored(Membership::class)->where('household_id', $shared->household_id)->count(), 'No second membership is opened.');
@@ -74,7 +74,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame('Its household has no membership on this plan from the record of the person who pays for it.', $this->notPlacedOf($run)[0]->reason);
-        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first());
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->first());
     }
 
     public function test_family_plan_records_in_a_household_that_is_not_placed_open_nothing_and_are_listed_with_why(): void
@@ -94,11 +94,11 @@ final class ImportMembershipsTest extends ImportsTestCase
 
         $reasons = [];
         foreach ($this->unplacedOf($run) as $entry) {
-            $reasons[$entry->kind.':'.$entry->sourceReference] = $entry->reason;
+            $reasons[$entry->type.':'.$entry->sourceReference] = $entry->reason;
         }
         $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n1'] ?? null);
         $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n2'] ?? null);
-        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->first(), 'No membership is opened for either.');
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->first(), 'No membership is opened for either.');
     }
 
     public function test_a_plan_changed_at_the_source_shows_as_a_difference_on_both_plans(): void
@@ -172,7 +172,7 @@ final class ImportMembershipsTest extends ImportsTestCase
      */
     private function linkedMembership(?int $pluginId, string $outsideId): Membership
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Membership::class)->whereKey($link->localId())->sole();
     }
@@ -182,7 +182,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $source = $this->source();
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['one' => $plan]);
-        $this->held->hold($source->name(), self::personRecord('n1', 'Unpaid Sample'), new ImportedRecord(ImportKind::Memberships, 'n1:one', [
+        $this->held->hold($source->name(), self::personRecord('n1', 'Unpaid Sample'), new ImportedRecord(ImportType::Memberships, 'n1:one', [
             ImportFields::PERSON_REFERENCE => 'n1',
             ImportFields::PLAN_REFERENCE => 'one',
             ImportFields::STARTS_ON => $this->day(-10),
@@ -192,6 +192,6 @@ final class ImportMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($spans, $this->rows('membership_periods'), 'No span with no end is written for a field the record does not carry.');
-        $this->assertEquals([new UnplacedEntry(ImportKind::Memberships->value, 'n1:one', 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry(ImportType::Memberships->value, 'n1:one', 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.')], $this->notPlacedOf($run));
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -261,12 +261,12 @@ final readonly class RestSamples implements SampleChapter
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $start = $context->dayOf($context->walkStart);
         $made = 0;
-        foreach (SampleSetWords::DISCOUNT_CODES as $kind => [$text, $words]) {
+        foreach (SampleSetWords::DISCOUNT_CODES as $type => [$text, $words]) {
             if (isset($there[$text])) {
                 continue;
             }
-            $code = match ($kind) {
-                'live' => new NewDiscountCode($text, $words, InvoiceLineKind::ClassSeat, null, 100000),
+            $code = match ($type) {
+                'live' => new NewDiscountCode($text, $words, InvoiceLineType::ClassSeat, null, 100000),
                 'amount' => new NewDiscountCode($text, $words, null, new Money(500, $currency), null),
                 default => new NewDiscountCode($text, $words, null, null, 250000, startsOn: $start, endsOn: CarbonImmutable::parse($start)->addDays(30)->format('Y-m-d')),
             };

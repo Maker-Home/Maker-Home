@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Contract;
 
-use App\Enums\Contract\BreakingKind;
+use App\Enums\Contract\BreakingType;
 
 /**
  * One change from the released contract that would break a client built on it (docs/design.md API-2).
@@ -12,14 +12,14 @@ use App\Enums\Contract\BreakingKind;
 final readonly class BreakingChange
 {
     /**
-     * @param  BreakingKind  $kind  What kind of break it is.
+     * @param  BreakingType  $type  What type of break it is.
      * @param  string  $operation  The operation, as `<operationId> (<METHOD> <path>)`.
      * @param  string  $where  Where in the operation, such as `body.reason`.
      * @param  string  $released  What the released contract says, as JSON; `(none)` where it says nothing.
      * @param  string  $generated  What the code now declares, as JSON; `(none)` where it declares nothing.
      */
     public function __construct(
-        public BreakingKind $kind,
+        public BreakingType $type,
         public string $operation,
         public string $where,
         public string $released,
@@ -31,6 +31,6 @@ final readonly class BreakingChange
      */
     public function line(): string
     {
-        return "{$this->kind->value}  {$this->operation}  {$this->where}  released {$this->released}  generated {$this->generated}";
+        return "{$this->type->value}  {$this->operation}  {$this->where}  released {$this->released}  generated {$this->generated}";
     }
 }

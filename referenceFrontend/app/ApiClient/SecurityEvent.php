@@ -15,7 +15,7 @@ final readonly class SecurityEvent
      * The fields, as the contract names them.
      *
      * @param  string  $id  The item's id, as the queue names it.
-     * @param  SecurityEventKind|string  $kind  What was refused.
+     * @param  SecurityEventType|string  $type  What was refused.
      * @param  string|null  $rateLimitClass  A key of the rate limit class catalogue, for a limit; null otherwise.
      * @param  CountedBy|string|null  $countedBy  What the limit counts, for a limit; null otherwise.
      * @param  string  $subject  What the counts are against: an address (an IPv6 one as its /64), the caller as the log names it, or a few words naming the target. An email address is never shown: it is named by a fingerprint kept under a key of the server's own, which no list of addresses can be checked against.
@@ -25,7 +25,7 @@ final readonly class SecurityEvent
      */
     public function __construct(
         public string $id,
-        public SecurityEventKind|string $kind,
+        public SecurityEventType|string $type,
         public ?string $rateLimitClass,
         public CountedBy|string|null $countedBy,
         public string $subject,
@@ -45,7 +45,7 @@ final readonly class SecurityEvent
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            kind: Decode::caseOrValue(SecurityEventKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(SecurityEventType::class, Decode::asString(Decode::field($data, 'type'))),
             rateLimitClass: (Decode::field($data, 'rateLimitClass')) === null ? null : Decode::asString(Decode::field($data, 'rateLimitClass')),
             countedBy: (Decode::field($data, 'countedBy')) === null ? null : Decode::caseOrValue(CountedBy::class, Decode::asString(Decode::field($data, 'countedBy'))),
             subject: Decode::asString(Decode::field($data, 'subject')),
@@ -64,7 +64,7 @@ final readonly class SecurityEvent
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['kind'] = ($this->kind instanceof SecurityEventKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof SecurityEventType ? $this->type->value : $this->type);
         $fields['rateLimitClass'] = $this->rateLimitClass;
         $fields['countedBy'] = $this->countedBy === null ? null : ($this->countedBy instanceof CountedBy ? $this->countedBy->value : $this->countedBy);
         $fields['subject'] = $this->subject;

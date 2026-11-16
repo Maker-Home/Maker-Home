@@ -6,7 +6,7 @@ namespace App\Jobs\SignInPages;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInAccounts;
@@ -49,7 +49,7 @@ final class SendClaimLink extends QueuedJob
             return;
         }
         if ($signInAddresses->isTaken($this->address, $person)) {
-            $log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkKind' => LinkKind::Claim->value]);
+            $log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkType' => LinkType::Claim->value]);
 
             return;
         }

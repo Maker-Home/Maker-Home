@@ -203,7 +203,7 @@ final class SystemSettings
     }
 
     /**
-     * Whether a value is text of one line, with no break of any kind, and no longer than it may be. Text
+     * Whether a value is text of one line, with no break of any type, and no longer than it may be. Text
      * that is not UTF-8 is not a line.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value.

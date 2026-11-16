@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Memberships\MembershipImportFreshness;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
@@ -50,7 +50,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
             return $answers;
         }
         $links = [];
-        foreach ($this->columns->live(ImportLink::query())->where('kind', ImportLinkKind::Membership->value)->whereIn('membership_id', array_map(static fn (Membership $membership): int => $membership->id, $billed))->get() as $link) {
+        foreach ($this->columns->live(ImportLink::query())->where('type', ImportLinkType::Membership->value)->whereIn('membership_id', array_map(static fn (Membership $membership): int => $membership->id, $billed))->get() as $link) {
             $links[(int) $link->membership_id][] = $link;
         }
         $households = array_values(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $billed)));
@@ -76,7 +76,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
             }
             $answers[$membership->id] = $this->brought->at(
                 array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->plugin_id, $theirs))),
-                ImportKind::Memberships->value,
+                ImportType::Memberships->value,
                 array_map(static fn (ImportLink $link): string => $link->source_reference, $theirs),
                 array_values(array_unique(array_map(intval(...), $people))),
             );
@@ -98,7 +98,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
             return [];
         }
         $records = [];
-        foreach ($this->columns->live(ImportLink::query())->where('kind', ImportLinkKind::Person->value)->whereIn('person_id', $personIds)->get() as $link) {
+        foreach ($this->columns->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->whereIn('person_id', $personIds)->get() as $link) {
             $records[(int) $link->person_id][$link->plugin_id][$link->source_reference] = true;
         }
 

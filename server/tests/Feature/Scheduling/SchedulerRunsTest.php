@@ -60,7 +60,7 @@ final class SchedulerRunsTest extends TestCase
         }
         $purge = DB::table('scheduler_runs')->where('job', PurgeSchedulerRuns::key())->where('started_at', $midnight->format('Y-m-d H:i:s.uP'))->first();
         $this->assertNotNull($purge);
-        $this->assertSame(['succeeded', null, getmypid()], [$purge->status, $purge->error, (int) $purge->process_id]);
+        $this->assertSame(['succeeded', null, getmypid()], [$purge->state, $purge->error, (int) $purge->process_id]);
         $this->assertSame(0, DB::table('scheduler_runs')->where('job', $old)->count(), 'The purge ran in the tick.');
         $this->assertSame(1, DB::table('scheduler_runs')->where('job', $recent)->count());
     }
@@ -77,7 +77,7 @@ final class SchedulerRunsTest extends TestCase
 
         $row = DB::table('scheduler_runs')->where('job', $key)->first();
         $this->assertNotNull($row);
-        $this->assertSame(['failed', 'The job broke.'], [$row->status, $row->error]);
+        $this->assertSame(['failed', 'The job broke.'], [$row->state, $row->error]);
         $this->assertNotNull($row->ended_at);
     }
 
@@ -96,8 +96,8 @@ final class SchedulerRunsTest extends TestCase
         $this->runCommand('schedule:run');
 
         $this->assertTrue($ran, 'Once its run before let go, it ran.');
-        $this->assertSame(['skipped', 'succeeded'], DB::table('scheduler_runs')->where('job', $key)->orderBy('id')->pluck('status')->all());
-        $this->assertStringStartsWith('Skipped', (string) DB::table('scheduler_runs')->where('job', $key)->where('status', 'skipped')->value('error'));
+        $this->assertSame(['skipped', 'succeeded'], DB::table('scheduler_runs')->where('job', $key)->orderBy('id')->pluck('state')->all());
+        $this->assertStringStartsWith('Skipped', (string) DB::table('scheduler_runs')->where('job', $key)->where('state', 'skipped')->value('error'));
     }
 
     public function test_a_background_run_is_ended_by_the_process_that_finishes_it(): void
@@ -112,7 +112,7 @@ final class SchedulerRunsTest extends TestCase
             $events->dispatch(new ScheduledTaskStarting($event));
             $events->dispatch(new ScheduledTaskFinished($event, 0.01));
         }
-        $whileRunning = DB::table('scheduler_runs')->whereIn('job', [$key, $key.'-fails'])->pluck('status')->all();
+        $whileRunning = DB::table('scheduler_runs')->whereIn('job', [$key, $key.'-fails'])->pluck('state')->all();
         $succeeding->exitCode = 0;
         $failing->exitCode = 3;
         $events->dispatch(new ScheduledBackgroundTaskFinished($succeeding));
@@ -163,7 +163,7 @@ final class SchedulerRunsTest extends TestCase
     }
 
     /**
-     * The status and the error of a job's one run row.
+     * The state and the error of a job's one run row.
      *
      * @param  string  $job  The job's key.
      * @return array{0: string, 1: ?string}
@@ -174,6 +174,6 @@ final class SchedulerRunsTest extends TestCase
         $this->assertNotNull($row);
         $this->assertInstanceOf(\stdClass::class, $row);
 
-        return [(string) $row->status, $row->error === null ? null : (string) $row->error];
+        return [(string) $row->state, $row->error === null ? null : (string) $row->error];
     }
 }

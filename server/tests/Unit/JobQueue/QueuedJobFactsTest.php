@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The facts the queue keeps in a job's payload (docs/design.md section 5.5, LOG-2): read back only when
- * whole, with ids that are public ids, and the kind made from Laravel's name for the job.
+ * whole, with ids that are public ids, and the type made from Laravel's name for the job.
  */
 final class QueuedJobFactsTest extends TestCase
 {
@@ -30,25 +30,25 @@ final class QueuedJobFactsTest extends TestCase
         $facts = new QueuedJobFacts('Kq7mZx2NvR9tLb4WpY8sHd', 'sendMessage', null, null, null);
         $text = (string) json_encode(['job' => 'x', QueuedJobFacts::PAYLOAD_KEY => $facts->toArray()]);
 
-        $this->assertStringContainsString(QueuedJobFacts::opening('Kq7mZx2NvR9tLb4WpY8sHd').',"kind":"sendMessage"', $text);
+        $this->assertStringContainsString(QueuedJobFacts::opening('Kq7mZx2NvR9tLb4WpY8sHd').',"type":"sendMessage"', $text);
         $this->assertStringContainsString(QueuedJobFacts::opening(), $text);
     }
 
     public function test_a_payload_without_whole_facts_has_none_and_a_bad_id_is_dropped(): void
     {
         $this->assertNull(QueuedJobFacts::fromPayload([]));
-        $this->assertNull(QueuedJobFacts::fromPayload([QueuedJobFacts::PAYLOAD_KEY => ['id' => 'short', 'kind' => 'x']]));
-        $facts = QueuedJobFacts::fromPayload([QueuedJobFacts::PAYLOAD_KEY => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'kind' => 'x', 'requestId' => 'not an id', 'forPersonId' => 7]]);
+        $this->assertNull(QueuedJobFacts::fromPayload([QueuedJobFacts::PAYLOAD_KEY => ['id' => 'short', 'type' => 'x']]));
+        $facts = QueuedJobFacts::fromPayload([QueuedJobFacts::PAYLOAD_KEY => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'type' => 'x', 'requestId' => 'not an id', 'forPersonId' => 7]]);
         $this->assertNotNull($facts);
         $this->assertSame([null, null], [$facts->requestId, $facts->forPersonId]);
     }
 
-    public function test_the_kind_is_the_short_class_name_in_lower_camel_case(): void
+    public function test_the_type_is_the_short_class_name_in_lower_camel_case(): void
     {
         $this->assertSame(['purgeSecurityEvents', 'closure', 'deliverHook'], [
-            QueuedJobFacts::kindOf('App\Jobs\RateLimits\PurgeSecurityEvents'),
-            QueuedJobFacts::kindOf('Closure'),
-            QueuedJobFacts::kindOf('DeliverHook'),
+            QueuedJobFacts::typeOf('App\Jobs\RateLimits\PurgeSecurityEvents'),
+            QueuedJobFacts::typeOf('Closure'),
+            QueuedJobFacts::typeOf('DeliverHook'),
         ]);
     }
 }

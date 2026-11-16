@@ -8,7 +8,7 @@ use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
@@ -44,7 +44,7 @@ use Illuminate\Support\ServiceProvider;
  * It fulfils the seam by which the calendar asks what events are to a person ({@see RegistrationFacts})
  * with {@see RegistrationFactsReader}. It adds the registrations not canceled to the seats an event has
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
- * handler that confirms a registration once its lines are paid, for the kinds `classSeat` and
+ * handler that confirms a registration once its lines are paid, for the types `classSeat` and
  * `materialsFee`; and registers what follows a charge of the origin `eventRegistration`: a charge that
  * failed or was dropped cancels the registrations it was for. It resolves the path parameter
  * `eventRegistrationId`, registers its holder of references to people for a merge, and declares the two
@@ -71,10 +71,10 @@ final class RegistrationsServiceProvider extends ServiceProvider
     {
         $this->app->make(SeatsTaken::class)->add('registrations', fn (array $eventKeys): array => $this->app->make(RegistrationReader::class)->seatsTaken($eventKeys));
         $things = $this->app->make(QuotableThings::class);
-        $things->add(InvoiceLineKind::ClassSeat, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->seat($ask));
-        $things->add(InvoiceLineKind::MaterialsFee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->materials($ask));
-        foreach ([InvoiceLineKind::ClassSeat, InvoiceLineKind::MaterialsFee] as $kind) {
-            $this->app->make(PaidLineHandlers::class)->register($kind, fn (): PaidLineHandler => $this->app->make(RegistrationPaidLines::class));
+        $things->add(InvoiceLineType::ClassSeat, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->seat($ask));
+        $things->add(InvoiceLineType::MaterialsFee, fn (QuoteAsk $ask): ?DueItem => $this->app->make(RegistrationQuotes::class)->materials($ask));
+        foreach ([InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee] as $type) {
+            $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RegistrationPaidLines::class));
         }
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::EventRegistration, function (Charge $charge): void {
             $this->app->make(Registrations::class)->undoFailed($charge);

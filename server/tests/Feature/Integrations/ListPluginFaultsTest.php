@@ -27,7 +27,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $as);
 
         $response->assertStatus(200)->assertJsonPath('nextCursor', null)->assertJsonCount(2, 'items')
-            ->assertJsonPath('items.0.kind', 'nonsense')->assertJsonPath('items.1.kind', 'threw')
+            ->assertJsonPath('items.0.type', 'nonsense')->assertJsonPath('items.1.type', 'threw')
             ->assertJsonPath('items.0.action', 'messageTransportInterface.selfTest')
             ->assertJsonPath('items.0.summary', 'A value it answered breaks its contract.')
             ->assertJsonPath('items.1.action', 'messageTransportInterface.selfTest')
@@ -44,7 +44,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $other)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults?kind=threw', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults?type=threw', headers: $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 }

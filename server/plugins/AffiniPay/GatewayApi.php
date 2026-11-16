@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
  * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
  * limit and a size limit. A call that cannot reach the gateway in time is a time-out fault, and one whose
  * answer passes the size limit is a failure; the plugin decides what every other answer means. A transfer
- * that failed is logged at warning with the kind of its failure and its cURL error number alone, so a
+ * that failed is logged at warning with the type of its failure and its cURL error number alone, so a
  * certificate that does not verify, which can mean the call was intercepted, is told apart from an
  * outage in the log, while the fault keeps its fixed words. The key and the address are never in a fault
  * or the log.
@@ -144,7 +144,7 @@ final readonly class GatewayApi
     }
 
     /**
-     * What is logged of a transfer that failed: the kind of the library's failure and the cURL error
+     * What is logged of a transfer that failed: the type of the library's failure and the cURL error
      * number its message begins with, and nothing else of the message, which names the address.
      *
      * @param  \Throwable  $failed  What the client threw.
@@ -158,10 +158,10 @@ final readonly class GatewayApi
                 $cause = $inner;
             }
         }
-        $kind = strrchr('\\'.$cause::class, '\\');
+        $type = strrchr('\\'.$cause::class, '\\');
 
         return [
-            'failure' => substr($kind === false ? $cause::class : $kind, 1),
+            'failure' => substr($type === false ? $cause::class : $type, 1),
             'curlError' => preg_match('/^cURL error (\d{1,4}):/', $cause->getMessage(), $match) === 1 ? (int) $match[1] : null,
         ];
     }

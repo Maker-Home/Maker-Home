@@ -38,7 +38,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
-        $body = ['personId' => $payer->public_id, 'lines' => [['kind' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'A fee.'];
+        $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]]], 'reason' => 'A fee.'];
 
         $this->refusedTwice(fn (): TestResponse => $this->callOperation('POST', '/api/v1/invoices', $body, $as));
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
@@ -54,7 +54,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
         [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
-        $body = ['kind' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
+        $body = ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
 
         $this->refusedTwice(fn (): TestResponse => $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $as));
 

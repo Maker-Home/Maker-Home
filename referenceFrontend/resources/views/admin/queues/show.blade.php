@@ -48,7 +48,7 @@
         <x-grid data-testid="queueItems">
             @foreach ($items->items as $item)
                 @php
-                    $kind = $item->record->kind instanceof \BackedEnum ? (string) $item->record->kind->value : $item->record->kind;
+                    $type = $item->record->type instanceof \BackedEnum ? (string) $item->record->type->value : $item->record->type;
                     $takenByMe = $item->takenBy !== null && $item->takenBy->id === $personId;
                 @endphp
                     <section class="card" aria-labelledby="item-{{ $item->id }}" data-testid="queueItem">
@@ -57,9 +57,9 @@
                                 @if ($item->person !== null)
                                     <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
                                 @elseif ($item->securityEvent !== null)
-                                    {{ $word('event', $item->securityEvent->kind) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
+                                    {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
                                 @else
-                                    {{ $word('record', $kind) }}
+                                    {{ $word('record', $type) }}
                                 @endif
                             </h2>
                             @if ($links[$item->id] !== null)
@@ -73,7 +73,7 @@
                             <dl class="row mb-3">
                                 @if ($item->securityEvent !== null)
                                     <dt class="col-5">What happened</dt>
-                                    <dd class="col-7" data-testid="eventKind">{{ $word('event', $item->securityEvent->kind) }}</dd>
+                                    <dd class="col-7" data-testid="eventType">{{ $word('event', $item->securityEvent->type) }}</dd>
                                     @if ($item->securityEvent->rateLimitClass !== null)
                                         <dt class="col-5">Limit</dt>
                                         <dd class="col-7">{{ Words::of($item->securityEvent->rateLimitClass) }}{{ $item->securityEvent->countedBy !== null ? ', per '.(str_starts_with($word('per', $item->securityEvent->countedBy), 'IP') ? $word('per', $item->securityEvent->countedBy) : lcfirst($word('per', $item->securityEvent->countedBy))) : '' }}</dd>

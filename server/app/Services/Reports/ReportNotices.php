@@ -24,7 +24,7 @@ use App\Support\System\SystemSettings;
  * made, to its person, so nobody waits for one that never comes; and a schedule's post
  * to a shared place. None carries a row: the person opens the run, which shows them only what they may
  * see. A post says the report's name and its day, and how many rows it found only for a report that
- * holds no personal data: a count of people of one kind is told to everyone in the place, so for a
+ * holds no personal data: a count of people of one type is told to everyone in the place, so for a
  * report that holds personal data the post carries no count (SLK-9). A link goes only while the
  * frontend's address is set, and the words read whole without one. Each is sent outside any
  * transaction, once for one run or one schedule's day, the notifier sending nothing twice for one origin.

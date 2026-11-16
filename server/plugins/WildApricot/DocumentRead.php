@@ -111,7 +111,7 @@ final readonly class DocumentRead
     /**
      * The cursor of the read, packed.
      *
-     * @param  string  $front  The front of a cursor of its kind.
+     * @param  string  $front  The front of a cursor of its type.
      */
     public function cursor(string $front): string
     {
@@ -133,7 +133,7 @@ final readonly class DocumentRead
     /**
      * The read a cursor this source gave stands at, or null for one it did not give.
      *
-     * @param  string  $front  The front of a cursor of the kind read.
+     * @param  string  $front  The front of a cursor of the type read.
      * @param  string  $cursor  The cursor.
      * @param  int  $maximumBytes  The most its contents may take once unpacked.
      */

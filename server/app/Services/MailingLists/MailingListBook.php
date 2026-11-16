@@ -6,7 +6,7 @@ namespace App\Services\MailingLists;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\MailingLists\MailingList;
 use App\Models\Memberships\Plan;
@@ -103,7 +103,7 @@ final readonly class MailingListBook
             if ($change->changesTheList() && $locked->retired_at !== null) {
                 return new Refusal(RefusalCode::Malformed, 'A retired list is not changed.', 'The list is retired.', ['retired' => 'The list is retired already.']);
             }
-            if ($change->openToPublic === true && $locked->kind !== MailingListKind::Subscribed) {
+            if ($change->openToPublic === true && $locked->type !== MailingListType::Subscribed) {
                 return new Refusal(RefusalCode::Malformed, 'Only a list people join can be open to the public.', 'openToPublic is for a subscribed list.', ['openToPublic' => 'A computed list follows the roll, and nobody asks to join it.']);
             }
             $locked->fill(array_filter([
@@ -141,7 +141,7 @@ final readonly class MailingListBook
      */
     public static function takesSignUps(MailingList $list): bool
     {
-        return $list->kind === MailingListKind::Subscribed && $list->open_to_public && $list->retired_at === null && $list->in_charge === MailingListCharge::System;
+        return $list->type === MailingListType::Subscribed && $list->open_to_public && $list->retired_at === null && $list->in_charge === MailingListCharge::System;
     }
 
     /**
@@ -178,7 +178,7 @@ final readonly class MailingListBook
     public function takingSignUps(PageRequest $request): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = MailingList::query()->where('kind', MailingListKind::Subscribed->value)->where('open_to_public', true)
+        $query = MailingList::query()->where('type', MailingListType::Subscribed->value)->where('open_to_public', true)
             ->whereNull('retired_at')->where('in_charge', MailingListCharge::System->value)->orderBy('id');
 
         /** @var Page<MailingList>|Refusal */
@@ -211,7 +211,7 @@ final readonly class MailingListBook
             $list = new MailingList([
                 'name' => $writing->name,
                 'description' => $writing->description,
-                'kind' => $writing->kind,
+                'type' => $writing->type,
                 'people_set' => $writing->set?->key,
                 'people_set_record' => $writing->set?->recordId,
                 'open_to_public' => $writing->openToPublic,

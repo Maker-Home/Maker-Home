@@ -24,7 +24,7 @@ final class ActorsTest extends AgainTestCase
         $entries = DB::table('audit_entries')->where('id', '>', $before)->where('operation_id', 'giveSecondFactorAgain')->get();
         $this->assertNotEmpty($entries, 'The proof is on the trail.');
         foreach ($entries as $entry) {
-            $this->assertSame('person', $entry->actor_kind);
+            $this->assertSame('person', $entry->actor_type);
             $this->assertSame($browser['person']->public_id, $entry->actor_person_id);
             $this->assertSame('203.0.113.40', $entry->stated_address);
             $this->assertSame($this->frontend->key->public_id, $entry->vouching_integration_key_id);

@@ -11,7 +11,7 @@
 @php
     $form = ChangePassword::FORM;
     $passkey = $proof !== null && $proof->passkeyOptions !== null;
-    $lengthHint = 'At least '.$security->leastPasswordLength.' characters.'.($security->suggestedPasswordLength !== null ? ' We suggest '.$security->suggestedPasswordLength.' or more.' : '').' Any characters will do.';
+    $lengthHint = 'At least '.$security->minPasswordLength.' characters.'.($security->suggestedPasswordLength !== null ? ' We suggest '.$security->suggestedPasswordLength.' or more.' : '').' Any characters will do.';
 @endphp
 <x-layouts.portal title="Change your password" width="reading">
     @if ($passkey)

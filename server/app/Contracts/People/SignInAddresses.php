@@ -19,7 +19,7 @@ use App\Support\Refusal;
  *
  * A change is made here only once it is confirmed from the new address; asking for that confirmation,
  * and the fresh proof, belong to the sign-in part. A change for another person first records that a
- * photo ID was seen, of what kind and by whom, and that check allows one change. Every change is
+ * photo ID was seen, of what type and by whom, and that check allows one change. Every change is
  * written as a {@see SignInAddressChange}, holding the address replaced where no later edit reaches it,
  * and announces `signInAddress.changed` naming the new point and that record, so the notice reaches the
  * old address, the undo can restore it, and the person's other sign-in sessions end (MSG-2, SEC-21). A
@@ -93,7 +93,7 @@ interface SignInAddresses
      * a change to one address.
      *
      * @param  Person  $person  The person whose ID was seen.
-     * @param  string  $idKindSeen  What kind of document it was.
+     * @param  string  $idTypeSeen  What type of document it was.
      * @param  Person  $seenBy  The admin.
      * @param  string  $newAddress  The address the admin asks for, the only one the check allows.
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission, which
@@ -104,7 +104,7 @@ interface SignInAddresses
      *
      * @throws RecordGone When either was merged into another person.
      */
-    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal;
+    public function recordIdSeen(Person $person, string $idTypeSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal;
 
     /**
      * Make an address a person's sign-in address for them, once it is confirmed from that address: how

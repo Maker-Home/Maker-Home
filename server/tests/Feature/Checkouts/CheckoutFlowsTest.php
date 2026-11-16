@@ -14,13 +14,13 @@ use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Checkouts\CheckoutsState;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -150,7 +150,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $this->assertSame(PaymentsChargeState::Pending, $charge->state);
         $this->assertNull($charge->payment_method_id, 'The checkout saved no method.');
         $this->company->settle($charge->public_id, new \DateTimeImmutable);
-        $report = new PaymentReport(PaymentReportKind::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
+        $report = new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
 
         $this->report($plugin, $report, $report);
         $this->assertSame(PaymentsChargeState::Pending, $charge->refresh()->state, 'The report is a prompt: nothing is settled in the call.');
@@ -203,8 +203,8 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
         $old = $this->savedFake($payer, $plugin, 'tryAgainLater');
-        $invoice = $this->ledgerRows->invoice($payer, [2100], InvoiceLineKind::ServiceTerm, forId: $this->unknownId()->value);
-        $other = $this->ledgerRows->invoice($payer, [900], InvoiceLineKind::ServiceTerm, forId: $this->unknownId()->value);
+        $invoice = $this->ledgerRows->invoice($payer, [2100], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
+        $other = $this->ledgerRows->invoice($payer, [900], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
         $failed = $this->payments->charge($invoice);
         $otherFailed = $this->payments->charge($other);
         $this->work();
@@ -238,7 +238,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
     {
         $plugin = $this->fakePlugin();
         $payer = $this->people->person();
-        $invoice = $this->ledgerRows->invoice($payer, [500], InvoiceLineKind::ServiceTerm, forId: $this->unknownId()->value);
+        $invoice = $this->ledgerRows->invoice($payer, [500], InvoiceLineType::ServiceTerm, forId: $this->unknownId()->value);
         $token = $this->linkToken($this->openCase($invoice, null));
         [$member, $as] = $this->signedIn();
         DB::transaction(fn (): mixed => $this->app->make(CheckoutPauses::class)->pauseByHand('A test pauses checkout.'));
@@ -282,7 +282,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $ledger = $this->app->make(LedgerReader::class);
         $lines = $ledger->linesOf($invoice);
         $cause = $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
-        $opening = new RecoveryOpening($lines[0]->kind, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
+        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
         $caseId = DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening));
         $this->assertIsString($caseId);
         $case = $this->app->make(RecoveryReader::class)->find($caseId);
@@ -299,7 +299,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
      */
     private function linkToken(RecoveryCase $case): array
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $case->public_id);
+        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }
@@ -317,7 +317,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
     {
         $source = $this->app->make(CountingCheckoutGuard::class)->sources(new CheckoutAttempt(CheckoutFixture::ADDRESS, payerPersonId: $payer->public_id), null)[0];
 
-        return (int) DB::table('checkout_attempt_counts')->where('source_kind', $source->kind->value)->where('source_key', $source->key)->sum('declines');
+        return (int) DB::table('checkout_attempt_counts')->where('source_type', $source->type->value)->where('source_key', $source->key)->sum('declines');
     }
 
     /**

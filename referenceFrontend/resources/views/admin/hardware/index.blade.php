@@ -48,7 +48,7 @@
                         @php($lastSeen = HardwareWords::lastSeen($piece, $now))
                         <tr data-testid="hardwareRow">
                             <td>{{ $piece->name }}</td>
-                            <td>{{ HardwareWords::kind($piece->kind) }}</td>
+                            <td>{{ HardwareWords::type($piece->type) }}</td>
                             <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
                             <td data-testid="hardwareStatus">
                                 <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
@@ -59,8 +59,8 @@
                                 @if ($lastSeen !== null)
                                     <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
                                 @endif
-                                @if ($piece->setUpEndsAt !== null)
-                                    <div class="form-hint" data-testid="hardwareCodeWaits">A set-up code works until {{ $moments->show($piece->setUpEndsAt) }}.</div>
+                                @if ($piece->setUpExpiresAt !== null)
+                                    <div class="form-hint" data-testid="hardwareCodeWaits">A set-up code works until {{ $moments->show($piece->setUpExpiresAt) }}.</div>
                                 @endif
                             </td>
                             <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}</td>

@@ -22,7 +22,7 @@ final readonly class PaymentSettlementPage
         public ?string $nextCursor,
     ) {
         if (! PaymentFields::isListOf($settlements, PaymentSettlement::class)) {
-            throw new PluginNonsense('A page holds a list of values of its kind, and nothing else.');
+            throw new PluginNonsense('A page holds a list of values of its type, and nothing else.');
         }
         if ($nextCursor !== null && ! PaymentFields::isCompanyReference($nextCursor)) {
             throw new PluginNonsense('A page\'s cursor has 1 to '.PaymentFields::REFERENCE_MAX_LENGTH.' printable characters.');

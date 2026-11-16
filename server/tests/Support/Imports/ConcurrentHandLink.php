@@ -7,9 +7,9 @@ namespace Tests\Support\Imports;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Models\Imports\ImportLink;
 use App\Services\Imports\HandLinks;
 use App\Services\Integrations\PluginFolders;
@@ -78,7 +78,7 @@ final class ConcurrentHandLink
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $actor = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'test:twoHandLinksAtOnce');
+        $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoHandLinksAtOnce');
         try {
             $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): ImportLink|Refusal => $database->transaction(static fn (): ImportLink|Refusal => $links->linkPerson($source, $reference, $person)));
         } catch (QueryException) {

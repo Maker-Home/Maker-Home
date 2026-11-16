@@ -61,7 +61,7 @@ final class AdminSearchTest extends AdminScreenTestCase
      */
     public static function group(string $group, array $lines, ?string $nextCursor = null): array
     {
-        return ['group' => $group, 'lines' => A::list($lines, $nextCursor)];
+        return ['group' => $group, 'results' => A::list($lines, $nextCursor)];
     }
 
     /**
@@ -149,7 +149,7 @@ final class AdminSearchTest extends AdminScreenTestCase
                 $last = $line;
             }
             $drawn[trim((string) $group->querySelector('.card-title')?->textContent)] = [
-                count($group->querySelectorAll('[data-testid="searchLine"]')),
+                count($group->querySelectorAll('[data-testid="searchResult"]')),
                 $last?->getAttribute('data-testid') === 'searchSeeAll' ? trim((string) $last->textContent) : null,
             ];
         }
@@ -160,7 +160,7 @@ final class AdminSearchTest extends AdminScreenTestCase
             'Plans' => [3, 'See all plans'],
             'Rooms' => [3, null],
         ], $drawn, 'More lines than are drawn, or a further page, is shown as See all, the group\'s last line.');
-        $page->assertSee('href="http://localhost/admin/search/people?search=sample" data-mh-search-line data-testid="searchSeeAll"', false);
+        $page->assertSee('href="http://localhost/admin/search/people?search=sample" data-mh-search-result data-testid="searchSeeAll"', false);
         $page->assertDontSee('Sample person 9')->assertDontSee('Sample plan 4');
     }
 
@@ -177,7 +177,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=course');
 
         self::assertAdminPage($page);
-        $this->assertSame(['Second kept', 'Fourth kept', 'First gone Retired'], self::texts($page, '[data-testid="searchLine"]'));
+        $this->assertSame(['Second kept', 'Fourth kept', 'First gone Retired'], self::texts($page, '[data-testid="searchResult"]'));
         $this->assertSame(['See all courses'], self::texts($page, '[data-testid="searchSeeAll"]'));
     }
 
@@ -218,18 +218,18 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['People', 'Events', 'Plans'], self::texts($page, '[data-testid="searchGroup"] .card-title'));
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'" data-mh-search-line data-testid="searchLine"', false);
-        $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'" data-mh-search-line data-testid="searchLine"', false);
-        $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-mh-search-line data-testid="searchLine"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'" data-mh-search-result data-testid="searchResult"', false);
+        $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'" data-mh-search-result data-testid="searchResult"', false);
+        $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-mh-search-result data-testid="searchResult"', false);
         $page->assertSee('<mark>Alex</mark> Sample', false);
         $page->assertSee('Sample plan · In good standing');
         $this->assertSame(['See all events'], self::texts($page, '[data-testid="searchSeeAll"]'), 'Only the group the server offers a further page of has See all.');
-        $page->assertSee('href="http://localhost/admin/search/events?search=alex" data-mh-search-line data-testid="searchSeeAll"', false);
+        $page->assertSee('href="http://localhost/admin/search/events?search=alex" data-mh-search-result data-testid="searchSeeAll"', false);
         $page->assertDontSee('mh-card__more', false);
         $page->assertSee('value="alex"', false)->assertDontSee(self::NOTHING);
         $calls = $this->api->callsTo('GET', self::GROUPS);
         $this->assertCount(1, $calls);
-        $this->assertSame(['search' => 'alex', 'lineLimit' => '8'], $calls[0]['query'], 'The admin\'s area asks for every group, eight lines of each, and the server leaves out what the person may not search.');
+        $this->assertSame(['search' => 'alex', 'resultLimit' => '8'], $calls[0]['query'], 'The admin\'s area asks for every group, eight lines of each, and the server leaves out what the person may not search.');
     }
 
     public function test_one_group_alone_is_drawn_when_one_has_lines(): void
@@ -291,7 +291,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-testid="searchUnavailable"', false)->assertSee(self::NOT_SET_UP);
         $this->assertSame(['People › Plans'], self::texts($page, '[data-testid="goToLine"]'));
-        $page->assertSee('href="http://localhost/admin/plans" data-mh-search-line data-testid="goToLine"', false);
+        $page->assertSee('href="http://localhost/admin/plans" data-mh-search-result data-testid="goToLine"', false);
         $page->assertDontSee(self::NOTHING)->assertDontSee('A developer\'s message the page never shows.');
     }
 
@@ -341,8 +341,8 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['Past', 'Retired'], self::texts($page, '[data-testid="searchLinePast"]'));
-        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-mh-search-line data-testid="searchLine"  data-past >', false);
-        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/admin/courses/'.A::id('kept').'" data-mh-search-line data-testid="searchLine" >', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-mh-search-result data-testid="searchResult"  data-past >', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/admin/courses/'.A::id('kept').'" data-mh-search-result data-testid="searchResult" >', false);
     }
 
     public function test_a_group_with_no_page_of_its_own_draws_its_lines_without_a_link(): void
@@ -356,7 +356,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=sample');
 
         self::assertAdminPage($page);
-        $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchLine" >', false);
+        $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchResult" >', false);
         $page->assertDontSee(A::id('bill'))->assertDontSee(A::id('room'));
     }
 
@@ -410,7 +410,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_see_all_lists_one_group_a_page_at_a_time_with_next_and_previous_and_no_total(): void
     {
         $this->signInHolding(['events.event.viewAll']);
-        $path = self::GROUPS.'/events/lines';
+        $path = self::GROUPS.'/events/results';
         $this->api->answer('GET', $path, 200, A::list([self::line('first', 'Open night')], 'pageTwo'));
         $this->api->answer('GET', $path, 200, A::list([self::line('second', 'Late night')], 'pageThree'));
         $this->api->answer('GET', $path, 200, A::list([self::line('third', 'Last night')]));
@@ -444,7 +444,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_see_all_says_when_search_cannot_answer(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS.'/people/lines', 503, A::refusal('unavailable', self::NOT_WORKING));
+        $this->api->answer('GET', self::GROUPS.'/people/results', 503, A::refusal('unavailable', self::NOT_WORKING));
 
         $page = $this->get('/admin/search/people?search=alex');
 
@@ -459,6 +459,6 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->get('/admin/search/people?search=a')->assertRedirect('http://localhost/admin/search?search=a');
         $this->get('/admin/search/people')->assertRedirect('http://localhost/admin/search');
         $this->get('/admin/search/nothingHere?search=alex')->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('GET', self::GROUPS.'/people/lines'));
+        $this->assertSame([], $this->api->callsTo('GET', self::GROUPS.'/people/results'));
     }
 }

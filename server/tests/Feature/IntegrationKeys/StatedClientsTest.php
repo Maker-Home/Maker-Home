@@ -21,7 +21,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers'], ['system.job.view']);
-        $this->read($admin['headers'], $made['id'])->assertJsonPath('clientName', null)->assertJsonPath('clientVersion', null)->assertJsonPath('lastCalledAt', null);
+        $this->read($admin['headers'], $made['id'])->assertJsonPath('clientName', null)->assertJsonPath('clientVersion', null)->assertJsonPath('lastUsedAt', null);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => 'makerhome-reader/1.4.0 (bench)'])->assertStatus(200);
 
@@ -55,13 +55,13 @@ final class StatedClientsTest extends IntegrationKeysTestCase
             $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => $header])->assertStatus(200);
 
             $read = $this->read($admin['headers'], $made['id']);
-            $this->assertNotNull($read->json('lastCalledAt'), $case);
+            $this->assertNotNull($read->json('lastUsedAt'), $case);
             $this->assertSame([null, null], [$read->json('clientName'), $read->json('clientVersion')], $case);
         }
         $missing = $this->makeKey($admin['headers'], ['system.job.view']);
         $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($missing['key'], $this->address, null));
         $this->read($admin['headers'], $missing['id'])->assertJsonPath('clientName', null)->assertJsonPath('clientVersion', null);
-        $this->assertNotNull($this->read($admin['headers'], $missing['id'])->json('lastCalledAt'));
+        $this->assertNotNull($this->read($admin['headers'], $missing['id'])->json('lastUsedAt'));
     }
 
     public function test_two_calls_in_ten_seconds_write_once_and_a_call_writes_no_audit_entry(): void

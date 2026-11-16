@@ -7,7 +7,7 @@ namespace App\Models\IntegrationKeys;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Hardware\Hardware;
@@ -26,13 +26,13 @@ use Illuminate\Database\Eloquent\Model;
  *
  * The key's text is `mhk_<short id>_<secret>`. The record keeps the short id, by which a presented key is
  * found, and the secret's SHA-256 hash, a secret to the audit trail, which says only that it changed. It
- * is live while it is not revoked and its end, if it has one, is still to come. Its kind follows from
+ * is live while it is not revoked and its end, if it has one, is still to come. Its type follows from
  * its permissions and is not stored. A stored permission the catalogue no longer holds is left out of
  * what it was given, so such a key holds less and never more; a renamed permission is a migration of
  * the column. A frontend's key that holds the mark of a first-party frontend names the one registered
  * client it serves, set when it is made and never changed; no other key names one (API-17, API-13).
  * A key made for a piece of hardware names it, set when it is made and never changed, and is of the
- * hardware's kind whatever its permissions say; no other key names one (D38, R586).
+ * hardware's type whatever its permissions say; no other key names one (D38, R586).
  *
  * @property int $id
  * @property string $public_id
@@ -40,8 +40,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name What the admin called it.
  * @property list<string> $permissions The catalogue keys of what it was given.
  * @property string $secret_hash The SHA-256 of the secret, in hexadecimal.
- * @property ?CarbonImmutable $ends_at When it stops working; null for no end.
- * @property ?int $expected_every_seconds How often it is expected to call at least; null for no expectation.
+ * @property ?CarbonImmutable $expires_at When it stops working; null for no end.
+ * @property ?int $heartbeat_interval_seconds How often it is expected to call at least; null for no expectation.
  * @property string $made_by_person The public id of the person who made it or last replaced it.
  * @property ?string $client_id The public id of the client a marked frontend's key serves; null for any other key.
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
@@ -50,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('integration_keys')]
-#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'client_id', 'revoked_at', 'hardware_id'])]
+#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'expires_at', 'heartbeat_interval_seconds', 'made_by_person', 'client_id', 'revoked_at', 'hardware_id'])]
 final class IntegrationKey extends Model implements AuditedRecord
 {
     use Audited;
@@ -85,8 +85,8 @@ final class IntegrationKey extends Model implements AuditedRecord
             'name' => AuditClass::Ordinary,
             'permissions' => AuditClass::Ordinary,
             'secret_hash' => AuditClass::Secret,
-            'ends_at' => AuditClass::Ordinary,
-            'expected_every_seconds' => AuditClass::Ordinary,
+            'expires_at' => AuditClass::Ordinary,
+            'heartbeat_interval_seconds' => AuditClass::Ordinary,
             'made_by_person' => AuditClass::Ordinary,
             'client_id' => AuditClass::Ordinary,
             'revoked_at' => AuditClass::Ordinary,
@@ -131,16 +131,16 @@ final class IntegrationKey extends Model implements AuditedRecord
      * What it is for: hardware's where it was made for a piece of hardware, and otherwise as its
      * permissions say (API-17).
      *
-     * @throws \LogicException When its permissions fit no kind, which making a key never allows.
+     * @throws \LogicException When its permissions fit no type, which making a key never allows.
      */
-    public function kind(): IntegrationKeyKind
+    public function type(): IntegrationKeyType
     {
         if ($this->hardware_id !== null) {
-            return IntegrationKeyKind::Hardware;
+            return IntegrationKeyType::Hardware;
         }
 
-        return IntegrationKeyKind::of($this->givenPermissions())
-            ?? throw new \LogicException('A key\'s permissions fit no kind: the frontend\'s permission is held alone or with the mark.');
+        return IntegrationKeyType::of($this->givenPermissions())
+            ?? throw new \LogicException('A key\'s permissions fit no type: the frontend\'s permission is held alone or with the mark.');
     }
 
     /**
@@ -150,7 +150,7 @@ final class IntegrationKey extends Model implements AuditedRecord
      */
     public function isLiveAt(CarbonImmutable $now): bool
     {
-        return $this->revoked_at === null && ($this->ends_at === null || $this->ends_at->greaterThan($now));
+        return $this->revoked_at === null && ($this->expires_at === null || $this->expires_at->greaterThan($now));
     }
 
     /**
@@ -163,8 +163,8 @@ final class IntegrationKey extends Model implements AuditedRecord
     {
         return [
             'permissions' => 'array',
-            'expected_every_seconds' => 'integer',
-            'ends_at' => 'immutable_datetime',
+            'heartbeat_interval_seconds' => 'integer',
+            'expires_at' => 'immutable_datetime',
             'revoked_at' => 'immutable_datetime',
             'hardware_id' => 'integer',
             'created_at' => 'immutable_datetime',

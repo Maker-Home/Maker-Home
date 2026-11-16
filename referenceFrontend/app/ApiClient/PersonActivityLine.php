@@ -14,16 +14,16 @@ final readonly class PersonActivityLine
     /**
      * The fields, as the contract names them.
      *
-     * @param  ActivityKind|string  $kind  The kind of line.
-     * @param  string  $what  What happened, as a value of the kind's own list, which a client puts into plain words: a scan let in or turned away, an invoice raised. A client shows a value it does not know in words of its own, never raw.
+     * @param  ActivityType|string  $type  The type of line.
+     * @param  string  $what  What happened, as a value of the type's own list, which a client puts into plain words: a scan let in or turned away, an invoice raised. A client shows a value it does not know in words of its own, never raw.
      * @param  \DateTimeImmutable  $at  The moment as its record holds it.
-     * @param  string  $recordId  The record the line is read from, of the kind the line's kind and what say.
-     * @param  array<string, string>  $facts  A few plain facts, by names of the kind's own: a reason, a kind of credential, a channel. Never a secret and never a value of a field of the person's record.
+     * @param  string  $recordId  The record the line is read from, of the type the line's type and what say.
+     * @param  array<string, string>  $facts  A few plain facts, by names of the type's own: a reason, a type of credential, a channel. Never a secret and never a value of a field of the person's record.
      * @param  string|null  $place  Where it happened, the area, where its record knows it. Null otherwise.
      * @param  string|null  $byKey  The integration key that asked, where its record keeps one, as a scan keeps its reader's. Null otherwise.
      */
     public function __construct(
-        public ActivityKind|string $kind,
+        public ActivityType|string $type,
         public string $what,
         public \DateTimeImmutable $at,
         public string $recordId,
@@ -42,7 +42,7 @@ final readonly class PersonActivityLine
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(ActivityKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(ActivityType::class, Decode::asString(Decode::field($data, 'type'))),
             what: Decode::asString(Decode::field($data, 'what')),
             at: Decode::asMoment(Decode::field($data, 'at')),
             recordId: Decode::asString(Decode::field($data, 'recordId')),
@@ -60,7 +60,7 @@ final readonly class PersonActivityLine
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof ActivityKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof ActivityType ? $this->type->value : $this->type);
         $fields['what'] = $this->what;
         $fields['at'] = Decode::moment($this->at);
         $fields['recordId'] = $this->recordId;

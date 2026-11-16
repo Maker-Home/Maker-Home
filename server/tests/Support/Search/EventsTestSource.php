@@ -18,7 +18,7 @@ use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
 
@@ -88,7 +88,7 @@ final class EventsTestSource implements SearchSource
     }
 
     /**
-     * No kind of record: its events are in memory.
+     * No type of record: its events are in memory.
      *
      * @return list<string>
      */
@@ -177,7 +177,7 @@ final class EventsTestSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -194,7 +194,7 @@ final class EventsTestSource implements SearchSource
             $seen = $all || ($caller->personId !== null && $event['published'] && ! $event['private'] && ! $over
                 && (in_array(self::EVERYONE, $event['audience'], true) || in_array($caller->personId->value, $event['audience'], true)));
             if ($seen) {
-                $lines[] = new SearchLine($hit->id, MarkedText::marking($event['title'], $hit->matched['title'] ?? []), null, $over);
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($event['title'], $hit->matched['title'] ?? []), null, $over);
             }
         }
 

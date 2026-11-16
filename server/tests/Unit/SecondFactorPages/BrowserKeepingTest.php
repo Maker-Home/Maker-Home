@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * What the second factor's pages keep in a browser's session (docs/design.md SEC-59, SEC-2): a factor
  * given for a change counts once, for its own sign-in session, within its time; a set-up waits for its
- * own sign-in session and kind, within its time; a passkey's challenge and new recovery codes are read
+ * own sign-in session and type, within its time; a passkey's challenge and new recovery codes are read
  * once.
  */
 final class BrowserKeepingTest extends TestCase
@@ -72,7 +72,7 @@ final class BrowserKeepingTest extends TestCase
         $this->assertSame('/signIn/security', ChangeProof::returnAddress('https://elsewhere.example.org/signIn/security/secondFactor/x'));
     }
 
-    public function test_a_set_up_waits_for_its_own_session_and_kind_within_its_time(): void
+    public function test_a_set_up_waits_for_its_own_session_and_type_within_its_time(): void
     {
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
         $app = new NewAuthenticator('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP');
@@ -81,7 +81,7 @@ final class BrowserKeepingTest extends TestCase
         $this->assertTrue(WaitingSetUp::begunWithoutSecondFactor($this->browser, $session, $this->now));
 
         $this->assertEquals($app, WaitingSetUp::authenticatorOf($this->browser, $session, $this->now->addSeconds(WaitingSetUp::LIFE_SECONDS - 1)));
-        $this->assertFalse(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now), 'Another kind.');
+        $this->assertFalse(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now), 'Another type.');
         $this->assertNull(WaitingSetUp::authenticatorOf($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
         WaitingSetUp::passkey($this->browser, $session, true, $this->now);
         $this->assertTrue(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now));

@@ -29,7 +29,7 @@ final readonly class PhoneConfirmationCodes
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /** The columns a standing code is read with. */
-    private const string COLUMNS = 'id, public_id, person_id, number_fingerprint, code_fingerprint, ends_at, wrong_answers, used_at';
+    private const string COLUMNS = 'id, public_id, person_id, number_fingerprint, code_fingerprint, expires_at, wrong_answers, used_at';
 
     /**
      * @param  WorkingStore  $store  Writes and reads the table.
@@ -47,17 +47,17 @@ final readonly class PhoneConfirmationCodes
      * @param  string  $publicId  The new code's public id, which its text is sent for.
      * @param  string  $numberFingerprint  The keyed fingerprint of the number it is for.
      * @param  \DateTimeInterface  $askedAt  When it was asked for.
-     * @param  \DateTimeInterface  $endsAt  When it stops working.
+     * @param  \DateTimeInterface  $expiresAt  When it stops working.
      */
-    public function ask(int $personKey, string $publicId, string $numberFingerprint, \DateTimeInterface $askedAt, \DateTimeInterface $endsAt): void
+    public function ask(int $personKey, string $publicId, string $numberFingerprint, \DateTimeInterface $askedAt, \DateTimeInterface $expiresAt): void
     {
         $this->store->statement(
             WorkingTable::PhoneConfirmationCodes,
-            'INSERT INTO phone_confirmation_codes (public_id, person_id, number_fingerprint, code_fingerprint, asked_at, ends_at, wrong_answers, used_at) '
+            'INSERT INTO phone_confirmation_codes (public_id, person_id, number_fingerprint, code_fingerprint, asked_at, expires_at, wrong_answers, used_at) '
             .'VALUES (?, ?, ?, NULL, ?::timestamptz, ?::timestamptz, 0, NULL) '
             .'ON CONFLICT (person_id) DO UPDATE SET public_id = EXCLUDED.public_id, number_fingerprint = EXCLUDED.number_fingerprint, '
-            .'code_fingerprint = NULL, asked_at = EXCLUDED.asked_at, ends_at = EXCLUDED.ends_at, wrong_answers = 0, used_at = NULL',
-            [$publicId, $personKey, $numberFingerprint, self::moment($askedAt), self::moment($endsAt)],
+            .'code_fingerprint = NULL, asked_at = EXCLUDED.asked_at, expires_at = EXCLUDED.expires_at, wrong_answers = 0, used_at = NULL',
+            [$publicId, $personKey, $numberFingerprint, self::moment($askedAt), self::moment($expiresAt)],
         );
     }
 
@@ -119,7 +119,7 @@ final readonly class PhoneConfirmationCodes
         }
         $rows = $this->store->write(WorkingTable::PhoneConfirmationCodes, static fn (Builder $table): array => $table->getConnection()->select(
             'UPDATE phone_confirmation_codes SET wrong_answers = wrong_answers + 1 '
-            .'WHERE person_id = ? AND used_at IS NULL AND ends_at > ?::timestamptz AND wrong_answers < ? RETURNING '.self::COLUMNS,
+            .'WHERE person_id = ? AND used_at IS NULL AND expires_at > ?::timestamptz AND wrong_answers < ? RETURNING '.self::COLUMNS,
             [$personKey, self::moment($now), PhoneConfirmationSettings::MOST_WRONG_ANSWERS],
             false,
         ));
@@ -183,7 +183,7 @@ final readonly class PhoneConfirmationCodes
             (int) $row['person_id'],
             (string) $row['number_fingerprint'],
             $row['code_fingerprint'] === null ? null : (string) $row['code_fingerprint'],
-            CarbonImmutable::parse((string) $row['ends_at'])->utc(),
+            CarbonImmutable::parse((string) $row['expires_at'])->utc(),
             (int) $row['wrong_answers'],
             $row['used_at'] !== null,
         );

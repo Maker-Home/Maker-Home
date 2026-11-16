@@ -6,11 +6,11 @@ namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\Memberships\Standing;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
 use Database\Fixtures\Samples\ChapterCount;
@@ -99,7 +99,7 @@ final class SampleSetWholeTest extends TestCase
         $standings = $this->app->make(MembershipStandings::class);
         $counted = [];
         foreach (SampleRoster::people() as $sample) {
-            $key = DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', $sample->email())->value('person_id');
+            $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $sample->email())->value('person_id');
             $person = (new Person)->newQuery()->whereKey((int) $key)->sole();
             $expected = match (true) {
                 $sample->suspended => Standing::Suspended,
@@ -134,7 +134,7 @@ final class SampleSetWholeTest extends TestCase
     private function load(): array
     {
         return $this->app->make(ActorContext::class)->actingAs(
-            new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'sampleData'),
+            new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'),
             fn (): array => $this->app->make(SampleSetLoader::class)->load(SampleSize::whole()),
         );
     }

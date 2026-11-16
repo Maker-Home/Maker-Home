@@ -6,9 +6,9 @@ namespace App\Services\Scheduling;
 
 use App\Contracts\ActorContext;
 use App\Contracts\DeferredStepScheduler;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Enums\Scheduling\Schedule;
 use App\Jobs\Scheduling\RunDeferredSteps;
@@ -148,8 +148,8 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
 
         return new Actor(
             origin: ActorOrigin::Job,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: is_string($requestId) ? $requestId : null,
             cause: 'deferredSteps:'.$migration,
         );

@@ -53,7 +53,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $closing->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'closing');
         $off->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off')->assertJsonPath('sections.0.settings.incomingWebhookAddress', null);
         $this->assertSame('no-store', $inUse->headers->get('Cache-Control'));
-        $this->assertSame(['created', 'updated', 'updated', 'updated'], DB::table('audit_entries')->where('record_kind', 'pluginRecord')
+        $this->assertSame(['created', 'updated', 'updated', 'updated'], DB::table('audit_entries')->where('record_type', 'pluginRecord')
             ->where('record_public_id', $plugin->id->value)->orderBy('sequence')->pluck('action')->all());
     }
 

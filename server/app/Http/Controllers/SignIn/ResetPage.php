@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\SignInPagesAddresses;
@@ -49,7 +49,7 @@ final readonly class ResetPage extends SignInPageController
      */
     public function send(AddressRequest $form): RedirectResponse
     {
-        $this->flows->askLink($form, $form->address(), LinkKind::Reset);
+        $this->flows->askLink($form, $form->address(), LinkType::Reset);
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

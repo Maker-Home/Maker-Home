@@ -126,7 +126,7 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, [
             'inChargeElsewhere' => true,
-            'assignment' => ['kind' => 'scholarship', 'reason' => 'Volunteers on open nights.', 'assignedByPersonId' => self::ME],
+            'assignment' => ['type' => 'scholarship', 'reason' => 'Volunteers on open nights.', 'assignedByPersonId' => self::ME],
         ]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
@@ -137,7 +137,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_a_membership_assigned_with_no_reason_shown_omits_it(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
-        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['kind' => 'volunteer']]));
+        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'volunteer']]));
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('Volunteer')->assertDontSee('data-testid="assignmentReason"', false)->assertDontSee('managed in the system you are importing from');
     }
@@ -154,13 +154,13 @@ final class MembershipsTest extends AdminTestCase
 
         $form = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key the page drew.');
-        $entered = ['planId' => self::PLAN, 'kind' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $found[1] ?? ''];
+        $entered = ['planId' => self::PLAN, 'type' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $found[1] ?? ''];
         $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303)->assertRedirect('/admin/people/'.self::OTHER.'/memberships/new');
         $this->post('/admin/people/'.self::OTHER.'/memberships', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
 
         $form->assertSee('For To Assign')->assertSee('Sample plan')->assertSee('value="scholarship"', false);
         $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/memberships" data-testid="assignForm">', false)->assertDontSee('name="personId"', false);
-        $form->assertSee('<legend class="form-label required">Type</legend>', false)->assertDontSee('What kind');
+        $form->assertSee('<legend class="form-label required">Type</legend>', false);
         self::assertEveryFormCarriesTheToken($form);
         self::assertNothingInline($form);
         $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
@@ -168,7 +168,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame('assignMembership', $proof['operationId']);
         $this->assertSame([], $proof['pathParameters']);
         $sent = $this->api->callsTo('POST', '/api/v1/memberships');
-        $this->assertSame(['personId' => self::OTHER, 'planId' => self::PLAN, 'kind' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => null], $sent[1]['body']);
+        $this->assertSame(['personId' => self::OTHER, 'planId' => self::PLAN, 'type' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => null], $sent[1]['body']);
         $this->assertSame([$found[1] ?? '', $found[1] ?? ''], [$sent[0]['headers']['Idempotency-Key'], $sent[1]['headers']['Idempotency-Key']], 'The sending after the proof carries the same key.');
     }
 
@@ -180,7 +180,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/memberships', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->api->answer('POST', '/api/v1/memberships', 422, self::refusal('unknownReference', 'There is no such plan.', ['planId' => 'There is no such plan.']));
         $sent = str_repeat('ef', 16);
-        $entered = ['planId' => self::PLAN, 'kind' => 'volunteer', 'reason' => 'Runs the open night.', 'idempotencyKey' => $sent];
+        $entered = ['planId' => self::PLAN, 'type' => 'volunteer', 'reason' => 'Runs the open night.', 'idempotencyKey' => $sent];
 
         $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
         $again = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
@@ -199,7 +199,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->cutOff('POST', '/api/v1/memberships');
         $sent = str_repeat('ab', 16);
 
-        $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'kind' => 'volunteer', 'reason' => 'Runs the open night.', 'idempotencyKey' => $sent])
+        $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'type' => 'volunteer', 'reason' => 'Runs the open night.', 'idempotencyKey' => $sent])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
         $again = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
 
@@ -211,7 +211,7 @@ final class MembershipsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['kind' => 'volunteer', 'reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME, 'endReason' => null]]));
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'volunteer', 'reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME, 'endReason' => null]]));
         $this->api->answer('PUT', $path.'/end', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
@@ -236,7 +236,7 @@ final class MembershipsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+5 days'), 'assignment' => ['kind' => 'sponsored']]));
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+5 days'), 'assignment' => ['type' => 'sponsored']]));
         $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later: this membership\'s last day is '.self::on('+5 days').'.'));
 
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
@@ -251,7 +251,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['inChargeElsewhere' => true, 'assignment' => ['kind' => 'volunteer']]));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['inChargeElsewhere' => true, 'assignment' => ['type' => 'volunteer']]));
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
@@ -260,7 +260,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_the_end_form_is_not_offered_to_a_person_who_may_not_assign(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
-        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['kind' => 'volunteer']]));
+        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'volunteer']]));
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
     }
@@ -274,7 +274,7 @@ final class MembershipsTest extends AdminTestCase
             'endsOn' => self::on('-1 day'),
             'inChargeElsewhere' => true,
             'lastBroughtAt' => self::at('-6 hours'),
-            'assignment' => ['kind' => 'scholarship', 'endReason' => 'Assigned to the wrong household.'],
+            'assignment' => ['type' => 'scholarship', 'endReason' => 'Assigned to the wrong household.'],
         ]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
@@ -298,7 +298,7 @@ final class MembershipsTest extends AdminTestCase
         $form = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key the page drew.');
         $key = $found[1] ?? '';
-        $entered = ['planId' => self::PLAN, 'kind' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $key];
+        $entered = ['planId' => self::PLAN, 'type' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $key];
         $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303);
         $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $this->confirmed())->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
         $again = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
@@ -311,14 +311,14 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame([$key, $key, $key], $keys, 'One key, from the first sending through the proof to the sending again after an answer that did not arrive.');
     }
 
-    public function test_a_kind_not_in_the_list_is_marked_and_a_refused_person_is_the_apis_refusal(): void
+    public function test_a_type_not_in_the_list_is_marked_and_a_refused_person_is_the_apis_refusal(): void
     {
         $this->holding(PermissionKey::MembersMembershipAssign);
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 404, self::refusal('notFound', 'That was not found.'));
 
-        $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'kind' => 'gift', 'reason' => 'x'])
+        $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'type' => 'gift', 'reason' => 'x'])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new')
-            ->assertSessionHas('admin.refusal.fields.kind', 'Choose what type of membership it is.');
+            ->assertSessionHas('admin.refusal.fields.type', 'Choose what type of membership it is.');
         $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertNotFound()->assertSee('That was not found.');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/memberships'));
@@ -329,7 +329,7 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipAssign);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
-        $this->post('/admin/people/'.self::OTHER.'/memberships', ['personId' => self::THIRD, 'planId' => self::PLAN, 'kind' => 'volunteer', 'reason' => 'Runs the open night.'])
+        $this->post('/admin/people/'.self::OTHER.'/memberships', ['personId' => self::THIRD, 'planId' => self::PLAN, 'type' => 'volunteer', 'reason' => 'Runs the open night.'])
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
 
         $body = $this->api->callsTo('POST', '/api/v1/memberships')[0]['body'];
@@ -429,7 +429,7 @@ final class MembershipsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['kind' => 'sponsored']]));
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'sponsored']]));
         $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
 
         $closed = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();

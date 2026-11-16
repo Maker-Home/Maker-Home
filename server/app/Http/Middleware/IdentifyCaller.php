@@ -7,7 +7,7 @@ namespace App\Http\Middleware;
 use App\Contracts\CallerAddress;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -75,7 +75,7 @@ final readonly class IdentifyCaller
         if ($key === null) {
             return $connection->callerAddress();
         }
-        $facts = $this->addresses->ofCaller($request, $connection, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $key->id));
+        $facts = $this->addresses->ofCaller($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 
         return $facts instanceof AddressFacts ? $facts->callerAddress() : $connection->callerAddress();
     }

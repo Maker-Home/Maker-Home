@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Http\Middleware\KeepIdempotency;
 use App\Providers\SignInServiceProvider;
 use App\Services\Contract\CatalogueBlock;
@@ -280,7 +280,7 @@ TEXT;
         'calendar' => 'The published events as anyone reads them (EVT-2).',
         'registrations' => 'Registering for an event and canceling, a person\'s own registrations, and who is registered for an event (EVT-3, EVT-7, AGE-6).',
         // The search part.
-        'search' => 'Searching across the system for what the caller may read, the results grouped by kind (ADM-13).',
+        'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
         // The activity part.
         'activity' => 'A person\'s activity, one list in time order, merged from the records each part keeps (ADM-2).',
     ];
@@ -549,8 +549,8 @@ TEXT;
     public static function description(): string
     {
         $statuses = [];
-        foreach (RefusalKind::cases() as $kind) {
-            $status = RefusalResponse::statusOf($kind);
+        foreach (RefusalType::cases() as $type) {
+            $status = RefusalResponse::statusOf($type);
             $statuses[$status] = $status.' '.(self::STATUS_WORDS[$status] ?? throw new \LogicException("The contract frame has no words for the refusal status {$status}."));
         }
         ksort($statuses);
@@ -568,7 +568,7 @@ TEXT;
     {
         $responses = [];
         foreach (self::SHARED_REFUSALS as $name => $code) {
-            $responses[$name] = self::refusalResponse(RefusalResponse::statusOf($code->kind()), [$code->value]);
+            $responses[$name] = self::refusalResponse(RefusalResponse::statusOf($code->type()), [$code->value]);
         }
         ksort($responses, SORT_STRING);
 

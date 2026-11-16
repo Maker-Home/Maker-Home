@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Profile;
 
+use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostalAddressInput;
-use App\ApiClient\UpdatePersonDetailsRequest;
 use Illuminate\Http\Request;
 
 /**
- * The portal's contact details form as `updatePersonDetails` takes it (docs/design.md POR-9): the email
+ * The portal's contact details form as `changePerson` takes it (docs/design.md POR-9): the email
  * address messages go to, the phone, the postal address and the emergency contact. The inputs are named
  * as the operation names its fields (`postalAddress[city]`), so a field the API finds at fault is marked
  * on its input. A part left empty is sent as none; nothing is checked here that the API checks, so a
@@ -30,9 +30,9 @@ final readonly class DetailsInput
     /**
      * The change the form asks for: every part, as typed.
      */
-    public function change(): UpdatePersonDetailsRequest
+    public function change(): ChangePersonRequest
     {
-        return new UpdatePersonDetailsRequest(
+        return new ChangePersonRequest(
             $this->textOrNone('email'),
             $this->textOrNone('phone'),
             $this->postalAddress(),

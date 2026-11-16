@@ -128,9 +128,9 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertInstanceOf(CheckoutPause::class, $condition->pause);
         $this->assertSame(CheckoutGuardPauseCause::Declines, $condition->pause->cause);
         $this->assertSame('30 declines in 60 minutes across every public form.', $condition->pause->reason);
-        $entry = DB::table('audit_entries')->where('record_kind', 'checkoutPause')->where('record_public_id', $condition->pause->public_id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $condition->pause->public_id)->first();
         $this->assertNotNull($entry);
-        $this->assertSame('system', $entry->actor_kind);
+        $this->assertSame('system', $entry->actor_type);
         $this->assertCount(2, $this->alerts->posted, 'One alert for each change for everybody, and none for any source.');
         $this->assertStringContainsString('Public checkout has paused itself', $this->alerts->posted[1]['text']);
         $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($honest, $this->passingAnswer($this->challengeIdOf()))));
@@ -258,7 +258,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertTrue($this->guard()->mayStart($otherPayer, null));
         $this->assertTrue($this->guard()->mayStart($honest, null));
         $this->assertSame(0, $this->conditions()->allDeclines($this->conditions()->windowStart(CarbonImmutable::now())), 'A payer\'s declines are on no public form.');
-        $this->assertSame(0, DB::table('checkout_attempt_counts')->where('source_kind', 'address')->whereIn('source_key', $addresses)->count(), 'Nor are they counted against the addresses they came from.');
+        $this->assertSame(0, DB::table('checkout_attempt_counts')->where('source_type', 'address')->whereIn('source_key', $addresses)->count(), 'Nor are they counted against the addresses they came from.');
 
         $this->asAdmin(fn (): mixed => $this->app->make(CheckoutPauses::class)->pauseByHand('Testing.'));
         $this->assertTrue($this->guard()->mayStart($otherPayer, null), 'A pause holds no payer.');
@@ -366,7 +366,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
 
         $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($email), null));
         $this->assertSame(CheckoutGuardState::Open, $this->conditions()->now()->state);
-        $this->assertSame(12, (int) DB::table('checkout_attempt_counts')->where('source_kind', 'emailAddress')->where('minute_start', '>=', now()->startOfMinute())->sum('attempts'));
+        $this->assertSame(12, (int) DB::table('checkout_attempt_counts')->where('source_type', 'emailAddress')->where('minute_start', '>=', now()->startOfMinute())->sum('attempts'));
     }
 
     public function test_a_pause_number_at_or_below_the_challenge_number_still_asks_a_challenge_first(): void
@@ -512,7 +512,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
      */
     private function declinesOf(string $address): int
     {
-        return (int) DB::table('checkout_attempt_counts')->where('source_kind', 'address')->where('source_key', $address)->sum('declines');
+        return (int) DB::table('checkout_attempt_counts')->where('source_type', 'address')->where('source_key', $address)->sum('declines');
     }
 
     /**
@@ -522,7 +522,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
      */
     private function startsOf(string $address): int
     {
-        return (int) DB::table('checkout_attempt_counts')->where('source_kind', 'address')->where('source_key', $address)->sum('starts');
+        return (int) DB::table('checkout_attempt_counts')->where('source_type', 'address')->where('source_key', $address)->sum('starts');
     }
 
     /**

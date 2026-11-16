@@ -26,7 +26,7 @@ use Symfony\Component\Console\Output\StreamOutput;
  * nothing, so it names nobody.
  *
  *     mh backup decrypt <backup name> > database.dump
- *     mh backup decrypt <audit copy name> | grep '"record_kind":"person"'
+ *     mh backup decrypt <audit copy name> | grep '"record_type":"person"'
  */
 #[Signature('mh:backup:decrypt
     {name : The backup to decrypt, by its name}')]
@@ -50,7 +50,7 @@ final class DecryptCommand extends Command
         $done = $decrypter->decrypt(
             $this->argument('name'),
             static function (EncryptedBackupReader $reader, StoredBackup $backup) use ($errors): void {
-                $errors?->writeln('Decrypting '.$backup->name.', a backup of the '.BackupLibrary::words($reader->kind).' made at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC with backup key version '.$reader->keyVersion.'.');
+                $errors?->writeln('Decrypting '.$backup->name.', a backup of the '.BackupLibrary::words($reader->type).' made at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC with backup key version '.$reader->keyVersion.'.');
             },
             static function (string $bytes) use ($out): void {
                 $out->write($bytes, false, OutputInterface::OUTPUT_RAW);

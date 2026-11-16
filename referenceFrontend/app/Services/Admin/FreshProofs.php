@@ -29,7 +29,7 @@ use App\Support\Admin\ConfirmDialog;
 use App\Support\Admin\ConfirmOutcome;
 use App\Support\Admin\Face;
 use App\Support\Admin\PendingProof;
-use App\Support\Admin\ProofKind;
+use App\Support\Admin\ProofType;
 use App\Support\Api\ShownRefusal;
 use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\LocalPath;
@@ -204,8 +204,8 @@ final readonly class FreshProofs
      * `secondFactorNeeded` asks the second factor again, or the proof at once where the operation also
      * asks one. A form goes back to the page it was sent from with the dialog over it; a page is drawn
      * refused with the dialog over it. A request that is itself the form sent, or the page opened again,
-     * after a dialog of the same kind never asks it again: the refusal is shown, and it says so to the
-     * page drawn next. After a dialog of the other kind it asks, carrying the dialog it went through.
+     * after a dialog of the same type never asks it again: the refusal is shown, and it says so to the
+     * page drawn next. After a dialog of the other type it asks, carrying the dialog it went through.
      *
      * @param  ShownRefusal  $refusal  The API's refusal, as a page shows it.
      * @param  string  $operationId  The operation that refused.
@@ -224,9 +224,9 @@ final readonly class FreshProofs
         if ($code !== RefusalCode::FreshProofNeeded && $code !== RefusalCode::SecondFactorNeeded) {
             return $refusal;
         }
-        $kind = $code === RefusalCode::SecondFactorNeeded ? ProofKind::SecondFactor : ProofKind::FreshProof;
+        $type = $code === RefusalCode::SecondFactorNeeded ? ProofType::SecondFactor : ProofType::FreshProof;
         $trips = self::tripsMadeFor($request);
-        if (in_array($kind, $trips, true)) {
+        if (in_array($type, $trips, true)) {
             $this->session->flash(self::REFUSED_AGAIN_KEY, true);
 
             return $refusal;
@@ -234,17 +234,17 @@ final readonly class FreshProofs
         if (SecretFields::neverKept($request) || $this->dialogStandsFor($request)) {
             return $refusal;
         }
-        $asksProof = $proofFor !== null && ($kind === ProofKind::FreshProof || self::asksAProof($operationId));
-        if (! $asksProof && $kind === ProofKind::FreshProof) {
+        $asksProof = $proofFor !== null && ($type === ProofType::FreshProof || self::asksAProof($operationId));
+        if (! $asksProof && $type === ProofType::FreshProof) {
             return $refusal;
         }
         if ($this->person->id() === null) {
             return ShownRefusal::of(PortalRefusals::unreadable());
         }
         $draft = $this->draft($operationId, $asksProof ? $proofFor : [], $request);
-        $waitFor = $asksProof ? ProofKind::FreshProof : ProofKind::SecondFactor;
-        $madeBefore = $asksProof && $kind === ProofKind::SecondFactor ? [...$trips, ProofKind::SecondFactor] : $trips;
-        $state = $this->wait($draft, $waitFor, $madeBefore, $kind === ProofKind::SecondFactor);
+        $waitFor = $asksProof ? ProofType::FreshProof : ProofType::SecondFactor;
+        $madeBefore = $asksProof && $type === ProofType::SecondFactor ? [...$trips, ProofType::SecondFactor] : $trips;
+        $state = $this->wait($draft, $waitFor, $madeBefore, $type === ProofType::SecondFactor);
         if ($state instanceof ShownRefusal) {
             if ($state->knownCode() !== RefusalCode::SignInNeeded) {
                 return $state;
@@ -270,7 +270,7 @@ final readonly class FreshProofs
     public function wayOn(ShownRefusal $refusal, Request $request): ?string
     {
         if ($refusal->knownCode() !== RefusalCode::SecondFactorNeeded || ! $request->isMethod('GET')
-            || in_array(ProofKind::SecondFactor, self::tripsMadeFor($request), true) || $this->session->get(self::REFUSED_AGAIN_KEY) === true) {
+            || in_array(ProofType::SecondFactor, self::tripsMadeFor($request), true) || $this->session->get(self::REFUSED_AGAIN_KEY) === true) {
             return null;
         }
         if ($this->dialogStandsFor($request)) {
@@ -279,7 +279,7 @@ final readonly class FreshProofs
         if ($this->person->id() === null) {
             return null;
         }
-        $state = $this->wait($this->draft('readPage', [], $request), ProofKind::SecondFactor, []);
+        $state = $this->wait($this->draft('readPage', [], $request), ProofType::SecondFactor, []);
 
         return $state instanceof ShownRefusal ? null : '#'.self::DIALOG_ID;
     }
@@ -410,7 +410,7 @@ final readonly class FreshProofs
     {
         foreach (array_reverse(array_keys($this->waiting())) as $state) {
             $pending = $this->waitingUnder($state);
-            if ($pending !== null && $pending->kind === ProofKind::FreshProof && $pending->proofId === $freshProofId) {
+            if ($pending !== null && $pending->type === ProofType::FreshProof && $pending->proofId === $freshProofId) {
                 return [$state, $pending];
             }
         }
@@ -525,7 +525,7 @@ final readonly class FreshProofs
             return new RedirectResponse($pending->pageAddress(), 303);
         }
         $pending = $pending->holding($fields);
-        $state = $this->wait($pending, $pending->kind, $pending->madeBefore);
+        $state = $this->wait($pending, $pending->type, $pending->madeBefore);
         if ($state instanceof ShownRefusal) {
             return $state;
         }
@@ -550,7 +550,7 @@ final readonly class FreshProofs
 
     /**
      * Whether a request is a form sent, or a page opened again, after a dialog, so a screen does not ask
-     * another of the same kind.
+     * another of the same type.
      *
      * @param  Request  $request  The request.
      */
@@ -563,14 +563,14 @@ final readonly class FreshProofs
      * The dialogs a request went through, when it is a form sent or a page opened again after one.
      *
      * @param  Request  $request  The request.
-     * @return list<ProofKind> Empty for a request that is neither.
+     * @return list<ProofType> Empty for a request that is neither.
      */
     public static function tripsMadeFor(Request $request): array
     {
         if ($request->attributes->get(self::RESUMED) === true) {
             $trips = $request->attributes->get(self::RESUMED_TRIPS);
 
-            return is_array($trips) ? array_values(array_filter($trips, static fn (mixed $trip): bool => $trip instanceof ProofKind)) : [ProofKind::FreshProof];
+            return is_array($trips) ? array_values(array_filter($trips, static fn (mixed $trip): bool => $trip instanceof ProofType)) : [ProofType::FreshProof];
         }
         if (! $request->isMethod('GET') || ! $request->hasSession()) {
             return [];
@@ -581,9 +581,9 @@ final readonly class FreshProofs
         }
         $trips = [];
         foreach (is_array($reopened['trips'] ?? null) ? $reopened['trips'] : [] as $trip) {
-            $kind = is_string($trip) ? ProofKind::tryFrom($trip) : null;
-            if ($kind !== null) {
-                $trips[] = $kind;
+            $type = is_string($trip) ? ProofType::tryFrom($trip) : null;
+            if ($type !== null) {
+                $trips[] = $type;
             }
         }
 
@@ -659,21 +659,21 @@ final readonly class FreshProofs
      * where the proof begun offers no second factor (R273).
      *
      * @param  PendingProof  $draft  The form or page.
-     * @param  ProofKind  $kind  What it waits for.
-     * @param  list<ProofKind>  $madeBefore  The dialogs it already went through.
+     * @param  ProofType  $type  What it waits for.
+     * @param  list<ProofType>  $madeBefore  The dialogs it already went through.
      * @param  bool  $forSecondFactor  Whether the call was refused for the second factor.
      * @return string|ShownRefusal|null The state it waits under; the API's refusal to begin; null where
      *                                  the set-up dialog was drawn and nothing waits.
      */
-    private function wait(PendingProof $draft, ProofKind $kind, array $madeBefore, bool $forSecondFactor = false): string|ShownRefusal|null
+    private function wait(PendingProof $draft, ProofType $type, array $madeBefore, bool $forSecondFactor = false): string|ShownRefusal|null
     {
-        $waiting = $draft->waitingFor($kind, null, null, $madeBefore);
+        $waiting = $draft->waitingFor($type, null, null, $madeBefore);
         $begun = $this->begin($waiting);
         if ($begun instanceof ShownRefusal) {
             return $begun;
         }
         if ($forSecondFactor && $begun instanceof BegunFreshProof && ! self::offersASecondFactor($begun)) {
-            $again = $this->begin($draft->waitingFor(ProofKind::SecondFactor, null, null, $madeBefore));
+            $again = $this->begin($draft->waitingFor(ProofType::SecondFactor, null, null, $madeBefore));
             if ($again instanceof SecondFactorAgain && $again->state === SecondFactorAgainState::SetUpDue) {
                 $begun = $again;
             }
@@ -684,8 +684,8 @@ final readonly class FreshProofs
             return null;
         }
         $pending = $begun instanceof BegunFreshProof
-            ? $waiting->waitingFor($kind, $begun->id, $begun->expiresAt->getTimestamp(), $madeBefore)
-            : $waiting->waitingFor($kind, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $madeBefore);
+            ? $waiting->waitingFor($type, $begun->id, $begun->expiresAt->getTimestamp(), $madeBefore)
+            : $waiting->waitingFor($type, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $madeBefore);
         $state = $this->newState();
         $this->keep($state, $pending);
         $this->showDialog($state, $pending, $begun, null);
@@ -701,7 +701,7 @@ final readonly class FreshProofs
      */
     private function begin(PendingProof $pending): BegunFreshProof|SecondFactorAgain|ShownRefusal
     {
-        if ($pending->kind === ProofKind::SecondFactor) {
+        if ($pending->type === ProofType::SecondFactor) {
             $again = $this->api->beginSecondFactorAgain();
 
             return $again instanceof Refusal ? $this->refusals->forPerson($again, 'beginSecondFactorAgain') : $again;
@@ -733,7 +733,7 @@ final readonly class FreshProofs
      */
     private function showSetUp(PendingProof $draft, SecondFactorAgain $setUpDue): void
     {
-        $dialog = ConfirmDialog::begun('', $draft->waitingFor(ProofKind::SecondFactor, null, null, $draft->madeBefore), self::pathOf($this->drawnAt($draft)), $this->sendTo($draft), $setUpDue)->toArray();
+        $dialog = ConfirmDialog::begun('', $draft->waitingFor(ProofType::SecondFactor, null, null, $draft->madeBefore), self::pathOf($this->drawnAt($draft)), $this->sendTo($draft), $setUpDue)->toArray();
         if ($draft->isPage()) {
             $this->session->now(self::SET_UP_KEY, $dialog);
         } else {
@@ -769,7 +769,7 @@ final readonly class FreshProofs
      */
     private function give(PendingProof $pending, string $way, #[\SensitiveParameter] string $answer, #[\SensitiveParameter] ?string $passwordInUse): true|ShownRefusal
     {
-        if ($pending->kind === ProofKind::FreshProof && $way === ProofWay::EmailedLink->value) {
+        if ($pending->type === ProofType::FreshProof && $way === ProofWay::EmailedLink->value) {
             $landing = $this->links->landing();
             if ($landing === null || $landing->outcome !== LandingOutcome::Opened || $landing->freshProofId !== $pending->proofId || $landing->personId !== $pending->personId) {
                 return new ShownRefusal(RefusalCode::LinkNotWorking->value, self::OTHER_LINK);
@@ -785,7 +785,7 @@ final readonly class FreshProofs
         if ($known === null) {
             return new ShownRefusal(RefusalCode::Malformed->value, 'Answer by one of the ways shown.');
         }
-        if ($pending->kind === ProofKind::SecondFactor) {
+        if ($pending->type === ProofType::SecondFactor) {
             $again = $this->api->giveSecondFactorAgain(new GiveSecondFactorAgainRequest($known, $answer));
 
             return $again instanceof Refusal ? $this->refusals->forPerson($again, 'giveSecondFactorAgain') : true;
@@ -813,7 +813,7 @@ final readonly class FreshProofs
         if ($pending->isPage()) {
             $this->session->flash(self::REOPENED_KEY, [
                 'path' => $pending->path,
-                'trips' => array_map(static fn (ProofKind $trip): string => $trip->value, $pending->tripsMade()),
+                'trips' => array_map(static fn (ProofType $trip): string => $trip->value, $pending->tripsMade()),
             ]);
         }
         $forgerySecret = $this->session->token();
@@ -856,7 +856,7 @@ final readonly class FreshProofs
             return new RedirectResponse($this->drawnAt($pending), 303);
         }
         if ($begun instanceof BegunFreshProof && ($begun->id !== $pending->proofId || $begun->expiresAt->getTimestamp() !== $pending->expiresAt)) {
-            $pending = $pending->waitingFor($pending->kind, $begun->id, $begun->expiresAt->getTimestamp(), $pending->madeBefore);
+            $pending = $pending->waitingFor($pending->type, $begun->id, $begun->expiresAt->getTimestamp(), $pending->madeBefore);
             $this->keep($state, $pending);
         }
         $this->showDialog($state, $pending, $begun, $refused);
@@ -875,7 +875,7 @@ final readonly class FreshProofs
     private function keepAcrossSignIn(PendingProof $pending): void
     {
         $this->forgetAcrossSignIn();
-        $kept = $pending->waitingFor($pending->kind, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $pending->madeBefore);
+        $kept = $pending->waitingFor($pending->type, null, $this->clock->now()->getTimestamp() + self::SECOND_FACTOR_WAIT_SECONDS, $pending->madeBefore);
         if ($kept->isPage()) {
             $this->session->put(self::AFTER_SIGN_IN_KEY, $kept->toArray());
 
@@ -1027,7 +1027,7 @@ final readonly class FreshProofs
      * Keep a form or a page under a state, a form's fields apart from the session entry until its end:
      * the oldest form forgotten past the most that may wait, the oldest page that waits for a link past
      * the most of those, and a page under a dialog replacing the one before it. None of the three
-     * replaces another kind.
+     * replaces another type.
      *
      * @param  string  $state  The state.
      * @param  PendingProof  $pending  The form or the page, with its fields.

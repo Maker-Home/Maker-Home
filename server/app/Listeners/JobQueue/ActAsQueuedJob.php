@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Listeners\JobQueue;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Support\Audit\Actor;
 use App\Support\JobQueue\QueuedJobFacts;
@@ -53,15 +53,15 @@ final readonly class ActAsQueuedJob
         $payload = $event->job->payload();
         $facts = QueuedJobFacts::fromPayload($payload);
         $requestId = $facts->requestId ?? $this->context->get(LogContextKey::RequestId->value);
-        $kind = $facts->kind ?? QueuedJobFacts::kindOf($event->job->resolveName());
-        $this->context->add(LogContextKey::Job->value, $kind.($facts === null ? '' : ':'.$facts->id));
+        $type = $facts->type ?? QueuedJobFacts::typeOf($event->job->resolveName());
+        $this->context->add(LogContextKey::Job->value, $type.($facts === null ? '' : ':'.$facts->id));
         $this->actors->actAs(new Actor(
             origin: ActorOrigin::Job,
-            kind: ActorKind::System,
-            credentialKind: CredentialKind::None,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
             requestId: is_string($requestId) ? $requestId : null,
             forPersonId: $facts?->forPersonId,
-            cause: 'queuedJob:'.$kind,
+            cause: 'queuedJob:'.$type,
         ));
         $this->log->debug('Queued job started', ['attempt' => $event->job->attempts()]);
     }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware\SignIn;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Support\Api\AddressFacts;
 use App\Support\Audit\Actor;
@@ -53,8 +53,8 @@ final readonly class ActAtTokenAddress
         $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $address->vouchingIntegrationKeyId?->value);
         $actor = new Actor(
             ActorOrigin::Request,
-            ActorKind::System,
-            CredentialKind::None,
+            ActorType::System,
+            CredentialType::None,
             is_string($requestId) ? $requestId : null,
             cause: self::CAUSE,
             statedAddress: $address->statedAddress,

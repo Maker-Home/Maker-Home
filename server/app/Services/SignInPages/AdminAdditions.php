@@ -10,7 +10,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\SignInAddressOutcome;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\Audit\CommandLineActors;
 use App\Services\SecondFactor\SecondFactorService;
@@ -124,7 +124,7 @@ final readonly class AdminAdditions
             }
             $this->systemAdmins->make($person);
 
-            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp), 'reset' => false];
+            return ['person' => $person, 'link' => $this->links->issue($person, LinkType::SetUp), 'reset' => false];
         }));
     }
 
@@ -154,7 +154,7 @@ final readonly class AdminAdditions
             $this->systemAdmins->make($person);
             $reset = $this->secondFactors->resetFromCommandLine($person);
 
-            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp), 'reset' => $reset];
+            return ['person' => $person, 'link' => $this->links->issue($person, LinkType::SetUp), 'reset' => $reset];
         }));
     }
 

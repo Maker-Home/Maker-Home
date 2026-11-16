@@ -21,7 +21,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
@@ -382,7 +382,7 @@ final readonly class SamplePayments implements PaymentInterface
             $this->context->cache->put('methodsHeld', (string) ($this->methodsHeld() + 1), self::KEEP_SECONDS);
         }
 
-        return new PaymentSavedMethod($token, PaymentMethodKind::Card, self::CARD_BRAND, self::CARD_LAST_FOUR, 12, (int) $this->now()->addYears(3)->format('Y'));
+        return new PaymentSavedMethod($token, PaymentMethodType::Card, self::CARD_BRAND, self::CARD_LAST_FOUR, 12, (int) $this->now()->addYears(3)->format('Y'));
     }
 
     /**

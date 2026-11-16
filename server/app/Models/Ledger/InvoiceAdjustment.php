@@ -6,7 +6,7 @@ namespace App\Models\Ledger;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\LedgerAdjustmentKind;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $invoice_line_id
- * @property LedgerAdjustmentKind $kind
+ * @property LedgerAdjustmentType $type
  * @property int $amount How much of what the line charges it takes away, in minor units, above nothing.
  * @property string $reason
  * @property ?int $made_by_person_id The admin who made it; null for the system.
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoice_adjustments')]
-#[Fillable(['invoice_line_id', 'kind', 'amount', 'reason', 'made_by_person_id'])]
+#[Fillable(['invoice_line_id', 'type', 'amount', 'reason', 'made_by_person_id'])]
 final class InvoiceAdjustment extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -57,7 +57,7 @@ final class InvoiceAdjustment extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'invoice_line_id' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
@@ -101,7 +101,7 @@ final class InvoiceAdjustment extends Model implements AuditedRecord
     {
         return [
             'invoice_line_id' => 'integer',
-            'kind' => LedgerAdjustmentKind::class,
+            'type' => LedgerAdjustmentType::class,
             'amount' => 'integer',
             'made_by_person_id' => 'integer',
             'created_at' => 'immutable_datetime',

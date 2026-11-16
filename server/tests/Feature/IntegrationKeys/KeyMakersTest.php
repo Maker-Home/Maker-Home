@@ -42,7 +42,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     {
         $maker = $this->admin();
         $revoked = $this->makeKey($maker['headers'], ['system.job.view']);
-        $ending = $this->makeKey($maker['headers'], ['system.job.view'], ['endsAt' => now()->addDays(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $ending = $this->makeKey($maker['headers'], ['system.job.view'], ['expiresAt' => now()->addDays(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $working = $this->makeKey($maker['headers'], ['system.job.view']);
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], null));
         $this->assertSame([$working['id'], $ending['id'], $revoked['id']], array_values(array_intersect($this->outliving(), [$revoked['id'], $ending['id'], $working['id']])));
@@ -110,7 +110,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     public function test_a_replacement_is_refused_to_an_admin_who_could_not_have_made_the_key(): void
     {
         $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
-        $made = $this->makeKey($maker['headers'], ['members.person.list'], ['endsAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($maker['headers'], ['members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $systemOnly = $this->admin();
         $withoutExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
         $path = '/api/v1/integrationKeys/'.$made['id'].'/replacements';
@@ -126,7 +126,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     public function test_a_key_past_its_end_is_not_replaced(): void
     {
         $maker = $this->admin();
-        $made = $this->makeKey($maker['headers'], ['system.job.view'], ['endsAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($maker['headers'], ['system.job.view'], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $this->travel(2)->days();
@@ -238,14 +238,14 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertNotContains($made['id'], $this->outliving());
     }
 
-    public function test_making_a_key_whose_permissions_fit_no_kind_throws(): void
+    public function test_making_a_key_whose_permissions_fit_no_type_throws(): void
     {
         $keys = $this->app->make(IntegrationKeyService::class);
         $before = DB::table('integration_keys')->count();
 
         try {
             $keys->make('Mixed', [Permission::SystemCallerAddressState, Permission::SystemJobView], null, null, $this->ids->next());
-            $this->fail('A key that fits no kind is never stored.');
+            $this->fail('A key that fits no type is never stored.');
         } catch (\InvalidArgumentException) {
         }
 

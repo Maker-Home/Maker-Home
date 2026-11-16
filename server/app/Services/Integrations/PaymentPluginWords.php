@@ -7,7 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Enums\Integrations\PluginFaultKind;
+use App\Enums\Integrations\PluginFaultType;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
@@ -62,7 +62,7 @@ final readonly class PaymentPluginWords
             };
         }
         if ($answer instanceof Refusal && ! self::isPlainRefusal($answer)) {
-            $this->faults->record($this->plugin, $action, PluginFaultKind::Nonsense, 'It refused with code '.$answer->code->value.'. '.self::HELD_BACK);
+            $this->faults->record($this->plugin, $action, PluginFaultType::Nonsense, 'It refused with code '.$answer->code->value.'. '.self::HELD_BACK);
 
             return new Refusal($answer->code, self::REFUSED, 'The plugin refused with code '.$answer->code->value.'. '.self::HELD_BACK);
         }

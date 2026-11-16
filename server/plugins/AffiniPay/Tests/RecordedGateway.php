@@ -624,16 +624,16 @@ final class RecordedGateway
     }
 
     /**
-     * A new id of the gateway's: its kind as a letter prefix, sixteen random letters and the count issued,
+     * A new id of the gateway's: its type as a letter prefix, sixteen random letters and the count issued,
      * so no id holds a run of digits long enough to be read as a card's number.
      *
-     * @param  string  $kind  What it is for.
+     * @param  string  $type  What it is for.
      */
-    private function newId(string $kind): string
+    private function newId(string $type): string
     {
         $this->issued++;
 
-        return $kind.'_'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop').$this->issued;
+        return $type.'_'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop').$this->issued;
     }
 
     /**

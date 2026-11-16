@@ -7,7 +7,7 @@ namespace Tests\Feature\Seams;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\Pricing\PriceRule;
 use App\Contracts\Pricing\PriceVerdict;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\PriceDenialReason;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
@@ -62,7 +62,7 @@ final class RuleCallsInTransactionTest extends TestCase
                 return PriceVerdict::priced();
             }
         };
-        $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
+        $item = new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
         $request = new PriceRequest([$item], now()->toDateString());
 
         $alone = $calls->price($rule, $item, 0, $request);
@@ -109,7 +109,7 @@ final class RuleCallsInTransactionTest extends TestCase
                 return PriceVerdict::priced();
             }
         };
-        $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
+        $item = new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
 
         $after = DB::transaction(static function () use ($calls, $rule, $item, $database): array {
             $verdict = $calls->price($rule, $item, 0, new PriceRequest([$item], now()->toDateString()));

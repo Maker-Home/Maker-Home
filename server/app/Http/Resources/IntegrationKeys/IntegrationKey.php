@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Support\IntegrationKeys\KeyHealthFacts;
@@ -29,15 +29,15 @@ final readonly class IntegrationKey
      * @param  string  $publicId  The short public id that is part of the key, so that a key can be named in a list or a log without being shown.
      * @param  string  $name  What it is called.
      * @param  list<Permission>  $permissions  What it was given.
-     * @param  ?\DateTimeInterface  $endsAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
+     * @param  ?\DateTimeInterface  $expiresAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
      * @param  ?PersonSummary  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller may not see their name.
      * @param  \DateTimeInterface  $createdAt  When it was made.
-     * @param  ?\DateTimeInterface  $lastCalledAt  When the key last called (INT-14).
-     * @param  ?int  $expectedEverySeconds  Set where the key is expected to call at least this often.
+     * @param  ?\DateTimeInterface  $lastUsedAt  When the key last called (INT-14).
+     * @param  ?int  $heartbeatIntervalSeconds  Set where the key is expected to call at least this often.
      * @param  bool  $quiet  True where the key is expected to call and has not. Derived.
      * @param  ?\DateTimeInterface  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState  $state  Whether the key is accepted now. Derived.
-     * @param  IntegrationKeyKind  $kind  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
+     * @param  IntegrationKeyType  $type  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
      * @param  list<Permission>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended (R71). Empty where the key is not working. Derived.
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
@@ -52,15 +52,15 @@ final readonly class IntegrationKey
         public string $publicId,
         public string $name,
         public array $permissions,
-        public ?\DateTimeInterface $endsAt,
+        public ?\DateTimeInterface $expiresAt,
         public ?PersonSummary $madeBy,
         public \DateTimeInterface $createdAt,
-        public ?\DateTimeInterface $lastCalledAt,
-        public ?int $expectedEverySeconds,
+        public ?\DateTimeInterface $lastUsedAt,
+        public ?int $heartbeatIntervalSeconds,
         public bool $quiet,
         public ?\DateTimeInterface $revokedAt,
         public IntegrationKeyState $state,
-        public IntegrationKeyKind $kind,
+        public IntegrationKeyType $type,
         public array $permissionsHeld,
         public bool $outlivesMaker,
         public bool $readsPersonalData,
@@ -89,20 +89,20 @@ final readonly class IntegrationKey
             $key->short_code,
             $key->name,
             $key->givenPermissions(),
-            $key->ends_at,
+            $key->expires_at,
             $madeBy,
             $key->created_at,
-            $health->lastCalledAt,
-            $key->expected_every_seconds,
+            $health->lastUsedAt,
+            $key->heartbeat_interval_seconds,
             $health->quiet,
             $key->revoked_at,
             $standing->state,
-            $key->kind(),
+            $key->type(),
             $standing->held,
             $standing->outlivesMaker,
             array_filter($key->givenPermissions(), static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [],
             $unusualUses,
-            IntegrationKeyKind::marked($key->givenPermissions()),
+            IntegrationKeyType::marked($key->givenPermissions()),
             $key->client_id === null ? null : self::clientIdOf($key->client_id),
             $health->clientName,
             $health->clientVersion,

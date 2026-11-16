@@ -7,7 +7,7 @@ namespace App\Models\Payments;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id Whose it is.
  * @property int $plugin_id The plugin of the payment company that keeps it.
  * @property string $token The payment company's token, encrypted under the keyring.
- * @property PaymentMethodKind $kind
+ * @property PaymentMethodType $type
  * @property ?string $brand
  * @property ?string $last_four
  * @property ?int $expiry_month
@@ -47,7 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('payment_methods')]
-#[Fillable(['person_id', 'plugin_id', 'token', 'kind', 'brand', 'last_four', 'expiry_month', 'expiry_year', 'handed_over_from_id', 'saved_at', 'ended_at', 'end_reason'])]
+#[Fillable(['person_id', 'plugin_id', 'token', 'type', 'brand', 'last_four', 'expiry_month', 'expiry_year', 'handed_over_from_id', 'saved_at', 'ended_at', 'end_reason'])]
 final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -67,7 +67,7 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'token' => AuditClass::Secret,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'brand' => AuditClass::Ordinary,
             'last_four' => AuditClass::Ordinary,
             'expiry_month' => AuditClass::Ordinary,
@@ -124,7 +124,7 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => 'integer',
             'plugin_id' => 'integer',
-            'kind' => PaymentMethodKind::class,
+            'type' => PaymentMethodType::class,
             'expiry_month' => 'integer',
             'expiry_year' => 'integer',
             'handed_over_from_id' => 'integer',

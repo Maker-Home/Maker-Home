@@ -62,7 +62,7 @@ final class AuditReaderCeilingTest extends TestCase
     }
 
     /**
-     * The records of every entry about a person, as kind and id.
+     * The records of every entry about a person, as type and id.
      *
      * @param  AuditReader  $reader  The reader.
      * @param  Person  $person  The person.
@@ -70,7 +70,7 @@ final class AuditReaderCeilingTest extends TestCase
      */
     private function records(AuditReader $reader, Person $person): array
     {
-        return array_values(array_unique(array_map(static fn (AuditEntryView $entry): string => $entry->recordKind.' '.$entry->recordId, $this->page($reader, $person)->entries)));
+        return array_values(array_unique(array_map(static fn (AuditEntryView $entry): string => $entry->recordType.' '.$entry->recordId, $this->page($reader, $person)->entries)));
     }
 
     /**

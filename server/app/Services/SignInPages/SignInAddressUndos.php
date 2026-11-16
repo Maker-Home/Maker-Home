@@ -10,7 +10,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignInPages\SignInLink;
@@ -123,7 +123,7 @@ final readonly class SignInAddressUndos
         if ($latest->previous_address === null || ! $latest->ends_other_sessions) {
             return null;
         }
-        $links = SignInLink::query()->where('kind', LinkKind::UndoSignInAddress->value)->where('sign_in_address_change_id', $latest->id);
+        $links = SignInLink::query()->where('type', LinkType::UndoSignInAddress->value)->where('sign_in_address_change_id', $latest->id);
         $until = $links->exists()
             ? (clone $links)->whereNull('used_at')->where('expires_at', '>', $now)->max('expires_at')
             : $latest->created_at->utc()->addSeconds($undoTime);
@@ -158,14 +158,14 @@ final readonly class SignInAddressUndos
     /**
      * Undo the change an undo's link names.
      *
-     * @param  SignInLink  $link  A link of the kind {@see LinkKind::UndoSignInAddress}, still usable.
+     * @param  SignInLink  $link  A link of the type {@see LinkType::UndoSignInAddress}, still usable.
      * @param  Session  $pressedIn  The browser's session of the press.
      * @return bool False when nothing changed: the link no longer works, the person may not sign in, a
      *              later change was made, or the old address is somebody else's.
      */
     public function undo(SignInLink $link, Session $pressedIn): bool
     {
-        if ($link->kind !== LinkKind::UndoSignInAddress || $link->sign_in_address_change_id === null) {
+        if ($link->type !== LinkType::UndoSignInAddress || $link->sign_in_address_change_id === null) {
             return false;
         }
 

@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-use App\ApiClient\FrontendLinkKind;
+use App\ApiClient\FrontendLinkType;
 use App\Http\Controllers\SignIn\Links\AskForLink;
 use App\Http\Controllers\SignIn\Links\OpenLink;
 use App\Http\Controllers\SignIn\Links\PressLink;
@@ -31,10 +31,10 @@ Route::get(LinkPaths::NEW_PASSWORD, ShowNewPassword::class)->name('signIn.newPas
 Route::post(LinkPaths::NEW_PASSWORD, SetNewPassword::class)->name('signIn.newPassword.set');
 Route::get(LinkPaths::RESET, ShowReset::class)->name('signIn.reset');
 Route::post(LinkPaths::RESET, AskForLink::class)
-    ->defaults('kind', FrontendLinkKind::PasswordReset->value)->defaults('backTo', LinkPaths::RESET)
+    ->defaults('type', FrontendLinkType::PasswordReset->value)->defaults('backTo', LinkPaths::RESET)
     ->name('signIn.reset.send');
 Route::post(LinkPaths::LINK_REQUEST, AskForLink::class)
-    ->defaults('kind', FrontendLinkKind::SignIn->value)->defaults('backTo', LinkPaths::SIGN_IN)
+    ->defaults('type', FrontendLinkType::SignIn->value)->defaults('backTo', LinkPaths::SIGN_IN)
     ->name('signIn.linkRequest');
 Route::get(LinkPaths::LINK_SENT, ShowLinkSent::class)->name('signIn.linkSent');
 Route::get(LinkPaths::LINK_NOT_WORKING, ShowLinkNotWorking::class)->name('signIn.linkNotWorking');

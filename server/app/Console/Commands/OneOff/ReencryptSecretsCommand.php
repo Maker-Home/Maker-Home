@@ -348,9 +348,9 @@ final class ReencryptSecretsCommand extends OneOffCommand
                 .'Make each again from the environment (config/app.php step 2) and run this again: every retired key stays in the environment while one is listed, and a row stays until it ages out, whether its process stopped or not.');
             $checked = false;
         }
-        foreach (['scheduler', 'worker'] as $kind) {
-            if (array_filter($heard, static fn (ProcessMasterKey $process): bool => $process->kind === $kind && $process->masterVersion === $current) === []) {
-                $this->error("No {$kind} was heard from on master key version {$current}. A {$kind} says its key as it runs: start every server service from the environment (config/app.php step 2), wait a minute, and run this again.");
+        foreach (['scheduler', 'worker'] as $type) {
+            if (array_filter($heard, static fn (ProcessMasterKey $process): bool => $process->type === $type && $process->masterVersion === $current) === []) {
+                $this->error("No {$type} was heard from on master key version {$current}. A {$type} says its key as it runs: start every server service from the environment (config/app.php step 2), wait a minute, and run this again.");
                 $checked = false;
             }
         }

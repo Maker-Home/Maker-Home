@@ -28,7 +28,7 @@ final class RequestWaits
     public const int LOCK_SECONDS = 30;
 
     /**
-     * The connection's server settings for a process of a kind, as Laravel's PostgreSQL connector takes
+     * The connection's server settings for a process of a type, as Laravel's PostgreSQL connector takes
      * them (`server_options`): none for a process artisan runs.
      *
      * @param  string  $serverApi  PHP's name for how the process runs, as `PHP_SAPI` gives it.

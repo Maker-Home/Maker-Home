@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Support\Api\StandardRefusals;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Refusal;
@@ -116,7 +116,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
         }
         $stored = new StoredBackup(
             $backup->name,
-            $backup->kind,
+            $backup->type,
             (int) filesize($partial),
             $backup->sha256,
             CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(),
@@ -255,12 +255,14 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
         if (! is_array($data) || ($data['name'] ?? null) !== $name || ! is_int($data['sizeBytes'] ?? null) || ! is_string($data['sha256'] ?? null) || ! is_string($data['storedAt'] ?? null)) {
             return null;
         }
-        $kind = BackupKind::tryFrom(is_string($data['kind'] ?? null) ? $data['kind'] : '');
-        if ($kind === null) {
+        // A description written before the word kind became type names the backup's type `kind`.
+        $named = $data['type'] ?? $data['kind'] ?? null;
+        $type = BackupType::tryFrom(is_string($named) ? $named : '');
+        if ($type === null) {
             return null;
         }
         try {
-            return new StoredBackup($name, $kind, $data['sizeBytes'], $data['sha256'], new \DateTimeImmutable($data['storedAt']), $folder.'/'.$name);
+            return new StoredBackup($name, $type, $data['sizeBytes'], $data['sha256'], new \DateTimeImmutable($data['storedAt']), $folder.'/'.$name);
         } catch (\Exception) {
             return null;
         }
@@ -277,7 +279,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     {
         $text = json_encode([
             'name' => $stored->name,
-            'kind' => $stored->kind->value,
+            'type' => $stored->type->value,
             'sizeBytes' => $stored->sizeBytes,
             'sha256' => $stored->sha256,
             'storedAt' => $stored->storedAt->format('Y-m-d\TH:i:s.uP'),

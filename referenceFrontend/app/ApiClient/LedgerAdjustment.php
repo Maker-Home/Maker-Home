@@ -15,17 +15,17 @@ final readonly class LedgerAdjustment
      * The fields, as the contract names them.
      *
      * @param  string  $id  The adjustment's id.
-     * @param  LedgerAdjustmentKind|string  $kind  A void, or an amount waived.
+     * @param  LedgerAdjustmentType|string  $type  A void, or an amount waived.
      * @param  Money  $amount  How much of what the line charges it took off.
      * @param  string  $reason  Why.
-     * @param  \DateTimeImmutable  $madeAt  When it was made.
+     * @param  \DateTimeImmutable  $createdAt  When it was made.
      */
     public function __construct(
         public string $id,
-        public LedgerAdjustmentKind|string $kind,
+        public LedgerAdjustmentType|string $type,
         public Money $amount,
         public string $reason,
-        public \DateTimeImmutable $madeAt,
+        public \DateTimeImmutable $createdAt,
     ) {}
 
     /**
@@ -39,10 +39,10 @@ final readonly class LedgerAdjustment
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            kind: Decode::caseOrValue(LedgerAdjustmentKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(LedgerAdjustmentType::class, Decode::asString(Decode::field($data, 'type'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
-            madeAt: Decode::asMoment(Decode::field($data, 'madeAt')),
+            createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
         );
     }
 
@@ -55,10 +55,10 @@ final readonly class LedgerAdjustment
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['kind'] = ($this->kind instanceof LedgerAdjustmentKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof LedgerAdjustmentType ? $this->type->value : $this->type);
         $fields['amount'] = $this->amount->toArray();
         $fields['reason'] = $this->reason;
-        $fields['madeAt'] = Decode::moment($this->madeAt);
+        $fields['createdAt'] = Decode::moment($this->createdAt);
 
         return $fields;
     }

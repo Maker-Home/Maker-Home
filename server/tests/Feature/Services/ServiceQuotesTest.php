@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Services\ServiceTakenBy;
 use App\Services\Services\ServiceQuotes;
@@ -26,26 +26,26 @@ final class ServiceQuotesTest extends ServicesTestCase
     public function test_a_services_own_tax_class_reaches_its_quoted_line(): void
     {
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
-        $this->pricing->taxClass(['Other tax' => 10000], [InvoiceLineKind::ServiceTerm]);
+        $this->pricing->taxClass(['Other tax' => 10000], [InvoiceLineType::ServiceTerm]);
         $service = $this->services->service(yearly: 6000, taxClassKey: $class->key);
         $term = $this->services->term($service, PlanTerm::Yearly);
 
-        $response = $this->callOperation('POST', '/api/v1/priceQuotes', ['kind' => 'serviceTerm', 'thingId' => $term->public_id]);
+        $response = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'serviceTerm', 'thingId' => $term->public_id]);
 
-        $response->assertStatus(200)->assertJsonPath('lines.0.kind', 'serviceTerm')->assertJsonPath('lines.0.forId', $term->public_id)
+        $response->assertStatus(200)->assertJsonPath('lines.0.type', 'serviceTerm')->assertJsonPath('lines.0.forId', $term->public_id)
             ->assertJsonPath('lines.0.words', $service->name.', by the year')->assertJsonPath('lines.0.listPrice', ['amount' => 6000, 'currency' => 'USD'])
             ->assertJsonPath('lines.0.taxes', [['name' => 'Sales tax', 'rateMillionths' => 75000, 'amount' => ['amount' => 450, 'currency' => 'USD']]])
             ->assertJsonPath('total.amount', 6450);
     }
 
-    public function test_a_service_with_no_class_of_its_own_is_taxed_in_the_class_of_its_kind(): void
+    public function test_a_service_with_no_class_of_its_own_is_taxed_in_the_class_of_its_type(): void
     {
-        $this->pricing->taxClass(['Kind tax' => 50000], [InvoiceLineKind::ServiceTerm]);
+        $this->pricing->taxClass(['Type tax' => 50000], [InvoiceLineType::ServiceTerm]);
         $service = $this->services->service(yearly: 6000, monthly: 600);
         $term = $this->services->term($service, PlanTerm::Monthly);
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['kind' => 'serviceTerm', 'thingId' => $term->public_id])->assertStatus(200)
-            ->assertJsonPath('lines.0.words', $service->name.', by the month')->assertJsonPath('lines.0.taxes.0.name', 'Kind tax')->assertJsonPath('total.amount', 630);
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'serviceTerm', 'thingId' => $term->public_id])->assertStatus(200)
+            ->assertJsonPath('lines.0.words', $service->name.', by the month')->assertJsonPath('lines.0.taxes.0.name', 'Type tax')->assertJsonPath('total.amount', 630);
     }
 
     public function test_a_term_is_priced_for_one_term_from_the_day_asked(): void
@@ -59,7 +59,7 @@ final class ServiceQuotesTest extends ServicesTestCase
         $item = $this->app->make(ServiceQuotes::class)->dueItem(new QuoteAsk($term->public_id, null, $day));
 
         $this->assertNotNull($item);
-        $this->assertSame([InvoiceLineKind::ServiceTerm, 600, $day, $month->lastDay, null], [$item->kind, $item->amount->amount, $item->term?->startsOn, $item->term?->endsOn, $item->taxClassKey]);
+        $this->assertSame([InvoiceLineType::ServiceTerm, 600, $day, $month->lastDay, null], [$item->type, $item->amount->amount, $item->term?->startsOn, $item->term?->endsOn, $item->taxClassKey]);
         $this->assertGreaterThan($this->fixture->day(29), $month->lastDay);
         $this->assertNull($this->app->make(ServiceQuotes::class)->dueItem(new QuoteAsk($term->public_id, new Money(600, 'USD'), $day)), 'A service\'s price is never chosen.');
     }
@@ -75,8 +75,8 @@ final class ServiceQuotesTest extends ServicesTestCase
         $services->change($takenOff, new ServiceChange(terms: [new ServiceTermPrice(PlanTerm::Yearly, new Money(6000, 'USD'))]));
 
         foreach ([$this->services->term($assigned, PlanTerm::Yearly)->public_id, $this->services->term($withdrawn, PlanTerm::Yearly)->public_id, $monthly->public_id, $withdrawn->public_id] as $thingId) {
-            $this->callOperation('POST', '/api/v1/priceQuotes', ['kind' => 'serviceTerm', 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+            $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'serviceTerm', 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         }
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['kind' => 'serviceTerm', 'thingId' => $this->services->term($takenOff, PlanTerm::Yearly)->public_id])->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'serviceTerm', 'thingId' => $this->services->term($takenOff, PlanTerm::Yearly)->public_id])->assertStatus(200);
     }
 }

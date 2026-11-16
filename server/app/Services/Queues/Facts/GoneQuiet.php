@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Queues\Facts;
 
 use App\Contracts\Queues\PagedQueueReader;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Support\PublicId;
@@ -104,12 +104,12 @@ final readonly class GoneQuiet implements PagedQueueReader
         $facts = $this->health->of($keys);
         $items = [];
         foreach ($keys as $key) {
-            $from = $facts[$key->id]->lastCalledAt ?? $key->created_at;
+            $from = $facts[$key->id]->lastUsedAt ?? $key->created_at;
             $items[] = new QueueFact(
-                QueueRecordKind::IntegrationKey,
+                QueueRecordType::IntegrationKey,
                 $key->publicId(),
                 null,
-                $from->addSeconds((int) $key->expected_every_seconds)->toDateTimeImmutable(),
+                $from->addSeconds((int) $key->heartbeat_interval_seconds)->toDateTimeImmutable(),
             );
         }
 

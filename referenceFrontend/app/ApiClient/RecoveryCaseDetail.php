@@ -16,7 +16,7 @@ final readonly class RecoveryCaseDetail
      *
      * @param  string  $id  The case's id.
      * @param  PersonSummary  $payer  Who pays for the thing.
-     * @param  InvoiceLineKind|string  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType|string  $type  The type of the thing's lines.
      * @param  string  $forId  The thing: the membership, the holding, the donation.
      * @param  RecoveryCause|string  $cause  Why it opened, which picks what is done.
      * @param  RecoveryCaseStanding|string  $standing  Where it stands now.
@@ -31,7 +31,7 @@ final readonly class RecoveryCaseDetail
     public function __construct(
         public string $id,
         public PersonSummary $payer,
-        public InvoiceLineKind|string $kind,
+        public InvoiceLineType|string $type,
         public string $forId,
         public RecoveryCause|string $cause,
         public RecoveryCaseStanding|string $standing,
@@ -56,7 +56,7 @@ final readonly class RecoveryCaseDetail
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
-            kind: Decode::caseOrValue(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
             cause: Decode::caseOrValue(RecoveryCause::class, Decode::asString(Decode::field($data, 'cause'))),
             standing: Decode::caseOrValue(RecoveryCaseStanding::class, Decode::asString(Decode::field($data, 'standing'))),
@@ -80,7 +80,7 @@ final readonly class RecoveryCaseDetail
         $fields = [];
         $fields['id'] = $this->id;
         $fields['payer'] = $this->payer->toArray();
-        $fields['kind'] = ($this->kind instanceof InvoiceLineKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;
         $fields['cause'] = ($this->cause instanceof RecoveryCause ? $this->cause->value : $this->cause);
         $fields['standing'] = ($this->standing instanceof RecoveryCaseStanding ? $this->standing->value : $this->standing);

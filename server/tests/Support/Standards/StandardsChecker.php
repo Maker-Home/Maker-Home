@@ -76,6 +76,9 @@ use PhpParser\ParserFactory;
  *   where {@see OldWordAllowlist} does not allow it: the installable folder that connects an outside
  *   system is a plugin, and the word stands only as the framework's and the libraries' own. The
  *   migrations, lock files, the documents and the sweep's own record are not read for it.
+ * - `typeWord`: no line holds the old word for a type ({@see TypeWordAllowlist::WORD}), in any case,
+ *   where {@see TypeWordAllowlist} does not allow it: the word is type. The migrations, lock files, the
+ *   documents, the reader and what was written under the old word on purpose are not read for it.
  * - `databaseDriver`: nothing under the server's `app/` or `plugins/` but the audit path's own services
  *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
  *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
@@ -321,6 +324,7 @@ final class StandardsChecker
         $productFree = self::isProductFree($relative);
         $quotedValues = $productFree && (! str_ends_with($relative, '.php') || str_ends_with($relative, '.blade.php'));
         $readsOldWord = OldWordAllowlist::reads($relative);
+        $readsTypeWord = TypeWordAllowlist::reads($relative);
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
             if ($quotedValues && preg_match_all('/(["\'`])([^"\'`\r\n]{1,64})\1/', $line, $quoted) > 0) {
@@ -345,6 +349,9 @@ final class StandardsChecker
             }
             if ($readsOldWord && OldWordAllowlist::holdsTheOldWord($line, $relative)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'oldWord', 'the old word for a plugin, which is no word of this project: a plugin, the payment company or the outside system');
+            }
+            if ($readsTypeWord && TypeWordAllowlist::holdsTheOldWord($line)) {
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'typeWord', 'the old word for a type, which is no word of this project: type');
             }
             if (str_starts_with($relative, 'referenceFrontend/') && preg_match('#(\.\./)+server\b|/makerhome/server\b#', $line) === 1) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'frontendReachesServer', 'a path into server/');
@@ -444,15 +451,15 @@ final class StandardsChecker
     }
 
     /**
-     * What kind of place a file is, for the rules that depend on it. Both Laravel apps are classified
+     * What type of place a file is, for the rules that depend on it. Both Laravel apps are classified
      * alike, by the path inside the app.
      *
      * @param  string  $relative  The file's path from the repository's root.
      */
-    private function classifyPath(string $relative): PathKind
+    private function classifyPath(string $relative): PathType
     {
         if ($relative === 'mh' || str_starts_with($relative, 'proofOfConceptsToTestFirst/')) {
-            return PathKind::EntryPoint;
+            return PathType::EntryPoint;
         }
         $inApp = null;
         foreach (self::APPS as $app) {
@@ -461,25 +468,25 @@ final class StandardsChecker
             }
         }
         if ($inApp === null) {
-            return PathKind::Code;
+            return PathType::Code;
         }
         if (str_starts_with($inApp, 'config/')) {
-            return PathKind::Configuration;
+            return PathType::Configuration;
         }
         if (in_array($inApp, ['artisan', 'public/index.php', 'tests/bootstrap.php', 'tests/TestRun.php'], true)
             || str_starts_with($inApp, 'bootstrap/')) {
-            return PathKind::EntryPoint;
+            return PathType::EntryPoint;
         }
         foreach (['routes/', 'database/migrations/', 'resources/views/', 'app/Providers/', 'tests/'] as $wiring) {
             if (str_starts_with($inApp, $wiring)) {
-                return PathKind::Wiring;
+                return PathType::Wiring;
             }
         }
         if (str_starts_with($inApp, 'app/Services/')) {
-            return PathKind::Services;
+            return PathType::Services;
         }
 
-        return PathKind::Code;
+        return PathType::Code;
     }
 
     /**

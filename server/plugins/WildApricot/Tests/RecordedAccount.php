@@ -216,7 +216,7 @@ final class RecordedAccount
 
     /**
      * Hold an invoice, as the account gives one read by its id: its id, its contact, its date, its total,
-     * what was paid of it, its kind and its lines, each with its quantity and its taxes where it carries
+     * what was paid of it, its type and its lines, each with its quantity and its taxes where it carries
      * any. Its list gives it without its lines.
      *
      * @param  int  $id  Its id.

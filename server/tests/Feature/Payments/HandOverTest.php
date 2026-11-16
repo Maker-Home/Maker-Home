@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Payments;
 
 use App\Contracts\Capabilities\PaymentSavedMethod;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Enums\Payments\PaymentsRemovalState;
 use App\Models\Payments\MethodRemoval;
@@ -58,7 +58,7 @@ final class HandOverTest extends PaymentsTestCase
         $receiving = $this->fakePlugin();
         $person = $this->people->person();
         $method = $this->payments->savedMethod($person, $old, $this->card('3333', 2));
-        $newToken = $this->held(null, null, PaymentMethodKind::Card);
+        $newToken = $this->held(null, null, PaymentMethodType::Card);
 
         $this->methods()->orderHandOver($receiving, [['oldToken' => $this->methods()->tokenOf($method), 'newToken' => $newToken]]);
         $this->work();
@@ -148,7 +148,7 @@ final class HandOverTest extends PaymentsTestCase
     {
         $token = 'fake-pm-succeeded-'.bin2hex(random_bytes(4));
 
-        return $this->company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Fake', $lastFour, $expiryMonth, $this->expiryYear());
+        return $this->company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', $lastFour, $expiryMonth, $this->expiryYear());
     }
 
     /**
@@ -156,12 +156,12 @@ final class HandOverTest extends PaymentsTestCase
      *
      * @param  ?string  $lastFour  Its last four digits; null where the company gives none.
      * @param  ?int  $expiryMonth  The month it expires; null where the company gives none, and then no year either.
-     * @param  PaymentMethodKind  $kind  Its kind.
+     * @param  PaymentMethodType  $type  Its type.
      */
-    private function held(?string $lastFour, ?int $expiryMonth, PaymentMethodKind $kind = PaymentMethodKind::Card): string
+    private function held(?string $lastFour, ?int $expiryMonth, PaymentMethodType $type = PaymentMethodType::Card): string
     {
         $token = 'fake-pm-succeeded-new'.bin2hex(random_bytes(4));
-        $this->company->handedOver[$token] = new PaymentSavedMethod($token, $kind, 'Other', $lastFour, $expiryMonth, $expiryMonth === null ? null : $this->expiryYear());
+        $this->company->handedOver[$token] = new PaymentSavedMethod($token, $type, 'Other', $lastFour, $expiryMonth, $expiryMonth === null ? null : $this->expiryYear());
 
         return $token;
     }

@@ -21,7 +21,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/search/{searchGroupKey}` and `GET /portal/search/{searchGroupKey}`: "See all", one group's
- * lines of a search, a page at a time, best first (docs/design.md D212, listSearchLines). Next follows
+ * lines of a search, a page at a time, best first (docs/design.md D212, listSearchResults). Next follows
  * the server's cursor; Previous goes back along the cursors of the pages before, which the address
  * carries in `before`, the first page's as an empty value. It shows no total: the server never answers
  * a count for search, and the server stops at its own deepest line. A group the area does not offer is
@@ -75,8 +75,8 @@ final readonly class ShowSearchGroup
         }
         $cursor = self::cursorOf($request);
         $before = self::cursorsBefore($request);
-        $answer = $this->api->listSearchLines($group, $words->text, $cursor);
-        $refusal = $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listSearchLines') : null;
+        $answer = $this->api->listSearchResults($group, $words->text, $cursor);
+        $refusal = $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listSearchResults') : null;
         $at = fn (?string $pageCursor, array $pagesBefore): string => $this->urls->route($area->groupRoute(), array_filter([
             'searchGroupKey' => $group->value,
             TypedWords::FIELD => $words->text,

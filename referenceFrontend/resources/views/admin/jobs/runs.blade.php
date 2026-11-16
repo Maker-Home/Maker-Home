@@ -1,17 +1,17 @@
 {{--
-    The runs of scheduled tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobRuns): filtered by status
+    The runs of scheduled tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobRuns): filtered by state
     with plain choices that are links, and by task with one field. A list of one scheduled task's runs
-    says so, with the way back to every run. Each run is shown by its task's name in words, its status,
+    says so, with the way back to every run. Each run is shown by its task's name in words, its state,
     and when it started and ended.
 --}}
 @php
-    $statusNow = $filters['status'] ?? '';
+    $statusNow = $filters['state'] ?? '';
     $statusWords = ['' => 'All', 'running' => 'Running', 'succeeded' => 'Succeeded', 'failed' => 'Failed'];
     $chips = [];
     foreach ($statusWords as $statusValue => $statusLabel) {
-        $chips[] = ['label' => $statusLabel, 'href' => route('admin.jobs.runs', array_filter([...$filters, 'status' => $statusValue], static fn (string $given): bool => $given !== '')), 'current' => $statusNow === $statusValue];
+        $chips[] = ['label' => $statusLabel, 'href' => route('admin.jobs.runs', array_filter([...$filters, 'state' => $statusValue], static fn (string $given): bool => $given !== '')), 'current' => $statusNow === $statusValue];
     }
-    $withoutStatus = array_filter([...$filters, 'status' => ''], static fn (string $given): bool => $given !== '');
+    $withoutStatus = array_filter([...$filters, 'state' => ''], static fn (string $given): bool => $given !== '');
 @endphp
 <x-layouts.admin title="Task runs">
     <x-page-header title="Task runs">Runs are kept for a week.</x-page-header>
@@ -23,7 +23,7 @@
             <input type="text" @class(['form-control', 'is-invalid' => $listRefusal?->concerns('job')]) id="filterJob" name="job" value="{{ $filters['job'] ?? '' }}" spellcheck="false">
         </div>
         @if ($statusNow !== '')
-            <input type="hidden" name="status" value="{{ $statusNow }}">
+            <input type="hidden" name="state" value="{{ $statusNow }}">
         @endif
     </x-filters>
     @if (($filters['scheduledJobId'] ?? '') !== '')
@@ -37,7 +37,7 @@
         @else
             <x-table label="The runs" :headings="['Task', 'Status', 'Started', 'Ended']">
                 @foreach ($runs as $run)
-                    @php($runStatus = is_string($run->status) ? $run->status : $run->status->value)
+                    @php($runStatus = is_string($run->state) ? $run->state : $run->state->value)
                     <tr data-testid="run">
                         <td>@include('admin.jobs.name', ['jobKey' => $run->job])</td>
                         <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ $statusWords[$runStatus] ?? \App\Support\Admin\Words::of($runStatus) }}</span></td>

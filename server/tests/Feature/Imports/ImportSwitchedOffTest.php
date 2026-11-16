@@ -7,13 +7,13 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
@@ -60,9 +60,9 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $stored = $this->stored(Membership::class)->whereKey($membership->id)->sole();
         $this->assertSame(Standing::Ended, $this->standingNow($stored), 'Switched off, it reads ended on the day of the run, and not in grace.');
         $this->assertSame($paidThrough, $stored->ends_on, 'Its last day is its last paid day, which is earlier than the day before the run.');
-        $this->assertSame(ImportLinkEnd::NotInForce, $this->linkOf($source, 'a1:level')->end_kind, 'Its link ends as no longer in force.');
+        $this->assertSame(ImportLinkEnd::NotInForce, $this->linkOf($source, 'a1:level')->end_type, 'Its link ends as no longer in force.');
         $this->assertSame([], $this->notPlacedOf($run), 'A record switched off is never listed as not placed.');
-        $this->assertContains([ImportKind::Memberships->value, 'a1:level', 'The source has switched it off, so it was ended.', $this->personOf($source, 'a1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportType::Memberships->value, 'a1:level', 'The source has switched it off, so it was ended.', $this->personOf($source, 'a1')->id], $this->differencesOf($run));
         $this->assertSame(1, $run->changedCount);
         $lines = $this->comparison($run);
         $this->assertContains(['memberships', 0, 0], $lines, 'The memberships counted are the records in force.');
@@ -104,7 +104,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'c1:level')->first(), 'No membership is opened for it.');
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', 'c1:level')->first(), 'No membership is opened for it.');
         $this->assertSame(0, $this->stored(Membership::class)->where('person_id', $this->personOf($source, 'c1')->id)->count());
         $this->assertSame($spans + 1, $this->rows('membership_periods'), 'Only the record in force writes a span.');
         $this->assertSame([], $this->notPlacedOf($run));
@@ -157,8 +157,8 @@ final class ImportSwitchedOffTest extends ImportsTestCase
 
         $this->assertSame(Standing::Good, $this->standingNow($this->stored(Membership::class)->whereKey($shared->id)->sole()), 'Another record that leads to it is in force, so nothing is ended.');
         $this->assertNull($this->stored(Membership::class)->whereKey($shared->id)->sole()->ends_on);
-        $this->assertContains([ImportKind::Memberships->value, 'e1:family', 'The source has switched it off, but another of its records that leads to the same membership is in force, so the import ends nothing.', $this->personOf($source, 'e1')->id], $this->differencesOf($kept));
-        $this->assertContains([ImportKind::Memberships->value, 'e1:family', 'The source has switched it off, and its standing here does not say so.', $this->personOf($source, 'e1')->id], $this->differencesOf($kept), 'The comparison lists it by its person.');
+        $this->assertContains([ImportType::Memberships->value, 'e1:family', 'The source has switched it off, but another of its records that leads to the same membership is in force, so the import ends nothing.', $this->personOf($source, 'e1')->id], $this->differencesOf($kept));
+        $this->assertContains([ImportType::Memberships->value, 'e1:family', 'The source has switched it off, and its standing here does not say so.', $this->personOf($source, 'e1')->id], $this->differencesOf($kept), 'The comparison lists it by its person.');
         $this->assertContains(['memberships the source has switched off, against those of them good or in grace here', 1, 1], $this->comparison($kept));
 
         $this->held->clear($source->name());
@@ -171,7 +171,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $this->importFrom($source);
 
         $this->assertSame(Standing::Ended, $this->standingNow($this->stored(Membership::class)->whereKey($shared->id)->sole()), 'From its payer\'s record, with no record in force, it ends.');
-        $this->assertSame([ImportLinkEnd::NotInForce, ImportLinkEnd::NotInForce], [$this->linkOf($source, 'e1:family')->end_kind, $this->linkOf($source, 'e2:family')->end_kind], 'Every link that led to it ends.');
+        $this->assertSame([ImportLinkEnd::NotInForce, ImportLinkEnd::NotInForce], [$this->linkOf($source, 'e1:family')->end_type, $this->linkOf($source, 'e2:family')->end_type], 'Every link that led to it ends.');
     }
 
     public function test_a_membership_this_system_bills_is_left_and_listed_when_the_source_switches_its_record_off(): void
@@ -191,8 +191,8 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $this->assertSame([null, Standing::Good], [$stored->ends_on, $this->standingNow($stored)]);
         $this->assertTrue($this->linkOf($source, 'f1:level')->isLive());
         $person = $this->personOf($source, 'f1')->id;
-        $this->assertContains([ImportKind::Memberships->value, 'f1:level', 'The source has switched it off, but this system bills it, so the import leaves it.', $person], $this->differencesOf($run));
-        $this->assertContains([ImportKind::Memberships->value, 'f1:level', 'The source has switched it off, and its standing here does not say so.', $person], $this->differencesOf($run));
+        $this->assertContains([ImportType::Memberships->value, 'f1:level', 'The source has switched it off, but this system bills it, so the import leaves it.', $person], $this->differencesOf($run));
+        $this->assertContains([ImportType::Memberships->value, 'f1:level', 'The source has switched it off, and its standing here does not say so.', $person], $this->differencesOf($run));
         $this->assertContains(['memberships the source has switched off, against those of them good or in grace here', 1, 1], $this->comparison($run));
     }
 
@@ -205,7 +205,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $imported = $this->linkedMembership($source, 'h1:level');
         $here = $this->actors->actingAs(FakeActorContext::person(), fn (): Membership => $this->memberships->inGoodStanding());
         $memberships = $this->app->make(Memberships::class);
-        $import = new Actor(origin: ActorOrigin::Import, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'import');
+        $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'import');
 
         $today = $this->actors->actingAs($import, fn (): mixed => DB::transaction(fn (): mixed => $memberships->endFromImport($imported, $this->day(0))));
         $billedHere = $this->actors->actingAs($import, fn (): mixed => DB::transaction(fn (): mixed => $memberships->endFromImport($here, $this->day(-1))));
@@ -238,7 +238,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
      */
     private function switchRecord(string $outsideId, string $personRef, string $planRef, ?string $paidThrough, bool $inForce): ImportedRecord
     {
-        return new ImportedRecord(ImportKind::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $outsideId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => $planRef,
             ImportFields::PAID_THROUGH => $paidThrough,
@@ -266,7 +266,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
      */
     private function linkOf(InstalledPlugin $source, string $outsideId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
     }
 
     /**
@@ -288,7 +288,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
      */
     private function personOf(InstalledPlugin $source, string $outsideId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

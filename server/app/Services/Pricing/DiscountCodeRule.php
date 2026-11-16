@@ -7,7 +7,7 @@ namespace App\Services\Pricing;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\Pricing\PriceRule;
 use App\Contracts\Pricing\PriceVerdict;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\PriceDenialReason;
 use App\Models\Pricing\DiscountCode;
 use App\Support\Ledger\DueItem;
@@ -20,11 +20,11 @@ use App\Support\Pricing\Millionths;
  * The price rule of a discount code (docs/design.md PAY-17, INT-10): where the request carries a code, it
  * takes off what the code gives from each line the code applies to, before tax (the plan's decision 15).
  *
- * A code applies to a charged line of its kind, or of any kind where it names none, and never to a kind
+ * A code applies to a charged line of its type, or of any type where it names none, and never to a type
  * of {@see self::NEVER_DISCOUNTED}: a donation, or a line that gives money back. A share comes off each
  * such line, rounded half up. An amount comes off once in all, shared across those lines in proportion to
  * their prices by their positions in the request ({@see AmountShares}), an odd minor unit between lines of
- * equal price going by each line's kind, what it is for and its own class, so neither the order of the
+ * equal price going by each line's type, what it is for and its own class, so neither the order of the
  * lines nor one item standing at two positions changes what comes off, and no line passes below nothing. A
  * code that cannot be used, or that applies to no line of the request, denies every line with
  * `codeRefused`: the payer is told the code does not work, and never charged without the discount they
@@ -36,12 +36,12 @@ final readonly class DiscountCodeRule implements PriceRule
     public const string NAME = 'discountCode';
 
     /**
-     * The kinds of line no code ever applies to: a donation, and a line that gives money back. A code is
+     * The types of line no code ever applies to: a donation, and a line that gives money back. A code is
      * never made for one of these.
      *
-     * @var list<InvoiceLineKind>
+     * @var list<InvoiceLineType>
      */
-    public const array NEVER_DISCOUNTED = [InvoiceLineKind::Donation, InvoiceLineKind::PlanChangeCredit];
+    public const array NEVER_DISCOUNTED = [InvoiceLineType::Donation, InvoiceLineType::PlanChangeCredit];
 
     /** What the log and the developer are told of a refused code: the same whatever made it so. */
     private const string REFUSED = 'The code is unknown, outside its days, not for this payer, used up, or for nothing in the request.';
@@ -93,17 +93,17 @@ final readonly class DiscountCodeRule implements PriceRule
     }
 
     /**
-     * Whether a code can apply to a kind of line at all: any kind but those never discounted.
+     * Whether a code can apply to a type of line at all: any type but those never discounted.
      *
-     * @param  InvoiceLineKind  $kind  The kind.
+     * @param  InvoiceLineType  $type  The type.
      */
-    public static function canApplyTo(InvoiceLineKind $kind): bool
+    public static function canApplyTo(InvoiceLineType $type): bool
     {
-        return ! in_array($kind, self::NEVER_DISCOUNTED, true);
+        return ! in_array($type, self::NEVER_DISCOUNTED, true);
     }
 
     /**
-     * Whether a code applies to a line: a charged line of a kind a code can apply to, of the code's kind
+     * Whether a code applies to a line: a charged line of a type a code can apply to, of the code's type
      * where it names one.
      *
      * @param  DiscountCode  $code  The code.
@@ -112,8 +112,8 @@ final readonly class DiscountCodeRule implements PriceRule
     private static function appliesTo(DiscountCode $code, DueItem $item): bool
     {
         return $item->amount->amount > 0
-            && self::canApplyTo($item->kind)
-            && ($code->line_kind === null || $code->line_kind === $item->kind);
+            && self::canApplyTo($item->type)
+            && ($code->line_type === null || $code->line_type === $item->type);
     }
 
     /**
@@ -139,7 +139,7 @@ final readonly class DiscountCodeRule implements PriceRule
         return AmountShares::of(
             $amount->amount,
             array_map(static fn (DueItem $each): int => $each->amount->amount, $applies),
-            array_map(static fn (DueItem $each): string => $each->kind->value."\n".$each->forId."\n".($each->taxClassKey ?? ''), $applies),
+            array_map(static fn (DueItem $each): string => $each->type->value."\n".$each->forId."\n".($each->taxClassKey ?? ''), $applies),
         )[$position];
     }
 }

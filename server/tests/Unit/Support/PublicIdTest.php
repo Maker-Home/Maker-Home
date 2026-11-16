@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -71,7 +71,7 @@ final class PublicIdTest extends TestCase
             $answer = PublicId::fromText($text);
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Malformed, $answer->code);
-            $this->assertSame(RefusalKind::Malformed, $answer->kind());
+            $this->assertSame(RefusalType::Malformed, $answer->type());
         }
     }
 }

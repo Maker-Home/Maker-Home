@@ -146,7 +146,7 @@ abstract class PhoneConfirmationTestCase extends NotificationChoicesTestCase
      */
     protected function phonePoint(Person $person): ContactPoint
     {
-        return (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'phone')->where('for_messages', true)->firstOrFail();
+        return (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
     }
 
     /**

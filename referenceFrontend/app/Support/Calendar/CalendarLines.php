@@ -8,12 +8,12 @@ use App\ApiClient\CalendarAsk;
 use App\ApiClient\CalendarEvent as Answer;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarNamed;
-use App\ApiClient\EventAskKind;
-use App\ApiClient\EventKind;
-use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventAskType;
+use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventType;
 use App\ApiClient\Money;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
@@ -21,11 +21,11 @@ use App\Support\Admin\MoneyAmount;
 
 /**
  * A line of the calendar from an event as listEvents answers it (docs/design.md EVT-2, EVT-6, EVT-28,
- * EVT-29). Every fact is the server's: its kind, how a person comes, how its seats stand and how many are
+ * EVT-29). Every fact is the server's: its type, how a person comes, how its seats stand and how many are
  * left, which price the caller pays (`priceFor`), what it asks, a move and a canceling. This chooses only
  * the words a screen puts on them, and works out nothing: no count, no price, no standing.
  *
- * - **The first mark:** "Drop-in" for an event nobody registers for; for one of several meetings its kind
+ * - **The first mark:** "Drop-in" for an event nobody registers for; for one of several meetings its type
  *   and the count, "Class · 4 Wednesdays" where every meeting is on one weekday and "Class · 4 meetings"
  *   otherwise, the count alone for a general event; else its first category, or "Class".
  * - **More marks:** two more of its categories at most, then "Moved" and "Canceled".
@@ -35,7 +35,7 @@ use App\Support\Admin\MoneyAmount;
  *   price" under it for a member, and "Free" where it is zero. None where sign-up is elsewhere.
  * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, "Full", or "Sign-up
  *   is elsewhere".
- * - **The button:** "Register", as the main kind of button, where the server's `yours` says the
+ * - **The button:** "Register", as the main type of button, where the server's `yours` says the
  *   signed-in caller may register; "Details" otherwise, and always for a visitor.
  * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
  *   caller's, whether it is confirmed or its payment is still going through.
@@ -77,14 +77,14 @@ final class CalendarLines
             return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $meeting->startsAt->setTimezone($zone), $meeting->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
                 marks: $event->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)], days: $days);
         }
-        [$kind, $tone, $usedCategory] = self::firstMark($event, $zone);
+        [$type, $tone, $usedCategory] = self::firstMark($event, $zone);
         $member = $event->priceFor === EventPriceFor::Member;
         [$seatsWords, $seats] = self::seats($event);
         $mayRegister = $event->yours !== null && $event->yours->mayRegister;
 
         return new CalendarEvent(
             $href,
-            $kind,
+            $type,
             $tone,
             $event->title,
             $meeting->startsAt->setTimezone($zone),
@@ -97,7 +97,7 @@ final class CalendarLines
             $mayRegister ? self::REGISTER : self::ACTION,
             $mayRegister,
             $event->yours?->registrationId !== null,
-            asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->kind === EventAskKind::Age))),
+            asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->type === EventAskType::Age))),
             marks: self::marks($event, $usedCategory),
             days: $days,
         );
@@ -131,7 +131,7 @@ final class CalendarLines
      */
     private static function firstMark(Answer $event, \DateTimeZone $zone): array
     {
-        $class = $event->kind === EventKind::ClassValue;
+        $class = $event->type === EventType::ClassValue;
         if ($event->registration === EventRegistration::None) {
             return ['Drop-in', CalendarTone::Open, null];
         }
@@ -179,10 +179,10 @@ final class CalendarLines
      */
     private static function place(Answer $event): string
     {
-        return match ($event->place?->kind) {
-            EventPlaceKind::Room => $event->place->room === null ? '' : $event->place->room->name,
-            EventPlaceKind::Online => 'Online',
-            EventPlaceKind::Elsewhere => $event->place->words ?? '',
+        return match ($event->place?->type) {
+            EventPlaceType::Room => $event->place->room === null ? '' : $event->place->room->name,
+            EventPlaceType::Online => 'Online',
+            EventPlaceType::Elsewhere => $event->place->words ?? '',
             default => '',
         };
     }

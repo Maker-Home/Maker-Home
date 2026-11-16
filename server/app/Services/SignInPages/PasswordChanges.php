@@ -9,7 +9,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use Illuminate\Database\ConnectionInterface;
@@ -68,7 +68,7 @@ final readonly class PasswordChanges
                 $this->known->remember($madeIn->session(), $address);
             }
             $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::PasswordChanged, $kept);
-            $this->links->useUpUnusedOf($person, LinkKind::UndoSignInAddress, LinkKind::MessageAddress);
+            $this->links->useUpUnusedOf($person, LinkType::UndoSignInAddress, LinkType::MessageAddress);
             if ($hadOne) {
                 $this->hooks->announce(HookName::PasswordChanged, ['personId' => $person->public_id]);
             }

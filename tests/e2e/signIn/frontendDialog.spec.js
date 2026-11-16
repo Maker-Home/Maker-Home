@@ -163,7 +163,7 @@ test('a person with no password confirms by an emailed link, which works in the 
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     await page.goto('/portal/security');
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
-    await page.goto(await runFixture(request, 'signInPages', 'link', { address: made.address, kind: 'signIn', onFrontend: true }));
+    await page.goto(await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'signIn', onFrontend: true }));
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(startsWith(frontendAddress('/')));
     await openPage(page, '/portal/security');

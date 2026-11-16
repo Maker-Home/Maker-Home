@@ -45,7 +45,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardware')[0]['query']);
         $page->assertSee('Everything attached or placed here: readers, tablets, stations and screens.');
         $page->assertSeeInOrder(['Name', 'Type', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']);
-        $page->assertDontSee('Kind')->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words')->assertDontSee('Heartbeat')->assertDontSee('Where')
+        $page->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words')->assertDontSee('Heartbeat')->assertDontSee('Where')
             ->assertDontSee('Overdue')->assertDontSee('Cut off')->assertDontSee('heard')->assertDontSee('Change what it shows');
         $page->assertSeeInOrder(['Front door', 'Reader', 'None', 'Online', 'Last seen 8 seconds ago', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Edit screen', 'Revoke']);
         $page->assertDontSee('Revoke it first')->assertDontSee('set it up again');
@@ -112,11 +112,11 @@ final class HardwareScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Front door', 'Shop', 'None', 'Wood shop']);
         $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
-        $form->assertSee('<legend class="form-label required">Type</legend>', false)->assertDontSee('Kind');
+        $form->assertSee('<legend class="form-label required">Type</legend>', false);
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
-        $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'endsAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
+        $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
 
-        $answer = $this->sendThroughFreshProof('POST', '/api/v1/hardware', 201, $added, '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'kind' => 'reader', 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
+        $answer = $this->sendThroughFreshProof('POST', '/api/v1/hardware', 201, $added, '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
 
         $answer->assertStatus(201)->assertSee('mhs_7KQ2XW9MPA4T')->assertSee('Scan this code at the reader, or type it on its set-up page. It works once, for ten minutes');
         $answer->assertSee('Hold this picture up to the reader.')->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false);
@@ -125,16 +125,16 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('mhs_7KQ2XW9MPA4T', $kept, 'The session holds neither the code nor its picture.');
         $this->assertStringNotContainsString(base64_encode(self::IMAGE), $kept);
         $sent = $this->api->callsTo('POST', '/api/v1/hardware')[1];
-        $this->assertSame(['name' => 'Laser 2', 'kind' => 'reader'], $sent['body']);
+        $this->assertSame(['name' => 'Laser 2', 'type' => 'reader'], $sent['body']);
         $this->assertSame($key[1] ?? null, $sent['headers']['Idempotency-Key'] ?? null);
     }
 
-    public function test_an_unknown_kind_is_refused_before_the_api_is_asked(): void
+    public function test_an_unknown_type_is_refused_before_the_api_is_asked(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
 
         $this->choices();
-        $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'kind' => 'lamp']), '/admin/hardware/new', 'Choose what type of hardware it is.');
+        $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'type' => 'lamp']), '/admin/hardware/new', 'Choose what type of hardware it is.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware'));
     }
 
@@ -142,7 +142,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('old');
-        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/setUps', 201, ['code' => 'mhs_ABCDEFGHJKMN', 'endsAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]);
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/setUps', 201, ['code' => 'mhs_ABCDEFGHJKMN', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]);
 
         $this->post('/admin/hardware/'.$id.'/setUps')->assertStatus(201)->assertSee('mhs_ABCDEFGHJKMN')->assertSee('It is shown this once and never again.')->assertSee('data-testid="setUpQr"', false);
 
@@ -202,7 +202,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['kind' => 'hardware'] + A::integrationKey('front', 'Front door', ['access.check.start']));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['type' => 'hardware'] + A::integrationKey('front', 'Front door', ['access.check.start']));
 
         $page = $this->get('/admin/keys/'.A::id('front'));
 
@@ -222,7 +222,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             ['lastSeenAt' => $this->at('-8 seconds'), 'software' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'),
             ['lastSeenAt' => $this->at('-6 minutes'), 'demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+1 hour')]] + $this->piece('laser', 'Laser 1', 'offline'),
             $this->piece('mill', 'Mill'),
-            ['setUpEndsAt' => $this->at('+9 minutes')] + $this->piece('new', 'New reader', 'notSetUp'),
+            ['setUpExpiresAt' => $this->at('+9 minutes')] + $this->piece('new', 'New reader', 'notSetUp'),
             ['lastSeenAt' => $this->at('-2 hours')] + $this->piece('old', 'Old door', 'revoked'),
             $this->piece('gone', 'Gone reader', 'retired'),
         ];
@@ -239,7 +239,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function piece(string $word, string $name, string $state = 'online'): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'kind' => 'reader', 'location' => null, 'shop' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpEndsAt' => null,
+            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'location' => null, 'shop' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpExpiresAt' => null,
             'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];

@@ -27,7 +27,7 @@ final class Settings
             'idempotencyKey' => false,
             'refusals' => [],
         ],
-        'patchSetting' => [
+        'changeSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
             'freshProof' => 'recent',
@@ -57,7 +57,7 @@ final class Settings
             'idempotencyKey' => false,
             'refusals' => ['keyedSetting'],
         ],
-        'unsetSetting' => [
+        'clearSetting' => [
             'permission' => 'system.setting.manage',
             'rateLimitClass' => 'admin',
             'freshProof' => 'recent',

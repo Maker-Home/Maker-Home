@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Imports;
 
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Http\Resources\Imports\ImportRun;
 use App\Models\People\Person;
 use App\Services\Imports\ImportLinks;
@@ -46,7 +46,7 @@ final readonly class RefreshPersonFromImport
     {
         $plugin = null;
         foreach ($this->runs->sources() as $source) {
-            if ($plugin === null && $source->recordId !== null && $this->links->isLinked($source->recordId, ImportLinkKind::Person, $personId->id)) {
+            if ($plugin === null && $source->recordId !== null && $this->links->isLinked($source->recordId, ImportLinkType::Person, $personId->id)) {
                 $plugin = $source;
             }
         }

@@ -7,7 +7,7 @@ namespace App\Services\Services;
 use App\Contracts\Billing\BilledThing;
 use App\Contracts\Billing\DueItemSource;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Enums\Services\ServiceHoldingState;
@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The holdings of extra services as the billing schedule asks them (docs/design.md SVC-3, SVC-5, PAY-33,
- * MIG-14): the source of the kind of line `serviceTerm`. A holding falls due on the day after its last
+ * MIG-14): the source of the type of line `serviceTerm`. A holding falls due on the day after its last
  * paid day, and stays due within its service's grace, so a day the schedule missed is picked up; it is
  * billed for one whole term counted from its account's billing day, at its term's price. Left out: a
  * holding whose take was undone, whose ending was asked for or whose unit was found empty; one billed by
@@ -86,7 +86,7 @@ final readonly class ServiceHoldingDues implements DueItemSource
         foreach ($this->due($this->running()->where('billed_by', $biller->value)->where('payer_person_id', $payer->id), $onDay) as $view) {
             $from = (string) $view->facts->nextDueOn();
             $term = new Term(new BillingDay($view->holding->counted_from), $view->term->term, $from);
-            $items[] = new DueItem(InvoiceLineKind::ServiceTerm, $view->holding->public_id, $view->words(), $view->term->price(), new LineTerm($from, $term->lastDay), $view->service->tax_class_key);
+            $items[] = new DueItem(InvoiceLineType::ServiceTerm, $view->holding->public_id, $view->words(), $view->term->price(), new LineTerm($from, $term->lastDay), $view->service->tax_class_key);
         }
 
         return $items;
@@ -114,7 +114,7 @@ final readonly class ServiceHoldingDues implements DueItemSource
             }
             $paidThrough = $view->facts->paidThrough;
             $things[] = new BilledThing(
-                InvoiceLineKind::ServiceTerm,
+                InvoiceLineType::ServiceTerm,
                 $view->holding->public_id,
                 $view->words(),
                 $paidThrough === null ? null : new LineTerm(min($view->holding->started_on, $paidThrough), $paidThrough),
@@ -146,7 +146,7 @@ final readonly class ServiceHoldingDues implements DueItemSource
             if ($standing === null || in_array($standing, self::STOPPED, true)) {
                 continue;
             }
-            if ($this->ledger->openLinesFor(InvoiceLineKind::ServiceTerm, $view->holding->public_id) !== []) {
+            if ($this->ledger->openLinesFor(InvoiceLineType::ServiceTerm, $view->holding->public_id) !== []) {
                 continue;
             }
             $due[] = $view;

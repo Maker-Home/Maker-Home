@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/people/{personId}/signInAddress`: an admin who has checked a photo ID against the
  * person in front of them gives the person a new sign-in address, or a first one (docs/design.md MEM-21,
- * D178, MIG-4), by `changeSignInAddressForPerson`, with the kind of ID seen. The API asks a fresh proof
+ * D178, MIG-4), by `changeSignInAddressForPerson`, with the type of ID seen. The API asks a fresh proof
  * each time, so the first answer draws the dialog that confirms it is you over the person's page, and
  * its one answer sends the kept form again, with the same idempotency key the page drew, so a repeat is
  * answered with the first result. Nothing changes until the change is confirmed from the new address,
@@ -38,7 +38,7 @@ final readonly class ChangeSignInAddress
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `newAddress`, `idKindSeen` and `idempotencyKey`.
+     * @param  Request  $request  The form, with `newAddress`, `idTypeSeen` and `idempotencyKey`.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
@@ -47,7 +47,7 @@ final readonly class ChangeSignInAddress
         $backTo = $this->pages->person($personId);
         $changed = $this->api->changeSignInAddressForPerson(
             $personId,
-            new ChangeSignInAddressForPersonRequest($input->text('newAddress'), $input->text('idKindSeen')),
+            new ChangeSignInAddressForPersonRequest($input->text('newAddress'), $input->text('idTypeSeen')),
             FormInput::filled($request, 'idempotencyKey'),
         );
         if ($changed instanceof Refusal) {

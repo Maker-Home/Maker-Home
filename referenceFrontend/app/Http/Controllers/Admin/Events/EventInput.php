@@ -17,7 +17,7 @@ use App\ApiClient\CreateEventRequestPricesMaterialsFee;
 use App\ApiClient\CreateEventRequestPricesMember;
 use App\ApiClient\CreateEventRequestPricesNonmember;
 use App\ApiClient\EventAudience;
-use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\Omitted;
@@ -63,11 +63,11 @@ final readonly class EventInput
     /** What the course field sends for a general event, where empty means "left as it would be". */
     public const string NO_COURSE = 'none';
 
-    /** The field in which the page says what kind of event it was drawn for, where the course is left as it is. */
-    public const string KIND = 'kind';
+    /** The field in which the page says what type of event it was drawn for, where the course is left as it is. */
+    public const string TYPE = 'type';
 
-    /** What {@see KIND} holds for a class. */
-    public const string CLASS_KIND = 'class';
+    /** What {@see TYPE} holds for a class. */
+    public const string CLASS_TYPE = 'class';
 
     /** The empty rows the times form adds for new meetings. */
     public const int NEW_ROWS = 3;
@@ -185,14 +185,14 @@ final readonly class EventInput
     /**
      * Whether the form is for a general event, whose own title, text, categories, who can come and waiver
      * it sends: the course chosen is none, or, left as it would be, the event it is drawn for or starts
-     * from is a general event, as the page says in {@see KIND}. A class sends none of them, since they are
+     * from is a general event, as the page says in {@see TYPE}. A class sends none of them, since they are
      * its course's.
      */
     private function isGeneral(): bool
     {
         $course = $this->text('courseId');
 
-        return $course === self::NO_COURSE || ($course === '' && $this->text(self::KIND) !== self::CLASS_KIND);
+        return $course === self::NO_COURSE || ($course === '' && $this->text(self::TYPE) !== self::CLASS_TYPE);
     }
 
     /**
@@ -236,18 +236,18 @@ final readonly class EventInput
                 $meetings[] = new SetEventMeetingsRequestMeetings($starts, $ends ?? Omitted::Field, $id === '' ? Omitted::Field : $id);
             }
         }
-        $kind = $this->choice('place.kind', EventPlaceKind::class, $faults);
-        if ($kind === null && ! isset($faults['place.kind'])) {
-            $faults['place.kind'] = 'Choose where it is.';
+        $type = $this->choice('place.type', EventPlaceType::class, $faults);
+        if ($type === null && ! isset($faults['place.type'])) {
+            $faults['place.type'] = 'Choose where it is.';
         }
-        if ($faults !== [] || $kind === null) {
+        if ($faults !== [] || $type === null) {
             return self::malformed($faults);
         }
         $reason = $this->text('reason');
 
         return new SetEventMeetingsRequest(
             $meetings,
-            new SetEventMeetingsRequestPlace($kind, ...$this->placeFacts($kind)),
+            new SetEventMeetingsRequestPlace($type, ...$this->placeFacts($type)),
             $reason === '' ? Omitted::Field : $reason,
         );
     }
@@ -407,23 +407,23 @@ final readonly class EventInput
      */
     private function createPlace(array &$faults): ?CreateEventRequestPlace
     {
-        $kind = $this->choice('place.kind', EventPlaceKind::class, $faults);
+        $type = $this->choice('place.type', EventPlaceType::class, $faults);
 
-        return $kind === null ? null : new CreateEventRequestPlace($kind, ...$this->placeFacts($kind));
+        return $type === null ? null : new CreateEventRequestPlace($type, ...$this->placeFacts($type));
     }
 
     /**
-     * The one fact of a place that its kind takes: the room, the link or the words, as typed.
+     * The one fact of a place that its type takes: the room, the link or the words, as typed.
      *
-     * @param  EventPlaceKind  $kind  The kind chosen.
+     * @param  EventPlaceType  $type  The type chosen.
      * @return array{roomId: string|Omitted, onlineLink: string|Omitted, words: string|Omitted}
      */
-    private function placeFacts(EventPlaceKind $kind): array
+    private function placeFacts(EventPlaceType $type): array
     {
         return [
-            'roomId' => $kind === EventPlaceKind::Room ? $this->text('place.roomId') : Omitted::Field,
-            'onlineLink' => $kind === EventPlaceKind::Online ? $this->text('place.onlineLink') : Omitted::Field,
-            'words' => $kind === EventPlaceKind::Elsewhere ? $this->text('place.words') : Omitted::Field,
+            'roomId' => $type === EventPlaceType::Room ? $this->text('place.roomId') : Omitted::Field,
+            'onlineLink' => $type === EventPlaceType::Online ? $this->text('place.onlineLink') : Omitted::Field,
+            'words' => $type === EventPlaceType::Elsewhere ? $this->text('place.words') : Omitted::Field,
         ];
     }
 

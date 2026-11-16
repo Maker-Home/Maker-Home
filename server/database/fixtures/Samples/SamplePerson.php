@@ -42,7 +42,7 @@ final readonly class SamplePerson
      * @param  ?string  $planKey  The plan of the membership they hold or pay for, by its key in
      *                            {@see SampleSetWords::PLANS}; null for none.
      * @param  ?string  $standing  What their membership is, one of this class's constants; null for none.
-     * @param  ?string  $assignment  The kind of a membership given at no charge; null for any other.
+     * @param  ?string  $assignment  The type of a membership given at no charge; null for any other.
      * @param  ?int  $household  The household they are in, by its number; null for none.
      * @param  bool  $payer  Whether they pay for their household.
      * @param  ?int  $guardian  The roster number of their guardian; null for none.

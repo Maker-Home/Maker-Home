@@ -61,7 +61,7 @@ final class Directory
             'idempotencyKey' => false,
             'refusals' => [],
         ],
-        'putPersonPhoto' => [
+        'setPersonPhoto' => [
             'permission' => 'members.person.update',
             'rateLimitClass' => 'signedInMember',
             'freshProof' => 'none',

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class AuditValueTest extends TestCase
 {
-    public function test_each_kind_of_stored_value_has_its_form(): void
+    public function test_each_type_of_stored_value_has_its_form(): void
     {
         $this->assertNull(AuditValue::of(null));
         $this->assertSame(3, AuditValue::of(3));

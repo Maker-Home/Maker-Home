@@ -8,9 +8,9 @@ use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
@@ -235,7 +235,7 @@ final readonly class ProofGiving
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $proofId  The proof's id.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @param  string  $passwordInUse  The password in use as typed; empty where none was sent.
@@ -245,7 +245,7 @@ final readonly class ProofGiving
      *
      * @throws \LogicException When a transaction is open, since a guess is counted outside any.
      */
-    public function bySecondFactor(Request $request, string $proofId, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] string $passwordInUse = ''): ProofOutcome
+    public function bySecondFactor(Request $request, string $proofId, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] string $passwordInUse = ''): ProofOutcome
     {
         $again = $this->pressedBefore($request, $proofId);
         if ($again !== null) {
@@ -318,7 +318,7 @@ final readonly class ProofGiving
     public function openLink(Request $request, #[\SensitiveParameter] string $secret): ProofOutcome
     {
         $link = $this->links->opened($secret);
-        if ($link === null || $link->kind !== LinkKind::FreshProof) {
+        if ($link === null || $link->type !== LinkType::FreshProof) {
             OpenedLink::forget($request->session());
 
             return ProofOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
@@ -442,7 +442,7 @@ final readonly class ProofGiving
      */
     private function openedProof(Request $request): ProofOutcome|array
     {
-        $link = $this->links->openedIn($request->session(), LinkKind::FreshProof);
+        $link = $this->links->openedIn($request->session(), LinkType::FreshProof);
         $proofId = $link === null ? null : $this->links->proofIdOf($link);
         if ($link === null || $proofId === null) {
             return ProofOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
@@ -469,7 +469,7 @@ final readonly class ProofGiving
      */
     private function pressedAgain(Request $request): ?ProofOutcome
     {
-        $link = $this->links->recentPress($request->session(), LinkKind::FreshProof);
+        $link = $this->links->recentPress($request->session(), LinkType::FreshProof);
         $proof = $link === null ? null : $this->links->givenProofOf($link);
 
         return $proof === null || ! $this->givenHere($request, $proof) ? null : ProofOutcome::given($proof, self::toClient($proof));

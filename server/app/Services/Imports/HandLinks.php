@@ -9,8 +9,8 @@ use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\Households;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -102,18 +102,18 @@ final readonly class HandLinks
             return $refusal;
         }
         // Held, so two links of one undone record at once take turns, and the second finds it linked (R229).
-        $ended = $this->links->ended($pluginId, ImportLinkKind::Person, $reference, hold: true);
-        $undone = $ended?->end_kind === ImportLinkEnd::Undone;
-        if ($this->links->find($pluginId, ImportLinkKind::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($pluginId, ImportKind::People, $reference))) {
+        $ended = $this->links->ended($pluginId, ImportLinkType::Person, $reference, hold: true);
+        $undone = $ended?->end_type === ImportLinkEnd::Undone;
+        if ($this->links->find($pluginId, ImportLinkType::Person, $reference) !== null || ! ($undone || $this->runs->latestListsAsNotPlaced($pluginId, ImportType::People, $reference))) {
             return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run could not place.', 'Only a person\'s record the newest finished run of the whole source listed as linkable, or one whose link was undone, and not linked since, is linked by hand.', ['sourceReference' => 'Not a record waiting to be placed.']);
         }
         // A person merged from two records whose links were undone takes each of them back (R253, MEM-14).
         $wasTheirs = $undone && $ended->person_id === $person->id;
-        if (! $wasTheirs && $this->links->isLinked($pluginId, ImportLinkKind::Person, $person->id)) {
+        if (! $wasTheirs && $this->links->isLinked($pluginId, ImportLinkType::Person, $person->id)) {
             return new Refusal(RefusalCode::UnknownReference, 'A record of that source is linked to this person already.', 'A person is linked by hand only from a source no record of which leads to them.', ['personId' => 'Linked from that source already.']);
         }
 
-        return $this->links->link($pluginId, ImportLinkKind::Person, $reference, $person->id);
+        return $this->links->link($pluginId, ImportLinkType::Person, $reference, $person->id);
     }
 
     /**
@@ -145,7 +145,7 @@ final readonly class HandLinks
             return $refusal;
         }
         $undone = [];
-        while (($link = $this->links->to($pluginId, ImportLinkKind::Person, $person->id)) !== null) {
+        while (($link = $this->links->to($pluginId, ImportLinkType::Person, $person->id)) !== null) {
             $undone[] = $this->links->end($link, ImportLinkEnd::Undone);
         }
         if ($undone === []) {
@@ -167,7 +167,7 @@ final readonly class HandLinks
             }
         }
         $household = $this->households->of($person);
-        if ($household === null || ! $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id)) {
+        if ($household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
             return new UndoneLinks($undone, $memberships, $leftOver, null, null);
         }
         if ($household->payer_person_id === $person->id) {
@@ -187,7 +187,7 @@ final readonly class HandLinks
      * is corrected to that day, never below the span's own first day.
      *
      * @param  InstalledPlugin  $source  The import source, in use.
-     * @param  string  $kind  The kind the run's line names: `people`, `households` or `memberships`.
+     * @param  string  $type  The type the run's line names: `people`, `households` or `memberships`.
      * @param  string  $reference  The source's id for the record.
      * @param  ?string  $endsOn  The membership's last day, `Y-m-d`; null to end nothing.
      * @return ImportLink|Refusal The link, ended; a refusal: `runInProgress` while a run of the source
@@ -203,20 +203,20 @@ final readonly class HandLinks
      *
      * @throws \LogicException When the source is not one installed with a record.
      */
-    public function settleGone(InstalledPlugin $source, string $kind, string $reference, ?string $endsOn): ImportLink|Refusal
+    public function settleGone(InstalledPlugin $source, string $type, string $reference, ?string $endsOn): ImportLink|Refusal
     {
         $pluginId = self::pluginOf($source);
         $refusal = $this->refusal($source, $pluginId);
         if ($refusal !== null) {
             return $refusal;
         }
-        $linkKind = ImportRuns::linkKindOf($kind);
-        $link = $linkKind === null ? null : $this->links->find($pluginId, $linkKind, $reference);
-        if ($link === null || ! $this->runs->latestListsAsGone($pluginId, $kind, $reference)) {
+        $linkType = ImportRuns::linkTypeOf($type);
+        $link = $linkType === null ? null : $this->links->find($pluginId, $linkType, $reference);
+        if ($link === null || ! $this->runs->latestListsAsGone($pluginId, $type, $reference)) {
             return new Refusal(RefusalCode::UnknownReference, 'That record is not one the source\'s latest run listed as no longer given.', 'Only a record the newest finished run of the whole source listed as no longer given, and not settled since, is settled.', ['sourceReference' => 'Not a record waiting to be settled.']);
         }
         if ($endsOn !== null) {
-            if ($linkKind !== ImportLinkKind::Membership) {
+            if ($linkType !== ImportLinkType::Membership) {
                 return StandardRefusals::malformed(['endsOn' => 'Only a membership is ended on a day.']);
             }
             $membership = Membership::query()->whereKey($link->localId())->firstOrFail();
@@ -228,7 +228,7 @@ final readonly class HandLinks
                 return $refusal;
             }
         }
-        if ($linkKind === ImportLinkKind::Person) {
+        if ($linkType === ImportLinkType::Person) {
             $refusal = $this->leaveHousehold($pluginId, $link);
             if ($refusal !== null) {
                 return $refusal;
@@ -252,7 +252,7 @@ final readonly class HandLinks
     {
         $person = Person::query()->whereKey($link->localId())->first();
         $household = $person === null ? null : $this->households->of($person);
-        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id)) {
+        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
             return null;
         }
         if ($this->links->personReferences($pluginId, [$person->id]) !== [$link->source_reference]) {

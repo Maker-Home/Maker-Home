@@ -14,11 +14,11 @@ final readonly class CalendarAsk
     /**
      * The fields, as the contract names them.
      *
-     * @param  EventAskKind|string  $kind  What kind of thing.
+     * @param  EventAskType|string  $type  What type of thing.
      * @param  string  $words  What it asks, as a person reads it.
      */
     public function __construct(
-        public EventAskKind|string $kind,
+        public EventAskType|string $type,
         public string $words,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class CalendarAsk
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(EventAskKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(EventAskType::class, Decode::asString(Decode::field($data, 'type'))),
             words: Decode::asString(Decode::field($data, 'words')),
         );
     }
@@ -45,7 +45,7 @@ final readonly class CalendarAsk
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof EventAskKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof EventAskType ? $this->type->value : $this->type);
         $fields['words'] = $this->words;
 
         return $fields;

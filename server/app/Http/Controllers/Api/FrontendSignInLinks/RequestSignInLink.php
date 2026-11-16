@@ -34,13 +34,13 @@ final readonly class RequestSignInLink
     /**
      * Ask for it.
      *
-     * @param  RequestSignInLinkRequest  $request  The address and the kind of link.
+     * @param  RequestSignInLinkRequest  $request  The address and the type of link.
      * @return null|RefusalResponse No body; a refusal with code `overLimit` and `Retry-After`, past one of
      *                              the numbers.
      */
     public function __invoke(RequestSignInLinkRequest $request): ?RefusalResponse
     {
-        $asked = $this->flows->askLink($request, $request->address(), $request->linkKind(), $request->landsAt());
+        $asked = $this->flows->askLink($request, $request->address(), $request->linkType(), $request->landsAt());
 
         return $asked === true ? null : $asked;
     }

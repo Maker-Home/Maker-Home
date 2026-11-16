@@ -26,7 +26,7 @@ use Tests\Support\FakeActorContext;
  * The operation listAuditEntries (docs/design.md AUD-7, AUD-9): a record's history field by field,
  * newest first, a page at a time; before and after always present and null where there is nothing to
  * show; a sensitive field's kept-apart values to whoever may see that field on its person, by its
- * visibility class, and to nobody else, and a secret's never; narrowed by time, kind, operation, request,
+ * visibility class, and to nobody else, and a secret's never; narrowed by time, type, operation, request,
  * key and the person the entries are about.
  */
 final class ListAuditEntriesTest extends SystemTestCase
@@ -41,8 +41,8 @@ final class ListAuditEntriesTest extends SystemTestCase
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
 
-        $first = $this->callOperation('GET', '/api/v1/auditEntries?recordKind=setting&recordId='.$recordId.'&limit=2', headers: $as);
-        $second = $this->callOperation('GET', '/api/v1/auditEntries?recordKind=setting&recordId='.$recordId.'&limit=2&cursor='.$first->json('nextCursor'), headers: $as);
+        $first = $this->callOperation('GET', '/api/v1/auditEntries?recordType=setting&recordId='.$recordId.'&limit=2', headers: $as);
+        $second = $this->callOperation('GET', '/api/v1/auditEntries?recordType=setting&recordId='.$recordId.'&limit=2&cursor='.$first->json('nextCursor'), headers: $as);
 
         $first->assertStatus(200);
         $entries = [...(array) $first->json('items'), ...(array) $second->json('items')];
@@ -51,10 +51,10 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame(['after' => '1', 'auditClass' => 'ordinary', 'before' => null, 'field' => 'value'], self::change($entries[2], 'value'));
         $this->assertSame('2', self::change($entries[0], 'value')['before']);
         $newest = $entries[0];
-        $this->assertSame(['kind' => 'person', 'personId' => $adminId->value, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null], $newest['actor']);
-        $this->assertSame(['kind' => 'token', 'scope' => 'everything'], $newest['credential']);
+        $this->assertSame(['type' => 'person', 'personId' => $adminId->value, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null], $newest['actor']);
+        $this->assertSame(['type' => 'token', 'scope' => 'everything'], $newest['credential']);
         $this->assertSame('setSetting', $newest['operationId']);
-        $this->assertSame(['kind' => 'setting', 'id' => $recordId], $newest['record']);
+        $this->assertSame(['type' => 'setting', 'id' => $recordId], $newest['record']);
         $this->assertSame('none', $newest['from']['vouchedBy']);
         $this->assertNotNull($newest['requestId']);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
@@ -130,11 +130,11 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->permissions->see($signInReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
         $signInValues = function (array $as) use ($person): array {
             $values = [];
-            /** @var list<array{record: array{kind: string}, changes: list<array{field: string, after: mixed}>}> $items */
-            $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordKind=contactPoint&limit=200&aboutPersonId='.$person->public_id, headers: $as)->assertStatus(200)->json('items');
+            /** @var list<array{record: array{type: string}, changes: list<array{field: string, after: mixed}>}> $items */
+            $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType=contactPoint&limit=200&aboutPersonId='.$person->public_id, headers: $as)->assertStatus(200)->json('items');
             foreach ($items as $entry) {
                 foreach ($entry['changes'] as $change) {
-                    if ($change['field'] === 'value' && $entry['record']['kind'] === 'contactPoint') {
+                    if ($change['field'] === 'value' && $entry['record']['type'] === 'contactPoint') {
                         $values[] = $change['after'];
                     }
                 }
@@ -163,7 +163,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         }
         $this->travelTo($now->addMinutes(11));
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
-        $base = '/api/v1/auditEntries?recordKind=setting&recordId='.$recordId;
+        $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
         $zone = new \DateTimeZone('-05:00');
 
         $inZ = $this->callOperation('GET', $base.'&from='.$now->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z').'&to='.$now->addMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z'), headers: $as);
@@ -178,7 +178,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame(['1'], $values($toOnly->assertStatus(200)));
     }
 
-    public function test_entries_are_narrowed_by_kind_operation_request_and_integration_key(): void
+    public function test_entries_are_narrowed_by_type_operation_request_and_integration_key(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
@@ -188,13 +188,13 @@ final class ListAuditEntriesTest extends SystemTestCase
             $requestIds[] = (string) $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200)->headers->get('MH-Request-Id');
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
-        $base = '/api/v1/auditEntries?recordKind=setting&recordId='.$recordId;
+        $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
         $count = fn (string $query): int => count((array) $this->callOperation('GET', $base.$query, headers: $as)->assertStatus(200)->json('items'));
 
-        $this->assertSame(3, $count('&kind=change'));
-        $this->assertSame(0, $count('&kind=signIn'));
+        $this->assertSame(3, $count('&type=change'));
+        $this->assertSame(0, $count('&type=signIn'));
         $this->assertSame(3, $count('&operationId=setSetting'));
-        $this->assertSame(0, $count('&operationId=patchSetting'));
+        $this->assertSame(0, $count('&operationId=changeSetting'));
         $this->assertSame(0, $count('&integrationKeyId='.$this->ids->next()->value));
         $byRequest = $this->callOperation('GET', $base.'&requestId='.$requestIds[1], headers: $as)->assertStatus(200);
         $this->assertSame([$requestIds[1]], array_column((array) $byRequest->json('items'), 'requestId'));
@@ -236,7 +236,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertInstanceOf(Person::class, $actors->actingAs($someone, fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged)));
 
         $byKept = (array) $this->callOperation('GET', '/api/v1/auditEntries?actorPersonId='.$kept->public_id.'&limit=200', headers: $as)->assertStatus(200)->json('items');
-        $ofKept = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordKind=person&recordId='.$kept->public_id.'&limit=200', headers: $as)->assertStatus(200)->json('items');
+        $ofKept = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType=person&recordId='.$kept->public_id.'&limit=200', headers: $as)->assertStatus(200)->json('items');
 
         $names = array_map(static fn (array $entry): mixed => self::change($entry, 'name')['after'] ?? null, $byKept);
         $this->assertContains('by the merged record '.$tag, $names, 'What the merged record did is what the person kept did.');
@@ -252,7 +252,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->callOperation('GET', '/api/v1/auditEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/auditEntries?cursor='.$this->cursorOfAnotherList(), headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/auditEntries?personId='.$this->ids->next()->value, headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('GET', '/api/v1/auditEntries?kind=everything', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->callOperation('GET', '/api/v1/auditEntries?type=everything', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 
     public function test_another_persons_id_in_a_filter_finds_only_what_that_person_did(): void
@@ -274,8 +274,8 @@ final class ListAuditEntriesTest extends SystemTestCase
     }
 
     /**
-     * The changes of each kind of record one actor made, as one caller reads them: the newest entry of
-     * each kind, its changes by field.
+     * The changes of each type of record one actor made, as one caller reads them: the newest entry of
+     * each type, its changes by field.
      *
      * @param  ?string  $actorId  The actor.
      * @param  array<string, string>  $as  The caller's header.
@@ -285,11 +285,11 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         $response = $this->callOperation('GET', '/api/v1/auditEntries?actorPersonId='.$actorId, headers: $as)->assertStatus(200);
         $made = [];
-        /** @var list<array{record: array{kind: string}, changes: list<array{field: string}>}> $items */
+        /** @var list<array{record: array{type: string}, changes: list<array{field: string}>}> $items */
         $items = (array) $response->json('items');
         foreach ($items as $entry) {
             foreach ($entry['changes'] as $change) {
-                $made[$entry['record']['kind']][$change['field']] ??= self::change($entry, $change['field']);
+                $made[$entry['record']['type']][$change['field']] ??= self::change($entry, $change['field']);
             }
         }
 

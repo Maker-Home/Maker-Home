@@ -9,11 +9,11 @@ use App\Contracts\ActorContext;
 use App\Contracts\People\Suspensions;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\ActorKind;
+use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
@@ -285,7 +285,7 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']), $this->stated($key, $browser))->assertStatus(400);
 
-        $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $signedIn['session']->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $signedIn['session']->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(ActAtTokenAddress::CAUSE, $entry->cause);
         $this->assertSame(IpAddress::parse($browser)?->text(), $entry->stated_address, 'The trail keeps the browser\'s address in its canonical text.');
@@ -457,7 +457,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertSame(['error', 'error_description'], array_keys((array) $refused->json()));
         $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
         $unkeyed->assertStatus(429)->assertJsonPath('error', 'slow_down');
-        $this->assertSame(2, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'));
+        $this->assertSame(2, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'));
     }
 
     public function test_a_wrong_client_secret_is_a_refused_credential_and_past_their_number_is_refused_while_the_right_one_still_renews(): void
@@ -780,11 +780,11 @@ final class OAuthAddressesTest extends SignInTestCase
      */
     private function assertEndedAtTheTokenAddress(SignInSession $session): void
     {
-        $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
-        $this->assertSame(ActorKind::System->value, $entry->actor_kind);
+        $this->assertSame(ActorType::System->value, $entry->actor_type);
         $this->assertSame(ActAtTokenAddress::CAUSE, $entry->cause);
-        $this->assertSame(CredentialKind::None->value, $entry->credential_kind);
+        $this->assertSame(CredentialType::None->value, $entry->credential_type);
         $this->assertNull($entry->actor_person_id);
         $this->assertIsString($entry->request_id);
         $this->assertNotSame('', $entry->request_id);

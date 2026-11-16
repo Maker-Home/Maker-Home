@@ -45,7 +45,7 @@ final readonly class PersonalToken implements PersonRecordAnswer
     public static function of(SignInSession $token, ?\DateTimeInterface $lastUsedAt): self
     {
         if (! $token->isPersonalToken() || $token->expires_at === null) {
-            throw new \LogicException('A personal token is a session of the personal token kind, with an end.');
+            throw new \LogicException('A personal token is a session of the personal token type, with an end.');
         }
 
         return new self($token->publicId(), (string) $token->name, $token->created_at, $lastUsedAt, $token->expires_at, $token->signedInPerson()->publicId());

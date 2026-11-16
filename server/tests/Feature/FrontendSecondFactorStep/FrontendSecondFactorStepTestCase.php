@@ -9,10 +9,10 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\AddressVoucher;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\SignIn\SignInSessionKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignIn\SignInSessionType;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\FirstParty\BrowserSessions;
@@ -218,15 +218,15 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
      * A new browser that opened a person's set-up or reset link through the frontend: its handle.
      *
      * @param  Person  $person  The person.
-     * @param  string  $kind  `setUp` or `reset`.
+     * @param  string  $type  `setUp` or `reset`.
      */
-    protected function linkOpened(Person $person, string $kind = 'reset'): string
+    protected function linkOpened(Person $person, string $type = 'reset'): string
     {
-        $path = $this->app->make(SignInPagesFixture::class)->link($this->addressOf($person), $kind);
+        $path = $this->app->make(SignInPagesFixture::class)->link($this->addressOf($person), $type);
         parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
         $secret = $query['secret'] ?? null;
         $this->assertIsString($secret, 'The link carries its secret.');
-        [$handle, $opened] = $this->inBrowser(null, fn (Request $request): LinkOpened|Refusal => $this->app->make(SignInFlows::class)->openLink($request, $secret, LinkKind::SetUp, LinkKind::Reset));
+        [$handle, $opened] = $this->inBrowser(null, fn (Request $request): LinkOpened|Refusal => $this->app->make(SignInFlows::class)->openLink($request, $secret, LinkType::SetUp, LinkType::Reset));
         $this->assertInstanceOf(LinkOpened::class, $opened);
 
         return $handle;
@@ -269,7 +269,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
         }
         $request->attributes->set(FirstPartyCall::ORIGIN_ATTRIBUTE, $this->frontend->origin);
         (new AddressFacts(self::FRONTEND_CONNECTION, '203.0.113.40', AddressVoucher::FrontendKey, $this->frontend->key->publicId()))->keepOn($request);
-        (new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->frontend->key->publicId()))->keepOn($request);
+        (new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->frontend->key->publicId()))->keepOn($request);
         $this->app->instance('request', $request);
         $done = null;
         $answer = $this->app->make(BrowserSessions::class)->run($request, $this->frontend->key->publicId(), static function (Request $request) use ($act, &$done): Response {
@@ -307,7 +307,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
      */
     protected function sessionsOf(Person $person): array
     {
-        return array_values((new SignInSession)->newQuery()->where('person_id', $person->id)->where('kind', SignInSessionKind::Browser->value)
+        return array_values((new SignInSession)->newQuery()->where('person_id', $person->id)->where('type', SignInSessionType::Browser->value)
             ->whereNull('ended_at')->orderBy('id')->get()->all());
     }
 }

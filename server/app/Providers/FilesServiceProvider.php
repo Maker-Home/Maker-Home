@@ -27,13 +27,13 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The files part (docs/design.md SEC-17, SEC-62, CNT-3, section 6.2): every file the system keeps, kept
  * and opened through {@see StoredFiles} alone, each for a purpose a part declares in {@see FilePurposes}
- * and belonging to one record of that purpose's kind. The part declares no purpose and no operation of
+ * and belonging to one record of that purpose's type. The part declares no purpose and no operation of
  * its own: each part that keeps files declares its purposes, and the operations that take or give them.
  *
  * It declares its settings, the storage plugin new files go to among them, which is not wound down
  * while it names one ({@see PluginDependents::namedBySetting()}); a plugin that keeps a file is not
  * switched off. The files' own keys are a re-encryptable store, and the part moves a merged person's
- * files to the person kept. A record of a kind some purpose names is not deleted while it holds a file:
+ * files to the person kept. A record of a type some purpose names is not deleted while it holds a file:
  * the audited delete asks the part ({@see DeleteGuards}) and throws, and the part that owns the record
  * removes its files first ({@see StoredFiles::removeAllOf()}).
  */

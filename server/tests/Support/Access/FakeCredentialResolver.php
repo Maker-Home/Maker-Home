@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\Access\CredentialResolver;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Support\Access\ResolvedCredential;
 use App\Support\PublicId;
 
 /**
- * A resolver of one kind of credential for tests alone (docs/design.md ACC-4): it answers the person a
+ * A resolver of one type of credential for tests alone (docs/design.md ACC-4): it answers the person a
  * test said holds a text, and nobody for any other text, as its contract says. Like a real one it throws
  * for no text, writes nothing, and compares the text shown with every text it holds each time, so it does
  * the same work whether or not the text is one. It keeps the texts a test gave it, and counts how often it
@@ -25,12 +25,12 @@ final class FakeCredentialResolver implements CredentialResolver
     private int $asked = 0;
 
     /**
-     * @param  AccessCredentialKind  $kind  The kind it resolves.
+     * @param  AccessCredentialType  $type  The type it resolves.
      */
-    public function __construct(private readonly AccessCredentialKind $kind = AccessCredentialKind::PrintedCode) {}
+    public function __construct(private readonly AccessCredentialType $type = AccessCredentialType::PrintedCode) {}
 
     /**
-     * Say that a text is a working credential of this kind, of a person.
+     * Say that a text is a working credential of this type, of a person.
      *
      * @param  string  $text  The text, as a reader would send it.
      * @param  PublicId  $personId  The person it belongs to.
@@ -58,7 +58,7 @@ final class FakeCredentialResolver implements CredentialResolver
         $found = null;
         foreach ($this->held as $held) {
             if (hash_equals($held['text'], $presented) && $found === null) {
-                $found = new ResolvedCredential($this->kind, $held['personId']);
+                $found = new ResolvedCredential($this->type, $held['personId']);
             }
         }
 

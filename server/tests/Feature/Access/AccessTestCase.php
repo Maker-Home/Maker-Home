@@ -169,7 +169,7 @@ abstract class AccessTestCase extends ApiTestCase
      */
     protected function setUpReader(array $as, ?string $name = null): array
     {
-        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Sample reader '.$this->ids->next()->value, 'kind' => 'reader'], $as)->assertStatus(201);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Sample reader '.$this->ids->next()->value, 'type' => 'reader'], $as)->assertStatus(201);
         $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
 
         return ['id' => (string) $added->json('hardware.id'), 'key' => $key, 'headers' => ['MH-Integration-Key' => $key]];

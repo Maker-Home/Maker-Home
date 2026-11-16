@@ -9,7 +9,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignIn\SignInSessionType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -28,9 +28,9 @@ use Laravel\Passport\HasApiTokens;
  * One sign-in session (docs/design.md SEC-21, API-15, API-18, API-19, R54, R56): a browser signed in as
  * one person at the server's sign-in pages, or the record of a token that was issued and not signed in
  * for, where no factor is ever proven: a personal token, or a single-purpose link's token
- * ({@see SignInSessionKind}). Made, proven and ended only through {@see SignInSessionService}, but a
+ * ({@see SignInSessionType}). Made, proven and ended only through {@see SignInSessionService}, but a
  * link's, which its exchange makes. A link's session names the person the link was sent to or, where it
- * went to an address that belongs to no person on record, that address and no person; every other kind
+ * went to an address that belongs to no person on record, that address and no person; every other type
  * names its person.
  *
  * It is what Passport signs in, not the person: both guards' user provider finds it, a token's subject is its
@@ -45,7 +45,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string $public_id
  * @property ?int $person_id Null only for a link's session that stands for an address.
  * @property ?string $address The address a link's session stands for, where it names no person (R56).
- * @property SignInSessionKind $kind
+ * @property SignInSessionType $type
  * @property ?string $name A personal token's name; null for a browser.
  * @property string $device A few words naming the device and browser, or that it is a personal token.
  * @property string $made_from_address The caller's address when it was made.
@@ -63,7 +63,7 @@ use Laravel\Passport\HasApiTokens;
  */
 #[Table('sign_in_sessions')]
 #[Fillable([
-    'person_id', 'kind', 'name', 'device', 'made_from_address',
+    'person_id', 'type', 'name', 'device', 'made_from_address',
     'password_proven_at', 'emailed_link_proven_at', 'authenticator_code_proven_at', 'passkey_proven_at',
     'development_sign_in_proven_at', 'expires_at', 'ended_at', 'end_reason', 'address',
 ])]
@@ -88,7 +88,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'device' => AuditClass::Ordinary,
             'made_from_address' => AuditClass::Ordinary,
@@ -160,16 +160,16 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
      */
     public function isPersonalToken(): bool
     {
-        return $this->kind === SignInSessionKind::PersonalToken;
+        return $this->type === SignInSessionType::PersonalToken;
     }
 
     /**
-     * Whether this is a browser's session, signed in at the sign-in pages: the one kind where a factor
+     * Whether this is a browser's session, signed in at the sign-in pages: the one type where a factor
      * is proven and that is listed as where its person is signed in.
      */
     public function isBrowser(): bool
     {
-        return $this->kind === SignInSessionKind::Browser;
+        return $this->type === SignInSessionType::Browser;
     }
 
     /**
@@ -253,7 +253,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     {
         return [
             'person_id' => 'integer',
-            'kind' => SignInSessionKind::class,
+            'type' => SignInSessionType::class,
             'end_reason' => SignInSessionEnd::class,
             'password_proven_at' => 'immutable_datetime',
             'emailed_link_proven_at' => 'immutable_datetime',
@@ -280,7 +280,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     }
 
     /**
-     * The person a session of a kind that always names one signs in.
+     * The person a session of a type that always names one signs in.
      *
      * @throws \LogicException For a link's session that stands for an address and no person.
      */

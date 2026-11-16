@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The colour of a small mark on a line of the calendar: the event's kind (a class, a drop-in, the
+ * The colour of a small mark on a line of the calendar: the event's type (a class, a drop-in, the
  * organization's own category), what it asks of a person, and a move or a canceling. Each is the kit's
  * own light badge.
  */

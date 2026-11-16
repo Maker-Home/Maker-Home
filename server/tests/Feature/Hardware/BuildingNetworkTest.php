@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\TrustedCallerAddress;
@@ -138,7 +138,7 @@ final class BuildingNetworkTest extends HardwareTestCase
      */
     private function counted(string $subject): int
     {
-        return (int) DB::table('security_events')->where('kind', SecurityEventKind::KeyOutsideBuilding->value)->where('subject', $subject)->sum('count');
+        return (int) DB::table('security_events')->where('type', SecurityEventType::KeyOutsideBuilding->value)->where('subject', $subject)->sum('count');
     }
 
     /**
@@ -151,6 +151,6 @@ final class BuildingNetworkTest extends HardwareTestCase
      */
     private function asSystem(\Closure $work): mixed
     {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'test:buildingNetwork'), $work);
+        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:buildingNetwork'), $work);
     }
 }

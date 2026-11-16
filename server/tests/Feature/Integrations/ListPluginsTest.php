@@ -34,7 +34,7 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertContains('TinyEcho', $items->pluck('name')->all());
         $mine = $items->firstWhere('name', $name);
         $this->assertIsArray($mine);
-        $this->assertSame(['messageTransportInterface', 1, 'settings'], [$mine['capability'], count($mine['sections']), $mine['sections'][0]['kind']]);
+        $this->assertSame(['messageTransportInterface', 1, 'settings'], [$mine['capability'], count($mine['sections']), $mine['sections'][0]['type']]);
         $section = $mine['sections'][0]['settings'];
         $this->assertSame([MessageTransportInterface::VERSION, 'inUse', ['carriesEmail', 'reportsFacts'], 'A key that can only send.', [], 0],
             [$section['interfaceVersion'], $section['state'], $section['abilities'], $section['leastAuthority'], $section['listensTo'], $section['recentFaultCount']]);

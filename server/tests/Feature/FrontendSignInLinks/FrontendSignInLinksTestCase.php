@@ -130,12 +130,12 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
      * went to the address, which lands on the frontend.
      *
      * @param  string  $address  The address.
-     * @param  string  $kind  `signIn` or `passwordReset`.
+     * @param  string  $type  `signIn` or `passwordReset`.
      * @param  string  $notice  The notice the link goes in.
      */
-    protected function linkFor(string $address, string $kind, string $notice): string
+    protected function linkFor(string $address, string $type, string $notice): string
     {
-        $this->pass('linkRequests', ['address' => $address, 'kind' => $kind])->assertStatus(202);
+        $this->pass('linkRequests', ['address' => $address, 'type' => $type])->assertStatus(202);
         $this->workQueue();
         $sent = $this->notifier->to($notice, $address);
         $this->assertNotSame([], $sent, "A {$notice} went to the address.");

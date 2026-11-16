@@ -23,7 +23,7 @@ enum QueueKey: string
     /** A failed job, a failed hook delivery or a plugin fault (LOG-5). */
     case SystemFaults = 'systemFaults';
 
-    /** A security event counted past the number its kind's setting gives, or a key calling from a new address (SEC-28). */
+    /** A security event counted past the number its type's setting gives, or a key calling from a new address (SEC-28). */
     case SecurityEvents = 'securityEvents';
 
     // The recovery part.

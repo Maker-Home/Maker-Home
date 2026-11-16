@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Database;
 
-use App\Enums\DeferredStepKind;
 use App\Enums\DeferredStepState;
+use App\Enums\DeferredStepType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Database\DeferredStep;
@@ -51,9 +51,9 @@ final readonly class DeferredStepStore
         $now = $this->now();
         $rows = [];
         foreach ($steps as $index => $step) {
-            $rows[] = $this->newRow($migration, DeferredStepKind::Step, $index + 1, $step->description, $now);
+            $rows[] = $this->newRow($migration, DeferredStepType::Step, $index + 1, $step->description, $now);
         }
-        $rows[] = $this->newRow($migration, DeferredStepKind::Cleanup, 0, 'Cleanup, once every step has succeeded', $now);
+        $rows[] = $this->newRow($migration, DeferredStepType::Cleanup, 0, 'Cleanup, once every step has succeeded', $now);
         $this->write(function () use ($migration, $rows): void {
             $connection = $this->connection();
             $connection->table(self::TABLE)->where('migration', $migration)->delete();
@@ -72,16 +72,18 @@ final readonly class DeferredStepStore
         if (! $this->recordExists()) {
             return [];
         }
+        $typeColumn = $this->typeColumn();
         $found = $this->connection()->table(self::TABLE)->where('migration', $migration)
-            ->orderByRaw('CASE WHEN kind = ? THEN 1 ELSE 0 END', [DeferredStepKind::Cleanup->value])
+            ->orderByRaw($typeColumn === 'kind' ? 'CASE WHEN kind = ? THEN 1 ELSE 0 END' : 'CASE WHEN type = ? THEN 1 ELSE 0 END', [DeferredStepType::Cleanup->value])
             ->orderBy('position')
             ->get();
         $rows = [];
         foreach ($found as $row) {
-            /** @var object{migration: string, kind: string, position: int, description: string, state: string, attempts: int, error: ?string, started_at: ?string, ended_at: ?string} $row */
+            $type = (string) ((array) $row)[$typeColumn];
+            /** @var object{migration: string, position: int, description: string, state: string, attempts: int, error: ?string, started_at: ?string, ended_at: ?string} $row */
             $rows[] = new DeferredStepRow(
                 $row->migration,
-                DeferredStepKind::from($row->kind),
+                DeferredStepType::from($type),
                 (int) $row->position,
                 $row->description,
                 DeferredStepState::from($row->state),
@@ -128,15 +130,15 @@ final readonly class DeferredStepStore
      * Mark one row started: running, one more attempt, no error, no end.
      *
      * @param  string  $migration  The migration's name.
-     * @param  DeferredStepKind  $kind  A step or the cleanup.
+     * @param  DeferredStepType  $type  A step or the cleanup.
      * @param  int  $position  The step's position, 0 for the cleanup.
      */
-    public function markRunning(string $migration, DeferredStepKind $kind, int $position): void
+    public function markRunning(string $migration, DeferredStepType $type, int $position): void
     {
         $now = $this->now();
-        $this->write(function () use ($migration, $kind, $position, $now): void {
+        $this->write(function () use ($migration, $type, $position, $now): void {
             $this->connection()->table(self::TABLE)
-                ->where(['migration' => $migration, 'kind' => $kind->value, 'position' => $position])
+                ->where(['migration' => $migration, $this->typeColumn() => $type->value, 'position' => $position])
                 ->update([
                     'state' => DeferredStepState::Running->value,
                     'attempts' => $this->connection()->raw('attempts + 1'),
@@ -152,16 +154,16 @@ final readonly class DeferredStepStore
      * Mark one row finished, with its error when it failed.
      *
      * @param  string  $migration  The migration's name.
-     * @param  DeferredStepKind  $kind  A step or the cleanup.
+     * @param  DeferredStepType  $type  A step or the cleanup.
      * @param  int  $position  The step's position, 0 for the cleanup.
      * @param  ?string  $error  The failure, or null when it succeeded.
      */
-    public function markEnded(string $migration, DeferredStepKind $kind, int $position, ?string $error): void
+    public function markEnded(string $migration, DeferredStepType $type, int $position, ?string $error): void
     {
         $now = $this->now();
-        $this->write(function () use ($migration, $kind, $position, $now, $error): void {
+        $this->write(function () use ($migration, $type, $position, $now, $error): void {
             $this->connection()->table(self::TABLE)
-                ->where(['migration' => $migration, 'kind' => $kind->value, 'position' => $position])
+                ->where(['migration' => $migration, $this->typeColumn() => $type->value, 'position' => $position])
                 ->update([
                     'state' => ($error === null ? DeferredStepState::Succeeded : DeferredStepState::Failed)->value,
                     'error' => $error,
@@ -183,7 +185,7 @@ final readonly class DeferredStepStore
         $now = $this->now();
         $this->write(function () use ($migration, $now, $reason): void {
             $this->connection()->table(self::TABLE)
-                ->where(['migration' => $migration, 'kind' => DeferredStepKind::Step->value])
+                ->where(['migration' => $migration, $this->typeColumn() => DeferredStepType::Step->value])
                 ->where('state', '<>', DeferredStepState::Succeeded->value)
                 ->update(['state' => DeferredStepState::Failed->value, 'error' => $reason, 'ended_at' => $now, 'updated_at' => $now]);
         });
@@ -193,17 +195,17 @@ final readonly class DeferredStepStore
      * A new row, waiting.
      *
      * @param  string  $migration  The migration's name.
-     * @param  DeferredStepKind  $kind  A step or the cleanup.
+     * @param  DeferredStepType  $type  A step or the cleanup.
      * @param  int  $position  The step's position, 0 for the cleanup.
      * @param  string  $description  What it does.
      * @param  string  $now  The moment, as written.
      * @return array<string, string|int|null>
      */
-    private function newRow(string $migration, DeferredStepKind $kind, int $position, string $description, string $now): array
+    private function newRow(string $migration, DeferredStepType $type, int $position, string $description, string $now): array
     {
         return [
             'migration' => $migration,
-            'kind' => $kind->value,
+            $this->typeColumn() => $type->value,
             'position' => $position,
             'description' => $description,
             'state' => DeferredStepState::Waiting->value,
@@ -244,6 +246,21 @@ final readonly class DeferredStepStore
         $found = $this->connection()->selectOne('SELECT to_regclass(?) IS NOT NULL AS present', [self::TABLE]);
 
         return is_object($found) && ($found->present ?? false) === true;
+    }
+
+    /**
+     * The name of the column that says whether a row is a step or the cleanup: `type`, or `kind` on a
+     * database the migration that renamed it has not reached yet, as on a fresh install, whose earlier
+     * migrations record their steps on the code of today.
+     */
+    private function typeColumn(): string
+    {
+        $found = $this->connection()->selectOne(
+            'SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?) AS before',
+            [self::TABLE, 'kind'],
+        );
+
+        return is_object($found) && ($found->before ?? false) === true ? 'kind' : 'type';
     }
 
     /**

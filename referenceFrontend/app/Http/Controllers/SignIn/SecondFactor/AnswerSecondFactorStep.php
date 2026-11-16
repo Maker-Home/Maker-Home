@@ -9,7 +9,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ProofWay;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\SecondFactorStepKind;
+use App\ApiClient\SecondFactorStepType;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SecondFactorStepPage;
@@ -53,7 +53,7 @@ final readonly class AnswerSecondFactorStep
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $step = SecondFactorStepKind::tryFrom(FormInput::text($request, 'step'));
+        $step = SecondFactorStepType::tryFrom(FormInput::text($request, 'step'));
         if ($step === null) {
             throw new NotFoundHttpException;
         }

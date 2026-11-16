@@ -217,7 +217,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
      */
     private function makeKey(array $as, array $permissions): array
     {
-        $response = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => $permissions, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $as);
+        $response = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => $permissions, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $as);
         $this->assertSame(201, $response->getStatusCode(), (string) $response->getContent());
 
         return ['MH-Integration-Key' => (string) $response->json('key')];

@@ -9,7 +9,7 @@ use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\PostingMode;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Jobs\Queues\PostQueueItems;
 use App\Services\Queues\CountedQueueItems;
 use App\Services\Queues\QueueItems;
@@ -68,7 +68,7 @@ final class QueueItemsCountedTest extends QueuesTestCase
             if ($source === QueueSettingNames::DEFAULT_POSTS_PER_RUN) {
                 // Begins after the first item the line will count and before the line is made.
                 $this->travel(1)->seconds();
-                $events->countRefusal(SecurityEventKind::BadCredential, $late);
+                $events->countRefusal(SecurityEventType::BadCredential, $late);
             }
             $this->travel(1)->seconds();
         }
@@ -89,7 +89,7 @@ final class QueueItemsCountedTest extends QueuesTestCase
     {
         $subject = '2001:db8:32::'.dechex(random_int(1, 65535));
         $this->postAs(QueueKey::SecurityEvents, QueuePosting::none());
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::BadCredential, $subject);
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $this->travel(1)->minutes();
         $place = $this->postSecurityEventsTo();
         $this->travel(1)->minutes();
@@ -362,8 +362,8 @@ final class QueueItemsCountedTest extends QueuesTestCase
     private function reachNumber(string $subject, int $already = 0): void
     {
         $events = $this->app->make(SecurityEvents::class);
-        for ($count = $already; $count < RateLimitSettings::defaultAlertAt(SecurityEventKind::BadCredential); $count++) {
-            $events->countRefusal(SecurityEventKind::BadCredential, $subject);
+        for ($count = $already; $count < RateLimitSettings::defaultAlertAt(SecurityEventType::BadCredential); $count++) {
+            $events->countRefusal(SecurityEventType::BadCredential, $subject);
         }
     }
 

@@ -13,7 +13,7 @@ final readonly class SetSettingRequest
      * The fields, as the contract names them.
      *
      * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The value. Its shape belongs to the setting, and the server checks it against that setting's own definition.
-     * @param  bool|Omitted  $secret  True to store the value encrypted. A setting once encrypted stays encrypted on every later change, until it is put back to its default (unsetSetting).
+     * @param  bool|Omitted  $secret  True to store the value encrypted. A setting once encrypted stays encrypted on every later change, until it is put back to its default (clearSetting).
      */
     public function __construct(
         public string|int|float|bool|array|\stdClass|null $value,

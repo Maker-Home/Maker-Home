@@ -14,12 +14,12 @@ final readonly class PaymentReportsDisputeEvent
     /**
      * The fields, as the contract names them.
      *
-     * @param  PaymentDisputeStatus|string  $status  Where the report said it stands.
+     * @param  PaymentDisputeState|string  $state  Where the report said it stands.
      * @param  \DateTimeImmutable  $at  When it came to stand so, by the payment company.
      * @param  Money|null  $amount  The amount the report named; null where it named none.
      */
     public function __construct(
-        public PaymentDisputeStatus|string $status,
+        public PaymentDisputeState|string $state,
         public \DateTimeImmutable $at,
         public ?Money $amount,
     ) {}
@@ -34,7 +34,7 @@ final readonly class PaymentReportsDisputeEvent
     public static function fromArray(array $data): self
     {
         return new self(
-            status: Decode::caseOrValue(PaymentDisputeStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(PaymentDisputeState::class, Decode::asString(Decode::field($data, 'state'))),
             at: Decode::asMoment(Decode::field($data, 'at')),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
         );
@@ -48,7 +48,7 @@ final readonly class PaymentReportsDisputeEvent
     public function toArray(): array
     {
         $fields = [];
-        $fields['status'] = ($this->status instanceof PaymentDisputeStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof PaymentDisputeState ? $this->state->value : $this->state);
         $fields['at'] = Decode::moment($this->at);
         $fields['amount'] = $this->amount === null ? null : $this->amount->toArray();
 

@@ -10,7 +10,7 @@
     chosen. $course is the course Schedule a class chose on a course's page, or null. $rooms, $categories and $courses are what the API gave, or
     a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second event.
 --}}
-@use('App\ApiClient\EventPlaceKind')
+@use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
 @use('App\Http\Controllers\Admin\Events\CreateEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -24,7 +24,7 @@
         'private' => $hold ? '1' : '0',
         'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
         'waiverAsked' => '1',
-        'place.kind' => $hold ? EventPlaceKind::Room->value : '',
+        'place.type' => $hold ? EventPlaceType::Room->value : '',
     ];
     $fromLabel = $from !== null ? 'Left unchosen, it is as in the event it starts from.' : null;
 @endphp
@@ -56,7 +56,7 @@
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
             'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null, 'courseFixed' => false,
             'class' => $from !== null && $from->event->course !== null ? $from->event : null, 'group' => null,
-            'kind' => $from !== null && $from->event->course !== null ? EventInput::CLASS_KIND : '',
+            'type' => $from !== null && $from->event->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'rooms' => $rooms, 'keptRoom' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])

@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * not held is no failure; a collection counts the documents it holds now; what is held is listed whole, in the byte order of its ids, a page at a time, each
  * with the digest written with it; a word typed finds a document that holds it or a word it begins; no
  * words loosen a condition, whatever marks an engine reads as a filter they hold, words that only exclude
- * are no ask for everything, a backslash in a text condition loosens none, and every kind of condition
+ * are no ask for everything, a backslash in a text condition loosens none, and every type of condition
  * holds as it says; an ask answers ids of its own collection alone; and an ask that fails fails
  * alone. It names the words that matched, and says whether it answers without throwing.
  *
@@ -271,7 +271,7 @@ abstract class SearchEngineConformance extends TestCase
         }
     }
 
-    public function test_every_kind_of_condition_holds_as_it_says(): void
+    public function test_every_type_of_condition_holds_as_it_says(): void
     {
         $engine = $this->engine();
         $collection = $this->fitted($engine);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Tools;
 
 use App\Contracts\Permissions\LimitedReach;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Http\Resources\Tools\Tool;
@@ -48,7 +48,7 @@ final readonly class ListTools
      */
     public function __invoke(ListToolsRequest $request): Page|Refusal
     {
-        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessToolView, HoldingLimitKind::Shop);
+        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessToolView, HoldingLimitType::Shop);
         $shop = $request->shopId() === null ? null : $this->shops->record($request->shopId());
         $area = $request->areaId() === null ? null : $this->areas->record($request->areaId());
         if (($request->shopId() !== null && $shop === null) || ($request->areaId() !== null && $area === null)) {

@@ -16,9 +16,9 @@
 declare(strict_types=1);
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\Notifications\WordingVersion;
 use App\Models\Notifications\NotificationWording;
 use App\Support\Audit\Actor;
@@ -44,7 +44,7 @@ return new class extends Migration
             $table->text('version')->nullable();
         });
 
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         $context = app(ActorContext::class);
         $context->actingAs($system, function (): void {
             foreach ($this->kept() as $id => $version) {

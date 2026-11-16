@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
  * What the server answers when something it did not expect went wrong: the same envelope as a refusal,
  * so no answer leaves in another shape (docs/design.md API-3), with the catalogue's code for it,
  * `unexpected`, or `unavailable` while the server is down for maintenance, and the status that code's
- * kind gives. It says nothing of what went wrong: that is in the log, under the request id.
+ * type gives. It says nothing of what went wrong: that is in the log, under the request id.
  */
 final class FailureResponse extends JsonResponse
 {
@@ -31,7 +31,7 @@ final class FailureResponse extends JsonResponse
                     'fields' => (object) [],
                 ],
             ], AnswerWriter::JSON_FLAGS),
-            RefusalResponse::statusOf($code->kind()),
+            RefusalResponse::statusOf($code->type()),
             [],
             0,
             true,

@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\People\PersonMerger;
 use App\Enums\EventGround\RegistrationState;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Services\Registrations\RegistrationNotices;
@@ -74,9 +74,9 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
         $things = $this->app->make(QuotableThings::class);
         $ask = new QuoteAsk($event->public_id, null, $this->fixture->day(0));
 
-        $this->assertSame(3000, $things->find(InvoiceLineKind::ClassSeat, $ask)?->amount->amount);
-        $this->assertSame(800, $things->find(InvoiceLineKind::MaterialsFee, $ask)?->amount->amount);
-        $this->assertNull($things->find(InvoiceLineKind::ClassSeat, new QuoteAsk($this->unknownId()->value, null, $this->fixture->day(0))));
+        $this->assertSame(3000, $things->find(InvoiceLineType::ClassSeat, $ask)?->amount->amount);
+        $this->assertSame(800, $things->find(InvoiceLineType::MaterialsFee, $ask)?->amount->amount);
+        $this->assertNull($things->find(InvoiceLineType::ClassSeat, new QuoteAsk($this->unknownId()->value, null, $this->fixture->day(0))));
     }
 
     public function test_the_notice_registered_carries_an_online_events_link(): void

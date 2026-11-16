@@ -84,7 +84,7 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
      */
     protected function addReader(array $as, ?string $name = null): array
     {
-        $response = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Reader '.$this->ids->next()->value, 'kind' => 'reader'], $as);
+        $response = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $as);
         $response->assertStatus(201);
 
         return ['id' => (string) $response->json('hardware.id'), 'code' => (string) $response->json('setUp.code')];
@@ -124,7 +124,7 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
      */
     protected function hardwareEntries(string $publicId, string $action): int
     {
-        return DB::table('audit_entries')->where('record_kind', 'hardware')->where('record_public_id', $publicId)->where('action', $action)->count();
+        return DB::table('audit_entries')->where('record_type', 'hardware')->where('record_public_id', $publicId)->where('action', $action)->count();
     }
 
     /**

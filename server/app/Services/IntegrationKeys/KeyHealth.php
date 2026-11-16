@@ -34,7 +34,7 @@ final readonly class KeyHealth
     public const int STAMP_EVERY_SECONDS = 10;
 
     /** When a key last called, read beside the key's row. */
-    private const string LAST_CALLED_SQL = '(SELECT key_activity.last_called_at FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
+    private const string LAST_CALLED_SQL = '(SELECT key_activity.last_used_at FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
 
     /** The name the program that made a key's last stamped call stated, read beside the key's row. */
     private const string CLIENT_NAME_SQL = '(SELECT key_activity.client_name FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
@@ -65,13 +65,13 @@ final readonly class KeyHealth
         $at = $now->format(IntegrationKey::MOMENT_FORMAT);
         $stamped = $this->store->statement(
             WorkingTable::KeyActivity,
-            'UPDATE key_activity SET last_called_at = ?, client_name = ?, client_version = ? WHERE integration_key_id = ? AND (last_called_at IS NULL OR last_called_at <= ?)',
+            'UPDATE key_activity SET last_used_at = ?, client_name = ?, client_version = ? WHERE integration_key_id = ? AND (last_used_at IS NULL OR last_used_at <= ?)',
             [$at, $client?->name, $client?->version, $key->id, $now->subSeconds(self::STAMP_EVERY_SECONDS)->format(IntegrationKey::MOMENT_FORMAT)],
         );
         if ($stamped === 0) {
             $this->store->statement(
                 WorkingTable::KeyActivity,
-                'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at, client_name, client_version) VALUES (?, ?, NULL, ?, ?) ON CONFLICT (integration_key_id) DO NOTHING',
+                'INSERT INTO key_activity (integration_key_id, last_used_at, quiet_announced_at, client_name, client_version) VALUES (?, ?, NULL, ?, ?) ON CONFLICT (integration_key_id) DO NOTHING',
                 [$key->id, $at, $client?->name, $client?->version],
             );
         }
@@ -91,16 +91,16 @@ final readonly class KeyHealth
         [$quietSql, $bindings] = $this->quietCondition();
         $rows = IntegrationKey::query()->whereIn('id', array_map(static fn (IntegrationKey $key): int => $key->id, $keys))
             ->select('id')
-            ->selectRaw(self::LAST_CALLED_SQL.' AS last_called_at')
+            ->selectRaw(self::LAST_CALLED_SQL.' AS last_used_at')
             ->selectRaw("({$quietSql}) AS quiet", $bindings)
             ->selectRaw(self::CLIENT_NAME_SQL.' AS client_name')
             ->selectRaw(self::CLIENT_VERSION_SQL.' AS client_version')
             ->toBase()->get();
         $facts = [];
         foreach ($rows as $row) {
-            /** @var object{id: int|string, last_called_at: ?string, quiet: bool|string|null, client_name: ?string, client_version: ?string} $row */
+            /** @var object{id: int|string, last_used_at: ?string, quiet: bool|string|null, client_name: ?string, client_version: ?string} $row */
             $facts[(int) $row->id] = new KeyHealthFacts(
-                $row->last_called_at === null ? null : CarbonImmutable::parse($row->last_called_at)->utc(),
+                $row->last_used_at === null ? null : CarbonImmutable::parse($row->last_used_at)->utc(),
                 $row->quiet === true || $row->quiet === 't',
                 $row->client_name,
                 $row->client_version,
@@ -129,7 +129,7 @@ final readonly class KeyHealth
      */
     public function quietSinceSql(): string
     {
-        return '(COALESCE('.self::LAST_CALLED_SQL.', integration_keys.created_at) + integration_keys.expected_every_seconds * INTERVAL \'1 second\')';
+        return '(COALESCE('.self::LAST_CALLED_SQL.', integration_keys.created_at) + integration_keys.heartbeat_interval_seconds * INTERVAL \'1 second\')';
     }
 
     /**
@@ -169,7 +169,7 @@ final readonly class KeyHealth
     {
         return $this->store->statement(
             WorkingTable::KeyActivity,
-            'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at) VALUES (?, NULL, ?) '
+            'INSERT INTO key_activity (integration_key_id, last_used_at, quiet_announced_at) VALUES (?, NULL, ?) '
             .'ON CONFLICT (integration_key_id) DO UPDATE SET quiet_announced_at = excluded.quiet_announced_at '
             .'WHERE key_activity.quiet_announced_at IS NULL',
             [$key->id, $at->format(IntegrationKey::MOMENT_FORMAT)],
@@ -211,10 +211,10 @@ final readonly class KeyHealth
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
 
         return [
-            'integration_keys.expected_every_seconds IS NOT NULL AND integration_keys.revoked_at IS NULL '
-            .'AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz) '
+            'integration_keys.heartbeat_interval_seconds IS NOT NULL AND integration_keys.revoked_at IS NULL '
+            .'AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz) '
             .'AND COALESCE('.self::LAST_CALLED_SQL.', integration_keys.created_at) '
-            .'+ make_interval(secs => integration_keys.expected_every_seconds + '.self::STAMP_EVERY_SECONDS.') < ?::timestamptz',
+            .'+ make_interval(secs => integration_keys.heartbeat_interval_seconds + '.self::STAMP_EVERY_SECONDS.') < ?::timestamptz',
             [$now, $now],
         ];
     }

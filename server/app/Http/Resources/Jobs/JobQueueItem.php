@@ -15,7 +15,7 @@ final readonly class JobQueueItem
 {
     /**
      * @param  PublicId  $id  The item's id.
-     * @param  string  $kind  What the work is, such as delivering a hook or sending a message.
+     * @param  string  $type  What the work is, such as delivering a hook or sending a message.
      * @param  JobQueueItemState  $state  Where it stands.
      * @param  int  $attempts  The attempts it has had.
      * @param  ?\DateTimeInterface  $nextAttemptAt  When it is next tried, while it waits.
@@ -25,7 +25,7 @@ final readonly class JobQueueItem
      */
     public function __construct(
         public PublicId $id,
-        public string $kind,
+        public string $type,
         public JobQueueItemState $state,
         public int $attempts,
         public ?\DateTimeInterface $nextAttemptAt,
@@ -51,7 +51,7 @@ final readonly class JobQueueItem
 
         return new self(
             $id,
-            $item->facts->kind,
+            $item->facts->type,
             $item->state,
             max(0, $item->attempts),
             $item->nextAttemptAt,

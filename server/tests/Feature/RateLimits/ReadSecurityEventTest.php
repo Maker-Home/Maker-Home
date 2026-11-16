@@ -8,7 +8,7 @@ use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\PublicId;
@@ -25,7 +25,7 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
     {
         $this->freezeSecond();
         $settings = $this->useStaticSettings();
-        $settings->set(RateLimitSettings::alertAt(SecurityEventKind::OverLimit), 2);
+        $settings->set(RateLimitSettings::alertAt(SecurityEventType::OverLimit), 2);
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemRateLimitView);
         $subject = $this->ownAddress();
@@ -47,7 +47,7 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame([
             'id' => $id->value,
-            'kind' => 'overLimit',
+            'type' => 'overLimit',
             'rateLimitClass' => 'signIn',
             'countedBy' => 'address',
             'subject' => $subject,
@@ -59,11 +59,11 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
 
     public function test_an_item_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
-        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventKind::BadCredential), 1);
+        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemRateLimitView);
         $subject = $this->ownAddress();
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::BadCredential, $subject);
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $id = $this->itemOf($subject);
 
         $notReached = $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value, headers: $as);
@@ -78,11 +78,11 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
 
     public function test_an_undeclared_input_field_is_refused(): void
     {
-        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventKind::BadCredential), 1);
+        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemRateLimitView);
         $subject = $this->ownAddress();
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::BadCredential, $subject);
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $id = $this->itemOf($subject);
         $this->permissions->reach($adminId, $id);
 
@@ -92,9 +92,9 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
-        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventKind::BadCredential), 1);
+        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
         $subject = $this->ownAddress();
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::BadCredential, $subject);
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $id = $this->itemOf($subject);
         [, $as] = $this->person();
         [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
@@ -112,8 +112,8 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
      */
     private function itemOf(string $subject): PublicId
     {
-        foreach ([[SecurityEventKind::OverLimit, RateLimitClass::SignIn->value, CountedBy::Address->value], [SecurityEventKind::BadCredential, null, null]] as [$kind, $class, $countedBy]) {
-            $id = $this->app->make(SecurityAlerts::class)->itemId($kind, $class, $countedBy, $subject);
+        foreach ([[SecurityEventType::OverLimit, RateLimitClass::SignIn->value, CountedBy::Address->value], [SecurityEventType::BadCredential, null, null]] as [$type, $class, $countedBy]) {
+            $id = $this->app->make(SecurityAlerts::class)->itemId($type, $class, $countedBy, $subject);
             if ($id !== null) {
                 return $id;
             }

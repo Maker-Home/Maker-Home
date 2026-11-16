@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\SignInPages;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\SignInPages\LinkAsks;
 use App\Services\SignInPages\LinkMessages;
@@ -27,14 +27,14 @@ final class SendSignInLink extends QueuedJob
 {
     /**
      * @param  string  $address  The address typed.
-     * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
      * @param  bool  $fromKnownBrowser  Whether the browser that asked had signed in with the address before.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend; null
      *                            for the server's pages.
      */
     public function __construct(
         public readonly string $address,
-        public readonly LinkKind $kind,
+        public readonly LinkType $type,
         public readonly bool $fromKnownBrowser = false,
         public readonly ?string $landsAt = null,
     ) {}
@@ -50,7 +50,7 @@ final class SendSignInLink extends QueuedJob
     {
         $person = $accounts->byAddress($this->address);
         if ($person !== null && $asks->mayGoTo($this->address, $this->fromKnownBrowser)) {
-            $messages->sendToSignInAddress($person, $this->kind, $this->landsAt);
+            $messages->sendToSignInAddress($person, $this->type, $this->landsAt);
         }
     }
 }

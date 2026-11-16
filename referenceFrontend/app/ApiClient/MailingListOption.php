@@ -17,7 +17,7 @@ final readonly class MailingListOption
      * @param  string  $mailingListId  The list.
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
-     * @param  MailingListKind|string  $kind  Its kind: a computed list is sent to its set unless the address left it.
+     * @param  MailingListType|string  $type  Its type: a computed list is sent to its set unless the address left it.
      * @param  bool  $subscribed  Whether the address is sent it now.
      * @param  bool  $changeable  Whether that may be changed here; false while the import source is in charge of the list.
      */
@@ -25,7 +25,7 @@ final readonly class MailingListOption
         public string $mailingListId,
         public string $name,
         public string $description,
-        public MailingListKind|string $kind,
+        public MailingListType|string $type,
         public bool $subscribed,
         public bool $changeable,
     ) {}
@@ -43,7 +43,7 @@ final readonly class MailingListOption
             mailingListId: Decode::asString(Decode::field($data, 'mailingListId')),
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
-            kind: Decode::caseOrValue(MailingListKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(MailingListType::class, Decode::asString(Decode::field($data, 'type'))),
             subscribed: Decode::asBool(Decode::field($data, 'subscribed')),
             changeable: Decode::asBool(Decode::field($data, 'changeable')),
         );
@@ -60,7 +60,7 @@ final readonly class MailingListOption
         $fields['mailingListId'] = $this->mailingListId;
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
-        $fields['kind'] = ($this->kind instanceof MailingListKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof MailingListType ? $this->type->value : $this->type);
         $fields['subscribed'] = $this->subscribed;
         $fields['changeable'] = $this->changeable;
 

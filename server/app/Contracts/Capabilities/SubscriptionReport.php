@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\SubscriptionReportKind;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -19,7 +19,7 @@ use App\Support\Memberships\Money;
 final readonly class SubscriptionReport
 {
     /**
-     * @param  SubscriptionReportKind  $kind  What happened.
+     * @param  SubscriptionReportType  $type  What happened.
      * @param  string  $subscriptionKey  The payment company's own id for the subscription.
      * @param  \DateTimeImmutable  $at  When it happened, by the payment company's own time.
      * @param  ?string  $paymentReference  The payment company's own id for the payment it is about; given for a
@@ -33,10 +33,10 @@ final readonly class SubscriptionReport
      *                                    beside the payment it gives back from, so two refunds of one
      *                                    payment are two reports; null where the company names none.
      *
-     * @throws PluginNonsense When it does not hold what its kind needs, or a value is not of its shape.
+     * @throws PluginNonsense When it does not hold what its type needs, or a value is not of its shape.
      */
     public function __construct(
-        public SubscriptionReportKind $kind,
+        public SubscriptionReportType $type,
         public string $subscriptionKey,
         public \DateTimeImmutable $at,
         public ?string $paymentReference = null,
@@ -49,10 +49,10 @@ final readonly class SubscriptionReport
         if (! PaymentFields::isCompanyReference($subscriptionKey) || ($paymentReference !== null && ! PaymentFields::isCompanyRecordId($paymentReference))) {
             throw new PluginNonsense('A subscription\'s report names it, and its payment, by the payment company\'s own ids.');
         }
-        if ($refundReference !== null && ($kind !== SubscriptionReportKind::Refunded || ! PaymentFields::isCompanyRecordId($refundReference))) {
+        if ($refundReference !== null && ($type !== SubscriptionReportType::Refunded || ! PaymentFields::isCompanyRecordId($refundReference))) {
             throw new PluginNonsense('Only a report of a refund names the refund, by the payment company\'s own id.');
         }
-        $aboutPayment = in_array($kind, [SubscriptionReportKind::PaymentReceived, SubscriptionReportKind::PaymentFailed, SubscriptionReportKind::Refunded], true);
+        $aboutPayment = in_array($type, [SubscriptionReportType::PaymentReceived, SubscriptionReportType::PaymentFailed, SubscriptionReportType::Refunded], true);
         if ($aboutPayment && $paymentReference === null) {
             throw new PluginNonsense('A report of a subscription\'s payment names the payment.');
         }

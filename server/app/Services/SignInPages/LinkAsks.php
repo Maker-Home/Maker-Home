@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\Notifications\DoNotSend;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Jobs\SignInPages\SendSignInLink;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Cache\RateLimiter;
@@ -50,13 +50,13 @@ final readonly class LinkAsks
      *
      * @param  Request  $request  The page's request, with the browser's session.
      * @param  string  $address  The address typed.
-     * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend; null
      *                            for the server's pages.
      */
-    public function ask(Request $request, string $address, LinkKind $kind, ?string $landsAt = null): void
+    public function ask(Request $request, string $address, LinkType $type, ?string $landsAt = null): void
     {
-        $this->jobs->dispatch((new SendSignInLink($address, $kind, $this->known->hasSignedInAs($request, $address), $landsAt))->onQueue($this->queue->name));
+        $this->jobs->dispatch((new SendSignInLink($address, $type, $this->known->hasSignedInAs($request, $address), $landsAt))->onQueue($this->queue->name));
     }
 
     /**

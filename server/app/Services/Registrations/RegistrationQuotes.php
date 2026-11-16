@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Support\Ledger\DueItem;
@@ -37,7 +37,7 @@ final readonly class RegistrationQuotes
         $event = $this->offered($ask);
         $price = $event?->memberPrice();
 
-        return $event === null || $price === null ? null : new DueItem(InvoiceLineKind::ClassSeat, $event->public_id, 'Seat at '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $price);
+        return $event === null || $price === null ? null : new DueItem(InvoiceLineType::ClassSeat, $event->public_id, 'Seat at '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $price);
     }
 
     /**
@@ -50,7 +50,7 @@ final readonly class RegistrationQuotes
         $event = $this->offered($ask);
         $fee = $event?->materialsFee();
 
-        return $event === null || $fee === null || $fee->amount <= 0 ? null : new DueItem(InvoiceLineKind::MaterialsFee, $event->public_id, 'Materials for '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $fee);
+        return $event === null || $fee === null || $fee->amount <= 0 ? null : new DueItem(InvoiceLineType::MaterialsFee, $event->public_id, 'Materials for '.mb_substr($this->events->rulesOf($event)->title, 0, 150), $fee);
     }
 
     /**

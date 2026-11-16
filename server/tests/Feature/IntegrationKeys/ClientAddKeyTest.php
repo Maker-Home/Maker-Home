@@ -54,9 +54,9 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $this->assertSame([[Permission::SystemCallerAddressState, Permission::SystemSignInPass], $client->public_id, $client->name, $admin->public_id], [$key->givenPermissions(), $key->client_id, $key->name, $key->made_by_person]);
         $this->assertStringContainsString('The key passes on sign-ins', $output);
-        $entry = DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
-        $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_kind, $entry->for_person_id, $entry->host, $entry->system_account]);
+        $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_type, $entry->for_person_id, $entry->host, $entry->system_account]);
         $secret = substr($text, strrpos($text, '_') + 1);
         $this->assertStringNotContainsString($secret, (string) json_encode(DB::table('audit_entries')->where('record_public_id', $key->public_id)->get()), 'The secret is not on the trail.');
     }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware\SignInPages;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\AddressFacts;
@@ -60,8 +60,8 @@ final readonly class ActOnSignInPage
         $session = $request->is(...self::PERSON_PAGES) ? $this->signIns->current() : null;
         $actor = new Actor(
             ActorOrigin::Request,
-            $session === null ? ActorKind::System : ActorKind::Person,
-            CredentialKind::None,
+            $session === null ? ActorType::System : ActorType::Person,
+            CredentialType::None,
             is_string($requestId) ? $requestId : null,
             personId: $session?->signedInPerson()->public_id,
             cause: self::CAUSE,

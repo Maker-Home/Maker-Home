@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
 use App\Http\Requests\PagedListRequest;
@@ -211,7 +211,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     {
         $token = 'fake-pm-'.$word.'-'.bin2hex(random_bytes(4));
 
-        return $this->company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Fake', '4242', $expiryMonth, $expiryYear ?? ((int) $this->app->make(ClockInterface::class)->now()->format('Y') + 3));
+        return $this->company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', $expiryMonth, $expiryYear ?? ((int) $this->app->make(ClockInterface::class)->now()->format('Y') + 3));
     }
 
     /**

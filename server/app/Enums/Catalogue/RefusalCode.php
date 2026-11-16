@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 
 /**
  * The refusal codes (docs/design.md API-3, API-10): the catalogue `x-catalogues.refusalCodes`.
  *
- * Every refusal the API answers carries one of these, and its kind, and so its status, follows from the
+ * Every refusal the API answers carries one of these, and its type, and so its status, follows from the
  * code: one code always leaves with one status.
  */
 enum RefusalCode: string
@@ -203,7 +203,7 @@ enum RefusalCode: string
      */
     case WordingDropsParameter = 'wordingDropsParameter';
 
-    /** The setting is kept by key, one entry at a time, so it is changed in place with patchSetting and never replaced whole (R244). */
+    /** The setting is kept by key, one entry at a time, so it is changed in place with changeSetting and never replaced whole (R244). */
     case KeyedSetting = 'keyedSetting';
 
     // The checkout guard part.
@@ -337,7 +337,7 @@ enum RefusalCode: string
     /** The page is for an audience the caller is not in (CNT-2). */
     case AudienceExcludes = 'audienceExcludes';
 
-    /** The file is of a kind or a size that is not taken (CNT-3). */
+    /** The file is of a type or a size that is not taken (CNT-3). */
     case FileRefused = 'fileRefused';
 
     /** The page is retired, so it is changed no more and takes no file (CNT-4). */
@@ -596,24 +596,24 @@ enum RefusalCode: string
     case LocationFull = 'locationFull';
 
     /**
-     * The kind of refusal this code is, so one code always leaves with one status.
+     * The type of refusal this code is, so one code always leaves with one status.
      */
-    public function kind(): RefusalKind
+    public function type(): RefusalType
     {
         return match ($this) {
-            self::Malformed => RefusalKind::Malformed,
-            self::NoCredential => RefusalKind::NoCredential,
+            self::Malformed => RefusalType::Malformed,
+            self::NoCredential => RefusalType::NoCredential,
             self::PermissionMissing,
             self::ScopeExcludes,
             self::SecondFactorNeeded,
             self::FreshProofNeeded,
             self::AddressBlocked,
-            self::RoleHolder => RefusalKind::Forbidden,
-            self::NotFound => RefusalKind::NotFound,
-            self::OverLimit => RefusalKind::RateLimited,
-            self::RequestTooLarge => RefusalKind::TooLarge,
-            self::Unexpected => RefusalKind::Unexpected,
-            self::Unavailable => RefusalKind::Unavailable,
+            self::RoleHolder => RefusalType::Forbidden,
+            self::NotFound => RefusalType::NotFound,
+            self::OverLimit => RefusalType::RateLimited,
+            self::RequestTooLarge => RefusalType::TooLarge,
+            self::Unexpected => RefusalType::Unexpected,
+            self::Unavailable => RefusalType::Unavailable,
             self::NoProofAsked,
             self::ReturnAddressRefused,
             self::UnknownReference,
@@ -640,7 +640,7 @@ enum RefusalCode: string
             self::EndOnlyEarlier,
             self::ChatTransportWindingDown,
             self::WordingDropsParameter,
-            self::KeyedSetting => RefusalKind::Rule,
+            self::KeyedSetting => RefusalType::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,
@@ -656,122 +656,122 @@ enum RefusalCode: string
             self::AlreadySuspended,
             self::ChatAccountTaken,
             self::NoSecondFactor,
-            self::UndoPending => RefusalKind::Conflict,
+            self::UndoPending => RefusalType::Conflict,
             // The checkout guard part.
-            self::CheckoutPaused => RefusalKind::Unavailable,
-            self::ChallengeNeeded => RefusalKind::Rule,
+            self::CheckoutPaused => RefusalType::Unavailable,
+            self::ChallengeNeeded => RefusalType::Rule,
             // The pricing part.
-            self::PriceUnavailable => RefusalKind::Unavailable,
+            self::PriceUnavailable => RefusalType::Unavailable,
             self::CodeRefused,
             self::CurrencyRefused,
-            self::TaxRateNeeded => RefusalKind::Rule,
-            self::CodeTaken => RefusalKind::Conflict,
+            self::TaxRateNeeded => RefusalType::Rule,
+            self::CodeTaken => RefusalType::Conflict,
             // The payments part.
             self::MethodAlreadySaved,
             self::NothingOwed,
-            self::ChargeNotStuck => RefusalKind::Conflict,
+            self::ChargeNotStuck => RefusalType::Conflict,
             self::NoSavedMethod,
-            self::PluginNotOffered => RefusalKind::Rule,
+            self::PluginNotOffered => RefusalType::Rule,
             // The payment reports part.
             self::RefundTooLarge,
             self::PartRefundNotOffered,
             self::RefundOrderLapsed,
             self::NotRefundableHere,
-            self::PaidThroughStays => RefusalKind::Rule,
-            self::RefundNotStuck => RefusalKind::Conflict,
+            self::PaidThroughStays => RefusalType::Rule,
+            self::RefundNotStuck => RefusalType::Conflict,
             // The sign-in part.
-            self::LinkRefused => RefusalKind::NoCredential,
+            self::LinkRefused => RefusalType::NoCredential,
             // The agreements part.
             self::VersionNotCurrent,
-            self::AgreementKeyTaken => RefusalKind::Conflict,
+            self::AgreementKeyTaken => RefusalType::Conflict,
             self::GuardianNeeded,
-            self::AgreementNeeded => RefusalKind::Rule,
+            self::AgreementNeeded => RefusalType::Rule,
             // The services part.
             self::NoUnitFree,
             self::OfferRanOut,
             self::UnitNumberTaken,
             self::UnitHeld,
             self::UnitNotHeld,
-            self::HoldingStillRuns => RefusalKind::Conflict,
-            self::ServiceNotNumbered => RefusalKind::Rule,
+            self::HoldingStillRuns => RefusalType::Conflict,
+            self::ServiceNotNumbered => RefusalType::Rule,
             // The reports part.
-            self::SavedViewNameTaken => RefusalKind::Conflict,
-            self::RunTruncated => RefusalKind::Rule,
+            self::SavedViewNameTaken => RefusalType::Conflict,
+            self::RunTruncated => RefusalType::Rule,
             // The membership changes part.
-            self::NotInGoodStanding => RefusalKind::Rule,
+            self::NotInGoodStanding => RefusalType::Rule,
             self::HouseholdFull,
             self::PlanChangeWaiting,
-            self::AlreadyAssigned => RefusalKind::Conflict,
+            self::AlreadyAssigned => RefusalType::Conflict,
             // The pages part.
-            self::AudienceExcludes => RefusalKind::Forbidden,
-            self::FileRefused => RefusalKind::Rule,
+            self::AudienceExcludes => RefusalType::Forbidden,
+            self::FileRefused => RefusalType::Rule,
             self::PageRetired,
-            self::PageChangedSince => RefusalKind::Conflict,
+            self::PageChangedSince => RefusalType::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,
             self::PhoneNotConfirmed,
             self::NoPhoneOnRecord,
-            self::PhoneCodeWrong => RefusalKind::Rule,
+            self::PhoneCodeWrong => RefusalType::Rule,
             self::ConsentWordingChanged,
-            self::PhoneCodeRanOut => RefusalKind::Conflict,
+            self::PhoneCodeRanOut => RefusalType::Conflict,
             // The blasts part.
-            self::AlreadySent => RefusalKind::Conflict,
+            self::AlreadySent => RefusalType::Conflict,
             // The permissions part.
-            self::LimitNotAllowed => RefusalKind::Rule,
+            self::LimitNotAllowed => RefusalType::Rule,
             // The hand-overs part.
-            self::HandOverEnded => RefusalKind::Conflict,
+            self::HandOverEnded => RefusalType::Conflict,
             // The billing part.
-            self::BillingDayConflict => RefusalKind::Conflict,
-            self::TermLengthChangesOnBillingDay => RefusalKind::Rule,
+            self::BillingDayConflict => RefusalType::Conflict,
+            self::TermLengthChangesOnBillingDay => RefusalType::Rule,
             // Signing in on a frontend.
             self::SignInRefused,
             self::PasswordTooShort,
-            self::LinkNotWorking => RefusalKind::Rule,
+            self::LinkNotWorking => RefusalType::Rule,
             self::SignInRanOut,
-            self::AnotherLinkOpened => RefusalKind::Conflict,
-            self::SignInNeeded => RefusalKind::NoCredential,
+            self::AnotherLinkOpened => RefusalType::Conflict,
+            self::SignInNeeded => RefusalType::NoCredential,
             // The ledger part.
             self::NotEnoughCredit,
-            self::PayoutOrderLapsed => RefusalKind::Rule,
+            self::PayoutOrderLapsed => RefusalType::Rule,
             // The recovery part.
-            self::CaseNotOpen => RefusalKind::Conflict,
+            self::CaseNotOpen => RefusalType::Conflict,
             // The API layer.
-            self::IdempotencyKeyNeeded => RefusalKind::Malformed,
+            self::IdempotencyKeyNeeded => RefusalType::Malformed,
             // The incoming webhooks part.
             self::CallNotKept,
-            self::PluginSwitchedOff => RefusalKind::Conflict,
+            self::PluginSwitchedOff => RefusalType::Conflict,
             // The events part.
             self::RoomClash,
             self::EventCanceled,
-            self::EventEnded => RefusalKind::Conflict,
+            self::EventEnded => RefusalType::Conflict,
             self::EventIncomplete,
             self::AgeBandUnknown,
             self::PrivateNotPublished,
             self::SetOnTheCourse,
-            self::CourseFixed => RefusalKind::Rule,
+            self::CourseFixed => RefusalType::Rule,
             // The registrations part.
             self::EventFull,
             self::RegistrationClosed,
             self::AlreadyRegistered,
-            self::PaymentUnderWay => RefusalKind::Conflict,
+            self::PaymentUnderWay => RefusalType::Conflict,
             self::RegistrationNotHere,
-            self::AgeLineExcludes => RefusalKind::Rule,
+            self::AgeLineExcludes => RefusalType::Rule,
             // The plugins part.
-            self::SettingsNeeded => RefusalKind::Rule,
+            self::SettingsNeeded => RefusalType::Rule,
             // The job queue part.
-            self::NotRunnable => RefusalKind::Rule,
+            self::NotRunnable => RefusalType::Rule,
             // The claims part.
-            self::ClaimNeedsOwnAddress => RefusalKind::Rule,
-            self::ClaimInvitationRefused => RefusalKind::Conflict,
+            self::ClaimNeedsOwnAddress => RefusalType::Rule,
+            self::ClaimInvitationRefused => RefusalType::Conflict,
             // The hardware part.
-            self::AlreadySetUp => RefusalKind::Rule,
-            self::AddressNotAllowed => RefusalKind::Forbidden,
+            self::AlreadySetUp => RefusalType::Rule,
+            self::AddressNotAllowed => RefusalType::Forbidden,
             // The search part.
-            self::SearchRunInProgress => RefusalKind::Conflict,
+            self::SearchRunInProgress => RefusalType::Conflict,
             // The shops, tools and areas part.
             self::StillInUse,
-            self::LocationFull => RefusalKind::Rule,
+            self::LocationFull => RefusalType::Rule,
         };
     }
 }

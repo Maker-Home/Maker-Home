@@ -31,7 +31,7 @@ use Illuminate\Console\Attributes\Signature;
 #[Description('List everyone who signed in, set a password or was shown a new secret or recovery codes through a frontend\'s key since a moment')]
 final class PeopleThroughKeyCommand extends OneOffCommand
 {
-    /** What each kind of record the key vouched for says was done, in the order they are shown. */
+    /** What each type of record the key vouched for says was done, in the order they are shown. */
     private const array DONE = [
         'signInSession' => 'signed in',
         'password' => 'set a password',
@@ -78,10 +78,10 @@ final class PeopleThroughKeyCommand extends OneOffCommand
         /** @var array<string, array{done: array<string, true>, last: CarbonImmutable}> $people */
         $people = [];
         foreach ($this->trail->vouchedBy($key->public_id, $since, array_keys(self::DONE)) as $entry) {
-            if ($entry['personId'] === null || ($entry['recordKind'] !== 'password' && $entry['action'] !== self::CREATED)) {
+            if ($entry['personId'] === null || ($entry['recordType'] !== 'password' && $entry['action'] !== self::CREATED)) {
                 continue;
             }
-            $people[$entry['personId']]['done'][$entry['recordKind']] = true;
+            $people[$entry['personId']]['done'][$entry['recordType']] = true;
             $people[$entry['personId']]['last'] = $entry['at'];
         }
         if ($people === []) {

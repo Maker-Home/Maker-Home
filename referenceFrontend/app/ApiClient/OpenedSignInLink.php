@@ -14,22 +14,22 @@ final readonly class OpenedSignInLink
     /**
      * The fields, as the contract names them.
      *
-     * @param  FrontendLinkKind|string  $kind  What a press of it does.
+     * @param  FrontendLinkType|string  $type  What a press of it does.
      * @param  string  $name  The name of the person the link is for.
      * @param  string|null  $signInAddress  Their sign-in address; null where they have none now.
      * @param  string|null  $replaces  The name of the person this browser is signed in as now, whose sign-in a press replaces; null where it is signed in as nobody, or as the link's person.
-     * @param  int|null  $leastLength  For a link that sets a password, the least length of the password, in characters; null for a sign-in link.
-     * @param  int|null  $suggestedLength  For a link that sets a password, the length suggested beside the least; null for a sign-in link, and where the least already asks as much.
+     * @param  int|null  $minPasswordLength  For a link that sets a password, the least length of the password, in characters; null for a sign-in link.
+     * @param  int|null  $suggestedPasswordLength  For a link that sets a password, the length suggested beside the least; null for a sign-in link, and where the least already asks as much.
      * @param  bool  $secondFactorFirst  For a link that sets a password, whether the person's second factor is given first, in this browser, for this link (`beginSecondFactorStep` with the step `link`), before a password is taken; false for a sign-in link, whose second factor follows the press.
      * @param  string  $openingId  The id of this opening, a public id, which `pressSignInLink` or `setPasswordFromLink` names: another link opened in the browser after replaces it, and a press naming this one is then refused `anotherLinkOpened`.
      */
     public function __construct(
-        public FrontendLinkKind|string $kind,
+        public FrontendLinkType|string $type,
         public string $name,
         public ?string $signInAddress,
         public ?string $replaces,
-        public ?int $leastLength,
-        public ?int $suggestedLength,
+        public ?int $minPasswordLength,
+        public ?int $suggestedPasswordLength,
         public bool $secondFactorFirst,
         public string $openingId,
     ) {}
@@ -44,12 +44,12 @@ final readonly class OpenedSignInLink
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(FrontendLinkKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(FrontendLinkType::class, Decode::asString(Decode::field($data, 'type'))),
             name: Decode::asString(Decode::field($data, 'name')),
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
             replaces: (Decode::field($data, 'replaces')) === null ? null : Decode::asString(Decode::field($data, 'replaces')),
-            leastLength: (Decode::field($data, 'leastLength')) === null ? null : Decode::asInt(Decode::field($data, 'leastLength')),
-            suggestedLength: (Decode::field($data, 'suggestedLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedLength')),
+            minPasswordLength: (Decode::field($data, 'minPasswordLength')) === null ? null : Decode::asInt(Decode::field($data, 'minPasswordLength')),
+            suggestedPasswordLength: (Decode::field($data, 'suggestedPasswordLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedPasswordLength')),
             secondFactorFirst: Decode::asBool(Decode::field($data, 'secondFactorFirst')),
             openingId: Decode::asString(Decode::field($data, 'openingId')),
         );
@@ -63,12 +63,12 @@ final readonly class OpenedSignInLink
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof FrontendLinkKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof FrontendLinkType ? $this->type->value : $this->type);
         $fields['name'] = $this->name;
         $fields['signInAddress'] = $this->signInAddress;
         $fields['replaces'] = $this->replaces;
-        $fields['leastLength'] = $this->leastLength;
-        $fields['suggestedLength'] = $this->suggestedLength;
+        $fields['minPasswordLength'] = $this->minPasswordLength;
+        $fields['suggestedPasswordLength'] = $this->suggestedPasswordLength;
         $fields['secondFactorFirst'] = $this->secondFactorFirst;
         $fields['openingId'] = $this->openingId;
 

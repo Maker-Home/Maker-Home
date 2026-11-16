@@ -18,7 +18,7 @@ final readonly class ChangeIntegrationKeyRequest
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
-        public int|null|Omitted $expectedEverySeconds = Omitted::Field,
+        public int|null|Omitted $heartbeatIntervalSeconds = Omitted::Field,
     ) {}
 
     /**
@@ -32,7 +32,7 @@ final readonly class ChangeIntegrationKeyRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            expectedEverySeconds: array_key_exists('expectedEverySeconds', $data) ? (($data['expectedEverySeconds']) === null ? null : Decode::asInt($data['expectedEverySeconds'])) : Omitted::Field,
+            heartbeatIntervalSeconds: array_key_exists('heartbeatIntervalSeconds', $data) ? (($data['heartbeatIntervalSeconds']) === null ? null : Decode::asInt($data['heartbeatIntervalSeconds'])) : Omitted::Field,
         );
     }
 
@@ -47,8 +47,8 @@ final readonly class ChangeIntegrationKeyRequest
         if ($this->name !== Omitted::Field) {
             $fields['name'] = $this->name;
         }
-        if ($this->expectedEverySeconds !== Omitted::Field) {
-            $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
+        if ($this->heartbeatIntervalSeconds !== Omitted::Field) {
+            $fields['heartbeatIntervalSeconds'] = $this->heartbeatIntervalSeconds;
         }
 
         return $fields;

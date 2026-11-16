@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Backups;
 
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 
 /**
  * Reads one encrypted backup file a part at a time (docs/design.md OPS-30, OPS-35), in the form
@@ -14,7 +14,7 @@ use App\Enums\Integrations\BackupKind;
  *
  * The key is the one of the version the file names, among the keys held. The first part is read when
  * the file is opened, so what the header says the backup holds and when it was made is proven by the
- * key before anyone is told it; a backup of another kind than the one asked for is refused there.
+ * key before anyone is told it; a backup of another type than the one asked for is refused there.
  *
  * Each way the file can be wrong is said plainly: not a backup at all, of the first form, made with a
  * version of the key that is not held, not decrypting with the key (the wrong key, or the file changed at
@@ -24,7 +24,7 @@ use App\Enums\Integrations\BackupKind;
 final class EncryptedBackupReader
 {
     /** What the backup holds. */
-    public readonly BackupKind $kind;
+    public readonly BackupType $type;
 
     /** When the backup was made, in UTC. */
     public readonly \DateTimeImmutable $madeAt;
@@ -58,12 +58,12 @@ final class EncryptedBackupReader
      *
      * @param  string  $path  The file.
      * @param  BackupKeys  $keys  The keys held.
-     * @param  ?BackupKind  $expected  What it must hold; anything when null.
+     * @param  ?BackupType  $expected  What it must hold; anything when null.
      *
      * @throws BackupFailure When it cannot be opened, is not an encrypted backup of this form, was made
-     *                       with a version of the key not held, does not decrypt, or holds another kind.
+     *                       with a version of the key not held, does not decrypt, or holds another type.
      */
-    public function __construct(string $path, BackupKeys $keys, ?BackupKind $expected = null)
+    public function __construct(string $path, BackupKeys $keys, ?BackupType $expected = null)
     {
         try {
             $this->file = new \SplFileObject($path, 'rb');
@@ -93,21 +93,21 @@ final class EncryptedBackupReader
             $this->close();
             throw new BackupFailure("The backup was made with version {$this->keyVersion} of the backup key, which neither MH_BACKUP_KEY (version {$keys->current->version}) nor MH_BACKUP_KEY_PREVIOUS holds here.");
         }
-        $kind = EncryptedBackupFile::kindOf(ord($header[9]));
+        $type = EncryptedBackupFile::typeOf(ord($header[9]));
         $microseconds = self::number('J', substr($header, 10, 8));
         $madeAt = \DateTimeImmutable::createFromFormat('U.u', sprintf('%d.%06d', intdiv($microseconds, 1000000), $microseconds % 1000000));
         $this->header = $header;
         $this->state = sodium_crypto_secretstream_xchacha20poly1305_init_pull(substr($header, EncryptedBackupFile::headerBytes($format) - SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES), $key->streamKey());
         $this->first = $this->pull();
-        if ($kind === null || $madeAt === false) {
+        if ($type === null || $madeAt === false) {
             $this->close();
             throw new BackupFailure('The backup\'s sealed header names nothing this system makes.');
         }
-        if ($expected !== null && $kind !== $expected) {
+        if ($expected !== null && $type !== $expected) {
             $this->close();
-            throw new BackupFailure("The backup holds the {$kind->words()}, not the {$expected->words()}.");
+            throw new BackupFailure("The backup holds the {$type->words()}, not the {$expected->words()}.");
         }
-        $this->kind = $kind;
+        $this->type = $type;
         $this->madeAt = $madeAt->setTimezone(new \DateTimeZone('UTC'));
     }
 

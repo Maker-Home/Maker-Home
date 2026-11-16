@@ -7,7 +7,7 @@ namespace Tests\Feature\RateLimits;
 use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
@@ -45,7 +45,7 @@ final class BlockAddressTest extends RateLimitsTestCase
         $id = (string) $response->json('id');
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $id);
 
-        $entry = DB::table('audit_entries')->where('record_kind', 'blockedAddress')->where('record_public_id', $id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'blockedAddress')->where('record_public_id', $id)->first();
         $this->assertNotNull($entry);
         $this->assertSame('created', $entry->action);
         $this->assertSame($adminId->value, $entry->actor_person_id);
@@ -138,7 +138,7 @@ final class BlockAddressTest extends RateLimitsTestCase
             #[\Override]
             public function identify(Request $request): Caller
             {
-                return new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->keyId);
+                return new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyId);
             }
         };
         $this->app->instance(CallerIdentifier::class, $identifier);

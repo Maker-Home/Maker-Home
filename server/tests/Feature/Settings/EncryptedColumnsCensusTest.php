@@ -14,7 +14,7 @@ use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Files\StoredFileType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\SettingType;
 use App\Models\Files\StoredFile;
 use App\Models\Payments\PaymentMethod;
@@ -136,7 +136,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $this->assertInstanceOf(SettingDeclaration::class, $files);
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($files, $storage->id->value));
                 $this->assertInstanceOf(StoredFile::class, $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census')));
-                $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new PaymentSavedMethod('fake-pm-succeeded-census', PaymentMethodKind::Card)));
+                $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new PaymentSavedMethod('fake-pm-succeeded-census', PaymentMethodType::Card)));
                 $checkouts = $this->app->make(CheckoutFixture::class);
                 $saving = $checkouts->methodCheckout($owner, $payments, CheckoutMethodSaving::Replace);
                 $checkouts->completed($saving, ['checkout' => FakePaymentPlugin::checkoutId($saving->view->checkout->charge_reference), 'testOutcome' => 'succeeded']);

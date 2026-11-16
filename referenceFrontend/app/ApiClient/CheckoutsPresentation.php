@@ -14,14 +14,14 @@ final readonly class CheckoutsPresentation
     /**
      * The fields, as the contract names them.
      *
-     * @param  PaymentPresentationKind|string  $kind  The plugin's own fields, or its company's page.
+     * @param  PaymentPresentationType|string  $type  The plugin's own fields, or its company's page.
      * @param  list<CheckoutsOutsideScript>  $scripts  The outside scripts the page loads; none for a redirect.
      * @param  CheckoutsHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|float|bool|null>  $settings  What the plugin's own script is given to mount its fields, passed to it unread; none for a redirect. It holds no secret.
      * @param  string|null  $address  Where the payer is sent; null for fields.
      */
     public function __construct(
-        public PaymentPresentationKind|string $kind,
+        public PaymentPresentationType|string $type,
         public array $scripts,
         public CheckoutsHosts $hosts,
         public array $settings,
@@ -38,7 +38,7 @@ final readonly class CheckoutsPresentation
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(PaymentPresentationKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(PaymentPresentationType::class, Decode::asString(Decode::field($data, 'type'))),
             scripts: array_map(static fn (mixed $item): CheckoutsOutsideScript => CheckoutsOutsideScript::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'scripts'))),
             hosts: CheckoutsHosts::fromArray(Decode::asObject(Decode::field($data, 'hosts'))),
             settings: array_map(static fn (mixed $item): string|int|float|bool|null => ($item) === null ? null : Decode::asScalar($item), Decode::asObject(Decode::field($data, 'settings'))),
@@ -54,7 +54,7 @@ final readonly class CheckoutsPresentation
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof PaymentPresentationKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof PaymentPresentationType ? $this->type->value : $this->type);
         $fields['scripts'] = array_map(static fn (CheckoutsOutsideScript $item): array => $item->toArray(), $this->scripts);
         $fields['hosts'] = $this->hosts->toArray();
         $fields['settings'] = $this->settings;

@@ -29,7 +29,7 @@ final class ServiceUnitOperationsTest extends ServicesTestCase
         $this->assertSame(['id', 'serviceId', 'number', 'location', 'held', 'retiredAt', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('serviceId', $service->public_id)->assertJsonPath('number', 'T-12')->assertJsonPath('location', 'The tote rack')
             ->assertJsonPath('held', false)->assertJsonPath('retiredAt', null);
-        $entry = DB::table('audit_entries')->where('record_kind', 'serviceUnit')->where('record_public_id', (string) $response->json('id'))->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'serviceUnit')->where('record_public_id', (string) $response->json('id'))->sole();
         $this->assertSame(['created', $admin->public_id, 'addServiceUnit'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 

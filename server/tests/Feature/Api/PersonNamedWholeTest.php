@@ -78,7 +78,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
         $this->callOperation('POST', '/api/v1/people', ['name' => $name], $this->withKey($key['key']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame(0, DB::table('people')->where('name', $name)->count(), 'The write behind an answer not given is rolled back, so a retry makes nobody twice.');
-        $this->assertSame(0, DB::table('audit_entries')->where('record_kind', 'person')->where('actor_integration_key_id', $key['id'])->count());
+        $this->assertSame(0, DB::table('audit_entries')->where('record_type', 'person')->where('actor_integration_key_id', $key['id'])->count());
     }
 
     public function test_a_key_that_may_create_people_and_see_names_is_answered_the_person_and_their_possible_duplicates(): void
@@ -103,7 +103,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
 
-        return $this->makeKey($admin['headers'], $permissions, ['endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }
 
     /**
@@ -113,6 +113,6 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
      */
     private function exports(string $keyId): int
     {
-        return DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('action', 'exported')->where('record_kind', 'integrationKey')->where('record_public_id', $keyId)->count();
+        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $keyId)->count();
     }
 }

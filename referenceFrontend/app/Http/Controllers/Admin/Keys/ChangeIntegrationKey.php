@@ -51,7 +51,7 @@ final readonly class ChangeIntegrationKey
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.keys.edit', ['integrationKeyId' => $integrationKeyId]);
-        $every = FormInput::wholeNumber($request, 'expectedEverySeconds', 'Enter a whole number of seconds.');
+        $every = FormInput::wholeNumber($request, 'heartbeatIntervalSeconds', 'Enter a whole number of seconds.');
         if ($every instanceof ShownRefusal) {
             $this->feedback->refused($every, self::FORM);
             $request->flashExcept(['_token']);

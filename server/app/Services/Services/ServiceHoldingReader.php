@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Reads the holdings of extra services (docs/design.md SVC-4, SVC-7, SVC-8, SVC-12): one by its id, a
  * page of them, and each read whole with the facts it stands on, a page read together, one query for each
- * kind of fact. It writes nothing.
+ * type of fact. It writes nothing.
  *
  * Which units are held is answered here too: a unit is held by a holding whose take was not undone and
  * whose unit was not found empty, whatever the state of its payment (SVC-8).

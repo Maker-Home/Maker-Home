@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignInLinks;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
 
@@ -21,7 +21,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
     public function test_a_sign_in_link_of_a_person_with_a_second_factor_signs_nobody_in_until_it_is_given(): void
     {
         $made = $this->withAuthenticator();
-        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::SignIn);
         $handle = $this->opened(self::secretOf($issued->address));
         $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)], $handle)->assertJsonPath('secondFactorFirst', false);
 
@@ -35,9 +35,9 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
     public function test_a_reset_link_of_a_person_with_a_second_factor_asks_it_first_and_changes_nothing(): void
     {
         $made = $this->withAuthenticator();
-        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
         $opened = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)]);
-        $opened->assertStatus(200)->assertJsonPath('kind', 'passwordReset')->assertJsonPath('secondFactorFirst', true);
+        $opened->assertStatus(200)->assertJsonPath('type', 'passwordReset')->assertJsonPath('secondFactorFirst', true);
 
         $waits = $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->handleOf($opened));
 
@@ -52,7 +52,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
         $done = false;
         $this->app->instance(SecondFactorStep::class, new FactorSetUpMeanwhile($this->app->make(SecondFactorStep::class), function () use ($person, &$done): void {

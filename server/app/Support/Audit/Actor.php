@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Support\Audit;
 
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
  * Who acted, and how, as every audit entry records it (docs/design.md AUD-1, AUD-4, AUD-5, OPS-31, LOG-2).
  *
- * The facts: where the work started (`origin`); who did it (`kind`, with the person or the integration
+ * The facts: where the work started (`origin`); who did it (`type`, with the person or the integration
  * key); the person it was done for (`forPersonId`: the person a command-line write is made for, the
  * person who scheduled a job, or the person who typed in a hand-over); what caused something the system
  * did by itself (`cause`); the credential and its scope; the operation; the request id; and where the
@@ -32,8 +32,8 @@ final readonly class Actor
 {
     /**
      * @param  ActorOrigin  $origin  Where the work started.
-     * @param  ActorKind  $kind  Who did it.
-     * @param  CredentialKind  $credentialKind  Through which credential.
+     * @param  ActorType  $type  Who did it.
+     * @param  CredentialType  $credentialType  Through which credential.
      * @param  ?string  $requestId  The request id (LOG-2); required for a request.
      * @param  ?string  $personId  The person acting; required for a person.
      * @param  ?string  $integrationKeyId  The integration key acting; required for a key.
@@ -54,8 +54,8 @@ final readonly class Actor
      */
     public function __construct(
         public ActorOrigin $origin,
-        public ActorKind $kind,
-        public CredentialKind $credentialKind,
+        public ActorType $type,
+        public CredentialType $credentialType,
         public ?string $requestId,
         public ?string $personId = null,
         public ?string $integrationKeyId = null,
@@ -77,37 +77,37 @@ final readonly class Actor
                 throw new \InvalidArgumentException("An actor's {$name} is a public id.");
             }
         }
-        $this->requireFor($kind === ActorKind::Person, $personId, 'A person acting names the person.');
-        $this->requireFor($kind === ActorKind::IntegrationKey, $integrationKeyId, 'An integration key acting names the key.');
-        $this->requireFor($kind === ActorKind::System, $cause, 'The system acting by itself names what caused it (AUD-4).');
-        if (($origin === ActorOrigin::CommandLine) !== ($kind === ActorKind::CommandLine)) {
+        $this->requireFor($type === ActorType::Person, $personId, 'A person acting names the person.');
+        $this->requireFor($type === ActorType::IntegrationKey, $integrationKeyId, 'An integration key acting names the key.');
+        $this->requireFor($type === ActorType::System, $cause, 'The system acting by itself names what caused it (AUD-4).');
+        if (($origin === ActorOrigin::CommandLine) !== ($type === ActorType::CommandLine)) {
             throw new \InvalidArgumentException('The command line is both the origin and the actor, or neither.');
         }
-        if ($kind === ActorKind::CommandLine) {
+        if ($type === ActorType::CommandLine) {
             $this->requireFor(true, $forPersonId, 'A write from the command line names the person it is made for (OPS-31).');
             $this->requireFor(true, $host, 'A write from the command line names the host.');
             $this->requireFor(true, $systemAccount, 'A write from the command line names the operating-system account.');
-            if ($credentialKind !== CredentialKind::CommandLine) {
+            if ($credentialType !== CredentialType::CommandLine) {
                 throw new \InvalidArgumentException('The command line acts through the command line credential.');
             }
         }
         if ($origin === ActorOrigin::Request) {
             $this->requireFor(true, $requestId, 'A request has a request id (LOG-2).');
             $this->requireFor(true, $connectionAddress, 'A request has the address of its connection.');
-            if ($kind === ActorKind::System && $credentialKind !== CredentialKind::None) {
+            if ($type === ActorType::System && $credentialType !== CredentialType::None) {
                 throw new \InvalidArgumentException('A request that no person or key made came with no credential.');
             }
         }
-        if ($signInSessionId !== null && $kind !== ActorKind::Person && $kind !== ActorKind::Link) {
+        if ($signInSessionId !== null && $type !== ActorType::Person && $type !== ActorType::Link) {
             throw new \InvalidArgumentException('Only a person or a link acting with a token names a sign-in session.');
         }
-        if ($kind === ActorKind::Link) {
+        if ($type === ActorType::Link) {
             $this->requireFor(true, $signInSessionId, 'A link acting names the sign-in session its token belongs to (R56).');
-            if ($credentialKind !== CredentialKind::Link || $personId !== null) {
+            if ($credentialType !== CredentialType::Link || $personId !== null) {
                 throw new \InvalidArgumentException('A link acts through its own token and for no person (R56).');
             }
         }
-        if (($origin === ActorOrigin::Job || $origin === ActorOrigin::Import) && $kind !== ActorKind::System) {
+        if (($origin === ActorOrigin::Job || $origin === ActorOrigin::Import) && $type !== ActorType::System) {
             throw new \InvalidArgumentException('A job or an import is the system acting (AUD-4).');
         }
         if (($statedAddress !== null) === ($addressVouchedBy === AddressVoucher::None)) {

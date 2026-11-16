@@ -44,10 +44,10 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentReportType;
 use App\Support\IncomingWebhooks\KeptFields;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
@@ -76,8 +76,8 @@ use Psr\Clock\ClockInterface;
  * charge's id at the company) and the charge's reference, outcome, amount and time, and the card it was
  * taken with as a payment company sends it (its first six digits, its last four, a fingerprint, the
  * cardholder's name, a billing address and the result of its security code's check); processing answers
- * that report in what it answers, the same each time, for the core to take once. It sends two other kinds
- * of call as well, each naming its kind (`kind`): a refund that moved on ({@see refundCallBody()}), with
+ * that report in what it answers, the same each time, for the core to take once. It sends two other types
+ * of call as well, each naming its type (`type`): a refund that moved on ({@see refundCallBody()}), with
  * the card its charge was taken with, and a saved card it updated by itself ({@see methodCallBody()}),
  * with the card's display hints beside its holder's name, billing address and fingerprint. Of a call it
  * keeps the fields it reads and of a card only its brand, its last four and its expiry ({@see KEPT}), unless its company
@@ -100,12 +100,12 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     private const int TOLERANCE_SECONDS = 300;
 
     /** What it keeps of a call: the fields it reads, and of a card the display hints a saved method may carry. */
-    public const array KEPT = ['id', 'kind', 'record', 'charge', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour'], 'method' => ['token', 'brand', 'lastFour', 'expMonth', 'expYear']];
+    public const array KEPT = ['id', 'type', 'record', 'charge', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour'], 'method' => ['token', 'brand', 'lastFour', 'expMonth', 'expYear']];
 
-    /** The kind a call names that reports a refund. */
+    /** The type a call names that reports a refund. */
     public const string REFUND_CALL = 'refund';
 
-    /** The kind a call names that reports a saved card it updated. */
+    /** The type a call names that reports a saved card it updated. */
     public const string METHOD_CALL = 'methodUpdated';
 
     /** The card a call carries, as the company sends it: what it keeps of it and what it must never keep. */
@@ -164,7 +164,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     {
         return json_encode([
             'id' => $callId,
-            'kind' => self::REFUND_CALL,
+            'type' => self::REFUND_CALL,
             'record' => $refund->companyReference,
             'charge' => $chargeCompanyReference,
             'reference' => $refund->reference,
@@ -188,7 +188,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     {
         return json_encode([
             'id' => $callId,
-            'kind' => self::METHOD_CALL,
+            'type' => self::METHOD_CALL,
             'record' => $method->token,
             'at' => $at->getTimestamp(),
             'method' => [
@@ -271,7 +271,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         }
         $id = self::checkoutId($request->reference);
         $this->company->checkouts[$request->reference] = $request;
-        if ($this->company->presents === PaymentPresentationKind::Redirect) {
+        if ($this->company->presents === PaymentPresentationType::Redirect) {
             if (! $request->givesReturn()) {
                 return new Refusal(RefusalCode::Malformed, 'A payer sent away needs a way back.', 'The fake company sends the payer to its own page.');
             }
@@ -719,7 +719,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
             return new Refusal(RefusalCode::Unavailable, 'Card 4111 1111 1111 1111 cannot be read now.', 'The company\'s own words.');
         }
         $data = self::data($call);
-        if (($data['kind'] ?? null) === self::METHOD_CALL) {
+        if (($data['type'] ?? null) === self::METHOD_CALL) {
             return self::methodReported($data);
         }
         $chosen = is_string($data['outcome'] ?? null) ? FakePaymentCompany::outcomeOf($data['outcome']) : null;
@@ -728,14 +728,14 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
             return new ProcessedCall('The call reports nothing this system takes.');
         }
         $reference = $data['reference'] ?? null;
-        $refund = ($data['kind'] ?? null) === self::REFUND_CALL;
+        $refund = ($data['type'] ?? null) === self::REFUND_CALL;
         $charge = $data['charge'] ?? null;
         if ($refund && ! is_string($charge)) {
             return new ProcessedCall('The call reports nothing this system takes.');
         }
 
         return new ProcessedCall($refund ? 'It reports a refund.' : 'It reports a charge.', [new PaymentReport(
-            $refund ? PaymentReportKind::Refund : PaymentReportKind::Charge,
+            $refund ? PaymentReportType::Refund : PaymentReportType::Charge,
             $record,
             new \DateTimeImmutable('@'.$data['at']),
             is_string($reference) ? $reference : null,
@@ -764,10 +764,10 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         }
 
         return new ProcessedCall('It reports a saved card it updated.', [new PaymentReport(
-            PaymentReportKind::MethodUpdated,
+            PaymentReportType::MethodUpdated,
             $token,
             new \DateTimeImmutable('@'.$data['at']),
-            method: new PaymentSavedMethod($token, PaymentMethodKind::Card, $brand, $lastFour, $month, $year),
+            method: new PaymentSavedMethod($token, PaymentMethodType::Card, $brand, $lastFour, $month, $year),
         )]);
     }
 
@@ -860,7 +860,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         $token = 'fake-pm-'.$word.'-'.hash('crc32b', $reference);
         $this->company->methodRefundsEnd[$token] ??= $refundWord;
 
-        return $this->company->methods[$token] ??= new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Fake', '4242', 12, (int) CarbonImmutable::instance($this->now())->addYears(3)->format('Y'));
+        return $this->company->methods[$token] ??= new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) CarbonImmutable::instance($this->now())->addYears(3)->format('Y'));
     }
 
     /**
@@ -917,6 +917,6 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     #[\Override]
     public function facts(): array
     {
-        return [new PluginFact('Kind', 'A fake payment company in memory')];
+        return [new PluginFact('Type', 'A fake payment company in memory')];
     }
 }

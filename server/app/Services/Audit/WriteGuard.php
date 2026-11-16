@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
-use App\Enums\StatementKind;
+use App\Enums\StatementType;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Enums\WriteVerb;
@@ -84,16 +84,16 @@ final class WriteGuard
     public function check(string $sql): void
     {
         $found = $this->classifier->classify($sql);
-        if ($found->kind === StatementKind::Read || $found->kind === StatementKind::Control) {
+        if ($found->type === StatementType::Read || $found->type === StatementType::Control) {
             return;
         }
         if ($this->migrations->isOpen()) {
             return;
         }
-        if ($found->kind === StatementKind::Schema) {
+        if ($found->type === StatementType::Schema) {
             throw new RecordWriteRefused('A statement that changes the schema (CREATE, ALTER, DROP and the like) runs only in a migration.');
         }
-        if ($found->kind === StatementKind::Opaque) {
+        if ($found->type === StatementType::Opaque) {
             throw new RecordWriteRefused('A statement whose writes cannot be read from its text (DO, CALL, EXECUTE, transaction control, TRUNCATE ... CASCADE, or one not recognised) runs only in a migration.');
         }
 

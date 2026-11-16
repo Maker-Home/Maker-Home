@@ -15,8 +15,8 @@ use App\Support\Contract\InputDefault;
  */
 #[Describes('The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.', field: 'search')]
 #[Describes('Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.', field: 'groups')]
-#[Describes('How many lines at most each group answers, from 1 to 10.', field: 'lineLimit')]
-#[InputDefault('lineLimit', self::DEFAULT_LINE_LIMIT)]
+#[Describes('How many lines at most each group answers, from 1 to 10.', field: 'resultLimit')]
+#[InputDefault('resultLimit', self::DEFAULT_LINE_LIMIT)]
 final class ListSearchGroupsRequest extends ApiRequest
 {
     use SearchWordsField;
@@ -40,7 +40,7 @@ final class ListSearchGroupsRequest extends ApiRequest
         return [
             ...$this->searchRules(),
             'groups' => ['sometimes', 'string', 'max:512', 'regex:/^'.$group.'(?:,'.$group.')*$/'],
-            'lineLimit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LINES],
+            'resultLimit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MOST_LINES],
         ];
     }
 
@@ -63,10 +63,10 @@ final class ListSearchGroupsRequest extends ApiRequest
     /**
      * How many lines at most each group answers.
      */
-    public function lineLimit(): int
+    public function resultLimit(): int
     {
-        $limit = $this->validated('lineLimit');
+        $limit = $this->validated('resultLimit');
 
-        return is_numeric($limit) ? (int) $limit : (int) InputDefault::of(self::class, 'lineLimit');
+        return is_numeric($limit) ? (int) $limit : (int) InputDefault::of(self::class, 'resultLimit');
     }
 }

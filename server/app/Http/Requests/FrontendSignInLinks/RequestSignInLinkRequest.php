@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\FrontendSignInLinks;
 
-use App\Enums\FrontendSignIn\FrontendLinkKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\FrontendSignIn\FrontendLinkType;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -19,8 +19,8 @@ use Illuminate\Validation\Rule;
  * page takes it, and the answer never says which.
  */
 #[Describes('The address typed. A link goes to it only where somebody may sign in with it; the answer is the same either way.', field: 'address')]
-#[Describes('What the link is to do: sign the browser in, or set a new password.', field: 'kind')]
-#[Example(['address' => 'person@example.org', 'kind' => 'signIn'])]
+#[Describes('What the link is to do: sign the browser in, or set a new password.', field: 'type')]
+#[Example(['address' => 'person@example.org', 'type' => 'signIn'])]
 final class RequestSignInLinkRequest extends ApiRequest
 {
     /**
@@ -33,7 +33,7 @@ final class RequestSignInLinkRequest extends ApiRequest
     {
         return [
             'address' => ['required', 'string', 'email', 'max:320'],
-            'kind' => ['required', Rule::enum(FrontendLinkKind::class)],
+            'type' => ['required', Rule::enum(FrontendLinkType::class)],
         ];
     }
 
@@ -46,13 +46,13 @@ final class RequestSignInLinkRequest extends ApiRequest
     }
 
     /**
-     * The kind of link asked for, as the sign-in pages know it.
+     * The type of link asked for, as the sign-in pages know it.
      */
-    public function linkKind(): LinkKind
+    public function linkType(): LinkType
     {
-        return match (FrontendLinkKind::from((string) $this->validated('kind'))) {
-            FrontendLinkKind::SignIn => LinkKind::SignIn,
-            FrontendLinkKind::PasswordReset => LinkKind::Reset,
+        return match (FrontendLinkType::from((string) $this->validated('type'))) {
+            FrontendLinkType::SignIn => LinkType::SignIn,
+            FrontendLinkType::PasswordReset => LinkType::Reset,
         };
     }
 

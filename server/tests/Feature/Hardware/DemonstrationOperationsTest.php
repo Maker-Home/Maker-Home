@@ -100,7 +100,7 @@ final class DemonstrationOperationsTest extends HardwareTestCase
         $this->clear($made['id'], $admin['headers'])->assertStatus(200);
 
         $this->assertSame(3, $this->changesAfterSetUp($made['id']));
-        $entry = DB::table('audit_entries')->where('record_kind', 'hardware')->where('record_public_id', $made['id'])->where('action', 'updated')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'hardware')->where('record_public_id', $made['id'])->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame($admin['personId'], $entry->actor_person_id);
         $fields = array_map(static fn (array $change): string => (string) $change['field'], array_filter((array) json_decode((string) $entry->changes, true), 'is_array'));

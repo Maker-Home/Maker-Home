@@ -12,7 +12,7 @@
     <p>Signed in as <span data-testid="signed-in-as">{{ $name }}</span>@if ($signInAddress !== null), with {{ $signInAddress }}@endif.</p>
     <section aria-labelledby="change-password">
         <h2 id="change-password">Change your password</h2>
-        <p>A password needs at least {{ $leastLength }} characters.@if ($suggestedLength !== null) We suggest {{ $suggestedLength }} or more.@endif</p>
+        <p>A password needs at least {{ $minPasswordLength }} characters.@if ($suggestedPasswordLength !== null) We suggest {{ $suggestedPasswordLength }} or more.@endif</p>
         @if ($passwordProven)
             <p data-testid="password-link-proven">The link you opened confirms it is you, for this change.</p>
         @endif
@@ -26,7 +26,7 @@
             @endunless
             <p>
                 <label for="security-new-password">New password</label>
-                <input id="security-new-password" name="password" type="password" autocomplete="new-password" required minlength="{{ $leastLength }}">
+                <input id="security-new-password" name="password" type="password" autocomplete="new-password" required minlength="{{ $minPasswordLength }}">
             </p>
             <p>
                 <label for="security-new-password-again">The same password again</label>

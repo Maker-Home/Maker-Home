@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Notifications\Channel;
 use App\Models\Agreements\Agreement;
 use App\Models\People\Person;
@@ -214,7 +214,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->read($person, $this->signedIn($admin), 'agreements,messages')->assertStatus(200);
         $this->read($person, $this->signedIn($person), self::ALL)->assertStatus(200);
 
-        $reads = DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $person->public_id)->get();
+        $reads = DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->get();
         $this->assertCount(1, $reads);
         $read = $reads->first();
         $this->assertNotNull($read);
@@ -365,7 +365,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $maker = $this->admin();
         $made = $this->asSomeone(fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, $permissions, null, null, $maker->publicId())));
         $token = $this->ids->next()->value;
-        $this->callers->accept($token, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $made->key->publicId()));
+        $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $made->key->publicId()));
 
         return ['Authorization' => 'Bearer '.$token];
     }

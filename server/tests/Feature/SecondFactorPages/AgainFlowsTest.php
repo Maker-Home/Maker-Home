@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\FrontendSignIn\ProofWay;
 use App\Enums\FrontendSignIn\SecondFactorAgainState;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Services\SecondFactorPages\AgainFlows;
 use App\Services\SignIn\SignInSessionService;
@@ -41,8 +41,8 @@ final class AgainFlowsTest extends FlowsTestCase
         $code = $this->nextCode($made['secret']);
 
         $begun = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->begin($request));
-        $given = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorKind::AuthenticatorCode, $code, null));
-        $again = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorKind::AuthenticatorCode, $code, null));
+        $given = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorType::AuthenticatorCode, $code, null));
+        $again = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorType::AuthenticatorCode, $code, null));
 
         $this->assertSame(SecondFactorAgainState::Ask, $begun->state);
         $this->assertContains(ProofWay::AuthenticatorCode, $begun->ways);
@@ -61,7 +61,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $this->signInWithCode($made);
         $wrongCode = $this->wrongCode($made['secret']);
 
-        $wrong = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorKind::AuthenticatorCode, $wrongCode, null));
+        $wrong = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorType::AuthenticatorCode, $wrongCode, null));
 
         $this->assertFalse($wrong->given);
         $this->assertNotNull($wrong->refusal);
@@ -90,7 +90,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $this->cookie = null;
 
         $begun = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->begin($request));
-        $given = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorKind::AuthenticatorCode, '123456', null));
+        $given = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->give($request, SecondFactorType::AuthenticatorCode, '123456', null));
 
         foreach ([$begun, $given] as $refused) {
             $this->assertSame(RefusalCode::SignInNeeded, $refused->refusal?->code);

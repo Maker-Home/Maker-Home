@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Events;
 
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\WhoCanCome;
@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The events part's values (docs/design.md EVT-5, EVT-6, EVT-28, EVT-29; decisions 11, 15 and 26 of the
  * plan): an event's facts are kept consistent with how a person comes and who it is for; a place holds the
- * one fact its kind names; and the seats taken are the sum of every counter, never below none, each
+ * one fact its type names; and the seats taken are the sum of every counter, never below none, each
  * counter added once.
  */
 final class EventValuesTest extends TestCase
@@ -56,13 +56,13 @@ final class EventValuesTest extends TestCase
         $this->assertSame([null, null, [], null, null, 7, 'Bring gloves.'], [$settled->title, $settled->description, $settled->categoryKeys, $settled->whoCanCome, $settled->waiverAsked, $settled->courseKey, $settled->note]);
     }
 
-    public function test_a_place_holds_the_one_fact_its_kind_names(): void
+    public function test_a_place_holds_the_one_fact_its_type_names(): void
     {
-        $this->assertTrue((new EventPlace(EventPlaceKind::Room, 4))->sameAs(new EventPlace(EventPlaceKind::Room, 4)));
-        $this->assertFalse((new EventPlace(EventPlaceKind::Room, 4))->sameAs(new EventPlace(EventPlaceKind::Room, 5)));
+        $this->assertTrue((new EventPlace(EventPlaceType::Room, 4))->sameAs(new EventPlace(EventPlaceType::Room, 4)));
+        $this->assertFalse((new EventPlace(EventPlaceType::Room, 4))->sameAs(new EventPlace(EventPlaceType::Room, 5)));
         $this->expectException(\InvalidArgumentException::class);
 
-        new EventPlace(EventPlaceKind::Online, 4, 'https://meet.example.org/a');
+        new EventPlace(EventPlaceType::Online, 4, 'https://meet.example.org/a');
     }
 
     public function test_the_seats_taken_are_the_sum_of_every_counter_never_below_none(): void

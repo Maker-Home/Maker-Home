@@ -15,8 +15,8 @@ final class OpenedLinkTest extends TestCase
     public function test_it_is_what_the_api_answered_and_reads_back_as_it_was_kept(): void
     {
         $opened = OpenedLink::of(OpenedSignInLink::fromArray([
-            'kind' => 'passwordReset', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org',
-            'replaces' => 'Another Person', 'leastLength' => 15, 'suggestedLength' => 20, 'secondFactorFirst' => true,
+            'type' => 'passwordReset', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org',
+            'replaces' => 'Another Person', 'minPasswordLength' => 15, 'suggestedPasswordLength' => 20, 'secondFactorFirst' => true,
             'openingId' => '0SampleOpening00000000',
         ]));
 
@@ -25,33 +25,33 @@ final class OpenedLinkTest extends TestCase
         $this->assertEquals($opened, OpenedLink::fromStored($opened->toArray()));
     }
 
-    public function test_a_sign_in_link_signs_in_and_a_kind_a_newer_server_sends_is_kept_as_it_came(): void
+    public function test_a_sign_in_link_signs_in_and_a_type_a_newer_server_sends_is_kept_as_it_came(): void
     {
         $this->assertTrue((new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING))->signsIn());
         $newer = OpenedLink::of(OpenedSignInLink::fromArray([
-            'kind' => 'aKindAddedLater', 'name' => 'Sample Member', 'signInAddress' => null,
-            'replaces' => null, 'leastLength' => null, 'suggestedLength' => null, 'secondFactorFirst' => false,
+            'type' => 'aTypeAddedLater', 'name' => 'Sample Member', 'signInAddress' => null,
+            'replaces' => null, 'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false,
             'openingId' => '0SampleOpening00000000',
         ]));
 
-        $this->assertSame('aKindAddedLater', $newer->kind);
+        $this->assertSame('aTypeAddedLater', $newer->type);
         $this->assertFalse($newer->signsIn());
     }
 
     public function test_a_kept_value_of_another_shape_is_none_and_a_field_of_the_wrong_type_is_left_out(): void
     {
         $this->assertNull(OpenedLink::fromStored([]));
-        $this->assertNull(OpenedLink::fromStored(['kind' => 'signIn', 'name' => 7]));
+        $this->assertNull(OpenedLink::fromStored(['type' => 'signIn', 'name' => 7]));
         $this->assertEquals(
             new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING),
-            OpenedLink::fromStored(['kind' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 3, 'leastLength' => '15', 'openingId' => self::OPENING]),
+            OpenedLink::fromStored(['type' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 3, 'minPasswordLength' => '15', 'openingId' => self::OPENING]),
         );
     }
 
     public function test_a_kept_link_with_no_opening_id_of_its_shape_is_none(): void
     {
         foreach ([[], ['openingId' => ''], ['openingId' => 'not an id'], ['openingId' => '0123456789abcdef0123456789abcdef'], ['openingId' => substr(self::OPENING, 1)], ['openingId' => '0Sample-Opening0000000'], ['openingId' => 7]] as $opening) {
-            $this->assertNull(OpenedLink::fromStored(['kind' => 'signIn', 'name' => 'Sample Member', ...$opening]), (string) json_encode($opening));
+            $this->assertNull(OpenedLink::fromStored(['type' => 'signIn', 'name' => 'Sample Member', ...$opening]), (string) json_encode($opening));
         }
     }
 

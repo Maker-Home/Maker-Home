@@ -119,7 +119,7 @@ final class Pricing
             'idempotencyKey' => false,
             'refusals' => [],
         ],
-        'setLineKindTaxClass' => [
+        'setLineTypeTaxClass' => [
             'permission' => 'money.taxTable.manage',
             'rateLimitClass' => 'admin',
             'freshProof' => 'recent',

@@ -5,76 +5,76 @@ declare(strict_types=1);
 namespace App\Services\Activity;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Enums\Activity\ActivityKind;
+use App\Enums\Activity\ActivityType;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
- * Every kind of line in a person's activity, each with its source (docs/design.md ADM-2, R525). The
- * part that keeps a kind's records adds its source once, under its case of {@see ActivityKind}, from its
+ * Every type of line in a person's activity, each with its source (docs/design.md ADM-2, R525). The
+ * part that keeps a type's records adds its source once, under its case of {@see ActivityType}, from its
  * own service provider's `boot()`, and the activity part changes no line when a part lands.
  *
  * A part adds a closure that makes its source, so nothing a source depends on is built at boot in every
- * process: it is made the first time the kind is asked, and once. A kind has one source, so two parts
- * that would each give one kind are refused at boot.
+ * process: it is made the first time the type is asked, and once. A type has one source, so two parts
+ * that would each give one type are refused at boot.
  *
  * One per process, so what the parts added is kept.
  */
 #[Singleton]
 final class ActivitySources
 {
-    /** @var array<string, \Closure(): ActivitySource> What makes each kind's source, by the kind's value. */
+    /** @var array<string, \Closure(): ActivitySource> What makes each type's source, by the type's value. */
     private array $makers = [];
 
-    /** @var array<string, ActivitySource> Each source made so far, by its kind's value. */
+    /** @var array<string, ActivitySource> Each source made so far, by its type's value. */
     private array $made = [];
 
     /**
-     * Add the source of one kind of line.
+     * Add the source of one type of line.
      *
-     * @param  ActivityKind  $kind  The kind it gives, whose records its part keeps.
+     * @param  ActivityType  $type  The type it gives, whose records its part keeps.
      * @param  \Closure(): ActivitySource  $source  What makes the source, called the first time the
-     *                                              kind is asked.
+     *                                              type is asked.
      *
-     * @throws \LogicException When a source of that kind is added already.
+     * @throws \LogicException When a source of that type is added already.
      */
-    public function add(ActivityKind $kind, \Closure $source): void
+    public function add(ActivityType $type, \Closure $source): void
     {
-        if (isset($this->makers[$kind->value])) {
-            throw new \LogicException("The activity source of {$kind->value} is added twice: one part gives a kind of line.");
+        if (isset($this->makers[$type->value])) {
+            throw new \LogicException("The activity source of {$type->value} is added twice: one part gives a type of line.");
         }
-        $this->makers[$kind->value] = $source;
+        $this->makers[$type->value] = $source;
     }
 
     /**
-     * The kinds a source is added for, in the order of the enum's cases.
+     * The types a source is added for, in the order of the enum's cases.
      *
-     * @return list<ActivityKind>
+     * @return list<ActivityType>
      */
-    public function kinds(): array
+    public function types(): array
     {
-        return array_values(array_filter(ActivityKind::cases(), fn (ActivityKind $kind): bool => isset($this->makers[$kind->value])));
+        return array_values(array_filter(ActivityType::cases(), fn (ActivityType $type): bool => isset($this->makers[$type->value])));
     }
 
     /**
-     * The source of a kind, made once.
+     * The source of a type, made once.
      *
-     * @param  ActivityKind  $kind  A kind {@see kinds()} holds.
+     * @param  ActivityType  $type  A type {@see types()} holds.
      *
-     * @throws \LogicException When no source of the kind is added, or the one made gives another kind.
+     * @throws \LogicException When no source of the type is added, or the one made gives another type.
      */
-    public function sourceOf(ActivityKind $kind): ActivitySource
+    public function sourceOf(ActivityType $type): ActivitySource
     {
-        if (! isset($this->makers[$kind->value])) {
-            throw new \LogicException("No activity source of {$kind->value} is added.");
+        if (! isset($this->makers[$type->value])) {
+            throw new \LogicException("No activity source of {$type->value} is added.");
         }
-        if (! isset($this->made[$kind->value])) {
-            $source = ($this->makers[$kind->value])();
-            if ($source->kind() !== $kind) {
-                throw new \LogicException("The activity source added for {$kind->value} gives {$source->kind()->value}.");
+        if (! isset($this->made[$type->value])) {
+            $source = ($this->makers[$type->value])();
+            if ($source->type() !== $type) {
+                throw new \LogicException("The activity source added for {$type->value} gives {$source->type()->value}.");
             }
-            $this->made[$kind->value] = $source;
+            $this->made[$type->value] = $source;
         }
 
-        return $this->made[$kind->value];
+        return $this->made[$type->value];
     }
 }

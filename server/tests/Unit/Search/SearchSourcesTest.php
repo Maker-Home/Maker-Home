@@ -36,7 +36,7 @@ final class SearchSourcesTest extends TestCase
         $this->assertSame(1, $made, 'A source is made once.');
         $this->assertNull($sources->source(SearchGroup::Events));
         $this->assertFalse($sources->has(SearchGroup::Events));
-        $this->assertSame([], $sources->watching('person'), 'A kind no source watches is watched by none.');
+        $this->assertSame([], $sources->watching('person'), 'A type no source watches is watched by none.');
     }
 
     public function test_the_groups_are_in_the_fixed_order_a_result_lists_them(): void

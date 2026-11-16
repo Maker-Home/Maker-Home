@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Pricing;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Services\Memberships\MembershipDays;
@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[NamedInput('amountOff', 'moneyInput')]
 #[Describes('The code a payer types: six to forty letters, digits and dashes, since a short code is soon guessed. It is kept in capitals, so it may be typed in any case.', field: 'code')]
 #[Describes('What the code is, as a line it takes something off says it.', field: 'words')]
-#[Describes('The kind of invoice line it applies to; left out or null for any kind but a donation and a line that gives money back, which no code applies to and none is made for.', field: 'lineKind')]
+#[Describes('The type of invoice line it applies to; left out or null for any type but a donation and a line that gives money back, which no code applies to and none is made for.', field: 'lineType')]
 #[Describes('A count of minor units.', field: 'amountOff.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'amountOff.currency')]
 #[Describes('The share it takes off each line it applies to, in millionths: 250000 is a quarter. Exactly one of amountOff, which comes off once across the lines it applies to, and shareOffMillionths is sent.', field: 'shareOffMillionths', checkedBeyondRules: true)]
@@ -35,7 +35,7 @@ use Illuminate\Validation\Validator;
 #[Describes('How many uses one person has; left out or null for no limit.', field: 'usesPerPerson')]
 #[Describes('The first day it may be used, in the organization\'s time zone; left out for today.', field: 'startsOn')]
 #[Describes('The last day it may be used, in the organization\'s time zone, on or after the first; left out or null for no end.', field: 'endsOn', checkedBeyondRules: true)]
-#[Example(['code' => 'SPRING-25', 'words' => 'A quarter off the first month', 'lineKind' => 'membershipTerm', 'shareOffMillionths' => 250000, 'usesAllowed' => 100, 'usesPerPerson' => 1])]
+#[Example(['code' => 'SPRING-25', 'words' => 'A quarter off the first month', 'lineType' => 'membershipTerm', 'shareOffMillionths' => 250000, 'usesAllowed' => 100, 'usesPerPerson' => 1])]
 final class CreateDiscountCodeRequest extends ApiRequest
 {
     /** What a code is: six characters at least, so it is not soon guessed. */
@@ -52,7 +52,7 @@ final class CreateDiscountCodeRequest extends ApiRequest
         return [
             'code' => ['required', 'string', self::CODE_PATTERN],
             'words' => ['required', 'string', 'min:1', 'max:200'],
-            'lineKind' => ['sometimes', 'nullable', Rule::enum(InvoiceLineKind::class)->except(DiscountCodeRule::NEVER_DISCOUNTED)],
+            'lineType' => ['sometimes', 'nullable', Rule::enum(InvoiceLineType::class)->except(DiscountCodeRule::NEVER_DISCOUNTED)],
             'amountOff' => ['sometimes', 'array', 'min:1'],
             'amountOff.amount' => ['required_with:amountOff', 'integer:strict'],
             'amountOff.currency' => ['required_with:amountOff', 'string', PlanFields::CURRENCY_PATTERN],
@@ -95,7 +95,7 @@ final class CreateDiscountCodeRequest extends ApiRequest
      */
     public function code(): NewDiscountCode
     {
-        $kind = $this->validated('lineKind');
+        $type = $this->validated('lineType');
         $share = $this->validated('shareOffMillionths');
         $person = $this->validated('forPersonId');
         $usesAllowed = $this->validated('usesAllowed');
@@ -106,7 +106,7 @@ final class CreateDiscountCodeRequest extends ApiRequest
         return new NewDiscountCode(
             code: (string) $this->validated('code'),
             words: (string) $this->validated('words'),
-            lineKind: is_string($kind) ? InvoiceLineKind::from($kind) : null,
+            lineType: is_string($type) ? InvoiceLineType::from($type) : null,
             amountOff: $this->has('amountOff') ? new Money((int) $this->validated('amountOff.amount'), (string) $this->validated('amountOff.currency')) : null,
             shareOffMillionths: is_int($share) ? $share : null,
             forPersonId: is_string($person) ? $person : null,

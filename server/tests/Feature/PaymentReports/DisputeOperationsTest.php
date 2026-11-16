@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Integrations\PaymentDisputeStatus;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentDisputeState;
+use App\Enums\Integrations\PaymentReportType;
 use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\DisputeNote;
 use App\Models\People\Person;
@@ -29,7 +29,7 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
     public function test_an_admin_lists_and_reads_disputes_and_notes_one_once_for_one_key(): void
     {
         [$open, $payer] = $this->dispute();
-        [$decided] = $this->dispute(PaymentDisputeStatus::Lost);
+        [$decided] = $this->dispute(PaymentDisputeState::Lost);
         [$admin, $as] = $this->disputeAdmin();
 
         $all = (array) $this->callOperation('GET', '/api/v1/disputes', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->json('items');
@@ -42,8 +42,8 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
         $this->callOperation('GET', '/api/v1/disputes?undeclared=1', headers: $as)->assertStatus(400);
 
         $this->callOperation('GET', '/api/v1/disputes/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('status', 'opened')->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => 'Refund Payer'])
-            ->assertJsonPath('events.0.status', 'opened')->assertJsonPath('events.0.amount.amount', 1800)->assertJsonPath('notes', []);
+            ->assertJsonPath('state', 'opened')->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => 'Refund Payer'])
+            ->assertJsonPath('events.0.state', 'opened')->assertJsonPath('events.0.amount.amount', 1800)->assertJsonPath('notes', []);
 
         $headers = [...$as, ...$this->key()];
         $body = ['words' => 'Sent the sign-in sheet to the payment company.'];
@@ -96,14 +96,14 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
     /**
      * A dispute of a payment a fake plugin took, as its company reported it.
      *
-     * @param  PaymentDisputeStatus  $status  Where it stands.
+     * @param  PaymentDisputeState  $status  Where it stands.
      * @return array{0: Dispute, 1: Person}
      */
-    private function dispute(PaymentDisputeStatus $status = PaymentDisputeStatus::Opened): array
+    private function dispute(PaymentDisputeState $status = PaymentDisputeState::Opened): array
     {
         $paid = $this->paid([1800]);
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportKind::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status));
 
         return [$this->stored(Dispute::class)->where('company_reference', $reference)->sole(), $paid['payer']];
     }

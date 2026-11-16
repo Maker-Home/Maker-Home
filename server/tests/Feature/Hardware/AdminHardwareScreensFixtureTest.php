@@ -37,7 +37,7 @@ final class AdminHardwareScreensFixtureTest extends HardwareTestCase
         $headers = $this->callers->admin($viewer['person'])['headers'];
 
         $this->callOperation('GET', '/api/v1/hardware', headers: $headers)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader', 'kind' => 'reader'], $headers)->assertStatus(403);
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader', 'type' => 'reader'], $headers)->assertStatus(403);
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($viewer['person']));
     }
 }

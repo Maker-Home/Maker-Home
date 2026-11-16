@@ -13,7 +13,7 @@
     <section class="card" aria-labelledby="setUpTitle" data-testid="shownOnce">
         <div class="card-header"><h2 class="card-title" id="setUpTitle">The set-up code</h2></div>
         <div class="card-body">
-            <div class="alert alert-warning" role="status">Scan this code at the reader, or type it on its set-up page. It works once, for ten minutes, until {{ $moments->show($setUp->endsAt) }}. It is shown this once and never again.</div>
+            <div class="alert alert-warning" role="status">Scan this code at the reader, or type it on its set-up page. It works once, for ten minutes, until {{ $moments->show($setUp->expiresAt) }}. It is shown this once and never again.</div>
             <p class="mb-2">Hold this picture up to the reader.</p>
             <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($setUp->qrCode) }}" alt="The set-up code as a QR code, to hold up to the reader" data-testid="setUpQr"></p>
             <label class="form-label" for="setUpCode">The code</label>

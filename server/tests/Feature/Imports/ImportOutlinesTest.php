@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportedDocument;
 use App\Models\Ledger\Payment;
@@ -60,10 +60,10 @@ final class ImportOutlinesTest extends ImportsTestCase
         }
         // The last ten payers' memberships are in force and come first; the first five's are switched off.
         for ($n = self::PAYERS - 9; $n <= self::PAYERS; $n++) {
-            $records[] = new ImportedRecord(ImportKind::Memberships, "p{$n}", [ImportFields::PERSON_REFERENCE => "p{$n}", ImportFields::PLAN_REFERENCE => 'level', ImportFields::IN_FORCE => true]);
+            $records[] = new ImportedRecord(ImportType::Memberships, "p{$n}", [ImportFields::PERSON_REFERENCE => "p{$n}", ImportFields::PLAN_REFERENCE => 'level', ImportFields::IN_FORCE => true]);
         }
         for ($n = 1; $n <= 5; $n++) {
-            $records[] = new ImportedRecord(ImportKind::Memberships, "p{$n}", [ImportFields::PERSON_REFERENCE => "p{$n}", ImportFields::PLAN_REFERENCE => 'level', ImportFields::IN_FORCE => false]);
+            $records[] = new ImportedRecord(ImportType::Memberships, "p{$n}", [ImportFields::PERSON_REFERENCE => "p{$n}", ImportFields::PLAN_REFERENCE => 'level', ImportFields::IN_FORCE => false]);
         }
         $this->held->hold($source->name(), ...$records);
         $this->held->slowFullReads($source->name(), self::SLOW_SECONDS);
@@ -76,7 +76,7 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertContains(['invoices', self::PAYERS, 0], $this->comparison($first));
         $this->assertContains([MoneyImport::INVOICES_TO_BRING, self::PAYERS, 0], $this->comparison($first), 'Each payer placed in this run has their documents still to bring.');
         $this->assertContains([MoneyImport::PAYMENTS_TO_BRING, self::PAYERS, 0], $this->comparison($first));
-        $this->assertSame([], array_values(array_filter($this->notPlacedOf($first), static fn (UnplacedEntry $line): bool => in_array($line->kind, ['invoices', 'payments'], true))), 'What is still to bring is counted, never listed one by one.');
+        $this->assertSame([], array_values(array_filter($this->notPlacedOf($first), static fn (UnplacedEntry $line): bool => in_array($line->type, ['invoices', 'payments'], true))), 'What is still to bring is counted, never listed one by one.');
 
         $brought = [];
         $ledger = $this->ledgerRows($source);
@@ -92,9 +92,9 @@ final class ImportOutlinesTest extends ImportsTestCase
             $after = $this->ledgerRows($source);
             $this->assertSame($ledger, array_intersect_key($after, $ledger), 'No row of the ledger an earlier run wrote is changed.');
             $ledger = $after;
-            foreach ([ImportKind::Invoices, ImportKind::Payments] as $kind) {
-                $keys = DB::table($kind === ImportKind::Invoices ? 'invoices' : 'payments')->where($kind === ImportKind::Invoices ? 'origin_key' : 'reference', 'like', 'import:'.$source->id->value.':%')
-                    ->pluck($kind === ImportKind::Invoices ? 'origin_key' : 'reference')->all();
+            foreach ([ImportType::Invoices, ImportType::Payments] as $type) {
+                $keys = DB::table($type === ImportType::Invoices ? 'invoices' : 'payments')->where($type === ImportType::Invoices ? 'origin_key' : 'reference', 'like', 'import:'.$source->id->value.':%')
+                    ->pluck($type === ImportType::Invoices ? 'origin_key' : 'reference')->all();
                 $this->assertSame($keys, array_values(array_unique($keys)), 'No document is brought twice.');
             }
             if ($runs === 1) {
@@ -158,10 +158,10 @@ final class ImportOutlinesTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([['invoices', ['pb']], ['payments', ['pb']]], array_map(static fn (ImportRequest $request): array => [$request->kind->value, $request->onlyPeople], $this->fullReads($source)), 'The payer of the changed document is read in full, invoices and payments, and nobody else.');
+        $this->assertSame([['invoices', ['pb']], ['payments', ['pb']]], array_map(static fn (ImportRequest $request): array => [$request->type->value, $request->onlyPeople], $this->fullReads($source)), 'The payer of the changed document is read in full, invoices and payments, and nobody else.');
         $this->assertSame(0, $run->refusedCount, 'It is as it was brought.');
         $this->assertSame($ledger, $this->ledgerRows($source));
-        $kept = $this->stored(ImportedDocument::class)->where('plugin_id', $source->recordId)->where('kind', 'payments')->where('source_reference', 'pay-b')->sole();
+        $kept = $this->stored(ImportedDocument::class)->where('plugin_id', $source->recordId)->where('type', 'payments')->where('source_reference', 'pay-b')->sole();
         $this->assertSame($moment->addDay()->format('Y-m-d H:i:s.u'), $kept->source_changed_at?->utc()->format('Y-m-d H:i:s.u'), 'The source\'s new moment is kept.');
         $this->assertTrue($kept->brought);
     }
@@ -175,10 +175,10 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->importFrom($source);
         $this->held->clear($source->name());
         $records = $this->smallSource($moment);
-        $records[1] = new ImportedRecord(ImportKind::Invoices, 'inv-a', [ImportFields::PERSON_REFERENCE => 'pa', ImportFields::RAISED_ON => $this->day(-10), ImportFields::TOTAL => 1000, ImportFields::VOIDED_ON => $this->day(-1)], $moment->addDay());
+        $records[1] = new ImportedRecord(ImportType::Invoices, 'inv-a', [ImportFields::PERSON_REFERENCE => 'pa', ImportFields::RAISED_ON => $this->day(-10), ImportFields::TOTAL => 1000, ImportFields::VOIDED_ON => $this->day(-1)], $moment->addDay());
         $records[] = self::document(self::invoice('inv-ghost', 'ghost', $this->day(-4), 700), $moment);
         $records[] = self::document(self::payment('pay-ghost', 'ghost', 700, $this->day(-3), 'inv-ghost'), $moment);
-        $records[] = new ImportedRecord(ImportKind::Invoices, 'inv-never', [ImportFields::PERSON_REFERENCE => 'pa', ImportFields::RAISED_ON => $this->day(-2), ImportFields::TOTAL => 300, ImportFields::VOIDED_ON => $this->day(-1)], $moment);
+        $records[] = new ImportedRecord(ImportType::Invoices, 'inv-never', [ImportFields::PERSON_REFERENCE => 'pa', ImportFields::RAISED_ON => $this->day(-2), ImportFields::TOTAL => 300, ImportFields::VOIDED_ON => $this->day(-1)], $moment);
         $this->held->hold($source->name(), ...$records);
         $this->held->forgetRequests($source->name());
         $payer = $this->personOf($source, 'pa');
@@ -189,7 +189,7 @@ final class ImportOutlinesTest extends ImportsTestCase
         $gone = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices'));
         $this->assertSame([['invoices', 'inv-a', $payer]], array_map(static fn (array $line): array => [$line[0], $line[1], $line[3]], $gone));
         $this->assertStringContainsString('void it here', $gone[0][2]);
-        $this->assertSame([['invoices', 'inv-ghost', 'The person who pays it is not placed.'], ['payments', 'pay-ghost', 'The person who paid is not placed.']], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference, $line->reason], $this->notPlacedOf($run)));
+        $this->assertSame([['invoices', 'inv-ghost', 'The person who pays it is not placed.'], ['payments', 'pay-ghost', 'The person who paid is not placed.']], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($run)));
         $comparison = $this->comparison($run);
         $this->assertContains(['invoices here that the source voided', 0, 1], $comparison);
         $this->assertContains(['invoices', 2, 1], $comparison, 'A voided invoice is counted apart, and one of a person not placed is counted at the source.');
@@ -218,7 +218,7 @@ final class ImportOutlinesTest extends ImportsTestCase
 
         $real = $this->importFrom($source);
 
-        $describe = static fn (array $reads): array => array_map(static fn (array $one): array => [$one[0]->kind->value, $one[0]->outline, $one[0]->onlyPeople], $reads);
+        $describe = static fn (array $reads): array => array_map(static fn (array $one): array => [$one[0]->type->value, $one[0]->outline, $one[0]->onlyPeople], $reads);
         $this->assertSame($describe($dryReads), $describe($this->held->requestsOf($source->name())), 'The real run reads what the dry run read.');
         $this->assertSame($dry->madeCount, $real->madeCount);
     }
@@ -282,13 +282,13 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertNotContains(MoneyImport::INVOICES_TO_BRING, array_map(static fn (array $line): string => $line[0], $this->comparison($run)));
         $guarded = $this->app->make(PluginRegistry::class)->importSource($source);
         $this->assertNotInstanceOf(Refusal::class, $guarded);
-        $refused = $guarded->read(new ImportRequest(ImportKind::Invoices, outline: true));
+        $refused = $guarded->read(new ImportRequest(ImportType::Invoices, outline: true));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Malformed, $refused->code);
         $outlines = $this->outlineSource();
         $guardedOutlines = $this->app->make(PluginRegistry::class)->importSource($outlines);
         $this->assertNotInstanceOf(Refusal::class, $guardedOutlines);
-        $ofPeople = $guardedOutlines->read(new ImportRequest(ImportKind::People, outline: true));
+        $ofPeople = $guardedOutlines->read(new ImportRequest(ImportType::People, outline: true));
         $this->assertInstanceOf(Refusal::class, $ofPeople, 'A person has no outline.');
     }
 
@@ -301,7 +301,7 @@ final class ImportOutlinesTest extends ImportsTestCase
      */
     private function fullReads(InstalledPlugin $source): array
     {
-        return array_values(array_map(static fn (array $one): ImportRequest => $one[0], array_filter($this->held->requestsOf($source->name()), static fn (array $one): bool => ! $one[0]->outline && in_array($one[0]->kind, [ImportKind::Invoices, ImportKind::Payments], true))));
+        return array_values(array_map(static fn (array $one): ImportRequest => $one[0], array_filter($this->held->requestsOf($source->name()), static fn (array $one): bool => ! $one[0]->outline && in_array($one[0]->type, [ImportType::Invoices, ImportType::Payments], true))));
     }
 
     /**
@@ -374,7 +374,7 @@ final class ImportOutlinesTest extends ImportsTestCase
      */
     private static function document(ImportedRecord $record, CarbonImmutable $moment): ImportedRecord
     {
-        return new ImportedRecord($record->kind, $record->outsideId, $record->fields, $moment->toDateTimeImmutable());
+        return new ImportedRecord($record->type, $record->outsideId, $record->fields, $moment->toDateTimeImmutable());
     }
 
     /**
@@ -387,7 +387,7 @@ final class ImportOutlinesTest extends ImportsTestCase
      */
     private static function invoice(string $outsideId, string $personRef, string $raisedOn, int $amount): ImportedRecord
     {
-        return new ImportedRecord(ImportKind::Invoices, $outsideId, [
+        return new ImportedRecord(ImportType::Invoices, $outsideId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::RAISED_ON => $raisedOn,
             ImportFields::TOTAL => $amount,
@@ -409,7 +409,7 @@ final class ImportOutlinesTest extends ImportsTestCase
      */
     private static function payment(string $outsideId, string $personRef, int $amount, string $receivedOn, string $pays, array $more = []): ImportedRecord
     {
-        return new ImportedRecord(ImportKind::Payments, $outsideId, [
+        return new ImportedRecord(ImportType::Payments, $outsideId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::AMOUNT => $amount,
             ImportFields::RECEIVED_ON => $receivedOn,
@@ -461,7 +461,7 @@ final class ImportOutlinesTest extends ImportsTestCase
      */
     private function personOf(InstalledPlugin $source, string $reference): int
     {
-        $link = DB::table('import_links')->where('plugin_id', $source->recordId)->where('kind', 'person')->where('source_reference', $reference)->first();
+        $link = DB::table('import_links')->where('plugin_id', $source->recordId)->where('type', 'person')->where('source_reference', $reference)->first();
         $this->assertNotNull($link);
 
         return (int) $link->person_id;

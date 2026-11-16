@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 
 /**
  * A bounce or a complaint a transport reports back about a message it carried (docs/design.md section
@@ -15,7 +15,7 @@ final readonly class DeliveryReport
 {
     /**
      * @param  string  $outsideMessageId  The outside system's id of the message, as {@see SentMessage} gave it.
-     * @param  DeliveryReportKind  $kind  What happened.
+     * @param  DeliveryReportType  $type  What happened.
      * @param  string  $address  The address the message was sent to, never one the outside system forwarded it to.
      * @param  bool  $permanent  Whether the address will not work again, as against a passing failure.
      * @param  \DateTimeImmutable  $at  When it happened, by the outside system.
@@ -24,7 +24,7 @@ final readonly class DeliveryReport
      */
     public function __construct(
         public string $outsideMessageId,
-        public DeliveryReportKind $kind,
+        public DeliveryReportType $type,
         public string $address,
         public bool $permanent,
         public \DateTimeImmutable $at,

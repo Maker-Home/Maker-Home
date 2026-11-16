@@ -17,7 +17,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
@@ -58,7 +58,7 @@ final readonly class PlanSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Plan)->auditRecordKind()];
+        return [(new Plan)->auditRecordType()];
     }
 
     /**
@@ -133,7 +133,7 @@ final readonly class PlanSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -146,7 +146,7 @@ final readonly class PlanSearchSource implements SearchSource
         foreach ($hits as $hit) {
             $name = $names[$hit->id] ?? null;
             if (is_string($name)) {
-                $lines[] = new SearchLine($hit->id, MarkedText::marking($name, $hit->matched['name'] ?? []));
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($name, $hit->matched['name'] ?? []));
             }
         }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\FrontendProof;
 
 use App\Enums\FrontendSignIn\ProofWay;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Support\Contract\Describes;
@@ -52,9 +52,9 @@ final class GiveFreshProofRequest extends ApiRequest
     /**
      * The second factor the way is, or null for the password.
      */
-    public function secondFactor(): ?SecondFactorKind
+    public function secondFactor(): ?SecondFactorType
     {
-        return SecondFactorKind::tryFrom($this->way()->value);
+        return SecondFactorType::tryFrom($this->way()->value);
     }
 
     /**

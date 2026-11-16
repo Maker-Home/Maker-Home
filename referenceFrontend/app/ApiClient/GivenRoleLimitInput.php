@@ -12,10 +12,10 @@ final readonly class GivenRoleLimitInput
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $recordId  The id of the record of that kind.
+     * @param  string  $recordId  The id of the record of that type.
      */
     public function __construct(
-        public HoldingLimitKind $kind,
+        public HoldingLimitType $type,
         public string $recordId,
     ) {}
 
@@ -29,7 +29,7 @@ final readonly class GivenRoleLimitInput
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::case(HoldingLimitKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(HoldingLimitType::class, Decode::asString(Decode::field($data, 'type'))),
             recordId: Decode::asString(Decode::field($data, 'recordId')),
         );
     }
@@ -42,7 +42,7 @@ final readonly class GivenRoleLimitInput
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         $fields['recordId'] = $this->recordId;
 
         return $fields;

@@ -6,12 +6,12 @@ namespace Tests\Unit\SignIn;
 
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -33,30 +33,30 @@ final class LinkCallerTest extends TestCase
 {
     public function test_a_links_token_may_name_no_person_and_no_other_token_may(): void
     {
-        $link = new Caller(CredentialKind::Link, null, $this->id(2), [TokenScope::SubscriptionsLink]);
+        $link = new Caller(CredentialType::Link, null, $this->id(2), [TokenScope::SubscriptionsLink]);
 
         $this->assertTrue($link->hasToken());
         $this->assertFalse($link->isNobody());
         $this->assertSame('link:'.$this->id(2)->value, $link->logName());
-        $this->assertSame('person:'.$this->id(1)->value, (new Caller(CredentialKind::Link, $this->id(1), $this->id(2), [TokenScope::PayLink]))->logName());
-        foreach ([CredentialKind::Token, CredentialKind::PersonalToken, CredentialKind::HandOver] as $kind) {
-            $this->assertThrows(fn (): Caller => new Caller($kind, null, $this->id(2), [TokenScope::Everything]), \InvalidArgumentException::class);
+        $this->assertSame('person:'.$this->id(1)->value, (new Caller(CredentialType::Link, $this->id(1), $this->id(2), [TokenScope::PayLink]))->logName());
+        foreach ([CredentialType::Token, CredentialType::PersonalToken, CredentialType::HandOver] as $type) {
+            $this->assertThrows(fn (): Caller => new Caller($type, null, $this->id(2), [TokenScope::Everything]), \InvalidArgumentException::class);
         }
-        $this->assertThrows(fn (): Caller => new Caller(CredentialKind::Link, $this->id(1), null, [TokenScope::PayLink]), \InvalidArgumentException::class);
-        $this->assertThrows(fn (): Caller => new Caller(CredentialKind::Link, null, $this->id(2)), \InvalidArgumentException::class);
-        $this->assertThrows(fn (): Caller => new Caller(CredentialKind::IntegrationKey, $this->id(1), integrationKeyId: $this->id(3)), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Caller => new Caller(CredentialType::Link, $this->id(1), null, [TokenScope::PayLink]), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Caller => new Caller(CredentialType::Link, null, $this->id(2)), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Caller => new Caller(CredentialType::IntegrationKey, $this->id(1), integrationKeyId: $this->id(3)), \InvalidArgumentException::class);
     }
 
     public function test_only_a_token_of_everything_or_a_personal_token_answers_a_signed_in_person(): void
     {
         $person = $this->id(1);
 
-        $this->assertSame($person, (new Caller(CredentialKind::Token, $person, $this->id(2), [TokenScope::Everything]))->signedInPersonId());
-        $this->assertSame($person, (new Caller(CredentialKind::PersonalToken, $person, $this->id(2), [TokenScope::PersonalToken]))->signedInPersonId());
-        $this->assertNull((new Caller(CredentialKind::Link, $person, $this->id(2), [TokenScope::PayLink]))->signedInPersonId(), 'A link never signs its person in.');
-        $this->assertNull((new Caller(CredentialKind::HandOver, $person, $this->id(2), [TokenScope::HandOver]))->signedInPersonId());
-        $this->assertNull((new Caller(CredentialKind::Link, null, $this->id(2), [TokenScope::SubscriptionsLink]))->signedInPersonId());
-        $this->assertNull((new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->id(3)))->signedInPersonId());
+        $this->assertSame($person, (new Caller(CredentialType::Token, $person, $this->id(2), [TokenScope::Everything]))->signedInPersonId());
+        $this->assertSame($person, (new Caller(CredentialType::PersonalToken, $person, $this->id(2), [TokenScope::PersonalToken]))->signedInPersonId());
+        $this->assertNull((new Caller(CredentialType::Link, $person, $this->id(2), [TokenScope::PayLink]))->signedInPersonId(), 'A link never signs its person in.');
+        $this->assertNull((new Caller(CredentialType::HandOver, $person, $this->id(2), [TokenScope::HandOver]))->signedInPersonId());
+        $this->assertNull((new Caller(CredentialType::Link, null, $this->id(2), [TokenScope::SubscriptionsLink]))->signedInPersonId());
+        $this->assertNull((new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->id(3)))->signedInPersonId());
         $this->assertNull(Caller::nobody()->signedInPersonId());
     }
 
@@ -73,21 +73,21 @@ final class LinkCallerTest extends TestCase
         $this->app->instance(SinglePurposeLinks::class, $links);
 
         foreach ([[null, $this->id(2)], [$this->id(1), $this->id(4)]] as [$person, $session]) {
-            $this->assertSame([[CountedBy::Token, $link->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialKind::Link, $person, $session, [TokenScope::PayLink])));
+            $this->assertSame([[CountedBy::Token, $link->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::Link, $person, $session, [TokenScope::PayLink])));
         }
-        $this->assertSame([[CountedBy::Token, $this->id(5)->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialKind::PersonalToken, $this->id(1), $this->id(5), [TokenScope::PersonalToken])), 'A personal token is counted as itself.');
-        $this->assertSame([[CountedBy::Address, '198.51.100.7', 120]], $this->countsFor(RateLimitClass::PublicReading, new Caller(CredentialKind::Link, null, $this->id(2), [TokenScope::PayLink])));
+        $this->assertSame([[CountedBy::Token, $this->id(5)->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::PersonalToken, $this->id(1), $this->id(5), [TokenScope::PersonalToken])), 'A personal token is counted as itself.');
+        $this->assertSame([[CountedBy::Address, '198.51.100.7', 120]], $this->countsFor(RateLimitClass::PublicReading, new Caller(CredentialType::Link, null, $this->id(2), [TokenScope::PayLink])));
     }
 
     public function test_a_link_acting_names_its_session_and_no_person(): void
     {
-        $actor = new Actor(ActorOrigin::Request, ActorKind::Link, CredentialKind::Link, 'R3questId0000000000001', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value);
-        $this->assertSame([ActorKind::Link, null, $this->id(2)->value], [$actor->kind, $actor->personId, $actor->signInSessionId]);
+        $actor = new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questId0000000000001', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value);
+        $this->assertSame([ActorType::Link, null, $this->id(2)->value], [$actor->type, $actor->personId, $actor->signInSessionId]);
 
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorKind::Link, CredentialKind::Link, 'R3questId0000000000001', connectionAddress: '198.51.100.4'), \InvalidArgumentException::class, 'R56');
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorKind::Link, CredentialKind::Token, 'R3questId0000000000001', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorKind::Link, CredentialKind::Link, 'R3questId0000000000001', personId: $this->id(1)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorKind::IntegrationKey, CredentialKind::IntegrationKey, 'R3questId0000000000001', integrationKeyId: $this->id(3)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questId0000000000001', connectionAddress: '198.51.100.4'), \InvalidArgumentException::class, 'R56');
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Token, 'R3questId0000000000001', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questId0000000000001', personId: $this->id(1)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, 'R3questId0000000000001', integrationKeyId: $this->id(3)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
     }
 
     /**

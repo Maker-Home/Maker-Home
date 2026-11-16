@@ -25,7 +25,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
@@ -65,7 +65,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $manifest = AffiniPayHarness::manifest();
 
         $this->assertSame([Capability::PaymentInterface, AffiniPayPlugin::class], [$manifest->capability, $manifest->class]);
-        $this->assertSame([PaymentPresentationKind::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
+        $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertFileExists(dirname(__DIR__).'/checkout.js');
         $this->assertEquals(AffiniPayPlugin::checkoutHosts(), $manifest->checkoutHosts, 'A checkout allows the hosts the manifest names, and no more.');
         $this->assertSame(['api.affinipay.com'], $manifest->checkoutHosts->connectHosts, 'The fields call the gateway\'s API at one host alone.');
@@ -1026,9 +1026,9 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      * It shows the gateway's hosted fields.
      */
     #[\Override]
-    protected function presents(): PaymentPresentationKind
+    protected function presents(): PaymentPresentationType
     {
-        return PaymentPresentationKind::Fields;
+        return PaymentPresentationType::Fields;
     }
 
     /**
@@ -1221,7 +1221,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     }
 
     /**
-     * The other kinds of call the gateway posts that the plugin reports, beside the charge's: a refund of
+     * The other types of call the gateway posts that the plugin reports, beside the charge's: a refund of
      * the system's charge, a saved card the account updater changed, and another application's charge,
      * which reports nothing. Each with the texts of it that are never kept, and how many reports
      * processing gives of what is kept.

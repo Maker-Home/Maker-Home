@@ -11,9 +11,9 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerAdjustmentKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
@@ -137,7 +137,7 @@ final readonly class ServiceHoldings
         $payer = $this->payerOf($holder);
         $billingDay = $this->billingDayOf($holder);
         [$days, $amount] = $this->firstPart($billingDay, $term);
-        $line = $this->priced(new DueItem(InvoiceLineKind::ServiceTerm, $term->public_id, $this->words($service, $term, null), $amount, $days, $service->tax_class_key), $days->startsOn, $payer);
+        $line = $this->priced(new DueItem(InvoiceLineType::ServiceTerm, $term->public_id, $this->words($service, $term, null), $amount, $days, $service->tax_class_key), $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             return $line;
         }
@@ -200,7 +200,7 @@ final readonly class ServiceHoldings
             return;
         }
         $lineKeys = ChargeLine::query()->where('charge_id', $charge->id)->orderBy('position')->pluck('invoice_line_id')->all();
-        foreach (InvoiceLine::query()->whereIn('id', $lineKeys)->where('kind', InvoiceLineKind::ServiceTerm->value)->orderBy('id')->get() as $line) {
+        foreach (InvoiceLine::query()->whereIn('id', $lineKeys)->where('type', InvoiceLineType::ServiceTerm->value)->orderBy('id')->get() as $line) {
             $holding = $this->reader->find($line->for_record);
             if ($holding === null || $holding->isUndone() || ServiceHoldingPeriod::query()->where('service_holding_id', $holding->id)->exists()) {
                 continue;
@@ -211,7 +211,7 @@ final readonly class ServiceHoldings
             $left = $figures->total - $figures->voided;
             $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
             if ($left > 0 && ! $figures->void) {
-                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentKind::Void, $left, 'The service was not taken, as the charge for it did not go through.', null);
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, 'The service was not taken, as the charge for it did not go through.', null);
                 if ($voided instanceof Refusal) {
                     $this->log->warning('The line of a take undone was not voided', ['serviceHoldingId' => $holding->public_id, 'code' => $voided->code->value]);
                 }
@@ -374,7 +374,7 @@ final readonly class ServiceHoldings
             return new ServiceTaken($holding, null);
         }
         $words = $this->words($service, $term, $unit);
-        $line = $this->priced(new DueItem(InvoiceLineKind::ServiceTerm, $holding->public_id, $words, $amount, $days, $service->tax_class_key), $days->startsOn, $payer);
+        $line = $this->priced(new DueItem(InvoiceLineType::ServiceTerm, $holding->public_id, $words, $amount, $days, $service->tax_class_key), $days->startsOn, $payer);
         if ($line instanceof Refusal) {
             throw new TakeRefused($line);
         }
@@ -387,7 +387,7 @@ final readonly class ServiceHoldings
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
         }
         $originKey = self::ORIGIN_KEY_PREFIX.$holding->public_id;
-        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceKind::PlanChange, [$line], $days->startsOn, originKey: $originKey, chargeOrdered: true));
+        $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::PlanChange, [$line], $days->startsOn, originKey: $originKey, chargeOrdered: true));
         if ($invoice instanceof Refusal) {
             throw new TakeRefused($invoice);
         }

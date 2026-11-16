@@ -11,7 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\SignIn\SignInSession;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\AddressFacts;
@@ -157,7 +157,7 @@ final readonly class TokenAddressLimiter
         if ($key === null) {
             return $this->refusedCredentials->refusedCredential($connection->callerAddress()) ?? new RefusalResponse(StandardRefusals::noCredential());
         }
-        $facts = $this->addresses->ofCaller($request, $connection, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $key->id));
+        $facts = $this->addresses->ofCaller($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 
         return $facts instanceof Refusal ? new RefusalResponse($facts) : $facts;
     }

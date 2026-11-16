@@ -15,7 +15,7 @@ final readonly class LedgerInvoiceLine
      * The fields, as the contract names them.
      *
      * @param  string  $id  The line's id.
-     * @param  InvoiceLineKind|string  $kind  What kind of line it is.
+     * @param  InvoiceLineType|string  $type  What type of line it is.
      * @param  string  $forId  The public id of what it is for: the membership, the holding, the donation, or the payer for a fee raised by hand.
      * @param  string  $words  What it says.
      * @param  Money  $amount  Its price before tax, after its price changes.
@@ -33,7 +33,7 @@ final readonly class LedgerInvoiceLine
      */
     public function __construct(
         public string $id,
-        public InvoiceLineKind|string $kind,
+        public InvoiceLineType|string $type,
         public string $forId,
         public string $words,
         public Money $amount,
@@ -61,7 +61,7 @@ final readonly class LedgerInvoiceLine
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            kind: Decode::caseOrValue(InvoiceLineKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(InvoiceLineType::class, Decode::asString(Decode::field($data, 'type'))),
             forId: Decode::asString(Decode::field($data, 'forId')),
             words: Decode::asString(Decode::field($data, 'words')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -88,7 +88,7 @@ final readonly class LedgerInvoiceLine
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['kind'] = ($this->kind instanceof InvoiceLineKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof InvoiceLineType ? $this->type->value : $this->type);
         $fields['forId'] = $this->forId;
         $fields['words'] = $this->words;
         $fields['amount'] = $this->amount->toArray();

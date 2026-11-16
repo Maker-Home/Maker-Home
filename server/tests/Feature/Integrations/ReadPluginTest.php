@@ -35,7 +35,7 @@ final class ReadPluginTest extends IntegrationsTestCase
 
         // A setting with no value still says its type, so a screen can give a number or a yes or no its first value.
         $response->assertStatus(200)->assertJsonPath('name', $name)->assertJsonPath('capability', 'messageTransportInterface')
-            ->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.kind', 'settings')
+            ->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings')
             ->assertJsonPath('sections.0.facts', null)->assertJsonPath('sections.0.importRuns', null)
             ->assertJsonPath('sections.0.settings.state', 'historyOnly')
             ->assertJsonPath('sections.0.settings.fits', true)->assertJsonPath('sections.0.settings.unfitReason', null)
@@ -58,7 +58,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $quiet = $this->callOperation('GET', '/api/v1/plugins/'.$silent->id->value, headers: $as);
 
-        $response->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.kind', 'facts')
+        $response->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.type', 'facts')
             ->assertJsonPath('sections.1.settings', null)
             ->assertJsonPath('sections.1.facts.lines', [['label' => 'Signing secret', 'value' => 'Set', 'at' => null, 'tone' => null]]);
         $this->assertContains('reportsFacts', (array) $response->json('sections.0.settings.abilities'), 'The ability is declared like any other.');
@@ -76,10 +76,10 @@ final class ReadPluginTest extends IntegrationsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 
-        $response->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.kind', 'settings');
+        $response->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings');
         $this->assertStringNotContainsString('leaked-secret-value', (string) $response->getContent());
-        $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['kind', 'action', 'summary']);
-        $this->assertSame([['nonsense', 'messageTransportInterface.facts']], $faults->map(static fn (object $fault): array => [$fault->kind, $fault->action])->all());
+        $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['type', 'action', 'summary']);
+        $this->assertSame([['nonsense', 'messageTransportInterface.facts']], $faults->map(static fn (object $fault): array => [$fault->type, $fault->action])->all());
         $this->assertStringNotContainsString('leaked-secret-value', (string) json_encode($faults->all()));
     }
 

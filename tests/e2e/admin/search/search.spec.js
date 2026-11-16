@@ -19,19 +19,19 @@ const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title>
 <section class="card mh-card" aria-labelledby="searchGroup-people" data-testid="searchGroup" data-mh-search-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-people">People</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin" data-mh-search-line data-testid="searchLine"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Person</span></span><span class="mh-search__detail">Sample plan · In good standing</span></a>
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-line data-testid="searchLine"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Person</span></span><span class="mh-search__detail">Sample plan · In good standing</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
 </div></section>
 <section class="card mh-card" aria-labelledby="searchGroup-plans" data-testid="searchGroup" data-mh-search-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-plans">Plans</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/plans" data-mh-search-line data-testid="searchLine"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple plan</span></span></a>
-<a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="/admin/search/plans?search=sample" data-mh-search-line data-testid="searchSeeAll"><span class="mh-search__title">See all plans</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/plans" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple plan</span></span></a>
+<a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="/admin/search/plans?search=sample" data-mh-search-result data-testid="searchSeeAll"><span class="mh-search__title">See all plans</span></a>
 </div></section>
 <section class="card mh-card" aria-labelledby="searchGroup-goTo" data-testid="searchGoTo" data-mh-search-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-goTo">Go to</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-line data-testid="goToLine"><span class="mh-search__title">Events › Rooms</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/rooms" data-mh-search-result data-testid="goToLine"><span class="mh-search__title">Events › Rooms</span></a>
 </div></section>
 </div></body></html>`;
 
@@ -98,7 +98,7 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     await openPage(page, '/admin');
     const box = page.getByTestId('searchBox');
     const field = box.getByRole('combobox', { name: 'Search' });
-    const lines = box.getByRole('listbox').locator('[data-mh-search-line]');
+    const lines = box.getByRole('listbox').locator('[data-mh-search-result]');
 
     await field.fill('sample');
     await expect(lines).toHaveCount(5);

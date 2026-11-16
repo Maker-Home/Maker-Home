@@ -8,7 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Http\Requests\Ledger\RaiseInvoiceRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Services\Ledger\Ledger;
@@ -70,7 +70,7 @@ final readonly class RaiseInvoice
             return new Refusal(RefusalCode::UnknownReference, 'That person is not on file.', 'personId names no person.', ['personId' => 'No such person.']);
         }
         $callerId = $caller->personId;
-        $items = array_map(static fn (array $line): DueItem => new DueItem($line['kind'], $payer->public_id, $line['words'], $line['amount']), $request->lines());
+        $items = array_map(static fn (array $line): DueItem => new DueItem($line['type'], $payer->public_id, $line['words'], $line['amount']), $request->lines());
         $today = $this->days->today();
         $priced = $this->quotes->quote(new PriceRequest($items, $today, $payer->public_id));
         if ($priced instanceof Refusal) {
@@ -80,7 +80,7 @@ final readonly class RaiseInvoice
         }
         $invoice = $this->ledger->raise(new NewInvoice(
             payer: $payer,
-            kind: LedgerInvoiceKind::ByHand,
+            type: LedgerInvoiceType::ByHand,
             lines: $priced,
             dueOn: $request->dueOn() ?? $today,
             blocksRegistrations: $request->blocksRegistrations(),

@@ -64,7 +64,7 @@ final class JobQueueTest extends TestCase
         $this->assertIsArray($payload);
         $facts = QueuedJobFacts::fromPayload($payload);
         $this->assertNotNull($facts);
-        $this->assertSame([$requestId, $personId, 'writeThingJob'], [$facts->requestId, $facts->forPersonId, $facts->kind]);
+        $this->assertSame([$requestId, $personId, 'writeThingJob'], [$facts->requestId, $facts->forPersonId, $facts->type]);
         $this->assertSame([QueuePayloads::TRIES, '10,60,300,1800'], [$payload['maxTries'], $payload['backoff']]);
 
         $this->app->make(Repository::class)->forget(LogContextKey::RequestId->value);
@@ -72,10 +72,10 @@ final class JobQueueTest extends TestCase
 
         $thing = DB::table('audit_test_things')->where('name', $name)->first();
         $this->assertNotNull($thing);
-        $entry = DB::table('audit_entries')->where('record_kind', 'auditedThing')->where('record_public_id', $thing->public_id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'auditedThing')->where('record_public_id', $thing->public_id)->first();
         $this->assertNotNull($entry);
         $this->assertSame(['job', 'system', $personId, 'queuedJob:writeThingJob', $requestId, null],
-            [$entry->actor_origin, $entry->actor_kind, $entry->for_person_id, $entry->cause, $entry->request_id, $entry->actor_person_id]);
+            [$entry->actor_origin, $entry->actor_type, $entry->for_person_id, $entry->cause, $entry->request_id, $entry->actor_person_id]);
         $this->assertNull($actors->current(), 'The job\'s actor does not carry past the job.');
         $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count());
     }

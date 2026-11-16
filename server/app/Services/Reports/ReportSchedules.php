@@ -10,14 +10,14 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Reports\ReportDefinition;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Notifications\Channel;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Enums\Reports\ReportRunState;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Models\People\Person;
@@ -508,7 +508,7 @@ final readonly class ReportSchedules
      */
     private static function actorFor(?Person $maker): Actor
     {
-        return new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, forPersonId: $maker?->public_id, cause: self::CAUSE);
+        return new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, forPersonId: $maker?->public_id, cause: self::CAUSE);
     }
 
     /**
@@ -522,7 +522,7 @@ final readonly class ReportSchedules
     private function queryOf(ReportDefinition $definition, ReportSchedule $schedule, string $day): ReportQuery
     {
         [$from, $to] = ScheduleDays::periodOf($schedule->frequency, $this->days->dayOf($schedule->created_at), $day);
-        if ($definition->period() === ReportPeriodKind::Day) {
+        if ($definition->period() === ReportPeriodType::Day) {
             $from = $to;
         }
 

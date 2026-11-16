@@ -46,7 +46,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertContains(['channel' => 'chatDirectMessage', 'pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'address' => 'U0001SAMPLE', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'], (array) $response->json('contactPoints'));
         $this->assertContains(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $this->emailOf($person), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], (array) $response->json('contactPoints'));
-        $entry = DB::table('audit_entries')->where('record_kind', 'chatAccount')->orderByDesc('id')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'chatAccount')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'tieChatAccount'], [$entry->actor_person_id, $entry->operation_id]);
 
@@ -150,8 +150,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $taken = $answer->chatAccount;
         $this->assertSame([$imported->id, TiedBy::Import], [$taken->person_id, $taken->tied_by]);
         $this->assertSame([], $accounts->of($matched));
-        $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_kind', 'chatAccount')->where('record_public_id', $held->public_id)->orderBy('sequence')->pluck('action')->all(), 'The holder\'s record shows the tie ended.');
-        $this->assertSame(['created'], DB::table('audit_entries')->where('record_kind', 'chatAccount')->where('record_public_id', $taken->public_id)->pluck('action')->all());
+        $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_type', 'chatAccount')->where('record_public_id', $held->public_id)->orderBy('sequence')->pluck('action')->all(), 'The holder\'s record shows the tie ended.');
+        $this->assertSame(['created'], DB::table('audit_entries')->where('record_type', 'chatAccount')->where('record_public_id', $taken->public_id)->pluck('action')->all());
 
         foreach ([TiedBy::Hand, TiedBy::Import] as $kept) {
             $holder = $this->people->person();
@@ -173,13 +173,13 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $accounts = $this->app->make(ChatAccounts::class);
         $person = $this->people->person();
         $byHand = $this->tieChat($person, $chat);
-        $entries = DB::table('audit_entries')->where('record_kind', 'chatAccount')->count();
+        $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $answer = DB::transaction(static fn (): mixed => $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Import));
 
         $this->assertInstanceOf(ChatAccountTie::class, $answer);
         $this->assertSame([$byHand, TiedBy::Hand, false], [$answer->chatAccount->account, $answer->chatAccount->tied_by, $answer->tookFromAnother]);
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_kind', 'chatAccount')->count(), 'Nothing is written.');
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'chatAccount')->count(), 'Nothing is written.');
     }
 
     public function test_a_merge_keeps_a_tie_by_hand_over_the_kept_person_s_match_and_drops_a_mark_against_an_account_they_hold(): void

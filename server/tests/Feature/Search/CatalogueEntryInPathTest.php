@@ -11,7 +11,7 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
@@ -39,7 +39,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
-        $callers->accept('member', new Caller(CredentialKind::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
+        $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {

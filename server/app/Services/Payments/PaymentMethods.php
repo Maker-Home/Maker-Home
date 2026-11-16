@@ -301,7 +301,7 @@ final readonly class PaymentMethods
                         $this->end($waiting, PaymentsMethodEnd::Corrected);
                     }
                     $person = Person::query()->whereKey($old->person_id)->firstOrFail();
-                    $new = $this->write($person, $receiving, new PaymentSavedMethod($pair['newToken'], $old->kind, $old->brand, $old->last_four, $old->expiry_month, $old->expiry_year), $old, false);
+                    $new = $this->write($person, $receiving, new PaymentSavedMethod($pair['newToken'], $old->type, $old->brand, $old->last_four, $old->expiry_month, $old->expiry_year), $old, false);
                     $this->jobs->dispatch((new CarryOutHandOver($new->public_id))->onQueue($this->queue->name));
                 }
                 $ordered++;
@@ -317,7 +317,7 @@ final readonly class PaymentMethods
      * the hints its new payment company gave; or give it up: where the old one is no longer the saved one, its
      * removal at the receiving company is ordered too, if that company holds it, since its person saves it
      * no more (PAY-9); where the payment company does not hold it; and where what the payment company holds is another card,
-     * by its kind, last four digits or expiry, wherever both give one, whose token is then left at the
+     * by its type, last four digits or expiry, wherever both give one, whose token is then left at the
      * receiving company, being another person's card there. Called by the hand-over's worker, outside any
      * transaction.
      *
@@ -349,7 +349,7 @@ final readonly class PaymentMethods
                 return;
             }
             $this->end($old, PaymentsMethodEnd::HandedOver);
-            $fresh->fill(['kind' => $held->kind, 'brand' => $held->brand, 'last_four' => $held->lastFour, 'expiry_month' => $held->expiryMonth, 'expiry_year' => $held->expiryYear]);
+            $fresh->fill(['type' => $held->type, 'brand' => $held->brand, 'last_four' => $held->lastFour, 'expiry_month' => $held->expiryMonth, 'expiry_year' => $held->expiryYear]);
             $this->becomeSaved($fresh);
             $this->log->info('A handed-over payment method is the saved one', ['paymentMethodId' => $fresh->public_id, 'handedOverFrom' => $old->public_id]);
         });
@@ -386,7 +386,7 @@ final readonly class PaymentMethods
 
                 return $fresh;
             }
-            $fresh->fill(['kind' => $now->kind, 'brand' => $now->brand, 'last_four' => $now->lastFour, 'expiry_month' => $now->expiryMonth, 'expiry_year' => $now->expiryYear]);
+            $fresh->fill(['type' => $now->type, 'brand' => $now->brand, 'last_four' => $now->lastFour, 'expiry_month' => $now->expiryMonth, 'expiry_year' => $now->expiryYear]);
             $fresh->save();
             $this->log->info('A payment method was updated at its payment company', ['paymentMethodId' => $fresh->public_id]);
 
@@ -467,7 +467,7 @@ final readonly class PaymentMethods
             'person_id' => $person->id,
             'plugin_id' => $plugin->recordId,
             'token' => $this->keyring->encrypt(self::tokenPurpose(), $saved->token),
-            'kind' => $saved->kind,
+            'type' => $saved->type,
             'brand' => $saved->brand,
             'last_four' => $saved->lastFour,
             'expiry_month' => $saved->expiryMonth,
@@ -514,7 +514,7 @@ final readonly class PaymentMethods
     }
 
     /**
-     * Whether what a receiving company holds is the card a method was handed over from: the same kind,
+     * Whether what a receiving company holds is the card a method was handed over from: the same type,
      * and the same last four digits, expiry month and expiry year wherever both give one.
      *
      * @param  PaymentMethod  $old  The method it was handed over from.
@@ -524,7 +524,7 @@ final readonly class PaymentMethods
     {
         $differs = static fn (string|int|null $was, string|int|null $is): bool => $was !== null && $is !== null && $was !== $is;
 
-        return $old->kind === $held->kind
+        return $old->type === $held->type
             && ! $differs($old->last_four, $held->lastFour)
             && ! $differs($old->expiry_month, $held->expiryMonth)
             && ! $differs($old->expiry_year, $held->expiryYear);

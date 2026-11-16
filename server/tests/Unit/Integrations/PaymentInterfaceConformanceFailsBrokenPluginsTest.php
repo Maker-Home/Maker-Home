@@ -37,7 +37,7 @@ final class PaymentInterfaceConformanceFailsBrokenPluginsTest extends TestCase
             'a method saved anew' => [BrokenPaymentFlaw::SavesAgainAfterRemoval, 'test_a_checkout_completed_again_after_its_method_was_removed_saves_it_no_second_time', 'answers no method, or the one it saved, and saves none anew'],
             'a refund found by the company\'s id alone' => [BrokenPaymentFlaw::RefundsByCompanyIdAlone, $refund, 'is refused: it did not take that charge'],
             'a refund found by the reference alone' => [BrokenPaymentFlaw::RefundsByReferenceAlone, $refund, 'is refused: it did not take that charge'],
-            'a saved card\'s holder kept' => [BrokenPaymentFlaw::KeepsASavedCardsHolder, 'test_what_is_kept_of_each_other_kind_of_call_holds_nothing_of_a_card_but_the_hints_and_is_reported', 'holds a detail of a card that is never kept'],
+            'a saved card\'s holder kept' => [BrokenPaymentFlaw::KeepsASavedCardsHolder, 'test_what_is_kept_of_each_other_type_of_call_holds_nothing_of_a_card_but_the_hints_and_is_reported', 'holds a detail of a card that is never kept'],
         ];
     }
 

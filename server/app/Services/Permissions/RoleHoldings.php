@@ -27,15 +27,15 @@ use Psr\Log\LoggerInterface;
  *
  * A stored permission apart that the catalogue no longer holds gives nothing and is logged, so a key
  * renamed or removed in the code never stops the role's other permissions, or every request of its
- * holders; a change of the role clears it. A holding limited to a kind of record the catalogue no longer
+ * holders; a change of the role clears it. A holding limited to a type of record the catalogue no longer
  * holds gives nothing at all, and is logged, so a rename never widens a limited holding.
  *
  * A limited holding is kept apart from what a person holds everywhere (PRM-5): it gives only the
- * permissions of its role that may be limited to the limit's kind, each only under that limit, and
+ * permissions of its role that may be limited to the limit's type, each only under that limit, and
  * nothing else of its role. It never counts as the role held: not as a holder of the role in a set of
  * people, a notice's audience or a queue's workers ({@see wholeHoldings()}), and not as one who keeps the
- * system run ({@see lastingSystemAdmins()}). A holding whose kind the catalogue no longer holds carries a
- * kind all the same, so it is never counted as the role held either.
+ * system run ({@see lastingSystemAdmins()}). A holding whose type the catalogue no longer holds carries a
+ * type all the same, so it is never counted as the role held either.
  */
 final readonly class RoleHoldings
 {
@@ -194,7 +194,7 @@ final readonly class RoleHoldings
     /**
      * The people who hold the global admin permission through a holding with no end and no limit, leaving
      * out one holding or one role: whoever is left to keep the system run (PRM-7). A limited holding never
-     * counts as the role held, whatever its kind.
+     * counts as the role held, whatever its type.
      *
      * @param  ?int  $exceptGrantKey  A holding to leave out, as though it had ended.
      * @param  ?int  $exceptRoleKey  A role to leave out, as though it no longer carried the permission.
@@ -217,7 +217,7 @@ final readonly class RoleHoldings
     }
 
     /**
-     * A holding's limit; false for one whose kind the catalogue no longer holds, which gives nothing and
+     * A holding's limit; false for one whose type the catalogue no longer holds, which gives nothing and
      * is logged, as a permission apart the catalogue no longer holds is.
      *
      * @param  RoleGrant  $grant  The holding.
@@ -226,7 +226,7 @@ final readonly class RoleHoldings
     {
         $limit = $grant->limit();
         if ($limit === false) {
-            $this->log->warning('A holding carries a limit of a kind the catalogue no longer holds', ['roleGrantId' => $grant->public_id, 'limitKind' => $grant->limit_kind]);
+            $this->log->warning('A holding carries a limit of a type the catalogue no longer holds', ['roleGrantId' => $grant->public_id, 'limitType' => $grant->limit_type]);
         }
 
         return $limit;
@@ -275,7 +275,7 @@ final readonly class RoleHoldings
      */
     public function wholeHoldings(): Builder
     {
-        return $this->current()->whereNull('limit_kind');
+        return $this->current()->whereNull('limit_type');
     }
 
     /**

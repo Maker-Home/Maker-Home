@@ -16,7 +16,7 @@ use App\Support\Refusal;
 
 /**
  * Change another person's sign-in address (docs/design.md MEM-20, MEM-21, SEC-16, D119): an admin who
- * has checked a photo ID against the person in front of them records that it was seen, of what kind and
+ * has checked a photo ID against the person in front of them records that it was seen, of what type and
  * by whom, and enters the new address. A message asks the new address to confirm, and nothing changes
  * until it is confirmed from there; then the change is recorded with the address it replaced, a notice
  * goes to that address and the person's other sign-in sessions end. This is also how a person with no
@@ -47,7 +47,7 @@ final readonly class ChangeSignInAddressForPerson
     /**
      * Record the ID check and ask the new address to confirm.
      *
-     * @param  ChangeSignInAddressForPersonRequest  $request  The new address and the kind of ID seen.
+     * @param  ChangeSignInAddressForPersonRequest  $request  The new address and the type of ID seen.
      * @param  Person  $personId  The person the path named.
      * @return ?Refusal A refusal with code `roleHolder` for a person who holds a role and a caller who is
      *                  not a system admin, `ownRecord` for the caller's own record, or `unavailable` when
@@ -60,7 +60,7 @@ final readonly class ChangeSignInAddressForPerson
         if ($refusal !== null) {
             return $refusal;
         }
-        $check = $this->signIns->recordIdSeen($personId, $request->idKindSeen(), $this->callers->of($request), $request->newAddress(), $bySystemAdmin);
+        $check = $this->signIns->recordIdSeen($personId, $request->idTypeSeen(), $this->callers->of($request), $request->newAddress(), $bySystemAdmin);
         if ($check instanceof Refusal) {
             return $check;
         }

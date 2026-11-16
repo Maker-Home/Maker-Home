@@ -82,7 +82,7 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
         $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
         if ($confirmed) {
             $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
-                $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'phone')->where('for_messages', true)->firstOrFail();
+                $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
                 $point->confirmed_at = CarbonImmutable::now()->utc();
                 $point->save();
 

@@ -37,7 +37,7 @@ final readonly class AdjustInvoice
     /**
      * Adjust it.
      *
-     * @param  AdjustInvoiceRequest  $request  The kind, the line, the amount and the reason.
+     * @param  AdjustInvoiceRequest  $request  The type, the line, the amount and the reason.
      * @param  Invoice  $invoiceId  The invoice the path named.
      * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a line that is not this
      *                               invoice's, `currencyRefused` for an amount in another currency than the
@@ -55,7 +55,7 @@ final readonly class AdjustInvoice
             return new Refusal(RefusalCode::CurrencyRefused, "This invoice is in {$invoiceId->currency}.", "The amount is in {$amount->currency}; the invoice is in {$invoiceId->currency}.", ['amount.currency' => "The invoice is in {$invoiceId->currency}."]);
         }
         $callerId = Caller::of($request)->personId;
-        $adjusted = $this->ledger->adjust($invoiceId, $line, $request->kind(), $amount->amount, $request->reason(), $callerId === null ? null : $this->people->find($callerId->value));
+        $adjusted = $this->ledger->adjust($invoiceId, $line, $request->type(), $amount->amount, $request->reason(), $callerId === null ? null : $this->people->find($callerId->value));
         if ($adjusted instanceof Refusal) {
             return $adjusted;
         }

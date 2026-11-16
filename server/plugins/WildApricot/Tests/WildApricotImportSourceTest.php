@@ -11,8 +11,8 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\ImportKind;
 use App\Enums\Integrations\ImportSourceAbility;
+use App\Enums\Integrations\ImportType;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
@@ -58,12 +58,12 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "raisedOn": "DocumentDate",
             "paidAmount": "PaidAmount",
             "total": "Value",
-            "invoiceKind": {"from": "OrderType", "values": {"MembershipRenewal": "renewal", "MembershipApplication": "joining", "MembershipLevelChange": "planChange", "EventRegistration": "checkout", "Undefined": "byHand"}}
+            "invoiceType": {"from": "OrderType", "values": {"MembershipRenewal": "renewal", "MembershipApplication": "joining", "MembershipLevelChange": "planChange", "EventRegistration": "checkout", "Undefined": "byHand"}}
           },
           "invoiceLines": {
             "words": "Notes",
             "amount": "Value",
-            "kind": {"from": "OrderDetailType", "values": {"MemberLevel": "membershipTerm", "EventRegistration": "classSeat", "Unspecified": "fee"}}
+            "type": {"from": "OrderDetailType", "values": {"MemberLevel": "membershipTerm", "EventRegistration": "classSeat", "Unspecified": "fee"}}
           },
           "payments": {
             "personRef": "Contact.Id",
@@ -73,7 +73,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "cardLastDigits": "PaymentMethodID",
             "note": "PublicComment",
             "refundedAmount": "RefundedAmount",
-            "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation"}}
+            "paymentType": {"from": "Type", "values": {"DonationPayment": "donation"}}
           }
         }
         JSON;
@@ -140,18 +140,18 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
-     * How many records of a kind the account holds: every contact is a person, and every contact that
+     * How many records of a type the account holds: every contact is a person, and every contact that
      * carries a level a membership, switched on or not.
      *
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      */
     #[\Override]
-    protected function heldOf(ImportKind $kind): int
+    protected function heldOf(ImportType $type): int
     {
-        return match ($kind) {
-            ImportKind::People => self::CONTACTS,
-            ImportKind::Invoices => self::INVOICES,
-            ImportKind::Payments => self::PAYMENTS,
+        return match ($type) {
+            ImportType::People => self::CONTACTS,
+            ImportType::Invoices => self::INVOICES,
+            ImportType::Payments => self::PAYMENTS,
             default => self::WITH_A_LEVEL,
         };
     }
@@ -213,14 +213,14 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         ], renewal: 'Automatic'));
         $source = $this->source();
 
-        $counted = $source->read(new ImportRequest(ImportKind::People));
+        $counted = $source->read(new ImportRequest(ImportType::People));
         $this->assertInstanceOf(ImportPage::class, $counted);
         $this->assertSame([], $counted->records, 'The first page checks the map and counts the contacts.');
-        $ids = $source->read(new ImportRequest(ImportKind::People, $counted->nextCursor));
+        $ids = $source->read(new ImportRequest(ImportType::People, $counted->nextCursor));
         $this->assertInstanceOf(ImportPage::class, $ids);
         $this->assertSame([], $ids->records, 'The next reads the ids alone.');
-        $people = $source->read(new ImportRequest(ImportKind::People, $ids->nextCursor));
-        $memberships = $this->readAll($source, ImportKind::Memberships);
+        $people = $source->read(new ImportRequest(ImportType::People, $ids->nextCursor));
+        $memberships = $this->readAll($source, ImportType::Memberships);
 
         $this->assertInstanceOf(ImportPage::class, $people);
         $this->assertSame('901', $people->records[self::CONTACTS]->outsideId, 'The contacts are read in the order of their ids.');
@@ -251,8 +251,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      */
     public function test_a_contact_that_never_had_a_level_is_read_as_a_person_and_gives_no_membership(): void
     {
-        $people = $this->readAll($this->source(), ImportKind::People);
-        $memberships = $this->readAll($this->source(), ImportKind::Memberships);
+        $people = $this->readAll($this->source(), ImportType::People);
+        $memberships = $this->readAll($this->source(), ImportType::Memberships);
 
         $this->assertSame([
             ImportFields::NAME => 'Name4 Sample',
@@ -272,8 +272,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             RecordedAccount::contact(911, 'Kept', $this->clock->now(), 8, ['Bundle ID' => 61, 'Member role' => 'Bundle member']),
         );
 
-        $people = $this->readAll($this->source(), ImportKind::People);
-        $memberships = $this->readAll($this->source(), ImportKind::Memberships);
+        $people = $this->readAll($this->source(), ImportType::People);
+        $memberships = $this->readAll($this->source(), ImportType::Memberships);
 
         $this->assertFalse($this->recordOf($memberships, '910:8')->fields[ImportFields::IN_FORCE], 'A membership switched off still gives its record, so it is never read as gone.');
         $this->assertSame('lapsed', $this->recordOf($memberships, '910:8')->fields[ImportFields::STANDING]);
@@ -296,7 +296,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             RecordedAccount::contact(922, 'Right', $this->clock->now(), 7, ['slackid' => 'U07QX4RT2']),
         );
 
-        $people = $this->readAll($this->source(), ImportKind::People);
+        $people = $this->readAll($this->source(), ImportType::People);
 
         $this->assertArrayNotHasKey(ImportFields::CHAT_ACCOUNT, $this->recordOf($people, '920')->fields, 'A handle is no id, and is not given at all.');
         $this->assertArrayNotHasKey(ImportFields::CHAT_ACCOUNT, $this->recordOf($people, '921')->fields, 'The whole value has the shape, or none is given.');
@@ -318,24 +318,24 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->account->refund(901, 5.0, $date);
         $source = $this->source();
 
-        $invoices = $this->readAll($source, ImportKind::Invoices);
-        $payments = $this->readAll($source, ImportKind::Payments);
+        $invoices = $this->readAll($source, ImportType::Invoices);
+        $payments = $this->readAll($source, ImportType::Payments);
 
         $this->assertSame([
             ImportFields::PERSON_REFERENCE => '101',
             ImportFields::RAISED_ON => $this->clock->now()->modify('-2 days')->format('Y-m-d'),
             ImportFields::PAID_AMOUNT => 4825,
             ImportFields::TOTAL => 4825,
-            ImportFields::INVOICE_KIND => 'renewal',
+            ImportFields::INVOICE_TYPE => 'renewal',
             ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Membership',
             ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 5000,
-            ImportFields::lineField(0, ImportFields::LINE_KIND) => 'membershipTerm',
+            ImportFields::lineField(0, ImportFields::LINE_TYPE) => 'membershipTerm',
             ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Sales tax',
             ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 75000,
             ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => 375,
             ImportFields::lineField(1, ImportFields::LINE_WORDS) => 'Early',
             ImportFields::lineField(1, ImportFields::LINE_AMOUNT) => -550,
-            ImportFields::lineField(1, ImportFields::LINE_KIND) => null,
+            ImportFields::lineField(1, ImportFields::LINE_TYPE) => null,
         ], $this->recordOf($invoices, '900')->fields);
         $this->assertSame([
             ImportFields::PERSON_REFERENCE => '101',
@@ -343,7 +343,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::RECEIVED_ON => $this->clock->now()->modify('-2 days')->format('Y-m-d'),
             ImportFields::PAYMENT_METHOD => 'plugin',
             ImportFields::REFUNDED_AMOUNT => 500,
-            ImportFields::PAYMENT_KIND => null,
+            ImportFields::PAYMENT_TYPE => null,
             ImportFields::CARD_LAST_DIGITS => '4242',
             ImportFields::paysField(0) => '900',
             ImportFields::paysAmountField(0) => 4825,
@@ -363,8 +363,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             $this->account->holdPayment(4000 + $id, 101, $date, 1.0, 'Check', '', []);
         }
 
-        $whole = $this->readAll($this->source(), ImportKind::Payments);
-        $outline = $this->readAll($this->source(), ImportKind::Payments, outline: true);
+        $whole = $this->readAll($this->source(), ImportType::Payments);
+        $outline = $this->readAll($this->source(), ImportType::Payments, outline: true);
 
         $this->assertCount(250 + self::PAYMENTS, $whole);
         $this->assertCount(250 + self::PAYMENTS, $outline);
@@ -378,7 +378,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     {
         $this->account->voidInvoice(503, $this->clock->now()->format('Y-m-d\TH:i:s'));
 
-        $invoices = $this->readAll($this->source(), ImportKind::Invoices);
+        $invoices = $this->readAll($this->source(), ImportType::Invoices);
 
         $this->assertSame($this->clock->now()->format('Y-m-d'), $this->recordOf($invoices, '503')->fields[ImportFields::VOIDED_ON]);
         $this->assertArrayNotHasKey(ImportFields::VOIDED_ON, $this->recordOf($invoices, '501')->fields);
@@ -405,9 +405,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
         $source = $this->source();
 
-        $payments = $this->readAll($source, ImportKind::Payments);
-        $outline = $this->readAll($source, ImportKind::Payments, outline: true);
-        $mistyped = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"RefundedAmount"', '"RefundAmount"', self::FIELD_MAP)])->read(new ImportRequest(ImportKind::Payments));
+        $payments = $this->readAll($source, ImportType::Payments);
+        $outline = $this->readAll($source, ImportType::Payments, outline: true);
+        $mistyped = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"RefundedAmount"', '"RefundAmount"', self::FIELD_MAP)])->read(new ImportRequest(ImportType::Payments));
         $this->assertInstanceOf(Refusal::class, $mistyped);
 
         foreach ($shapes as $id => [, , $digits]) {
@@ -417,7 +417,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $elsewhere = [...$payments, ...$outline];
         foreach ($elsewhere as $index => $record) {
             if (isset($record->fields[ImportFields::CARD_LAST_DIGITS])) {
-                $elsewhere[$index] = new ImportedRecord($record->kind, $record->outsideId, array_diff_key($record->fields, [ImportFields::CARD_LAST_DIGITS => true]), $record->changedAt);
+                $elsewhere[$index] = new ImportedRecord($record->type, $record->outsideId, array_diff_key($record->fields, [ImportFields::CARD_LAST_DIGITS => true]), $record->changedAt);
             }
         }
         foreach (['Card on file 7311 9902 4400', '42424', 'card ending with'] as $text) {
@@ -427,7 +427,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         foreach (['4242', '1881', '5100'] as $digits) {
             $this->assertFalse(self::holdsText($digits, $elsewhere, [$mistyped]), 'A card\'s digits are anywhere but its own field.');
         }
-        $planted = [new ImportedRecord(ImportKind::Payments, '1', [ImportFields::NOTE => 'Card on file 7311 9902 4400'])];
+        $planted = [new ImportedRecord(ImportType::Payments, '1', [ImportFields::NOTE => 'Card on file 7311 9902 4400'])];
         $this->assertTrue(self::holdsText('Card on file 7311 9902 4400', $planted, []), 'The search finds the text where it is put on purpose.');
         $this->assertTrue(self::holdsText('7311 9902', [], [new Refusal(RefusalCode::Unavailable, 'Read Card on file 7311 9902 4400.', '')]), 'And in a refusal\'s words.');
     }
@@ -446,7 +446,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ['"cardLastDigits": "PaymentMethodID"', '"cardLastDigits": {"from": "PaymentMethodID", "matches": "\\\\d{4}"}', 'one place'],
         ];
         foreach ($refused as [$from, $to, $named]) {
-            $page = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace($from, $to, self::FIELD_MAP)])->read(new ImportRequest(ImportKind::People));
+            $page = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace($from, $to, self::FIELD_MAP)])->read(new ImportRequest(ImportType::People));
 
             $this->assertInstanceOf(Refusal::class, $page, $to);
             $this->assertStringContainsString($named, $page->message);
@@ -454,7 +454,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame([], $this->account->requests(), 'A map refused for what it is reads nothing.');
 
         $bySystemCode = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"phone": "Phone"', '"phone": "'.RecordedAccount::FIELDS['Note'].'"', self::FIELD_MAP)]);
-        $page = $bySystemCode->read(new ImportRequest(ImportKind::People));
+        $page = $bySystemCode->read(new ImportRequest(ImportType::People));
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertStringContainsString('admin\'s own note', $page->message, 'A note named by its system code is found from the account\'s fields.');
         $this->assertFalse($bySystemCode->selfTest()->passed);
@@ -468,15 +468,15 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->account->voidInvoice(503, $this->clock->now()->format('Y-m-d\TH:i:s'));
         $source = $this->source();
 
-        $invoices = $this->readAll($source, ImportKind::Invoices, outline: true);
-        $payments = $this->readAll($source, ImportKind::Payments, outline: true);
+        $invoices = $this->readAll($source, ImportType::Invoices, outline: true);
+        $payments = $this->readAll($source, ImportType::Payments, outline: true);
 
         $this->assertSame([
             ImportFields::PERSON_REFERENCE => '101',
             ImportFields::RAISED_ON => $this->clock->now()->modify('-5 days')->format('Y-m-d'),
             ImportFields::PAID_AMOUNT => 0,
             ImportFields::TOTAL => 2000,
-            ImportFields::INVOICE_KIND => 'renewal',
+            ImportFields::INVOICE_TYPE => 'renewal',
         ], $this->recordOf($invoices, '501')->fields, 'An outline carries no lines.');
         $this->assertSame($this->clock->now()->format('Y-m-d'), $this->recordOf($invoices, '503')->fields[ImportFields::VOIDED_ON]);
         $this->assertArrayNotHasKey(ImportFields::paysField(0), $this->recordOf($payments, '701')->fields, 'Nor anything of what a payment pays.');
@@ -492,7 +492,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     {
         $this->account->touchPayment(701, '2030-01-15T10:30:00');
 
-        $payments = $this->readAll($this->source(), ImportKind::Payments, outline: true);
+        $payments = $this->readAll($this->source(), ImportType::Payments, outline: true);
 
         $this->assertSame('2030-01-15T15:30:00+00:00', $this->recordOf($payments, '701')->changedAt?->setTimezone(new \DateTimeZone('UTC'))->format('c'), 'A moment with no offset is the account\'s own time.');
     }
@@ -510,8 +510,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->account->voidInvoice(950, $date);
         $source = $this->source();
 
-        $invoices = $this->readAll($source, ImportKind::Invoices, onlyPeople: ['102', '104']);
-        $payments = $this->readAll($source, ImportKind::Payments, onlyPeople: ['102', '104']);
+        $invoices = $this->readAll($source, ImportType::Invoices, onlyPeople: ['102', '104']);
+        $payments = $this->readAll($source, ImportType::Payments, onlyPeople: ['102', '104']);
 
         $this->assertSame(['502', '950'], $this->sorted(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices)));
         $this->assertCount(131, $payments, 'Every payment of the person, past the list\'s first page.');
@@ -540,7 +540,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             }
         };
 
-        $payments = $this->readAll($this->source(), ImportKind::Payments, outline: true);
+        $payments = $this->readAll($this->source(), ImportType::Payments, outline: true);
 
         $this->assertCount(150 + self::PAYMENTS + 1, array_unique(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments)), 'The list read again holds the one added.');
         $counts = array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), 'count=true'));
@@ -556,7 +556,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $cursor = null;
         $refused = null;
         for ($page = 0; $page < 100 && $refused === null; $page++) {
-            $read = $source->read(new ImportRequest(ImportKind::Payments, $cursor, outline: true));
+            $read = $source->read(new ImportRequest(ImportType::Payments, $cursor, outline: true));
             if ($read instanceof Refusal) {
                 $refused = $read;
             } else {
@@ -584,7 +584,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $cursor = null;
         $answers = [];
         for ($page = 0; $page < 10; $page++) {
-            $read = $source->read(new ImportRequest(ImportKind::People, $cursor));
+            $read = $source->read(new ImportRequest(ImportType::People, $cursor));
             $answers[] = $read;
             if ($read instanceof Refusal) {
                 break;
@@ -608,13 +608,13 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             $this->account->holdPayment(2000 + $id, 101, $date, 1.0, 'Check', '', [501 => 1.0]);
             $this->account->holdInvoice(2500 + $id, 101, $date, [['Value' => 1.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Fee', 'Taxes' => null]]);
         }
-        foreach ([[ImportKind::Payments, null], [ImportKind::Invoices, null], [ImportKind::Payments, ['101', '102']], [ImportKind::Invoices, ['101']]] as [$kind, $people]) {
+        foreach ([[ImportType::Payments, null], [ImportType::Invoices, null], [ImportType::Payments, ['101', '102']], [ImportType::Invoices, ['101']]] as [$type, $people]) {
             $source = $this->source();
             $records = [];
             $cursor = null;
             do {
                 $before = count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
-                $page = $source->read(new ImportRequest($kind, $cursor, onlyPeople: $people));
+                $page = $source->read(new ImportRequest($type, $cursor, onlyPeople: $people));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 $after = count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
                 $this->assertLessThanOrEqual(WildApricotImportSource::CALLS_PER_PAGE, $after - $before, 'Besides a token, a page makes at most twenty calls.');
@@ -640,13 +640,13 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         }
         $source = $this->source();
 
-        $this->readAll($source, ImportKind::People);
-        $this->readAll($source, ImportKind::Memberships);
-        $this->readAll($source, ImportKind::Invoices, outline: true);
-        $this->readAll($source, ImportKind::Payments, outline: true);
+        $this->readAll($source, ImportType::People);
+        $this->readAll($source, ImportType::Memberships);
+        $this->readAll($source, ImportType::Invoices, outline: true);
+        $this->readAll($source, ImportType::Payments, outline: true);
 
         $calls = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
-        // Each kind of contacts: the fields, the count, the ids, three pages of 100; each outline: the time zone, two counts, three pages of 100.
+        // Each type of contacts: the fields, the count, the ids, three pages of 100; each outline: the time zone, two counts, three pages of 100.
         $this->assertCount(2 * (3 + 3) + 2 * (3 + 3), $calls);
     }
 
@@ -663,7 +663,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         };
         $source = $this->source();
 
-        $first = $source->read(new ImportRequest(ImportKind::Invoices, null, null, 100, ['102']));
+        $first = $source->read(new ImportRequest(ImportType::Invoices, null, null, 100, ['102']));
 
         $this->assertInstanceOf(ImportPage::class, $first);
         $this->assertSame([], $first->records, 'The one invoice of the contact was removed before it was read, and the list counted again holds none.');
@@ -673,9 +673,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         foreach ($listed as $request) {
             $this->assertStringContainsString('contactId=102', $request->url());
         }
-        $payments = $source->read(new ImportRequest(ImportKind::Payments, null, null, 1, ['102']));
+        $payments = $source->read(new ImportRequest(ImportType::Payments, null, null, 1, ['102']));
         $this->assertInstanceOf(ImportPage::class, $payments);
-        $this->assertInstanceOf(Refusal::class, $source->read(new ImportRequest(ImportKind::Invoices, (string) $payments->nextCursor)), 'A cursor of payments is no cursor of invoices.');
+        $this->assertInstanceOf(Refusal::class, $source->read(new ImportRequest(ImportType::Invoices, (string) $payments->nextCursor)), 'A cursor of payments is no cursor of invoices.');
     }
 
     /**
@@ -684,13 +684,13 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     public function test_a_map_without_money_reads_none_and_a_mistyped_property_stops_the_read(): void
     {
         $withoutMoney = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::peopleOnlyMap()]);
-        $page = $withoutMoney->read(new ImportRequest(ImportKind::Payments));
+        $page = $withoutMoney->read(new ImportRequest(ImportType::Payments));
         $this->assertInstanceOf(ImportPage::class, $page);
         $this->assertSame([[], null], [$page->records, $page->nextCursor]);
         $this->assertSame([], $this->account->requests());
 
         $mistyped = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"PaidAmount"', '"PayedAmount"', self::FIELD_MAP)]);
-        $refused = $mistyped->read(new ImportRequest(ImportKind::Invoices));
+        $refused = $mistyped->read(new ImportRequest(ImportType::Invoices));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertStringContainsString('PayedAmount', $refused->message);
         $this->assertFalse($mistyped->selfTest()->passed);
@@ -704,19 +704,19 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $source = $this->source();
         $read = [];
 
-        $page = $source->read(new ImportRequest(ImportKind::People, null, null, 2));
+        $page = $source->read(new ImportRequest(ImportType::People, null, null, 2));
         $this->assertInstanceOf(ImportPage::class, $page);
-        $page = $source->read(new ImportRequest(ImportKind::People, $page->nextCursor, null, 2));
+        $page = $source->read(new ImportRequest(ImportType::People, $page->nextCursor, null, 2));
         $this->assertInstanceOf(ImportPage::class, $page);
         $this->assertSame([], $page->records, 'The first pages are the count and the ids alone.');
-        $page = $source->read(new ImportRequest(ImportKind::People, $page->nextCursor, null, 2));
+        $page = $source->read(new ImportRequest(ImportType::People, $page->nextCursor, null, 2));
         $this->assertInstanceOf(ImportPage::class, $page);
         $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
         $this->account->remove(101);
         $this->account->remove(104);
         $this->account->hold(RecordedAccount::contact(3, 'Early', $this->clock->now()));
         while ($page->nextCursor !== null) {
-            $page = $source->read(new ImportRequest(ImportKind::People, $page->nextCursor, null, 2));
+            $page = $source->read(new ImportRequest(ImportType::People, $page->nextCursor, null, 2));
             $this->assertInstanceOf(ImportPage::class, $page);
             $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
         }
@@ -737,8 +737,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             if ($map !== null) {
                 $settings['fieldMap'] = $map;
             }
-            foreach ([ImportKind::People, ImportKind::Memberships] as $kind) {
-                $page = $this->sourceWith($settings)->read(new ImportRequest($kind));
+            foreach ([ImportType::People, ImportType::Memberships] as $type) {
+                $page = $this->sourceWith($settings)->read(new ImportRequest($type));
 
                 $this->assertInstanceOf(Refusal::class, $page);
                 $this->assertSame(RefusalCode::Unavailable, $page->code);
@@ -755,7 +755,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     {
         $source = $this->sourceWith(['fieldMap' => self::FIELD_MAP]);
 
-        $page = $source->read(new ImportRequest(ImportKind::People));
+        $page = $source->read(new ImportRequest(ImportType::People));
         $outcome = $source->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $page);
@@ -785,7 +785,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $mistyped = str_replace('"Renewal due"', '"Renewal dew"', self::FIELD_MAP);
         $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => $mistyped]);
 
-        $page = $source->read(new ImportRequest(ImportKind::Memberships));
+        $page = $source->read(new ImportRequest(ImportType::Memberships));
         $outcome = $source->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $page);
@@ -808,8 +808,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => $old]);
         $why = 'The field map\'s payments turns Credit card into the paymentMethod card, which the import does not know: it knows plugin, cash, check, transfer.';
 
-        foreach ([ImportKind::People, ImportKind::Memberships, ImportKind::Invoices, ImportKind::Payments] as $kind) {
-            $page = $source->read(new ImportRequest($kind));
+        foreach ([ImportType::People, ImportType::Memberships, ImportType::Invoices, ImportType::Payments] as $type) {
+            $page = $source->read(new ImportRequest($type));
 
             $this->assertInstanceOf(Refusal::class, $page);
             $this->assertSame([RefusalCode::Unavailable, $why], [$page->code, $page->message]);
@@ -825,7 +825,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      */
     public function test_a_refresh_reads_only_the_people_it_names(): void
     {
-        $page = $this->source()->read(new ImportRequest(ImportKind::People, null, null, 100, ['102', '104']));
+        $page = $this->source()->read(new ImportRequest(ImportType::People, null, null, 100, ['102', '104']));
 
         $this->assertInstanceOf(ImportPage::class, $page);
         $this->assertSame(['102', '104'], array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records));
@@ -834,15 +834,15 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
-     * A kind it does not read or a moment to read changes since is refused.
+     * A type it does not read or a moment to read changes since is refused.
      */
-    public function test_a_kind_it_does_not_read_or_a_moment_to_read_changes_since_is_refused(): void
+    public function test_a_type_it_does_not_read_or_a_moment_to_read_changes_since_is_refused(): void
     {
-        $kind = $this->source()->read(new ImportRequest(ImportKind::Events));
-        $since = $this->source()->read(new ImportRequest(ImportKind::Payments, null, $this->clock->now()));
-        $contacts = $this->source()->read(new ImportRequest(ImportKind::People, null, $this->clock->now()));
+        $type = $this->source()->read(new ImportRequest(ImportType::Events));
+        $since = $this->source()->read(new ImportRequest(ImportType::Payments, null, $this->clock->now()));
+        $contacts = $this->source()->read(new ImportRequest(ImportType::People, null, $this->clock->now()));
 
-        foreach ([$kind, $since, $contacts] as $page) {
+        foreach ([$type, $since, $contacts] as $page) {
             $this->assertInstanceOf(Refusal::class, $page);
             $this->assertSame(RefusalCode::Malformed, $page->code);
         }
@@ -899,21 +899,21 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
-     * Every record of a kind, read to its end, in order.
+     * Every record of a type, read to its end, in order.
      *
      * @param  ImportSourceInterface  $source  The source.
-     * @param  ImportKind  $kind  The kind.
+     * @param  ImportType  $type  The type.
      * @param  bool  $outline  Whether invoices and payments are read in outline.
      * @param  ?list<string>  $onlyPeople  The only people whose records are read; null for every record.
      * @return list<ImportedRecord>
      */
-    private function readAll(ImportSourceInterface $source, ImportKind $kind, bool $outline = false, ?array $onlyPeople = null): array
+    private function readAll(ImportSourceInterface $source, ImportType $type, bool $outline = false, ?array $onlyPeople = null): array
     {
         $records = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
+            $page = $source->read(new ImportRequest($type, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
             $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message.' '.$page->devMessage : '');
             foreach ($page->records as $record) {
                 $records[] = $record;

@@ -11,7 +11,7 @@
     says so. $area is the App\Enums\SearchArea, which makes each line's address; $words the
     App\Support\Search\TypedWords.
 
-    Each group is marked data-mh-search-group and each link that opens something data-mh-search-line,
+    Each group is marked data-mh-search-group and each link that opens something data-mh-search-result,
     which the box's script reads to make the list under the box one a person moves through with the keys.
 --}}
 <div id="searchResults" class="d-flex flex-column gap-3" data-mh-search-results data-testid="searchResults">
@@ -34,7 +34,7 @@
                     <x-search.line :line="$line" :group="$shown->group" :area="$area" />
                 @endforeach
                 @if ($shown->more)
-                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => $shown->group->value, \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-search-line data-testid="searchSeeAll">
+                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => $shown->group->value, \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-search-result data-testid="searchSeeAll">
                         <span class="mh-search__title">{{ $shown->seeAll() }}</span>
                     </a>
                 @endif
@@ -44,7 +44,7 @@
     @if ($directory !== null)
         <x-card title="Directory" id="searchGroup-directory" flush testid="searchDirectory" data-mh-search-group>
             <div class="list-group list-group-flush">
-                <a class="list-group-item list-group-item-action mh-search__line" href="{{ $directory }}" data-mh-search-line>
+                <a class="list-group-item list-group-item-action mh-search__line" href="{{ $directory }}" data-mh-search-result>
                     <span class="mh-search__title">Look for “{{ $words->text }}” in the member directory</span>
                 </a>
             </div>
@@ -54,7 +54,7 @@
         <x-card :title="\App\Support\Search\SearchGroupWords::GO_TO" id="searchGroup-goTo" flush testid="searchGoTo" data-mh-search-group>
             <div class="list-group list-group-flush">
                 @foreach ($goTo as $entry)
-                    <a class="list-group-item list-group-item-action mh-search__line" href="{{ $entry->address }}" data-mh-search-line data-testid="goToLine">
+                    <a class="list-group-item list-group-item-action mh-search__line" href="{{ $entry->address }}" data-mh-search-result data-testid="goToLine">
                         <span class="mh-search__title">{{ $entry->heading !== null ? $entry->heading.' › '.$entry->label : $entry->label }}</span>
                     </a>
                 @endforeach

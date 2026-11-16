@@ -31,12 +31,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
-use App\Enums\Integrations\SubscriptionReportKind;
+use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\PaymentCardDigits;
@@ -214,7 +214,7 @@ final class PaymentContractValuesTest extends TestCase
         $charge = new PaymentCharge('charge-reference-1', $id, PaymentOutcome::Succeeded, null, $money, $at);
         $refund = new PaymentRefund('refund-reference-1', $id, PaymentOutcome::Succeeded, null, $money, $at);
         $payout = new PaymentSettlement($id, $at, $money, new Money(30, 'USD'), new Money(1770, 'USD'), [$id]);
-        $dispute = new PaymentReport(PaymentReportKind::Dispute, $id, $at, null, $id, null, null, $money, null, PaymentDisputeStatus::Opened);
+        $dispute = new PaymentReport(PaymentReportType::Dispute, $id, $at, null, $id, null, null, $money, null, PaymentDisputeState::Opened);
         $request = new PaymentRefundRequest('refund-reference-1', 'refund-key-0000001', 'charge-reference-1', $id, $money, $money);
 
         $this->assertSame([$id, $id, $id, $id, $id], [$charge->companyReference, $refund->companyReference, $payout->companyReference, $dispute->companyReference, $request->chargeCompanyReference]);
@@ -224,7 +224,7 @@ final class PaymentContractValuesTest extends TestCase
     {
         $this->assertFalse(PaymentFields::isCompanyReference('4712345678901232'), 'A checkout\'s id, a customer\'s, a cursor and a token are still held to the card check.');
         $this->expectException(PluginNonsense::class);
-        new PaymentSavedMethod('4712345678901232', PaymentMethodKind::Card);
+        new PaymentSavedMethod('4712345678901232', PaymentMethodType::Card);
     }
 
     public function test_a_currency_with_a_line_feed_after_it_is_no_amount_and_a_reference_holds_no_card_number(): void
@@ -278,14 +278,14 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $money = new Money(100, 'USD');
-        $method = new PaymentSavedMethod('tok-1', PaymentMethodKind::Card);
+        $method = new PaymentSavedMethod('tok-1', PaymentMethodType::Card);
         $reference = 'charge-reference-1';
 
         return [
-            'a token that is a card number' => [static fn (): object => new PaymentSavedMethod('4242424242424242', PaymentMethodKind::Card)],
-            'a hint of more than four digits' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodKind::Card, 'Network', '42424')],
-            'a hint with a line feed after it' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodKind::Card, 'Network', "4242\n")],
-            'an expiry month with no year' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodKind::Card, null, null, 12)],
+            'a token that is a card number' => [static fn (): object => new PaymentSavedMethod('4242424242424242', PaymentMethodType::Card)],
+            'a hint of more than four digits' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodType::Card, 'Network', '42424')],
+            'a hint with a line feed after it' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodType::Card, 'Network', "4242\n")],
+            'an expiry month with no year' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodType::Card, null, null, 12)],
             'a charge under a counter' => [static fn (): object => new PaymentCharge('17', null, PaymentOutcome::Pending, null, $money, $at)],
             'a reference with a line feed after it' => [static fn (): object => new PaymentCharge($reference."\n", null, PaymentOutcome::Pending, null, $money, $at)],
             'a failed charge with no reason' => [static fn (): object => new PaymentCharge($reference, null, PaymentOutcome::Failed, null, $money, $at)],
@@ -307,12 +307,12 @@ final class PaymentContractValuesTest extends TestCase
             'an integrity value for a script it does not load' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/other.js' => 'sha384-'.str_repeat('A', 64)])],
             'an integrity value that is not a digest' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'md5-'.str_repeat('A', 22)])],
             'an integrity value with a line feed after it' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'sha384-'.str_repeat('A', 64)."\n"])],
-            'a refund report that names no charge' => [static fn (): object => new PaymentReport(PaymentReportKind::Refund, 're-1', $at, null, null, PaymentOutcome::Succeeded)],
-            'a charge report that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportKind::Charge, 'ch-1', $at)],
-            'a method report that carries no method' => [static fn (): object => new PaymentReport(PaymentReportKind::MethodUpdated, 'tok-1', $at)],
-            'a dispute that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportKind::Dispute, 'dp-1', $at, null, 'ch-1')],
-            'a charge report with a dispute\'s standing' => [static fn (): object => new PaymentReport(PaymentReportKind::Charge, 'ch-1', $at, null, null, PaymentOutcome::Succeeded, null, null, null, PaymentDisputeStatus::Won)],
-            'a subscription payment that names no payment' => [static fn (): object => new SubscriptionReport(SubscriptionReportKind::PaymentReceived, 'sub-1', $at)],
+            'a refund report that names no charge' => [static fn (): object => new PaymentReport(PaymentReportType::Refund, 're-1', $at, null, null, PaymentOutcome::Succeeded)],
+            'a charge report that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at)],
+            'a method report that carries no method' => [static fn (): object => new PaymentReport(PaymentReportType::MethodUpdated, 'tok-1', $at)],
+            'a dispute that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportType::Dispute, 'dp-1', $at, null, 'ch-1')],
+            'a charge report with a dispute\'s standing' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at, null, null, PaymentOutcome::Succeeded, null, null, null, PaymentDisputeState::Won)],
+            'a subscription payment that names no payment' => [static fn (): object => new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'sub-1', $at)],
             'a payout that does not add up' => [static fn (): object => new PaymentSettlement('po-1', $at, new Money(1000, 'USD'), new Money(30, 'USD'), new Money(980, 'USD'))],
             'a payout whose refunds are in another currency' => [static fn (): object => new PaymentSettlement('po-1', $at, new Money(1000, 'USD'), new Money(30, 'USD'), new Money(570, 'USD'), [], new Money(400, 'EUR'))],
             'a page of raw rows' => [static fn (): object => new PaymentMethodPage(self::untyped([['card' => 'a customer record']]), null)],
@@ -350,16 +350,16 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $year = (int) $at->format('Y') + 3;
-        $method = new PaymentSavedMethod('pm_1Nabc', PaymentMethodKind::Card, 'Network', '4242', 12, $year);
-        $report = new PaymentReport(PaymentReportKind::MethodUpdated, 'pm_1Nabc', $at, null, null, null, null, null, $method);
-        $dispute = new PaymentReport(PaymentReportKind::Dispute, 'dp_1', $at, null, 'ch_1', null, null, new Money(1800, 'USD'), null, PaymentDisputeStatus::Lost);
+        $method = new PaymentSavedMethod('pm_1Nabc', PaymentMethodType::Card, 'Network', '4242', 12, $year);
+        $report = new PaymentReport(PaymentReportType::MethodUpdated, 'pm_1Nabc', $at, null, null, null, null, null, $method);
+        $dispute = new PaymentReport(PaymentReportType::Dispute, 'dp_1', $at, null, 'ch_1', null, null, new Money(1800, 'USD'), null, PaymentDisputeState::Lost);
         $hosts = new PaymentCheckoutHosts(['*.fields.example'], ['frame.fields.example']);
         $payout = new PaymentSettlement('po_1', $at, new Money(1000, 'USD'), new Money(30, 'USD'), new Money(-430, 'USD'), ['ch_1'], new Money(1500, 'USD'), new Money(100, 'USD'));
 
         $this->assertSame(['pm_1Nabc', '4242', $year], [$method->token, $method->lastFour, $method->expiryYear]);
         $this->assertStringNotContainsString('pm_1Nabc', print_r($method, true), 'A dump hides the token.');
         $this->assertSame($method, $report->method);
-        $this->assertSame(PaymentDisputeStatus::Lost, $dispute->disputeStatus);
+        $this->assertSame(PaymentDisputeState::Lost, $dispute->disputeStatus);
         $this->assertSame(-430, $payout->net->amount, 'A payout that carries more refunds than charges comes to less than nothing.');
         $this->assertTrue((new PaymentCheckoutHosts(['a.fields.example'], ['frame.fields.example']))->within($hosts), 'A wildcard covers a host under it.');
         $this->assertFalse((new PaymentCheckoutHosts(['fields.example']))->within($hosts), 'A wildcard does not cover the name it stands under.');
@@ -375,12 +375,12 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $token = 'pm_secretToken42';
-        $method = new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Network', '4242');
+        $method = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Network', '4242');
         $values = [
             'method' => $method,
             'request' => new PaymentChargeRequest('charge-reference-1', 'charge-key-000001', $token, new Money(1800, 'USD'), 'Dues'),
-            'updated' => new PaymentReport(PaymentReportKind::MethodUpdated, $token, $at, null, null, null, null, null, $method),
-            'removed' => new PaymentReport(PaymentReportKind::MethodRemoved, $token, $at),
+            'updated' => new PaymentReport(PaymentReportType::MethodUpdated, $token, $at, null, null, null, null, null, $method),
+            'removed' => new PaymentReport(PaymentReportType::MethodRemoved, $token, $at),
             'completion' => new PaymentCheckoutCompletion('checkout-reference-1', 'checkout-key-0001', new Money(1800, 'USD'), false, 'Dues', ['nonce' => 'cnon:single-use-token-abc']),
         ];
         $record = new LogRecord(new \DateTimeImmutable('@1800000000'), 'test', Level::Info, 'A payment value', $values);

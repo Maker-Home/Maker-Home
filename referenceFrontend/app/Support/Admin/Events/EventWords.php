@@ -8,19 +8,19 @@ use App\ApiClient\AgeLine;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventAudience;
-use App\ApiClient\EventKind;
-use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
+use App\ApiClient\EventType;
 use App\ApiClient\WhoCanComeLine;
 use App\Support\Admin\Words;
 
 /**
  * The values the events operations answer, as the admins' event screens say them in plain words
  * (docs/design.md EVT-1, EVT-26, EVT-28, EVT-29): a state, an audience, how a person comes, a place,
- * a kind, how seats stand, a pattern of repeats and an age line. Each says what the API answered and
+ * a type, how seats stand, a pattern of repeats and an age line. Each says what the API answered and
  * works nothing out. A value a newer server sends that this frontend's client does not know reads as
  * its text ({@see Words}).
  */
@@ -90,22 +90,22 @@ final class EventWords
     }
 
     /**
-     * What kind of event it is: a class of its course, or a general event, and a series where it has
+     * What type of event it is: a class of its course, or a general event, and a series where it has
      * more than one meeting. A course is the class's definition, so a series is never called a course.
      *
      * @param  CalendarEvent  $event  The event, as the API answered it.
      */
-    public static function kind(CalendarEvent $event): string
+    public static function type(CalendarEvent $event): string
     {
-        $kind = match ($event->kind) {
-            EventKind::ClassValue => $event->course === null ? 'A class' : 'A class of '.$event->course->name,
-            EventKind::GeneralEvent => 'A general event',
+        $type = match ($event->type) {
+            EventType::ClassValue => $event->course === null ? 'A class' : 'A class of '.$event->course->name,
+            EventType::GeneralEvent => 'A general event',
             null => 'An event',
-            default => Words::of($event->kind),
+            default => Words::of($event->type),
         };
         $meetings = count($event->meetings);
 
-        return $meetings > 1 ? $kind.', a series of '.$meetings.' meetings' : $kind;
+        return $meetings > 1 ? $type.', a series of '.$meetings.' meetings' : $type;
     }
 
     /**
@@ -119,11 +119,11 @@ final class EventWords
             return 'No place yet';
         }
 
-        return match ($place->kind) {
-            EventPlaceKind::Room => $place->room->name ?? 'A room',
-            EventPlaceKind::Online => 'Online',
-            EventPlaceKind::Elsewhere => $place->words ?? 'Elsewhere',
-            default => Words::of($place->kind),
+        return match ($place->type) {
+            EventPlaceType::Room => $place->room->name ?? 'A room',
+            EventPlaceType::Online => 'Online',
+            EventPlaceType::Elsewhere => $place->words ?? 'Elsewhere',
+            default => Words::of($place->type),
         };
     }
 

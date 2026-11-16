@@ -11,15 +11,15 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SignIn\SignInSessionKind;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SignInSessionType;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\LinkExchange;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignIn\SinglePurposeLink;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\ExchangedLink;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
@@ -35,8 +35,8 @@ use Psr\Log\LoggerInterface;
  * exchanged, the one reader of what a link's token was issued for, and the one decider of whether a link
  * still works.
  *
- * A link is issued for one record of its kind's subject, which the record's own part finds
- * ({@see LinkSubjects}) and says still stands ({@see SinglePurposeLinkKinds}), and goes to the person or
+ * A link is issued for one record of its type's subject, which the record's own part finds
+ * ({@see LinkSubjects}) and says still stands ({@see SinglePurposeLinkTypes}), and goes to the person or
  * the address that part names. Its secret is 256 random bits from the system's random source, written in
  * base64url and handed back this once; the link keeps only its SHA-256. It is made in a transaction of
  * its own, by the worker that sends the message, which puts the secret into the notification's secret
@@ -46,15 +46,15 @@ use Psr\Log\LoggerInterface;
  * its record is found, still goes to the person or the address the link was sent to, and stands
  * ({@see works()}). That one answer is asked when a secret is exchanged and whenever a link's session is
  * asked whether it is live, so a token stops the moment its record stops standing or changes hands. Once
- * means one completed act and never one opening: a kind that works once is used up because its owner
+ * means one completed act and never one opening: a type that works once is used up because its owner
  * answers that the record no longer stands from the act's own transaction on, so a mail scanner that
  * opens the link first spends nothing. Each exchange is recorded all the same, which is how a screen says
  * a link was opened (PAY-26).
  *
  * Exchanging a secret takes the link's row lock, so two exchanges of one link are one after the other,
- * and both are given a token. It makes a sign-in session of the kind `link` for the person or the
+ * and both are given a token. It makes a sign-in session of the type `link` for the person or the
  * address the link went to, records the exchange, and issues on that session a token that carries the
- * kind's scope alone, as a personal token is issued. The session lives to the earliest of a setting from
+ * type's scope alone, as a personal token is issued. The session lives to the earliest of a setting from
  * then, the link's own end and the signed token's own end, and ends sooner when it sits idle (R33). Any
  * secret that does not work is one answer, `linkRefused`, in the same words, whichever reason it is. No
  * secret, and no token, is written to the log or to any record.
@@ -70,10 +70,10 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     /**
      * @param  ConnectionInterface  $database  The transaction a link is made in.
      * @param  ClockInterface  $clock  The time now.
-     * @param  SettingsReader  $settings  How long each kind lives, and its token's life.
+     * @param  SettingsReader  $settings  How long each type lives, and its token's life.
      * @param  RandomSource  $random  The secrets.
      * @param  LinkSubjects  $subjects  Finds the record a link is for.
-     * @param  SinglePurposeLinkKinds  $kinds  Whether that record still stands.
+     * @param  SinglePurposeLinkTypes  $types  Whether that record still stands.
      * @param  SignInSessions  $sessions  Stamps and checks the session an exchange makes.
      * @param  ClientService  $clients  The client a link's token is issued through.
      * @param  Suspensions  $suspensions  Whether the person a link went to is suspended.
@@ -86,7 +86,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
         private SettingsReader $settings,
         private RandomSource $random,
         private LinkSubjects $subjects,
-        private SinglePurposeLinkKinds $kinds,
+        private SinglePurposeLinkTypes $types,
         private SignInSessions $sessions,
         private ClientService $clients,
         private Suspensions $suspensions,
@@ -95,45 +95,45 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     ) {}
 
     /**
-     * Issue a link of a kind for a record.
+     * Issue a link of a type for a record.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The public id of the record it is for.
-     * @return string|Refusal The secret. Refused with `unavailable` where no part finds the kind's records or
+     * @return string|Refusal The secret. Refused with `unavailable` where no part finds the type's records or
      *                        answers whether one stands, and `notFound` where the record is not there or
      *                        no longer stands.
      */
     #[\Override]
-    public function issue(SinglePurposeLinkKind $kind, string $recordId): string|Refusal
+    public function issue(SinglePurposeLinkType $type, string $recordId): string|Refusal
     {
-        if (! $this->subjects->isAdded($kind->subject()) || ! $this->kinds->isOwned($kind)) {
-            return new Refusal(RefusalCode::Unavailable, 'Links of this kind cannot be sent yet.', 'No part finds the records of this kind of link, or answers whether one stands.');
+        if (! $this->subjects->isAdded($type->subject()) || ! $this->types->isOwned($type)) {
+            return new Refusal(RefusalCode::Unavailable, 'Links of this type cannot be sent yet.', 'No part finds the records of this type of link, or answers whether one stands.');
         }
-        $subject = PublicId::fromText($recordId) instanceof PublicId ? $this->subjects->find($kind->subject(), $recordId) : null;
-        if ($subject === null || ! $this->kinds->stands($kind, $recordId)) {
-            return new Refusal(RefusalCode::NotFound, 'There is nothing to send this link for.', 'The record is not there, or no longer stands for a link of this kind.');
+        $subject = PublicId::fromText($recordId) instanceof PublicId ? $this->subjects->find($type->subject(), $recordId) : null;
+        if ($subject === null || ! $this->types->stands($type, $recordId)) {
+            return new Refusal(RefusalCode::NotFound, 'There is nothing to send this link for.', 'The record is not there, or no longer stands for a link of this type.');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
-        $link = $this->database->transaction(function () use ($kind, $recordId, $subject, $secret): SinglePurposeLink {
+        $link = $this->database->transaction(function () use ($type, $recordId, $subject, $secret): SinglePurposeLink {
             $link = new SinglePurposeLink([
-                'kind' => $kind,
+                'type' => $type,
                 'subject' => $recordId,
                 'person_id' => $subject->person?->id,
                 'address' => $subject->person === null ? $subject->address : null,
                 'fingerprint' => self::fingerprint($secret),
-                'expires_at' => $this->now()->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime($kind))),
+                'expires_at' => $this->now()->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime($type))),
             ]);
             $link->save();
 
             return $link;
         });
-        $this->log->info('Single-purpose link issued', ['linkId' => $link->public_id, 'kind' => $kind->value]);
+        $this->log->info('Single-purpose link issued', ['linkId' => $link->public_id, 'type' => $type->value]);
 
         return $secret;
     }
 
     /**
-     * Exchange a link's secret for a token of its kind's scope, inside the caller's transaction.
+     * Exchange a link's secret for a token of its type's scope, inside the caller's transaction.
      *
      * @param  string  $secret  The secret, as it arrived.
      * @param  string  $callerAddress  The caller's address, which the session records it was made from.
@@ -153,7 +153,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
             $session = new SignInSession([
                 'person_id' => $link->person_id,
                 'address' => $link->address,
-                'kind' => SignInSessionKind::Link,
+                'type' => SignInSessionType::Link,
                 'name' => null,
                 'device' => self::LINK_DEVICE,
                 'made_from_address' => $callerAddress,
@@ -170,7 +170,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
             $exchange = new LinkExchange(['single_purpose_link_id' => $link->id, 'sign_in_session_id' => $session->id]);
             $exchange->save();
             $this->sessions->touch($session);
-            $issued = $session->createToken($link->kind->value, [$link->kind->scope()->value]);
+            $issued = $session->createToken($link->type->value, [$link->type->scope()->value]);
             $token = $issued->accessToken;
             // The token is signed through the personal access grant, whose own life may be the shortest.
             $signedEnd = $now->addSeconds((int) $issued->expiresIn);
@@ -178,41 +178,41 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
                 $session->expires_at = $signedEnd;
                 $session->save();
             }
-            $this->log->info('Single-purpose link exchanged', ['linkId' => $link->public_id, 'kind' => $link->kind->value, 'signInSessionId' => $session->public_id]);
+            $this->log->info('Single-purpose link exchanged', ['linkId' => $link->public_id, 'type' => $link->type->value, 'signInSessionId' => $session->public_id]);
 
-            return new ExchangedLink($token, $session->expires_at ?? $signedEnd, $link->kind, $link->subject, $session);
+            return new ExchangedLink($token, $session->expires_at ?? $signedEnd, $link->type, $link->subject, $session);
         });
     }
 
     /**
-     * The public id of the record a link of a kind is for, found by the link's secret where the link works
+     * The public id of the record a link of a type is for, found by the link's secret where the link works
      * now, and nothing exchanged: for the one request that acts on a link's secret with no page and no
      * press, a mail application's one-click unsubscribe (MSG-5, SEC-32). It takes the link's row lock, as
      * an exchange does, and makes no session, records no exchange and issues no token, so the link is used
      * up by nothing here. No secret is logged.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind the request takes.
+     * @param  SinglePurposeLinkType  $type  The type the request takes.
      * @param  string  $secret  The secret, as it arrived.
-     * @return ?string Null for a secret that names no link of the kind, or one that does not work now, as
+     * @return ?string Null for a secret that names no link of the type, or one that does not work now, as
      *                 an exchange would refuse it.
      */
-    public function recordOfSecret(SinglePurposeLinkKind $kind, #[\SensitiveParameter] string $secret): ?string
+    public function recordOfSecret(SinglePurposeLinkType $type, #[\SensitiveParameter] string $secret): ?string
     {
-        return $this->database->transaction(function () use ($kind, $secret): ?string {
-            $link = SinglePurposeLink::query()->where('fingerprint', self::fingerprint($secret))->where('kind', $kind->value)->lockForUpdate()->first();
+        return $this->database->transaction(function () use ($type, $secret): ?string {
+            $link = SinglePurposeLink::query()->where('fingerprint', self::fingerprint($secret))->where('type', $type->value)->lockForUpdate()->first();
 
             return $link === null || ! $this->works($link) ? null : $link->subject;
         });
     }
 
     /**
-     * The link a link's session was made by exchanging; null for a session of any other kind.
+     * The link a link's session was made by exchanging; null for a session of any other type.
      *
      * @param  SignInSession  $session  The session.
      */
     public function linkOf(SignInSession $session): ?SinglePurposeLink
     {
-        if ($session->kind !== SignInSessionKind::Link) {
+        if ($session->type !== SignInSessionType::Link) {
             return null;
         }
 
@@ -228,7 +228,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     {
         $link = $this->linkOf($session);
 
-        return $link === null ? null : $this->subjects->find($link->kind->subject(), $link->subject)?->record;
+        return $link === null ? null : $this->subjects->find($link->type->subject(), $link->subject)?->record;
     }
 
     /**
@@ -255,7 +255,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     public function linkIdOf(PublicId $signInSessionId): ?PublicId
     {
         $publicId = SinglePurposeLink::query()
-            ->whereIn('id', LinkExchange::query()->select('single_purpose_link_id')->whereIn('sign_in_session_id', SignInSession::query()->select('id')->where('public_id', $signInSessionId->value)->where('kind', SignInSessionKind::Link->value)))
+            ->whereIn('id', LinkExchange::query()->select('single_purpose_link_id')->whereIn('sign_in_session_id', SignInSession::query()->select('id')->where('public_id', $signInSessionId->value)->where('type', SignInSessionType::Link->value)))
             ->value('public_id');
 
         $linkId = is_string($publicId) ? PublicId::fromText($publicId) : null;
@@ -264,16 +264,16 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
-     * When the last link of a kind for a record was exchanged, which is how a screen says a link was
+     * When the last link of a type for a record was exchanged, which is how a screen says a link was
      * opened (PAY-26); null where none was.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The public id of the record.
      */
-    public function lastExchangedAt(SinglePurposeLinkKind $kind, string $recordId): ?CarbonImmutable
+    public function lastExchangedAt(SinglePurposeLinkType $type, string $recordId): ?CarbonImmutable
     {
         $exchange = LinkExchange::query()
-            ->whereIn('single_purpose_link_id', SinglePurposeLink::query()->select('id')->where('kind', $kind->value)->where('subject', $recordId))
+            ->whereIn('single_purpose_link_id', SinglePurposeLink::query()->select('id')->where('type', $type->value)->where('subject', $recordId))
             ->orderByDesc('id')->first();
 
         return $exchange?->created_at;
@@ -312,9 +312,9 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
                 return false;
             }
         }
-        $subject = $this->subjects->find($link->kind->subject(), $link->subject);
+        $subject = $this->subjects->find($link->type->subject(), $link->subject);
 
-        return $subject !== null && $this->goesTo($subject, $link, $person) && $this->kinds->stands($link->kind, $link->subject);
+        return $subject !== null && $this->goesTo($subject, $link, $person) && $this->types->stands($link->type, $link->subject);
     }
 
     /**

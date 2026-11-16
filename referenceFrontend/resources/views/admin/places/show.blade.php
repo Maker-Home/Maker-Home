@@ -68,7 +68,7 @@
                     @php($lastSeen = HardwareWords::lastSeen($piece, $now))
                     <tr data-testid="hardwareHere">
                         <td>{{ $piece->name }}</td>
-                        <td>{{ HardwareWords::kind($piece->kind) }}</td>
+                        <td>{{ HardwareWords::type($piece->type) }}</td>
                         <td>
                             {{ HardwareWords::status($piece) }}
                             @if ($lastSeen !== null)

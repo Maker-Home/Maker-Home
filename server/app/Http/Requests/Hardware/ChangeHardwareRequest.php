@@ -12,13 +12,13 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of changing a piece of hardware (docs/design.md D38): its name. Only the fields sent are
- * changed, and at least one is sent. Its kind is not changed.
+ * changed, and at least one is sent. Its type is not changed.
  *
  * Laravel's rules other than `required` pass an empty string by, so a name sent empty is refused by a
  * check of its own after them.
  */
 #[MinimumFields(1)]
-#[Describes('Only the properties sent are changed. A piece\'s kind is not changed.')]
+#[Describes('Only the properties sent are changed. A piece\'s type is not changed.')]
 #[Describes('What the hardware is called; a piece always has a name.', field: 'name', checkedBeyondRules: true)]
 final class ChangeHardwareRequest extends ApiRequest
 {

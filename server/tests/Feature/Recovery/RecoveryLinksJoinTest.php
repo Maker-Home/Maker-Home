@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Contract\ContractFiles;
 use App\Support\Refusal;
@@ -61,7 +61,7 @@ final class RecoveryLinksJoinTest extends RecoveryTestCase
      */
     private function linkSecret(RecoveryCase $case): string
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $case->public_id);
+        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }

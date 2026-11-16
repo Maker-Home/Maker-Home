@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands\Db;
 
 use App\Contracts\NamedLock;
-use App\Enums\DeferredStepKind;
 use App\Enums\DeferredStepState;
+use App\Enums\DeferredStepType;
 use App\Services\Database\DeferredStepRunner;
 use App\Services\Database\DeferredStepStore;
 use App\Services\Database\DiskGuard;
@@ -66,7 +66,7 @@ final class StatusCommand extends DatabaseCommand
                     $state = 'interrupted';
                 }
                 $stepRows[] = [
-                    $row->kind === DeferredStepKind::Cleanup ? 'cleanup' : (string) $row->position,
+                    $row->type === DeferredStepType::Cleanup ? 'cleanup' : (string) $row->position,
                     $row->description,
                     $state,
                     (string) $row->attempts,

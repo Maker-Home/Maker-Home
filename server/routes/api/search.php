@@ -14,7 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Search\ListSearchGroups;
-use App\Http\Controllers\Api\Search\ListSearchLines;
+use App\Http\Controllers\Api\Search\ListSearchResults;
 use App\Http\Controllers\Api\Search\ReadSearchState;
 use App\Http\Controllers\Api\Search\StartSearchRebuild;
 use App\Http\Middleware\AnswerStatus;
@@ -35,7 +35,7 @@ $ownSearch = [
 ];
 
 Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch);
-Route::get('/searchGroups/{searchGroupKey}/lines', [ListSearchLines::class, '__invoke'])->middleware($ownSearch);
+Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware($ownSearch);
 Route::get('/searchState', [ReadSearchState::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSearchView),
     RateLimit::using(RateLimitClass::Admin),

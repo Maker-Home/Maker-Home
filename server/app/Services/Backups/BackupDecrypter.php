@@ -71,7 +71,7 @@ final readonly class BackupDecrypter
             $this->library->takeBack($destination, $backup, $record, $file);
             $reader = new EncryptedBackupReader($file, $keys);
             try {
-                $this->log->info('A backup is being decrypted to standard output', ['batch' => $batch, 'backup' => $backup->name, 'kind' => $reader->kind->value]);
+                $this->log->info('A backup is being decrypted to standard output', ['batch' => $batch, 'backup' => $backup->name, 'type' => $reader->type->value]);
                 $starting($reader, $backup);
                 while (($part = $reader->next()) !== null) {
                     $write($part);

@@ -57,7 +57,7 @@ final class OneClickUnsubscribeTest extends MailingListsTestCase
         foreach (['audit_entries', 'idempotency_keys', 'jobs', 'list_unsubscribes', 'single_purpose_links', 'log_entries'] as $table) {
             $this->assertFalse(TableText::anyHolds([$table], $secret), "Nothing in {$table} holds it.");
         }
-        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_kind', 'listUnsubscribe')->where('operation_id', 'unsubscribeOneClick')->count(), 'The unsubscribe is audited, with no secret.');
+        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'listUnsubscribe')->where('operation_id', 'unsubscribeOneClick')->count(), 'The unsubscribe is audited, with no secret.');
     }
 
     public function test_a_secret_that_does_not_work_is_one_answer_counted_as_a_wrong_guess(): void
@@ -71,7 +71,7 @@ final class OneClickUnsubscribeTest extends MailingListsTestCase
         $this->sendForm('/api/v1/oneClickUnsubscribes?secret='.$confirming)->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
         $this->sendForm('/api/v1/oneClickUnsubscribes?secret='.$this->lists->manageSecret($address))->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
-        $this->assertSame(0, DB::table('list_unsubscribes')->where('message_address_id', $address->id)->count(), 'A link of another kind unsubscribes nothing, and past the number nothing is looked at.');
+        $this->assertSame(0, DB::table('list_unsubscribes')->where('message_address_id', $address->id)->count(), 'A link of another type unsubscribes nothing, and past the number nothing is looked at.');
     }
 
     public function test_it_takes_the_form_a_mail_application_sends_with_the_secret_in_the_query_alone(): void

@@ -15,7 +15,7 @@ use App\Support\Refusal;
 
 /**
  * A message transport as the core is handed it (docs/design.md INT-11): every call goes through the
- * guard, and a message on a channel or to a kind of recipient the plugin does not declare is refused
+ * guard, and a message on a channel or to a type of recipient the plugin does not declare is refused
  * before the plugin is asked. A message the plugin took is answered as sent even when the call ran
  * past its time, since it would go twice if it were sent again (R101). An account is looked up only of a
  * transport that declares it finds one.
@@ -53,7 +53,7 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
         if (! $this->plugin->can($message->channel->ability()) || ($message->to->isPlace() && ! $this->plugin->can(MessageTransportAbility::ToSharedPlace))) {
             return new Refusal(
                 RefusalCode::NoWorkingChannel,
-                "The {$this->plugin->name()} plugin does not carry that kind of message.",
+                "The {$this->plugin->name()} plugin does not carry that type of message.",
                 "The plugin does not declare that it carries {$message->channel->value} to ".($message->to->isPlace() ? 'a shared place' : 'a person').'.',
             );
         }

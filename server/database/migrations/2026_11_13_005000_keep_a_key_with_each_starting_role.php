@@ -15,9 +15,9 @@
 declare(strict_types=1);
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\RoleDefinition;
@@ -43,7 +43,7 @@ return new class extends Migration
         });
         DB::statement('CREATE UNIQUE INDEX roles_starting_key_unique ON roles (starting_key) WHERE starting_key IS NOT NULL');
 
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, function (): void {
             $holdings = app(RoleHoldings::class);
             $log = app(LoggerInterface::class);

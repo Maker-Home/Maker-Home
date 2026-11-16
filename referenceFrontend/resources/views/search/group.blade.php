@@ -3,7 +3,7 @@
     of a search, best first, a page at a time, with Previous and Next where there is such a page. It shows
     no total, since the server answers none for search. A refusal is drawn in the server's words, "not set
     up" and "not working" as a plain notice. $group is the App\ApiClient\SearchGroup, $lines its
-    App\ApiClient\SearchLine of this page, $area the App\Enums\SearchArea, $words the words typed, and
+    App\ApiClient\SearchResult of this page, $area the App\Enums\SearchArea, $words the words typed, and
     $previous and $next the addresses of the pages beside, or null.
 --}}
 @php

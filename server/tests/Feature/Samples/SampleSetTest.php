@@ -9,13 +9,13 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventState;
 use App\Enums\Memberships\Standing;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -102,7 +102,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(1, DB::table('rooms')->where('name', SampleSetWords::RETIRED_ROOM)->whereNotNull('retired_at')->count());
         $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
-        $this->assertSame(15, DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', 'like', '%.sample@example.org')->count());
+        $this->assertSame(15, DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
@@ -421,7 +421,7 @@ final class SampleSetTest extends ApiTestCase
         $checked = 0;
         foreach (SampleRoster::of(SampleSize::small()) as $sample) {
             foreach ($records->contactPoints($this->person($sample->firstName)) as $point) {
-                if ($point->kind === ContactPointKind::Email) {
+                if ($point->type === ContactPointType::Email) {
                     $this->assertStringEndsWith('@example.org', $point->value);
                 } else {
                     $this->assertMatchesRegularExpression('/^\+1\d{3}55501\d\d$/', $point->value);
@@ -457,7 +457,7 @@ final class SampleSetTest extends ApiTestCase
     private function person(string $firstName): Person
     {
         $email = strtolower($firstName).'.sample@example.org';
-        $key = DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', $email)->value('person_id');
+        $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $email)->value('person_id');
 
         return (new Person)->newQuery()->whereKey((int) $key)->sole();
     }
@@ -558,6 +558,6 @@ final class SampleSetTest extends ApiTestCase
      */
     private function asSystem(\Closure $work): mixed
     {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'sampleData'), $work);
+        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
     }
 }

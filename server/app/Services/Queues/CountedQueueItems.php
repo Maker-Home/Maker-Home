@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
  * The items of a queue a place was told of without a post of their own (docs/design.md QUE-4, D154): the
  * working table `queue_items_counted`, and the one way it is read and written.
  *
- * An item is known by its origin, the one its own post has: the queue, the kind and id of its record and
+ * An item is known by its origin, the one its own post has: the queue, the type and id of its record and
  * the moment its fact began, so an item that leaves and comes back is a new item. A row says that item
  * needs no post of its own at one place, because a line that said how many more new items came counted
  * it, named by that line's origin, or because it was already waiting when the place began to be posted
@@ -46,7 +46,7 @@ final readonly class CountedQueueItems
      */
     public static function itemOrigin(QueueKey $queue, QueueFact $fact): string
     {
-        return 'queueItem.'.$queue->value.'.'.$fact->kind->value.'.'.$fact->recordId->value.'.'.$fact->since->getTimestamp();
+        return 'queueItem.'.$queue->value.'.'.$fact->type->value.'.'.$fact->recordId->value.'.'.$fact->since->getTimestamp();
     }
 
     /**

@@ -34,10 +34,10 @@ final class EventPanelTest extends TestCase
         $this->assertSame(['One', CalendarTone::Teaching, ['Two', 'Three']], [$panel->mark, $panel->tone, $panel->marks]);
     }
 
-    public function test_an_event_with_no_category_is_marked_by_its_kind(): void
+    public function test_an_event_with_no_category_is_marked_by_its_type(): void
     {
         $this->assertSame(['Class', CalendarTone::Teaching], [self::panel(['categories' => []])->mark, self::panel(['categories' => []])->tone]);
-        $general = self::panel(['kind' => 'generalEvent', 'categories' => []]);
+        $general = self::panel(['type' => 'generalEvent', 'categories' => []]);
         $this->assertSame(['Event', CalendarTone::Plain, []], [$general->mark, $general->tone, $general->marks]);
     }
 
@@ -53,7 +53,7 @@ final class EventPanelTest extends TestCase
 
     public function test_an_event_whose_sign_up_is_elsewhere_says_so_and_has_no_seats_fact(): void
     {
-        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'], 'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'The front hall']]);
+        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'], 'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The front hall']]);
 
         $this->assertFalse($panel->sides);
         $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
@@ -69,7 +69,7 @@ final class EventPanelTest extends TestCase
         $this->assertSame(['From Wed 2 January', '6:00 pm to 9:00 pm'], $weekly->facts[0]['value']);
         $this->assertSame('Meets on Wed 2 January, Wed 9 January and Wed 16 January.', $weekly->meetingDays);
 
-        $mixed = self::panel(['kind' => 'generalEvent', 'meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-03T18:00:00Z')]]);
+        $mixed = self::panel(['type' => 'generalEvent', 'meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-03T18:00:00Z')]]);
         $this->assertSame(['Event · 2 meetings', CalendarTone::Plain], [$mixed->mark, $mixed->tone]);
         $this->assertSame('Meets on Wed 2 January and Thu 3 January.', $mixed->meetingDays);
     }
@@ -100,13 +100,13 @@ final class EventPanelTest extends TestCase
     public function test_where_names_the_room_or_online_and_no_place_is_no_fact(): void
     {
         $this->assertSame('Room one', self::panel()->facts[1]['value']);
-        $this->assertSame('Online', self::panel(['place' => ['kind' => 'online', 'room' => null, 'words' => null]])->facts[1]['value']);
+        $this->assertSame('Online', self::panel(['place' => ['type' => 'online', 'room' => null, 'words' => null]])->facts[1]['value']);
         $this->assertNotContains('Where', array_column(self::panel(['place' => null])->facts, 'label'));
     }
 
     public function test_what_it_asks_is_the_servers_words_in_one_line(): void
     {
-        $panel = self::panel(['asks' => [['kind' => 'membersOnly', 'words' => 'It is for members only.'], ['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'waiver', 'words' => 'You sign the liability waiver first.']]]);
+        $panel = self::panel(['asks' => [['type' => 'membersOnly', 'words' => 'It is for members only.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]);
 
         $this->assertSame('It is for members only. Ages 16 and up. You sign the liability waiver first.', $panel->asks, 'A mark is made a sentence; a sentence is kept as it is.');
         $this->assertNull(self::panel()->asks);
@@ -163,9 +163,9 @@ final class EventPanelTest extends TestCase
     private static function event(array $fields = []): CalendarEvent
     {
         return CalendarEvent::fromArray(C::given([
-            'id' => str_repeat('e', 22), 'title' => 'Sample class', 'description' => 'A sample class.', 'kind' => 'class',
+            'id' => str_repeat('e', 22), 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
-            'place' => ['kind' => 'room', 'room' => ['id' => str_repeat('r', 22), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'room', 'room' => ['id' => str_repeat('r', 22), 'name' => 'Room one'], 'words' => null],
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],

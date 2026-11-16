@@ -43,7 +43,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         $this->assertSame([0, 4000], [$read($made['freeForMembers'])['prices']['member']['amount'], $read($made['freeForMembers'])['prices']['nonmember']['amount']]);
         $this->assertSame('none', $read($made['openNight'])['registration']);
         $elsewhere = $read($made['elsewhere']);
-        $this->assertSame(['elsewhere', 'elsewhere', 'The parking lot'], [$elsewhere['registration'], $elsewhere['place']['kind'], $elsewhere['place']['words']]);
+        $this->assertSame(['elsewhere', 'elsewhere', 'The parking lot'], [$elsewhere['registration'], $elsewhere['place']['type'], $elsewhere['place']['words']]);
         $series = $read($made['series']);
         $this->assertCount(4, $series['meetings']);
         $this->assertSame(1, count(array_unique(array_map(static fn (array $meeting): string => (new \DateTimeImmutable($meeting['startsAt']))->format('l'), $series['meetings']))), 'The meetings are a week apart.');

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\People\PersonMerger;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -58,8 +58,8 @@ final class CheckAccessTest extends AccessTestCase
             $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0], $response->json());
             $records = $this->recordsAfter($before);
             $this->assertCount(1, $records);
-            $this->assertSame([$person?->id, $person === null ? null : AccessCredentialKind::PrintedCode, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
-                $records[0]->person_id, $records[0]->credential_kind, $records[0]->allowed, $records[0]->reason,
+            $this->assertSame([$person?->id, $person === null ? null : AccessCredentialType::PrintedCode, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
+                $records[0]->person_id, $records[0]->credential_type, $records[0]->allowed, $records[0]->reason,
             ]);
             if (! $allowed && $person !== null) {
                 $words = preg_split('/\s+/', $person->name) ?: [];
@@ -108,7 +108,7 @@ final class CheckAccessTest extends AccessTestCase
 
         $records = $this->recordsAfter($before);
         $this->assertSame([$key->id, null], [$records[0]->integration_key_id, $records[1]->integration_key_id]);
-        $entries = DB::table('audit_entries')->where('record_kind', 'accessRecord')->whereIn('record_public_id', [$records[0]->public_id, $records[1]->public_id])->orderBy('sequence')->get();
+        $entries = DB::table('audit_entries')->where('record_type', 'accessRecord')->whereIn('record_public_id', [$records[0]->public_id, $records[1]->public_id])->orderBy('sequence')->get();
         $this->assertCount(2, $entries, 'Each record is written through the audit path.');
         $this->assertSame($admin['person']->public_id, $entries->last()?->actor_person_id);
     }
@@ -139,7 +139,7 @@ final class CheckAccessTest extends AccessTestCase
         $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]], 'Equal bodies.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]], 'Equal records, but for their ids and moments.');
         $this->assertNull($records[0]['person_id']);
-        $this->assertNull($records[0]['credential_kind']);
+        $this->assertNull($records[0]['credential_type']);
         $this->assertSame([$statements[0], $statements[0]], [$statements[1], $statements[2]], 'The same number of statements.');
         $this->assertCount(1, $logs[0]);
         $this->assertSame([$logs[0], $logs[0]], [$logs[1], $logs[2]], 'Equal log lines.');
@@ -187,7 +187,7 @@ final class CheckAccessTest extends AccessTestCase
 
         $this->assertSame($kept->id, $this->stored(AccessRecord::class)->whereKey($record->id)->value('person_id'));
         $this->assertSame(0, $this->stored(AccessRecord::class)->where('person_id', $merged->id)->count());
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'accessRecord')->where('record_public_id', $record->public_id)->where('action', 'updated')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'accessRecord')->where('record_public_id', $record->public_id)->where('action', 'updated')->count());
     }
 
     /**

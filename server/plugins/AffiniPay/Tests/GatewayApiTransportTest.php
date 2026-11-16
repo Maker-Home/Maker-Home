@@ -17,7 +17,7 @@ use Tests\Support\MemoryLogger;
  * call that writes is posted as JSON with the secret key as the HTTP Basic user and no password, a
  * redirect is answered as its status and not followed, an untrusted certificate is never spoken to, an
  * answer past the size limit is a failure, and a closed port is a time-out; a transfer that failed is
- * logged with its kind and its cURL error number alone, so a certificate refused is told apart from a
+ * logged with its type and its cURL error number alone, so a certificate refused is told apart from a
  * port that is closed.
  */
 final class GatewayApiTransportTest extends TestCase
@@ -114,9 +114,9 @@ final class GatewayApiTransportTest extends TestCase
     }
 
     /**
-     * A failed transfer is logged with its kind and its curl error alone, so a refused certificate is told from a closed port.
+     * A failed transfer is logged with its type and its curl error alone, so a refused certificate is told from a closed port.
      */
-    public function test_a_failed_transfer_is_logged_with_its_kind_and_its_curl_error_alone_so_a_refused_certificate_is_told_from_a_closed_port(): void
+    public function test_a_failed_transfer_is_logged_with_its_type_and_its_curl_error_alone_so_a_refused_certificate_is_told_from_a_closed_port(): void
     {
         $listener = $this->listen(self::$untrusted, 'body', '{"id":"merch_1aB2"}');
         $closed = 'https://localhost:'.TlsListener::closedPort();

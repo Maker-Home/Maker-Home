@@ -8,7 +8,7 @@ use App\Enums\Services\ServiceTakenBy;
 
 /**
  * The facts of an extra service to be made (docs/design.md SVC-1, SVC-3). It is made in the class of its
- * kind of line; the tax table sets it apart in another (PAY-67).
+ * type of line; the tax table sets it apart in another (PAY-67).
  */
 final readonly class NewService
 {

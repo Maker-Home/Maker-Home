@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -143,7 +143,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $kept = $this->savedFake($other, $old);
         $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodKind::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $missing = 'fake-pm-succeeded-missing'.bin2hex(random_bytes(3));
         $notThere = 'fake-pm-succeeded-nowhere'.bin2hex(random_bytes(3));
 
@@ -166,7 +166,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $this->assertSame([null, null], [$waiting->saved_at, $waiting->ended_at], 'A method the new company does not hold yet waits: it may still be bringing them in.');
 
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
-        $this->company->handedOver[$notThere] = new PaymentSavedMethod($notThere, PaymentMethodKind::Card, 'Fake', $kept->last_four, $kept->expiry_month, $kept->expiry_year);
+        $this->company->handedOver[$notThere] = new PaymentSavedMethod($notThere, PaymentMethodType::Card, 'Fake', $kept->last_four, $kept->expiry_month, $kept->expiry_year);
         $this->settle();
         $this->work();
         $this->assertSame($waiting->id, $this->app->make(PaymentMethods::class)->savedFor($other)?->id, 'Read again on the next run, it is held and becomes the saved one.');

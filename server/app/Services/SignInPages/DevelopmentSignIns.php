@@ -52,7 +52,7 @@ final readonly class DevelopmentSignIns
     /**
      * Whether a session's development sign-in makes its role's powers live now: it is a browser's, one was
      * recorded on it, and its person is still the sample admin with no second factor, on a developer's
-     * machine. A session of any other kind proves nothing.
+     * machine. A session of any other type proves nothing.
      *
      * @param  SignInSession  $session  A browser's live session, with its person.
      */

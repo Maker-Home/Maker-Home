@@ -63,7 +63,7 @@ final class SavedViewsTest extends ReportsTestCase
         $this->assertTrue(Permission::ReportsSavedViewOwn->personOnly());
         $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => [Permission::ReportsSavedViewOwn->value],
         ], $admin)->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission');
 

@@ -93,7 +93,7 @@ final class AdminSupportTest extends TestCase
         $this->assertNull(FormFaults::fromSession(new Store('test', new ArraySessionHandler(1)))->refusal);
     }
 
-    public function test_one_store_carries_a_refusal_and_a_done_sentence_to_every_kind_of_page(): void
+    public function test_one_store_carries_a_refusal_and_a_done_sentence_to_every_type_of_page(): void
     {
         $session = new Store('test', new ArraySessionHandler(1));
         $session->start();
@@ -119,10 +119,6 @@ final class AdminSupportTest extends TestCase
         $this->assertSame('Chat direct message', Words::of('chatDirectMessage'));
         $this->assertSame('Grace', Words::of(Standing::Grace));
         $this->assertSame('Paid through', Words::of('-paidThrough'));
-        $this->assertSame('Line type', Words::of('lineKind'));
-        $this->assertSame('Id type seen', Words::of('idKindSeen'));
-        $this->assertSame('Hardware types', Words::of('hardwareKinds'));
-        $this->assertSame('Kindness', Words::of('kindness'));
     }
 
     public function test_a_person_form_sends_an_empty_part_as_none_and_keeps_what_was_typed(): void

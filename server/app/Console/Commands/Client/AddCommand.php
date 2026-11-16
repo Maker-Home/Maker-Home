@@ -132,7 +132,7 @@ final class AddCommand extends Command
             return $this->refuse('--own-sign-in-pages is about the frontend\'s key: give it with --frontend-key.');
         }
         $permissions = $ownPages ? [Permission::SystemCallerAddressState, Permission::SystemSignInPass] : [Permission::SystemCallerAddressState];
-        $allowed = $withKey ? $rules->kindForNamedMaker($person, $permissions, null) : null;
+        $allowed = $withKey ? $rules->typeForNamedMaker($person, $permissions, null) : null;
         if ($allowed instanceof Refusal) {
             return $this->refuse('--for names nobody who may make a frontend\'s key: '.$allowed->message);
         }

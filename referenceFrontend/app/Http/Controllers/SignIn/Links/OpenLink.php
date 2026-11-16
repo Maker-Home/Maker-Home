@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\Links;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\FrontendLinkKind;
+use App\ApiClient\FrontendLinkType;
 use App\ApiClient\OpenSignInLinkRequest;
 use App\ApiClient\Refusal;
 use App\Services\SignIn\LinkPages;
@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
  * SEC-32, D199). It draws no page, whatever happens. The secret is passed on once, in the body of
  * `openSignInLink`, and the browser is sent on at once to a page whose address holds none: the press page
  * for a sign-in link, and for a reset link the second factor's step where the server asks it first, else
- * the new password; a kind of link a newer server may send and this frontend does not know is said not to
+ * the new password; a type of link a newer server may send and this frontend does not know is said not to
  * work here. A refusal, and a call that fails, are kept for the page that says the link does not work,
  * which draws them; a failure is reported as any other is. Opening a link never acts (S-13), and each
  * opening has the id of its own the server answered, which the next page's form carries back
@@ -79,9 +79,9 @@ final readonly class OpenLink
             return self::unstored($this->pages->landingRefused($opened));
         }
         $this->pages->keep(OpenedLink::of($opened));
-        $next = match ($opened->kind) {
-            FrontendLinkKind::SignIn => LinkPaths::EMAILED_LINK,
-            FrontendLinkKind::PasswordReset => $opened->secondFactorFirst ? LinkPaths::SECOND_FACTOR_FOR_LINK : LinkPaths::NEW_PASSWORD,
+        $next = match ($opened->type) {
+            FrontendLinkType::SignIn => LinkPaths::EMAILED_LINK,
+            FrontendLinkType::PasswordReset => $opened->secondFactorFirst ? LinkPaths::SECOND_FACTOR_FOR_LINK : LinkPaths::NEW_PASSWORD,
             default => LinkPaths::LINK_NOT_WORKING,
         };
 

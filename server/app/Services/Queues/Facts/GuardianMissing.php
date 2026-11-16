@@ -9,7 +9,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Memberships\Standing;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Guardianship;
 use App\Models\People\HouseholdMember;
@@ -119,7 +119,7 @@ final readonly class GuardianMissing implements QueueReader
     private function factsOf(array $people): array
     {
         $members = $this->membersOf(array_values(array_filter($people, fn (Person $person): bool => $this->ages->isKnownUnder18($person))));
-        $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordKind(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
+        $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordType(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
         $joined = $this->coveredSince($members);
         $items = [];
         foreach ($members as $person) {
@@ -129,7 +129,7 @@ final readonly class GuardianMissing implements QueueReader
                     $since = $later;
                 }
             }
-            $items[] = new QueueFact(QueueRecordKind::Person, $person->publicId(), $person, $since->toDateTimeImmutable());
+            $items[] = new QueueFact(QueueRecordType::Person, $person->publicId(), $person, $since->toDateTimeImmutable());
         }
 
         return $items;

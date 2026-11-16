@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
 use Illuminate\Support\Facades\DB;
@@ -31,12 +31,12 @@ final class LinkExchangeRacesTest extends SignInTestCase
         $person = $this->people->person();
         // The recovery part registers its own cases at boot; the test's stand-in, a case that is its person, takes their place.
         $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $person->public_id ? new LinkSubject($person, $person) : null);
-        $this->app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, static fn (string $id): bool => true);
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $person->public_id);
+        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
+        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
         $this->assertIsString($secret);
 
         $answers = $this->runTogether($secret, 2);

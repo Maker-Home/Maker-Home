@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * SEC-59, SEC-20, R91): it is kept in the browser's session for the press, and the answer says what is
  * about to be done. Opening gives nothing.
  *
- * A link that is used, has run out, was never given or is for another kind is `linkNotWorking`; one whose
+ * A link that is used, has run out, was never given or is for another type is `linkNotWorking`; one whose
  * proof waits on a sign-in session this browser is not signed in to is `signInNeeded`, so the page says
  * to open it where the person is signed in. Every rule of it is {@see ProofGiving}'s.
  */

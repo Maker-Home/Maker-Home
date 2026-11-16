@@ -102,12 +102,12 @@ final class SettingsServiceProvider extends ServiceProvider
      * Say which master key this process holds. Null, since an answer to the worker's turn of its loop that
      * is not null would stop it.
      *
-     * @param  string  $kind  What the process is.
+     * @param  string  $type  What the process is.
      * @param  ?string  $connection  The queue connection a worker drains; null for the scheduler.
      */
-    private function reported(string $kind, ?string $connection = null): null
+    private function reported(string $type, ?string $connection = null): null
     {
-        $this->app->make(ProcessMasterKeys::class)->report($kind, $connection);
+        $this->app->make(ProcessMasterKeys::class)->report($type, $connection);
 
         return null;
     }

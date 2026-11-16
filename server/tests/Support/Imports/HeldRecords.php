@@ -7,7 +7,7 @@ namespace Tests\Support\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Support\Refusal;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -177,7 +177,7 @@ final class HeldRecords
     public function answerInstead(string $plugin, ImportRequest $request): ImportPage|Refusal|null
     {
         $this->requests[$plugin][] = [$request, DB::transactionLevel()];
-        if (isset($this->slow[$plugin]) && ! $request->outline && in_array($request->kind, [ImportKind::Invoices, ImportKind::Payments], true)) {
+        if (isset($this->slow[$plugin]) && ! $request->outline && in_array($request->type, [ImportType::Invoices, ImportType::Payments], true)) {
             Carbon::setTestNow(Carbon::now()->addSeconds($this->slow[$plugin]));
         }
         if (isset($this->endless[$plugin])) {

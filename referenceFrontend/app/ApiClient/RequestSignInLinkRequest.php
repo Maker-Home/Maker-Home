@@ -13,11 +13,11 @@ final readonly class RequestSignInLinkRequest
      * The fields, as the contract names them.
      *
      * @param  string  $address  The address typed. A link goes to it only where somebody may sign in with it; the answer is the same either way.
-     * @param  FrontendLinkKind  $kind  What the link is to do: sign the browser in, or set a new password.
+     * @param  FrontendLinkType  $type  What the link is to do: sign the browser in, or set a new password.
      */
     public function __construct(
         public string $address,
-        public FrontendLinkKind $kind,
+        public FrontendLinkType $type,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class RequestSignInLinkRequest
     {
         return new self(
             address: Decode::asString(Decode::field($data, 'address')),
-            kind: Decode::case(FrontendLinkKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(FrontendLinkType::class, Decode::asString(Decode::field($data, 'type'))),
         );
     }
 
@@ -44,7 +44,7 @@ final readonly class RequestSignInLinkRequest
     {
         $fields = [];
         $fields['address'] = $this->address;
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
 
         return $fields;
     }

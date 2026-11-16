@@ -11,18 +11,18 @@ use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\Seams\SeamDefault;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
-use App\Enums\Pricing\ClaimingOrderKind;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Services\Seams\PlanOnRecordTermPlans;
@@ -45,7 +45,7 @@ use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SeamDefaultsMade;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\Seams\WaitingSeams;
 use App\Support\Search\SearchSources;
 use App\Support\Services\NoUnitsHeld;
@@ -68,7 +68,7 @@ use Tests\TestCase;
 
 /**
  * What still waits for the part that fulfils it, since a seam is bound before it is fulfilled: each seam
- * still at its default, each default a wrapper still holds, and each kind of line, reason for a hold, kind
+ * still at its default, each default a wrapper still holds, and each type of line, reason for a hold, type
  * of link and queue that no part has registered is named, and `mh seams waiting` fails while any is. Once
  * the tree declares its phase whole, nothing may wait.
  *
@@ -81,20 +81,20 @@ final class WaitingSeamsTest extends TestCase
     {
         $waiting = $this->atDefaults()->waiting();
 
-        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(ClaimingOrderKind::cases()) + count(QueueKey::cases()) + count(HoldingLimitKind::cases())
-            + count(SinglePurposeLinkKind::cases()) + count(SearchGroup::cases()) + 1, $waiting);
+        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkType::cases()) + count(ClaimingOrderType::cases()) + count(QueueKey::cases()) + count(HoldingLimitType::cases())
+            + count(SinglePurposeLinkType::cases()) + count(SearchGroup::cases()) + 1, $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
         $this->assertContains('The seam App\Contracts\Services\UnitOccupancy is still answered by its default, App\Support\Services\NoUnitsHeld.', $waiting);
-        $this->assertContains('No source of things to bill answers the kind of line membershipTerm, so the schedule never bills it.', $waiting);
+        $this->assertContains('No source of things to bill answers the type of line membershipTerm, so the schedule never bills it.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
-        $this->assertContains('No part owns the kind of link stopDonation, so a link of it works for no record.', $waiting);
+        $this->assertContains('No part owns the type of link stopDonation, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting);
-        $this->assertContains('No part answers whether an order of the kind charge is live, so a claim of a discount code it holds counts until it is released.', $waiting);
+        $this->assertContains('No part answers whether an order of the type charge is live, so a claim of a discount code it holds counts until it is released.', $waiting);
         $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
-        $this->assertContains('No part answers for the records of the kind mailingList, so no holding can be limited to one.', $waiting);
-        $this->assertContains('No part finds the records of the kind of link payOverdue, so no link of it is sent.', $waiting);
+        $this->assertContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting);
+        $this->assertContains('No part finds the records of the type of link payOverdue, so no link of it is sent.', $waiting);
         $this->assertContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting);
         $this->assertContains('No part offers a source of the search group people, so nothing of it is found.', $waiting);
     }
@@ -106,11 +106,11 @@ final class WaitingSeamsTest extends TestCase
         $this->assertSame(['No part offers a source of the search group plugins, so nothing of it is found.'], $this->whole(searchSources: $sources)->waiting());
     }
 
-    public function test_a_kind_of_link_owned_and_whose_records_no_part_finds_is_named(): void
+    public function test_a_type_of_link_owned_and_whose_records_no_part_finds_is_named(): void
     {
         $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::Donation);
 
-        $this->assertSame(['No part finds the records of the kind of link stopDonation, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
+        $this->assertSame(['No part finds the records of the type of link stopDonation, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
     }
 
     public function test_a_text_notice_of_the_phase_declared_without_the_text_channel_is_named(): void
@@ -150,14 +150,14 @@ final class WaitingSeamsTest extends TestCase
         );
     }
 
-    public function test_a_registry_with_one_entry_still_names_each_kind_it_lacks(): void
+    public function test_a_registry_with_one_entry_still_names_each_type_it_lacks(): void
     {
         $sources = new DueItemSources;
-        $sources->add('sampleSource', [InvoiceLineKind::MembershipTerm, InvoiceLineKind::Fee], static fn (): SampleDueItemSource => new SampleDueItemSource);
+        $sources->add('sampleSource', [InvoiceLineType::MembershipTerm, InvoiceLineType::Fee], static fn (): SampleDueItemSource => new SampleDueItemSource);
 
         $this->assertSame([
-            'No source of things to bill answers the kind of line serviceTerm, so the schedule never bills it.',
-            'No source of things to bill answers the kind of line donation, so the schedule never bills it.',
+            'No source of things to bill answers the type of line serviceTerm, so the schedule never bills it.',
+            'No source of things to bill answers the type of line donation, so the schedule never bills it.',
         ], $this->whole(dueItems: $sources)->waiting());
         $this->assertSame(
             ['No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.'],
@@ -253,16 +253,16 @@ final class WaitingSeamsTest extends TestCase
         $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCases is still answered by its default, App\Support\Seams\RefusingRecoveryCases.', $waiting, 'The recovery part fulfils the cases of failed payments.');
         $this->assertNotContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
         $this->assertNotContains('The seam App\Contracts\Services\UnitOccupancy is still answered by its default, App\Support\Services\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
-        foreach (['membershipTerm' => 'The billing part', 'serviceTerm' => 'The holdings part'] as $kind => $part) {
-            $this->assertNotContains("No source of things to bill answers the kind of line {$kind}, so the schedule never bills it.", $waiting, "{$part} is the source of {$kind}.");
+        foreach (['membershipTerm' => 'The billing part', 'serviceTerm' => 'The holdings part'] as $type => $part) {
+            $this->assertNotContains("No source of things to bill answers the type of line {$type}, so the schedule never bills it.", $waiting, "{$part} is the source of {$type}.");
         }
-        foreach (['payOverdue' => 'The recovery part', 'confirmSubscription' => 'The mailing lists part', 'manageSubscriptions' => 'The mailing lists part'] as $kind => $part) {
-            $this->assertNotContains("No part owns the kind of link {$kind}, so a link of it works for no record.", $waiting, "{$part} owns the links of {$kind}.");
-            $this->assertNotContains("No part finds the records of the kind of link {$kind}, so no link of it is sent.", $waiting, "{$part} finds the records of the links of {$kind}.");
+        foreach (['payOverdue' => 'The recovery part', 'confirmSubscription' => 'The mailing lists part', 'manageSubscriptions' => 'The mailing lists part'] as $type => $part) {
+            $this->assertNotContains("No part owns the type of link {$type}, so a link of it works for no record.", $waiting, "{$part} owns the links of {$type}.");
+            $this->assertNotContains("No part finds the records of the type of link {$type}, so no link of it is sent.", $waiting, "{$part} finds the records of the links of {$type}.");
         }
         $this->assertNotContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting, 'The recovery part declares its payment problem with the text channel.');
         $this->assertNotContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting, 'The payment reports part declares the queue of disputes.');
-        $this->assertNotContains('No part answers for the records of the kind mailingList, so no holding can be limited to one.', $waiting, 'The mailing lists part answers for its lists.');
+        $this->assertNotContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting, 'The mailing lists part answers for its lists.');
     }
 
     public function test_a_tree_that_declares_its_phase_whole_has_nothing_waiting(): void
@@ -289,7 +289,7 @@ final class WaitingSeamsTest extends TestCase
         return new WaitingSeams(
             new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
             new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
-            new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords,
+            new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords,
             new LinkSubjects, new NotificationCatalogue, new SearchSources, new SeamDefaultsMade, $whole,
         );
     }
@@ -301,11 +301,11 @@ final class WaitingSeamsTest extends TestCase
      * @param  ?TermPlans  $termPlans  The plan of a term, else one that is no default.
      * @param  ?PaymentReports  $paymentReports  The taker of payment reports, else one that records.
      * @param  ?SubscriptionReports  $subscriptionReports  The taker of subscription reports, else one that records.
-     * @param  ?DueItemSources  $dueItems  The sources, else one answering every kind the schedule bills.
+     * @param  ?DueItemSources  $dueItems  The sources, else one answering every type the schedule bills.
      * @param  ?RenewalHolds  $holds  The holds, else one for every reason.
      * @param  ?QueueDeclarations  $queues  The queues, else every one declared.
      * @param  ?SeamDefaultsMade  $made  The defaults made, else none.
-     * @param  ?LinkSubjects  $linkSubjects  The finders of links' records, else one for every kind.
+     * @param  ?LinkSubjects  $linkSubjects  The finders of links' records, else one for every type.
      * @param  ?NotificationCatalogue  $notifications  The notifications, else each text notice of the phase by text.
      * @param  ?SearchSources  $searchSources  The sources of search, else one for every group.
      */
@@ -324,13 +324,13 @@ final class WaitingSeamsTest extends TestCase
     ): WaitingSeams {
         if ($dueItems === null) {
             $dueItems = new DueItemSources;
-            $dueItems->add('sampleSource', [InvoiceLineKind::MembershipTerm, InvoiceLineKind::ServiceTerm, InvoiceLineKind::Donation], static fn (): SampleDueItemSource => new SampleDueItemSource);
+            $dueItems->add('sampleSource', [InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm, InvoiceLineType::Donation], static fn (): SampleDueItemSource => new SampleDueItemSource);
         }
 
         return new WaitingSeams(
             new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
             $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
-            $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(),
+            $dueItems, $holds ?? $this->holds(), $this->linkTypes(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(),
             $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $made ?? new SeamDefaultsMade,
         );
     }
@@ -353,13 +353,13 @@ final class WaitingSeamsTest extends TestCase
     }
 
     /**
-     * The records of every kind a holding can be limited to, each answered for.
+     * The records of every type a holding can be limited to, each answered for.
      */
     private function limitRecords(): HoldingLimitRecords
     {
         $records = new HoldingLimitRecords;
-        foreach (HoldingLimitKind::cases() as $kind) {
-            $records->add($kind, static fn (string $recordId): bool => false);
+        foreach (HoldingLimitType::cases() as $type) {
+            $records->add($type, static fn (string $recordId): bool => false);
         }
 
         return $records;
@@ -400,20 +400,20 @@ final class WaitingSeamsTest extends TestCase
     }
 
     /**
-     * Link kinds each of which has an owner.
+     * Link types each of which has an owner.
      */
-    private function linkKinds(): SinglePurposeLinkKinds
+    private function linkTypes(): SinglePurposeLinkTypes
     {
-        $kinds = new SinglePurposeLinkKinds;
-        foreach (SinglePurposeLinkKind::cases() as $kind) {
-            $kinds->own($kind, static fn (string $recordId): bool => false);
+        $types = new SinglePurposeLinkTypes;
+        foreach (SinglePurposeLinkType::cases() as $type) {
+            $types->own($type, static fn (string $recordId): bool => false);
         }
 
-        return $kinds;
+        return $types;
     }
 
     /**
-     * The records of every kind of link found, but for one kind a test leaves out.
+     * The records of every type of link found, but for one type a test leaves out.
      *
      * @param  ?SinglePurposeLinkSubject  $except  The one left out, if any.
      */
@@ -454,13 +454,13 @@ final class WaitingSeamsTest extends TestCase
     }
 
     /**
-     * Each kind of claiming order answered for.
+     * Each type of claiming order answered for.
      */
     private function claimingOrders(): ClaimingOrders
     {
         $orders = new ClaimingOrders;
-        foreach (ClaimingOrderKind::cases() as $kind) {
-            $orders->register($kind, static fn (array $references): array => $references);
+        foreach (ClaimingOrderType::cases() as $type) {
+            $orders->register($type, static fn (array $references): array => $references);
         }
 
         return $orders;

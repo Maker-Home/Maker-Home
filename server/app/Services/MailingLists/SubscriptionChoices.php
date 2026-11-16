@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\MailingLists\MailingListCharge;
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
 use App\Models\People\Person;
@@ -57,8 +57,8 @@ final readonly class SubscriptionChoices
         $people ??= $address === null ? [] : $this->recipients->peopleAt($address);
         $choices = [];
         foreach ($this->lists->inUse() as $list) {
-            $inSet = $list->kind === MailingListKind::Computed && $this->recipients->anyInSet($list, $people);
-            $shown = $list->kind === MailingListKind::Computed
+            $inSet = $list->type === MailingListType::Computed && $this->recipients->anyInSet($list, $people);
+            $shown = $list->type === MailingListType::Computed
                 ? $inSet
                 : MailingListBook::takesSignUps($list) || ($address !== null && $this->subscriptions->hasActedOn($list, $address));
             if ($shown) {
@@ -140,7 +140,7 @@ final readonly class SubscriptionChoices
                     if ($refused !== null) {
                         return $refused;
                     }
-                    $inSet = $list->kind === MailingListKind::Computed && $this->recipients->anyInSet($list, $people);
+                    $inSet = $list->type === MailingListType::Computed && $this->recipients->anyInSet($list, $people);
 
                     return new MailingListChoice($list, $this->subscriptions->isOn($list, $address, $inSet), $choice->changeable);
                 }
@@ -169,7 +169,7 @@ final readonly class SubscriptionChoices
         if (! $choice->changeable) {
             return MailingListBook::inChargeElsewhere();
         }
-        $inSet = $choice->list->kind === MailingListKind::Computed && $this->recipients->anyInSet($choice->list, $people);
+        $inSet = $choice->list->type === MailingListType::Computed && $this->recipients->anyInSet($choice->list, $people);
         $wanted
             ? $this->subscriptions->subscribe($choice->list, $address, $chose, $inSet)
             : $this->subscriptions->unsubscribe($address, $choice->list, $left, $inSet);

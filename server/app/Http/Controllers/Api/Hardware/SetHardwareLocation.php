@@ -45,7 +45,7 @@ final readonly class SetHardwareLocation
     public function __invoke(SetHardwareLocationRequest $request, HardwareRecord $hardwareId): Hardware|Refusal
     {
         $caller = Caller::of($request);
-        $target = $this->places->target($caller, $hardwareId->kindOf(), $request->type(), $request->id(), '');
+        $target = $this->places->target($caller, $hardwareId->typeOf(), $request->type(), $request->id(), '');
         if ($target instanceof Refusal) {
             return $target;
         }

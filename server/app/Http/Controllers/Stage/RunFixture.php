@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Stage;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\EnvironmentName;
 use App\Enums\LogContextKey;
 use App\Support\Api\AddressFacts;
@@ -74,8 +74,8 @@ final readonly class RunFixture
         $requestId = $this->context->get(LogContextKey::RequestId->value);
         $actor = new Actor(
             ActorOrigin::Request,
-            ActorKind::System,
-            CredentialKind::None,
+            ActorType::System,
+            CredentialType::None,
             is_string($requestId) ? $requestId : null,
             cause: self::CAUSE,
             connectionAddress: AddressFacts::of($request)->connectionAddress,

@@ -6,7 +6,7 @@ namespace App\Services\Queues\Facts;
 
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Notifications\Channel;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\Notifications\DoNotSendAddress;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -75,7 +75,7 @@ final readonly class Unreachable implements QueueReader
         $points = ContactPoint::query()
             ->select(['person_id'])
             ->selectSub($listed, 'listed_at')
-            ->where('kind', 'email')
+            ->where('type', 'email')
             ->where('for_messages', true)
             ->whereExists(static function (Builder $list): void {
                 $list->selectRaw('1')->from('do_not_send_addresses')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)');
@@ -101,7 +101,7 @@ final readonly class Unreachable implements QueueReader
         $items = [];
         foreach ($people as $person) {
             if (! in_array(true, array_column($reached, $person->id), true)) {
-                $items[] = new QueueFact(QueueRecordKind::Person, $person->publicId(), $person, CarbonImmutable::parse($listedAt[$person->id])->toDateTimeImmutable());
+                $items[] = new QueueFact(QueueRecordType::Person, $person->publicId(), $person, CarbonImmutable::parse($listedAt[$person->id])->toDateTimeImmutable());
             }
         }
 

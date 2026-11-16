@@ -267,7 +267,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
     private function changePhonePoint(Person $person, \Closure $change): void
     {
         $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person, $change): bool {
-            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'phone')->where('for_messages', true)->firstOrFail();
+            $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
             $change($point);
             $point->save();
 

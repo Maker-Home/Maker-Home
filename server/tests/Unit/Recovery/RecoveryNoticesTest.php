@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Recovery;
 
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Recovery\RecoveryCause;
@@ -63,9 +63,9 @@ final class RecoveryNoticesTest extends TestCase
                 $before = count($step->channels);
             }
         }
-        $this->assertSame(RecoveryNotices::DUES, RecoveryNotices::sequenceOf(InvoiceLineKind::MembershipTerm));
-        $this->assertSame(RecoveryNotices::SERVICE, RecoveryNotices::sequenceOf(InvoiceLineKind::ServiceTerm));
-        $this->assertSame(RecoveryNotices::DONATION, RecoveryNotices::sequenceOf(InvoiceLineKind::Donation));
+        $this->assertSame(RecoveryNotices::DUES, RecoveryNotices::sequenceOf(InvoiceLineType::MembershipTerm));
+        $this->assertSame(RecoveryNotices::SERVICE, RecoveryNotices::sequenceOf(InvoiceLineType::ServiceTerm));
+        $this->assertSame(RecoveryNotices::DONATION, RecoveryNotices::sequenceOf(InvoiceLineType::Donation));
         $this->assertTrue(RecoveryNotices::carriesLink(RecoveryNotices::DUES));
         $this->assertFalse(RecoveryNotices::carriesLink(RecoveryNotices::COME_BACK_SEQUENCE));
         $this->assertFalse(RecoveryNotices::carriesLink(RecoveryNotices::METHOD_REQUEST));

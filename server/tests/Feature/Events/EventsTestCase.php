@@ -7,7 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Http\Requests\Events\CancelEventRequest;
 use App\Http\Requests\Events\ChangeEventRequest;
@@ -178,7 +178,7 @@ abstract class EventsTestCase extends MembershipsTestCase
      */
     protected static function elsewhere(): EventPlaceInput
     {
-        return new EventPlaceInput(EventPlaceKind::Elsewhere, words: 'The parking lot');
+        return new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot');
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Enums\Integrations\PluginFaultKind;
+use App\Enums\Integrations\PluginFaultType;
 use App\Enums\LogContextKey;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * A fault is kept even when the operation or the job it happened in rolls back, through
  * {@see RollbackProofWrites}. Each one is also logged at error, which raises the alert and reaches the
  * system faults queue (LOG-5) once, as the fault, since the line names it ({@see LOGGED_FAULT_ID}), with
- * the plugin's name, the action, the kind and the summary, and never anything the call carried. The
+ * the plugin's name, the action, the type and the summary, and never anything the call carried. The
  * action, what the plugin was asked to do, is a name of code and is kept in a field of its own; the
  * summary holds the words alone (D204). Faults are purged by age, a setting; the recent ones are those
  * of the last day.
@@ -69,12 +69,12 @@ final readonly class PluginFaults
      * @param  InstalledPlugin  $plugin  The plugin that faulted.
      * @param  string  $action  What it was asked to do, as `<capability>.<call>`: a name of code, kept in a
      *                          field of its own and never written into the summary.
-     * @param  PluginFaultKind  $kind  How it faulted.
+     * @param  PluginFaultType  $type  How it faulted.
      * @param  string  $summary  What happened, in words that carry no secret and nothing of a call.
      */
-    public function record(InstalledPlugin $plugin, string $action, PluginFaultKind $kind, string $summary): void
+    public function record(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary): void
     {
-        $logged = ['plugin' => $plugin->name(), AlertHandler::ABOUT => 'plugin '.$plugin->name(), 'action' => $action, 'kind' => $kind->value, 'summary' => $summary];
+        $logged = ['plugin' => $plugin->name(), AlertHandler::ABOUT => 'plugin '.$plugin->name(), 'action' => $action, 'type' => $type->value, 'summary' => $summary];
         if ($plugin->recordId === null) {
             $this->log->error('Plugin fault', $logged);
 
@@ -86,7 +86,7 @@ final readonly class PluginFaults
         $row = [
             'public_id' => $faultId,
             'plugin_id' => $plugin->recordId,
-            'kind' => $kind->value,
+            'type' => $type->value,
             'action' => $action,
             'summary' => mb_substr($summary, 0, 1000),
             'request_id' => is_string($requestId) ? $requestId : null,
@@ -102,13 +102,13 @@ final readonly class PluginFaults
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<\stdClass>|Refusal Each row with `public_id`, `kind`, `action`, `summary`, `request_id` and
+     * @return Page<\stdClass>|Refusal Each row with `public_id`, `type`, `action`, `summary`, `request_id` and
      *                                 `occurred_at`; a refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(InstalledPlugin $plugin, PageRequest $page): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::PluginFaults)
-            ->select(['id', 'public_id', 'kind', 'action', 'summary', 'request_id', 'occurred_at'])
+            ->select(['id', 'public_id', 'type', 'action', 'summary', 'request_id', 'occurred_at'])
             ->where('plugin_id', $plugin->recordId ?? 0)
             ->orderByDesc('id');
 

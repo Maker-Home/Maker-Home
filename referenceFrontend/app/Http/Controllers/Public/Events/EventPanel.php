@@ -8,11 +8,11 @@ use App\ApiClient\CalendarAsk;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarNamed;
-use App\ApiClient\EventKind;
-use App\ApiClient\EventPlaceKind;
+use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventType;
 use App\ApiClient\Money;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
@@ -24,8 +24,8 @@ use App\Support\Admin\MoneyAmount;
  * which price the caller pays is the server's `priceFor`. It holds the words and decides nothing else.
  *
  * The first mark says how the event stands: "Drop-in" for one nobody registers for; for an event of
- * several meetings its kind and the count ("Class · 4 Wednesdays", or "Class · 3 meetings" where they
- * fall on different weekdays); otherwise its first category, or its kind where it names none. Its other
+ * several meetings its type and the count ("Class · 4 Wednesdays", or "Class · 3 meetings" where they
+ * fall on different weekdays); otherwise its first category, or its type where it names none. Its other
  * categories follow as plain marks, two at most. A course is the definition of a class, so the mark says
  * Class and never Course.
  *
@@ -222,8 +222,8 @@ final readonly class EventPanel
      */
     private static function marks(CalendarEvent $event, array $meetings): array
     {
-        $isClass = $event->kind === EventKind::ClassValue;
-        $kind = $isClass ? 'Class' : 'Event';
+        $isClass = $event->type === EventType::ClassValue;
+        $type = $isClass ? 'Class' : 'Event';
         $tone = $isClass ? CalendarTone::Teaching : CalendarTone::Plain;
         $categories = array_map(static fn (CalendarNamed $category): string => $category->name, $event->categories ?? []);
         if ($event->registration === EventRegistration::None) {
@@ -233,10 +233,10 @@ final readonly class EventPanel
             $weekdays = array_unique(array_map(static fn (array $meeting): string => $meeting[0]->format('l'), $meetings));
             $count = count($weekdays) === 1 ? count($meetings).' '.reset($weekdays).'s' : count($meetings).' meetings';
 
-            return [$kind.' · '.$count, $tone, array_slice($categories, 0, self::MORE_MARKS)];
+            return [$type.' · '.$count, $tone, array_slice($categories, 0, self::MORE_MARKS)];
         }
         if ($categories === []) {
-            return [$kind, $tone, []];
+            return [$type, $tone, []];
         }
 
         return [$categories[0], $tone, array_slice($categories, 1, self::MORE_MARKS)];
@@ -323,8 +323,8 @@ final readonly class EventPanel
 
         return match (true) {
             $place === null => null,
-            $place->kind === EventPlaceKind::Room => $place->room?->name,
-            $place->kind === EventPlaceKind::Online => 'Online',
+            $place->type === EventPlaceType::Room => $place->room?->name,
+            $place->type === EventPlaceType::Online => 'Online',
             default => $place->words,
         };
     }

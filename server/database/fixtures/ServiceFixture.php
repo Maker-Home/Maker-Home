@@ -46,7 +46,7 @@ final readonly class ServiceFixture
      * @param  bool  $numbered  Whether it hands out numbered units.
      * @param  ServiceTakenBy  $takenBy  Who may take it.
      * @param  ?string  $taxClassKey  The tax class its lines are set apart in, through the tax table on a
-     *                                sample accountant's advice; null for its kind's.
+     *                                sample accountant's advice; null for its type's.
      * @param  string  $currency  The currency of its prices: the organization's.
      */
     public function service(int $yearly = 6000, ?int $monthly = null, bool $numbered = true, ServiceTakenBy $takenBy = ServiceTakenBy::MembersInGoodStanding, ?string $taxClassKey = null, string $currency = 'USD'): Service

@@ -10,7 +10,7 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -48,14 +48,14 @@ final class EndMembershipTest extends MembershipsTestCase
             ->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('paidThrough', $this->fixture->day(-1))->assertJsonPath('assignment.endReason', 'Assigned to the wrong person.')
             ->assertJsonPath('assignment.reason', 'Sample assignment.');
         $this->assertSame([['fresh' => 'recent', 'operation' => 'endMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
-        $entry = DB::table('audit_entries')->where('record_kind', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin->public_id, 'endMembership'], [$entry->actor_person_id, $entry->operation_id]);
         $ended = $this->announced(HookName::MembershipEnded, $membership->public_id);
         $this->assertSame([['membershipId' => $membership->public_id, 'personId' => $holder->public_id, 'onDay' => $this->fixture->day(0), 'memberThroughAnother' => false]], $ended);
 
         $own = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $asHolder)->assertStatus(200);
         $own->assertJsonPath('standing', 'ended');
-        $this->assertSame(['kind' => 'volunteer'], $own->json('assignment'), 'The holder reads neither reason.');
+        $this->assertSame(['type' => 'volunteer'], $own->json('assignment'), 'The holder reads neither reason.');
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('standing', 'ended');
 
         $this->app->make(MembershipAnnouncements::class)->announceChanges();
@@ -69,7 +69,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $holder = $this->holderOf($wrong);
 
         $this->callOperation('PUT', $this->path($wrong), ['reason' => 'The wrong plan.', 'endsOn' => null], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
-        $again = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(), AssignmentKind::Volunteer, 'The right plan.', null, $admin);
+        $again = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(), AssignmentType::Volunteer, 'The right plan.', null, $admin);
 
         $this->assertCount(1, $this->announced(HookName::MembershipEnded, $wrong->public_id), 'A membership that was pending the day before still announces its end.');
         $this->assertInstanceOf(Membership::class, $again);
@@ -112,12 +112,12 @@ final class EndMembershipTest extends MembershipsTestCase
 
         $this->travel(10)->days();
         [, $later] = $this->signedIn(self::ADMIN);
-        $entries = DB::table('audit_entries')->where('record_kind', 'membership')->where('record_public_id', $membership->public_id)->count();
+        $entries = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->count();
         $this->callOperation('PUT', $path, ['reason' => 'Ended already.'], $later)->assertStatus(200)->assertJsonPath('endsOn', $this->fixture->day(-5))
             ->assertJsonPath('assignment.endReason', 'Ends sooner.');
         $this->callOperation('PUT', $path, ['reason' => 'Ended already.', 'endsOn' => $this->fixture->day(0)], $later)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
         $this->assertSame($this->fixture->day(-5), $this->endsOn($membership));
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_kind', 'membership')->where('record_public_id', $membership->public_id)->count(), 'A repeat of an end that has come writes nothing.');
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->count(), 'A repeat of an end that has come writes nothing.');
     }
 
     public function test_a_membership_no_admin_assigned_or_one_the_import_source_bills_is_refused_and_unchanged(): void
@@ -160,8 +160,8 @@ final class EndMembershipTest extends MembershipsTestCase
     {
         [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipList]);
         $plan = $this->fixture->plan();
-        $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, AssignmentKind::Volunteer, 'Long.', $this->fixture->day(60), $admin));
-        $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, AssignmentKind::Volunteer, 'Short.', $this->fixture->day(10), $admin));
+        $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, AssignmentType::Volunteer, 'Long.', $this->fixture->day(60), $admin));
+        $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, AssignmentType::Volunteer, 'Short.', $this->fixture->day(10), $admin));
         $open = $this->assigned($admin, null);
 
         $this->callOperation('PUT', $this->path($endedEarly), ['reason' => 'Left early.', 'endsOn' => $this->fixture->day(3)], $as)->assertStatus(200);
@@ -195,7 +195,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $second = $this->callOperation('PUT', $this->path($membership), $body, $as)->assertStatus(200);
 
         $this->assertSame($first->json('endsOn'), $second->json('endsOn'));
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->count());
         $this->assertCount(1, $this->announced(HookName::MembershipEnded, $membership->public_id));
     }
 
@@ -203,14 +203,14 @@ final class EndMembershipTest extends MembershipsTestCase
     {
         [$admin, $as] = $this->signedIn(self::ADMIN);
         ['membership' => $paid, 'household' => $household, 'payer' => $payer] = $this->fixture->family();
-        $assigned = $this->accepted($this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentKind::Sponsored, 'Sponsored.', null, $admin));
+        $assigned = $this->accepted($this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentType::Sponsored, 'Sponsored.', null, $admin));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));
         $this->assertSame($this->planOf($assigned)->id, $this->householdPlanId($household), 'Suspended, the newest still covers the household.');
 
         $this->callOperation('PUT', $this->path($assigned), ['reason' => 'Ended while suspended.'], $as)->assertStatus(200);
 
         $this->assertSame($this->planOf($paid)->id, $this->householdPlanId($household), 'The ended one covers it no longer, suspended or not.');
-        $this->callOperation('PUT', $this->path($this->accepted($this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentKind::Sponsored, 'Again.', null, $admin))), ['reason' => 'And this one.'], $as)->assertStatus(200);
+        $this->callOperation('PUT', $this->path($this->accepted($this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentType::Sponsored, 'Again.', null, $admin))), ['reason' => 'And this one.'], $as)->assertStatus(200);
         $this->assertSame($this->planOf($paid)->id, $this->householdPlanId($household));
     }
 
@@ -237,7 +237,7 @@ final class EndMembershipTest extends MembershipsTestCase
     private function assignedFamily(Person $admin): array
     {
         $household = $this->people->household();
-        $membership = $this->accepted($this->app->make(Memberships::class)->assign($household['payer'], $this->fixture->plan(4), AssignmentKind::Sponsored, 'Sample family assignment.', null, $admin));
+        $membership = $this->accepted($this->app->make(Memberships::class)->assign($household['payer'], $this->fixture->plan(4), AssignmentType::Sponsored, 'Sample family assignment.', null, $admin));
 
         return ['membership' => $membership, ...$household];
     }
@@ -270,7 +270,7 @@ final class EndMembershipTest extends MembershipsTestCase
      */
     private function assigned(Person $admin, ?string $endsOn): Membership
     {
-        return $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), AssignmentKind::Volunteer, 'Sample assignment.', $endsOn, $admin));
+        return $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), AssignmentType::Volunteer, 'Sample assignment.', $endsOn, $admin));
     }
 
     /**

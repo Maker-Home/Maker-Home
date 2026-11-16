@@ -7,7 +7,7 @@ namespace App\Models\Recovery;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $payer_person_id Who paid for the thing when it was opened, as written; who pays now is {@see presentPayerKey()}.
- * @property InvoiceLineKind $kind The kind of the thing's lines.
+ * @property InvoiceLineType $type The type of the thing's lines.
  * @property string $for_record The public id of the thing: the membership, the holding, the donation.
  * @property RecoveryCause $cause Why its lines were not paid, which picks the response.
  * @property ?int $failed_charge_id The charge that failed; null where the payer had no saved method.
@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('recovery_cases')]
-#[Fillable(['payer_person_id', 'kind', 'for_record', 'cause', 'failed_charge_id', 'opened_at', 'opened_on'])]
+#[Fillable(['payer_person_id', 'type', 'for_record', 'cause', 'failed_charge_id', 'opened_at', 'opened_on'])]
 final class RecoveryCase extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -66,7 +66,7 @@ final class RecoveryCase extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'payer_person_id' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'for_record' => AuditClass::Ordinary,
             'cause' => AuditClass::Ordinary,
             'failed_charge_id' => AuditClass::Ordinary,
@@ -134,7 +134,7 @@ final class RecoveryCase extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'payer_person_id' => 'integer',
-            'kind' => InvoiceLineKind::class,
+            'type' => InvoiceLineType::class,
             'cause' => RecoveryCause::class,
             'failed_charge_id' => 'integer',
             'opened_at' => 'immutable_datetime',

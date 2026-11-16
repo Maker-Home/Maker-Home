@@ -8,7 +8,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\PassportCallerIdentifier;
@@ -41,7 +41,7 @@ final class CallerIdentificationTest extends SignInTestCase
         $caller = $this->identify($signedIn['headers']);
 
         $this->assertInstanceOf(Caller::class, $caller);
-        $this->assertSame(CredentialKind::Token, $caller->credential);
+        $this->assertSame(CredentialType::Token, $caller->credential);
         $this->assertSame($signedIn['person']->public_id, $caller->personId?->value);
         $this->assertSame($signedIn['session']->public_id, $caller->signInSessionId?->value);
         $this->assertSame([TokenScope::Everything], $caller->scopes);
@@ -54,7 +54,7 @@ final class CallerIdentificationTest extends SignInTestCase
         $caller = $this->identify($personal['headers']);
 
         $this->assertInstanceOf(Caller::class, $caller);
-        $this->assertSame(CredentialKind::PersonalToken, $caller->credential);
+        $this->assertSame(CredentialType::PersonalToken, $caller->credential);
         $this->assertSame($personal['person']->public_id, $caller->personId?->value);
         $this->assertSame($personal['session']->public_id, $caller->signInSessionId?->value);
         $this->assertSame([TokenScope::PersonalToken], $caller->scopes);

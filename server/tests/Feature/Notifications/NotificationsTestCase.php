@@ -18,8 +18,8 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\CredentialType;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -164,7 +164,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     {
         $person ??= $this->people->person();
         $personId = $person->publicId();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         $this->permissions->hold($personId, ...$permissions);
 
@@ -315,12 +315,12 @@ abstract class NotificationsTestCase extends ApiTestCase
      *
      * @param  string  $outsideMessageId  The transport's id of the message.
      * @param  string  $address  The address.
-     * @param  DeliveryReportKind  $kind  What happened.
+     * @param  DeliveryReportType  $type  What happened.
      * @param  bool  $permanent  Whether it is for good.
      */
-    protected function report(string $outsideMessageId, string $address, DeliveryReportKind $kind, bool $permanent): void
+    protected function report(string $outsideMessageId, string $address, DeliveryReportType $type, bool $permanent): void
     {
-        $report = new DeliveryReport($outsideMessageId, $kind, $address, $permanent, CarbonImmutable::now()->toDateTimeImmutable());
+        $report = new DeliveryReport($outsideMessageId, $type, $address, $permanent, CarbonImmutable::now()->toDateTimeImmutable());
         $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->make(DeliveryReports::class)->record($report));
     }
 
@@ -353,7 +353,7 @@ abstract class NotificationsTestCase extends ApiTestCase
      */
     protected function emailOf(Person $person): string
     {
-        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('kind', 'email')->value('value');
+        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
     }
 
     /**

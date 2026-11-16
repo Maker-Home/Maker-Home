@@ -16,15 +16,15 @@ use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Seams\SeamDefault;
 use App\Contracts\Services\UnitOccupancy;
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
-use App\Enums\Pricing\ClaimingOrderKind;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\Pricing\ClaimingOrderType;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Pricing\ClaimingOrders;
@@ -34,11 +34,11 @@ use App\Support\SignIn\LinkSubjects;
 
 /**
  * What still waits for the part that fulfils it: each seam still answered by its default
- * ({@see SeamDefault}), each default made that still answers behind a class that wraps it, each kind of
+ * ({@see SeamDefault}), each default made that still answers behind a class that wraps it, each type of
  * line the schedule bills that no source answers, each reason a renewal is held that no hold is
- * registered for, each kind of link nobody owns, each kind of link whose records no part finds, each
- * kind of order that claims discount codes no part answers for, each queue of the catalogue no part
- * declares, each kind of record a holding can be limited to that no part answers for, each group of
+ * registered for, each type of link nobody owns, each type of link whose records no part finds, each
+ * type of order that claims discount codes no part answers for, each queue of the catalogue no part
+ * declares, each type of record a holding can be limited to that no part answers for, each group of
  * search no part offers a source for, and each notice
  * of the phase in hand that may go by text and that no notification declares with the text channel. It is
  * given every seam as the container binds it, so what it reads is what every caller is handed; and since
@@ -81,11 +81,11 @@ final readonly class WaitingSeams
      * @param  UnitOccupancy  $units  Which units of an extra service are held, as bound.
      * @param  DueItemSources  $dueItems  The sources of things to bill.
      * @param  RenewalHolds  $holds  The reasons a renewal is held.
-     * @param  SinglePurposeLinkKinds  $linkKinds  Who owns each kind of link.
+     * @param  SinglePurposeLinkTypes  $linkTypes  Who owns each type of link.
      * @param  QueueDeclarations  $queues  The queues the parts declared.
-     * @param  ClaimingOrders  $claimingOrders  Who answers whether each kind of order that claims codes is live.
-     * @param  HoldingLimitRecords  $limitRecords  Who answers for each kind of record a holding can be limited to.
-     * @param  LinkSubjects  $linkSubjects  Who finds the records of each kind of link.
+     * @param  ClaimingOrders  $claimingOrders  Who answers whether each type of order that claims codes is live.
+     * @param  HoldingLimitRecords  $limitRecords  Who answers for each type of record a holding can be limited to.
+     * @param  LinkSubjects  $linkSubjects  Who finds the records of each type of link.
      * @param  NotificationCatalogue  $notifications  The notifications the parts declared.
      * @param  SearchSources  $searchSources  The sources of search the parts added.
      * @param  SeamDefaultsMade  $made  Every default made so far.
@@ -106,7 +106,7 @@ final readonly class WaitingSeams
         private UnitOccupancy $units,
         private DueItemSources $dueItems,
         private RenewalHolds $holds,
-        private SinglePurposeLinkKinds $linkKinds,
+        private SinglePurposeLinkTypes $linkTypes,
         private QueueDeclarations $queues,
         private ClaimingOrders $claimingOrders,
         private HoldingLimitRecords $limitRecords,
@@ -159,10 +159,10 @@ final readonly class WaitingSeams
                 $waiting[] = "The default {$default} was made and answers behind a class that wraps it.";
             }
         }
-        $answered = $this->dueItems->kinds();
-        foreach (InvoiceLineKind::cases() as $kind) {
-            if ($kind->billedOnSchedule() && ! in_array($kind, $answered, true)) {
-                $waiting[] = "No source of things to bill answers the kind of line {$kind->value}, so the schedule never bills it.";
+        $answered = $this->dueItems->types();
+        foreach (InvoiceLineType::cases() as $type) {
+            if ($type->billedOnSchedule() && ! in_array($type, $answered, true)) {
+                $waiting[] = "No source of things to bill answers the type of line {$type->value}, so the schedule never bills it.";
             }
         }
         $held = $this->holds->reasons();
@@ -171,19 +171,19 @@ final readonly class WaitingSeams
                 $waiting[] = "No hold is registered for the reason {$reason->value}, so the schedule renews a membership it should hold.";
             }
         }
-        foreach (SinglePurposeLinkKind::cases() as $kind) {
-            if (! $this->linkKinds->isOwned($kind)) {
-                $waiting[] = "No part owns the kind of link {$kind->value}, so a link of it works for no record.";
+        foreach (SinglePurposeLinkType::cases() as $type) {
+            if (! $this->linkTypes->isOwned($type)) {
+                $waiting[] = "No part owns the type of link {$type->value}, so a link of it works for no record.";
             }
         }
-        foreach (SinglePurposeLinkKind::cases() as $kind) {
-            if (! $this->linkSubjects->isAdded($kind->subject())) {
-                $waiting[] = "No part finds the records of the kind of link {$kind->value}, so no link of it is sent.";
+        foreach (SinglePurposeLinkType::cases() as $type) {
+            if (! $this->linkSubjects->isAdded($type->subject())) {
+                $waiting[] = "No part finds the records of the type of link {$type->value}, so no link of it is sent.";
             }
         }
-        foreach (ClaimingOrderKind::cases() as $kind) {
-            if (! $this->claimingOrders->isRegistered($kind)) {
-                $waiting[] = "No part answers whether an order of the kind {$kind->value} is live, so a claim of a discount code it holds counts until it is released.";
+        foreach (ClaimingOrderType::cases() as $type) {
+            if (! $this->claimingOrders->isRegistered($type)) {
+                $waiting[] = "No part answers whether an order of the type {$type->value} is live, so a claim of a discount code it holds counts until it is released.";
             }
         }
         foreach (QueueKey::cases() as $key) {
@@ -191,9 +191,9 @@ final readonly class WaitingSeams
                 $waiting[] = "No part declares the queue {$key->value}, so what belongs in it reaches nobody.";
             }
         }
-        foreach (HoldingLimitKind::cases() as $kind) {
-            if (! $this->limitRecords->isOwned($kind)) {
-                $waiting[] = "No part answers for the records of the kind {$kind->value}, so no holding can be limited to one.";
+        foreach (HoldingLimitType::cases() as $type) {
+            if (! $this->limitRecords->isOwned($type)) {
+                $waiting[] = "No part answers for the records of the type {$type->value}, so no holding can be limited to one.";
             }
         }
         foreach (SearchGroup::cases() as $group) {

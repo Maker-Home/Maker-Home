@@ -6,7 +6,7 @@ namespace App\Models\Imports;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $plugin_id The import source's plugin record.
- * @property ImportKind $kind Invoices or payments.
+ * @property ImportType $type Invoices or payments.
  * @property string $source_reference The source's own id for the document.
  * @property ?CarbonImmutable $source_changed_at When the source said it last changed, as it gave it in full; null where it said nothing.
  * @property bool $brought Whether it is brought here.
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('imported_documents')]
-#[Fillable(['plugin_id', 'kind', 'source_reference', 'source_changed_at', 'brought'])]
+#[Fillable(['plugin_id', 'type', 'source_reference', 'source_changed_at', 'brought'])]
 final class ImportedDocument extends Model implements AuditedRecord
 {
     use Audited;
@@ -53,7 +53,7 @@ final class ImportedDocument extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'source_reference' => AuditClass::Ordinary,
             'source_changed_at' => AuditClass::Ordinary,
             'brought' => AuditClass::Ordinary,
@@ -85,7 +85,7 @@ final class ImportedDocument extends Model implements AuditedRecord
     {
         return [
             'plugin_id' => 'integer',
-            'kind' => ImportKind::class,
+            'type' => ImportType::class,
             'source_changed_at' => 'immutable_datetime',
             'brought' => 'boolean',
             'created_at' => 'immutable_datetime',

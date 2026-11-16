@@ -18,7 +18,7 @@ final readonly class PaymentReportsDispute
      * @param  PersonSummary  $payer  The payer who disputed, named whole.
      * @param  string  $chargeId  The charge disputed.
      * @param  string|null  $paymentId  The payment that charge made; null where none was recorded.
-     * @param  PaymentDisputeStatus|string  $status  Where it stands now.
+     * @param  PaymentDisputeState|string  $state  Where it stands now.
      * @param  \DateTimeImmutable  $recordedAt  When it was first recorded here.
      * @param  list<PaymentReportsDisputeEvent>  $events  Every report of it, the oldest first.
      * @param  list<PaymentReportsDisputeNote>|null  $notes  The notes, the oldest first.
@@ -28,7 +28,7 @@ final readonly class PaymentReportsDispute
         public PersonSummary $payer,
         public string $chargeId,
         public ?string $paymentId,
-        public PaymentDisputeStatus|string $status,
+        public PaymentDisputeState|string $state,
         public \DateTimeImmutable $recordedAt,
         public array $events,
         public ?array $notes,
@@ -48,7 +48,7 @@ final readonly class PaymentReportsDispute
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             chargeId: Decode::asString(Decode::field($data, 'chargeId')),
             paymentId: (Decode::field($data, 'paymentId')) === null ? null : Decode::asString(Decode::field($data, 'paymentId')),
-            status: Decode::caseOrValue(PaymentDisputeStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(PaymentDisputeState::class, Decode::asString(Decode::field($data, 'state'))),
             recordedAt: Decode::asMoment(Decode::field($data, 'recordedAt')),
             events: array_map(static fn (mixed $item): PaymentReportsDisputeEvent => PaymentReportsDisputeEvent::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'events'))),
             notes: ($data['notes'] ?? null) === null ? null : array_map(static fn (mixed $item): PaymentReportsDisputeNote => PaymentReportsDisputeNote::fromArray(Decode::asObject($item)), Decode::asList($data['notes'] ?? null)),
@@ -67,7 +67,7 @@ final readonly class PaymentReportsDispute
         $fields['payer'] = $this->payer->toArray();
         $fields['chargeId'] = $this->chargeId;
         $fields['paymentId'] = $this->paymentId;
-        $fields['status'] = ($this->status instanceof PaymentDisputeStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof PaymentDisputeState ? $this->state->value : $this->state);
         $fields['recordedAt'] = Decode::moment($this->recordedAt);
         $fields['events'] = array_map(static fn (PaymentReportsDisputeEvent $item): array => $item->toArray(), $this->events);
         $fields['notes'] = $this->notes === null ? null : array_map(static fn (PaymentReportsDisputeNote $item): array => $item->toArray(), $this->notes);

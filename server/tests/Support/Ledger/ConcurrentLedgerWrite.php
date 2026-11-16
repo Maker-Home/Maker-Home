@@ -8,8 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\Invoice;
@@ -93,7 +93,7 @@ final class ConcurrentLedgerWrite
         $handler = new RecordingPaidLineHandler;
         // The billing part's own handler of a membership's term is set aside for the recording one.
         $app->instance(PaidLineHandlers::class, new PaidLineHandlers);
-        $app->make(PaidLineHandlers::class)->register(InvoiceLineKind::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
+        $app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
         $ledger = $app->make(Ledger::class);
         $reader = $app->make(LedgerReader::class);
 
@@ -127,10 +127,10 @@ final class ConcurrentLedgerWrite
      */
     private static function raising(Ledger $ledger, Person $payer, string $originKey, string $dueOn, string $currency): \Closure
     {
-        $line = new PricedLine(new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'A fee', new Money(800, $currency)));
+        $line = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A fee', new Money(800, $currency)));
 
         return static function () use ($ledger, $payer, $originKey, $dueOn, $line): string {
-            $invoice = $ledger->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [$line], $dueOn, originKey: $originKey));
+            $invoice = $ledger->raise(new NewInvoice($payer, LedgerInvoiceType::Renewal, [$line], $dueOn, originKey: $originKey));
 
             return $invoice instanceof Invoice ? $invoice->public_id : $invoice->code->value;
         };

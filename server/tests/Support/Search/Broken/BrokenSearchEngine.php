@@ -6,7 +6,7 @@ namespace Tests\Support\Search\Broken;
 
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Search\SearchConditionKind;
+use App\Enums\Search\SearchConditionType;
 use App\Enums\Search\SearchFitOutcome;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -203,7 +203,7 @@ final class BrokenSearchEngine implements SearchEngine
             $conditions = [];
         }
         if ($this->flaw === BrokenSearchFlaw::AboveIsAtLeast) {
-            $conditions = array_map(static fn (SearchCondition $condition): SearchCondition => $condition->kind === SearchConditionKind::Above && is_int($condition->value)
+            $conditions = array_map(static fn (SearchCondition $condition): SearchCondition => $condition->type === SearchConditionType::Above && is_int($condition->value)
                 ? SearchCondition::above($condition->field, $condition->value - 1) : $condition, $conditions);
         }
         if ($this->flaw === BrokenSearchFlaw::BackslashLoosens) {

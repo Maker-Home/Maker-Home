@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * is counted by: fields of one spelling (a public id, a list of values, a strict whole number, an enum),
  * an address, and one of each field that may not be counted by.
  */
-#[InputDefault('kind', 'plain')]
+#[InputDefault('type', 'plain')]
 #[SecretInput('secret')]
 final class AimTargetsRequest extends ApiRequest
 {
@@ -29,9 +29,9 @@ final class AimTargetsRequest extends ApiRequest
     {
         return [
             'code' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
-            'kind' => ['sometimes', 'string', 'in:plain,special'],
+            'type' => ['sometimes', 'string', 'in:plain,special'],
             'count' => ['required', 'integer:strict', 'min:1'],
-            'listedKind' => ['required', 'string', Rule::enum(TokenScope::class)],
+            'listedType' => ['required', 'string', Rule::enum(TokenScope::class)],
             'address' => ['required', 'string', 'email'],
             'price' => ['required', 'array'],
             'price.amount' => ['required', 'integer:strict'],

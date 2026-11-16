@@ -28,7 +28,7 @@ final readonly class Service
      * @param  ServiceTakenBy  $takenBy  Who may take it.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a holding of it is in grace.
      * @param  ?string  $taxClassKey  The key of the tax class its lines are set apart in. Left out where its
-     *                                lines are in the class of the kind of line `serviceTerm`, and always to
+     *                                lines are in the class of the type of line `serviceTerm`, and always to
      *                                a caller who may not manage services.
      * @param  bool  $offered  Whether it may be taken now.
      * @param  list<ServiceTerm>  $terms  The terms it is or was offered on, monthly first; to a caller who may

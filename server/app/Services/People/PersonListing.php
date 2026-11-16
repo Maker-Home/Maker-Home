@@ -8,7 +8,7 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\Suspensions;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
@@ -149,7 +149,7 @@ final readonly class PersonListing
                 $inner->where('name', 'ilike', $pattern);
                 if ($filter->searchesEmail) {
                     $inner->orWhereIn('id', ContactPoint::query()->select('person_id')
-                        ->where('kind', ContactPointKind::Email->value)->where('for_messages', true)->where('value', 'ilike', $pattern));
+                        ->where('type', ContactPointType::Email->value)->where('for_messages', true)->where('value', 'ilike', $pattern));
                 }
             });
         }

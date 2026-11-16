@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Memberships\Standing;
 
@@ -15,7 +15,7 @@ use App\Enums\Memberships\Standing;
  * words for what it brings, so the import knows no product. A source maps its system's fields onto
  * these, by a map of its own; a field it does not give is left as it is here.
  *
- * A record of people ({@see ImportedRecord} of the kind `people`): its name, required, and where the
+ * A record of people ({@see ImportedRecord} of the type `people`): its name, required, and where the
  * source has them its email address, its phone number, its day of birth (`Y-m-d`), the source's id for
  * the group of people paid for together that it is in, which is a household here, whether it is the one
  * who pays for that group, the first day it was in that group (`Y-m-d`), and the id of its account at a
@@ -29,20 +29,20 @@ use App\Enums\Memberships\Standing;
  * whether the source says it renews automatically (a yes or no). The last two are kept as the source's
  * word and never acted on.
  *
- * A record of invoices: the source's id for the person who pays it, required; the kind of invoice, as a
- * {@see LedgerInvoiceKind} value, where it is given (an invoice raised by hand otherwise); the day it was
+ * A record of invoices: the source's id for the person who pays it, required; the type of invoice, as a
+ * {@see LedgerInvoiceType} value, where it is given (an invoice raised by hand otherwise); the day it was
  * raised and the day it is due (`Y-m-d`), at least one of them; the day the source voided it (`Y-m-d`),
  * where it did; its currency, the organization's where
  * it is not given; what the source says was paid of it, and what the source says it comes to, each in
  * minor units, for the comparison alone; and its
  * lines, each under `lines.<n>.` from 0 with no gap: its words and its amount before tax in minor units,
- * both required, its kind as an {@see InvoiceLineKind} value (a fee otherwise), the first and last day of
+ * both required, its type as an {@see InvoiceLineType} value (a fee otherwise), the first and last day of
  * the term it pays for (`Y-m-d`), and each tax on it under `lines.<n>.taxes.<m>.`: its name, its rate in
  * millionths and its amount in minor units. A record of payments: the source's id for the person who
  * paid, its amount in minor units, the day it was received (`Y-m-d`) and how it was paid, as a
  * {@see LedgerPaymentMethod} value, each required; its currency; the payment company's own id for it and
  * the last four digits of the card, where the source has them; a note; what the source says was given
- * back of it, in minor units, for the comparison alone; what kind of payment it is,
+ * back of it, in minor units, for the comparison alone; what type of payment it is,
  * where the source says (`donation` for a donation's, which is not brought; any other pays invoices or is
  * a credit); and the source's ids of the invoices it pays, in order, each under `pays.<n>` from 0, with
  * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one. Of a card nothing but its last four digits is
@@ -85,7 +85,7 @@ final readonly class ImportFields
     /** Whether the source says a membership renews automatically: a yes or no, kept and never acted on. */
     public const string RENEWS_AUTOMATICALLY = 'renewsAutomatically';
 
-    public const string INVOICE_KIND = 'invoiceKind';
+    public const string INVOICE_TYPE = 'invoiceType';
 
     public const string RAISED_ON = 'raisedOn';
 
@@ -113,10 +113,10 @@ final readonly class ImportFields
 
     public const string NOTE = 'note';
 
-    /** What kind of payment it is, where the source says. */
-    public const string PAYMENT_KIND = 'paymentKind';
+    /** What type of payment it is, where the source says. */
+    public const string PAYMENT_TYPE = 'paymentType';
 
-    /** The kind of a donation's payment, which the import does not bring until donations are brought. */
+    /** The type of a donation's payment, which the import does not bring until donations are brought. */
     public const string DONATION = 'donation';
 
     /** The day the source voided an invoice, where it did. */
@@ -125,8 +125,8 @@ final readonly class ImportFields
     /** A line's words, under {@see lineField()}. */
     public const string LINE_WORDS = 'words';
 
-    /** A line's kind, under {@see lineField()}. */
-    public const string LINE_KIND = 'kind';
+    /** A line's type, under {@see lineField()}. */
+    public const string LINE_TYPE = 'type';
 
     /** A line's amount before tax, under {@see lineField()}. */
     public const string LINE_AMOUNT = 'amount';
@@ -147,13 +147,13 @@ final readonly class ImportFields
     public const string TAX_AMOUNT = 'amount';
 
     /** Every name a line of an invoice may carry, under {@see lineField()}. */
-    public const array INVOICE_LINES = [self::LINE_WORDS, self::LINE_KIND, self::LINE_AMOUNT, self::LINE_STARTS_ON, self::LINE_ENDS_ON];
+    public const array INVOICE_LINES = [self::LINE_WORDS, self::LINE_TYPE, self::LINE_AMOUNT, self::LINE_STARTS_ON, self::LINE_ENDS_ON];
 
     /** Every name of a record of invoices that is not a line's. */
-    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_KIND, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT, self::TOTAL, self::VOIDED_ON];
+    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_TYPE, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT, self::TOTAL, self::VOIDED_ON];
 
     /** Every name of a record of payments that is not an invoice it pays. */
-    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::REFUNDED_AMOUNT, self::PAYMENT_KIND];
+    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::REFUNDED_AMOUNT, self::PAYMENT_TYPE];
 
     /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
     public const int MOST_ITEMS = 200;

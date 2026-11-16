@@ -40,12 +40,14 @@ final readonly class AuditChainWriter
      * @param  Keyring  $keyring  Encrypts the values kept apart.
      * @param  PublicIdGenerator  $publicIds  Makes each entry's and each kept-apart value's id.
      * @param  NamedLock  $locks  Takes the chain's lock.
+     * @param  AuditTrailColumns  $columns  Says which names the trail's columns have in the database written to.
      */
     public function __construct(
         private AuditFingerprinter $fingerprinter,
         private Keyring $keyring,
         private PublicIdGenerator $publicIds,
         private NamedLock $locks,
+        private AuditTrailColumns $columns,
     ) {}
 
     /**
@@ -79,21 +81,21 @@ final readonly class AuditChainWriter
                     'public_id' => $this->publicIds->next()->value,
                     'sequence' => ++$sequence,
                     'created_at' => $entry->at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP'),
-                    'kind' => $entry->kind->value,
+                    'type' => $entry->type->value,
                     'action' => $entry->action->value,
                     'actor_origin' => $entry->actor->origin->value,
-                    'actor_kind' => $entry->actor->kind->value,
+                    'actor_type' => $entry->actor->type->value,
                     'actor_person_id' => $entry->actor->personId,
                     'actor_integration_key_id' => $entry->actor->integrationKeyId,
                     'for_person_id' => $entry->actor->forPersonId,
                     'cause' => $entry->actor->cause,
-                    'credential_kind' => $entry->actor->credentialKind->value,
+                    'credential_type' => $entry->actor->credentialType->value,
                     'credential_scope' => $entry->actor->scope,
                     'operation_id' => $entry->actor->operationId,
                     'request_id' => $entry->actor->requestId,
                     'host' => $entry->actor->host,
                     'system_account' => $entry->actor->systemAccount,
-                    'record_kind' => $entry->recordKind,
+                    'record_type' => $entry->recordType,
                     'record_public_id' => $entry->recordPublicId,
                     'record_table' => $entry->recordTable,
                     'changes' => json_encode($changes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
@@ -109,15 +111,15 @@ final readonly class AuditChainWriter
                     $row['sign_in_session_id'] = $entry->actor->signInSessionId;
                 }
                 $row['fingerprint'] = $previous = $this->fingerprinter->fingerprint($row);
-                $entryKey = $connection->table(WriteGuard::AUDIT_ENTRIES)->insertGetId($row);
+                $entryKey = $connection->table(WriteGuard::AUDIT_ENTRIES)->insertGetId($this->columns->named($connection, $row));
 
                 if ($keptApart !== []) {
                     foreach ($keptApart as $index => $value) {
                         $keptApart[$index]['audit_entry_id'] = $entryKey;
-                        $keptApart[$index]['record_kind'] = $entry->recordKind;
+                        $keptApart[$index]['record_type'] = $entry->recordType;
                         $keptApart[$index]['record_public_id'] = $entry->recordPublicId;
                     }
-                    $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->insert($keptApart);
+                    $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->insert(array_map(fn (array $value): array => $this->columns->named($connection, $value), $keptApart));
                 }
             }
         });

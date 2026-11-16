@@ -15,7 +15,7 @@ use App\Support\PublicId;
 final readonly class UnplacedRecord
 {
     /**
-     * @param  string  $kind  The kind of record at the source.
+     * @param  string  $type  The type of record at the source.
      * @param  string  $sourceReference  The source's own reference for the record.
      * @param  string  $reason  Why it could not be placed, or what differs.
      * @param  ?PublicId  $personId  The person here the line is about, such as a person the source no longer gives or one made who looks like someone on record. Null for none.
@@ -25,7 +25,7 @@ final readonly class UnplacedRecord
      * @param  ?ImportLinkEnd  $linkEnd  For a record the source no longer gives, how its link has ended since the run, if it has: settled is the one end that makes the line settled. Null for none, and on every other line.
      */
     public function __construct(
-        public string $kind,
+        public string $type,
         public string $sourceReference,
         public string $reason,
         public ?PublicId $personId,
@@ -42,6 +42,6 @@ final readonly class UnplacedRecord
      */
     public static function of(UnplacedEntry $record): self
     {
-        return new self($record->kind, $record->sourceReference, $record->reason, $record->personId, $record->settled, $record->linkable, $record->gone, $record->linkEnd);
+        return new self($record->type, $record->sourceReference, $record->reason, $record->personId, $record->settled, $record->linkable, $record->gone, $record->linkEnd);
     }
 }

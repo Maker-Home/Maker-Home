@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
-use App\ApiClient\QueueRecordKind;
+use App\ApiClient\QueueRecordType;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -18,12 +18,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * backup watch's report of a stale backup; an item of the job queue to the job queue, since it is a job
  * that failed or one a worker holds too long; a failed run of a scheduled job to the failed runs; a
  * plugin's fault to that plugin's page, where the item names it, and otherwise to the plugins;
- * an item of the security events to its own page, which reads it by its id. The one map from a kind of
+ * an item of the security events to its own page, which reads it by its id. The one map from a type of
  * record to its screen is here.
  */
 final readonly class RecordLinks
 {
-    /** What each kind of record leads to: the route, the permission it is offered for, and what the link says. */
+    /** What each type of record leads to: the route, the permission it is offered for, and what the link says. */
     private const array SCREENS = [
         'integrationKey' => ['admin.keys.show', PermissionKey::SystemIntegrationKeyView, 'The key'],
         'webhookDelivery' => ['admin.webhookDeliveries.show', PermissionKey::SystemWebhookDeliveryView, 'The delivery'],
@@ -50,15 +50,15 @@ final readonly class RecordLinks
      *
      * @param  QueueItem  $item  The item.
      * @return ?array{label: string, address: string} Null where the person may not open that screen, or
-     *                                                the kind is one this frontend does not know.
+     *                                                the type is one this frontend does not know.
      */
     public function for(QueueItem $item): ?array
     {
-        $kind = $item->record->kind instanceof QueueRecordKind ? $item->record->kind->value : $item->record->kind;
+        $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
         $screen = match (true) {
-            $kind === 'logEntry' && $item->staleBackup === true => 'staleBackup',
-            $kind === 'pluginFault' && $item->pluginId !== null => 'pluginFaultAt',
-            default => $kind,
+            $type === 'logEntry' && $item->staleBackup === true => 'staleBackup',
+            $type === 'pluginFault' && $item->pluginId !== null => 'pluginFaultAt',
+            default => $type,
         };
         $to = self::SCREENS[$screen] ?? null;
         if ($to === null || ! $this->access->holds($to[1])) {

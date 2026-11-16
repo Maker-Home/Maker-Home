@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Recovery;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
 
 /**
@@ -15,7 +15,7 @@ use App\Enums\Recovery\RecoveryCause;
 final readonly class RecoveryOpening
 {
     /**
-     * @param  InvoiceLineKind  $kind  The kind of the thing's lines.
+     * @param  InvoiceLineType  $type  The type of the thing's lines.
      * @param  string  $forId  The public id of the thing: the membership, the holding, the donation.
      * @param  string  $payerPersonId  The public id of the person who pays for it.
      * @param  list<string>  $lineIds  The public ids of its invoice lines left unpaid.
@@ -27,7 +27,7 @@ final readonly class RecoveryOpening
      *                                   charge, or none for a case with one.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string $forId,
         public string $payerPersonId,
         public array $lineIds,

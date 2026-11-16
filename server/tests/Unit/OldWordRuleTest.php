@@ -72,7 +72,7 @@ final class OldWordRuleTest extends TestCase
     }
 
     /**
-     * The rules a line breaks, of this rule's own kind and every other.
+     * The rules a line breaks, of this rule's own type and every other.
      *
      * @param  string  $line  The line.
      * @param  string  $relative  The path it is read as, from the repository's root.

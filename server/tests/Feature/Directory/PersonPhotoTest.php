@@ -236,7 +236,7 @@ final class PersonPhotoTest extends DirectoryTestCase
      */
     private function exports(string $keyId): int
     {
-        return DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('action', 'exported')->where('record_kind', 'integrationKey')->where('record_public_id', $keyId)->count();
+        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $keyId)->count();
     }
 
     /**
@@ -246,6 +246,6 @@ final class PersonPhotoTest extends DirectoryTestCase
      */
     private function sensitiveReads(string $personId): int
     {
-        return DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $personId)->where('operation_id', 'readPersonPhoto')->count();
+        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $personId)->where('operation_id', 'readPersonPhoto')->count();
     }
 }

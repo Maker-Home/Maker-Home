@@ -26,7 +26,7 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $response->assertStatus(204)->assertContent('');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(0, DB::table('scheduled_jobs')->where('public_id', $id)->count());
-        $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_kind', 'scheduledJob')
+        $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_type', 'scheduledJob')
             ->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }

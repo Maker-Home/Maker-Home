@@ -13,7 +13,7 @@ use Closure;
  * Who may have a shell on the server (docs/design.md PRM-8, OPS-31, R244): a structured setting a system
  * admin keeps by hand, an object keyed by person id, each with the value true, starting empty, read by
  * the report of who may do what beside the holders of the system admin role. It is changed in place with
- * patchSetting, a person added by setting their id to true and taken off by setting it to null, so an
+ * changeSetting, a person added by setting their id to true and taken off by setting it to null, so an
  * admin's change never puts back a list another admin changed meanwhile; it is never read, changed and
  * written back whole. It is a setting and not a mark on a holding, because a mark would go with the role,
  * and the moment a role ends is the moment the list matters most: a person on it who no longer holds the

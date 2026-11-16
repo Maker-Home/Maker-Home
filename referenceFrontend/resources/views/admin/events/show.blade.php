@@ -8,7 +8,7 @@
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
     boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php).
 --}}
-@use('App\ApiClient\EventPlaceKind')
+@use('App\ApiClient\EventPlaceType')
 @use('App\Http\Controllers\Admin\Events\ShowEvent')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -25,7 +25,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$event->title" :back="route('admin.events.index')" back-label="Events">
-        {{ EventWords::kind($event) }}
+        {{ EventWords::type($event) }}
         <x-slot:actions>
             @if ($actions->publish)
                 <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here">
@@ -89,7 +89,7 @@
         <x-slot:side>
             <x-card title="Summary" id="eventSummary" testid="summary">
                 <dl class="mb-0">
-                    <dt>Where it stands</dt>
+                    <dt>Status</dt>
                     <dd><span class="badge {{ EventWords::stateBadge($managed->state) }}" data-testid="state">{{ EventWords::state($managed->state) }}</span></dd>
                     <dt>Who it is for</dt>
                     <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
@@ -149,7 +149,7 @@
 
         <x-card title="Where" id="eventPlaceTitle" testid="place" class="mt-3">
             <p class="mb-0" data-testid="placeWords">{{ EventWords::place($event->place) }}</p>
-            @if ($event->place !== null && $event->place->kind === EventPlaceKind::Online && $managed->onlineLink !== null)
+            @if ($event->place !== null && $event->place->type === EventPlaceType::Online && $managed->onlineLink !== null)
                 <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $managed->onlineLink }}</span></p>
             @endif
         </x-card>

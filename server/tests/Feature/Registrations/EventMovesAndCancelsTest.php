@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Events\Event;
@@ -82,7 +82,7 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $book = $this->app->make(EventBook::class);
         $room = $this->ground->room();
-        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'))], new EventPlaceInput(EventPlaceKind::Room, roomId: $room->id), 'The room is being painted'));
+        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'))], new EventPlaceInput(EventPlaceType::Room, roomId: $room->id), 'The room is being painted'));
         $this->assertInstanceOf(Event::class, $moved);
         $hook = $this->hook(HookName::EventChanged, $event, ['meetings', 'place'], null);
         $listener = $this->app->make(TellRegistrationsOfMovedEvent::class);

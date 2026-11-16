@@ -25,7 +25,7 @@ use Psr\Clock\ClockInterface;
  * It reads the guard's window, and while a pause the guard made by itself holds, from the start of the
  * window in which that pause began, so the sources that made it are found however late an admin comes.
  * An address, a link and an event are named; an email address and a payment method are kept only as
- * fingerprints, and are listed by kind alone; a signed-in payer is named only where the caller may see
+ * fingerprints, and are listed by type alone; a signed-in payer is named only where the caller may see
  * that person's name.
  */
 final readonly class ListCheckoutAlerts
@@ -65,7 +65,7 @@ final readonly class ListCheckoutAlerts
         $pauseAt = $this->conditions->pauseDeclines();
         $items = [];
         foreach ($page->items as $row) {
-            $source = CheckoutGuardSource::from((string) $row->source_kind);
+            $source = CheckoutGuardSource::from((string) $row->source_type);
             $declines = (int) $row->declines;
             $reached = $source !== CheckoutGuardSource::AllTogether
                 ? CheckoutGuardReach::OwnNumber

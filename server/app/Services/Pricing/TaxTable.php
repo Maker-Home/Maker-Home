@@ -6,8 +6,8 @@ namespace App\Services\Pricing;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Models\Pricing\LineKindTaxClass;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Pricing\LineTypeTaxClass;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
 use App\Services\Memberships\MembershipDays;
@@ -17,40 +17,40 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * The tax table (docs/design.md PAY-65 to PAY-67, PAY-72, D95): the one place a tax class is set, a kind
+ * The tax table (docs/design.md PAY-65 to PAY-67, PAY-72, D95): the one place a tax class is set, a type
  * of line put in one, a rate added, and the taxes on a line found for a day. Who may change it is the
  * permission function's; each change is audited, with the person who made it.
  *
- * Nothing is taxed until the treasurer says so: a kind of line is in no class until it is put in one, and
+ * Nothing is taxed until the treasurer says so: a type of line is in no class until it is put in one, and
  * a class is untaxed until it is switched to taxed, which takes the advice it was switched on and a rate
- * to charge. A kind is put in a taxed class on somebody's advice too, so no charge becomes taxed with no
+ * to charge. A type is put in a taxed class on somebody's advice too, so no charge becomes taxed with no
  * advice on record (PAY-72). A thing can set its own line apart in another class (PAY-67), by the key its
  * {@see DueItem} carries; it is set apart only through {@see self::setApart()}, under the same permission
- * and on advice where the class is taxed, as a kind is. A rate is never edited and never starts before the day it is added, so no price
+ * and on advice where the class is taxed, as a type is. A rate is never edited and never starts before the day it is added, so no price
  * already worked out for a day changes after it (P7); a rate of nothing ends a tax from its day. A rate
  * entered wrongly is corrected by adding another of the same tax for the same day, which is today or later:
  * the newest rate of a tax for a day is the one in force, and the one it replaced stays on the record. A
  * tax is named once in a class: a name that differs from one the class has only by case is refused.
  *
- * A class is set under a named lock on its key, and a kind put in a class under one on the kind, each
+ * A class is set under a named lock on its key, and a type put in a class under one on the type, each
  * taken for the transaction before the read, so two requests that first make one class, or first place
- * one kind, take turns, and the second is answered as the first left it, never an error.
+ * one type, take turns, and the second is answered as the first left it, never an error.
  */
 final readonly class TaxTable
 {
     /** The name of the lock a class is set under, before its key. */
     private const string CLASS_LOCK_PREFIX = 'pricing.taxClass:';
 
-    /** The name of the lock a kind of line is put in a class under, before the kind. */
-    private const string KIND_LOCK_PREFIX = 'pricing.lineKindTaxClass:';
+    /** The name of the lock a type of line is put in a class under, before the type. */
+    private const string TYPE_LOCK_PREFIX = 'pricing.lineTypeTaxClass:';
 
-    /** How long a change waits for another request changing the same class or kind, in seconds. */
+    /** How long a change waits for another request changing the same class or type, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  MembershipDays  $days  Today, in the organization's days.
-     * @param  NamedLock  $locks  The locks a class is made and a kind first placed under.
+     * @param  NamedLock  $locks  The locks a class is made and a type first placed under.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -86,23 +86,23 @@ final readonly class TaxTable
     }
 
     /**
-     * The class each kind of line is in, every kind of the catalogue, in its order.
+     * The class each type of line is in, every type of the catalogue, in its order.
      *
-     * @return array<string, ?TaxClass> By the kind's value; null for a kind in no class.
+     * @return array<string, ?TaxClass> By the type's value; null for a type in no class.
      */
-    public function kindClasses(): array
+    public function typeClasses(): array
     {
         $classes = [];
         foreach (TaxClass::query()->get() as $class) {
             $classes[$class->id] = $class;
         }
         $rows = [];
-        foreach (LineKindTaxClass::query()->get() as $row) {
-            $rows[$row->line_kind->value] = $row->tax_class_id === null ? null : ($classes[$row->tax_class_id] ?? null);
+        foreach (LineTypeTaxClass::query()->get() as $row) {
+            $rows[$row->line_type->value] = $row->tax_class_id === null ? null : ($classes[$row->tax_class_id] ?? null);
         }
         $answer = [];
-        foreach (InvoiceLineKind::cases() as $kind) {
-            $answer[$kind->value] = $rows[$kind->value] ?? null;
+        foreach (InvoiceLineType::cases() as $type) {
+            $answer[$type->value] = $rows[$type->value] ?? null;
         }
 
         return $answer;
@@ -155,27 +155,27 @@ final readonly class TaxTable
     }
 
     /**
-     * Put a kind of line in a class, or in none, on whose advice. A change that changes nothing writes
+     * Put a type of line in a class, or in none, on whose advice. A change that changes nothing writes
      * nothing.
      *
-     * @param  InvoiceLineKind  $kind  The kind.
+     * @param  InvoiceLineType  $type  The type.
      * @param  ?TaxClass  $class  The class; null for none, so it is not taxed.
      * @param  ?string  $advisedBy  On whose advice (PAY-72): required where the class is taxed, as it is read
-     *                              under its lock, and kept on the kind's row; null where nobody's was given.
-     * @return LineKindTaxClass|Refusal A refusal with code `malformed` naming `advisedBy` for a taxed class
+     *                              under its lock, and kept on the type's row; null where nobody's was given.
+     * @return LineTypeTaxClass|Refusal A refusal with code `malformed` naming `advisedBy` for a taxed class
      *                                  with nobody's advice.
      *
-     * @throws \RuntimeException When another request placing the same kind holds it past the wait.
+     * @throws \RuntimeException When another request placing the same type holds it past the wait.
      */
-    public function putKindInClass(InvoiceLineKind $kind, ?TaxClass $class, ?string $advisedBy): LineKindTaxClass|Refusal
+    public function putTypeInClass(InvoiceLineType $type, ?TaxClass $class, ?string $advisedBy): LineTypeTaxClass|Refusal
     {
-        return $this->database->transaction(function () use ($kind, $class, $advisedBy): LineKindTaxClass|Refusal {
-            $this->lock(self::KIND_LOCK_PREFIX.$kind->value);
+        return $this->database->transaction(function () use ($type, $class, $advisedBy): LineTypeTaxClass|Refusal {
+            $this->lock(self::TYPE_LOCK_PREFIX.$type->value);
             $locked = $class === null ? null : TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
             if ($locked !== null && $locked->taxed && $advisedBy === null) {
-                return StandardRefusals::malformed(['advisedBy' => 'A kind is put in a taxed class on somebody\'s advice: say whose.']);
+                return StandardRefusals::malformed(['advisedBy' => 'A type is put in a taxed class on somebody\'s advice: say whose.']);
             }
-            $row = LineKindTaxClass::query()->where('line_kind', $kind->value)->lockForUpdate()->first() ?? new LineKindTaxClass(['line_kind' => $kind]);
+            $row = LineTypeTaxClass::query()->where('line_type', $type->value)->lockForUpdate()->first() ?? new LineTypeTaxClass(['line_type' => $type]);
             $row->tax_class_id = $locked?->id;
             $row->advised_by = $advisedBy;
             if (! $row->exists || $row->isDirty()) {
@@ -187,15 +187,15 @@ final readonly class TaxTable
     }
 
     /**
-     * Set a thing's own lines apart in a class, or put them back in their kind's (PAY-67), on whose advice:
-     * the one place a thing is set apart, so it is held to what putting a kind in a class is held to. The
+     * Set a thing's own lines apart in a class, or put them back in their type's (PAY-67), on whose advice:
+     * the one place a thing is set apart, so it is held to what putting a type in a class is held to. The
      * class is read under its lock, so it cannot be switched to taxed between the check and the write, and
      * the thing's own part writes the key and the advice on its row in the same transaction.
      *
      * @template TThing of object
      *
      * @param  ?string  $classKey  The key of the class; null for none, so the thing's lines are in their
-     *                             kind's class.
+     *                             type's class.
      * @param  ?string  $advisedBy  On whose advice: required where the class is taxed, and kept on the
      *                              thing's row; null where nobody's was given.
      * @param  \Closure(?TaxClass, ?string): TThing  $write  Writes the class's key, null for none, and the
@@ -260,7 +260,7 @@ final readonly class TaxTable
      * thing names a class there is none of.
      *
      * @param  DueItem  $item  The thing; the key it carries, if any, names its class, and otherwise its
-     *                         kind's class does.
+     *                         type's class does.
      * @param  string  $day  The day, `Y-m-d`.
      * @return array{classKey: ?string, taxes: list<array{name: string, rateMillionths: int}>}|null
      */
@@ -272,7 +272,7 @@ final readonly class TaxTable
                 return null;
             }
         } else {
-            $row = LineKindTaxClass::query()->where('line_kind', $item->kind->value)->first();
+            $row = LineTypeTaxClass::query()->where('line_type', $item->type->value)->first();
             $class = $row?->tax_class_id === null ? null : TaxClass::query()->whereKey($row->tax_class_id)->first();
         }
         if ($class === null || ! $class->taxed) {

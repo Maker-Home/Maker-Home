@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Integrations\InstalledPlugin;
@@ -45,13 +45,13 @@ final readonly class KeptPaymentReports
      */
     public function keep(InstalledPlugin $plugin, PaymentReport $report): void
     {
-        if (! in_array($report->kind, [PaymentReportKind::Charge, PaymentReportKind::Refund, PaymentReportKind::Dispute], true)) {
+        if (! in_array($report->type, [PaymentReportType::Charge, PaymentReportType::Refund, PaymentReportType::Dispute], true)) {
             throw new \LogicException('A report of a saved method names it by its token, and is never kept.');
         }
         $row = [
             'fingerprint' => self::fingerprint($plugin, $report),
             'plugin_id' => $plugin->recordId,
-            'kind' => $report->kind->value,
+            'type' => $report->type->value,
             'company_reference' => $report->companyReference,
             'reference' => $report->reference,
             'charge_company_reference' => $report->chargeCompanyReference,
@@ -77,7 +77,7 @@ final readonly class KeptPaymentReports
         foreach ($this->store->table(WorkingTable::UnmatchedPaymentReports)->orderBy('id')->limit(self::MOST_A_RUN)->get() as $row) {
             $amount = $row->amount === null ? null : new Money((int) $row->amount, (string) $row->currency);
             $kept[] = ['id' => (int) $row->id, 'pluginKey' => (int) $row->plugin_id, 'report' => new PaymentReport(
-                PaymentReportKind::from((string) $row->kind),
+                PaymentReportType::from((string) $row->type),
                 (string) $row->company_reference,
                 new \DateTimeImmutable((string) $row->happened_at),
                 $row->reference === null ? null : (string) $row->reference,
@@ -86,7 +86,7 @@ final readonly class KeptPaymentReports
                 $row->failure_reason === null ? null : PaymentFailureReason::from((string) $row->failure_reason),
                 $amount,
                 null,
-                $row->dispute_status === null ? null : PaymentDisputeStatus::from((string) $row->dispute_status),
+                $row->dispute_status === null ? null : PaymentDisputeState::from((string) $row->dispute_status),
             )];
         }
 

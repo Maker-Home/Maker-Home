@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Backups;
 
 use App\Contracts\Capabilities\StoredBackup;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\Backups\ChosenDestination;
@@ -27,65 +27,65 @@ final readonly class BackupLibrary
     public function __construct(private BackupRuns $runs) {}
 
     /**
-     * A backup to read: the one named, or the newest good one of a kind.
+     * A backup to read: the one named, or the newest good one of a type.
      *
      * @param  ChosenDestination  $destination  The destination.
      * @param  ?string  $name  The one named, or null for the newest.
-     * @param  ?BackupKind  $kind  What it must hold; for a name, anything when null.
+     * @param  ?BackupType  $type  What it must hold; for a name, anything when null.
      * @return array{0: StoredBackup, 1: ?BackupRunRecord} The backup, and its row when this server made it.
      *
-     * @throws BackupFailure When there is none, it holds another kind, or the destination cannot list.
+     * @throws BackupFailure When there is none, it holds another type, or the destination cannot list.
      */
-    public function find(ChosenDestination $destination, ?string $name, ?BackupKind $kind): array
+    public function find(ChosenDestination $destination, ?string $name, ?BackupType $type): array
     {
-        $kind ??= $name === null ? BackupKind::Database : null;
-        $record = $name === null ? $this->runs->lastGood($kind ?? BackupKind::Database, $destination->name) : $this->runs->backupNamed($name, $destination->name);
-        if ($record !== null && $kind !== null && $record->contents !== $kind) {
-            throw new BackupFailure(self::otherKind($name ?? '', $record->contents, $kind));
+        $type ??= $name === null ? BackupType::Database : null;
+        $record = $name === null ? $this->runs->lastGood($type ?? BackupType::Database, $destination->name) : $this->runs->backupNamed($name, $destination->name);
+        if ($record !== null && $type !== null && $record->contents !== $type) {
+            throw new BackupFailure(self::otherType($name ?? '', $record->contents, $type));
         }
         $stored = $record?->stored();
         if ($stored !== null) {
             return [$stored, $record];
         }
         foreach ($this->held($destination) as $one) {
-            if ($name === null ? $one->kind === $kind : $one->name === $name) {
-                if ($kind !== null && $one->kind !== $kind) {
-                    throw new BackupFailure(self::otherKind($one->name, $one->kind, $kind));
+            if ($name === null ? $one->type === $type : $one->name === $name) {
+                if ($type !== null && $one->type !== $type) {
+                    throw new BackupFailure(self::otherType($one->name, $one->type, $type));
                 }
 
                 return [$one, null];
             }
         }
 
-        throw new BackupFailure($name === null ? 'There is no backup of the '.self::words($kind ?? BackupKind::Database).' to read.' : "There is no backup named {$name}.");
+        throw new BackupFailure($name === null ? 'There is no backup of the '.self::words($type ?? BackupType::Database).' to read.' : "There is no backup named {$name}.");
     }
 
     /**
-     * The backup of another kind made in the same run as a backup, found by the run's row or, where this
+     * The backup of another type made in the same run as a backup, found by the run's row or, where this
      * server has none, by the run's batch at the end of the names the destination lists.
      *
      * @param  ChosenDestination  $destination  The destination.
      * @param  StoredBackup  $backup  The backup.
      * @param  ?BackupRunRecord  $record  Its row, when this server made it.
-     * @param  BackupKind  $kind  What the other must hold.
+     * @param  BackupType  $type  What the other must hold.
      * @return ?array{0: StoredBackup, 1: ?BackupRunRecord} The other, and its row when this server made it;
      *                                                      null when the run made none.
      *
      * @throws BackupFailure When the destination lists and could not.
      */
-    public function madeWith(ChosenDestination $destination, StoredBackup $backup, ?BackupRunRecord $record, BackupKind $kind): ?array
+    public function madeWith(ChosenDestination $destination, StoredBackup $backup, ?BackupRunRecord $record, BackupType $type): ?array
     {
         $batch = $record->batch ?? self::batchOf($backup->name);
         if ($batch === null) {
             return null;
         }
-        $row = $this->runs->backupInBatch($batch, $kind);
+        $row = $this->runs->backupInBatch($batch, $type);
         $stored = $row?->stored();
         if ($stored !== null) {
             return [$stored, $row];
         }
         foreach ($this->held($destination) as $one) {
-            if ($one->kind === $kind && self::batchOf($one->name) === $batch) {
+            if ($one->type === $type && self::batchOf($one->name) === $batch) {
                 return [$one, null];
             }
         }
@@ -94,26 +94,26 @@ final readonly class BackupLibrary
     }
 
     /**
-     * Every backup of a kind the destination still holds, the newest first, each with its row when this
+     * Every backup of a type the destination still holds, the newest first, each with its row when this
      * server made it. A destination that does not list gives the newest good one this server recorded.
      *
      * @param  ChosenDestination  $destination  The destination.
-     * @param  BackupKind  $kind  What they hold.
+     * @param  BackupType  $type  What they hold.
      * @return list<array{0: StoredBackup, 1: ?BackupRunRecord}>
      *
      * @throws BackupFailure When the destination cannot list.
      */
-    public function allOf(ChosenDestination $destination, BackupKind $kind): array
+    public function allOf(ChosenDestination $destination, BackupType $type): array
     {
         if (! $destination->lists) {
-            $record = $this->runs->lastGood($kind, $destination->name);
+            $record = $this->runs->lastGood($type, $destination->name);
             $stored = $record?->stored();
 
             return $stored === null ? [] : [[$stored, $record]];
         }
         $all = [];
         foreach ($this->held($destination) as $one) {
-            if ($one->kind === $kind) {
+            if ($one->type === $type) {
                 $all[] = [$one, $this->runs->backupNamed($one->name, $destination->name)];
             }
         }
@@ -170,7 +170,7 @@ final readonly class BackupLibrary
     }
 
     /**
-     * The run a backup's name says it was made in: the last part of `<kind>-<time>-<batch>.mhbk`.
+     * The run a backup's name says it was made in: the last part of `<type>-<time>-<batch>.mhbk`.
      *
      * @param  string  $name  The name.
      */
@@ -180,24 +180,24 @@ final readonly class BackupLibrary
     }
 
     /**
-     * The failure of a backup that holds the other kind.
+     * The failure of a backup that holds the other type.
      *
      * @param  string  $name  Its name.
-     * @param  BackupKind  $holds  What it holds.
-     * @param  BackupKind  $wanted  What it was to hold.
+     * @param  BackupType  $holds  What it holds.
+     * @param  BackupType  $wanted  What it was to hold.
      */
-    private static function otherKind(string $name, BackupKind $holds, BackupKind $wanted): string
+    private static function otherType(string $name, BackupType $holds, BackupType $wanted): string
     {
         return "The backup {$name} holds the {$holds->words()}, not the {$wanted->words()}.";
     }
 
     /**
-     * A kind in words.
+     * A type in words.
      *
-     * @param  BackupKind  $kind  The kind.
+     * @param  BackupType  $type  The type.
      */
-    public static function words(BackupKind $kind): string
+    public static function words(BackupType $type): string
     {
-        return $kind->words();
+        return $type->words();
     }
 }

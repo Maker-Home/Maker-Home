@@ -13,7 +13,7 @@ use App\Support\SignInPages\SignInOutcome;
 /**
  * Set a new password from the reset link the browser opened on a first-party frontend (docs/design.md
  * SEC-2, SEC-20, SEC-21, R96, R141): of the least length the person's account asks, with no rule about
- * kinds of character. Setting it uses the link up, sets the password, ends every other browser's sign-in
+ * types of character. Setting it uses the link up, sets the password, ends every other browser's sign-in
  * session of the person and signs this browser in, in one transaction, and is answered `signedIn` with a
  * new handle.
  *

@@ -7,8 +7,8 @@ namespace App\Services\Contract;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\FreshProof;
-use App\Enums\Catalogue\HardwareKind;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
@@ -61,7 +61,7 @@ final readonly class CatalogueBlock
         VisibilityClass::class,
         QueueKey::class,
         RefusalCode::class,
-        HardwareKind::class,
+        HardwareType::class,
     ];
 
     /** The pattern every permission key keeps. */
@@ -174,13 +174,13 @@ final readonly class CatalogueBlock
             'hooks' => fn (): array => $this->each(HookName::class, static fn (HookName $hook): array => ['area' => $hook->area()->value]),
             'queues' => $this->queues(...),
             'refusalCodes' => fn (): array => $this->each(RefusalCode::class, static fn (RefusalCode $code): array => [
-                'status' => RefusalResponse::statusOf($code->kind()),
+                'status' => RefusalResponse::statusOf($code->type()),
             ]),
-            'hardwareKinds' => fn (): array => $this->each(HardwareKind::class, static fn (HardwareKind $kind): array => [
-                'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $kind->permissions()),
-                'locationTypes' => array_map(static fn (HardwareLocationType $type): string => $type->value, $kind->locationTypes()),
-                'expectedEverySeconds' => $kind->expectedEverySeconds(),
-                'buildingNetworkOnly' => $kind->buildingNetworkOnly(),
+            'hardwareTypes' => fn (): array => $this->each(HardwareType::class, static fn (HardwareType $hardwareType): array => [
+                'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $hardwareType->permissions()),
+                'locationTypes' => array_map(static fn (HardwareLocationType $type): string => $type->value, $hardwareType->locationTypes()),
+                'heartbeatIntervalSeconds' => $hardwareType->heartbeatIntervalSeconds(),
+                'buildingNetworkOnly' => $hardwareType->buildingNetworkOnly(),
             ]),
         ];
     }
@@ -226,7 +226,7 @@ final readonly class CatalogueBlock
             if ($permission->heldInGoodStanding()) {
                 $entry['heldInGoodStanding'] = true;
             }
-            $limits = array_map(static fn (HoldingLimitKind $kind): string => $kind->value, $permission->mayBeLimitedTo());
+            $limits = array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo());
             if ($limits !== []) {
                 $entry['mayBeLimitedTo'] = $limits;
             }

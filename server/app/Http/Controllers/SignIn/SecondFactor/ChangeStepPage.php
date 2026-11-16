@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Services\SignInPages\SignIns;
@@ -87,12 +87,12 @@ final readonly class ChangeStepPage extends StepPageController
      * Keep the proof for one change, once the answer is right.
      *
      * @param  PageRequest  $form  The form.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
      */
     #[\Override]
-    protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
+    protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
         $session = $this->signIns->current();
         if ($session === null) {

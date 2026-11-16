@@ -34,7 +34,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertSame(['key', 'name', 'holdsMembershipsFrom', 'signatureLifetimeDays', 'currentVersion', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('key', $key)->assertJsonPath('holdsMembershipsFrom', $this->fixture->day(1))->assertJsonPath('signatureLifetimeDays', null)->assertJsonPath('currentVersion.number', 1);
         $agreement = $this->stored(Agreement::class)->where('key', $key)->sole();
-        $entry = DB::table('audit_entries')->where('record_kind', 'agreement')->where('record_public_id', $agreement->public_id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'agreement')->where('record_public_id', $agreement->public_id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createAgreement'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
         $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'agreementKey' = ?", [$key])->count());
 

@@ -7,7 +7,7 @@ namespace Tests\Feature\Ledger;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Pricing\PriceQuotes;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\Ledger\AdjustInvoiceRequest;
 use App\Http\Requests\Ledger\ListInvoicesRequest;
 use App\Http\Requests\Ledger\ListPaymentsRequest;
@@ -63,7 +63,7 @@ abstract class LedgerTestCase extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // The ledger is tested by itself: a part's own handler of a kind of line, such as the membership's
+        // The ledger is tested by itself: a part's own handler of a type of line, such as the membership's
         // term, is set aside, and a test registers its recording one with handlerOf().
         $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
@@ -152,14 +152,14 @@ abstract class LedgerTestCase extends MembershipsTestCase
     }
 
     /**
-     * A handler that keeps what it is handed, registered for a kind of line.
+     * A handler that keeps what it is handed, registered for a type of line.
      *
-     * @param  InvoiceLineKind  $kind  The kind.
+     * @param  InvoiceLineType  $type  The type.
      */
-    protected function handlerOf(InvoiceLineKind $kind): RecordingPaidLineHandler
+    protected function handlerOf(InvoiceLineType $type): RecordingPaidLineHandler
     {
         $handler = new RecordingPaidLineHandler;
-        $this->app->make(PaidLineHandlers::class)->register($kind, static fn (): RecordingPaidLineHandler => $handler);
+        $this->app->make(PaidLineHandlers::class)->register($type, static fn (): RecordingPaidLineHandler => $handler);
 
         return $handler;
     }

@@ -11,7 +11,7 @@ use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
@@ -273,18 +273,18 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * Check an answer, for a session or for a person signing in.
      *
      * @param  SignInSession|Person  $prover  The browser's live session, or the person signing in.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's public-key credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @return true|Refusal The check's own answer; for a passkey answered with no challenge kept, a refusal
      *                      with code `malformed` naming `passkey`.
      */
-    public function check(SignInSession|Person $prover, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): true|Refusal
+    public function check(SignInSession|Person $prover, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): true|Refusal
     {
         return match ($way) {
-            SecondFactorKind::AuthenticatorCode => $this->checks->checkCode($prover, $answer),
-            SecondFactorKind::RecoveryCode => $this->checks->checkRecoveryCode($prover, $answer),
-            SecondFactorKind::PasskeyOrSecurityKey => $ceremony === null
+            SecondFactorType::AuthenticatorCode => $this->checks->checkCode($prover, $answer),
+            SecondFactorType::RecoveryCode => $this->checks->checkRecoveryCode($prover, $answer),
+            SecondFactorType::PasskeyOrSecurityKey => $ceremony === null
                 ? SecondFactorService::wrongAnswer('passkey', 'That did not work. Try your passkey again.')
                 : $this->checks->checkPasskey($prover, $ceremony, $answer),
         };

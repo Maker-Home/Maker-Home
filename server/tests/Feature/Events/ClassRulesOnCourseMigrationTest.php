@@ -100,17 +100,17 @@ final class ClassRulesOnCourseMigrationTest extends TestCase
 
             $connection = DB::connection();
             $this->assertInstanceOf(AuditedConnection::class, $connection);
-            $kinds = [];
+            $types = [];
             foreach ($connection->heldAuditEntries() as $entry) {
                 if ($entry->actor->cause === 'migration:classRulesOnCourse') {
-                    $kinds[$entry->recordKind][$entry->action->value] = true;
+                    $types[$entry->recordType][$entry->action->value] = true;
                 }
             }
-            $this->assertArrayHasKey('updated', $kinds['course'] ?? []);
-            $this->assertArrayHasKey('created', $kinds['courseCategoryLink'] ?? []);
-            $this->assertArrayHasKey('updated', $kinds['event'] ?? []);
-            $this->assertArrayHasKey('deleted', $kinds['eventCategoryLink'] ?? []);
-            $this->assertArrayHasKey('deleted', $kinds['eventAgeLine'] ?? []);
+            $this->assertArrayHasKey('updated', $types['course'] ?? []);
+            $this->assertArrayHasKey('created', $types['courseCategoryLink'] ?? []);
+            $this->assertArrayHasKey('updated', $types['event'] ?? []);
+            $this->assertArrayHasKey('deleted', $types['eventCategoryLink'] ?? []);
+            $this->assertArrayHasKey('deleted', $types['eventAgeLine'] ?? []);
         } finally {
             DB::rollBack();
         }

@@ -8,7 +8,7 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\People\Person;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignIn\ClientService;
@@ -23,7 +23,7 @@ use Closure;
  * What a maker may give a new key (docs/design.md PRM-12, PRM-14, API-17, D127): the rules of making a
  * key, answered in one place before anything is written.
  *
- * In this order: the permissions fit a kind (the frontend's permission, stating the caller's address,
+ * In this order: the permissions fit a type (the frontend's permission, stating the caller's address,
  * is held alone or with the mark of a first-party frontend, `system.signIn.pass`, and the mark beside
  * nothing else); none is for a person only, which no key may hold whoever makes it; the maker holds each
  * one for every record, by a live role, as the permission function answers, so a key is never given more
@@ -35,7 +35,7 @@ use Closure;
  * after the rules of what the maker may give. A client is named by the public id it is registered under,
  * and one that is not registered, or was removed, is no client a key can serve.
  *
- * A key is made from the command line for a person named there ({@see kindForNamedMaker()}), who has no
+ * A key is made from the command line for a person named there ({@see typeForNamedMaker()}), who has no
  * caller and so no live powers to ask about: the same rules are answered from the roles the person holds
  * now, with the permission to make keys among them, and a suspended person may make none. There a person
  * who holds global admin with no limit may be named as the maker of a frontend's key, the mark among its
@@ -44,7 +44,7 @@ use Closure;
  * ({@see KeyStanding::makerGives()}).
  *
  * Only a holding with no limit gives a permission to a key, on either path (PRM-5): a holding limited to
- * one kind of record never gives the mark, nor stating callers' addresses, nor anything else.
+ * one type of record never gives the mark, nor stating callers' addresses, nor anything else.
  */
 final readonly class KeyGrantRules
 {
@@ -62,35 +62,35 @@ final readonly class KeyGrantRules
     ) {}
 
     /**
-     * The kind of key the maker may make with these permissions, or the rule it breaks.
+     * The type of key the maker may make with these permissions, or the rule it breaks.
      *
      * @param  Caller  $maker  The person making it.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @param  ?\DateTimeImmutable  $endsAt  When it would stop working.
-     * @return IntegrationKeyKind|Refusal A refusal with code `malformed` (permissions that fit no kind),
+     * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
+     * @return IntegrationKeyType|Refusal A refusal with code `malformed` (permissions that fit no type),
      *                                    `personOnlyPermission`, `permissionNotHeld`,
      *                                    `exportPermissionNeeded` or `endDateNeeded`.
      */
-    public function kindOf(Caller $maker, array $given, ?\DateTimeImmutable $endsAt): IntegrationKeyKind|Refusal
+    public function typeOf(Caller $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
     {
-        return $this->rules(fn (Permission $permission): bool => $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given, $endsAt);
+        return $this->rules(fn (Permission $permission): bool => $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given, $expiresAt);
     }
 
     /**
-     * The kind of key a person named on the command line may make with these permissions, or the rule it
-     * breaks: the rules of {@see kindOf()}, answered from the roles the person holds now by holdings with
+     * The type of key a person named on the command line may make with these permissions, or the rule it
+     * breaks: the rules of {@see typeOf()}, answered from the roles the person holds now by holdings with
      * no limit, with the permission to make keys held as well; a suspended person holds nothing to give.
      * A person who holds global admin with no limit may make a frontend's key, marked or not, whatever
      * their role's other permissions.
      *
      * @param  Person  $maker  The person the key is made for.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @param  ?\DateTimeImmutable  $endsAt  When it would stop working.
-     * @return IntegrationKeyKind|Refusal A refusal with code `permissionNotHeld` for a suspended person,
+     * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
+     * @return IntegrationKeyType|Refusal A refusal with code `permissionNotHeld` for a suspended person,
      *                                    `permissionMissing` for one whose roles do not give making keys,
-     *                                    or any refusal of {@see kindOf()}.
+     *                                    or any refusal of {@see typeOf()}.
      */
-    public function kindForNamedMaker(Person $maker, array $given, ?\DateTimeImmutable $endsAt): IntegrationKeyKind|Refusal
+    public function typeForNamedMaker(Person $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
     {
         if ($this->suspensions->isSuspended($maker)) {
             return new Refusal(
@@ -100,8 +100,8 @@ final readonly class KeyGrantRules
             );
         }
         $holdings = $this->holdings->of($maker->id);
-        $kind = IntegrationKeyKind::of($given);
-        $frontendByGlobalAdmin = $kind === IntegrationKeyKind::Frontend && $holdings->gives(Permission::SystemGlobalAdmin);
+        $type = IntegrationKeyType::of($given);
+        $frontendByGlobalAdmin = $type === IntegrationKeyType::Frontend && $holdings->gives(Permission::SystemGlobalAdmin);
         if (! $frontendByGlobalAdmin && ! $holdings->gives(Permission::SystemIntegrationKeyManage)) {
             return new Refusal(
                 RefusalCode::PermissionMissing,
@@ -111,7 +111,7 @@ final readonly class KeyGrantRules
             );
         }
 
-        return $this->rules(static fn (Permission $permission): bool => $kind !== null && KeyStanding::makerGives($holdings, $kind, $permission), $given, $endsAt);
+        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStanding::makerGives($holdings, $type, $permission), $given, $expiresAt);
     }
 
     /**
@@ -122,7 +122,7 @@ final readonly class KeyGrantRules
      * transaction ends ({@see ClientService::findHeld()}), so a caller asks this in the transaction that
      * makes the key.
      *
-     * @param  list<Permission>  $given  What the key would be given, each once, fitting a kind.
+     * @param  list<Permission>  $given  What the key would be given, each once, fitting a type.
      * @param  ?string  $clientId  The public id of the client named; null for none.
      * @return true|Refusal A refusal with code `malformed` naming `clientId` for the mark with no client or
      *                      a client with no mark or a client none of whose return addresses a frontend
@@ -131,7 +131,7 @@ final readonly class KeyGrantRules
      */
     public function clientFor(array $given, ?string $clientId): true|Refusal
     {
-        $marked = IntegrationKeyKind::marked($given);
+        $marked = IntegrationKeyType::marked($given);
         if ($marked && $clientId === null) {
             return StandardRefusals::malformed(
                 ['clientId' => 'A key that passes on sign-ins names the client it serves.'],
@@ -168,12 +168,12 @@ final readonly class KeyGrantRules
      *
      * @param  Closure(Permission): bool  $holds  Whether the maker holds a permission for every record.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @param  ?\DateTimeImmutable  $endsAt  When it would stop working.
+     * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
      */
-    private function rules(Closure $holds, array $given, ?\DateTimeImmutable $endsAt): IntegrationKeyKind|Refusal
+    private function rules(Closure $holds, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
     {
-        $kind = IntegrationKeyKind::of($given);
-        if ($kind === null) {
+        $type = IntegrationKeyType::of($given);
+        if ($type === null) {
             return StandardRefusals::malformed(
                 ['permissions' => 'A frontend\'s key holds stating the caller\'s address, alone or with passing on sign-ins, and nothing else.'],
                 'system.callerAddress.state is held alone or with system.signIn.pass, and system.signIn.pass only beside it (API-17, API-13).',
@@ -200,7 +200,7 @@ final readonly class KeyGrantRules
             }
         }
         if (array_filter($given, static fn (Permission $permission): bool => $permission->readsPersonalData()) === []) {
-            return $kind;
+            return $type;
         }
         if (! $holds(Permission::ReportsPersonalDataExport)) {
             return new Refusal(
@@ -210,15 +210,15 @@ final readonly class KeyGrantRules
                 ['permissions' => 'This needs the permission to export personal data.'],
             );
         }
-        if ($endsAt === null) {
+        if ($expiresAt === null) {
             return new Refusal(
                 RefusalCode::EndDateNeeded,
                 'A key that reads personal data needs an end date.',
-                'A key given a permission that reads personal data carries endsAt (PRM-12).',
-                ['endsAt' => 'A key that reads personal data needs an end date.'],
+                'A key given a permission that reads personal data carries expiresAt (PRM-12).',
+                ['expiresAt' => 'A key that reads personal data needs an end date.'],
             );
         }
 
-        return $kind;
+        return $type;
     }
 }

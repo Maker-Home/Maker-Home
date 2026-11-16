@@ -216,16 +216,16 @@
      * Show nodes in the dialog, opening it where it is closed. A form redrawn after a refusal keeps
      * what was typed, so it still closes only by Cancel.
      *
-     * @param {'page'|'confirm'|'answer'} kind What is shown.
+     * @param {'page'|'confirm'|'answer'} type What is shown.
      * @param {Node[]} nodes The nodes, adopted into this document.
      * @param {string|null} titleId The id of the title among them.
      * @param {string|null} address The address the step added to the history shows, where the page asks
      *     for its own; null for the address of the page under the dialog.
      */
-    const show = (kind, nodes, titleId, address = null) => {
+    const show = (type, nodes, titleId, address = null) => {
         stopAgain();
         frame.replaceChildren(...nodes);
-        shown = kind;
+        shown = type;
         if (titleId && frame.querySelector(`[id="${CSS.escape(titleId)}"]`)) {
             dialog.setAttribute('aria-labelledby', titleId);
             dialog.removeAttribute('aria-label');

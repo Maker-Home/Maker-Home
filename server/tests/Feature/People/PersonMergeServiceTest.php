@@ -98,8 +98,8 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertSame($kept->id, $answer instanceof Person ? $answer->id : null);
         $this->assertSame([], $this->referencesTo($merged));
         foreach ($before as [$table, $publicId]) {
-            $kind = lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $this->singular($table)))));
-            $moves = DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_kind', $kind)
+            $type = lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $this->singular($table)))));
+            $moves = DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_type', $type)
                 ->where('record_public_id', $publicId)->where('action', 'updated')->count();
             $this->assertGreaterThanOrEqual(1, $moves, "{$table} {$publicId}");
         }
@@ -235,7 +235,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertFalse($released->for_sign_in);
         $this->assertSame($kept->id, $released->person_id);
         $this->assertSame(1, $this->stored(ContactPoint::class)->where('person_id', $kept->id)->where('for_sign_in', true)->count());
-        $this->assertSame(1, $this->stored(ContactPoint::class)->where('person_id', $kept->id)->where('for_messages', true)->where('kind', 'email')->count());
+        $this->assertSame(1, $this->stored(ContactPoint::class)->where('person_id', $kept->id)->where('for_messages', true)->where('type', 'email')->count());
         $change = $signIns->findChange((string) $this->announced(HookName::PersonMerged)[0]['signInAddressChangeId']);
         $this->assertSame($kept->id, $change?->person_id);
         $this->assertSame($keptAddress?->value, $change->previous_address);
@@ -488,7 +488,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
     }
 
     /**
-     * The singular of one of the part's table names, as its record kind starts.
+     * The singular of one of the part's table names, as its record type starts.
      *
      * @param  string  $table  The table.
      */

@@ -6,7 +6,7 @@ namespace App\Http\Resources\Payments;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Payments\SavedMethodView;
@@ -24,7 +24,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
      * @param  PublicId  $id  The method's id.
      * @param  PublicId  $personId  Whose it is.
      * @param  PublicId  $pluginId  The plugin of the payment company that keeps it.
-     * @param  PaymentMethodKind  $kind  What it draws on.
+     * @param  PaymentMethodType  $type  What it draws on.
      * @param  ?string  $brand  Its brand as the payment company names it; null where it gave none.
      * @param  ?string  $lastFour  The last four digits of its number; null where the payment company gave none.
      * @param  ?int  $expiryMonth  The month it expires, 1 to 12; null for one that does not.
@@ -36,7 +36,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $pluginId,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentMethodKind $kind,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentMethodType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $brand,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $lastFour,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $expiryMonth,
@@ -58,7 +58,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
             $method->publicId(),
             $view->personId,
             $view->pluginId,
-            $method->kind,
+            $method->type,
             $method->brand,
             $method->last_four,
             $method->expiry_month,

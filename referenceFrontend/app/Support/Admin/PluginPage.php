@@ -7,13 +7,13 @@ namespace App\Support\Admin;
 use App\ApiClient\ImportRunsSection;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFactLine;
-use App\ApiClient\PluginSectionKind;
+use App\ApiClient\PluginSectionType;
 use App\ApiClient\PluginSettings;
 
 /**
  * The sections of a plugin's page as `readPlugin` and `listPlugins` answer them (docs/design.md R575):
  * each is there only where the API showed it to the person, so a screen asks here and draws what it is
- * given. A kind of section this frontend does not know is passed over.
+ * given. A type of section this frontend does not know is passed over.
  */
 final class PluginPage
 {
@@ -26,7 +26,7 @@ final class PluginPage
     public static function settings(Plugin $plugin): ?PluginSettings
     {
         foreach ($plugin->sections as $section) {
-            if ($section->kind === PluginSectionKind::Settings && $section->settings !== null) {
+            if ($section->type === PluginSectionType::Settings && $section->settings !== null) {
                 return $section->settings;
             }
         }
@@ -43,7 +43,7 @@ final class PluginPage
     public static function facts(Plugin $plugin): array
     {
         foreach ($plugin->sections as $section) {
-            if ($section->kind === PluginSectionKind::Facts && $section->facts !== null) {
+            if ($section->type === PluginSectionType::Facts && $section->facts !== null) {
                 return $section->facts->lines;
             }
         }
@@ -59,7 +59,7 @@ final class PluginPage
     public static function importRuns(Plugin $plugin): ?ImportRunsSection
     {
         foreach ($plugin->sections as $section) {
-            if ($section->kind === PluginSectionKind::ImportRuns && $section->importRuns !== null) {
+            if ($section->type === PluginSectionType::ImportRuns && $section->importRuns !== null) {
                 return $section->importRuns;
             }
         }
@@ -68,20 +68,20 @@ final class PluginPage
     }
 
     /**
-     * The kinds of section the page draws, in the API's order, each named once.
+     * The types of section the page draws, in the API's order, each named once.
      *
      * @param  Plugin  $plugin  The plugin as the API answered it.
-     * @return list<PluginSectionKind>
+     * @return list<PluginSectionType>
      */
-    public static function kinds(Plugin $plugin): array
+    public static function types(Plugin $plugin): array
     {
-        $kinds = [];
+        $types = [];
         foreach ($plugin->sections as $section) {
-            if ($section->kind instanceof PluginSectionKind && ! in_array($section->kind, $kinds, true)) {
-                $kinds[] = $section->kind;
+            if ($section->type instanceof PluginSectionType && ! in_array($section->type, $types, true)) {
+                $types[] = $section->type;
             }
         }
 
-        return $kinds;
+        return $types;
     }
 }

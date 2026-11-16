@@ -22,7 +22,7 @@ use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SeamDefaultsMade;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -59,7 +59,7 @@ final class SeamsServiceProvider extends ServiceProvider
         $this->app->singletonIf(DonationOffers::class, RefusingDonationOffers::class);
         $this->app->singleton(DueItemSources::class);
         $this->app->singleton(RenewalHolds::class);
-        $this->app->singleton(SinglePurposeLinkKinds::class);
+        $this->app->singleton(SinglePurposeLinkTypes::class);
         $this->app->singleton(SeamDefaultsMade::class);
         // Whatever a default is made for, the seam it answers or a class that wraps it, it is noted.
         $this->app->afterResolving(SeamDefault::class, function (SeamDefault $default): void {

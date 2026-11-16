@@ -30,13 +30,13 @@ use Psr\Log\LoggerInterface;
  * A key whose hardware is in a demonstration is refused before anything is asked (R576, D240): the
  * hardware plays the demonstration by itself, so no credential it sends is looked up and the decider is
  * not asked, and no made-up answer comes from it. The check is recorded and logged as any is, with no person and no
- * kind, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
+ * type, and the reason `keyInDemonstration`. A demonstration past its end is none, from the clock.
  *
  * Nobody's is one answer. Text that is no credential, a credential nobody holds and a credential of a
  * person no longer on record (one merged into another) each leave by the same path: the registry is
  * asked, the people part is asked for a person by an id, which for nobody's text is a fresh random id
  * that names nobody, so the same read is made, and the same record, the same log line and the same
- * answer follow, with no person and no kind.
+ * answer follow, with no person and no type.
  *
  * The hardware's location is asked whether it is in service, and a place out of service refuses after a
  * suspension and before a membership is looked at (ACC-12). The record keeps the tool or the area the
@@ -87,7 +87,7 @@ final readonly class AccessCheck
             $key = $this->keys->find($integrationKeyId->value) ?? throw new \LogicException('The key that asked is on file.');
         }
         $person = null;
-        $kind = null;
+        $type = null;
         $hardware = $key instanceof IntegrationKey ? $this->hardware->ofKey($key) : null;
         $place = $hardware === null ? null : $this->hardware->locationOf($hardware);
         if ($hardware?->demonstrationAt($at) !== null) {
@@ -95,14 +95,14 @@ final readonly class AccessCheck
         } else {
             $resolved = $this->resolvers->resolve($presented, $at);
             $person = $this->people->find(($resolved === null ? $this->ids->next() : $resolved->personId)->value);
-            $kind = $person === null ? null : $resolved?->kind;
+            $type = $person === null ? null : $resolved?->type;
             $answer = $this->decision->decide(new AccessQuestion($person, $at, $place === null || $place->inService()));
         }
 
         $record = new AccessRecord([
             'integration_key_id' => $key instanceof IntegrationKey ? $key->id : null,
             'person_id' => $person?->id,
-            'credential_kind' => $kind,
+            'credential_type' => $type,
             'allowed' => $answer->allowed,
             'reason' => $answer->allowed ? null : $answer->reason(),
             'checked_at' => $at,

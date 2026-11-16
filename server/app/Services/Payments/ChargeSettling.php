@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * What waits on a payment company, handed back to the worker (docs/design.md PAY-16): the work of
  * {@see SettlePendingCharges}. A charge that is pending is pushed each run; one sent, or ordered, longer
  * ago than the setting is pushed too, as is a removal not done and a hand-over not read in that time. One
- * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. Each kind
+ * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. Each type
  * and each state is read by a query of its own and walked whole, in chunks, so what stays stuck never
  * crowds out what is behind it. A charge stuck past the setting's age ({@see ChargeWorker::isStuck()}) is
  * reported at error on each run, naming it, so an admin is alerted and settles it by hand. It decides

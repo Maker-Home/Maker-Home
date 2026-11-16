@@ -6,8 +6,8 @@ namespace App\Services\Backups;
 
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Backups\BackupRunType;
+use App\Enums\Integrations\BackupType;
 use App\Services\Files\StoredFilesBackup;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKeys;
@@ -125,9 +125,9 @@ final readonly class BackupRestorer
                 throw new BackupFailure('A backup is restored on a PostgreSQL server.');
             }
             $this->refuseTarget($server, $into);
-            [$backup, $record] = $this->library->find($destination, $name, BackupKind::Database);
+            [$backup, $record] = $this->library->find($destination, $name, BackupType::Database);
             $this->library->takeBack($destination, $backup, $record, $file);
-            $reader = new EncryptedBackupReader($file, $keys, BackupKind::Database);
+            $reader = new EncryptedBackupReader($file, $keys, BackupType::Database);
             try {
                 $starting($reader, $backup);
                 $this->tools->restore($pgRestore, DatabaseAddress::of($server)->withDatabase($into), static fn (): ?string => $reader->next());
@@ -170,7 +170,7 @@ final readonly class BackupRestorer
         $batch = $this->ids->next()->value;
         $startedAt = $this->now();
         if (! $this->work->begin()) {
-            return $this->record($batch, $startedAt, $forPerson, null, null, BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so nothing was put back.', null, BackupKind::StoredFiles);
+            return $this->record($batch, $startedAt, $forPerson, null, null, BackupOutcome::Failed, 'Another backup, restore or restore test is running now, so nothing was put back.', null, BackupType::StoredFiles);
         }
         $file = $this->work->temporaryFile('restore', $batch, 'storedFiles');
         $chosen = null;
@@ -191,7 +191,7 @@ final readonly class BackupRestorer
             /** @var BackupKeys $keys */
             $chosen = $destination;
             [$named, $record] = $this->library->find($destination, $name, null);
-            $made = $named->kind === BackupKind::StoredFiles ? [$named, $record] : $this->library->madeWith($destination, $named, $record, BackupKind::StoredFiles);
+            $made = $named->type === BackupType::StoredFiles ? [$named, $record] : $this->library->madeWith($destination, $named, $record, BackupType::StoredFiles);
             if ($made === null) {
                 throw new BackupFailure("No backup of the stored files was made with {$name}, so none can be put back from it.");
             }
@@ -205,7 +205,7 @@ final readonly class BackupRestorer
                 throw new BackupFailure($noRoom);
             }
             $this->library->takeBack($destination, $backup, $keptRecord, $file);
-            $reader = new EncryptedBackupReader($file, $keys, BackupKind::StoredFiles);
+            $reader = new EncryptedBackupReader($file, $keys, BackupType::StoredFiles);
             try {
                 $starting($reader, $backup);
                 $put = $this->storedFiles->restore(new FileArchiveReader(static fn (): ?string => $reader->next()));
@@ -215,9 +215,9 @@ final readonly class BackupRestorer
                 $reader->close();
             }
         } catch (BackupFailure $failure) {
-            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $failure->getMessage(), null, BackupKind::StoredFiles);
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $failure->getMessage(), null, BackupType::StoredFiles);
         } catch (\Throwable $unexpected) {
-            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, 'Putting the stored files back stopped on an unexpected '.$unexpected::class.'.', $unexpected, BackupKind::StoredFiles);
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, 'Putting the stored files back stopped on an unexpected '.$unexpected::class.'.', $unexpected, BackupType::StoredFiles);
         } finally {
             if (is_file($file)) {
                 unlink($file);
@@ -236,10 +236,10 @@ final readonly class BackupRestorer
             $missing = $put['missing'] === [] ? '' : ' '.count($put['missing']).' files the database records are not held whole by their plugin: '.implode(', ', $named).($more > 0 ? " and {$more} more" : '').'.';
             $problems = array_slice($put['problems'], 0, self::NAMED);
 
-            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $detail.$missing.($problems === [] ? '' : ' '.implode(' ', $problems)), null, BackupKind::StoredFiles);
+            return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Failed, $detail.$missing.($problems === [] ? '' : ' '.implode(' ', $problems)), null, BackupType::StoredFiles);
         }
 
-        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held whole by its plugin.', null, BackupKind::StoredFiles);
+        return $this->record($batch, $startedAt, $forPerson, $chosen, $backup, BackupOutcome::Succeeded, $detail.' Every file the database records is held whole by its plugin.', null, BackupType::StoredFiles);
     }
 
     /**
@@ -266,8 +266,8 @@ final readonly class BackupRestorer
         try {
             $this->runs->record(new BackupRunRecord(
                 batch: $batch,
-                kind: BackupRunKind::Restore,
-                contents: BackupKind::Database,
+                type: BackupRunType::Restore,
+                contents: BackupType::Database,
                 outcome: BackupOutcome::Succeeded,
                 startedAt: $startedAt,
                 finishedAt: $this->now(),
@@ -333,13 +333,13 @@ final readonly class BackupRestorer
      * @param  BackupOutcome  $outcome  How it ended.
      * @param  string  $detail  What was done, or what went wrong.
      * @param  ?\Throwable  $unexpected  What was thrown, when it was not a failure the restore describes.
-     * @param  BackupKind  $contents  What was restored.
+     * @param  BackupType  $contents  What was restored.
      */
-    private function record(string $batch, \DateTimeImmutable $startedAt, ?PublicId $forPerson, ?ChosenDestination $destination, ?StoredBackup $backup, BackupOutcome $outcome, string $detail, ?\Throwable $unexpected = null, BackupKind $contents = BackupKind::Database): BackupRunRecord
+    private function record(string $batch, \DateTimeImmutable $startedAt, ?PublicId $forPerson, ?ChosenDestination $destination, ?StoredBackup $backup, BackupOutcome $outcome, string $detail, ?\Throwable $unexpected = null, BackupType $contents = BackupType::Database): BackupRunRecord
     {
         $record = new BackupRunRecord(
             batch: $batch,
-            kind: BackupRunKind::Restore,
+            type: BackupRunType::Restore,
             contents: $contents,
             outcome: $outcome,
             startedAt: $startedAt,

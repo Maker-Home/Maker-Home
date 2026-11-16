@@ -18,9 +18,9 @@ use App\Support\Refusal;
  * Start a demonstration on the Hardware page.
  *
  * While it lasts, every access check from its key is refused, so it takes a reader out of use: it asks a
- * fresh proof. It is offered for a kind whose key asks the access check. The server keeps the name and
+ * fresh proof. It is offered for a type whose key asks the access check. The server keeps the name and
  * does not know what it stands for. The hardware reads it with readCurrentIntegrationKey. A piece that is
- * retired, or of a kind that does not ask the access check, is answered as not found.
+ * retired, or of a type that does not ask the access check, is answered as not found.
  */
 final readonly class SetHardwareDemonstration
 {

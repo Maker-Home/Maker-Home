@@ -21,7 +21,7 @@ use App\Support\Settings\SettingValues;
  * value meant to be secret is never stored in the clear because the flag came as 1 or "1".
  */
 #[Describes('The value. Its shape belongs to the setting, and the server checks it against that setting\'s own definition.', field: 'value')]
-#[Describes('True to store the value encrypted. A setting once encrypted stays encrypted on every later change, until it is put back to its default (unsetSetting).', field: 'secret')]
+#[Describes('True to store the value encrypted. A setting once encrypted stays encrypted on every later change, until it is put back to its default (clearSetting).', field: 'secret')]
 final class SetSettingRequest extends ApiRequest
 {
     /** The field that holds the value. */

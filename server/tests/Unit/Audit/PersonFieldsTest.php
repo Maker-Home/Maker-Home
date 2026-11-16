@@ -61,7 +61,7 @@ final class PersonFieldsTest extends TestCase
 
     public function test_a_contact_point_is_read_under_the_sign_in_class_only_where_it_was_the_sign_in_address(): void
     {
-        $point = $this->app->make(PersonFieldRecords::class)->forKind('contactPoint');
+        $point = $this->app->make(PersonFieldRecords::class)->forType('contactPoint');
         $this->assertNotNull($point);
 
         $this->assertSame([VisibilityClass::Profile], $point->classesOf('value', ['forSignIn' => false]));
@@ -73,9 +73,9 @@ final class PersonFieldsTest extends TestCase
     public function test_the_sensitive_fields_of_memberships_messages_and_chat_accounts_are_their_persons(): void
     {
         $records = $this->app->make(PersonFieldRecords::class);
-        $membership = $records->forKind('membership');
-        $message = $records->forKind('message');
-        $account = $records->forKind('chatAccount');
+        $membership = $records->forType('membership');
+        $message = $records->forType('message');
+        $account = $records->forType('chatAccount');
         $this->assertNotNull($membership);
         $this->assertNotNull($message);
         $this->assertNotNull($account);
@@ -118,21 +118,21 @@ final class PersonFieldsTest extends TestCase
         $records = $this->app->make(PersonFieldRecords::class);
         $unregistered = [];
         foreach (AuditedModelCensus::applicationModels() as $model) {
-            if ($model::auditPersonFields() !== null && $records->forKind((new $model)->auditRecordKind()) === null) {
+            if ($model::auditPersonFields() !== null && $records->forType((new $model)->auditRecordType()) === null) {
                 $unregistered[] = $model;
             }
         }
 
         $this->assertSame([], $unregistered);
-        $this->assertNotNull($records->forKind('person'));
-        $this->assertNotNull($records->forKind('contactPoint'));
+        $this->assertNotNull($records->forType('person'));
+        $this->assertNotNull($records->forType('contactPoint'));
     }
 
     public function test_a_persons_fields_are_read_by_the_classes_their_answer_fields_declare(): void
     {
         $records = $this->app->make(PersonFieldRecords::class);
-        $person = $records->forKind('person');
-        $point = $records->forKind('contactPoint');
+        $person = $records->forType('person');
+        $point = $records->forType('contactPoint');
         $this->assertNotNull($person);
         $this->assertNotNull($point);
 
@@ -158,7 +158,7 @@ final class PersonFieldsTest extends TestCase
         (new PersonFieldRecords)->add(AuditedLink::class);
     }
 
-    public function test_a_kind_is_registered_once(): void
+    public function test_a_type_is_registered_once(): void
     {
         $records = new PersonFieldRecords;
         $records->add(Person::class);

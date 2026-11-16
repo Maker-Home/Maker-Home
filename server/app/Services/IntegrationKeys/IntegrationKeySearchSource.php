@@ -18,7 +18,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
@@ -64,7 +64,7 @@ final readonly class IntegrationKeySearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new IntegrationKey)->auditRecordKind()];
+        return [(new IntegrationKey)->auditRecordType()];
     }
 
     /**
@@ -139,7 +139,7 @@ final readonly class IntegrationKeySearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -161,7 +161,7 @@ final readonly class IntegrationKeySearchSource implements SearchSource
                     IntegrationKeyState::Ended => 'Ended',
                     IntegrationKeyState::Revoked => 'Revoked',
                 };
-                $lines[] = new SearchLine($hit->id, MarkedText::marking($answer->name, $hit->matched['name'] ?? []), new MarkedText($words), $answer->state !== IntegrationKeyState::Working);
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($answer->name, $hit->matched['name'] ?? []), new MarkedText($words), $answer->state !== IntegrationKeyState::Working);
             }
         }
 

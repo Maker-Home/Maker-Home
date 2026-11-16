@@ -6,10 +6,10 @@ namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerAdjustmentKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerLineState;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
@@ -43,13 +43,13 @@ final class LedgerGivingBackTest extends LedgerTestCase
 {
     public function test_a_void_of_part_after_a_payment_gives_the_difference_back_and_runs_no_second_handler(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
-        $invoice = $this->ledgerRows->invoice(amounts: [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership00000ga');
+        $handler = $this->handlerOf(InvoiceLineType::MembershipTerm);
+        $invoice = $this->ledgerRows->invoice(amounts: [5000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMembership00000ga');
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 5000);
         $this->assertCount(1, $handler->paid);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 2000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', null));
 
         $reader = $this->app->make(LedgerReader::class);
         $figures = $reader->figures([$line->id])[$line->id];
@@ -67,7 +67,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice, 5000);
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Part back.', [new RefundPart($line, 300)])));
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 5000, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', null));
 
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame([[4700, $payment->id, null]], $this->givenBack($line), '5000 paid, 300 refunded: 4700 comes back, not 5000.');
@@ -83,7 +83,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $first = $this->ledgerRows->pay($invoice, 3000);
         $second = $this->ledgerRows->pay($invoice, 2000);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 4000, 'Most taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 4000, 'Most taken back.', null));
 
         $this->assertSame([[2000, $second->id, null], [2000, $first->id, null]], $this->givenBack($line), 'It stands at 1000: 4000 back, all 2000 of the second, then 2000 of the first.');
         $this->assertSame(1000, $this->app->make(LedgerReader::class)->figures([$line->id])[$line->id]->paid);
@@ -94,10 +94,10 @@ final class LedgerGivingBackTest extends LedgerTestCase
 
     public function test_a_handler_runs_for_a_line_paid_in_full_by_credit_spent(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $handler = $this->handlerOf(InvoiceLineType::MembershipTerm);
         $payer = $this->people->person();
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(5000), 'Goodwill.'));
-        $invoice = $this->ledgerRows->invoice($payer, [5000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership00000gb');
+        $invoice = $this->ledgerRows->invoice($payer, [5000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMembership00000gb');
 
         $this->assertSame(5000, $this->ledger()->spendCredit($invoice));
 
@@ -107,12 +107,12 @@ final class LedgerGivingBackTest extends LedgerTestCase
 
     public function test_a_handler_runs_for_a_line_paid_in_full_by_a_line_that_gives_back(): void
     {
-        $handler = $this->handlerOf(InvoiceLineKind::MembershipTerm);
+        $handler = $this->handlerOf(InvoiceLineType::MembershipTerm);
         $payer = $this->people->person();
 
-        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::Renewal, [
-            new PricedLine(new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'Unused days', $this->ledgerRows->money(-1200))),
-            new PricedLine(new DueItem(InvoiceLineKind::MembershipTerm, 'SampleMembership00000gc', 'A term', $this->ledgerRows->money(1200))),
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'Unused days', $this->ledgerRows->money(-1200))),
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, 'SampleMembership00000gc', 'A term', $this->ledgerRows->money(1200))),
         ], $this->ledgerRows->day(0)));
 
         $this->assertInstanceOf(Invoice::class, $invoice);
@@ -127,7 +127,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 5000);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 5000, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', null));
 
         $reader = $this->app->make(LedgerReader::class);
         $view = $reader->view($invoice);
@@ -144,7 +144,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 6500);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentKind::Void, 2000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', null));
 
         $reader = $this->app->make(LedgerReader::class);
         $view = $reader->view($invoice);
@@ -162,11 +162,11 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $invoice = $this->ledgerRows->invoice(amounts: [5000]);
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 5000);
-        $body = ['kind' => 'void', 'lineId' => $line->public_id, 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'reason' => 'Part taken back.'];
+        $body = ['type' => 'void', 'lineId' => $line->public_id, 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'reason' => 'Part taken back.'];
 
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $as)->assertStatus(201)
             ->assertJsonPath('state', 'paid')->assertJsonPath('owed.amount', 0)->assertJsonPath('paid.amount', 3000)
-            ->assertJsonPath('lines.0.adjustments.0.kind', 'void')->assertJsonPath('payments.0.amount.amount', 3000);
+            ->assertJsonPath('lines.0.adjustments.0.type', 'void')->assertJsonPath('payments.0.amount.amount', 3000);
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('paidLines.0.amount.amount', 3000)->assertJsonPath('leftAsCredit.amount', 2000);
         $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 3001, 'currency' => self::CURRENCY]], $as)

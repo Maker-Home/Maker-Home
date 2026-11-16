@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
@@ -492,7 +492,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $this->assertSame([TwilioHarness::PHONE, $sid], [$message->recordKey, $message->senderCallId], 'A message is about the number it came from.');
         $this->assertSame([TwilioPlugin::NO_REPLY, CallAnswer::XML_TYPE], [$message->answer?->body, $message->answer?->contentType], 'A message is answered with an empty document, never with plain text, which Twilio would text back.');
         $this->assertInstanceOf(CallProof::class, $neither);
-        $this->assertSame([CallProofVerdict::Proven, null], [$neither->verdict, $neither->senderCallId], 'A signed call of neither kind is proven, and needs nothing done.');
+        $this->assertSame([CallProofVerdict::Proven, null], [$neither->verdict, $neither->senderCallId], 'A signed call of neither type is proven, and needs nothing done.');
         $this->assertInstanceOf(ProcessedCall::class, $this->receiver()->process(TwilioHarness::stored(TwilioHarness::call(['AccountSid' => RecordedTwilio::ACCOUNT, 'Something' => 'else'], new \DateTimeImmutable('@1800000000')))));
     }
 
@@ -542,7 +542,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
             $this->assertSame([], $reports);
         } else {
             $this->assertCount(1, $reports);
-            $this->assertSame([$sid, DeliveryReportKind::Bounced, RecordedTwilio::MOBILE, $permanent, 1800000000], [$reports[0]->outsideMessageId, $reports[0]->kind, $reports[0]->address, $reports[0]->permanent, $reports[0]->at->getTimestamp()]);
+            $this->assertSame([$sid, DeliveryReportType::Bounced, RecordedTwilio::MOBILE, $permanent, 1800000000], [$reports[0]->outsideMessageId, $reports[0]->type, $reports[0]->address, $reports[0]->permanent, $reports[0]->at->getTimestamp()]);
         }
         $this->assertSame($stops ? [RecordedTwilio::MOBILE] : [], $this->harness->replies->stopped);
         $this->assertCount($alerts ? 1 : 0, $this->harness->log->messages('error'));

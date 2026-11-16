@@ -80,7 +80,7 @@ final class ListSettingsTest extends SystemTestCase
             $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200);
         }
         $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
-        $cursor = $this->callOperation('GET', '/api/v1/auditEntries?recordKind=setting&recordId='.$recordId.'&limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
+        $cursor = $this->callOperation('GET', '/api/v1/auditEntries?recordType=setting&recordId='.$recordId.'&limit=1', headers: $as)->assertStatus(200)->json('nextCursor');
         $this->assertIsString($cursor);
 
         return $cursor;

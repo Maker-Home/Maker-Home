@@ -19,7 +19,7 @@ use App\Support\Pricing\QuoteAsk;
 use App\Support\Refusal;
 
 /**
- * Ask the price of a thing (docs/design.md PAY-17, PAY-68, PAY-70, INT-10): a kind of thing and its id, or
+ * Ask the price of a thing (docs/design.md PAY-17, PAY-68, PAY-70, INT-10): a type of thing and its id, or
  * the amount the payer chose, and a discount code, priced for today as it would be invoiced, with each
  * discount and each tax by name, and the total. Prices are before tax, and tax is shown as its own
  * amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is
@@ -36,7 +36,7 @@ final readonly class QuotePrice
 {
     /**
      * @param  PriceQuotes  $quotes  The price quote.
-     * @param  QuotableThings  $things  What a kind and an id name.
+     * @param  QuotableThings  $things  What a type and an id name.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  RefusedCredentialLimit  $guesses  Counts each refused code against the caller's address.
      */
@@ -50,8 +50,8 @@ final readonly class QuotePrice
     /**
      * Price it.
      *
-     * @param  QuotePriceRequest  $request  The kind, the id or the amount, and the code.
-     * @return PricingQuote|RefusalResponse|Refusal A refusal: `unknownReference` for nothing of the kind the
+     * @param  QuotePriceRequest  $request  The type, the id or the amount, and the code.
+     * @return PricingQuote|RefusalResponse|Refusal A refusal: `unknownReference` for nothing of the type the
      *                                              public can buy by that id or amount; `codeRefused` for a
      *                                              code that cannot be used; `currencyRefused` for an amount
      *                                              in another currency; `priceUnavailable` for a price a rule
@@ -72,9 +72,9 @@ final readonly class QuotePrice
             }
         }
         $day = $this->days->today();
-        $item = $this->things->find($request->kind(), new QuoteAsk($request->thingId(), $request->amount(), $day));
+        $item = $this->things->find($request->type(), new QuoteAsk($request->thingId(), $request->amount(), $day));
         if ($item === null) {
-            return new Refusal(RefusalCode::UnknownReference, 'There is nothing of that kind to price by what was sent.', 'No thing of the kind the public can buy is named by thingId or amount.', ['thingId' => 'Nothing to price by this.']);
+            return new Refusal(RefusalCode::UnknownReference, 'There is nothing of that type to price by what was sent.', 'No thing of the type the public can buy is named by thingId or amount.', ['thingId' => 'Nothing to price by this.']);
         }
         $lines = $this->quotes->quote(new PriceRequest([$item], $day, Caller::of($request)->signedInPersonId()?->value, $code));
         if ($lines instanceof Refusal) {

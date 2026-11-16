@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A kind of membership (docs/design.md MEM-3, MEM-17): its name, its price for one term in minor
+ * A type of membership (docs/design.md MEM-3, MEM-17): its name, its price for one term in minor
  * units of a currency, never below nothing, its term, how many people it covers, its grace period with
  * the day it began to apply, whether a membership on it needs an admin's approval before it starts,
  * and whether the public can buy it. Each grace period it had

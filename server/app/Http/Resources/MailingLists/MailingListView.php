@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\MailingLists;
 
 use App\Enums\MailingLists\MailingListCharge;
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Http\Resources\Pages\PageAudience;
 use App\Support\PublicId;
 
@@ -19,7 +19,7 @@ final readonly class MailingListView
      * @param  PublicId  $id  The list's id.
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
-     * @param  MailingListKind  $kind  Its kind.
+     * @param  MailingListType  $type  Its type.
      * @param  ?PageAudience  $peopleSet  The set of people a computed list is; null for a subscribed list.
      * @param  bool  $openToPublic  Whether the public may ask to join it.
      * @param  MailingListCharge  $inCharge  Which system is in charge of it; while it is the import source, the list is read-only here and nothing is sent to it.
@@ -31,7 +31,7 @@ final readonly class MailingListView
         public PublicId $id,
         public string $name,
         public string $description,
-        public MailingListKind $kind,
+        public MailingListType $type,
         public ?PageAudience $peopleSet,
         public bool $openToPublic,
         public MailingListCharge $inCharge,

@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\RandomSource;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Memberships\Membership;
@@ -122,7 +122,7 @@ final readonly class MembershipFixture
      */
     public function assigned(Person $by): Membership
     {
-        return $this->accepted($this->memberships->assign($this->people->person(), $this->plan(), AssignmentKind::Volunteer, 'Sample assignment.', null, $by));
+        return $this->accepted($this->memberships->assign($this->people->person(), $this->plan(), AssignmentType::Volunteer, 'Sample assignment.', null, $by));
     }
 
     /**

@@ -38,13 +38,13 @@ final class ServiceTaxClassOperationsTest extends ServicesTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(Service::class)->whereKey($service->id)->sole();
         $this->assertSame([$class->key, 'The accountant, by letter.'], [$stored->tax_class_key, $stored->tax_class_advised_by]);
-        $entry = DB::table('audit_entries')->where('record_kind', 'service')->where('record_public_id', $service->public_id)->orderByDesc('id')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'service')->where('record_public_id', $service->public_id)->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$treasurer->public_id, 'setServiceTaxClass'], [$entry->actor_person_id, $entry->operation_id]);
         $fields = array_column((array) json_decode((string) $entry->changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
         $this->assertSame([$class->key, 'The accountant, by letter.'], [$fields['taxClassKey'] ?? null, $fields['taxClassAdvisedBy'] ?? null]);
         // 7.5% of 60.00 is 4.50.
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['kind' => 'serviceTerm', 'thingId' => $term->public_id])
+        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'serviceTerm', 'thingId' => $term->public_id])
             ->assertStatus(200)->assertJsonPath('lines.0.taxes.0.amount.amount', 450)->assertJsonPath('total.amount', 6450);
 
         $this->callOperation('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200)->assertExactJson(['serviceId' => $service->public_id, 'taxClassKey' => null]);
@@ -59,7 +59,7 @@ final class ServiceTaxClassOperationsTest extends ServicesTestCase
         $service = $this->services->service();
         $class = $this->pricing->taxClass(taxed: false);
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyServiceManage]);
-        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyServiceManage->value]];
+        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyServiceManage->value]];
         $key = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
         [, $personal] = $this->signedIn([Permission::MoneyTaxTableManage], TokenScope::PersonalToken);

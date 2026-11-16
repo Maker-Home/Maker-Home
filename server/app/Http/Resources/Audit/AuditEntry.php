@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Audit;
 
-use App\Enums\AuditEntryKind;
+use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\TokenScope;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
@@ -20,7 +20,7 @@ final readonly class AuditEntry
     /**
      * @param  PublicId  $id  The entry's id.
      * @param  \DateTimeInterface  $at  When the change was made.
-     * @param  AuditEntryKind  $kind  What the entry is about.
+     * @param  AuditEntryType  $type  What the entry is about.
      * @param  AuditActor  $actor  Who did it.
      * @param  AuditCredential  $credential  Through which credential, and with what scope.
      * @param  ?string  $operationId  The operation used.
@@ -32,7 +32,7 @@ final readonly class AuditEntry
     public function __construct(
         public PublicId $id,
         public \DateTimeInterface $at,
-        public AuditEntryKind $kind,
+        public AuditEntryType $type,
         public AuditActor $actor,
         public AuditCredential $credential,
         public ?string $operationId,
@@ -60,11 +60,11 @@ final readonly class AuditEntry
         return new self(
             self::id($entry->id),
             $entry->at,
-            $entry->kind,
-            new AuditActor($actor->kind, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
-            new AuditCredential($actor->credentialKind, $actor->scope === null ? null : TokenScope::tryFrom($actor->scope)),
+            $entry->type,
+            new AuditActor($actor->type, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
+            new AuditCredential($actor->credentialType, $actor->scope === null ? null : TokenScope::tryFrom($actor->scope)),
             $actor->operationId,
-            new AuditRecord($entry->recordKind, self::id($entry->recordId)),
+            new AuditRecord($entry->recordType, self::id($entry->recordId)),
             array_map(static fn (AuditFieldChange $change): AuditChange => new AuditChange(
                 $change->field,
                 $change->auditClass,

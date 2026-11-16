@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  *
  * Running now is scheduling it to run once, at this moment: the scheduler runs a one-off job whose time
  * has passed, in the background, and removes it. A time to run once is typed in the organization's time
- * zone and sent in UTC. Each parameter goes as the kind the job declares: a number as a number, a yes or
+ * zone and sent in UTC. Each parameter goes as the type the job declares: a number as a number, a yes or
  * no as true or false; a parameter left empty is not sent, and the API checks the rest against what the
  * job declares.
  */
@@ -128,7 +128,7 @@ final readonly class ScheduleJob implements ProvenAction
     }
 
     /**
-     * The value to send for a parameter, as the kind the job declares. A whole number longer than PHP
+     * The value to send for a parameter, as the type the job declares. A whole number longer than PHP
      * holds exactly (more than 18 digits) goes as the text typed, for the API to refuse in its own words,
      * never as the largest number or a rounded one.
      *

@@ -29,11 +29,11 @@ use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentPresentationKind;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
-use App\Enums\Integrations\SubscriptionReportKind;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PaymentPluginWords;
@@ -96,9 +96,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         // The payment reports part binds its taker in place of the refusing default (P2-29).
         $this->assertInstanceOf(PaymentReportTaker::class, $payments);
         $this->assertInstanceOf(RefusingSubscriptionReports::class, $subscriptions);
-        DB::transaction(static fn (): true => $payments->record($plugin, new PaymentReport(PaymentReportKind::MethodRemoved, 'tok-removed', $at)));
+        DB::transaction(static fn (): true => $payments->record($plugin, new PaymentReport(PaymentReportType::MethodRemoved, 'tok-removed', $at)));
         $this->assertSame(0, DB::table('unmatched_payment_reports')->where('company_reference', 'tok-removed')->count(), 'A report of a method kept nowhere is taken, let go and never kept.');
-        $refusedSubscription = $subscriptions->record($plugin, new SubscriptionReport(SubscriptionReportKind::Ended, 'subscription-1', $at));
+        $refusedSubscription = $subscriptions->record($plugin, new SubscriptionReport(SubscriptionReportType::Ended, 'subscription-1', $at));
         $this->assertInstanceOf(Refusal::class, $refusedSubscription);
         $this->assertSame(RefusalCode::Unavailable, $refusedSubscription->code);
         $taker = $this->plugin($this->placePayments(['services' => [ClockInterface::class, PaymentReports::class]]));
@@ -163,8 +163,8 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $answers['completeCheckout']);
         $this->assertInstanceOf(PaymentRefund::class, $answers['refund']);
         $this->assertSame([true, true, true], [$answers['removeMethod'], $answers['release'], $answers['endSubscription']]);
-        $kinds = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('kind')->all();
-        $this->assertSame(array_fill(0, count($calls), 'timedOut'), array_slice($kinds, $before), 'Each late call that acts is one fault of its time.');
+        $types = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all();
+        $this->assertSame(array_fill(0, count($calls), 'timedOut'), array_slice($types, $before), 'Each late call that acts is one fault of its time.');
     }
 
     public function test_a_checkout_begun_after_the_guards_limit_is_not_used_and_its_time_is_a_fault(): void
@@ -176,7 +176,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         $this->assertInstanceOf(Refusal::class, $start, 'Beginning moves nothing, so a late beginning is begun again.');
         $this->assertSame(RefusalCode::Unavailable, $start->code);
-        $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_a_fault_after_the_plugin_was_asked_is_an_outcome_unknown_and_never_a_refusal(): void
@@ -235,7 +235,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         foreach ($summaries as $summary) {
             $this->assertStringNotContainsString('4111', (string) $summary, 'A payment company\'s own words never reach the fault record unheld.');
         }
-        $this->assertSame(DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('kind')->all(), ['nonsense', 'threw']);
+        $this->assertSame(DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all(), ['nonsense', 'threw']);
         $this->assertInstanceOf(Refusal::class, $own, 'A plugin\'s own plain refusal passes through as itself.');
         $this->assertSame(RefusalCode::NotFound, $own->code);
     }
@@ -257,7 +257,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(Refusal::class, $begun);
         $this->assertSame(RefusalCode::Malformed, $begun->code, 'Beginning keeps the plugin\'s own code, never the core\'s unavailable.');
         $this->assertNotSame('', $begun->devMessage);
-        $this->assertSame(['nonsense', 'nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('kind')->all(), 'Each refusal whose words were held back is a fault.');
+        $this->assertSame(['nonsense', 'nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all(), 'Each refusal whose words were held back is a fault.');
         $this->assertSame([], $this->company->taken, 'Nothing was charged.');
     }
 
@@ -444,7 +444,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         foreach ($wrong as $answer) {
             $this->assertInstanceOf(PaymentOutcomeUnknown::class, $answer, 'Another amount, a method nobody asked to save, and a checkout\'s charge only held, are not answers.');
         }
-        $this->assertSame(array_fill(0, 8, 'nonsense'), DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('kind')->all(), 'Hosts its manifest does not name, another charge, and another amount are not answers.');
+        $this->assertSame(array_fill(0, 8, 'nonsense'), DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all(), 'Hosts its manifest does not name, another charge, and another amount are not answers.');
     }
 
     public function test_what_its_manifest_does_not_declare_is_refused_before_the_plugin_is_asked(): void
@@ -474,7 +474,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->forgetInstance(PluginLog::class);
         $this->app->forgetInstance(PluginRegistry::class);
-        $this->company->presents = PaymentPresentationKind::Redirect;
+        $this->company->presents = PaymentPresentationType::Redirect;
         $redirect = $this->handed($this->enable($this->placePayments(self::REDIRECT)));
         $fields = $this->handed($this->enable($this->placePayments()));
         $reference = $this->reference('card-entry');
@@ -499,14 +499,14 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
     public function test_a_redirect_to_a_host_its_manifest_does_not_name_and_a_presentation_that_carries_a_secret_are_nonsense(): void
     {
-        $this->company->presents = PaymentPresentationKind::Redirect;
+        $this->company->presents = PaymentPresentationType::Redirect;
         $elsewhere = $this->enable($this->placePayments([...self::REDIRECT, 'redirectHosts' => ['other.example']]));
-        $this->company->presents = PaymentPresentationKind::Fields;
+        $this->company->presents = PaymentPresentationType::Fields;
         $leaking = $this->placePayments();
         $leaks = $this->enable($leaking, PluginState::InUse, [FakePaymentPlugin::SECRET_SETTING => FakePaymentCompany::FIELDS_HOST]);
-        $this->company->presents = PaymentPresentationKind::Redirect;
+        $this->company->presents = PaymentPresentationType::Redirect;
         $sentElsewhere = $this->handed($elsewhere)->beginCheckout($this->checkout($this->reference('sent-elsewhere'), 900));
-        $this->company->presents = PaymentPresentationKind::Fields;
+        $this->company->presents = PaymentPresentationType::Fields;
 
         $leaked = $this->handed($leaks)->beginCheckout($this->checkout($this->reference('leaked'), 900));
 
@@ -514,8 +514,8 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
         }
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $elsewhere->recordId)->pluck('kind')->all());
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $leaks->recordId)->pluck('kind')->all(), 'A presentation that carries the value of a secret setting is never shown.');
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $elsewhere->recordId)->pluck('type')->all());
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $leaks->recordId)->pluck('type')->all(), 'A presentation that carries the value of a secret setting is never shown.');
     }
 
     public function test_each_call_of_an_ability_goes_through_the_wrapper_where_it_is_declared(): void
@@ -620,7 +620,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
             ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
 
         $this->assertSame(0, DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->count(), 'A call whose kept body could hold a card\'s number is not stored; its sender sends it again.');
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'Its answer is the plugin\'s nonsense, recorded as a fault.');
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all(), 'Its answer is the plugin\'s nonsense, recorded as a fault.');
     }
 
     public function test_a_report_the_core_cannot_take_leaves_its_call_failed_and_holding_its_record(): void
@@ -635,7 +635,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->workCalls($plugin->id);
 
         $this->assertSame([IncomingWebhookState::Failed->value], DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->pluck('state')->all());
-        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'The core\'s refusal is not the plugin\'s fault.');
+        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all(), 'The core\'s refusal is not the plugin\'s fault.');
     }
 
     /**

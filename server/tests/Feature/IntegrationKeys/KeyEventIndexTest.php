@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\HasDeferredSteps;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyUnusualUses;
 use App\Services\RateLimits\SecurityEvents;
@@ -52,16 +52,16 @@ final class KeyEventIndexTest extends TestCase
         $other = $ids->next()->value;
         $events = $this->app->make(SecurityEvents::class);
         for ($i = 0; $i < 3000; $i++) {
-            $events->countRefusal(SecurityEventKind::KeyNewAddress, $flooded.' 2001:db8:'.dechex($i).'::');
+            $events->countRefusal(SecurityEventType::KeyNewAddress, $flooded.' 2001:db8:'.dechex($i).'::');
         }
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $other.' 192.0.2.9');
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $other.' 192.0.2.9');
         $window->during(static fn (): bool => DB::statement('ANALYZE security_events'));
         $statements = [];
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
             $statements[] = [$query->sql, $query->bindings];
         });
 
-        $read = $events->aboutKeys([SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume], [$flooded, $other], KeyUnusualUses::MOST);
+        $read = $events->aboutKeys([SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume], [$flooded, $other], KeyUnusualUses::MOST);
 
         $this->assertCount(KeyUnusualUses::MOST + 1, $read);
         $this->assertCount(1, $statements);

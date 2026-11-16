@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The hardware part (docs/design.md D38, R586, MEM-14): what the organization attaches or places, each
- * piece of a kind, given its key when it hands in a set-up code.
+ * piece of a type, given its key when it hands in a set-up code.
  *
  * It binds the part's services; resolves the path parameter `hardwareId`, which names its record; and
  * registers its holder of references to people, so a merge moves who added a piece and who set it up to

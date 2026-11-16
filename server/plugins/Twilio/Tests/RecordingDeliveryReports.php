@@ -16,7 +16,7 @@ use App\Support\Refusal;
  */
 final class RecordingDeliveryReports implements DeliveryReports
 {
-    /** @var array<string, DeliveryReport> The reports, by the message, the kind and the address. */
+    /** @var array<string, DeliveryReport> The reports, by the message, the type and the address. */
     public array $reports = [];
 
     /** How many times it was handed a report, repeats included. */
@@ -37,7 +37,7 @@ final class RecordingDeliveryReports implements DeliveryReports
         if ($this->refusing) {
             return new Refusal(RefusalCode::Unavailable, 'Delivery reports cannot be taken now.', 'The test refuses reports.');
         }
-        $this->reports[$report->outsideMessageId."\n".$report->kind->value."\n".$report->address] = $report;
+        $this->reports[$report->outsideMessageId."\n".$report->type->value."\n".$report->address] = $report;
 
         return true;
     }

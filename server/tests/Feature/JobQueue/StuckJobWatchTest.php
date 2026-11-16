@@ -61,7 +61,7 @@ final class StuckJobWatchTest extends TestCase
         $this->assertSame([0, 1, 1], [$early, $once, $again]);
         $this->assertGreaterThanOrEqual(1, $reported);
         $errors = $reportsOfThisJob();
-        $this->assertSame(['writeThingJob', $queue, 600], [$errors[0]['context']['kind'], $errors[0]['context']['queue'], $errors[0]['context']['allowedSeconds']]);
+        $this->assertSame(['writeThingJob', $queue, 600], [$errors[0]['context']['type'], $errors[0]['context']['queue'], $errors[0]['context']['allowedSeconds']]);
         $after = DB::table('jobs')->where('queue', $queue)->first();
         $this->assertEquals($before, $after, 'The watch leaves the job as the worker holds it.');
     }

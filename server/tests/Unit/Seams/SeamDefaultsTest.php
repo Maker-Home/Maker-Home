@@ -16,9 +16,9 @@ use App\Contracts\Recovery\RecoveryOpening;
 use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Memberships\Membership;
 use App\Providers\SeamsServiceProvider;
 use App\Services\Seams\PlanOnRecordTermPlans;
@@ -33,7 +33,7 @@ use App\Support\Seams\RefusingPriceQuotes;
 use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use Tests\Support\Seams\FakeCheckoutGuard;
 use Tests\Support\Seams\FakePriceQuotes;
 use Tests\TestCase;
@@ -65,7 +65,7 @@ final class SeamDefaultsTest extends TestCase
             $this->assertInstanceOf($seam, $this->app->make($seam), $seam);
             $this->assertSame($this->app->make($seam), $this->app->make($seam), $seam);
         }
-        foreach ([DueItemSources::class, RenewalHolds::class, SinglePurposeLinkKinds::class] as $registry) {
+        foreach ([DueItemSources::class, RenewalHolds::class, SinglePurposeLinkTypes::class] as $registry) {
             $this->assertSame($this->app->make($registry), $this->app->make($registry), $registry);
         }
     }
@@ -126,12 +126,12 @@ final class SeamDefaultsTest extends TestCase
 
     public function test_until_their_parts_land_links_prices_cases_and_donations_are_refused_and_no_grace_was_moved(): void
     {
-        $this->assertRefused(RefusalCode::Unavailable, (new RefusingSinglePurposeLinks)->issue(SinglePurposeLinkKind::PayOverdue, 'sampleCase'));
-        $item = new DueItem(InvoiceLineKind::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
+        $this->assertRefused(RefusalCode::Unavailable, (new RefusingSinglePurposeLinks)->issue(SinglePurposeLinkType::PayOverdue, 'sampleCase'));
+        $item = new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
         $this->assertRefused(RefusalCode::PriceUnavailable, (new RefusingPriceQuotes)->quote(new PriceRequest([$item], now()->toDateString())));
         $cases = self::recoveryDefault();
-        $this->assertRefused(RefusalCode::Unavailable, $cases->open(new RecoveryOpening(InvoiceLineKind::Fee, 'sampleFee', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod)));
-        $this->assertNull($cases->openCaseOf(InvoiceLineKind::Fee, 'sampleFee'));
+        $this->assertRefused(RefusalCode::Unavailable, $cases->open(new RecoveryOpening(InvoiceLineType::Fee, 'sampleFee', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod)));
+        $this->assertNull($cases->openCaseOf(InvoiceLineType::Fee, 'sampleFee'));
         $this->assertRefused(RefusalCode::Unavailable, (new RefusingDonationOffers)->offer(new Money(500, 'USD'), null));
         $this->assertSame([], (new NoGraceExtensions)->graceEndsOn([new Membership], now()->toDateTimeImmutable()));
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Payments\Charge;
 use App\Models\People\Household;
@@ -31,7 +31,7 @@ final class RecoveryPayerChangeRacesTest extends RecoveryTestCase
     {
         $family = $this->fixture->family();
         [$former, $new] = [$family['payer'], $family['adult']];
-        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'tryAgainLater', InvoiceLineKind::MembershipTerm, $family['membership']->public_id);
+        ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'tryAgainLater', InvoiceLineType::MembershipTerm, $family['membership']->public_id);
         $case = $this->openCase($invoice, $charge);
         $this->savedFake($new, $this->plugin, 'succeeded');
         [$admin] = $this->signedIn([Permission::MoneyInvoicePay]);

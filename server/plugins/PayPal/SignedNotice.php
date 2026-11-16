@@ -6,10 +6,10 @@ namespace Plugins\PayPal;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 
 /**
  * One signed notification of PayPal's webhooks, read from its body (docs/design.md INT-16, section 8.2):
@@ -47,12 +47,12 @@ final readonly class SignedNotice
 
     /** Where a resolved dispute stands, by PayPal's outcome code for it. */
     private const array DISPUTE_OUTCOMES = [
-        'RESOLVED_BUYER_FAVOUR' => PaymentDisputeStatus::Lost,
-        'ACCEPTED' => PaymentDisputeStatus::Lost,
-        'RESOLVED_SELLER_FAVOUR' => PaymentDisputeStatus::Won,
-        'CANCELED_BY_BUYER' => PaymentDisputeStatus::Won,
-        'DENIED' => PaymentDisputeStatus::Won,
-        'RESOLVED_WITH_PAYOUT' => PaymentDisputeStatus::Won,
+        'RESOLVED_BUYER_FAVOUR' => PaymentDisputeState::Lost,
+        'ACCEPTED' => PaymentDisputeState::Lost,
+        'RESOLVED_SELLER_FAVOUR' => PaymentDisputeState::Won,
+        'CANCELED_BY_BUYER' => PaymentDisputeState::Won,
+        'DENIED' => PaymentDisputeState::Won,
+        'RESOLVED_WITH_PAYOUT' => PaymentDisputeState::Won,
     ];
 
     /** The event that reports a saved account removed. */
@@ -106,7 +106,7 @@ final readonly class SignedNotice
             $type .= ' (not of its documented shape)';
         }
 
-        return new self($id, $type, $recordKey ?? $id, $report, $report === null ? "PayPal's {$type} notification reports nothing to record." : "PayPal's {$type} notification reports a {$report->kind->value}.");
+        return new self($id, $type, $recordKey ?? $id, $report, $report === null ? "PayPal's {$type} notification reports nothing to record." : "PayPal's {$type} notification reports a {$report->type->value}.");
     }
 
     /**
@@ -129,7 +129,7 @@ final readonly class SignedNotice
             $outcome = self::CHARGE_EVENTS[$type];
 
             return [$id, new PaymentReport(
-                PaymentReportKind::Charge,
+                PaymentReportType::Charge,
                 $id,
                 $at,
                 PayPalValues::reference($resource['custom_id'] ?? null),
@@ -147,7 +147,7 @@ final readonly class SignedNotice
             [$outcome, $reason] = PayPalTranslation::refundOutcome($resource['status'] ?? null);
 
             return [$capture, new PaymentReport(
-                PaymentReportKind::Refund,
+                PaymentReportType::Refund,
                 $id,
                 $at,
                 PayPalValues::reference($resource['custom_id'] ?? null),
@@ -166,14 +166,14 @@ final readonly class SignedNotice
                 throw new PluginNonsense('A dispute\'s notification names the dispute and its charge.');
             }
 
-            return [$dispute, new PaymentReport(PaymentReportKind::Dispute, $dispute, $at, null, $charge, null, null, PayPalValues::money($resource['dispute_amount'] ?? null), null, self::disputeStatus($type, $resource))];
+            return [$dispute, new PaymentReport(PaymentReportType::Dispute, $dispute, $at, null, $charge, null, null, PayPalValues::money($resource['dispute_amount'] ?? null), null, self::disputeStatus($type, $resource))];
         }
         if ($type === self::TOKEN_DELETED) {
             if ($id === null) {
                 throw new PluginNonsense('A saved account\'s notification names it.');
             }
 
-            return [$id, new PaymentReport(PaymentReportKind::MethodRemoved, $id, $at)];
+            return [$id, new PaymentReport(PaymentReportType::MethodRemoved, $id, $at)];
         }
 
         return [null, null];
@@ -187,10 +187,10 @@ final readonly class SignedNotice
      *
      * @throws PluginNonsense When it is resolved with an outcome PayPal's documentation does not give.
      */
-    private static function disputeStatus(string $type, array $dispute): PaymentDisputeStatus
+    private static function disputeStatus(string $type, array $dispute): PaymentDisputeState
     {
         if ($type !== 'CUSTOMER.DISPUTE.RESOLVED' && ($dispute['status'] ?? null) !== 'RESOLVED') {
-            return PaymentDisputeStatus::Opened;
+            return PaymentDisputeState::Opened;
         }
         $outcome = $dispute['dispute_outcome'] ?? null;
         $code = is_array($outcome) ? ($outcome['outcome_code'] ?? null) : null;

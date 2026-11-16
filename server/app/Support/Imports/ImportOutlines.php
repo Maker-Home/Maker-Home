@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Services\Imports\ImportedDocuments;
 
 /**
@@ -32,11 +32,11 @@ final readonly class ImportOutlines
     /**
      * Whether a document waits for a full read this run did not make.
      *
-     * @param  ImportKind  $kind  Invoices or payments.
+     * @param  ImportType  $type  Invoices or payments.
      * @param  string  $outsideId  The source's id for it.
      */
-    public function waits(ImportKind $kind, string $outsideId): bool
+    public function waits(ImportType $type, string $outsideId): bool
     {
-        return isset($this->waiting[ImportedDocuments::key($kind, $outsideId)]);
+        return isset($this->waiting[ImportedDocuments::key($type, $outsideId)]);
     }
 }

@@ -103,7 +103,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
-            'id' => 'FaultId000000000000001', 'at' => self::at('-1 day'), 'kind' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'requestId' => 'request-1',
+            'id' => 'FaultId000000000000001', 'at' => self::at('-1 day'), 'type' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'requestId' => 'request-1',
         ]], 'nextCursor' => 'faultsCursor']);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
@@ -127,8 +127,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['abilities' => ['carriesChat', 'toSharedPlace']]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [
-            ['id' => 'FaultId000000000000002', 'at' => self::at('-2 hours'), 'kind' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'requestId' => 'request-2'],
-            ['id' => 'FaultId000000000000003', 'at' => self::at('-3 hours'), 'kind' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'requestId' => null],
+            ['id' => 'FaultId000000000000002', 'at' => self::at('-2 hours'), 'type' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'requestId' => 'request-2'],
+            ['id' => 'FaultId000000000000003', 'at' => self::at('-3 hours'), 'type' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'requestId' => null],
         ], 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
@@ -510,7 +510,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['capability' => 'paymentInterface', 'abilities' => ['chargesSavedMethod', 'refundsInPart', 'asksBack']]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
-            'id' => 'FaultId000000000000001', 'at' => self::at('-1 hour'), 'kind' => 'threw', 'action' => 'paymentInterface.chargeSavedMethod', 'summary' => 'It stopped with an error.', 'requestId' => null,
+            'id' => 'FaultId000000000000001', 'at' => self::at('-1 hour'), 'type' => 'threw', 'action' => 'paymentInterface.chargeSavedMethod', 'summary' => 'It stopped with an error.', 'requestId' => null,
         ]], 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();

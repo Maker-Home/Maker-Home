@@ -11,7 +11,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\Households;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Models\People\Household;
@@ -158,7 +158,7 @@ final readonly class RecoveryMoments
             });
             $announced += $told ? 1 : 0;
         }
-        if ($case->kind === InvoiceLineKind::MembershipTerm && $this->reader->liveHoldOf($case) === null && ! $this->announcements->was($case->public_id, RecoveryAnnouncements::FINAL_NOTICE)) {
+        if ($case->type === InvoiceLineType::MembershipTerm && $this->reader->liveHoldOf($case) === null && ! $this->announcements->was($case->public_id, RecoveryAnnouncements::FINAL_NOTICE)) {
             $announced += $this->finalNotice($case) ? 1 : 0;
         }
 

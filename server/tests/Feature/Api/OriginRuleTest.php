@@ -9,7 +9,7 @@ use App\Contracts\FreshProofVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Middleware\AnswerOrigins;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -52,7 +52,7 @@ final class OriginRuleTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();
         $this->sample = $book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
-        $this->callers->accept('memberToken', new Caller(CredentialKind::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
     }
 
     public function test_any_origin_may_read_a_public_operations_answer_and_its_refusal(): void

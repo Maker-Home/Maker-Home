@@ -153,7 +153,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
         $response->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertStringNotContainsString('the-challenge', (string) $response->getContent());
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
         $this->assertSame([], $this->rows($plugin), 'Nothing is stored.');
     }
 
@@ -222,7 +222,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $limited->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
         $subject = IpAddress::parse($address)?->countedAs();
-        $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', $subject)->sum('count'), 'Each refused call is one security event, kept through the refusal\'s rollback.');
+        $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', $subject)->sum('count'), 'Each refused call is one security event, kept through the refusal\'s rollback.');
         $rows = $this->rows($plugin);
         $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, $rows, 'An unproven call past the limit leaves no row.');
         $this->assertSame(['waiting', true], [$rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->state, (bool) $rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->proven], 'A proven call is stored whatever the count of its sending address, which others share.');
@@ -259,7 +259,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         }
 
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'past', 'id' => 'past', 'unsigned' => true]))->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->assertSame(0, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'A call counted as it is stored is no refused credential.');
+        $this->assertSame(0, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'A call counted as it is stored is no refused credential.');
         $this->workCalls($plugin->id);
 
         $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, $this->script->processed[$plugin->name()]);
@@ -375,7 +375,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r6', 'id' => 'c6'])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
 
         $this->assertSame([], $this->rows($plugin));
-        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     /**

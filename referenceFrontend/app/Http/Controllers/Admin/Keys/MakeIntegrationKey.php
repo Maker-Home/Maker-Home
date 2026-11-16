@@ -65,18 +65,18 @@ final readonly class MakeIntegrationKey
     public function __invoke(Request $request): RedirectResponse|Response
     {
         $backTo = $this->urls->route('admin.keys.new');
-        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
-        if ($endsAt instanceof ShownRefusal) {
-            return $this->backToForm($endsAt, $request, $backTo);
+        $expiresAt = $this->moments->fromField(FormInput::text($request, 'expiresAt'), 'expiresAt');
+        if ($expiresAt instanceof ShownRefusal) {
+            return $this->backToForm($expiresAt, $request, $backTo);
         }
-        $every = FormInput::wholeNumber($request, 'expectedEverySeconds', 'Enter a whole number of seconds.');
+        $every = FormInput::wholeNumber($request, 'heartbeatIntervalSeconds', 'Enter a whole number of seconds.');
         if ($every instanceof ShownRefusal) {
             return $this->backToForm($every, $request, $backTo);
         }
         $made = $this->api->makeIntegrationKey(new MakeIntegrationKeyRequest(
             FormInput::text($request, 'name'),
             FormInput::values($request, 'permissions'),
-            $endsAt ?? Omitted::Field,
+            $expiresAt ?? Omitted::Field,
             $every ?? Omitted::Field,
             FormInput::filled($request, 'clientId') ?? Omitted::Field,
         ));

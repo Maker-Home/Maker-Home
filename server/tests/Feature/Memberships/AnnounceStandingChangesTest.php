@@ -7,7 +7,7 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\WorkingTable;
@@ -223,7 +223,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
     public function test_a_membership_that_reaches_its_end_announces_it_once(): void
     {
         $admin = $this->people->person();
-        $membership = $this->memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentKind::Sponsored, 'For a season.', $this->fixture->day(2), $admin);
+        $membership = $this->memberships->assign($this->people->person(), $this->fixture->plan(), AssignmentType::Sponsored, 'For a season.', $this->fixture->day(2), $admin);
         $this->assertInstanceOf(Membership::class, $membership);
 
         $this->travelTo(CarbonImmutable::now()->addDays(5));
@@ -241,7 +241,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $lapsing = $this->memberships->open(new NewMembership($holder, $this->fixture->plan(1, 0)));
         $this->assertInstanceOf(Membership::class, $lapsing);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($lapsing, $this->fixture->day(0), $this->fixture->day(1), MembershipWriter::Payment));
-        $this->assertInstanceOf(Membership::class, $this->memberships->assign($holder, $this->fixture->plan(), AssignmentKind::Volunteer, 'Helps every week.', null, $this->people->person()));
+        $this->assertInstanceOf(Membership::class, $this->memberships->assign($holder, $this->fixture->plan(), AssignmentType::Volunteer, 'Helps every week.', null, $this->people->person()));
 
         $this->travelTo(CarbonImmutable::now()->addDays(3));
         $this->runTheJob();

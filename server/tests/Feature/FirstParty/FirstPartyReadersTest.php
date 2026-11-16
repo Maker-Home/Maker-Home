@@ -21,7 +21,7 @@ use Tests\Support\FirstParty\Operations\ReadersSample;
  * The parts that read what the first-party step keeps on a request find it under the names and in the
  * form the step writes it (docs/design.md API-17, R274): the frontend's address, in canonical form, is the
  * address a passkey is checked for, and the device the frontend stated is the one a sign-in is shown as.
- * A call of the server's own kind, with no step before it, finds the server's address.
+ * A call of the server's own type, with no step before it, finds the server's address.
  */
 final class FirstPartyReadersTest extends FirstPartyTestCase
 {

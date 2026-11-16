@@ -60,7 +60,7 @@ final readonly class ClaimPage extends SignInPageController
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
-        return $this->page('signIn.claim', ['leastLength' => $facts->leastLength, 'suggestedLength' => $facts->suggestedLength]);
+        return $this->page('signIn.claim', ['minPasswordLength' => $facts->minPasswordLength, 'suggestedPasswordLength' => $facts->suggestedPasswordLength]);
     }
 
     /**

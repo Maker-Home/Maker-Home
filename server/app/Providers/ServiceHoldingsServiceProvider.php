@@ -9,7 +9,7 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Services\UnitOccupancy;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Services\AnnounceServiceMoments;
@@ -41,7 +41,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * It fulfils the services part's seam {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
  * so it stands over the default whichever service provider runs first. It registers the holdings as the
- * source of the kind of line `serviceTerm` for the billing schedule, the handler that records a paid span,
+ * source of the type of line `serviceTerm` for the billing schedule, the handler that records a paid span,
  * who bills a holding for the charger, and what follows a charge of the origin `serviceTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `serviceHoldingId`, registers its holder of references to people for a merge, declares its setting and
@@ -64,9 +64,9 @@ final class ServiceHoldingsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(DueItemSources::class)->add('serviceHoldings', [InvoiceLineKind::ServiceTerm], fn (): DueItemSource => $this->app->make(ServiceHoldingDues::class));
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
-        $this->app->make(BilledElsewhere::class)->add(InvoiceLineKind::ServiceTerm, fn (string $holdingId): bool => $this->app->make(ServiceHoldingReader::class)->find($holdingId)?->billed_by === MembershipBiller::ImportSource);
+        $this->app->make(DueItemSources::class)->add('serviceHoldings', [InvoiceLineType::ServiceTerm], fn (): DueItemSource => $this->app->make(ServiceHoldingDues::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
+        $this->app->make(BilledElsewhere::class)->add(InvoiceLineType::ServiceTerm, fn (string $holdingId): bool => $this->app->make(ServiceHoldingReader::class)->find($holdingId)?->billed_by === MembershipBiller::ImportSource);
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::ServiceTaken, function (Charge $charge): void {
             $this->app->make(ServiceHoldings::class)->undoFailedTakes($charge);
         });

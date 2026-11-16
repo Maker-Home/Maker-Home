@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignInLinks;
@@ -47,7 +47,7 @@ final readonly class UndoAddressPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        if ($this->links->openedIn($request->session(), LinkKind::UndoSignInAddress) === null) {
+        if ($this->links->openedIn($request->session(), LinkType::UndoSignInAddress) === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
@@ -62,7 +62,7 @@ final readonly class UndoAddressPage extends SignInPageController
     public function press(PressRequest $form): RedirectResponse
     {
         $session = $form->session();
-        $link = $this->links->openedIn($session, LinkKind::UndoSignInAddress);
+        $link = $this->links->openedIn($session, LinkType::UndoSignInAddress);
         if ($link === null) {
             return $this->onTo($this->again($session));
         }
@@ -81,7 +81,7 @@ final readonly class UndoAddressPage extends SignInPageController
      */
     private function again(Session $session): string
     {
-        return $this->links->recentPress($session, LinkKind::UndoSignInAddress) !== null ? SignInPagesAddresses::ADDRESS_UNDONE : SignInPagesAddresses::LINK_NOT_WORKING;
+        return $this->links->recentPress($session, LinkType::UndoSignInAddress) !== null ? SignInPagesAddresses::ADDRESS_UNDONE : SignInPagesAddresses::LINK_NOT_WORKING;
     }
 
     /**

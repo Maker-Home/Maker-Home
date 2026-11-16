@@ -108,6 +108,6 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Plu
     #[\Override]
     public function facts(): array
     {
-        return [new PluginFact('Kind', 'A fake transport in memory')];
+        return [new PluginFact('Type', 'A fake transport in memory')];
     }
 }

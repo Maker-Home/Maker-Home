@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  * the family name Sample, an address under example.org and a number in the range kept for fiction; 94
  * memberships covering 114 people, in the standings and on the plans the set says; the households, the
  * young people and their guardians; the six who sign in; and a small set of fifteen with one or more of
- * every kind.
+ * every type.
  */
 final class SampleRosterTest extends TestCase
 {
@@ -102,7 +102,7 @@ final class SampleRosterTest extends TestCase
         $this->assertEqualsWithDelta(0.6, $early / 94, 0.05, 'Three in five were members when the walk began.');
     }
 
-    public function test_the_small_set_holds_fifteen_of_every_kind(): void
+    public function test_the_small_set_holds_fifteen_of_every_type(): void
     {
         $small = SampleRoster::of(SampleSize::small());
 

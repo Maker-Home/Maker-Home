@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hardware;
 
-use App\ApiClient\HardwareKind;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
 use App\ApiClient\Shop;
 use App\Services\Admin\AdminAnswers;
@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/hardware/new`: the form that adds a piece of hardware (docs/design.md D38, R586, HW-5): its
- * name, its kind, where it is located and the shop it is added for, a form's own page that the Hardware
+ * name, its type, where it is located and the shop it is added for, a form's own page that the Hardware
  * page opens in a modal. A tool's or an area's page opens it as Add hardware here, with `location` in the
  * address, which chooses that place to start with. A shop steward is offered their own shop's alone. Adding asks the person to
  * confirm it is them each time, and the set-up code is shown on the whole page that answers. The form
@@ -61,7 +61,7 @@ final readonly class ShowAddHardware
         }
 
         return new Response($this->views->make('admin.hardware.new', [
-            'kinds' => HardwareKind::cases(),
+            'types' => HardwareType::cases(),
             'idempotencyKey' => $this->keys->forForm($request, AddHardware::FORM),
             'tools' => $choices['tool'],
             'areas' => $choices['area'],

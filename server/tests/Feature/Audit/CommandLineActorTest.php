@@ -61,7 +61,7 @@ final class CommandLineActorTest extends TestCase
         $this->assertIsObject($entry);
         $this->assertSame(
             ['commandLine', 'commandLine', 'commandLine', $this->person, 'server-host', 'operator'],
-            [$entry->actor_origin, $entry->actor_kind, $entry->credential_kind, $entry->for_person_id, $entry->host, $entry->system_account],
+            [$entry->actor_origin, $entry->actor_type, $entry->credential_type, $entry->for_person_id, $entry->host, $entry->system_account],
         );
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{22}$/', (string) $entry->request_id);
     }

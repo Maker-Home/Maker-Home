@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Memberships;
 
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Http\Requests\ApiRequest;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
@@ -13,7 +13,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of assigning a membership without charge (docs/design.md MEM-11): the person, the plan, the
- * kind, the reason, and an end date where there is one, which is today or later. Whether the person and
+ * type, the reason, and an end date where there is one, which is today or later. Whether the person and
  * the plan exist is the operation's to answer, with `unknownReference`; the input is well formed either
  * way.
  */
@@ -31,7 +31,7 @@ final class AssignMembershipRequest extends ApiRequest
         return [
             'personId' => ['required', 'string', PlanFields::ID_PATTERN],
             'planId' => ['required', 'string', PlanFields::ID_PATTERN],
-            'kind' => ['required', Rule::enum(AssignmentKind::class)],
+            'type' => ['required', Rule::enum(AssignmentType::class)],
             'reason' => ['required', 'string', 'min:1', 'max:2000'],
             'endsOn' => ['sometimes', 'nullable', 'string', PlanFields::DAY_FORMAT],
         ];
@@ -70,11 +70,11 @@ final class AssignMembershipRequest extends ApiRequest
     }
 
     /**
-     * The kind.
+     * The type.
      */
-    public function kind(): AssignmentKind
+    public function type(): AssignmentType
     {
-        return AssignmentKind::from((string) $this->validated('kind'));
+        return AssignmentType::from((string) $this->validated('type'));
     }
 
     /**

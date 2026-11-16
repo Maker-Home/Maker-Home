@@ -14,7 +14,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
@@ -26,7 +26,7 @@ use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
  * The operations that make and change a person's record (docs/design.md MEM-1, MEM-13, MEM-14, AGE-1,
- * PRM-15, MIG-25): createPerson warns of likely duplicates; updatePersonDetails is the person's own, a
+ * PRM-15, MIG-25): createPerson warns of likely duplicates; changePerson is the person's own, a
  * guardian's for a young person and an admin's for anyone; changePersonName and changePersonDateOfBirth
  * are under a role only, and nobody changes their own date of birth; and listPossibleDuplicates lists
  * whom a person looks like. While the import source is in charge of the person, what it brings is
@@ -71,7 +71,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     {
         $keyId = $this->ids->next();
         $token = $this->ids->next()->value;
-        $this->callers->accept($token, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonCreate]]));
         $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);

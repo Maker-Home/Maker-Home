@@ -7,7 +7,7 @@ namespace App\Services\PaymentReports;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Jobs\PaymentReports\CarryOutRefund;
 use App\Jobs\Payments\CarryOutCharge;
@@ -83,13 +83,13 @@ final readonly class PaymentReportTaker implements PaymentReports
     public function record(InstalledPlugin $plugin, PaymentReport $report): true
     {
         if ($plugin->recordId === null) {
-            $this->log->warning('A payment report came from a plugin with no record, and is let go', ['pluginId' => $plugin->id->value, 'kind' => $report->kind->value]);
+            $this->log->warning('A payment report came from a plugin with no record, and is let go', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
 
             return true;
         }
         if (! $this->take($plugin, $report)) {
             $this->kept->keep($plugin, $report);
-            $this->log->info('A payment report matched no charge yet, and is kept', ['pluginId' => $plugin->id->value, 'kind' => $report->kind->value]);
+            $this->log->info('A payment report matched no charge yet, and is kept', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
         }
 
         return true;
@@ -132,11 +132,11 @@ final readonly class PaymentReportTaker implements PaymentReports
      */
     private function take(InstalledPlugin $plugin, PaymentReport $report): bool
     {
-        return match ($report->kind) {
-            PaymentReportKind::Charge => $this->charge($plugin, $report),
-            PaymentReportKind::Refund => $this->refund($plugin, $report),
-            PaymentReportKind::Dispute => $this->dispute($plugin, $report),
-            PaymentReportKind::MethodUpdated, PaymentReportKind::MethodRemoved => $this->method($plugin, $report),
+        return match ($report->type) {
+            PaymentReportType::Charge => $this->charge($plugin, $report),
+            PaymentReportType::Refund => $this->refund($plugin, $report),
+            PaymentReportType::Dispute => $this->dispute($plugin, $report),
+            PaymentReportType::MethodUpdated, PaymentReportType::MethodRemoved => $this->method($plugin, $report),
         };
     }
 
@@ -258,7 +258,7 @@ final readonly class PaymentReportTaker implements PaymentReports
     {
         $method = $this->methods->changedAtCompany($plugin, $report->companyReference, $report->method);
         if ($method === null) {
-            $this->log->info('A report of a saved method matches none kept here, and is let go', ['pluginId' => $plugin->id->value, 'kind' => $report->kind->value]);
+            $this->log->info('A report of a saved method matches none kept here, and is let go', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
         }
 
         return true;

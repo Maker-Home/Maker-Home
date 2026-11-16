@@ -22,17 +22,17 @@ use App\Support\Search\SearchDocument;
 
 /**
  * Searching plans, roles, integration keys, registered clients and plugins (docs/design.md ADM-13,
- * ADM-14), through the whole API layer: each found by name by a caller who may view its kind, a key with
+ * ADM-14), through the whole API layer: each found by name by a caller who may view its type, a key with
  * whether it works and a plugin with its state, each past once revoked or off; nothing for a caller who may
- * not view the kind, and nothing of a retired role or a removed client, whatever the copy holds; and a write
+ * not view the type, and nothing of a retired role or a removed client, whatever the copy holds; and a write
  * through the API, once the queue is drained, leaving the document a rebuild would.
  */
 final class SystemRecordsSearchTest extends SearchedRecordsTestCase
 {
-    /** What an admin who may view every one of these kinds holds. */
+    /** What an admin who may view every one of these types holds. */
     private const array VIEW = [Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemIntegrationKeyView, Permission::SystemClientView, Permission::SystemPluginView];
 
-    public function test_each_kind_is_found_by_name_by_a_caller_who_may_view_it_and_a_key_or_a_plugin_that_no_longer_works_is_past(): void
+    public function test_each_type_is_found_by_name_by_a_caller_who_may_view_it_and_a_key_or_a_plugin_that_no_longer_works_is_past(): void
     {
         [$maker, $admin] = $this->signedIn(self::VIEW);
         $word = $this->word('Corbel');
@@ -62,7 +62,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         $this->assertContains($this->plugin->id->value, array_column($this->linesOf(SearchGroup::Plugins, 'sends messages', $admin), 'id'), 'Found by what it does.');
     }
 
-    public function test_a_caller_who_may_not_view_a_kind_finds_none_of_it_and_a_retired_role_or_a_removed_client_gives_no_line_whatever_the_copy_holds(): void
+    public function test_a_caller_who_may_not_view_a_type_finds_none_of_it_and_a_retired_role_or_a_removed_client_gives_no_line_whatever_the_copy_holds(): void
     {
         [$maker, $admin] = $this->signedIn(self::VIEW);
         [$memberPerson, $member] = $this->signedIn();

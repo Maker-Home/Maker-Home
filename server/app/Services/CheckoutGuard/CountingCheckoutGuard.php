@@ -8,7 +8,7 @@ use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\System\Alerts;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CheckoutGuard\CheckoutGuardClaimKind;
+use App\Enums\CheckoutGuard\CheckoutGuardClaimType;
 use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * The checkout guard (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63, W-69): the one answer to whether a
  * checkout may start, judged by the starts and the outcomes counted before it.
  *
- * Two kinds of count, and each acts on its own people ({@see CheckoutAttemptCounts}). One source's own
+ * Two types of count, and each acts on its own people ({@see CheckoutAttemptCounts}). One source's own
  * count holds that source alone: a public attempt's address (an IPv6 one by its /64), the email address
  * typed and the link it came through, and a signed-in payer paying their own invoice. Once one of them
  * has the number of declines for one source in the window, or has started the number of checkouts for
@@ -267,10 +267,10 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         $sourceDeclines = $this->conditions->sourceDeclines();
         $all = null;
         foreach ($sources as $index => $source) {
-            if ($source->kind === CheckoutGuardSource::AllTogether) {
+            if ($source->type === CheckoutGuardSource::AllTogether) {
                 $all = $totals[$index]->declines;
-            } elseif ($totals[$index]->declines >= $sourceDeclines && $this->counts->claim(CheckoutGuardClaimKind::SourceHeld, $source->kind->value.'.'.hash('sha256', $source->key).'.'.$this->window($at), $at) === true) {
-                $this->log->warning('A checkout source reached its own number of declines', ['source' => $source->kind->value, 'holdsItsOwn' => $source->kind->holdsItsOwn()]);
+            } elseif ($totals[$index]->declines >= $sourceDeclines && $this->counts->claim(CheckoutGuardClaimType::SourceHeld, $source->type->value.'.'.hash('sha256', $source->key).'.'.$this->window($at), $at) === true) {
+                $this->log->warning('A checkout source reached its own number of declines', ['source' => $source->type->value, 'holdsItsOwn' => $source->type->holdsItsOwn()]);
             }
         }
         if ($all !== null) {
@@ -301,7 +301,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
             return;
         }
         $window = $this->window($at);
-        if ($this->counts->claim(CheckoutGuardClaimKind::ChallengeAlert, (string) $window, $at) === true) {
+        if ($this->counts->claim(CheckoutGuardClaimType::ChallengeAlert, (string) $window, $at) === true) {
             $minutes = $this->conditions->windowMinutes();
             $this->alert(
                 "Checkout now asks a challenge before every public payment: {$inWindow} declines in {$minutes} minutes across every public form. See the checkout alerts.",

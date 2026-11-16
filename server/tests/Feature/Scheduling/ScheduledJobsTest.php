@@ -172,17 +172,17 @@ final class ScheduledJobsTest extends TestCase
         $this->assertSame(0, $exitCode, $output);
         $thing = DB::table('audit_test_things')->where('name', $name)->first();
         $this->assertNotNull($thing);
-        $entry = DB::table('audit_entries')->where('record_kind', 'auditedThing')->where('record_public_id', $thing->public_id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'auditedThing')->where('record_public_id', $thing->public_id)->first();
         $this->assertNotNull($entry);
         $this->assertSame(['job', 'system', null, $personId, 'scheduledJob:'.$row->public_id],
-            [$entry->actor_origin, $entry->actor_kind, $entry->actor_person_id, $entry->for_person_id, $entry->cause]);
+            [$entry->actor_origin, $entry->actor_type, $entry->actor_person_id, $entry->for_person_id, $entry->cause]);
         $this->assertSame(0, DB::table('scheduled_jobs')->where('public_id', $row->public_id)->count(), 'A one-off row is removed after its run.');
-        $removal = DB::table('audit_entries')->where('record_kind', 'scheduledJob')->where('record_public_id', $row->public_id)->where('action', 'deleted')->first();
+        $removal = DB::table('audit_entries')->where('record_type', 'scheduledJob')->where('record_public_id', $row->public_id)->where('action', 'deleted')->first();
         $this->assertNotNull($removal);
-        $this->assertSame(['system', $personId], [$removal->actor_kind, $removal->for_person_id]);
+        $this->assertSame(['system', $personId], [$removal->actor_type, $removal->for_person_id]);
         $run = DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->first();
         $this->assertNotNull($run);
-        $this->assertSame(['testing.recordThing', 'succeeded', getmypid()], [$run->job, $run->status, (int) $run->process_id]);
+        $this->assertSame(['testing.recordThing', 'succeeded', getmypid()], [$run->job, $run->state, (int) $run->process_id]);
         $this->assertNull($this->app->make(ActorContext::class)->current(), 'The run\'s actor does not outlast the run.');
     }
 
@@ -196,7 +196,7 @@ final class ScheduledJobsTest extends TestCase
         $this->assertSame(1, $exitCode);
         $run = DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->first();
         $this->assertNotNull($run);
-        $this->assertSame(['failed', 'The job was told to fail.'], [$run->status, $run->error]);
+        $this->assertSame(['failed', 'The job was told to fail.'], [$run->state, $run->error]);
         $this->assertSame(1, DB::table('scheduled_jobs')->where('public_id', $row->public_id)->count());
     }
 
@@ -232,7 +232,7 @@ final class ScheduledJobsTest extends TestCase
             $this->assertSame(1, $exitCode);
             $run = DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->first();
             $this->assertNotNull($run);
-            $this->assertSame('failed', $run->status);
+            $this->assertSame('failed', $run->state);
             $this->assertStringStartsWith('Refused:', (string) $run->error);
         }
         $this->assertFalse(NotSchedulableJob::$made, 'A class that does not declare itself schedulable is never made.');
@@ -254,7 +254,7 @@ final class ScheduledJobsTest extends TestCase
             }
         }
 
-        $this->assertSame(['skipped'], DB::table('scheduler_runs')->where('scheduled_job_id', $repeating->public_id)->pluck('status')->all());
+        $this->assertSame(['skipped'], DB::table('scheduler_runs')->where('scheduled_job_id', $repeating->public_id)->pluck('state')->all());
         $this->assertSame(0, DB::table('scheduler_runs')->where('scheduled_job_id', $once->public_id)->count());
         $this->removeRows([$once]);
     }
@@ -305,7 +305,7 @@ final class ScheduledJobsTest extends TestCase
         $run = $this->endedRun($row->public_id);
 
         $this->assertSame([0, 0], [$first, $second], $firstOutput.$secondOutput);
-        $this->assertSame([PurgeSchedulerRuns::key(), 'succeeded'], [$run->job, $run->status]);
+        $this->assertSame([PurgeSchedulerRuns::key(), 'succeeded'], [$run->job, $run->state]);
         $this->assertNotSame(getmypid(), (int) $run->process_id, 'The row ran in a process of its own.');
         $this->assertSame(1, DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->count(), 'The second tick did not start it again.');
         $this->assertSame(0, DB::table('scheduled_jobs')->where('public_id', $row->public_id)->count(), 'The row is gone.');
@@ -324,7 +324,7 @@ final class ScheduledJobsTest extends TestCase
         $this->removeRows([$row]);
 
         $this->assertSame(0, $result->exitCode(), $result->errorOutput());
-        $this->assertSame(['skipped'], DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->pluck('status')->all());
+        $this->assertSame(['skipped'], DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->pluck('state')->all());
     }
 
     public function test_a_repeating_row_runs_in_a_process_of_its_own_when_the_tick_comes(): void
@@ -339,7 +339,7 @@ final class ScheduledJobsTest extends TestCase
         $this->removeRows([$row]);
 
         $this->assertSame(0, $exitCode, $output);
-        $this->assertSame(['scheduling.purgeRuns', 'succeeded'], [$run->job, $run->status]);
+        $this->assertSame(['scheduling.purgeRuns', 'succeeded'], [$run->job, $run->state]);
         $this->assertNotSame(getmypid(), (int) $run->process_id, 'The row ran in a process of its own.');
     }
 

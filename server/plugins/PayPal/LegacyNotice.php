@@ -6,7 +6,7 @@ namespace Plugins\PayPal;
 
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\SubscriptionReport;
-use App\Enums\Integrations\SubscriptionReportKind;
+use App\Enums\Integrations\SubscriptionReportType;
 use App\Support\Integrations\PaymentFields;
 
 /**
@@ -26,7 +26,7 @@ use App\Support\Integrations\PaymentFields;
  * The record is the subscription, `subscr_id` or, for a recurring payments profile, `recurring_payment_id`,
  * so a subscription's messages are worked in order; a message that names neither is about its payment
  * (`parent_txn_id`, else `txn_id`). The sender's id for a message, which sets aside one posted again (PAY-54
- * step 4), is the payment's id with its status where it names both, and otherwise its kind, its
+ * step 4), is the payment's id with its status where it names both, and otherwise its type, its
  * subscription and a digest of its body, since PayPal confirms a message only byte for byte
  * ({@see senderCallId()}).
  *
@@ -121,7 +121,7 @@ final readonly class LegacyNotice
     /**
      * The sender's id for the message, the same each time PayPal posts it (PAY-54 step 4): a payment's id
      * with its status, since PayPal warns that the id alone may come more than once; for a message that
-     * names no payment with a status, as a subscription's own events do not, its kind, its subscription
+     * names no payment with a status, as a subscription's own events do not, its type, its subscription
      * and a digest of its body.
      */
     public function senderCallId(): string
@@ -177,27 +177,27 @@ final readonly class LegacyNotice
         $type = $this->fields['txn_type'] ?? '';
         $status = $this->fields['payment_status'] ?? null;
         $paid = self::idOf($this->fields, 'txn_id') !== null;
-        $kind = match (true) {
-            $paid && $status === 'Completed' => SubscriptionReportKind::PaymentReceived,
-            $paid && in_array($status, self::FAILED_STATUSES, true) => SubscriptionReportKind::PaymentFailed,
-            in_array($status, self::REFUNDED_STATUSES, true) => SubscriptionReportKind::Refunded,
-            in_array($type, self::ENDED, true) => SubscriptionReportKind::Ended,
-            in_array($type, self::FAILED, true) => SubscriptionReportKind::PaymentFailed,
-            default => SubscriptionReportKind::Other,
+        $reportType = match (true) {
+            $paid && $status === 'Completed' => SubscriptionReportType::PaymentReceived,
+            $paid && in_array($status, self::FAILED_STATUSES, true) => SubscriptionReportType::PaymentFailed,
+            in_array($status, self::REFUNDED_STATUSES, true) => SubscriptionReportType::Refunded,
+            in_array($type, self::ENDED, true) => SubscriptionReportType::Ended,
+            in_array($type, self::FAILED, true) => SubscriptionReportType::PaymentFailed,
+            default => SubscriptionReportType::Other,
         };
-        $payment = $kind === SubscriptionReportKind::Refunded
+        $payment = $reportType === SubscriptionReportType::Refunded
             ? (self::idOf($this->fields, 'parent_txn_id') ?? self::idOf($this->fields, 'txn_id'))
-            : (self::idOf($this->fields, 'txn_id') ?? ($kind === SubscriptionReportKind::PaymentFailed ? self::idOf($this->fields, 'ipn_track_id') : null));
-        $refund = $kind === SubscriptionReportKind::Refunded && self::idOf($this->fields, 'parent_txn_id') !== null ? self::idOf($this->fields, 'txn_id') : null;
-        if ($payment === null && in_array($kind, [SubscriptionReportKind::PaymentReceived, SubscriptionReportKind::PaymentFailed, SubscriptionReportKind::Refunded], true)) {
-            $kind = SubscriptionReportKind::Other;
+            : (self::idOf($this->fields, 'txn_id') ?? ($reportType === SubscriptionReportType::PaymentFailed ? self::idOf($this->fields, 'ipn_track_id') : null));
+        $refund = $reportType === SubscriptionReportType::Refunded && self::idOf($this->fields, 'parent_txn_id') !== null ? self::idOf($this->fields, 'txn_id') : null;
+        if ($payment === null && in_array($reportType, [SubscriptionReportType::PaymentReceived, SubscriptionReportType::PaymentFailed, SubscriptionReportType::Refunded], true)) {
+            $reportType = SubscriptionReportType::Other;
         }
         $currency = $this->fields['mc_currency'] ?? '';
         $gross = $this->fields['mc_gross'] ?? $this->fields['mc_amount3'] ?? $this->fields['amount_per_cycle'] ?? null;
         $payer = $this->fields['payer_email'] ?? null;
         try {
             return new SubscriptionReport(
-                $kind,
+                $reportType,
                 $subscription,
                 $this->time() ?? $receivedAt,
                 $payment,
@@ -208,7 +208,7 @@ final readonly class LegacyNotice
                 $refund,
             );
         } catch (PluginNonsense) {
-            return new SubscriptionReport(SubscriptionReportKind::Other, $subscription, $this->time() ?? $receivedAt);
+            return new SubscriptionReport(SubscriptionReportType::Other, $subscription, $this->time() ?? $receivedAt);
         }
     }
 

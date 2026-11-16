@@ -31,11 +31,11 @@ final readonly class ImportedRecordsBrought
      * When some sources last brought a record.
      *
      * @param  list<int>  $pluginIds  The sources a live link of the record is from.
-     * @param  string  $kind  The kind the runs' lines name it by: `people` or `memberships`.
+     * @param  string  $type  The type the runs' lines name it by: `people` or `memberships`.
      * @param  list<string>  $references  The sources' ids of the records that lead to it.
      * @param  list<int>  $personIds  The people whose refresh brings it, by row key.
      */
-    public function at(array $pluginIds, string $kind, array $references, array $personIds): ?\DateTimeImmutable
+    public function at(array $pluginIds, string $type, array $references, array $personIds): ?\DateTimeImmutable
     {
         if ($pluginIds === []) {
             return null;
@@ -52,7 +52,7 @@ final readonly class ImportedRecordsBrought
         }
         $wanted = array_values(array_unique($references));
         foreach ($newest as $runId) {
-            $listed = ! $this->columns->ends() ? 0 : $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $runId)->where('kind', $kind)
+            $listed = ! $this->columns->ends() ? 0 : $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $runId)->where('type', $type)
                 ->whereIn('source_reference', $wanted)->where(static fn (Builder $line): Builder => $line->where('not_placed', true)->orWhere('gone', true))
                 ->distinct()->count('source_reference');
             if ($wanted !== [] && $listed >= count($wanted)) {

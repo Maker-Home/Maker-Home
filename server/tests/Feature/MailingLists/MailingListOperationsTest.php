@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MailingLists;
 
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -25,7 +25,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
     public function test_a_list_is_made_once_under_one_key_and_answered_as_declared(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesListManage, Permission::MessagesListView]);
-        $body = ['name' => 'Newsletter '.$this->unknownId()->value, 'kind' => 'subscribed', 'openToPublic' => true];
+        $body = ['name' => 'Newsletter '.$this->unknownId()->value, 'type' => 'subscribed', 'openToPublic' => true];
         $headers = [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value];
 
         $this->callOperation('POST', '/api/v1/mailingLists', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -33,7 +33,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $second = $this->callOperation('POST', '/api/v1/mailingLists', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(['id', 'name', 'description', 'kind', 'peopleSet', 'openToPublic', 'inCharge', 'size', 'createdAt', 'retiredAt'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'name', 'description', 'type', 'peopleSet', 'openToPublic', 'inCharge', 'size', 'createdAt', 'retiredAt'], array_keys((array) $first->json()));
         $first->assertJsonPath('inCharge', 'system')->assertJsonPath('size', 0)->assertJsonPath('description', '')->assertJsonPath('peopleSet', null);
         $this->assertSame(1, DB::table('mailing_lists')->where('name', $body['name'])->count());
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
@@ -46,17 +46,17 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $made = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/mailingLists', $body, [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value]);
         $before = DB::table('mailing_lists')->count();
 
-        $made(['name' => 'Members', 'kind' => 'computed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
-        $made(['name' => 'Members', 'kind' => 'subscribed', 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
-        $made(['name' => 'Members', 'kind' => 'computed', 'peopleSet' => ['set' => 'onPlan']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
-        $made(['name' => 'Members', 'kind' => 'computed', 'peopleSet' => ['set' => 'goodStanding'], 'openToPublic' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['openToPublic']]]);
-        $made(['name' => 'Members', 'kind' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $made(['name' => 'Members', 'kind' => 'computed', 'size' => 3, 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
-        $made(['name' => "Bell \x07", 'kind' => 'subscribed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $made(['name' => 'Members', 'type' => 'computed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $made(['name' => 'Members', 'type' => 'subscribed', 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $made(['name' => 'Members', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
+        $made(['name' => 'Members', 'type' => 'computed', 'peopleSet' => ['set' => 'goodStanding'], 'openToPublic' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['openToPublic']]]);
+        $made(['name' => 'Members', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $made(['name' => 'Members', 'type' => 'computed', 'size' => 3, 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
+        $made(['name' => "Bell \x07", 'type' => 'subscribed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->assertSame($before, DB::table('mailing_lists')->count());
 
-        $made(['name' => 'On the plan', 'kind' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $plan->public_id]])->assertStatus(201)
-            ->assertJsonPath('peopleSet', ['set' => 'onPlan', 'recordId' => $plan->public_id])->assertJsonPath('kind', 'computed');
+        $made(['name' => 'On the plan', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $plan->public_id]])->assertStatus(201)
+            ->assertJsonPath('peopleSet', ['set' => 'onPlan', 'recordId' => $plan->public_id])->assertJsonPath('type', 'computed');
     }
 
     public function test_a_list_shows_its_size_now_and_lists_need_their_permission(): void
@@ -153,10 +153,10 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         $records = $this->app->make(HoldingLimitRecords::class);
 
-        $this->assertTrue($records->exists(new HoldingLimit(HoldingLimitKind::MailingList, $list->public_id)));
-        $this->assertFalse($records->exists(new HoldingLimit(HoldingLimitKind::MailingList, $this->unknownId()->value)));
-        $this->assertTrue($list->isUnderLimits([new HoldingLimit(HoldingLimitKind::MailingList, $list->public_id)]));
-        $this->assertFalse($list->isUnderLimits([new HoldingLimit(HoldingLimitKind::MailingList, $this->lists->subscribed()->public_id)]));
+        $this->assertTrue($records->exists(new HoldingLimit(HoldingLimitType::MailingList, $list->public_id)));
+        $this->assertFalse($records->exists(new HoldingLimit(HoldingLimitType::MailingList, $this->unknownId()->value)));
+        $this->assertTrue($list->isUnderLimits([new HoldingLimit(HoldingLimitType::MailingList, $list->public_id)]));
+        $this->assertFalse($list->isUnderLimits([new HoldingLimit(HoldingLimitType::MailingList, $this->lists->subscribed()->public_id)]));
     }
 
     /**

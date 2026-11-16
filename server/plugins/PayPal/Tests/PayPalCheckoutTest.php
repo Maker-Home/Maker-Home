@@ -16,7 +16,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -82,6 +82,33 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame($first->charge?->companyReference, $again->charge?->companyReference);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$orderId.'/capture'), 'The second completion reads the captured order and captures nothing.');
+    }
+
+    /**
+     * A checkout kept when its type was called kind still completes.
+     */
+    public function test_a_checkout_kept_when_its_type_was_called_kind_still_completes(): void
+    {
+        $plugin = $this->harness->plugin();
+        $request = $this->checkout('chk:Qm7aXz2Lp9Rt4Vb1Nc8E');
+        $start = $plugin->beginCheckout($request);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $kept = (array) $this->harness->store->get('checkout:'.$request->reference);
+        $this->assertSame('order', $kept['begun'][0]['type'] ?? null, 'A checkout is kept under the name type.');
+        $kept['begun'] = array_map(static function (array $one): array {
+            $one['kind'] = $one['type'];
+            unset($one['type']);
+
+            return $one;
+        }, (array) $kept['begun']);
+        $this->harness->store->put('checkout:'.$request->reference, $kept);
+        $orderId = (string) $start->companyReference;
+        $this->harness->paypal->approve($orderId);
+
+        $done = $this->harness->plugin()->completeCheckout($this->completion($request, $start, ['state' => self::STATE, 'token' => $orderId, 'PayerID' => 'LPLWNMTBWMFAY']));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $done);
+        $this->assertSame(PaymentOutcome::Succeeded, $done->charge?->outcome);
     }
 
     /**
@@ -634,7 +661,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertStringStartsWith('https://sandbox.paypal.com/agreements/approve', (string) $start->presentation->address, 'The host PayPal\'s guide shows for a setup token\'s approval.');
         $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
         $this->assertNull($saved->charge);
-        $this->assertSame([PaymentMethodKind::PaymentAccount, 'PayPal', null], [$saved->savedMethod?->kind, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour]);
+        $this->assertSame([PaymentMethodType::PaymentAccount, 'PayPal', null], [$saved->savedMethod?->type, $saved->savedMethod?->brand, $saved->savedMethod?->lastFour]);
     }
 
     /**

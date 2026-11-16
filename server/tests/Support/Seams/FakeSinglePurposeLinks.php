@@ -6,7 +6,7 @@ namespace Tests\Support\Seams;
 
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -16,7 +16,7 @@ use App\Support\Refusal;
  */
 final class FakeSinglePurposeLinks implements SinglePurposeLinks
 {
-    /** @var array<string, array{kind: SinglePurposeLinkKind, recordId: string}> Each link issued, by its secret. */
+    /** @var array<string, array{type: SinglePurposeLinkType, recordId: string}> Each link issued, by its secret. */
     public array $issued = [];
 
     /** @var array<string, PublicId> The link each session was exchanged from, by the session's public id. */
@@ -43,17 +43,17 @@ final class FakeSinglePurposeLinks implements SinglePurposeLinks
     /**
      * Issue a link.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The record it is for.
      */
     #[\Override]
-    public function issue(SinglePurposeLinkKind $kind, string $recordId): string|Refusal
+    public function issue(SinglePurposeLinkType $type, string $recordId): string|Refusal
     {
         if ($this->refusing !== null) {
             return new Refusal($this->refusing, 'The link cannot be made now.', 'The fake single-purpose links refuse.');
         }
         $secret = 'sampleLinkSecret'.(count($this->issued) + 1).bin2hex(random_bytes(8));
-        $this->issued[$secret] = ['kind' => $kind, 'recordId' => $recordId];
+        $this->issued[$secret] = ['type' => $type, 'recordId' => $recordId];
 
         return $secret;
     }

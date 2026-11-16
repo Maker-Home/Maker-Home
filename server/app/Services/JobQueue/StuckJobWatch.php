@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
  * one killed is reported once it is past it. The watch
  * never runs the job, never restarts it and never takes it from its worker.
  *
- * The report is one log line at error, with the item's id, its kind and how long it has been held. The
+ * The report is one log line at error, with the item's id, its type and how long it has been held. The
  * system faults queue reads the held jobs themselves ({@see stuck()}), so a job is there while it is
  * stuck and not for the hours a logged error stays, and the line says so, which keeps it out of that
  * queue as an error of its own (LOG-5). The watch keeps no table of its own. Each holding of a job is reported once: the watch remembers it in Laravel's
@@ -96,16 +96,16 @@ final readonly class StuckJobWatch
             if (! $this->cache->add($name, true, self::REMEMBERED_SECONDS)) {
                 continue;
             }
-            $kind = $facts->kind ?? QueuedJobFacts::kindOf(is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown');
+            $type = $facts->type ?? QueuedJobFacts::typeOf(is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown');
             $this->log->error('A job has been held by a worker longer than it may be', [
                 'jobQueueItemId' => $facts?->id,
-                'kind' => $kind,
+                'type' => $type,
                 'queue' => (string) $row->queue,
                 'attempts' => (int) $row->attempts,
                 'heldSeconds' => $now - (int) $row->reserved_at,
                 'allowedSeconds' => $allowed,
                 SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_STUCK_JOB,
-                AlertHandler::ABOUT => 'job '.$kind,
+                AlertHandler::ABOUT => 'job '.$type,
             ]);
             $reported++;
         }

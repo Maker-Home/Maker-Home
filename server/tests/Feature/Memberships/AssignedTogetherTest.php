@@ -27,7 +27,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
     {
         [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
         $holder = $this->people->person();
-        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'kind' => 'volunteer', 'reason' => 'Helps every week.'];
+        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'type' => 'volunteer', 'reason' => 'Helps every week.'];
         $headers = [...$as, 'Idempotency-Key' => 'together-'.$this->unknownId()->value];
 
         $answers = $this->sendTogether($body, $headers, 2);

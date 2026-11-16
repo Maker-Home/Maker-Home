@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PrintedCodes;
 
 use App\Contracts\Access\CredentialResolver;
-use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessCredentialType;
 use App\Support\Access\ResolvedCredential;
 
 /**
@@ -39,6 +39,6 @@ final readonly class PrintedCodeResolver implements CredentialResolver
         }
         $holder = $this->codes->holderAt($presented, $at);
 
-        return $holder === null ? null : new ResolvedCredential(AccessCredentialKind::PrintedCode, $holder);
+        return $holder === null ? null : new ResolvedCredential(AccessCredentialType::PrintedCode, $holder);
     }
 }

@@ -151,7 +151,7 @@ abstract class FrontendProofTestCase extends FirstPartyTestCase
     }
 
     /**
-     * The newest message of a kind sent to an address: its link, with the secret.
+     * The newest message of a type sent to an address: its link, with the secret.
      *
      * @param  string  $key  The notice.
      * @param  Person  $person  Whose sign-in address it went to.

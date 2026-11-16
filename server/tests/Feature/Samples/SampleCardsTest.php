@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
-use App\Enums\People\ContactPointKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
+use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
@@ -140,7 +140,7 @@ final class SampleCardsTest extends ApiTestCase
             DB::table('jobs')->where('id', $row->id)->delete();
             $handle = [$command, 'handle'];
             $this->assertIsCallable($handle);
-            $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'queuedJob:payments'), fn (): mixed => $this->app->call($handle));
+            $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'queuedJob:payments'), fn (): mixed => $this->app->call($handle));
         }
     }
 
@@ -152,7 +152,7 @@ final class SampleCardsTest extends ApiTestCase
     private function person(string $firstName): Person
     {
         $email = strtolower($firstName).'.'.strtolower(SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN;
-        $key = DB::table('contact_points')->where('kind', ContactPointKind::Email->value)->where('value', $email)->value('person_id');
+        $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $email)->value('person_id');
 
         return (new Person)->newQuery()->whereKey((int) $key)->sole();
     }
@@ -167,6 +167,6 @@ final class SampleCardsTest extends ApiTestCase
      */
     private function asSystem(\Closure $work): mixed
     {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'sampleData'), $work);
+        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
     }
 }

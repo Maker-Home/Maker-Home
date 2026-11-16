@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
@@ -119,7 +119,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $this->app->instance(CallerIdentifier::class, $callers);
         foreach ([TokenScope::PayLink, TokenScope::HandOver] as $scope) {
             $token = $this->ids->next()->value;
-            $callers->accept($token, new Caller(CredentialKind::Token, $person->publicId(), $this->ids->next(), [$scope]));
+            $callers->accept($token, new Caller(CredentialType::Token, $person->publicId(), $this->ids->next(), [$scope]));
 
             $this->callOperation('GET', self::PATH, headers: ['Authorization' => 'Bearer '.$token])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }

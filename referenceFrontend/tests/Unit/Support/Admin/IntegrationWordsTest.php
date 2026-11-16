@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Admin;
 
 use App\ApiClient\Capability;
-use App\ApiClient\PluginFaultKind;
+use App\ApiClient\PluginFaultType;
 use App\ApiClient\PluginState;
 use App\Support\Admin\IntegrationWords;
 use PHPUnit\Framework\TestCase;
@@ -24,16 +24,16 @@ final class IntegrationWordsTest extends TestCase
         $this->assertSame('Takes nothing new. Goes on with what it already has.', IntegrationWords::pluginStateMeaning(PluginState::Closing));
     }
 
-    public function test_a_kind_status_or_problem_this_client_does_not_know_reads_as_words_and_never_as_its_code(): void
+    public function test_a_type_status_or_problem_this_client_does_not_know_reads_as_words_and_never_as_its_code(): void
     {
         $this->assertSame('Door bell', IntegrationWords::capability('doorBellInterface'));
         $this->assertSame('Paused for repair', IntegrationWords::pluginState('pausedForRepair'));
-        $this->assertSame('Ran out of memory', IntegrationWords::faultKind('ranOutOfMemory'));
+        $this->assertSame('Ran out of memory', IntegrationWords::faultType('ranOutOfMemory'));
         $this->assertSame('Robot checks', IntegrationWords::capability(Capability::ChallengeInterface));
-        $this->assertSame('Too slow or no answer', IntegrationWords::faultKind(PluginFaultKind::TimedOut));
+        $this->assertSame('Too slow or no answer', IntegrationWords::faultType(PluginFaultType::TimedOut));
     }
 
-    public function test_what_a_plugin_can_do_is_read_by_its_kind_and_a_developers_ability_is_not_shown(): void
+    public function test_what_a_plugin_can_do_is_read_by_its_type_and_a_developers_ability_is_not_shown(): void
     {
         $this->assertSame('Lists the backups it keeps', IntegrationWords::ability(Capability::BackupDestinationInterface, 'lists'));
         $this->assertSame('Lists the files it keeps', IntegrationWords::ability(Capability::StorageInterface, 'lists'));

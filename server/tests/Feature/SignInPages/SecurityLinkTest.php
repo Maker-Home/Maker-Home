@@ -193,6 +193,6 @@ final class SecurityLinkTest extends SignInPagesTestCase
         $this->assertSame('/signIn/securityLink', $this->pathOf($this->browse('GET', $link)));
         $this->browse('GET', '/signIn/securityLink')->assertStatus(200)->assertSee($change === 'password' ? 'change your password' : 'change your sign-in address');
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/securityLink')));
-        $this->assertNotNull((new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', 'securityProof')->orderByDesc('id')->firstOrFail()->used_at);
+        $this->assertNotNull((new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', 'securityProof')->orderByDesc('id')->firstOrFail()->used_at);
     }
 }

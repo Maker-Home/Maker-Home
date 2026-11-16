@@ -16,15 +16,15 @@ final readonly class CurrentIntegrationKey
      *
      * @param  string  $name  What the admin called this key, at most 100 characters.
      * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, those its maker's roles still give, and none while its maker is suspended.
-     * @param  int|null  $expectedEverySeconds  Its pace: where set, the server expects a call at least this often. For a hardware's key it is the pace of the hardware's type in x-catalogues.hardwareKinds, and the hardware is offline ten seconds after it; for any other key it is the key's own number, and the key has gone quiet ten seconds after it. Calling at least twice in that time keeps it seen.
-     * @param  \DateTimeImmutable|null  $endsAt  When the key stops working; null for no end.
+     * @param  int|null  $heartbeatIntervalSeconds  Its pace: where set, the server expects a call at least this often. For a hardware's key it is the pace of the hardware's type in x-catalogues.hardwareTypes, and the hardware is offline ten seconds after it; for any other key it is the key's own number, and the key has gone quiet ten seconds after it. Calling at least twice in that time keeps it seen.
+     * @param  \DateTimeImmutable|null  $expiresAt  When the key stops working; null for no end.
      * @param  Hardware|null  $hardware  The hardware this key stands for, as its own read gives it, with what it is told to show and the demonstration it is in, which it plays by itself while every access check from it is refused; null for a key that stands for no hardware. It names nobody and no key.
      */
     public function __construct(
         public string $name,
         public array $permissionsHeld,
-        public ?int $expectedEverySeconds,
-        public ?\DateTimeImmutable $endsAt,
+        public ?int $heartbeatIntervalSeconds,
+        public ?\DateTimeImmutable $expiresAt,
         public ?Hardware $hardware,
     ) {}
 
@@ -40,8 +40,8 @@ final readonly class CurrentIntegrationKey
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
-            expectedEverySeconds: (Decode::field($data, 'expectedEverySeconds')) === null ? null : Decode::asInt(Decode::field($data, 'expectedEverySeconds')),
-            endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
+            heartbeatIntervalSeconds: (Decode::field($data, 'heartbeatIntervalSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'heartbeatIntervalSeconds')),
+            expiresAt: (Decode::field($data, 'expiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'expiresAt')),
             hardware: (Decode::field($data, 'hardware')) === null ? null : Hardware::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
         );
     }
@@ -56,8 +56,8 @@ final readonly class CurrentIntegrationKey
         $fields = [];
         $fields['name'] = $this->name;
         $fields['permissionsHeld'] = $this->permissionsHeld;
-        $fields['expectedEverySeconds'] = $this->expectedEverySeconds;
-        $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        $fields['heartbeatIntervalSeconds'] = $this->heartbeatIntervalSeconds;
+        $fields['expiresAt'] = $this->expiresAt === null ? null : Decode::moment($this->expiresAt);
         $fields['hardware'] = $this->hardware === null ? null : $this->hardware->toArray();
 
         return $fields;

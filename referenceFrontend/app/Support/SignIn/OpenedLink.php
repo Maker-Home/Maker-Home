@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\SignIn;
 
-use App\ApiClient\FrontendLinkKind;
+use App\ApiClient\FrontendLinkType;
 use App\ApiClient\OpenedSignInLink;
 
 /**
@@ -33,25 +33,25 @@ final readonly class OpenedLink
     private const string ID_SHAPE = '/^[0-9A-Za-z]{22}\z/';
 
     /**
-     * @param  string  $kind  What a press does, as the API names it: `signIn`, `passwordReset`, or a
+     * @param  string  $type  What a press does, as the API names it: `signIn`, `passwordReset`, or a
      *                        value a newer server may send.
      * @param  string  $name  The name of the person the link is for.
      * @param  ?string  $signInAddress  Their sign-in address; null where they have none now.
      * @param  ?string  $replaces  The name of the person this browser is signed in as now, whose
      *                             sign-in a press replaces; null for none.
-     * @param  ?int  $leastLength  For a link that sets a password, its least length in characters;
-     *                             null otherwise.
-     * @param  ?int  $suggestedLength  For a link that sets a password, the length suggested beside the
-     *                                 least; null for none.
+     * @param  ?int  $minPasswordLength  For a link that sets a password, its least length in characters;
+     *                                   null otherwise.
+     * @param  ?int  $suggestedPasswordLength  For a link that sets a password, the length suggested beside the
+     *                                         least; null for none.
      * @param  string  $openingId  The id the server gave this opening, which a press names.
      */
     public function __construct(
-        public string $kind,
+        public string $type,
         public string $name,
         public ?string $signInAddress,
         public ?string $replaces,
-        public ?int $leastLength,
-        public ?int $suggestedLength,
+        public ?int $minPasswordLength,
+        public ?int $suggestedPasswordLength,
         public string $openingId,
     ) {}
 
@@ -63,12 +63,12 @@ final readonly class OpenedLink
     public static function of(OpenedSignInLink $opened): self
     {
         return new self(
-            $opened->kind instanceof FrontendLinkKind ? $opened->kind->value : $opened->kind,
+            $opened->type instanceof FrontendLinkType ? $opened->type->value : $opened->type,
             $opened->name,
             $opened->signInAddress,
             $opened->replaces,
-            $opened->leastLength,
-            $opened->suggestedLength,
+            $opened->minPasswordLength,
+            $opened->suggestedPasswordLength,
             $opened->openingId,
         );
     }
@@ -88,7 +88,7 @@ final readonly class OpenedLink
      */
     public function signsIn(): bool
     {
-        return $this->kind === FrontendLinkKind::SignIn->value;
+        return $this->type === FrontendLinkType::SignIn->value;
     }
 
     /**
@@ -100,18 +100,18 @@ final readonly class OpenedLink
      */
     public static function fromStored(array $stored): ?self
     {
-        if (! is_string($stored['kind'] ?? null) || ! is_string($stored['name'] ?? null)
+        if (! is_string($stored['type'] ?? null) || ! is_string($stored['name'] ?? null)
             || ! is_string($stored['openingId'] ?? null) || preg_match(self::ID_SHAPE, $stored['openingId']) !== 1) {
             return null;
         }
 
         return new self(
-            $stored['kind'],
+            $stored['type'],
             $stored['name'],
             is_string($stored['signInAddress'] ?? null) ? $stored['signInAddress'] : null,
             is_string($stored['replaces'] ?? null) ? $stored['replaces'] : null,
-            is_int($stored['leastLength'] ?? null) ? $stored['leastLength'] : null,
-            is_int($stored['suggestedLength'] ?? null) ? $stored['suggestedLength'] : null,
+            is_int($stored['minPasswordLength'] ?? null) ? $stored['minPasswordLength'] : null,
+            is_int($stored['suggestedPasswordLength'] ?? null) ? $stored['suggestedPasswordLength'] : null,
             $stored['openingId'],
         );
     }
@@ -119,17 +119,17 @@ final readonly class OpenedLink
     /**
      * The fields as the session keeps them.
      *
-     * @return array{kind: string, name: string, signInAddress: ?string, replaces: ?string, leastLength: ?int, suggestedLength: ?int, openingId: string}
+     * @return array{type: string, name: string, signInAddress: ?string, replaces: ?string, minPasswordLength: ?int, suggestedPasswordLength: ?int, openingId: string}
      */
     public function toArray(): array
     {
         return [
-            'kind' => $this->kind,
+            'type' => $this->type,
             'name' => $this->name,
             'signInAddress' => $this->signInAddress,
             'replaces' => $this->replaces,
-            'leastLength' => $this->leastLength,
-            'suggestedLength' => $this->suggestedLength,
+            'minPasswordLength' => $this->minPasswordLength,
+            'suggestedPasswordLength' => $this->suggestedPasswordLength,
             'openingId' => $this->openingId,
         ];
     }

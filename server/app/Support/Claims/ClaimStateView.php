@@ -19,13 +19,13 @@ final readonly class ClaimStateView
      * @param  ClaimState  $state  Where they stand.
      * @param  ?ClaimHeldBack  $heldBack  Why no invitation goes to them now; null where one may.
      * @param  ?\DateTimeImmutable  $invitedAt  When they were last invited; null for never.
-     * @param  ?\DateTimeImmutable  $linkEndsAt  When the last link sent to them runs out; null where none was sent.
+     * @param  ?\DateTimeImmutable  $linkExpiresAt  When the last link sent to them runs out; null where none was sent.
      */
     public function __construct(
         public Person $person,
         public ClaimState $state,
         public ?ClaimHeldBack $heldBack,
         public ?\DateTimeImmutable $invitedAt,
-        public ?\DateTimeImmutable $linkEndsAt,
+        public ?\DateTimeImmutable $linkExpiresAt,
     ) {}
 }

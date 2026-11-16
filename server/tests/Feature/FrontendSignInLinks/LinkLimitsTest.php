@@ -23,8 +23,8 @@ final class LinkLimitsTest extends FrontendSignInLinksTestCase
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 1);
         $address = $this->addressOf($this->people->withSignIn());
 
-        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn'])->assertStatus(202);
-        $refused = $this->pass('linkRequests', ['address' => $address, 'kind' => 'passwordReset']);
+        $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'])->assertStatus(202);
+        $refused = $this->pass('linkRequests', ['address' => $address, 'type' => 'passwordReset']);
 
         $refused->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertGreaterThan(0, (int) $refused->headers->get('Retry-After'));
@@ -37,8 +37,8 @@ final class LinkLimitsTest extends FrontendSignInLinksTestCase
         $address = $this->addressOf($this->people->withSignIn());
         $this->browse('POST', '/signIn/link', ['address' => $address]);
 
-        $lastWay = $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn']);
-        $past = $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn']);
+        $lastWay = $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn']);
+        $past = $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn']);
 
         $lastWay->assertStatus(202);
         $past->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
@@ -56,10 +56,10 @@ final class LinkLimitsTest extends FrontendSignInLinksTestCase
         $address = $this->addressOf($person);
         $known = $this->handleOf($this->press($this->opened($this->linkFor($address, 'signIn', SignInPagesNotices::SIGN_IN_LINK))));
         $this->settings->set(SignInPagesSettings::LINKS_TO_ADDRESS_PER_HOUR, 1);
-        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn'])->assertStatus(202);
-        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn'])->assertStatus(429);
+        $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'])->assertStatus(202);
+        $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'])->assertStatus(429);
 
-        $this->pass('linkRequests', ['address' => $address, 'kind' => 'passwordReset'], $known)->assertStatus(202);
-        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn'], $known)->assertStatus(202);
+        $this->pass('linkRequests', ['address' => $address, 'type' => 'passwordReset'], $known)->assertStatus(202);
+        $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'], $known)->assertStatus(202);
     }
 }

@@ -31,7 +31,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding');
         $this->assertSame(['fieldKey', 'name', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
-        $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], (array) DB::table('audit_entries')->where('record_kind', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole());
+        $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], (array) DB::table('audit_entries')->where('record_type', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole());
 
         $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $as)->assertStatus(200)->assertJsonPath('profileFields', [])->assertJsonPath('nameFields.0.value', 'they');
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->whereKey($value->id)->count());
@@ -110,7 +110,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $person = $this->people->person();
         $this->setValue($person, $this->field(ProfileFieldVisibility::Admin, inDirectory: false), 'An admin note');
         [, $own] = $this->signedIn(person: $person);
-        $reads = static fn (): int => DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readPerson')->count();
+        $reads = static fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readPerson')->count();
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('adminFields.0.value', 'An admin note');
         $this->assertSame(1, $reads());

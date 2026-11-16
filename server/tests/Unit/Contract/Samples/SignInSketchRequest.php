@@ -30,7 +30,7 @@ final class SignInSketchRequest extends ApiRequest
             'code' => ['present', 'nullable', 'string', 'max:20'],
             'answer' => ['sometimes', 'array', 'min:1'],
             'answer.response' => ['required_with:answer', 'string', 'max:2000'],
-            'answer.kind' => ['sometimes', 'string', 'max:20'],
+            'answer.type' => ['sometimes', 'string', 'max:20'],
         ];
     }
 }

@@ -8,7 +8,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Support\Refusal;
@@ -35,7 +35,7 @@ final class PlanOperationsTest extends MembershipsTestCase
             ->assertJsonPath('term', 'monthly')->assertJsonPath('peopleCovered', 1)->assertJsonPath('gracePeriodSeconds', 1209600)
             ->assertJsonPath('needsApproval', false)->assertJsonPath('publicCanBuy', true);
         $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_kind', 'plan')->where('record_public_id', $id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $treasurer->public_id, 'createPlan'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 
@@ -109,7 +109,7 @@ final class PlanOperationsTest extends MembershipsTestCase
             ->assertJsonPath('name', $plan->name)->assertJsonPath('gracePeriodSeconds', $plan->grace_period_seconds)->assertJsonPath('term', 'monthly');
         $stored = $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail();
         $this->assertSame([3000, false, $plan->name], [$stored->price_amount, $stored->public_can_buy, $stored->name]);
-        $entry = DB::table('audit_entries')->where('record_kind', 'plan')->where('record_public_id', $plan->public_id)->where('action', 'updated')->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $plan->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$treasurer->public_id, 'changePlan'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
@@ -162,7 +162,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         [$admin] = $this->signedIn();
         ['payer' => $payer] = $this->people->household();
         $plan = $this->fixture->plan(4);
-        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, AssignmentKind::Sponsored, 'Sponsored.', null, $admin);
+        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, AssignmentType::Sponsored, 'Sponsored.', null, $admin);
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', $admin)));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));
@@ -182,7 +182,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['colour' => 'blue'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('PATCH', '/api/v1/plans/'.$this->unknownId()->value, ['name' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['name' => 'Not yours'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame(0, DB::table('audit_entries')->where('record_kind', 'plan')->where('record_public_id', $plan->public_id)->where('action', 'updated')->count());
+        $this->assertSame(0, DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $plan->public_id)->where('action', 'updated')->count());
     }
 
     public function test_the_plans_are_listed_a_page_at_a_time_oldest_first(): void

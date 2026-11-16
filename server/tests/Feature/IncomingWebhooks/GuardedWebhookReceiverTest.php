@@ -54,7 +54,7 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
             $this->assertInstanceOf(CallProof::class, $this->guarded($plugin, $proof, true)->prove($call));
             $this->assertInstanceOf(CallProof::class, $this->guarded($plugin, $proof, true)->askBack($call));
         }
-        $this->assertSame(array_fill(0, 6, 'nonsense'), DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(array_fill(0, 6, 'nonsense'), DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_what_a_payment_plugin_keeps_of_a_call_nobody_proved_that_reads_as_a_card_or_a_keep_that_throws_is_refused_with_no_fault(): void
@@ -70,7 +70,7 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         $this->assertInstanceOf(Refusal::class, $thrown);
         $this->assertSame([RefusalCode::NoCredential, RefusalCode::NoCredential], [$card->code, $thrown->code]);
         $this->assertSame('{"record":"r"}', $clean);
-        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'A stranger\'s bytes are no fault of the plugin\'s.');
+        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all(), 'A stranger\'s bytes are no fault of the plugin\'s.');
 
         $proven = $this->guarded($plugin, '{"record":"r","number":"'.self::CARD.'"}', true)->keep($call);
         $provenThrown = $this->guarded($plugin, new \RuntimeException('It broke.'), true)->keep($call);
@@ -78,7 +78,7 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         $this->assertInstanceOf(Refusal::class, $proven);
         $this->assertInstanceOf(Refusal::class, $provenThrown);
         $this->assertSame([RefusalCode::Unavailable, RefusalCode::Unavailable], [$proven->code, $provenThrown->code]);
-        $this->assertSame(['nonsense', 'threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('kind')->all(), 'Of a proven call, it is the plugin\'s fault.');
+        $this->assertSame(['nonsense', 'threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all(), 'Of a proven call, it is the plugin\'s fault.');
     }
 
     public function test_a_payment_call_to_be_asked_back_whose_kept_form_reads_as_a_card_is_stored_refused_with_no_body_and_counted_against_its_address(): void
@@ -103,8 +103,8 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         $this->assertCount(1, $rows);
         $this->assertSame(['refused', false, null], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->kept_body], 'It is stored refused, with nothing of its body.');
         $this->assertSame('Not proven: what its plugin keeps of it could not be kept.', $rows[0]->last_error);
-        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
-        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'It is no fault of the plugin\'s.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
+        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all(), 'It is no fault of the plugin\'s.');
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count(), 'No job is pushed for it.');
     }
 

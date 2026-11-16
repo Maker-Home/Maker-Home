@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Audit;
 
 use App\Contracts\AuditReadAllowance;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
-use App\Enums\AuditEntryKind;
+use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
@@ -52,7 +52,7 @@ use Psr\Log\LoggerInterface;
  * down (the household's memberships, a membership's paid period, a period's correction). An entry keeps a reference as the
  * referred record's public id and keeps no other value that is one, so a record refers to another when
  * one of its entries holds that id as a field's before or after. The person's records are found first,
- * through the index on what entries changed, and the page is then read from each kind of their records,
+ * through the index on what entries changed, and the page is then read from each type of their records,
  * from what they did and from what was done for them, each through its own index, newest first.
  */
 final readonly class AuditReader
@@ -91,26 +91,26 @@ final readonly class AuditReader
     ) {}
 
     /**
-     * When records of one kind that referred to records by one of their fields were last removed: the
+     * When records of one type that referred to records by one of their fields were last removed: the
      * history a derived fact reads when the row that held it is gone, such as when a person last lost a
      * guardian. A reference is matched as the entry keeps it, by the public id of the record referred
      * to, and only in an ordinary field. One query answers for every record asked, so what it costs does
      * not grow with how many are asked.
      *
-     * @param  string  $recordKind  The kind of the record removed, as entries name it.
+     * @param  string  $recordType  The type of the record removed, as entries name it.
      * @param  string  $field  The field that referred, as entries name it (`personId`).
      * @param  list<string>  $publicIds  The public ids referred to.
      * @return array<string, CarbonImmutable> When each was last referred to by a record removed, by the
      *                                        public id; one never referred to so is not there.
      */
-    public function lastRemovalsReferring(string $recordKind, string $field, array $publicIds): array
+    public function lastRemovalsReferring(string $recordType, string $field, array $publicIds): array
     {
         if ($publicIds === []) {
             return [];
         }
         $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
             ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
-            ->where('record_kind', $recordKind)->where('action', AuditAction::Deleted->value)
+            ->where('record_type', $recordType)->where('action', AuditAction::Deleted->value)
             ->whereRaw("change->>'field' = ?", [$field])
             ->whereIn(new Expression("change->>'before'"), $publicIds)
             ->groupByRaw("change->>'before'")
@@ -126,21 +126,21 @@ final readonly class AuditReader
     }
 
     /**
-     * The records of one kind that had one field changed in a span of time: the history a summary reads,
+     * The records of one type that had one field changed in a span of time: the history a summary reads,
      * such as which integration keys were given a new secret on a day. A secret field is matched by its
      * name alone; its value is never read. One query answers, whatever the span holds.
      *
-     * @param  string  $recordKind  The kind of record, as entries name it.
+     * @param  string  $recordType  The type of record, as entries name it.
      * @param  string  $field  The field, as entries name it (`secretHash`).
      * @param  \DateTimeInterface  $from  From this moment.
      * @param  \DateTimeInterface  $to  To before this one.
      * @return list<string> The records' public ids, each once, in the order of their first such change.
      */
-    public function changedBetween(string $recordKind, string $field, \DateTimeInterface $from, \DateTimeInterface $to): array
+    public function changedBetween(string $recordType, string $field, \DateTimeInterface $from, \DateTimeInterface $to): array
     {
         $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
             ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
-            ->where('record_kind', $recordKind)->where('action', AuditAction::Updated->value)
+            ->where('record_type', $recordType)->where('action', AuditAction::Updated->value)
             ->whereRaw("change->>'field' = ?", [$field])
             ->where(WriteGuard::AUDIT_ENTRIES.'.created_at', '>=', CarbonImmutable::instance($from)->utc()->format('Y-m-d H:i:s.uP'))
             ->where(WriteGuard::AUDIT_ENTRIES.'.created_at', '<', CarbonImmutable::instance($to)->utc()->format('Y-m-d H:i:s.uP'))
@@ -153,7 +153,7 @@ final readonly class AuditReader
     }
 
     /**
-     * What an integration key vouched for since a moment, of some kinds of records made or changed: the
+     * What an integration key vouched for since a moment, of some types of records made or changed: the
      * history the written response to a frontend's host that was read takes, to find who typed or was
      * shown a secret through that frontend (docs/design.md SEC-29, SEC-19). Each entry is given with the
      * person whose record it was: the `personId` its own changes name, else the one the record's earliest
@@ -162,32 +162,32 @@ final readonly class AuditReader
      *
      * @param  string  $integrationKeyId  The key's public id, as entries name the key that vouched.
      * @param  \DateTimeInterface  $since  From this moment.
-     * @param  list<string>  $recordKinds  The kinds of record, as entries name them (`signInSession`).
-     * @return list<array{personId: ?string, recordKind: string, action: string, at: CarbonImmutable}>
+     * @param  list<string>  $recordTypes  The types of record, as entries name them (`signInSession`).
+     * @return list<array{personId: ?string, recordType: string, action: string, at: CarbonImmutable}>
      */
-    public function vouchedBy(string $integrationKeyId, \DateTimeInterface $since, array $recordKinds): array
+    public function vouchedBy(string $integrationKeyId, \DateTimeInterface $since, array $recordTypes): array
     {
-        if ($recordKinds === []) {
+        if ($recordTypes === []) {
             return [];
         }
         $entries = WriteGuard::AUDIT_ENTRIES;
         $rows = $this->connections->connection()->table($entries.' AS vouched')
             ->where('vouched.vouching_integration_key_id', $integrationKeyId)
             ->where('vouched.created_at', '>=', CarbonImmutable::instance($since)->utc()->format('Y-m-d H:i:s.uP'))
-            ->whereIn('vouched.record_kind', $recordKinds)
+            ->whereIn('vouched.record_type', $recordTypes)
             ->orderBy('vouched.sequence')
-            ->selectRaw('vouched.record_kind, vouched.action, vouched.created_at, COALESCE('
+            ->selectRaw('vouched.record_type, vouched.action, vouched.created_at, COALESCE('
                 ."(SELECT own->>'after' FROM jsonb_array_elements(vouched.changes) AS own WHERE own->>'field' = ? LIMIT 1), "
                 ."(SELECT made->>'after' FROM {$entries} AS earliest CROSS JOIN LATERAL jsonb_array_elements(earliest.changes) AS made "
-                ."WHERE earliest.record_kind = vouched.record_kind AND earliest.record_public_id = vouched.record_public_id AND made->>'field' = ? "
+                ."WHERE earliest.record_type = vouched.record_type AND earliest.record_public_id = vouched.record_public_id AND made->>'field' = ? "
                 .'ORDER BY earliest.sequence LIMIT 1), vouched.actor_person_id) AS person_id', [self::PERSON_FIELD, self::PERSON_FIELD])
             ->get();
         $found = [];
         foreach ($rows as $row) {
-            /** @var object{record_kind: string, action: string, created_at: string, person_id: ?string} $row */
+            /** @var object{record_type: string, action: string, created_at: string, person_id: ?string} $row */
             $found[] = [
                 'personId' => $row->person_id,
-                'recordKind' => $row->record_kind,
+                'recordType' => $row->record_type,
                 'action' => $row->action,
                 'at' => CarbonImmutable::parse($row->created_at)->utc(),
             ];
@@ -245,7 +245,7 @@ final readonly class AuditReader
     }
 
     /**
-     * The entries about a person, newest first, one more than the page: each kind of the person's
+     * The entries about a person, newest first, one more than the page: each type of the person's
      * records, what they did and what was done for them are each read newest first through their own
      * index, a page each, and the page is the newest of them together.
      *
@@ -264,9 +264,9 @@ final readonly class AuditReader
         $connection = $this->connections->connection();
         $union = $this->branch($filter, $before, $limit)->whereRaw('actor_person_id = ANY(?::text[])', [self::textArray($ids)]);
         $union->union($this->branch($filter, $before, $limit)->whereRaw('for_person_id = ANY(?::text[])', [self::textArray($ids)]));
-        [$records, $notFollowed] = $this->recordsOf($ids, $filter->personRecordKind);
-        foreach ($records as $kind => $recordIds) {
-            $union->union($this->branch($filter, $before, $limit)->where('record_kind', $kind)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
+        [$records, $notFollowed] = $this->recordsOf($ids, $filter->personRecordType);
+        foreach ($records as $type => $recordIds) {
+            $union->union($this->branch($filter, $before, $limit)->where('record_type', $type)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
         }
         $found = $union->orderByDesc('sequence')->limit($limit + 1)->pluck('id')->all();
         if ($found === []) {
@@ -293,7 +293,7 @@ final readonly class AuditReader
     }
 
     /**
-     * The person's records, by kind: their own record, every record whose `personId`, or a field its
+     * The person's records, by type: their own record, every record whose `personId`, or a field its
      * model declares names a person it belongs to ({@see PersonRecordReferences::ownerFields()}), named
      * them at any entry, every record one of those names as shared (a household member's place names its
      * household), and every record that refers to one of those, followed {@see REFERENCE_STEPS} steps
@@ -303,15 +303,15 @@ final readonly class AuditReader
      * the history was cut short and by how many records it was.
      *
      * @param  list<string>  $ids  The person's ids: theirs and those of the records merged into theirs.
-     * @param  string  $personRecordKind  The kind of a person's own record.
-     * @return array{0: array<string, list<string>>, 1: int} Record ids by kind, and how many records were
+     * @param  string  $personRecordType  The type of a person's own record.
+     * @return array{0: array<string, list<string>>, 1: int} Record ids by type, and how many records were
      *                                                       not followed: none when the history is whole.
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */
-    private function recordsOf(array $ids, string $personRecordKind): array
+    private function recordsOf(array $ids, string $personRecordType): array
     {
-        $found = [$personRecordKind => array_fill_keys($ids, true)];
+        $found = [$personRecordType => array_fill_keys($ids, true)];
         $named = [];
         foreach ($ids as $id) {
             foreach ([self::PERSON_FIELD, ...$this->references->ownerFields()] as $field) {
@@ -324,20 +324,20 @@ final readonly class AuditReader
         $notFollowed = 0;
         for ($steps = 0; $step !== []; $steps++) {
             $new = [];
-            $newByKind = [];
-            foreach ($step as $kind => $recordIds) {
+            $newByType = [];
+            foreach ($step as $type => $recordIds) {
                 foreach (array_keys($recordIds) as $recordId) {
-                    if (! isset($found[$kind][$recordId])) {
-                        $found[$kind][$recordId] = true;
+                    if (! isset($found[$type][$recordId])) {
+                        $found[$type][$recordId] = true;
                         $new[] = (string) $recordId;
-                        $newByKind[$kind][] = (string) $recordId;
+                        $newByType[$type][] = (string) $recordId;
                     }
                 }
             }
-            foreach ($this->sharedRecords($newByKind) as $kind => $recordIds) {
+            foreach ($this->sharedRecords($newByType) as $type => $recordIds) {
                 foreach ($recordIds as $recordId) {
-                    if (! isset($found[$kind][$recordId])) {
-                        $found[$kind][$recordId] = true;
+                    if (! isset($found[$type][$recordId])) {
+                        $found[$type][$recordId] = true;
                         $new[] = $recordId;
                     }
                 }
@@ -366,23 +366,23 @@ final readonly class AuditReader
     }
 
     /**
-     * The records that records of a sharing kind named, at any entry, in a field declared shared: a
+     * The records that records of a sharing type named, at any entry, in a field declared shared: a
      * household member's place names its household.
      *
-     * @param  array<string, list<string>>  $byKind  Record ids by kind.
-     * @return array<string, list<string>> The records named, by their kind.
+     * @param  array<string, list<string>>  $byType  Record ids by type.
+     * @return array<string, list<string>> The records named, by their type.
      */
-    private function sharedRecords(array $byKind): array
+    private function sharedRecords(array $byType): array
     {
         $named = [];
-        foreach ($byKind as $kind => $recordIds) {
-            $fields = $this->references->sharedFields($kind);
+        foreach ($byType as $type => $recordIds) {
+            $fields = $this->references->sharedFields($type);
             if ($fields === []) {
                 continue;
             }
             $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
                 ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
-                ->where('record_kind', $kind)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)])
+                ->where('record_type', $type)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)])
                 ->whereIn(new Expression("change->>'field'"), array_keys($fields))
                 ->distinct()->selectRaw("change->>'field' AS field, change->>'before' AS before, change->>'after' AS after")
                 ->get();
@@ -408,7 +408,7 @@ final readonly class AuditReader
      * of the trail, and does not hang on what the database last learned of the table.
      *
      * @param  list<list<array<string, string>>>  $patterns  Each a list of changes an entry's changes contain.
-     * @return array<string, array<string, true>> Record ids by kind.
+     * @return array<string, array<string, true>> Record ids by type.
      *
      * @throws \JsonException When a pattern cannot be written as JSON.
      */
@@ -419,14 +419,14 @@ final readonly class AuditReader
         }
         $wanted = array_map(static fn (array $pattern): string => json_encode($pattern, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $patterns);
         $rows = $this->connections->connection()->select(
-            'SELECT DISTINCT matched.record_kind, matched.record_public_id FROM unnest(?::jsonb[]) AS wanted(pattern) '
-            .'CROSS JOIN LATERAL (SELECT record_kind, record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' WHERE changes @> wanted.pattern) AS matched',
+            'SELECT DISTINCT matched.record_type, matched.record_public_id FROM unnest(?::jsonb[]) AS wanted(pattern) '
+            .'CROSS JOIN LATERAL (SELECT record_type, record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' WHERE changes @> wanted.pattern) AS matched',
             [self::textArray($wanted)],
         );
         $found = [];
         foreach ($rows as $row) {
-            /** @var object{record_kind: string, record_public_id: string} $row */
-            $found[$row->record_kind][$row->record_public_id] = true;
+            /** @var object{record_type: string, record_public_id: string} $row */
+            $found[$row->record_type][$row->record_public_id] = true;
         }
 
         return $found;
@@ -454,8 +454,8 @@ final readonly class AuditReader
         }
         $equal = [
             'actor_integration_key_id' => $filter->integrationKeyId,
-            'record_kind' => $filter->recordKind,
-            'kind' => $filter->kind?->value,
+            'record_type' => $filter->recordType,
+            'type' => $filter->type?->value,
             'operation_id' => $filter->operationId,
             'request_id' => $filter->requestId,
         ];
@@ -471,10 +471,10 @@ final readonly class AuditReader
             $query->where('created_at', '<', $this->moment($filter->to));
         }
         if ($filter->recordNamed !== null) {
-            ['kind' => $kind, 'field' => $field, 'value' => $value] = $filter->recordNamed;
-            $query->where('record_kind', $kind)->whereRaw(
-                'record_public_id IN (SELECT named.record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' named WHERE named.record_kind = ? AND (named.changes @> ?::jsonb OR named.changes @> ?::jsonb))',
-                [$kind, json_encode([['field' => $field, 'after' => $value]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), json_encode([['field' => $field, 'before' => $value]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)],
+            ['type' => $type, 'field' => $field, 'value' => $value] = $filter->recordNamed;
+            $query->where('record_type', $type)->whereRaw(
+                'record_public_id IN (SELECT named.record_public_id FROM '.WriteGuard::AUDIT_ENTRIES.' named WHERE named.record_type = ? AND (named.changes @> ?::jsonb OR named.changes @> ?::jsonb))',
+                [$type, json_encode([['field' => $field, 'after' => $value]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), json_encode([['field' => $field, 'before' => $value]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)],
             );
         }
         if ($before !== null) {
@@ -515,17 +515,17 @@ final readonly class AuditReader
         if ($sequences === []) {
             return [[], []];
         }
-        /** @var list<object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string}> $kept */
+        /** @var list<object{public_id: string, audit_entry_id: int|string, record_type: string, record_public_id: string, field: string, encrypted_values: string}> $kept */
         $kept = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)
             ->whereIn('audit_entry_id', array_keys($sequences))
-            ->get(['public_id', 'audit_entry_id', 'record_kind', 'record_public_id', 'field', 'encrypted_values'])->all();
+            ->get(['public_id', 'audit_entry_id', 'record_type', 'record_public_id', 'field', 'encrypted_values'])->all();
         $atEntries = $this->atEntries($kept, $sequences);
 
         $values = [];
         $shownFor = [];
         foreach ($kept as $value) {
             [$owners, $state] = $atEntries[$value->public_id] ?? [[], []];
-            $classes = $this->personFields->forKind($value->record_kind)?->classesOf($value->field, $state) ?? [];
+            $classes = $this->personFields->forType($value->record_type)?->classesOf($value->field, $state) ?? [];
             if ($owners === [] || $classes === []) {
                 continue;
             }
@@ -566,7 +566,7 @@ final readonly class AuditReader
      * read by, as they stood at the entry. A value of a record whose fields are no person's, or whose
      * person the trail does not name, has no people.
      *
-     * @param  list<object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string}>  $kept  The values.
+     * @param  list<object{public_id: string, audit_entry_id: int|string, record_type: string, record_public_id: string, field: string, encrypted_values: string}>  $kept  The values.
      * @param  array<int, int>  $sequences  Each entry's row key to its place in the chain.
      * @return array<string, array{0: list<string>, 1: array<string, mixed>}> Value id to the people's public ids and the state.
      *
@@ -578,7 +578,7 @@ final readonly class AuditReader
         $wanted = [];
         $latest = [];
         foreach ($kept as $value) {
-            $declared = $this->personFields->forKind($value->record_kind);
+            $declared = $this->personFields->forType($value->record_type);
             if ($declared === null) {
                 continue;
             }
@@ -590,19 +590,19 @@ final readonly class AuditReader
                 continue;
             }
             $sequence = $sequences[(int) $value->audit_entry_id] ?? 0;
-            $wanted[$value->record_kind][$value->record_public_id][] = [$value->public_id, $sequence];
-            $latest[$value->record_kind] = max($latest[$value->record_kind] ?? 0, $sequence);
+            $wanted[$value->record_type][$value->record_public_id][] = [$value->public_id, $sequence];
+            $latest[$value->record_type] = max($latest[$value->record_type] ?? 0, $sequence);
         }
-        foreach ($wanted as $kind => $byRecord) {
-            $declared = $this->personFields->forKind($kind);
+        foreach ($wanted as $type => $byRecord) {
+            $declared = $this->personFields->forType($type);
             if ($declared === null) {
                 continue;
             }
             $personField = $declared->personField();
             $tracked = array_flip(array_values(array_filter([$personField, ...$declared->stateFields()], static fn (?string $field): bool => $field !== null)));
             $history = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
-                ->where('record_kind', $kind)->whereIn('record_public_id', array_map('strval', array_keys($byRecord)))
-                ->where('sequence', '<=', $latest[$kind])->orderBy('sequence')->get(['record_public_id', 'sequence', 'changes']);
+                ->where('record_type', $type)->whereIn('record_public_id', array_map('strval', array_keys($byRecord)))
+                ->where('sequence', '<=', $latest[$type])->orderBy('sequence')->get(['record_public_id', 'sequence', 'changes']);
             $byEntry = [];
             foreach ($history as $entry) {
                 /** @var object{record_public_id: string, sequence: int|string, changes: string} $entry */
@@ -652,11 +652,11 @@ final readonly class AuditReader
      */
     private function view(object $row, array $values): AuditEntryView
     {
-        /** @var object{public_id: string, sequence: int|string, created_at: string, kind: string, action: string, actor_origin: string, actor_kind: string, actor_person_id: ?string, actor_integration_key_id: ?string, for_person_id: ?string, cause: ?string, credential_kind: string, credential_scope: ?string, operation_id: ?string, request_id: ?string, host: ?string, system_account: ?string, record_kind: string, record_public_id: string, changes: string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, vouching_integration_key_id: ?string} $row */
+        /** @var object{public_id: string, sequence: int|string, created_at: string, type: string, action: string, actor_origin: string, actor_type: string, actor_person_id: ?string, actor_integration_key_id: ?string, for_person_id: ?string, cause: ?string, credential_type: string, credential_scope: ?string, operation_id: ?string, request_id: ?string, host: ?string, system_account: ?string, record_type: string, record_public_id: string, changes: string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, vouching_integration_key_id: ?string} $row */
         $actor = new Actor(
             origin: ActorOrigin::from($row->actor_origin),
-            kind: ActorKind::from($row->actor_kind),
-            credentialKind: CredentialKind::from($row->credential_kind),
+            type: ActorType::from($row->actor_type),
+            credentialType: CredentialType::from($row->credential_type),
             requestId: $row->request_id,
             personId: $row->actor_person_id,
             integrationKeyId: $row->actor_integration_key_id,
@@ -699,10 +699,10 @@ final readonly class AuditReader
             $row->public_id,
             (int) $row->sequence,
             (new \DateTimeImmutable($row->created_at))->setTimezone(new \DateTimeZone('UTC')),
-            AuditEntryKind::from($row->kind),
+            AuditEntryType::from($row->type),
             AuditAction::from($row->action),
             $actor,
-            $row->record_kind,
+            $row->record_type,
             $row->record_public_id,
             $changes,
         );

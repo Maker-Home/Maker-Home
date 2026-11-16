@@ -8,7 +8,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\Passwords;
@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 /**
  * Choosing a password from a set-up link or a reset link (docs/design.md SEC-16, SEC-20, SEC-21, OPS-31):
  * asking for a reset is answered the same for every address; the page asks for the least length the
- * account asks and no kind of character; choosing one uses the link up, ends every other browser's
+ * account asks and no type of character; choosing one uses the link up, ends every other browser's
  * sign-in session, says so with `password.changed` where there was a password before, and signs the
  * browser in; and a set-up link lives the time of its own setting.
  */
@@ -76,7 +76,7 @@ final class NewPasswordTest extends SignInPagesTestCase
     public function test_two_passwords_that_differ_are_refused_and_the_link_still_works(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::Reset);
+        $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::Reset);
         $link = $this->linkSentTo(SignInPagesNotices::RESET_LINK, $this->addressOf($person));
         $this->browse('GET', $link);
 
@@ -91,7 +91,7 @@ final class NewPasswordTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->settings->set(SignInPagesSettings::SET_UP_LINK_SECONDS, 7200);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
         $this->assertSame(7200, (int) round($issued->link->created_at->diffInSeconds($issued->link->expires_at)));
         $this->browse('GET', self::linkPath($issued->address));
 
@@ -100,7 +100,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD));
         $this->assertNotContains(HookName::PasswordChanged, array_column($this->hooks->announced, 0));
         $this->travel(7201)->seconds();
-        $later = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
+        $later = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
         $this->travel(7201)->seconds();
         $this->assertNull($this->app->make(SignInLinks::class)->opened(self::secretOf($later->address)), 'A set-up link runs out at its setting.');
     }

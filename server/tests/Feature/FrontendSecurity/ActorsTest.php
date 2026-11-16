@@ -25,7 +25,7 @@ final class ActorsTest extends FrontendSecurityTestCase
             ->where('actor_person_id', $browser['person']->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry, 'The change of the password is on the audit trail.');
         $this->assertSame([
-            'actor_kind' => 'person',
+            'actor_type' => 'person',
             'actor_person_id' => $browser['person']->public_id,
             'actor_integration_key_id' => null,
             'cause' => null,
@@ -34,7 +34,7 @@ final class ActorsTest extends FrontendSecurityTestCase
             'vouching_integration_key_id' => $this->frontend->key->public_id,
             'sign_in_session_id' => $browser['session']->public_id,
         ], [
-            'actor_kind' => $entry->actor_kind,
+            'actor_type' => $entry->actor_type,
             'actor_person_id' => $entry->actor_person_id,
             'actor_integration_key_id' => $entry->actor_integration_key_id,
             'cause' => $entry->cause,

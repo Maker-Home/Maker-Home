@@ -7,7 +7,7 @@ namespace App\Models\Ledger;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $payer_person_id Who it was raised for, as written; who pays it now is {@see presentPayerKey()}.
- * @property LedgerInvoiceKind $kind
+ * @property LedgerInvoiceType $type
  * @property ?string $origin_key What it was raised for, given by the code that raised it, so a second raise for the same thing answers this one; null where none was given.
  * @property ?string $reason Why, as an admin wrote it; null for one the system raised.
  * @property string $currency The ISO 4217 code every amount of it is in.
@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoices')]
-#[Fillable(['payer_person_id', 'kind', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'blocks_registrations', 'raised_by_person_id', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'blocks_registrations', 'raised_by_person_id', 'brought_by_import'])]
 final class Invoice extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -67,7 +67,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'payer_person_id' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'origin_key' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,
@@ -138,7 +138,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'payer_person_id' => 'integer',
-            'kind' => LedgerInvoiceKind::class,
+            'type' => LedgerInvoiceType::class,
             'raised_at' => 'immutable_datetime',
             'blocks_registrations' => 'boolean',
             'raised_by_person_id' => 'integer',

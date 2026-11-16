@@ -29,7 +29,7 @@ final class PluginManifestTest extends TestCase
         $manifest = PluginManifest::read((string) json_encode([
             ...TestPluginFolders::scriptedManifest('Mail'),
             'abilities' => ['carriesEmail', 'asksBack'],
-            'webhook' => ['contractVersion' => '1', 'headers' => ['X-Event-Kind', 'x-event-kind', 'x-delivery-id']],
+            'webhook' => ['contractVersion' => '1', 'headers' => ['X-Event-Type', 'x-event-type', 'x-delivery-id']],
         ]), 'Mail');
 
         $this->assertSame(['Mail', Capability::MessageTransportInterface, MessageTransportInterface::VERSION, '1'], [$manifest->name, $manifest->capability, $manifest->contractVersion, $manifest->webhookContractVersion]);
@@ -41,7 +41,7 @@ final class PluginManifestTest extends TestCase
         $this->assertNull($manifest->setting('nothing'));
         $this->assertSame([], $manifest->listensTo);
         $this->assertSame([ClockInterface::class], $manifest->services);
-        $this->assertSame(['x-event-kind', 'x-delivery-id'], $manifest->webhookHeaders);
+        $this->assertSame(['x-event-type', 'x-delivery-id'], $manifest->webhookHeaders);
     }
 
     /**

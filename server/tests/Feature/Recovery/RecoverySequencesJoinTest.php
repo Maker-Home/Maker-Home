@@ -6,7 +6,7 @@ namespace Tests\Feature\Recovery;
 
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\InvoiceLine;
 use App\Services\Ledger\LedgerReader;
@@ -30,9 +30,9 @@ final class RecoverySequencesJoinTest extends RecoveryTestCase
         $payer = $this->people->person();
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'neverWorks');
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
-        $opening = new RecoveryOpening($lines[0]->kind, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::ofFailure($charge->failure_reason ?? throw new \LogicException('The charge failed with a reason.')), $charge->public_id);
+        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::ofFailure($charge->failure_reason ?? throw new \LogicException('The charge failed with a reason.')), $charge->public_id);
         $sends = $this->app->make(SequenceStepSends::class);
-        $sequence = RecoveryNotices::sequenceOf(InvoiceLineKind::ServiceTerm);
+        $sequence = RecoveryNotices::sequenceOf(InvoiceLineType::ServiceTerm);
         $opened = '';
         $inside = [];
 

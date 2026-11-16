@@ -43,7 +43,7 @@ final class PrintedCodesCensusTest extends PrintedCodesTestCase
         $this->assertSame(0, $this->stored(PrintedCode::class)->where('person_id', $merged->id)->count());
         $this->assertSame([$kept->public_id, $kept->public_id, null], [$this->holderOf($working->text->text()), $this->holderOf($own->text->text()), $this->holderOf($revoked->text->text())]);
         foreach ([[$working, 1], [$revoked, 2]] as [$moved, $updates]) {
-            $this->assertSame($updates, DB::table('audit_entries')->where('record_kind', 'printedCode')->where('record_public_id', $moved->code->public_id)->where('action', 'updated')->count(), 'The move is written through the audit path.');
+            $this->assertSame($updates, DB::table('audit_entries')->where('record_type', 'printedCode')->where('record_public_id', $moved->code->public_id)->where('action', 'updated')->count(), 'The move is written through the audit path.');
         }
     }
 }

@@ -16,8 +16,8 @@
                 @foreach ($keys->items as $key)
                     <tr>
                         <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
-                        <td>{{ $moments->show($key->lastCalledAt, 'Not used yet') }}</td>
-                        <td>{{ $moments->show($key->endsAt, 'No end date') }}</td>
+                        <td>{{ $moments->show($key->lastUsedAt, 'Not used yet') }}</td>
+                        <td>{{ $moments->show($key->expiresAt, 'No end date') }}</td>
                         <td><x-admin.key-state :key="$key" /></td>
                     </tr>
                 @endforeach

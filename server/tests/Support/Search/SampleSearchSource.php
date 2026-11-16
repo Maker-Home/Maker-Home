@@ -13,12 +13,12 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
  * A source of search for a test that needs one added and asks little of it (docs/design.md ADM-13): it
- * answers the group it is given, keeps a collection of one searched name, watches no kind of record,
+ * answers the group it is given, keeps a collection of one searched name, watches no type of record,
  * should have no document, asks for every caller, and draws no line.
  */
 final readonly class SampleSearchSource implements SearchSource
@@ -47,7 +47,7 @@ final readonly class SampleSearchSource implements SearchSource
     }
 
     /**
-     * No kind.
+     * No type.
      *
      * @return list<string>
      */
@@ -113,7 +113,7 @@ final readonly class SampleSearchSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array

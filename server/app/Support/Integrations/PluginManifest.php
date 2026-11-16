@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PaymentPresentationKind;
+use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginSettingType;
 use App\Enums\Integrations\WebhookReceiverAbility;
@@ -28,7 +28,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "settings": [{"key": "apiKey", "type": "text", "secret": true, "needed": true, "description": "..."}],
  *       "leastAuthority": "A key that can only send.",
  *       "services": ["Psr\\Clock\\ClockInterface"],
- *       "webhook": {"contractVersion": "1", "headers": ["x-event-kind"], "resendDays": 3},
+ *       "webhook": {"contractVersion": "1", "headers": ["x-event-type"], "resendDays": 3},
  *       "listensTo": [],
  *       "local": false
  *     }
@@ -55,7 +55,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * registry compares it with what their constructors ask for and with the services a plugin may take
  * at all. `local`, false when it is left out, says the plugin reaches nothing beyond this machine
  * whatever library it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and
- * the registry still holds one that names a way out. Reading refuses a manifest whose fields are missing or of the wrong kind, whose name is not its
+ * the registry still holds one that names a way out. Reading refuses a manifest whose fields are missing or of the wrong type, whose name is not its
  * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
  * a key; a payment plugin's that does not say how it presents, or whose script or hosts are not of
  * their shape; one with a secret setting that states no least authority (INT-6); one that keeps a header that
@@ -86,7 +86,7 @@ final readonly class PluginManifest
      * @param  list<string>  $services  The core services its classes take besides their context, by class or PHP interface name.
      * @param  list<string>  $webhookHeaders  The headers of a call it needs after the door, by lower-case name.
      * @param  bool  $local  Whether it declares that it reaches nothing beyond this machine.
-     * @param  ?PaymentPresentationKind  $presents  How a payment plugin's checkout is shown; null for any other.
+     * @param  ?PaymentPresentationType  $presents  How a payment plugin's checkout is shown; null for any other.
      * @param  ?string  $checkoutScript  The file name, in its folder, of a payment plugin's own script for its fields.
      * @param  PaymentCheckoutHosts  $checkoutHosts  The outside hosts a checkout page must allow for it.
      * @param  list<string>  $redirectHosts  The hosts of the pages a payment plugin that sends the payer away may send them to.
@@ -106,7 +106,7 @@ final readonly class PluginManifest
         public array $services = [],
         public array $webhookHeaders = [],
         public bool $local = false,
-        public ?PaymentPresentationKind $presents = null,
+        public ?PaymentPresentationType $presents = null,
         public ?string $checkoutScript = null,
         public PaymentCheckoutHosts $checkoutHosts = new PaymentCheckoutHosts,
         public array $redirectHosts = [],
@@ -369,7 +369,7 @@ final readonly class PluginManifest
      * @param  array<array-key, mixed>  $data  The manifest as decoded.
      * @param  Capability  $capability  Its capability.
      * @param  string  $folder  The folder, for the message.
-     * @return array{0: ?PaymentPresentationKind, 1: ?string, 2: PaymentCheckoutHosts, 3: list<string>}
+     * @return array{0: ?PaymentPresentationType, 1: ?string, 2: PaymentCheckoutHosts, 3: list<string>}
      *
      * @throws ManifestRefused When a payment plugin does not say how it presents, a field is not of its
      *                         shape, or another capability names any of them.
@@ -385,7 +385,7 @@ final readonly class PluginManifest
 
             return [null, null, new PaymentCheckoutHosts, []];
         }
-        $presents = is_string($data['presents'] ?? null) ? PaymentPresentationKind::tryFrom($data['presents']) : null;
+        $presents = is_string($data['presents'] ?? null) ? PaymentPresentationType::tryFrom($data['presents']) : null;
         if ($presents === null) {
             throw new ManifestRefused("The manifest of {$folder} does not say how its checkout is shown: presents is fields or redirect.");
         }
@@ -408,7 +408,7 @@ final readonly class PluginManifest
         if (count($redirectHosts) > PaymentCheckoutHosts::MAX_PER_DIRECTIVE || array_filter($redirectHosts, static fn (string $host): bool => ! PaymentCheckoutHosts::isHost($host)) !== []) {
             throw new ManifestRefused("The manifest of {$folder} names a redirect host that is not a host's name, or more than ".PaymentCheckoutHosts::MAX_PER_DIRECTIVE.'.');
         }
-        if ($presents === PaymentPresentationKind::Redirect) {
+        if ($presents === PaymentPresentationType::Redirect) {
             if ($script !== null || array_intersect_key($hosts, array_flip($directives)) !== array_fill_keys($directives, [])) {
                 throw new ManifestRefused("The manifest of {$folder} sends the payer away, and so names no checkout script and no host.");
             }

@@ -17,13 +17,13 @@ final readonly class Hardware
      * @param  string  $id  The piece's id.
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeImmutable  $createdAt  When it was added.
-     * @param  HardwareKind|string  $kind  Its type, a key of x-catalogues.hardwareKinds, which says the permissions its key holds, where it may be located and its pace.
+     * @param  HardwareType|string  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
      * @param  ShopSummary|null  $shop  The shop it belongs to: its location's where it is located, and otherwise the shop it was added for; null for none. Derived.
      * @param  bool  $inService  False while the tool or area it is located at is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  string|null  $outOfServiceReason  The reason given with that mark, one line that whoever stands there reads; null while in service.
      * @param  HardwareState|string  $state  Where it stands. Derived.
-     * @param  \DateTimeImmutable|null  $setUpEndsAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
+     * @param  \DateTimeImmutable|null  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
      * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
      * @param  HardwareSoftware|null  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
@@ -35,13 +35,13 @@ final readonly class Hardware
         public string $id,
         public string $name,
         public \DateTimeImmutable $createdAt,
-        public HardwareKind|string $kind,
+        public HardwareType|string $type,
         public ?HardwareLocation $location,
         public ?ShopSummary $shop,
         public bool $inService,
         public ?string $outOfServiceReason,
         public HardwareState|string $state,
-        public ?\DateTimeImmutable $setUpEndsAt,
+        public ?\DateTimeImmutable $setUpExpiresAt,
         public ?\DateTimeImmutable $lastSeenAt,
         public ?HardwareSoftware $software,
         public HardwareScreen $screen,
@@ -63,13 +63,13 @@ final readonly class Hardware
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
-            kind: Decode::caseOrValue(HardwareKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(HardwareType::class, Decode::asString(Decode::field($data, 'type'))),
             location: (Decode::field($data, 'location')) === null ? null : HardwareLocation::fromArray(Decode::asObject(Decode::field($data, 'location'))),
             shop: (Decode::field($data, 'shop')) === null ? null : ShopSummary::fromArray(Decode::asObject(Decode::field($data, 'shop'))),
             inService: Decode::asBool(Decode::field($data, 'inService')),
             outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             state: Decode::caseOrValue(HardwareState::class, Decode::asString(Decode::field($data, 'state'))),
-            setUpEndsAt: (Decode::field($data, 'setUpEndsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'setUpEndsAt')),
+            setUpExpiresAt: (Decode::field($data, 'setUpExpiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'setUpExpiresAt')),
             lastSeenAt: (Decode::field($data, 'lastSeenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSeenAt')),
             software: (Decode::field($data, 'software')) === null ? null : HardwareSoftware::fromArray(Decode::asObject(Decode::field($data, 'software'))),
             screen: HardwareScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
@@ -90,13 +90,13 @@ final readonly class Hardware
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
         $fields['createdAt'] = Decode::moment($this->createdAt);
-        $fields['kind'] = ($this->kind instanceof HardwareKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof HardwareType ? $this->type->value : $this->type);
         $fields['location'] = $this->location === null ? null : $this->location->toArray();
         $fields['shop'] = $this->shop === null ? null : $this->shop->toArray();
         $fields['inService'] = $this->inService;
         $fields['outOfServiceReason'] = $this->outOfServiceReason;
         $fields['state'] = ($this->state instanceof HardwareState ? $this->state->value : $this->state);
-        $fields['setUpEndsAt'] = $this->setUpEndsAt === null ? null : Decode::moment($this->setUpEndsAt);
+        $fields['setUpExpiresAt'] = $this->setUpExpiresAt === null ? null : Decode::moment($this->setUpExpiresAt);
         $fields['lastSeenAt'] = $this->lastSeenAt === null ? null : Decode::moment($this->lastSeenAt);
         $fields['software'] = $this->software === null ? null : $this->software->toArray();
         $fields['screen'] = $this->screen->toArray();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Shops;
 
 use App\Contracts\Permissions\LimitedReach;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Shops\Shop;
@@ -38,7 +38,7 @@ final readonly class ListShops
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
-        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessShopView, HoldingLimitKind::Shop);
+        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessShopView, HoldingLimitType::Shop);
         $page = $this->shops->page($request->page(), $within);
         if ($page instanceof Refusal) {
             return $page;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Memberships;
 
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
@@ -48,13 +48,13 @@ interface Memberships
 
     /**
      * Assign a membership without charge (MEM-11): opened and given one span from today, to its end
-     * where one is set, with the kind, the reason and who assigned it. `membership.started` is announced.
+     * where one is set, with the type, the reason and who assigned it. `membership.started` is announced.
      * On a plan that needs approval the admin's assignment is that approval. On a family plan it covers
      * the holder's household, and is refused where the household holds more people than the plan covers.
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
-     * @param  AssignmentKind  $kind  Sponsored, scholarship or volunteer.
+     * @param  AssignmentType  $type  Sponsored, scholarship or volunteer.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  ?string  $endsOn  The last day it runs, `Y-m-d`, today or later; null for no end.
      * @param  Person  $by  The admin who assigns it.
@@ -64,7 +64,7 @@ interface Memberships
      *
      * @throws RecordGone When either person was merged into another.
      */
-    public function assign(Person $holder, Plan $plan, AssignmentKind $kind, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
+    public function assign(Person $holder, Plan $plan, AssignmentType $type, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
 
     /**
      * End a membership an admin assigned before the end it has (MEM-11): its last day moves to the day

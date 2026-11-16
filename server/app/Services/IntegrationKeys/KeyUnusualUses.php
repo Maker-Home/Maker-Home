@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\IntegrationKeys;
 
 use App\Enums\IntegrationKeys\UnusualKeyUse;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Http\Resources\IntegrationKeys\KeyUnusualUse;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\RateLimits\SecurityEvents;
@@ -42,11 +42,11 @@ final readonly class KeyUnusualUses
             $uses[$key->id] = [];
             $byPublicId[$key->public_id] = $key->id;
         }
-        $kinds = array_map(static fn (UnusualKeyUse $use): SecurityEventKind => $use->eventKind(), UnusualKeyUse::cases());
-        foreach ($this->events->aboutKeys($kinds, array_map(strval(...), array_keys($byPublicId)), self::MOST) as $row) {
+        $types = array_map(static fn (UnusualKeyUse $use): SecurityEventType => $use->eventType(), UnusualKeyUse::cases());
+        foreach ($this->events->aboutKeys($types, array_map(strval(...), array_keys($byPublicId)), self::MOST) as $row) {
             [$keyId, $counted] = array_pad(explode(' ', (string) $row->subject, 2), 2, '');
-            $kind = SecurityEventKind::tryFrom((string) $row->kind);
-            $use = $kind === null ? null : UnusualKeyUse::counted($kind);
+            $type = SecurityEventType::tryFrom((string) $row->type);
+            $use = $type === null ? null : UnusualKeyUse::counted($type);
             $rowId = $byPublicId[$keyId] ?? null;
             if ($use === null || $rowId === null) {
                 continue;

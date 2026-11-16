@@ -1,6 +1,6 @@
 {{--
     The form that adds a piece of hardware (App\Http\Controllers\Admin\Hardware\ShowAddHardware): its name,
-    its kind ($kinds, each named in words), where it is located, of the $tools and the $areas or none, with
+    its type ($types, each named in words), where it is located, of the $tools and the $areas or none, with
     $location chosen to start with where a tool's or an area's page opened it, and the shop it is added for,
     of the $shops or none. It is a form's own page (<x-modal-page>): the Hardware page
     opens it in a modal, and it is a page of its own with script off. Its set-up code is never shown here,
@@ -13,7 +13,7 @@
 @use('App\Support\Admin\LocationChoice')
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
-    $chosen = (string) old('kind', $kinds[0]->value);
+    $chosen = (string) old('type', $types[0]->value);
     $at = (string) old('location', $location);
     $shopChosen = (string) old('shopId', '');
 @endphp
@@ -30,15 +30,15 @@
             <div class="form-hint" id="hardwareNameHint">What people call it, such as Laser 1 or Front door.</div>
             <x-admin.field-error field="name" id="hardwareNameError" />
         </div>
-        <fieldset class="mb-3" @if ($refused?->concerns('kind')) aria-describedby="hardwareKindError" @endif>
+        <fieldset class="mb-3" @if ($refused?->concerns('type')) aria-describedby="hardwareTypeError" @endif>
             <legend class="form-label required">Type</legend>
-            @foreach ($kinds as $kind)
+            @foreach ($types as $type)
                 <label class="form-check">
-                    <input class="form-check-input" type="radio" name="kind" value="{{ $kind->value }}" @checked($chosen === $kind->value)>
-                    <span class="form-check-label">{{ HardwareWords::kind($kind) }}</span>
+                    <input class="form-check-input" type="radio" name="type" value="{{ $type->value }}" @checked($chosen === $type->value)>
+                    <span class="form-check-label">{{ HardwareWords::type($type) }}</span>
                 </label>
             @endforeach
-            <x-admin.field-error field="kind" id="hardwareKindError" />
+            <x-admin.field-error field="type" id="hardwareTypeError" />
         </fieldset>
         <div class="mb-3">
             <label class="form-label" for="hardwareLocation">Location</label>

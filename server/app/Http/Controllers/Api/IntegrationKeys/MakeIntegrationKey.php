@@ -56,17 +56,17 @@ final readonly class MakeIntegrationKey
             throw new \LogicException('system.integrationKey.manage is for a person only: the permission step refuses it to a key alone.');
         }
         $permissions = $request->permissions();
-        $endsAt = $request->endsAt();
-        $kind = $this->rules->kindOf($maker, $permissions, $endsAt);
-        if ($kind instanceof Refusal) {
-            return $kind;
+        $expiresAt = $request->expiresAt();
+        $type = $this->rules->typeOf($maker, $permissions, $expiresAt);
+        if ($type instanceof Refusal) {
+            return $type;
         }
         $clientId = $request->clientId();
         $client = $this->rules->clientFor($permissions, $clientId);
         if ($client instanceof Refusal) {
             return $client;
         }
-        $made = $this->keys->make($request->name(), $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId, $clientId);
+        $made = $this->keys->make($request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId);
 
         return MadeIntegrationKey::of($made, $this->answers->one($made->key, $maker));
     }

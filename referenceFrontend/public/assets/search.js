@@ -13,7 +13,7 @@
 // answer never runs. An id in the moved nodes is given a prefix, so it is never the same as one of the
 // page's, and what names it follows. There the groups (marked data-mh-search-group) go into one list,
 // a listbox whose groups are named by their headings and whose lines (each link marked
-// data-mh-search-line, and every other line, which cannot be chosen) are its options; what the page
+// data-mh-search-result, and every other line, which cannot be chosen) are its options; what the page
 // says beside the groups, such as that search is not working, stands above the list, and a foot under
 // it says which keys move and open. The focus never leaves the box: Down and Up move the choice through
 // the lines and wrap, and the box names the chosen line; Enter opens the chosen line, or sends the form
@@ -152,7 +152,7 @@
          *
          * @returns {HTMLAnchorElement[]}
          */
-        const lines = () => Array.from(under.querySelectorAll('a[data-mh-search-line]'));
+        const lines = () => Array.from(under.querySelectorAll('a[data-mh-search-result]'));
 
         /**
          * Choose a line, or none, and have the box name it.
@@ -204,7 +204,7 @@
             for (const line of group.querySelectorAll('.list-group-item')) {
                 line.setAttribute('role', 'option');
                 line.setAttribute('aria-selected', 'false');
-                if (line.matches('a[data-mh-search-line]')) {
+                if (line.matches('a[data-mh-search-result]')) {
                     line.tabIndex = -1;
                 } else {
                     line.setAttribute('aria-disabled', 'true');

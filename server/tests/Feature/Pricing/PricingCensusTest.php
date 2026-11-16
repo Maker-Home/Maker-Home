@@ -6,7 +6,7 @@ namespace Tests\Feature\Pricing;
 
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
-use App\Models\Pricing\LineKindTaxClass;
+use App\Models\Pricing\LineTypeTaxClass;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
 use Illuminate\Support\Facades\DB;
@@ -21,10 +21,10 @@ use Tests\TestCase;
 final class PricingCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['tax_classes', 'line_kind_tax_classes', 'taxes', 'discount_codes', 'discount_redemptions'];
+    private const array TABLES = ['tax_classes', 'line_type_tax_classes', 'taxes', 'discount_codes', 'discount_redemptions'];
 
     /** The part's record models. */
-    private const array MODELS = [TaxClass::class, LineKindTaxClass::class, Tax::class, DiscountCode::class, DiscountRedemption::class];
+    private const array MODELS = [TaxClass::class, LineTypeTaxClass::class, Tax::class, DiscountCode::class, DiscountRedemption::class];
 
     public function test_every_pricing_model_declares_every_column_and_reference(): void
     {

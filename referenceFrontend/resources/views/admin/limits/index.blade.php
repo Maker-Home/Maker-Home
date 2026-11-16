@@ -1,6 +1,6 @@
 {{--
     Who is over a rate limit now (App\Http\Controllers\Admin\Limits\ListRateLimitHits), filtered by the
-    kind of limit with plain choices that are links, a page at a time, each limit and what it counts by
+    type of limit with plain choices that are links, a page at a time, each limit and what it counts by
     in words. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')

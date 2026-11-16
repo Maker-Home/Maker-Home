@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Backups;
 
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
+use App\Enums\Backups\BackupRunType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Services\Audit\WriteGuard;
 use App\Services\Backups\AuditTrailCopies;
 use App\Services\Backups\BackupMaker;
@@ -35,7 +35,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $backup = $this->app->make(BackupMaker::class)->run($forPerson);
 
         $this->assertSame(BackupOutcome::Succeeded, $backup->outcome, (string) $backup->detail);
-        $this->assertSame([BackupRunKind::Backup, BackupKind::Database, $this->destination, $forPerson->value], [$backup->kind, $backup->contents, $backup->destination, $backup->forPersonId]);
+        $this->assertSame([BackupRunType::Backup, BackupType::Database, $this->destination, $forPerson->value], [$backup->type, $backup->contents, $backup->destination, $backup->forPersonId]);
         $this->assertNotNull($backup->tableRows);
         $this->assertCount($tablesBefore, $backup->tableRows);
         $this->assertGreaterThan(0, $backup->tableRows['migrations']);
@@ -53,7 +53,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $test = $this->app->make(RestoreTester::class)->test(null, $forPerson);
 
         $this->assertSame(BackupOutcome::Succeeded, $test->outcome, (string) $test->detail);
-        $this->assertSame([BackupRunKind::RestoreTest, $backup->name, $forPerson->value], [$test->kind, $test->name, $test->forPersonId]);
+        $this->assertSame([BackupRunType::RestoreTest, $backup->name, $forPerson->value], [$test->type, $test->name, $test->forPersonId]);
         $this->assertStringContainsString('Every table holds the rows it held when the backup was made.', (string) $test->detail);
         $this->assertStringContainsString('audit chain of', (string) $test->detail);
         $this->assertStringContainsString('The audit trail still holds the last entry of every copy of it the destination keeps (1).', (string) $test->detail);
@@ -135,8 +135,8 @@ final class BackupAndRestoreTest extends BackupsTestCase
 
         $this->assertSame(BackupOutcome::Failed, $failed->outcome);
         $this->assertSame('pg_dump is not installed here, so no backup can be made or restored.', $failed->detail);
-        $recorded = DB::table('backup_runs')->where('batch', $failed->batch)->get(['kind', 'contents', 'outcome', 'name'])->map(static fn (object $row): array => (array) $row)->all();
-        $this->assertSame([['kind' => 'backup', 'contents' => 'database', 'outcome' => 'failed', 'name' => null]], $recorded);
+        $recorded = DB::table('backup_runs')->where('batch', $failed->batch)->get(['type', 'contents', 'outcome', 'name'])->map(static fn (object $row): array => (array) $row)->all();
+        $this->assertSame([['type' => 'backup', 'contents' => 'database', 'outcome' => 'failed', 'name' => null]], $recorded);
         $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors);
         $this->assertSame(['A backup failed', $failed->batch, $failed->detail], [$errors[0]['message'], $errors[0]['context']['batch'], $errors[0]['context']['reason']]);
@@ -166,7 +166,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $this->assertSame([], $this->temporaryBackupFiles());
     }
 
-    public function test_the_destination_keeps_the_newest_of_each_kind_the_setting_says(): void
+    public function test_the_destination_keeps_the_newest_of_each_type_the_setting_says(): void
     {
         $this->settings->set(BackupSettings::KEEP_COUNT, 2);
         $maker = $this->app->make(BackupMaker::class);

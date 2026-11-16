@@ -155,7 +155,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
-        $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'endsAt' => '', 'expectedEverySeconds' => ''];
+        $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''];
 
         $answer = $this->sendThroughFreshProof('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
 
@@ -171,7 +171,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET]);
 
-        $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'endsAt' => '', 'expectedEverySeconds' => ''])->assertCreated();
+        $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertCreated();
 
         $this->assertSame(['name' => 'Door reader', 'permissions' => ['system.role.view']], $this->api->callsTo('POST', '/api/v1/integrationKeys')[0]['body']);
     }
@@ -183,7 +183,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site')]));
 
-        $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => '', 'endsAt' => '', 'expectedEverySeconds' => '']);
+        $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
         $this->assertBackWithRefusal($answer, '/admin/keys/new', 'A key that passes on sign-ins names the client it serves.', 'keyClient');
         $this->assertSame(['name' => 'Frontend', 'permissions' => self::MARKED], $this->api->callsTo('POST', '/api/v1/integrationKeys')[0]['body']);
@@ -196,7 +196,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site'), A::client('app', 'Phone app')]));
 
-        $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('app'), 'endsAt' => '', 'expectedEverySeconds' => '']);
+        $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('app'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
         $answer->assertRedirect('/admin/keys/new');
         $page = $this->get('/admin/keys/new');
@@ -212,7 +212,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
      */
     private static function markedKey(string $word, string $name, string $clientWord): array
     {
-        return ['kind' => 'frontend', 'firstParty' => true, 'clientId' => A::id($clientWord)] + A::integrationKey($word, $name, self::MARKED);
+        return ['type' => 'frontend', 'firstParty' => true, 'clientId' => A::id($clientWord)] + A::integrationKey($word, $name, self::MARKED);
     }
 
     /**

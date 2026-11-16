@@ -23,7 +23,7 @@ final readonly class PageVersion
      *                                        order they were first put, each saying whether its bytes are
      *                                        still kept.
      * @param  ?PublicId  $madeByPersonId  The person who made it; null where an integration key did.
-     * @param  \DateTimeInterface  $madeAt  When it was made.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
      */
     public function __construct(
         public PublicId $pageId,
@@ -33,6 +33,6 @@ final readonly class PageVersion
         public ?PageAudience $audience,
         public array $files,
         public ?PublicId $madeByPersonId,
-        public \DateTimeInterface $madeAt,
+        public \DateTimeInterface $createdAt,
     ) {}
 }

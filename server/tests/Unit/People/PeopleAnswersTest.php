@@ -10,7 +10,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
 use App\Enums\People\PersonSort;
-use App\Enums\RefusalKind;
+use App\Enums\RefusalType;
 use App\Http\Resources\People\ContactPoint;
 use App\Http\Resources\People\EmergencyContact;
 use App\Http\Resources\People\PostalAddress;
@@ -68,7 +68,7 @@ final class PeopleAnswersTest extends TestCase
         $this->assertSame(RefusalCode::InChargeElsewhere, ImportCharge::refusal()->code);
         $this->assertSame(RefusalCode::UnknownReference, $unknown->code);
         $this->assertSame(['mergedPersonId' => 'No such person.'], $unknown->fields);
-        $this->assertSame(RefusalKind::Conflict, RefusalCode::HouseholdConflict->kind());
+        $this->assertSame(RefusalType::Conflict, RefusalCode::HouseholdConflict->type());
     }
 
     public function test_the_stand_ins_for_later_parts_answer_that_there_is_nothing_yet(): void

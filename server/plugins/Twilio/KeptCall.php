@@ -21,7 +21,7 @@ final readonly class KeptCall
      */
     public static function of(TwilioCall $call): string
     {
-        $kept = match ($call->kind()) {
+        $kept = match ($call->type()) {
             TwilioCall::STATE => ['MessageSid' => $call->field('MessageSid'), 'MessageStatus' => $call->field('MessageStatus'), 'ErrorCode' => $call->field('ErrorCode'), 'To' => $call->field('To')],
             TwilioCall::MESSAGE => match ($call->reply()) {
                 TwilioCall::STOP => ['MessageSid' => $call->field('MessageSid'), 'OptOutType' => 'STOP', 'From' => $call->field('From')],

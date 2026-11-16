@@ -81,7 +81,7 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage, Area::Money->value => Level::View], [Permission::ReportsPersonalDataExport]);
 
-        return $this->makeKey($admin['headers'], $permissions, ['endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }
 
     /**
@@ -91,7 +91,7 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
      */
     private function refusals(string $subject): int
     {
-        return (int) DB::table('security_events')->where('kind', 'permissionRefused')->where('subject', $subject)->sum('count');
+        return (int) DB::table('security_events')->where('type', 'permissionRefused')->where('subject', $subject)->sum('count');
     }
 
     /**
@@ -101,6 +101,6 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
      */
     private function exports(string $keyId): int
     {
-        return DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('action', 'exported')->where('record_kind', 'integrationKey')->where('record_public_id', $keyId)->count();
+        return DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $keyId)->count();
     }
 }

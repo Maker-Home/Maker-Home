@@ -200,9 +200,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame($expected, (string) $first->headers->get('Location'));
         $this->assertSame($expected, (string) $second->headers->get('Location'), 'The second press goes where the first did.');
         $this->assertSame([], $this->log->messages('warning'), 'Nothing was checked again, refused or counted.');
-        $proof = DB::table('audit_entries')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first(['actor_kind', 'actor_person_id', 'sign_in_session_id']);
+        $proof = DB::table('audit_entries')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first(['actor_type', 'actor_person_id', 'sign_in_session_id']);
         $this->assertNotNull($proof);
-        $this->assertSame(['person', $made['person']->public_id, $session->public_id], [$proof->actor_kind, $proof->actor_person_id, $proof->sign_in_session_id], 'The proof recorded at the step is the person\'s, naming the session.');
+        $this->assertSame(['person', $made['person']->public_id, $session->public_id], [$proof->actor_type, $proof->actor_person_id, $proof->sign_in_session_id], 'The proof recorded at the step is the person\'s, naming the session.');
     }
 
     public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(): void

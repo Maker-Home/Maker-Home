@@ -9,7 +9,7 @@ use App\Contracts\People\Households;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
@@ -41,7 +41,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $response = $this->callOperation('POST', '/api/v1/memberships', [
             'personId' => $holder->public_id,
             'planId' => $plan->public_id,
-            'kind' => 'scholarship',
+            'type' => 'scholarship',
             'reason' => 'A scholarship for the term.',
             'endsOn' => $this->fixture->day(60),
         ], $as);
@@ -52,12 +52,12 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $response->assertJsonPath('person.id', $holder->public_id)->assertJsonPath('person.name', $holder->name)
             ->assertJsonPath('plan.id', $plan->public_id)->assertJsonPath('standing', 'good')
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $this->fixture->day(60))
-            ->assertJsonPath('endsOn', $this->fixture->day(60))->assertJsonPath('assignment.kind', 'scholarship')
+            ->assertJsonPath('endsOn', $this->fixture->day(60))->assertJsonPath('assignment.type', 'scholarship')
             ->assertJsonPath('assignment.reason', 'A scholarship for the term.')
             ->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonPath('inChargeElsewhere', false)
             ->assertJsonPath('householdId', null)->assertJsonPath('canceledAt', null);
         $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
-        $entry = DB::table('audit_entries')->where('record_kind', 'membership')->where('record_public_id', (string) $response->json('id'))->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', (string) $response->json('id'))->sole();
         $this->assertSame([$admin->public_id, 'assignMembership'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
@@ -65,7 +65,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
     {
         [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
         [, $plain] = $this->signedIn([Permission::MembersMembershipView]);
-        $body = ['personId' => $this->people->person()->public_id, 'planId' => $this->fixture->plan()->public_id, 'kind' => 'volunteer', 'reason' => 'Helps every week.'];
+        $body = ['personId' => $this->people->person()->public_id, 'planId' => $this->fixture->plan()->public_id, 'type' => 'volunteer', 'reason' => 'Helps every week.'];
         $before = DB::table('memberships')->count();
 
         $this->callOperation('POST', '/api/v1/memberships', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -79,7 +79,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
         $holder = $this->people->person();
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
-        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'kind' => 'volunteer', 'reason' => 'Helps every week.'];
+        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'type' => 'volunteer', 'reason' => 'Helps every week.'];
 
         $first = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
@@ -117,15 +117,15 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $person = $this->people->person();
         $before = DB::table('memberships')->count();
 
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $this->unknownId()->value, 'planId' => $plan->public_id, 'kind' => 'volunteer', 'reason' => 'Nobody.'], $as)
+        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $this->unknownId()->value, 'planId' => $plan->public_id, 'type' => 'volunteer', 'reason' => 'Nobody.'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $this->unknownId()->value, 'kind' => 'volunteer', 'reason' => 'No plan.'], $as)
+        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $this->unknownId()->value, 'type' => 'volunteer', 'reason' => 'No plan.'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['planId']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'kind' => 'volunteer', 'reason' => 'Late.', 'endsOn' => $this->fixture->day(-1)], $as)
+        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'type' => 'volunteer', 'reason' => 'Late.', 'endsOn' => $this->fixture->day(-1)], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'kind' => 'gift', 'reason' => 'No such kind.'], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
-        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'kind' => 'volunteer', 'reason' => 'Extra.', 'price' => 0], $as)
+        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'type' => 'gift', 'reason' => 'No such type.'], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $this->callOperation('POST', '/api/v1/memberships', ['personId' => $person->public_id, 'planId' => $plan->public_id, 'type' => 'volunteer', 'reason' => 'Extra.', 'price' => 0], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['price']]]);
         $this->assertSame($before, DB::table('memberships')->count());
     }
@@ -157,7 +157,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $otherAdult = $this->people->person(45);
         $this->assertTrue($this->app->make(Households::class)->add($household, $otherAdult));
         [$admin] = $this->signedIn();
-        $membership = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(4), AssignmentKind::Sponsored, 'Sponsored for the family.', null, $admin);
+        $membership = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(4), AssignmentType::Sponsored, 'Sponsored for the family.', null, $admin);
         $this->assertInstanceOf(Membership::class, $membership);
         $guardianAndMinor = $this->people->guardianAndMinor();
         $minorsOwn = $this->fixture->inGoodStanding(holder: $guardianAndMinor['minor']);
@@ -174,10 +174,10 @@ final class MembershipOperationsTest extends MembershipsTestCase
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
             $this->assertSame(self::FIELDS, array_keys((array) $read->json()), $relationship);
             $read->assertJsonPath('householdId', $household->public_id)->assertJsonPath('standing', 'good');
-            $this->assertSame(['kind' => 'sponsored'], $read->json('assignment'), "The {$relationship} sees the kind and not the admin's reason or name.");
+            $this->assertSame(['type' => 'sponsored'], $read->json('assignment'), "The {$relationship} sees the type and not the admin's reason or name.");
         }
         $asAdminRead = $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200);
-        $this->assertSame(['kind' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id, 'endReason' => null], $asAdminRead->json('assignment'));
+        $this->assertSame(['type' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id, 'endReason' => null], $asAdminRead->json('assignment'));
 
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
         foreach (['a minor of the household' => [$asMinor, $path], 'a stranger' => [$asStranger, $path], 'a guardian' => [$asGuardian, '/api/v1/memberships/'.$minorsOwn->public_id]] as $relationship => [$as, $read]) {

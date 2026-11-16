@@ -13,7 +13,7 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -86,8 +86,8 @@ final class PipelineTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();
         $this->sample = $this->book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
-        $this->callers->accept('memberToken', new Caller(CredentialKind::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
-        $this->callers->accept('personalToken', new Caller(CredentialKind::PersonalToken, $this->memberId, $ids->next(), [TokenScope::PersonalToken]));
+        $this->callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('personalToken', new Caller(CredentialType::PersonalToken, $this->memberId, $ids->next(), [TokenScope::PersonalToken]));
     }
 
     public function test_a_signed_in_caller_is_answered_only_the_fields_they_may_see(): void

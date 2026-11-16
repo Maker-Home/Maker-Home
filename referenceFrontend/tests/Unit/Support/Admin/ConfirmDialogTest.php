@@ -10,7 +10,7 @@ use App\ApiClient\SecondFactorAgain;
 use App\ApiClient\SecondFactorAgainState;
 use App\Support\Admin\ConfirmDialog;
 use App\Support\Admin\PendingProof;
-use App\Support\Admin\ProofKind;
+use App\Support\Admin\ProofType;
 use App\Support\Api\ShownRefusal;
 use PHPUnit\Framework\TestCase;
 
@@ -33,13 +33,13 @@ final class ConfirmDialogTest extends TestCase
     {
         $again = new SecondFactorAgain(SecondFactorAgainState::Ask, [ProofWay::PasskeyOrSecurityKey, ProofWay::EmailedLink], ['challenge' => 'abc/def'], false);
 
-        $dialog = ConfirmDialog::begun('state', self::form(ProofKind::SecondFactor), '/admin', '/admin/roles', $again);
+        $dialog = ConfirmDialog::begun('state', self::form(ProofType::SecondFactor), '/admin', '/admin/roles', $again);
 
         $this->assertSame(['passkeyOrSecurityKey'], $dialog->ways);
         $this->assertSame('{"challenge":"abc/def"}', $dialog->passkeyOptions);
         $this->assertNull($dialog->action);
         $this->assertFalse($dialog->setUpDue);
-        $this->assertTrue(ConfirmDialog::begun('s', self::form(ProofKind::SecondFactor), '/admin', '/a', new SecondFactorAgain(SecondFactorAgainState::SetUpDue, [], null, false))->setUpDue);
+        $this->assertTrue(ConfirmDialog::begun('s', self::form(ProofType::SecondFactor), '/admin', '/a', new SecondFactorAgain(SecondFactorAgainState::SetUpDue, [], null, false))->setUpDue);
     }
 
     public function test_the_persons_own_record_is_named_as_the_pages_name_it_and_never_by_its_id(): void
@@ -55,21 +55,21 @@ final class ConfirmDialogTest extends TestCase
 
     public function test_one_that_would_send_the_answer_off_the_frontend_is_not_read_back(): void
     {
-        $stored = (new ConfirmDialog('state', ProofKind::FreshProof, '/admin', '/a', 'POST'))->toArray();
+        $stored = (new ConfirmDialog('state', ProofType::FreshProof, '/admin', '/a', 'POST'))->toArray();
 
         $this->assertNull(ConfirmDialog::fromStored(['sendTo' => '//other.example/a'] + $stored));
         $this->assertNull(ConfirmDialog::fromStored(['shownAt' => 'https://other.example/'] + $stored));
-        $this->assertNull(ConfirmDialog::fromStored(['kind' => 'somethingElse'] + $stored));
+        $this->assertNull(ConfirmDialog::fromStored(['type' => 'somethingElse'] + $stored));
         $this->assertNull(ConfirmDialog::fromStored(['state' => 7] + $stored));
     }
 
     /**
      * A form that waits.
      *
-     * @param  ProofKind  $kind  What it waits for.
+     * @param  ProofType  $type  What it waits for.
      */
-    private static function form(ProofKind $kind = ProofKind::FreshProof): PendingProof
+    private static function form(ProofType $type = ProofType::FreshProof): PendingProof
     {
-        return new PendingProof('anOperation', 'POST', '/a', [], null, null, null, [], 'Person01', $kind);
+        return new PendingProof('anOperation', 'POST', '/a', [], null, null, null, [], 'Person01', $type);
     }
 }

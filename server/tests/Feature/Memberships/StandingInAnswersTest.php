@@ -8,7 +8,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -191,7 +191,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertSame($missing->getContent(), $this->callOperation('GET', $path, headers: $asStranger)->assertStatus(404)->getContent());
 
         [$admin] = $this->signedIn();
-        $assigned = $this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentKind::Sponsored, 'Sponsored.', $this->fixture->day(40), $admin);
+        $assigned = $this->app->make(Memberships::class)->assign($payer, $this->fixture->plan(4), AssignmentType::Sponsored, 'Sponsored.', $this->fixture->day(40), $admin);
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->travel(30)->days();
         [, $later] = $this->signedIn(person: $payer);
@@ -224,13 +224,13 @@ final class StandingInAnswersTest extends MembershipsTestCase
         ['membership' => $membership, 'household' => $household] = $this->fixture->family();
         $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
         $key = $this->key([Permission::MembersMembershipList]);
-        $countedBefore = (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count');
+        $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
         foreach (['', 'standing=good', 'planId='.$plan->public_id, 'householdId='.$household->public_id, 'sort=paidThrough'] as $asked) {
             $this->callOperation('GET', '/api/v1/memberships?'.$asked, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
                 ->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         }
-        $this->assertSame($countedBefore + 5, (int) DB::table('security_events')->where('kind', 'permissionRefused')->sum('count'), 'Each refusal, with no filter as with one, is counted as a security event.');
+        $this->assertSame($countedBefore + 5, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'Each refusal, with no filter as with one, is counted as a security event.');
         [, $accounts] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView]);
         $this->callOperation('GET', '/api/v1/memberships?householdId='.$household->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('items.0.id', $membership->public_id);
     }
@@ -247,7 +247,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $admin);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 

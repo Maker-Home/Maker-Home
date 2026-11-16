@@ -60,13 +60,13 @@
         </div>
     @else
         <div class="card">
-            <x-table label="Events" :headings="['Event', 'First meets', 'Where', 'Where it stands', 'Who it is for', 'Registration']" data-testid="events">
+            <x-table label="Events" :headings="['Event', 'First meets', 'Where', 'Status', 'Who it is for', 'Registration']" data-testid="events">
                 @foreach ($events->items as $managed)
                     @php($event = $managed->event)
                     <tr data-testid="eventRow">
                         <td>
                             <a href="{{ route('admin.events.show', ['eventId' => $event->id]) }}">{{ $event->title }}</a>
-                            <div class="text-secondary small">{{ EventWords::kind($event) }}</div>
+                            <div class="text-secondary small">{{ EventWords::type($event) }}</div>
                             @if ($managed->runEndsOn !== null)
                                 <div class="text-secondary small" data-testid="runEnds">Its run ends on {{ EventWords::day($managed->runEndsOn) }}</div>
                             @endif

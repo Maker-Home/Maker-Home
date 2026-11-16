@@ -8,11 +8,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\Settings\ChangeSetting;
+use App\Http\Controllers\Admin\Settings\ClearSetting;
 use App\Http\Controllers\Admin\Settings\ListSettings;
-use App\Http\Controllers\Admin\Settings\PatchSetting;
 use App\Http\Controllers\Admin\Settings\SetSetting;
 use App\Http\Controllers\Admin\Settings\ShowSetting;
-use App\Http\Controllers\Admin\Settings\UnsetSetting;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +21,6 @@ Route::prefix('admin/settings')->middleware(RequireSignIn::ALIAS)->name('admin.s
     Route::get('/', ListSettings::class);
     Route::get('/{settingKey}', ShowSetting::class)->where('settingKey', $settingKey)->name('.show');
     Route::post('/{settingKey}', SetSetting::class)->where('settingKey', $settingKey)->name('.set');
-    Route::post('/{settingKey}/patch', PatchSetting::class)->where('settingKey', $settingKey)->name('.patch');
-    Route::post('/{settingKey}/unset', UnsetSetting::class)->where('settingKey', $settingKey)->name('.unset');
+    Route::post('/{settingKey}/patch', ChangeSetting::class)->where('settingKey', $settingKey)->name('.patch');
+    Route::post('/{settingKey}/unset', ClearSetting::class)->where('settingKey', $settingKey)->name('.unset');
 });

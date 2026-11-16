@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkFacts;
@@ -46,7 +46,7 @@ final readonly class EmailedLinkPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, LinkKind::SignIn);
+        $facts = $this->flows->openedFacts($request, LinkType::SignIn);
         if (! $facts instanceof LinkFacts) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }

@@ -46,10 +46,10 @@ final class EmployeeRoleMigrationTest extends PermissionsTestCase
 
             $this->assertSame('Employee', $this->reread($role)->name);
             $this->assertSame($levels, $this->levelsOf($role), 'Its levels are as they were.');
-            $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_kind', 'cause']);
+            $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_type', 'cause']);
             $this->assertNotEmpty($entries, 'The change is on the audit path.');
             foreach ($entries as $entry) {
-                $this->assertSame(['system', 'install:startingRoles'], [$entry->actor_kind, $entry->cause]);
+                $this->assertSame(['system', 'install:startingRoles'], [$entry->actor_type, $entry->cause]);
             }
 
             $last = (int) DB::table('audit_entries')->max('id');

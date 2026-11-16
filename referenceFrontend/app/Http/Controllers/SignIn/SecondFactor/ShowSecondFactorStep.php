@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
-use App\ApiClient\SecondFactorStepKind;
+use App\ApiClient\SecondFactorStepType;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Api\BrowserHandle;
 use App\Services\SignIn\SecondFactorStepPage;
@@ -42,14 +42,14 @@ final readonly class ShowSecondFactorStep
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $step = $request->query('step');
-        $kind = is_string($step) ? SecondFactorStepKind::tryFrom($step) : null;
-        if ($kind === null) {
+        $type = is_string($step) ? SecondFactorStepType::tryFrom($step) : null;
+        if ($type === null) {
             throw new NotFoundHttpException;
         }
         if ($this->handle->current() === null) {
             return SecondFactorStepPage::sendOn(SecondFactorStepPage::START_AGAIN);
         }
 
-        return $this->page->draw($request, $kind);
+        return $this->page->draw($request, $type);
     }
 }

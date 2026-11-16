@@ -135,12 +135,12 @@ abstract class SignInTestCase extends ApiTestCase
     /**
      * How many audit entries the trail holds about one record, of one action.
      *
-     * @param  string  $recordKind  The kind, such as `signInSession`.
+     * @param  string  $recordType  The type, such as `signInSession`.
      * @param  string  $publicId  The record's public id.
      * @param  string  $action  `created`, `updated` or `deleted`.
      */
-    protected function entries(string $recordKind, string $publicId, string $action): int
+    protected function entries(string $recordType, string $publicId, string $action): int
     {
-        return DB::table('audit_entries')->where('record_kind', $recordKind)->where('record_public_id', $publicId)->where('action', $action)->count();
+        return DB::table('audit_entries')->where('record_type', $recordType)->where('record_public_id', $publicId)->where('action', $action)->count();
     }
 }

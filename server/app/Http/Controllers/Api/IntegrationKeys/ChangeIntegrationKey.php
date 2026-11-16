@@ -40,7 +40,7 @@ final readonly class ChangeIntegrationKey
      */
     public function __invoke(ChangeIntegrationKeyRequest $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey|Refusal
     {
-        $key = $this->keys->change($integrationKeyId, $request->name(), $request->changesExpectation(), $request->expectedEverySeconds());
+        $key = $this->keys->change($integrationKeyId, $request->name(), $request->changesExpectation(), $request->heartbeatIntervalSeconds());
         if ($key instanceof Refusal) {
             return $key;
         }

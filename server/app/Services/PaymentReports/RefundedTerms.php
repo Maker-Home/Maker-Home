@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Contracts\Memberships\TermsGivenBack;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Memberships\Membership;
 use Illuminate\Database\ConnectionInterface;
@@ -54,7 +54,7 @@ final readonly class RefundedTerms implements TermsGivenBack
             ->join('invoice_lines', 'invoice_lines.id', '=', 'refund_order_lines.invoice_line_id')
             ->where('refund_orders.state', PaymentReportsRefundState::Succeeded->value)
             ->where('refund_orders.moves_paid_through_back', true)
-            ->where('invoice_lines.kind', InvoiceLineKind::MembershipTerm->value)
+            ->where('invoice_lines.type', InvoiceLineType::MembershipTerm->value)
             ->whereIn('invoice_lines.for_record', array_keys($keys))
             ->whereNotNull('invoice_lines.term_starts_on')
             ->whereNotNull('invoice_lines.term_ends_on')

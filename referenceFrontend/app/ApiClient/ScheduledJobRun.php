@@ -17,7 +17,7 @@ final readonly class ScheduledJobRun
      * @param  string  $id  The run's id.
      * @param  string  $job  The job's key.
      * @param  string|null  $scheduledJobId  The job a person scheduled that it ran for.
-     * @param  ScheduledJobRunStatus|string  $status  How it stands.
+     * @param  ScheduledJobRunState|string  $state  How it stands.
      * @param  int  $processId  The process it ran in.
      * @param  string  $host  The host it ran on.
      * @param  \DateTimeImmutable  $startedAt  When it started.
@@ -27,7 +27,7 @@ final readonly class ScheduledJobRun
         public string $id,
         public string $job,
         public ?string $scheduledJobId,
-        public ScheduledJobRunStatus|string $status,
+        public ScheduledJobRunState|string $state,
         public int $processId,
         public string $host,
         public \DateTimeImmutable $startedAt,
@@ -47,7 +47,7 @@ final readonly class ScheduledJobRun
             id: Decode::asString(Decode::field($data, 'id')),
             job: Decode::asString(Decode::field($data, 'job')),
             scheduledJobId: (Decode::field($data, 'scheduledJobId')) === null ? null : Decode::asString(Decode::field($data, 'scheduledJobId')),
-            status: Decode::caseOrValue(ScheduledJobRunStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            state: Decode::caseOrValue(ScheduledJobRunState::class, Decode::asString(Decode::field($data, 'state'))),
             processId: Decode::asInt(Decode::field($data, 'processId')),
             host: Decode::asString(Decode::field($data, 'host')),
             startedAt: Decode::asMoment(Decode::field($data, 'startedAt')),
@@ -66,7 +66,7 @@ final readonly class ScheduledJobRun
         $fields['id'] = $this->id;
         $fields['job'] = $this->job;
         $fields['scheduledJobId'] = $this->scheduledJobId;
-        $fields['status'] = ($this->status instanceof ScheduledJobRunStatus ? $this->status->value : $this->status);
+        $fields['state'] = ($this->state instanceof ScheduledJobRunState ? $this->state->value : $this->state);
         $fields['processId'] = $this->processId;
         $fields['host'] = $this->host;
         $fields['startedAt'] = Decode::moment($this->startedAt);

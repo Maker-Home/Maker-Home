@@ -12,7 +12,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -69,12 +69,12 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertStringContainsString($person->public_id, $output);
         $this->assertTrue($this->holdsGlobalAdmin($person->id));
         $link = (new SignInLink)->newQuery()->where('person_id', $person->id)->firstOrFail();
-        $this->assertSame(LinkKind::SetUp, $link->kind);
+        $this->assertSame(LinkType::SetUp, $link->type);
         $this->assertSame(hash('sha256', $printed[1] ?? ''), $link->fingerprint);
-        $entries = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->get();
+        $entries = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)->get();
         $this->assertNotEmpty($entries);
         foreach ($entries as $entry) {
-            $this->assertSame('commandLine', $entry->actor_kind);
+            $this->assertSame('commandLine', $entry->actor_type);
             $this->assertSame($person->public_id, $entry->for_person_id, 'The first admin\'s writes are made for that admin.');
         }
 
@@ -100,7 +100,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $person = $this->app->make(SignInAccounts::class)->byAddress($address);
         $this->assertNotNull($person);
         $this->assertTrue($this->holdsGlobalAdmin($person->id));
-        $entry = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)->first();
         $this->assertNotNull($entry);
         $this->assertSame($makesFor->public_id, $entry->for_person_id);
     }
@@ -117,7 +117,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertSame(0, $exitCode, $output);
         $this->assertStringContainsString($person->public_id, $output);
         $this->assertTrue($this->holdsGlobalAdmin($person->id));
-        $this->assertSame(1, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', LinkKind::SetUp->value)->count());
+        $this->assertSame(1, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', LinkType::SetUp->value)->count());
     }
 
     public function test_signing_everyone_out_ends_every_session_and_personal_token_and_leaves_keys(): void
@@ -142,9 +142,9 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
         $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($key->text->text(), '192.0.2.40', null), 'An integration key still works.');
-        $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $browser->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $browser->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
-        $this->assertSame('commandLine', $entry->actor_kind);
+        $this->assertSame('commandLine', $entry->actor_type);
         $this->assertSame($for->public_id, $entry->for_person_id);
     }
 

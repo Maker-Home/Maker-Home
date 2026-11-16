@@ -7,7 +7,7 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ExportPath;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
@@ -130,7 +130,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertNull($cells['dateOfBirth'], 'A role at the members view level does not see a person\'s age.');
         $shown = $this->stored(Export::class)->where('report_run', (string) $response->json('id'))->firstOrFail();
         $this->assertSame([ExportPath::Shown, 1, 1], [$shown->path, $shown->row_count, $shown->people_count]);
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $shown->public_id)->where('kind', 'sensitiveRead')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $shown->public_id)->where('type', 'sensitiveRead')->count());
     }
 
     public function test_a_period_is_set_beside_the_one_before_and_rows_are_grouped(): void
@@ -140,7 +140,7 @@ final class ReportRunsTest extends ReportsTestCase
             new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => $query->to === now()->subDay()->format('Y-m-d') ? 4 : 7]),
             new ReportRowValues(null, ['group' => 'a', 'count' => 1]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 2]),
-        ], Permission::MoneyAccountView, ReportPeriodKind::Period);
+        ], Permission::MoneyAccountView, ReportPeriodType::Period);
         $from = now()->subDays(7)->format('Y-m-d');
         $to = now()->subDay()->format('Y-m-d');
 

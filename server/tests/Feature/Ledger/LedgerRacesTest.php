@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\PaymentAllocation;
@@ -44,7 +44,7 @@ final class LedgerRacesTest extends LedgerTestCase
 
     public function test_two_payments_sent_together_for_one_line_pay_it_once_and_keep_the_rest_as_credit(): void
     {
-        $invoice = $this->ledgerRows->invoice(amounts: [1000], kind: InvoiceLineKind::MembershipTerm, forId: 'SampleMembership0000r1');
+        $invoice = $this->ledgerRows->invoice(amounts: [1000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMembership0000r1');
         $reader = $this->app->make(LedgerReader::class);
         $payer = $reader->view($invoice)->payer;
         [$line] = $reader->linesOf($invoice);

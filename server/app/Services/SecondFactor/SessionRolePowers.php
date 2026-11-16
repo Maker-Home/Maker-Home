@@ -7,7 +7,7 @@ namespace App\Services\SecondFactor;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Services\SignInPages\DevelopmentSignIns;
 use App\Support\Api\Caller;
 
@@ -20,7 +20,7 @@ use App\Support\Api\Caller;
  * still run ({@see SignInSessions::rolePowersUntil()}): a set time after a second factor was last proven
  * in that session, and a shorter set time idle. On a developer's machine the sample admin's development
  * sign-in stands for the second factor ({@see DevelopmentSignIns}, OPS-37). A key alone, a session of
- * any other kind than a browser's, such as a personal token's or a link's, and a session that cannot be
+ * any other type than a browser's, such as a personal token's or a link's, and a session that cannot be
  * found have none. The answer is kept for the caller's life, one request, so the permission function's
  * several questions read the session once.
  */
@@ -60,7 +60,7 @@ final readonly class SessionRolePowers implements RolePowers
      */
     private function answer(Caller $caller): bool
     {
-        if ($caller->credential !== CredentialKind::Token || $caller->signInSessionId === null || $caller->personId === null) {
+        if ($caller->credential !== CredentialType::Token || $caller->signInSessionId === null || $caller->personId === null) {
             return false;
         }
         $session = $this->sessions->live($caller->signInSessionId->value);

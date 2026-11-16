@@ -21,7 +21,7 @@ use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchLine;
+use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
@@ -94,7 +94,7 @@ final class PeopleTestSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Person)->auditRecordKind(), (new ContactPoint)->auditRecordKind()];
+        return [(new Person)->auditRecordType(), (new ContactPoint)->auditRecordType()];
     }
 
     /**
@@ -107,7 +107,7 @@ final class PeopleTestSource implements SearchSource
     public function fedBy(ChangedRecord $record): array
     {
         $personId = $record->publicId;
-        if ($record->kind === (new ContactPoint)->auditRecordKind()) {
+        if ($record->type === (new ContactPoint)->auditRecordType()) {
             $personKey = (new ContactPoint)->newQuery()->where('public_id', $record->publicId)->value('person_id');
             $personId = (string) (new Person)->newQuery()->whereKey($personKey)->value('public_id');
         }
@@ -147,7 +147,7 @@ final class PeopleTestSource implements SearchSource
                 continue;
             }
             $fields = ['name' => (string) $person->name];
-            $email = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'email')->where('for_messages', true)->value('value');
+            $email = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'email')->where('for_messages', true)->value('value');
             if (is_string($email)) {
                 $fields['email'] = $email;
             }
@@ -184,7 +184,7 @@ final class PeopleTestSource implements SearchSource
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
-     * @return list<SearchLine>
+     * @return list<SearchResult>
      */
     #[\Override]
     public function lines(Caller $caller, array $hits): array
@@ -196,7 +196,7 @@ final class PeopleTestSource implements SearchSource
                 continue;
             }
             $detail = $this->suspensions->isSuspended($person) ? new MarkedText('Suspended') : null;
-            $lines[] = new SearchLine($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail);
+            $lines[] = new SearchResult($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail);
         }
 
         return $lines;

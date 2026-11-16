@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Calendar;
 
-use App\Enums\Events\EventKind;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\EventType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The span\'s first day, where the organization is.', field: 'from')]
 #[Describes('Its last day, where the organization is: not before from, and at most 92 days after it.', field: 'until', checkedBeyondRules: true)]
 #[Describes('Only events that name this category.', field: 'categoryId')]
-#[Describes('Only events of this kind.', field: 'kind')]
+#[Describes('Only events of this type.', field: 'type')]
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.', field: 'free')]
 #[Describes('Only events a person comes to this way: none is what a person can simply come to.', field: 'registration')]
@@ -47,7 +47,7 @@ final class ListEventsRequest extends ApiRequest
             'from' => ['required', 'string', EventFields::DAY_FORMAT],
             'until' => ['required', 'string', EventFields::DAY_FORMAT],
             'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
-            'kind' => ['sometimes', Rule::enum(EventKind::class)],
+            'type' => ['sometimes', Rule::enum(EventType::class)],
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'free' => ['sometimes', new QueryBoolean],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
@@ -85,7 +85,7 @@ final class ListEventsRequest extends ApiRequest
     public function filter(): CalendarFilter
     {
         $text = fn (string $field): ?string => is_string($this->validated($field)) ? (string) $this->validated($field) : null;
-        $kind = $text('kind');
+        $type = $text('type');
         $registration = $text('registration');
         $free = $this->validated('free');
         $coming = $this->validated('coming');
@@ -95,7 +95,7 @@ final class ListEventsRequest extends ApiRequest
             from: (string) $this->validated('from'),
             until: (string) $this->validated('until'),
             categoryId: $text('categoryId'),
-            kind: $kind === null ? null : EventKind::from($kind),
+            type: $type === null ? null : EventType::from($type),
             courseId: $text('courseId'),
             free: match (true) {
                 $free === true || $free === 'true' => true,

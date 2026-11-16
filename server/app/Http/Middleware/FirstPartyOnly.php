@@ -7,8 +7,8 @@ namespace App\Http\Middleware;
 use App\Contracts\PermissionAnswer;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\CredentialType;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\SignIn\Client;
 use App\Services\FirstParty\BrowserSessions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -138,12 +138,12 @@ final readonly class FirstPartyOnly
         if ($caller->integrationKeyId === null) {
             return null;
         }
-        $alone = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $caller->integrationKeyId);
+        $alone = new Caller(CredentialType::IntegrationKey, integrationKeyId: $caller->integrationKeyId);
         if ($this->permissions->forOperation($alone, Permission::SystemSignInPass) !== true) {
             return null;
         }
         $key = $this->keys->find($caller->integrationKeyId->value);
-        if ($key === null || $key->client_id === null || IntegrationKeyKind::of($key->givenPermissions()) !== IntegrationKeyKind::Frontend) {
+        if ($key === null || $key->client_id === null || IntegrationKeyType::of($key->givenPermissions()) !== IntegrationKeyType::Frontend) {
             return null;
         }
 

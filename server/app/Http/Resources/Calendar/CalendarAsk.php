@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
-use App\Enums\Events\EventAskKind;
+use App\Enums\Events\EventAskType;
 
 /**
  * One thing an event asks of a person who comes, in the server's words (docs/design.md EVT-12, AGR-4,
@@ -13,11 +13,11 @@ use App\Enums\Events\EventAskKind;
 final readonly class CalendarAsk
 {
     /**
-     * @param  EventAskKind  $kind  What kind of thing.
+     * @param  EventAskType  $type  What type of thing.
      * @param  string  $words  What it asks, as a person reads it.
      */
     public function __construct(
-        public EventAskKind $kind,
+        public EventAskType $type,
         public string $words,
     ) {}
 }

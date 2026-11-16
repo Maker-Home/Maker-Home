@@ -32,7 +32,7 @@ final class HeedlessRecordOneOff extends OneOffCommand
         $name = $this->argument('name');
         $name = is_string($name) ? $name : '';
         $actor = $this->laravel->make(ActorContext::class)->current();
-        $this->line('Acting: '.($actor === null ? 'nobody' : $actor->kind->value));
+        $this->line('Acting: '.($actor === null ? 'nobody' : $actor->type->value));
         try {
             DB::transaction(static fn (): AuditedThing => Things::create(['name' => $name]));
             $this->line('Saved.');

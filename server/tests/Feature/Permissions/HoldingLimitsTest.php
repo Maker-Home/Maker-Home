@@ -8,7 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Enums\Catalogue\FreshProof;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
@@ -41,7 +41,7 @@ use Tests\Support\Permissions\SwitchedRolePowers;
  * A holding of a role limited to one record (docs/design.md PRM-5, MSG-7): what the permission function
  * gives under the limit and outside it, that a person's roles merged into one level keep it apart, how it
  * is given, changed and listed through the operations, and that a merge never folds two limits into one.
- * The kind of record is a mailing list, whose part is not built yet, so the lists are named by ids this
+ * The type of record is a mailing list, whose part is not built yet, so the lists are named by ids this
  * test says are there.
  */
 final class HoldingLimitsTest extends PermissionsTestCase
@@ -55,7 +55,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         parent::setUp();
         $this->lists = [$this->ids->next()->value, $this->ids->next()->value];
         $records = new HoldingLimitRecords;
-        $records->add(HoldingLimitKind::MailingList, fn (string $recordId): bool => in_array($recordId, $this->lists, true));
+        $records->add(HoldingLimitType::MailingList, fn (string $recordId): bool => in_array($recordId, $this->lists, true));
         $this->app->instance(HoldingLimitRecords::class, $records);
         foreach ([RoleGrantService::class, RolesReferenceHolder::class] as $service) {
             $this->app->forgetInstance($service);
@@ -145,16 +145,16 @@ final class HoldingLimitsTest extends PermissionsTestCase
         });
     }
 
-    public function test_a_holding_of_a_dead_kind_is_not_a_holder_of_its_role_nor_a_lasting_system_admin(): void
+    public function test_a_holding_of_a_dead_type_is_not_a_holder_of_its_role_nor_a_lasting_system_admin(): void
     {
         $role = $this->role(['messages' => 'work'], [Permission::SystemGlobalAdmin]);
         $admin = $this->admin();
         $this->withOnlyAdmin($admin, function () use ($role, $admin): void {
             $person = $this->person();
             $grant = $this->giveLimited($person, $role, $this->lists[0]);
-            // A kind renamed in the code after the holding was stored: the services never write one.
+            // A type renamed in the code after the holding was stored: the services never write one.
             $this->asSomeone(function () use ($grant): void {
-                $grant->limit_kind = 'retiredKind';
+                $grant->limit_type = 'retiredType';
                 $grant->save();
             });
             $this->app->make(HoldingsMemo::class)->forget();
@@ -216,23 +216,23 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $this->assertTrue($answers->forRecord($caller, Permission::MessagesBlastSend, new SentToLists([$this->lists[0]])));
     }
 
-    public function test_a_holding_of_a_kind_the_catalogue_no_longer_holds_gives_nothing(): void
+    public function test_a_holding_of_a_type_the_catalogue_no_longer_holds_gives_nothing(): void
     {
         $person = $this->person();
         $grant = $this->giveLimited($person, $this->sender(), $this->lists[0]);
         $caller = $this->callerOf($person);
         DB::beginTransaction();
         try {
-            // A kind renamed in the code after the holding was stored: the services never write one, so the
+            // A type renamed in the code after the holding was stored: the services never write one, so the
             // row is written as it would stand, to prove the holding gives nothing.
             $this->asSomeone(function () use ($grant): void {
-                $grant->limit_kind = 'retiredKind';
+                $grant->limit_type = 'retiredType';
                 $grant->save();
             });
             $this->app->make(HoldingsMemo::class)->forget();
 
             $this->assertRefused('permissionMissing', $this->answers()->forOperation($caller, Permission::MessagesBlastView), 'Not even the role\'s permissions that are never limited: a rename never widens a holding.');
-            $this->assertRefused('notFound', $this->answers()->forRecord($caller, Permission::MessagesBlastSend, new SentToLists([$this->lists[0]])), 'A holding of a dead kind gives nothing, not even under its old limit.');
+            $this->assertRefused('notFound', $this->answers()->forRecord($caller, Permission::MessagesBlastSend, new SentToLists([$this->lists[0]])), 'A holding of a dead type gives nothing, not even under its old limit.');
         } finally {
             DB::rollBack();
             $this->app->make(HoldingsMemo::class)->forget();
@@ -245,20 +245,20 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $person = $this->person();
         $role = $this->sender();
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles';
-        $limit = ['kind' => 'mailingList', 'recordId' => $this->lists[0]];
+        $limit = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
 
         $given = $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'limit' => $limit], $as)->assertStatus(201)->assertJsonPath('limit', $limit);
         $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'limit' => $limit], $as)->assertStatus(201)->assertJsonPath('id', $given->json('id'));
-        $second = $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'limit' => ['kind' => 'mailingList', 'recordId' => $this->lists[1]]], $as)->assertStatus(201);
+        $second = $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $as)->assertStatus(201);
         $this->assertNotSame($given->json('id'), $second->json('id'), 'One role is held under two limits as two holdings.');
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions?limit=200', headers: $this->signedIn($person))->assertStatus(200)->json('items');
         $byKey = array_column($items, null, 'permission');
-        $this->assertSame([$limit, ['kind' => 'mailingList', 'recordId' => $this->lists[1]]], $byKey[Permission::MessagesBlastSend->value]['limitedTo'] ?? null);
+        $this->assertSame([$limit, ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $byKey[Permission::MessagesBlastSend->value]['limitedTo'] ?? null);
         $this->assertSame([['id' => $role->public_id, 'name' => $role->name]], $byKey[Permission::MessagesBlastSend->value]['roles']);
         $this->assertArrayNotHasKey(Permission::MessagesBlastView->value, $byKey, 'A permission never limited is not given by a limited holding.');
-        $this->assertSame(2, DB::table('role_grants')->where('person_id', $person->id)->whereNotNull('limit_kind')->count());
-        $entry = DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $given->json('id'))->first();
+        $this->assertSame(2, DB::table('role_grants')->where('person_id', $person->id)->whereNotNull('limit_type')->count());
+        $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $given->json('id'))->first();
         $this->assertNotNull($entry);
         $this->assertStringContainsString($this->lists[0], (string) $entry->changes);
     }
@@ -270,13 +270,13 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles';
         $sender = $this->sender();
 
-        $this->callOperation('POST', $path, ['roleId' => $this->role(['events' => 'manage'])->public_id, 'limit' => ['kind' => 'mailingList', 'recordId' => $this->lists[0]]], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')->assertJsonStructure(['error' => ['fields' => ['limit.kind']]]);
-        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['kind' => 'mailingList', 'recordId' => $this->ids->next()->value]], $as)
+        $this->callOperation('POST', $path, ['roleId' => $this->role(['events' => 'manage'])->public_id, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[0]]], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')->assertJsonStructure(['error' => ['fields' => ['limit.type']]]);
+        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'mailingList', 'recordId' => $this->ids->next()->value]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['limit.recordId']]]);
-        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['kind' => 'course', 'recordId' => $this->lists[0]]], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit.kind']]]);
-        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['kind' => 'mailingList', 'recordId' => $this->lists[0], 'more' => 1]], $as)
+        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'course', 'recordId' => $this->lists[0]]], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit.type']]]);
+        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[0], 'more' => 1]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit.more']]]);
         $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => []], $as)->assertStatus(400);
 
@@ -290,17 +290,17 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $role = $this->sender();
         $grant = $this->give($person, $role);
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
-        $first = ['kind' => 'mailingList', 'recordId' => $this->lists[0]];
+        $first = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
 
         $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => $first], $as)->assertStatus(200)->assertJsonPath('limit', $first);
         $this->assertRefused('permissionMissing', $this->answers()->forRecord($this->callerOf($person), Permission::MessagesBlastSend, new SentToLists([$this->lists[1]])));
         $this->callOperation('PATCH', $path, ['endsAt' => null], $as)->assertStatus(200)->assertJsonPath('limit', $first);
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['kind' => 'mailingList', 'recordId' => $this->ids->next()->value]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->ids->next()->value]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => null], $as)->assertStatus(200)->assertJsonPath('limit', null);
         $this->assertTrue($this->answers()->forRecord($this->callerOf($person), Permission::MessagesBlastSend, new SentToLists([$this->lists[1]])), 'With the limit taken away the role gives it everywhere.');
 
         $limited = $this->giveLimited($person, $role, $this->lists[1]);
-        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['kind' => 'mailingList', 'recordId' => $this->lists[1]]], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
+        $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$limited->public_id, ['endsAt' => null, 'limit' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
         $this->assertSame($this->lists[1], $limited->fresh()?->limit_record);
         $this->assertNull($grant->fresh()?->limit_record);
@@ -315,7 +315,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $held = $this->give($other, $this->sender());
         $as = $this->signedIn($giver);
         $before = DB::table('role_grants')->where('person_id', $other->id)->get()->toArray();
-        $limit = ['kind' => 'mailingList', 'recordId' => $this->lists[0]];
+        $limit = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
 
         $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/givenRoles', ['roleId' => $this->sender()->public_id, 'limit' => $limit], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('PATCH', '/api/v1/people/'.$other->public_id.'/givenRoles/'.$held->public_id, ['endsAt' => null, 'limit' => $limit], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -392,7 +392,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
      */
     private function giveLimited(Person $person, Role $role, string $listId): RoleGrant
     {
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitKind::MailingList, $listId)));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, null, new HoldingLimit(HoldingLimitType::MailingList, $listId)));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;

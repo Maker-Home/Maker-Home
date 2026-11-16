@@ -43,7 +43,7 @@ final class PageOperationsTest extends PagesTestCase
         $response->assertJsonPath('title', 'Workshop rules')->assertJsonPath('body', "# Before you start\n\n- Sign in.")
             ->assertJsonPath('audience', ['set' => 'goodStanding', 'recordId' => null])->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', []);
         $id = (string) $response->json('id');
-        $entry = DB::table('audit_entries')->where('record_kind', 'page')->where('record_public_id', $id)->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'page')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createPage'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
         $this->callOperation('GET', "/api/v1/pages/{$id}/versions", headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.number', 1)->assertJsonPath('items.0.madeByPersonId', $admin->public_id)->assertJsonCount(1, 'items');
@@ -457,7 +457,7 @@ final class PageOperationsTest extends PagesTestCase
      */
     private function refusalsCounted(Person $person): int
     {
-        return (int) DB::table('security_events')->where('kind', 'permissionRefused')->where('subject', 'person:'.$person->public_id)->sum('count');
+        return (int) DB::table('security_events')->where('type', 'permissionRefused')->where('subject', 'person:'.$person->public_id)->sum('count');
     }
 
     /**

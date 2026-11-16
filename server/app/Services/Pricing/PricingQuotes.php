@@ -92,7 +92,7 @@ final readonly class PricingQuotes implements PriceQuotes
             try {
                 $lines[] = new PricedLine($item, $adjustments, $taxes, $classKey);
             } catch (\InvalidArgumentException) {
-                $this->log->error('A pricing rule answered a line that breaks the shape of a priced line, so the price is denied', ['kind' => $item->kind->value, 'forId' => $item->forId]);
+                $this->log->error('A pricing rule answered a line that breaks the shape of a priced line, so the price is denied', ['type' => $item->type->value, 'forId' => $item->forId]);
 
                 return self::refusal(PriceDenialReason::RuleFailed, 'A rule answered adjustments or taxes that a priced line cannot hold.');
             }
@@ -114,7 +114,7 @@ final readonly class PricingQuotes implements PriceQuotes
     private function denial(string $rule, DueItem $item, PriceVerdict|TaxVerdict $verdict): Refusal
     {
         $reason = $verdict->reason ?? PriceDenialReason::RuleFailed;
-        $context = ['rule' => $rule, 'reason' => $reason->value, 'kind' => $item->kind->value, 'forId' => $item->forId];
+        $context = ['rule' => $rule, 'reason' => $reason->value, 'type' => $item->type->value, 'forId' => $item->forId];
         match ($reason) {
             PriceDenialReason::NotPriced => $this->log->error('A pricing rule could not price a line, so the price is refused', $context),
             PriceDenialReason::CurrencyRefused => $this->log->warning('A pricing rule refused a line in a currency it does not price', $context),

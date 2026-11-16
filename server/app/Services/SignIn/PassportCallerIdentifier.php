@@ -8,7 +8,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
@@ -19,7 +19,7 @@ use App\Support\Api\OpaqueBodyOperation;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
-use App\Support\SignIn\SignInSessionKinds;
+use App\Support\SignIn\SignInSessionTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
@@ -34,9 +34,9 @@ use Laravel\Passport\Guards\TokenGuard;
  * session it names through the user provider over live sessions; so a token whose session has ended, or
  * whose person is suspended, is refused at once although its signature is good. The session gives the
  * person, or for a link's session that stands for an address, no person (R56). A token's scopes must be
- * exactly what its session's kind issues ({@see SignInSessionKinds}): everything for a browser's session,
- * the personal token's scope alone for a personal token's, the link's kind's scope alone for a link's;
- * and the kind gives the credential the caller came with. A key in `MH-Integration-Key` is the key
+ * exactly what its session's type issues ({@see SignInSessionTypes}): everything for a browser's session,
+ * the personal token's scope alone for a personal token's, the link's type's scope alone for a link's;
+ * and the type gives the credential the caller came with. A key in `MH-Integration-Key` is the key
  * verifier's to check, alone or beside a token. Only the Authorization header is read for a token,
  * and only a bearer token that is there: the guard is never asked about a request without one, an
  * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A plugin's
@@ -54,14 +54,14 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
      * @param  IntegrationKeyVerifier  $keys  Checks a key.
      * @param  SignInSessions  $sessions  Stamps the session.
      * @param  WorkingStore  $working  Reads Passport's record of the token.
-     * @param  SignInSessionKinds  $kinds  What each kind of session's tokens are and carry.
+     * @param  SignInSessionTypes  $types  What each type of session's tokens are and carry.
      */
     public function __construct(
         private AuthFactory $auth,
         private IntegrationKeyVerifier $keys,
         private SignInSessions $sessions,
         private WorkingStore $working,
-        private SignInSessionKinds $kinds,
+        private SignInSessionTypes $types,
     ) {}
 
     /**
@@ -86,7 +86,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         }
         $keyId = $key?->id;
         if (! $request->headers->has('Authorization')) {
-            return $keyId === null ? Caller::nobody() : new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
+            return $keyId === null ? Caller::nobody() : new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         }
         $bearer = $request->bearerToken();
         // `Bearer ,` gives an empty token, and the guard would then read its cookie.
@@ -100,7 +100,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         $token->keepOn($request);
 
         return new Caller(
-            $this->kinds->ruleOf($token->session->kind)->credential ?? throw new \LogicException('A live session\'s kind has a rule.'),
+            $this->types->ruleOf($token->session->type)->credential ?? throw new \LogicException('A live session\'s type has a rule.'),
             $token->session->person?->publicId(),
             $token->session->publicId(),
             $token->scopes,
@@ -146,8 +146,8 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
     }
 
     /**
-     * The token's scopes, when they are exactly what its session's kind issues; null otherwise, and for a
-     * kind with no rule.
+     * The token's scopes, when they are exactly what its session's type issues; null otherwise, and for a
+     * type with no rule.
      *
      * @param  AccessToken<mixed>  $accessToken  The token as the guard found it.
      * @param  SignInSession  $session  Its session.
@@ -155,7 +155,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
      */
     private function scopesOf(AccessToken $accessToken, SignInSession $session): ?array
     {
-        $issued = $this->kinds->ruleOf($session->kind)?->scopesOf($session);
+        $issued = $this->types->ruleOf($session->type)?->scopesOf($session);
         if ($issued === null || $issued === []) {
             return null;
         }

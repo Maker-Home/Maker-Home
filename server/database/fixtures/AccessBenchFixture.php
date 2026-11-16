@@ -7,7 +7,7 @@ namespace Database\Fixtures;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\HardwareKind;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -187,7 +187,7 @@ final readonly class AccessBenchFixture
         $this->database->transaction(function (): void {
             $admin = $this->sampleAdmin->sampleAdmin();
             if ($this->keys->liveKeyOf(self::KEY) === null) {
-                $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareKind::Reader, self::text(self::KEY), $admin);
+                $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $admin);
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
             $this->places();

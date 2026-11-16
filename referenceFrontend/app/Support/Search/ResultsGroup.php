@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 use App\ApiClient\SearchGroup;
-use App\ApiClient\SearchGroupLines;
-use App\ApiClient\SearchLine;
+use App\ApiClient\SearchGroupResults;
+use App\ApiClient\SearchResult;
 
 /**
  * One group as the results page draws it, and so as it shows under the search box (docs/design.md
@@ -24,7 +24,7 @@ final readonly class ResultsGroup
 
     /**
      * @param  SearchGroup  $group  The group.
-     * @param  list<SearchLine>  $lines  The lines drawn, past ones last, never more than the group's limit.
+     * @param  list<SearchResult>  $lines  The lines drawn, past ones last, never more than the group's limit.
      * @param  bool  $more  Whether the group has lines beyond those drawn.
      */
     public function __construct(
@@ -37,20 +37,20 @@ final readonly class ResultsGroup
      * The group to draw from what the server answered, or null where the group is one this frontend
      * does not know or the server gave it no lines.
      *
-     * @param  SearchGroupLines  $found  A group of the server's answer.
+     * @param  SearchGroupResults  $found  A group of the server's answer.
      */
-    public static function from(SearchGroupLines $found): ?self
+    public static function from(SearchGroupResults $found): ?self
     {
-        if (! $found->group instanceof SearchGroup || $found->lines->items === []) {
+        if (! $found->group instanceof SearchGroup || $found->results->items === []) {
             return null;
         }
         $lines = [
-            ...array_filter($found->lines->items, static fn (SearchLine $line): bool => ! $line->past),
-            ...array_filter($found->lines->items, static fn (SearchLine $line): bool => $line->past),
+            ...array_filter($found->results->items, static fn (SearchResult $line): bool => ! $line->past),
+            ...array_filter($found->results->items, static fn (SearchResult $line): bool => $line->past),
         ];
         $limit = self::limitOf($found->group);
 
-        return new self($found->group, array_slice($lines, 0, $limit), $found->lines->nextCursor !== null || count($lines) > $limit);
+        return new self($found->group, array_slice($lines, 0, $limit), $found->results->nextCursor !== null || count($lines) > $limit);
     }
 
     /**

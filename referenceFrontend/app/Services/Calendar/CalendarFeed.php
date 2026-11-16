@@ -7,8 +7,8 @@ namespace App\Services\Calendar;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent as Answer;
 use App\ApiClient\EventCategoryHeading;
-use App\ApiClient\EventKind;
 use App\ApiClient\EventRegistration;
+use App\ApiClient\EventType;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Enums\CalendarShow;
@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
  * today in the organization's time zone ({@see CalendarSpan}); everything else comes from the answer.
  *
  * It calls listEventCategories for the chips, then listEvents for the span, with each word of the address
- * passed on as a filter: Classes as the kind `class`, "No sign-up needed" as registration `none`, Free as
+ * passed on as a filter: Classes as the type `class`, "No sign-up needed" as registration `none`, Free as
  * `free`, and one category by its id. The list, which is what is coming, asks the server for only what
  * is not over (`coming`); a month and a week show the whole of their days. The list is never filtered,
  * counted or priced here. The client carries the signed-in person's token where there is one, so the
@@ -155,7 +155,7 @@ final readonly class CalendarFeed
                     $span->fromDay(),
                     $span->untilDay(),
                     $query->category,
-                    $query->shows(CalendarShow::Classes) ? EventKind::ClassValue : null,
+                    $query->shows(CalendarShow::Classes) ? EventType::ClassValue : null,
                     null,
                     $query->shows(CalendarShow::Free) ? true : null,
                     $query->shows(CalendarShow::NoSignUp) ? EventRegistration::None : null,

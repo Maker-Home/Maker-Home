@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PatchSettingRequest;
+use App\ApiClient\ChangeSettingRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/roles/shellAccess`: save who has a shell on the server, the ticks the report changed sent
- * as a patch of the setting `shellAccessPersonIds` (`patchSetting`, docs/design.md PRM-8, R244), which
+ * as a patch of the setting `shellAccessPersonIds` (`changeSetting`, docs/design.md PRM-8, R244), which
  * asks for a fresh proof each time and is audited as every setting is. A person ticked is added, a person
  * unticked is taken off, and a person whose tick did not change is not named.
  */
@@ -41,9 +41,9 @@ final readonly class SaveShellAccess
     public function __invoke(Request $request): RedirectResponse
     {
         $patch = ShellAccess::patch(FormInput::values($request, ShellAccess::FIELD), FormInput::values($request, ShellAccess::LISTED_FIELD));
-        $saved = $this->api->patchSetting(ShellAccess::SETTING, new PatchSettingRequest($patch));
+        $saved = $this->api->changeSetting(ShellAccess::SETTING, new ChangeSettingRequest($patch));
         if ($saved instanceof Refusal) {
-            return $this->answers->actionRefused($saved, 'patchSetting', ['settingKey' => ShellAccess::SETTING], $request);
+            return $this->answers->actionRefused($saved, 'changeSetting', ['settingKey' => ShellAccess::SETTING], $request);
         }
 
         return $this->answers->done($this->urls->route('admin.roles.holdings'), 'The list of who has access to the server was saved.');

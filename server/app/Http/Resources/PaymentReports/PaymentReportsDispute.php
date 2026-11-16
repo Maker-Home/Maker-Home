@@ -6,7 +6,7 @@ namespace App\Http\Resources\PaymentReports;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -27,7 +27,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
      * @param  PersonSummary  $payer  The payer who disputed, named whole.
      * @param  PublicId  $chargeId  The charge disputed.
      * @param  ?PublicId  $paymentId  The payment that charge made; null where none was recorded.
-     * @param  PaymentDisputeStatus  $status  Where it stands now.
+     * @param  PaymentDisputeState  $state  Where it stands now.
      * @param  \DateTimeInterface  $recordedAt  When it was first recorded here.
      * @param  list<PaymentReportsDisputeEvent>  $events  Every report of it, the oldest first.
      * @param  list<PaymentReportsDisputeNote>  $notes  The notes, the oldest first.
@@ -37,7 +37,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $chargeId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $paymentId,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentDisputeStatus $status,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PaymentDisputeState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $recordedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $events,
         #[Visibility(VisibilityClass::Admin)] public array $notes,
@@ -55,7 +55,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
             PersonSummary::of($view->payer),
             $view->chargeId,
             $view->paymentId,
-            $view->status,
+            $view->state,
             $view->dispute->created_at,
             $view->events,
             $view->notes,

@@ -134,7 +134,7 @@ final class RolesLockTest extends PermissionsTestCase
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('notFound', $answer->code->value);
         $this->assertNotNull($grant->fresh()?->ends_at, 'The ended holding does not count again.');
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $grant->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $grant->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_a_role_retired_while_a_give_waited_is_not_given(): void
@@ -167,7 +167,7 @@ final class RolesLockTest extends PermissionsTestCase
 
         $this->assertInstanceOf(Role::class, $changed);
         $this->assertSame('manage', $role->fresh()?->events_level);
-        $changes = json_decode((string) DB::table('audit_entries')->where('record_kind', 'role')->where('record_public_id', $role->public_id)->orderByDesc('sequence')->value('changes'), true);
+        $changes = json_decode((string) DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderByDesc('sequence')->value('changes'), true);
         $this->assertIsArray($changes);
         $events = array_values(array_filter($changes, static fn (array $change): bool => $change['field'] === 'eventsLevel'));
         $this->assertSame([['work', 'manage']], array_map(static fn (array $change): array => [$change['before'], $change['after']], $events), 'The trail\'s before is what was stored.');

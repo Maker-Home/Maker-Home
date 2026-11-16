@@ -31,17 +31,17 @@ final class HardwareOperationsTest extends HardwareTestCase
     {
         $admin = $this->manager();
 
-        $response = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 1', 'kind' => 'reader'], $admin['headers']);
+        $response = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 1', 'type' => 'reader'], $admin['headers']);
 
-        $response->assertStatus(201)->assertJsonPath('hardware.name', 'Laser 1')->assertJsonPath('hardware.kind', 'reader')
+        $response->assertStatus(201)->assertJsonPath('hardware.name', 'Laser 1')->assertJsonPath('hardware.type', 'reader')
             ->assertJsonPath('hardware.state', 'notSetUp')->assertJsonPath('hardware.location', null)->assertJsonPath('hardware.key', null)
             ->assertJsonPath('hardware.addedBy.id', $admin['personId'])->assertJsonPath('hardware.lastSeenAt', null)->assertJsonPath('hardware.software', null);
         $this->assertSame(['hardware', 'setUp'], array_keys((array) $response->json()));
         $code = (string) $response->json('setUp.code');
         $this->assertMatchesRegularExpression('/^mhs_[2-9A-HJKMNP-TV-Z]{12}$/', $code);
-        $this->assertSame($response->json('setUp.endsAt'), $response->json('hardware.setUpEndsAt'));
+        $this->assertSame($response->json('setUp.expiresAt'), $response->json('hardware.setUpExpiresAt'));
         $this->assertSame(HardwareSetUp::imageOf($code), $response->json('setUp.qrCode'), 'The added piece\'s code comes with its image too.');
-        $this->assertEqualsWithDelta(now()->addMinutes(10)->getTimestamp(), strtotime((string) $response->json('setUp.endsAt')), 5);
+        $this->assertEqualsWithDelta(now()->addMinutes(10)->getTimestamp(), strtotime((string) $response->json('setUp.expiresAt')), 5);
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $id = (string) $response->json('hardware.id');
         $this->assertSame(hash('sha256', $code), DB::table('hardware')->where('public_id', $id)->value('set_up_fingerprint'), 'The record keeps the fingerprint alone.');
@@ -59,7 +59,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $handedIn = $this->handIn($added['code']);
 
         $handedIn->assertStatus(201)->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')
-            ->assertJsonPath('hardware.setUpEndsAt', null)->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null);
+            ->assertJsonPath('hardware.setUpExpiresAt', null)->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null);
         $this->assertSame(['key', 'hardware'], array_keys((array) $handedIn->json()));
         $this->assertStringContainsString('no-store', (string) $handedIn->headers->get('Cache-Control'));
         $key = (string) $handedIn->json('key');
@@ -68,14 +68,14 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertInstanceOf(IntegrationKey::class, $record);
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($record->publicId()), 'It holds the reader\'s shape.');
         $this->assertSame($admin['personId'], $record->made_by_person, 'Whoever started the set-up made it.');
-        $this->assertSame(30, $record->expected_every_seconds, 'The column, read by the quiet announcement, holds the type\'s pace.');
+        $this->assertSame(30, $record->heartbeat_interval_seconds, 'The column, read by the quiet announcement, holds the type\'s pace.');
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->withKey($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/integrationKeys', headers: $this->withKey($key))->assertStatus(403);
         $current = $this->current($key)->assertStatus(200);
         $this->assertSame(['access.check.start'], $current->json('permissionsHeld'));
         $current->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.name', 'Front door')
             ->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null)->assertJsonPath('hardware.screen.layout', '');
-        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'hardware'], array_keys((array) $current->json()));
+        $this->assertSame(['name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $current->json()));
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertStatus(200);
         $this->assertStringNotContainsString($key, (string) $read->getContent(), 'No person is shown the key.');
         $this->assertFalse(TableText::anyHolds(['hardware', 'integration_keys', 'audit_entries', 'audit_sensitive_values', 'jobs'], substr($key, -32)), 'No table holds the key\'s secret.');
@@ -99,7 +99,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $this->assertSame([Permission::AccessCheckStart, Permission::SystemJobView], $keys->heldBy($generalKey->publicId()));
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($readerKey->publicId()));
-        $this->assertSame('hardware', $this->callOperation('GET', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $admin['headers'])->assertStatus(200)->json('kind'));
+        $this->assertSame('hardware', $this->callOperation('GET', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $admin['headers'])->assertStatus(200)->json('type'));
         $this->callOperation('POST', '/api/v1/integrationKeys/'.$readerKey->public_id.'/replacements', headers: $admin['headers'])->assertStatus(404);
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$readerKey->public_id, ['name' => 'Renamed'], $admin['headers'])->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$readerKey->public_id, headers: $admin['headers'])->assertStatus(204);
@@ -125,7 +125,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         foreach ([$again, $ended, $lower, $bare] as $answer) {
             $this->assertSame($unknown->json('error'), $answer->json('error'), 'A code used, ended or not in its exact form is answered as one nobody was given.');
         }
-        $this->callOperation('GET', '/api/v1/hardware/'.$late['id'], headers: $admin['headers'])->assertJsonPath('state', 'notSetUp')->assertJsonPath('setUpEndsAt', null);
+        $this->callOperation('GET', '/api/v1/hardware/'.$late['id'], headers: $admin['headers'])->assertJsonPath('state', 'notSetUp')->assertJsonPath('setUpExpiresAt', null);
         $this->handIn('')->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => $late['code'], 'name' => 'x'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
@@ -149,7 +149,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->current($old)->assertStatus(200)->assertJsonPath('hardware.state', 'online');
         $this->callOperation('DELETE', '/api/v1/hardware/'.$added['id'].'/key', headers: $admin['headers'])->assertStatus(200);
         $first = $this->callOperation('POST', '/api/v1/hardware/'.$added['id'].'/setUps', headers: $admin['headers'])->assertStatus(201);
-        $this->assertSame(['code', 'endsAt', 'qrCode'], array_keys((array) $first->json()));
+        $this->assertSame(['code', 'expiresAt', 'qrCode'], array_keys((array) $first->json()));
         $image = (string) $first->json('qrCode');
         $this->assertSame(HardwareSetUp::imageOf((string) $first->json('code')), $image, 'The image is the QR code of exactly that text.');
         $this->assertStringStartsWith('<svg ', $image);
@@ -171,8 +171,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $reader = $this->reader($admin['headers']);
         $retired = $this->reader($admin['headers']);
 
-        $this->current($reader['key'])->assertStatus(200)->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.setUpEndsAt', null);
-        $this->assertArrayHasKey('setUpEndsAt', (array) $this->current($reader['key'])->json('hardware'));
+        $this->current($reader['key'])->assertStatus(200)->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.setUpExpiresAt', null);
+        $this->assertArrayHasKey('setUpExpiresAt', (array) $this->current($reader['key'])->json('hardware'));
         $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $admin['headers'])->assertStatus(200);
         $this->callOperation('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
 
@@ -190,10 +190,10 @@ final class HardwareOperationsTest extends HardwareTestCase
         $general = $this->makeKey($this->admin()['headers'], ['system.job.view']);
         $this->proofs->given = false;
 
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'kind' => 'reader'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->callOperation('POST', '/api/v1/hardware/'.$added['id'].'/setUps', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'kind' => 'reader'], $this->withKey($general['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'kind' => 'reader'], $this->callers->withPersonalToken()['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->withKey($general['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->callers->withPersonalToken()['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->handIn($added['code'])->assertStatus(201);
     }
 
@@ -203,8 +203,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $headers = [...$admin['headers'], 'Idempotency-Key' => 'hardware-'.$this->ids->next()->value];
         $name = 'Reader '.$this->ids->next()->value;
 
-        $first = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name, 'kind' => 'reader'], $headers)->assertStatus(201);
-        $second = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name, 'kind' => 'reader'], $headers)->assertStatus(201);
+        $first = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name, 'type' => 'reader'], $headers)->assertStatus(201);
+        $second = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name, 'type' => 'reader'], $headers)->assertStatus(201);
 
         $this->assertSame($first->json(), $second->json());
         $this->assertSame(1, $this->stored(Hardware::class)->where('name', $name)->count());
@@ -246,7 +246,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertSame(['id' => $record->public_id, 'publicId' => $record->short_code], $read->json('key'));
     }
 
-    public function test_the_filters_keep_the_kind_and_the_states_and_quiet_is_no_filter(): void
+    public function test_the_filters_keep_the_type_and_the_states_and_quiet_is_no_filter(): void
     {
         $admin = $this->manager();
         $notSetUp = $this->addReader($admin['headers']);
@@ -268,7 +268,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $expected = [$online['id'], $offline['id']];
         sort($expected);
         $this->assertSame($expected, $both, 'Several states are taken with a comma between.');
-        $this->assertContains($online['id'], $ids('kind=reader'));
+        $this->assertContains($online['id'], $ids('type=reader'));
         $this->callOperation('GET', '/api/v1/hardware?state=gone', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/hardware?state=online,', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/hardware?quiet=true', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -297,12 +297,12 @@ final class HardwareOperationsTest extends HardwareTestCase
         $reader = $this->reader($admin['headers']);
         $waiting = $this->addReader($admin['headers']);
         $code = $waiting['code'];
-        $this->callOperation('DELETE', '/api/v1/hardware/'.$waiting['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('setUpEndsAt', null);
+        $this->callOperation('DELETE', '/api/v1/hardware/'.$waiting['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('setUpExpiresAt', null);
 
         $retired = $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
         $again = $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
 
-        $retired->assertJsonPath('state', 'retired')->assertJsonPath('setUpEndsAt', null);
+        $retired->assertJsonPath('state', 'retired')->assertJsonPath('setUpExpiresAt', null);
         $this->assertSame($retired->json(), $again->json());
         $this->current($reader['key'])->assertStatus(401);
         $this->handIn($code)->assertStatus(404);
@@ -323,10 +323,10 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->callOperation('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200);
         $this->callOperation('PATCH', $path, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', $path, ['name' => '   '], $admin['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', $path, ['kind' => 'reader'], $admin['headers'])->assertStatus(400);
+        $this->callOperation('PATCH', $path, ['type' => 'reader'], $admin['headers'])->assertStatus(400);
         $this->callOperation('PATCH', $path, [], $admin['headers'])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'kind' => 'lamp'], $admin['headers'])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'kind' => 'reader', 'place' => 'x'], $admin['headers'])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'lamp'], $admin['headers'])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'place' => 'x'], $admin['headers'])->assertStatus(400);
 
         $this->assertSame(1, $this->hardwareEntries($reader['id'], 'updated'), 'The name, once.');
     }

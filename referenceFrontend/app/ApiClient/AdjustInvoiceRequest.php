@@ -16,7 +16,7 @@ final readonly class AdjustInvoiceRequest
      * @param  AdjustInvoiceRequestAmount  $amount  How much of what the line charges, tax included, it takes off, or it is refused with nothingOwed: an amount waived is at most what is still owed on the line; a void is at most what is not yet voided of it, and what was paid of the line beyond what it then stands at comes back to the payer as credit.
      */
     public function __construct(
-        public LedgerAdjustmentKind $kind,
+        public LedgerAdjustmentType $type,
         public string $lineId,
         public AdjustInvoiceRequestAmount $amount,
         public string $reason,
@@ -32,7 +32,7 @@ final readonly class AdjustInvoiceRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::case(LedgerAdjustmentKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(LedgerAdjustmentType::class, Decode::asString(Decode::field($data, 'type'))),
             lineId: Decode::asString(Decode::field($data, 'lineId')),
             amount: AdjustInvoiceRequestAmount::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
@@ -47,7 +47,7 @@ final readonly class AdjustInvoiceRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         $fields['lineId'] = $this->lineId;
         $fields['amount'] = $this->amount->toArray();
         $fields['reason'] = $this->reason;

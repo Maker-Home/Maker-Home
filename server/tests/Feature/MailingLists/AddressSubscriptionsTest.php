@@ -68,8 +68,8 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $this->assertFalse($subscriptions->isOn($joined, $address));
         $this->assertTrue($subscriptions->isOn($other, $address));
         $this->assertSame(1, DB::table('list_unsubscribes')->where('message_address_id', $address->id)->where('mailing_list_id', $joined->id)->where('way', 'link')->count());
-        $entry = DB::table('audit_entries')->where('record_kind', 'listUnsubscribe')->orderByDesc('id')->first();
-        $this->assertSame(['link', 'link', null, 'changeAddressSubscriptions'], [$entry?->actor_kind, $entry?->credential_kind, $entry?->actor_person_id, $entry?->operation_id], 'The change names the link and no person.');
+        $entry = DB::table('audit_entries')->where('record_type', 'listUnsubscribe')->orderByDesc('id')->first();
+        $this->assertSame(['link', 'link', null, 'changeAddressSubscriptions'], [$entry?->actor_type, $entry?->credential_type, $entry?->actor_person_id, $entry?->operation_id], 'The change names the link and no person.');
 
         $again = DB::table('audit_entries')->count();
         $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$other->public_id]], $token)->assertStatus(200);

@@ -32,7 +32,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
         $this->assertSame([
             'signInAddress' => $this->app->make(SignInAddresses::class)->of($browser['person'])?->value,
             'hasPassword' => true,
-            'leastPasswordLength' => 11,
+            'minPasswordLength' => 11,
             'suggestedPasswordLength' => Passwords::SUGGESTED_LENGTH,
             'signInAddressChangeWaitsUntil' => null,
         ], $response->json());
@@ -49,7 +49,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
 
         $response = $this->callOperation('GET', $this->pathOf($browser['person'], 'signInSecurity'), headers: $browser['headers']);
 
-        $response->assertStatus(200)->assertJsonPath('hasPassword', false)->assertJsonPath('leastPasswordLength', Passwords::SUGGESTED_LENGTH + 1)->assertJsonPath('suggestedPasswordLength', null);
+        $response->assertStatus(200)->assertJsonPath('hasPassword', false)->assertJsonPath('minPasswordLength', Passwords::SUGGESTED_LENGTH + 1)->assertJsonPath('suggestedPasswordLength', null);
     }
 
     public function test_while_the_undo_of_an_own_change_can_be_pressed_the_answer_says_until_when_a_further_one_waits(): void

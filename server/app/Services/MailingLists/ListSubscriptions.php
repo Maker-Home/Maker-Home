@@ -9,8 +9,8 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
-use App\Enums\MailingLists\MailingListKind;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\MailingLists\MailingListType;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscription;
 use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\ListUnsubscribe;
@@ -164,7 +164,7 @@ final readonly class ListSubscriptions
             $request = new ListSubscriptionRequest([
                 'mailing_list_id' => $list->id,
                 'message_address_id' => $address->id,
-                'expires_at' => $this->now()->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::ConfirmSubscription))),
+                'expires_at' => $this->now()->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::ConfirmSubscription))),
                 'confirmed_at' => null,
             ]);
             $request->save();
@@ -230,7 +230,7 @@ final readonly class ListSubscriptions
     {
         return $this->database->transaction(function () use ($list, $address, $way, $inSet): bool {
             $this->lock($address);
-            if ($this->isOn($list, $address, $inSet) || ($list->kind === MailingListKind::Computed && ! $inSet)) {
+            if ($this->isOn($list, $address, $inSet) || ($list->type === MailingListType::Computed && ! $inSet)) {
                 return false;
             }
             $this->write($list, $address, $way, null);
@@ -294,7 +294,7 @@ final readonly class ListSubscriptions
         if ($list->retired_at !== null) {
             return false;
         }
-        $on = $list->kind === MailingListKind::Subscribed
+        $on = $list->type === MailingListType::Subscribed
             ? $this->subscribedAmong($list, [$address])
             : ($inSet ? $this->notUnsubscribedAmong($list, [$address]) : []);
 

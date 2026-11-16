@@ -15,8 +15,8 @@ use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
  * The passkey ceremonies this server began (docs/design.md SEC-2, D170): each one is noted in the cache
- * shared by every server process when it begins, with its kind (a registration or a check) and the
- * person it was begun for, and is taken back once, by that person, as that kind. The note lasts as long
+ * shared by every server process when it begins, with its type (a registration or a check) and the
+ * person it was begun for, and is taken back once, by that person, as that type. The note lasts as long
  * as the page that began it waits for its answer and the passkeys' timeout after that, apart from the
  * timeout handed to the browser, so a person who takes their time on the page is not refused. So an answer is checked only against a challenge this server made for the same person and the
  * same ceremony, within its time, and a challenge answered once cannot be answered again: the library
@@ -62,12 +62,12 @@ final readonly class PasskeyCeremonies
 
     /**
      * Take back a ceremony's options for its one answer; null when this server did not begin it, began
-     * it for another person or as another kind, its time is past, or it was taken already.
+     * it for another person or as another type, its time is past, or it was taken already.
      *
      * @template TOptions of PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions
      *
      * @param  string  $kept  The options as {@see begin()} gave them to keep.
-     * @param  class-string<TOptions>  $class  The kind of ceremony.
+     * @param  class-string<TOptions>  $class  The type of ceremony.
      * @param  Person  $person  Who answers it.
      * @return ?TOptions
      *
@@ -95,12 +95,12 @@ final readonly class PasskeyCeremonies
 
     /**
      * Whether an answer is to a ceremony that still waits: one this server began for the person as this
-     * kind, not yet taken and within its time, whose challenge the answer names. It claims nothing, so an
+     * type, not yet taken and within its time, whose challenge the answer names. It claims nothing, so an
      * answer to a challenge that is gone or was replaced by the page drawn again can be told apart from a
      * wrong one, before anything is counted.
      *
      * @param  string  $kept  The options as {@see begin()} gave them to keep.
-     * @param  class-string<PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions>  $class  The kind of ceremony.
+     * @param  class-string<PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions>  $class  The type of ceremony.
      * @param  Person  $person  Who answers it.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      */
@@ -133,9 +133,9 @@ final readonly class PasskeyCeremonies
     }
 
     /**
-     * What a ceremony is noted as: its kind and its person.
+     * What a ceremony is noted as: its type and its person.
      *
-     * @param  class-string  $class  The kind of options.
+     * @param  class-string  $class  The type of options.
      * @param  Person  $person  The person.
      */
     private static function note(string $class, Person $person): string

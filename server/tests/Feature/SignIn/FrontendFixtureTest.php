@@ -7,7 +7,7 @@ namespace Tests\Feature\SignIn;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EnvironmentName;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
@@ -86,7 +86,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return');
 
         $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $made['integrationKey']->givenPermissions());
-        $this->assertSame([IntegrationKeyKind::Frontend, $given->clientId], [$made['integrationKey']->kind(), $made['integrationKey']->client_id]);
+        $this->assertSame([IntegrationKeyType::Frontend, $given->clientId], [$made['integrationKey']->type(), $made['integrationKey']->client_id]);
     }
 
     public function test_the_development_frontends_key_is_made_by_the_sample_admin_and_has_not_outlived_its_maker(): void
@@ -250,7 +250,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertInstanceOf(PublicId::class, $id);
         $clients = $this->app->make(ClientService::class);
         $kept = $clients->registerKnown($id, $given->clientSecret, 'Reference frontend', [$returnAddress])->client;
-        $changes = DB::table('audit_entries')->where('record_kind', 'client')->where('record_public_id', $given->clientId)->where('action', 'updated');
+        $changes = DB::table('audit_entries')->where('record_type', 'client')->where('record_public_id', $given->clientId)->where('action', 'updated');
 
         $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);
         $again = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);

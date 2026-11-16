@@ -8,10 +8,10 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RoomBook;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventKind;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Enums\Events\EventType;
 use App\Models\Events\Event;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -34,7 +34,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * course's categories and for its course's audience (R570). A canceled event is listed,
  * marked, until it is over. An event for members is listed to a member, and to anyone else only where
  * the list is filtered on nothing but what its short form gives, the span of days and whether it is still
- * to come (API-5, R402): a filter by category, course, kind, free or how a person comes, or of the
+ * to come (API-5, R402): a filter by category, course, type, free or how a person comes, or of the
  * caller's own, leaves it out for them. A draft and a private event are on no calendar. The admins' list
  * holds every event, private ones included, by its first meeting, those with none last.
  */
@@ -112,8 +112,8 @@ final readonly class EventLists
             }
             $inner->where('events.course_id', $course->key);
         }
-        if ($filter->kind !== null) {
-            $filter->kind === EventKind::ClassOfCourse ? $inner->whereNotNull('events.course_id') : $inner->whereNull('events.course_id');
+        if ($filter->type !== null) {
+            $filter->type === EventType::ClassOfCourse ? $inner->whereNotNull('events.course_id') : $inner->whereNull('events.course_id');
         }
         if ($filter->registration !== null) {
             $inner->where('events.registration', $filter->registration->value);
@@ -240,7 +240,7 @@ final readonly class EventLists
             if ($room === null) {
                 return null;
             }
-            $inner->where('events.place_kind', EventPlaceKind::Room->value)->where('events.room_id', $room->key);
+            $inner->where('events.place_type', EventPlaceType::Room->value)->where('events.room_id', $room->key);
         }
 
         return $inner;
@@ -352,14 +352,14 @@ final readonly class EventLists
 
     /**
      * Whether a filter of the calendar asks about what the short form of an event for members leaves out:
-     * its category, course or kind, whether it is free, how a person comes, or whether the caller holds a
+     * its category, course or type, whether it is free, how a person comes, or whether the caller holds a
      * registration for it.
      *
      * @param  CalendarFilter  $filter  The span and the filters.
      */
     private static function filtersUnseen(CalendarFilter $filter): bool
     {
-        return $filter->categoryId !== null || $filter->courseId !== null || $filter->kind !== null
+        return $filter->categoryId !== null || $filter->courseId !== null || $filter->type !== null
             || $filter->registration !== null || $filter->free !== null || $filter->mine;
     }
 }

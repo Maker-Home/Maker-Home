@@ -7,7 +7,7 @@ namespace Tests\Unit\SecondFactorPages;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\People\Person;
 use App\Support\Refusal;
 use App\Support\SecondFactor\PasskeyCeremony;
@@ -37,7 +37,7 @@ final class StepOfferTest extends TestCase
     public function test_an_offer_without_a_passkey_begins_no_challenge_and_keeps_nothing(): void
     {
         $checks = $this->createMock(SecondFactorChecks::class);
-        $checks->method('waysFor')->willReturn([SecondFactorKind::AuthenticatorCode, SecondFactorKind::RecoveryCode]);
+        $checks->method('waysFor')->willReturn([SecondFactorType::AuthenticatorCode, SecondFactorType::RecoveryCode]);
         $checks->expects($this->never())->method('beginPasskeyCheck');
 
         $offer = StepOffer::make($checks, $this->browser, 'signIn', new Person);
@@ -52,7 +52,7 @@ final class StepOfferTest extends TestCase
     public function test_an_offer_says_where_the_persons_passkeys_all_belong_to_another_address(): void
     {
         $checks = $this->createStub(SecondFactorChecks::class);
-        $checks->method('waysFor')->willReturn([SecondFactorKind::RecoveryCode]);
+        $checks->method('waysFor')->willReturn([SecondFactorType::RecoveryCode]);
         $checks->method('passkeysElsewhere')->willReturn(true);
 
         $offer = StepOffer::make($checks, $this->browser, 'signIn', new Person);
@@ -65,7 +65,7 @@ final class StepOfferTest extends TestCase
     public function test_an_offer_with_a_passkey_keeps_its_challenge_under_the_steps_name_and_hands_the_browser_its_options(): void
     {
         $checks = $this->createStub(SecondFactorChecks::class);
-        $checks->method('waysFor')->willReturn([SecondFactorKind::PasskeyOrSecurityKey, SecondFactorKind::RecoveryCode]);
+        $checks->method('waysFor')->willReturn([SecondFactorType::PasskeyOrSecurityKey, SecondFactorType::RecoveryCode]);
         $checks->method('beginPasskeyCheck')->willReturn(new PasskeyCeremony('{"challenge":"kept"}', ['challenge' => 'for/the browser']));
 
         $offer = StepOffer::make($checks, $this->browser, 'link', new Person);

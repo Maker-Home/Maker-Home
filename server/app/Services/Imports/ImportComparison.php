@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\People\Households;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -18,16 +18,16 @@ use App\Support\Imports\ImportTally;
 use Psr\Clock\ClockInterface;
 
 /**
- * A run's comparison with its source (docs/design.md MIG-3, MIG-6): counts by kind on both sides, so a
+ * A run's comparison with its source (docs/design.md MIG-3, MIG-6): counts by type on both sides, so a
  * person can accept the mirror, read as the run ends, before a dry run's work is undone, so a dry run
  * compares what a real one would leave.
  *
- * For each kind the mirror holds: how many distinct records the source gave, against how many of them are linked
+ * For each type the mirror holds: how many distinct records the source gave, against how many of them are linked
  * here; for a whole run, also how many linked here the source no longer gave. Where its people carry
  * chat accounts, how many did against how many of those people are tied to theirs here. For memberships, the same
  * by each plan the source's plans map to, and, where the source gives a standing, the memberships of
  * each plan and standing at the source against those here whose standing, derived now, is the same; a
- * refresh of one person counts by kind alone, since by plan and by standing its lines would give that
+ * refresh of one person counts by type alone, since by plan and by standing its lines would give that
  * one person's plan and standing beside their id, which are fields of their account (SEC-10). A
  * line whose two figures differ is a difference that matters; the records the run could not place are
  * listed apart. So that a line that differs names its records, each membership whose standing here is
@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
  * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
  * counted and listed as gone only when no record read leads to it (R251).
  *
- * The memberships counted, by kind, by plan and by standing, are the records the source has in force, and
+ * The memberships counted, by type, by plan and by standing, are the records the source has in force, and
  * the source's standing is read only for those. The records it keeps switched off are one line of their
  * own, for a whole run: how many the source gives against how many of them still stand good or in grace
  * here, each of which is listed as a difference by its person (the ruling on who is a member).
@@ -68,23 +68,23 @@ final readonly class ImportComparison
     public function rows(int $pluginId, ImportTally $tally, bool $wholeRun): array
     {
         $rows = [];
-        $kinds = [
-            [ImportLinkKind::Person, $tally->readOf(ImportKind::People)],
-            [ImportLinkKind::Household, $tally->householdsNamed()],
-            [ImportLinkKind::Membership, $tally->readOf(ImportKind::Memberships)],
+        $types = [
+            [ImportLinkType::Person, $tally->readOf(ImportType::People)],
+            [ImportLinkType::Household, $tally->householdsNamed()],
+            [ImportLinkType::Membership, $tally->readOf(ImportType::Memberships)],
         ];
         $switchedOff = $tally->switchedOffReferences();
-        foreach ($kinds as [$linkKind, $read]) {
+        foreach ($types as [$linkType, $read]) {
             // The memberships counted are the records in force; those the source has switched off have a line of their own.
-            $counted = $linkKind === ImportLinkKind::Membership ? array_values(array_diff($read, $switchedOff)) : $read;
-            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($counted)), 'here' => $this->links->countLinked($pluginId, $linkKind, $counted)];
+            $counted = $linkType === ImportLinkType::Membership ? array_values(array_diff($read, $switchedOff)) : $read;
+            $rows[] = ['measure' => self::typeName($linkType), 'source' => count(array_unique($counted)), 'here' => $this->links->countLinked($pluginId, $linkType, $counted)];
             if ($wholeRun) {
-                $gone = $this->links->notAmong($pluginId, $linkKind, $read);
-                if ($linkKind === ImportLinkKind::Membership) {
+                $gone = $this->links->notAmong($pluginId, $linkType, $read);
+                if ($linkType === ImportLinkType::Membership) {
                     $gone = $this->stillLedTo($pluginId, $gone, $read);
                 }
-                $rows[] = ['measure' => self::kindName($linkKind).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
-                $this->listGone($pluginId, $linkKind, $gone, $tally);
+                $rows[] = ['measure' => self::typeName($linkType).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
+                $this->listGone($pluginId, $linkType, $gone, $tally);
             }
         }
 
@@ -123,7 +123,7 @@ final readonly class ImportComparison
             $standing = $one['membershipId'] === null ? null : ($standings[$one['membershipId']] ?? null);
             if ($standing === Standing::Good || $standing === Standing::Grace) {
                 $held++;
-                $tally->difference(ImportKind::Memberships->value, $one['reference'], 'The source has switched it off, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has switched it off, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
             }
         }
 
@@ -180,7 +180,7 @@ final readonly class ImportComparison
                         $byStanding[$one['standing']->value]['here']++;
                     } elseif ($hereStanding !== null && $one['planId'] === $plan->id) {
                         // Standing is a field of the person's account, so the line names who it is about and says no more (SEC-10).
-                        $tally->difference(ImportKind::Memberships->value, $one['reference'], 'Its standing here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its standing here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
                     }
                 }
             }
@@ -206,7 +206,7 @@ final readonly class ImportComparison
     {
         $people = [];
         foreach (array_values(array_unique($references)) as $reference) {
-            $link = $this->links->find($pluginId, ImportLinkKind::Person, $reference);
+            $link = $this->links->find($pluginId, ImportLinkType::Person, $reference);
             if ($link !== null) {
                 $people[$reference] = $link->localId();
             }
@@ -245,31 +245,31 @@ final readonly class ImportComparison
      * is listed where it was ended, not again here.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  list<ImportLink>  $gone  The links the source no longer gave, and no record read leads to.
      * @param  ImportTally  $tally  What the run did.
      */
-    private function listGone(int $pluginId, ImportLinkKind $kind, array $gone, ImportTally $tally): void
+    private function listGone(int $pluginId, ImportLinkType $type, array $gone, ImportTally $tally): void
     {
-        $listedAs = match ($kind) {
-            ImportLinkKind::Person => ImportKind::People->value,
-            ImportLinkKind::Household => ImportTally::HOUSEHOLD_KIND,
-            ImportLinkKind::Membership => ImportKind::Memberships->value,
+        $listedAs = match ($type) {
+            ImportLinkType::Person => ImportType::People->value,
+            ImportLinkType::Household => ImportTally::HOUSEHOLD_TYPE,
+            ImportLinkType::Membership => ImportType::Memberships->value,
         };
         $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
-        $memberships = $kind === ImportLinkKind::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
+        $memberships = $type === ImportLinkType::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
         $households = Household::query()->whereKey($memberships->pluck('household_id')->filter()->all())->pluck('payer_person_id', 'id')->all();
         foreach ($gone as $link) {
-            if ($kind === ImportLinkKind::Membership && $tally->wasEnded($link->localId())) {
+            if ($type === ImportLinkType::Membership && $tally->wasEnded($link->localId())) {
                 continue;
             }
             $membership = $memberships[$link->localId()] ?? null;
-            $personId = match ($kind) {
-                ImportLinkKind::Person => $link->person_id,
-                ImportLinkKind::Household => $payers[$link->localId()] ?? null,
-                ImportLinkKind::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
+            $personId = match ($type) {
+                ImportLinkType::Person => $link->person_id,
+                ImportLinkType::Household => $payers[$link->localId()] ?? null,
+                ImportLinkType::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
             };
-            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($kind === ImportLinkKind::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
+            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($type === ImportLinkType::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
         }
     }
 
@@ -286,7 +286,7 @@ final readonly class ImportComparison
     {
         $person = Person::query()->whereKey($link->localId())->first();
         $household = $person === null ? null : $this->households->of($person);
-        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id)) {
+        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
             return '';
         }
         if ($this->links->personReferences($pluginId, [$person->id]) !== [$link->source_reference]) {
@@ -299,16 +299,16 @@ final readonly class ImportComparison
     }
 
     /**
-     * How a kind is named in a line.
+     * How a type is named in a line.
      *
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      */
-    private static function kindName(ImportLinkKind $kind): string
+    private static function typeName(ImportLinkType $type): string
     {
-        return match ($kind) {
-            ImportLinkKind::Person => 'people',
-            ImportLinkKind::Household => 'households',
-            ImportLinkKind::Membership => 'memberships',
+        return match ($type) {
+            ImportLinkType::Person => 'people',
+            ImportLinkType::Household => 'households',
+            ImportLinkType::Membership => 'memberships',
         };
     }
 }

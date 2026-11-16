@@ -12,8 +12,8 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\CredentialType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
@@ -199,7 +199,7 @@ abstract class ImportsTestCase extends ApiTestCase
      */
     protected static function personRecord(string $outsideId, string $name, array $more = []): ImportedRecord
     {
-        return new ImportedRecord(ImportKind::People, $outsideId, [ImportFields::NAME => $name, ...$more]);
+        return new ImportedRecord(ImportType::People, $outsideId, [ImportFields::NAME => $name, ...$more]);
     }
 
     /**
@@ -214,7 +214,7 @@ abstract class ImportsTestCase extends ApiTestCase
      */
     protected static function membershipRecord(string $outsideId, string $personRef, string $planRef, ?string $startsOn, ?string $paidThrough, ?string $standing = null): ImportedRecord
     {
-        return new ImportedRecord(ImportKind::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $outsideId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => $planRef,
             ImportFields::STARTS_ON => $startsOn,
@@ -260,7 +260,7 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function unplacedOf(ImportRunRecord $run): array
     {
         return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->orderBy('id')->get()
-            ->map(static fn (object $row): UnplacedEntry => new UnplacedEntry((string) $row->kind, (string) $row->source_reference, (string) $row->reason))->all());
+            ->map(static fn (object $row): UnplacedEntry => new UnplacedEntry((string) $row->type, (string) $row->source_reference, (string) $row->reason))->all());
     }
 
     /**
@@ -272,19 +272,19 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function notPlacedOf(ImportRunRecord $run): array
     {
         return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('not_placed', true)->orderBy('id')->get()
-            ->map(static fn (object $row): UnplacedEntry => new UnplacedEntry((string) $row->kind, (string) $row->source_reference, (string) $row->reason))->all());
+            ->map(static fn (object $row): UnplacedEntry => new UnplacedEntry((string) $row->type, (string) $row->source_reference, (string) $row->reason))->all());
     }
 
     /**
      * The differences a run listed beside what it placed, each with the row key of the person it names.
      *
      * @param  ImportRunRecord  $run  The run.
-     * @return list<array{0: string, 1: string, 2: string, 3: ?int}> Kind, reference, reason and person.
+     * @return list<array{0: string, 1: string, 2: string, 3: ?int}> Type, reference, reason and person.
      */
     protected function differencesOf(ImportRunRecord $run): array
     {
         return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('not_placed', false)->orderBy('id')->get()
-            ->map(static fn (object $row): array => [(string) $row->kind, (string) $row->source_reference, (string) $row->reason, $row->person_id === null ? null : (int) $row->person_id])->all());
+            ->map(static fn (object $row): array => [(string) $row->type, (string) $row->source_reference, (string) $row->reason, $row->person_id === null ? null : (int) $row->person_id])->all());
     }
 
     /**
@@ -331,7 +331,7 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function signedIn(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
     {
         $personId = $this->people->person()->publicId();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         $this->permissions->hold($personId, ...$permissions);
 

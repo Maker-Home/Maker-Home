@@ -7,7 +7,7 @@ namespace App\Enums\SignInPages;
 /**
  * A change a signed-in person makes on the security pages, each asking for a fresh proof each time
  * (docs/design.md SEC-59, API-13): a new password, a new sign-in address, or a change to their second
- * factors. An emailed link of the kind {@see LinkKind::SecurityProof} allows exactly one of them.
+ * factors. An emailed link of the type {@see LinkType::SecurityProof} allows exactly one of them.
  */
 enum SecurityChange: string
 {

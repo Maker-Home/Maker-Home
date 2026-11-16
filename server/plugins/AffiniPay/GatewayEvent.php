@@ -7,7 +7,7 @@ namespace Plugins\AffiniPay;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Integrations\PaymentOutcome;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Support\Integrations\PaymentFields;
 
 /**
@@ -97,7 +97,7 @@ final readonly class GatewayEvent
 
     /**
      * What it tells the core, or null for an event that tells it nothing: a charge the system did not
-     * make, a hold never taken, or an event of another kind. A refund is reported as it stands; whether
+     * make, a hold never taken, or an event of another type. A refund is reported as it stands; whether
      * its charge is the system's is the plugin's to read first ({@see refundOf()}).
      *
      * @param  \DateTimeImmutable  $now  The time now, for an event that says no time.
@@ -108,31 +108,31 @@ final readonly class GatewayEvent
     {
         $at = $this->created ?? $now;
         if (str_starts_with($this->type, 'transaction.')) {
-            $kind = $this->data['type'] ?? null;
+            $type = $this->data['type'] ?? null;
             $reference = $this->systemReference();
-            if ($kind === 'CHARGE') {
+            if ($type === 'CHARGE') {
                 if ($reference === null) {
                     return null;
                 }
                 $voided = GatewayRecords::voidedRefund($this->data, $now);
                 if ($voided !== null) {
-                    return new PaymentReport(PaymentReportKind::Refund, $voided['id'], $voided['at'], null, $voided['chargeId'], PaymentOutcome::Succeeded, null, $voided['amount']);
+                    return new PaymentReport(PaymentReportType::Refund, $voided['id'], $voided['at'], null, $voided['chargeId'], PaymentOutcome::Succeeded, null, $voided['amount']);
                 }
                 $charge = GatewayRecords::standing($this->data, 'CHARGE', $now);
                 if (! $charge['captured']) {
                     return null;
                 }
 
-                return new PaymentReport(PaymentReportKind::Charge, $charge['id'], $charge['at'], $reference, null, $charge['outcome'], $charge['reason'], $charge['amount']);
+                return new PaymentReport(PaymentReportType::Charge, $charge['id'], $charge['at'], $reference, null, $charge['outcome'], $charge['reason'], $charge['amount']);
             }
-            if ($kind === 'REFUND') {
+            if ($type === 'REFUND') {
                 $refund = GatewayRecords::standing($this->data, 'REFUND', $now);
                 $chargeId = GatewayRecords::text($this->data, 'charge_id');
                 if ($chargeId === null) {
                     throw new PluginNonsense('A refund the gateway reported names no charge.');
                 }
 
-                return new PaymentReport(PaymentReportKind::Refund, $refund['id'], $refund['at'], $reference, $chargeId, $refund['outcome'], $refund['reason'], $refund['amount']);
+                return new PaymentReport(PaymentReportType::Refund, $refund['id'], $refund['at'], $reference, $chargeId, $refund['outcome'], $refund['reason'], $refund['amount']);
             }
 
             return null;
@@ -140,7 +140,7 @@ final readonly class GatewayEvent
         if ($this->type === 'payment_method.updated' && ($this->data['type'] ?? 'card') === 'card') {
             $method = GatewayRecords::savedMethod($this->data);
 
-            return new PaymentReport(PaymentReportKind::MethodUpdated, $method->token, $at, method: $method);
+            return new PaymentReport(PaymentReportType::MethodUpdated, $method->token, $at, method: $method);
         }
 
         return null;

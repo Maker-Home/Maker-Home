@@ -8,8 +8,8 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\CredentialType;
+use App\Enums\SignIn\SignInSessionType;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\LinkReferenceHolder;
 use App\Services\SignIn\SinglePurposeLinkService;
@@ -18,8 +18,8 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubjects;
-use App\Support\SignIn\SessionKindRule;
-use App\Support\SignIn\SignInSessionKinds;
+use App\Support\SignIn\SessionTypeRule;
+use App\Support\SignIn\SignInSessionTypes;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Illuminate\Database\Eloquent\Model;
@@ -27,8 +27,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The sign-in part's single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): it fulfils the
- * seams `SinglePurposeLinks` and `ScopeSubjects`, binds the registry of the kinds of sign-in session with
- * the rules of its own three kinds and the registry of the records links are for, declares the links'
+ * seams `SinglePurposeLinks` and `ScopeSubjects`, binds the registry of the types of sign-in session with
+ * the rules of its own three types and the registry of the records links are for, declares the links'
  * settings, and registers the links' references to people for a merge. The operation that exchanges a
  * link is in `routes/api/links.php`.
  */
@@ -40,7 +40,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(SignInSessionKinds::class, fn (): SignInSessionKinds => $this->signInKinds());
+        $this->app->singleton(SignInSessionTypes::class, fn (): SignInSessionTypes => $this->signInTypes());
         $this->app->singleton(LinkSubjects::class);
         $this->app->singleton(SinglePurposeLinkService::class);
         $this->app->singleton(SinglePurposeLinks::class, SinglePurposeLinkService::class);
@@ -64,32 +64,32 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
     }
 
     /**
-     * The registry with the sign-in part's own kinds: a browser's session, which lives while it is used
+     * The registry with the sign-in part's own types: a browser's session, which lives while it is used
      * and up to its greatest age and carries everything; a personal token's, which lives to its end and
      * carries its own scope; and a link's, which lives to its end and while it is used, carries its link's
-     * kind's scope, was issued for its link's record, and lives only while its link still works, so its
+     * type's scope, was issued for its link's record, and lives only while its link still works, so its
      * tokens stop the moment the link would be refused at an exchange.
      */
-    private function signInKinds(): SignInSessionKinds
+    private function signInTypes(): SignInSessionTypes
     {
-        $kinds = new SignInSessionKinds;
-        $kinds->add(SignInSessionKind::Browser, new SessionKindRule(
-            CredentialKind::Token,
+        $types = new SignInSessionTypes;
+        $types->add(SignInSessionType::Browser, new SessionTypeRule(
+            CredentialType::Token,
             static fn (SignInSession $session): array => [TokenScope::Everything],
             SignInSettings::IDLE_SECONDS,
             SignInSettings::GREATEST_AGE_SECONDS,
             true,
         ));
-        $kinds->add(SignInSessionKind::PersonalToken, new SessionKindRule(
-            CredentialKind::PersonalToken,
+        $types->add(SignInSessionType::PersonalToken, new SessionTypeRule(
+            CredentialType::PersonalToken,
             static fn (SignInSession $session): array => [TokenScope::PersonalToken],
             null,
             null,
             false,
         ));
-        $kinds->add(SignInSessionKind::Link, new SessionKindRule(
-            CredentialKind::Link,
-            fn (SignInSession $session): array => ($link = $this->app->make(SinglePurposeLinkService::class)->linkOf($session)) === null ? [] : [$link->kind->scope()],
+        $types->add(SignInSessionType::Link, new SessionTypeRule(
+            CredentialType::Link,
+            fn (SignInSession $session): array => ($link = $this->app->make(SinglePurposeLinkService::class)->linkOf($session)) === null ? [] : [$link->type->scope()],
             SinglePurposeLinkSettings::IDLE_SECONDS,
             null,
             false,
@@ -97,6 +97,6 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
             fn (SignInSession $session): bool => $this->app->make(SinglePurposeLinkService::class)->stillWorks($session),
         ));
 
-        return $kinds;
+        return $types;
     }
 }

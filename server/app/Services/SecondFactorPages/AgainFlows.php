@@ -11,7 +11,7 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\ProofWay;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\SignIn\SignInSession;
@@ -145,14 +145,14 @@ final readonly class AgainFlows
             return AgainOutcome::nothingAsked($this->takeWayBack($request, $gate[0]));
         }
 
-        return AgainOutcome::ask(array_map(static fn (SecondFactorKind $way): ProofWay => ProofWay::from($way->value), $this->checks->waysFor($person)));
+        return AgainOutcome::ask(array_map(static fn (SecondFactorType $way): ProofWay => ProofWay::from($way->value), $this->checks->waysFor($person)));
     }
 
     /**
      * Give the second factor again.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @return AgainOutcome Given, by the way back where there is one, also for a second press of a right
@@ -161,7 +161,7 @@ final readonly class AgainFlows
      *
      * @throws \LogicException When a transaction is open, since a guess is counted outside any.
      */
-    public function give(Request $request, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): AgainOutcome
+    public function give(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): AgainOutcome
     {
         $browser = $this->signIns->current();
         if ($browser === null) {

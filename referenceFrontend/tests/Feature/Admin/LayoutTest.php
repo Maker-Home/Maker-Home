@@ -176,7 +176,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_the_member_frame_asks_who_is_calling_and_the_organization_and_nothing_else(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['signInAddress' => 'member@example.org', 'hasPassword' => true, 'leastPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
 
         $this->get('/portal/security/signIn')->assertOk();
 
@@ -197,7 +197,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_no_portal_page_no_page_under_the_dialog_and_no_list_pager_writes_the_address_it_was_drawn_at_into_a_link(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['signInAddress' => 'member@example.org', 'hasPassword' => true, 'leastPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
 
         $portal = $this->get('/portal/security/signIn?code=aSecretInTheQuery')->assertOk();
 

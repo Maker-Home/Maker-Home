@@ -17,7 +17,7 @@ use App\Contracts\Capabilities\WebhookReceiver;
  * large to be read as one; a name with a list of its own
  * (`'amount' => ['value', 'currency']`) keeps an object and, inside it, what that list names; a name
  * ending in `[]` with a list of its own (`'errors[]' => ['code']`) keeps a list of objects, each by that
- * list. A field named but missing, or holding a value of another kind than named, is left out. A body
+ * list. A field named but missing, or holding a value of another type than named, is left out. A body
  * that is not a JSON object keeps an empty object.
  */
 final class KeptFields

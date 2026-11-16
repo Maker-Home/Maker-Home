@@ -6,7 +6,7 @@ namespace Tests\Unit\Scheduling;
 
 use App\Enums\Scheduling\JobParameterType;
 use App\Enums\Scheduling\Schedule;
-use App\Enums\Scheduling\ScheduledJobRunStatus;
+use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Enums\Scheduling\SchedulerRunStatus;
 use PHPUnit\Framework\TestCase;
 
@@ -39,8 +39,8 @@ final class ScheduleNamesTest extends TestCase
 
     public function test_a_skipped_run_reads_as_failed_and_failed_finds_it(): void
     {
-        $this->assertSame(ScheduledJobRunStatus::Failed, SchedulerRunStatus::Skipped->answered());
-        $this->assertSame([SchedulerRunStatus::Failed, SchedulerRunStatus::Skipped], ScheduledJobRunStatus::Failed->stored());
+        $this->assertSame(ScheduledJobRunState::Failed, SchedulerRunStatus::Skipped->answered());
+        $this->assertSame([SchedulerRunStatus::Failed, SchedulerRunStatus::Skipped], ScheduledJobRunState::Failed->stored());
         foreach (SchedulerRunStatus::cases() as $status) {
             $this->assertContains($status, $status->answered()->stored());
         }

@@ -49,7 +49,7 @@ final class FirstPartyClientTest extends TestCase
         $this->assertTrue($schema['properties']['answer']['properties']['response']['x-secret'], 'A key inside an object is marked where it stands.');
         $this->assertArrayNotHasKey('x-secret', $schema['properties']['address']);
         $this->assertArrayNotHasKey('x-secret', $schema['properties']['answer']);
-        $this->assertArrayNotHasKey('x-secret', $schema['properties']['answer']['properties']['kind']);
+        $this->assertArrayNotHasKey('x-secret', $schema['properties']['answer']['properties']['type']);
     }
 
     public function test_a_secret_out_of_place_stops_the_generator(): void
@@ -74,7 +74,7 @@ final class FirstPartyClientTest extends TestCase
         $this->assertStringContainsString('        #[\SensitiveParameter] public SignInSketchRequestAnswer|Omitted $answer = Omitted::Field,', $client['SignInSketchRequest.php'], 'An object that holds a secret is one too.');
         $this->assertStringContainsString('        public string $address,', $client['SignInSketchRequest.php']);
         $this->assertStringContainsString('        #[\SensitiveParameter] public string $response,', $client['SignInSketchRequestAnswer.php']);
-        $this->assertStringContainsString('        public string|Omitted $kind = Omitted::Field,', $client['SignInSketchRequestAnswer.php']);
+        $this->assertStringContainsString('        public string|Omitted $type = Omitted::Field,', $client['SignInSketchRequestAnswer.php']);
         $this->assertStringContainsString('public function signInSketch(#[\SensitiveParameter] SignInSketchRequest $body): true|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchAnswer|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response;', $client['ApiTransport.php']);
@@ -291,7 +291,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\MakeSketchRequest;
 use App\ApiClient\SignInSketchRequest;
-use App\ApiClient\SketchKind;
+use App\ApiClient\SketchType;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Http\Client\Response;
 
@@ -316,7 +316,7 @@ $failing = new class implements ApiTransport
     }
 };
 $signIn = new SignInSketchRequest('someone@example.org', 'correct horse battery', null);
-$make = new MakeSketchRequest('A sketch', SketchKind::Draft, shared: true);
+$make = new MakeSketchRequest('A sketch', SketchType::Draft, shared: true);
 $client = new ApiClient($recording);
 $client->signInSketch($signIn);
 $client->makeSketch($make, 'once');

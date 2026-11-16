@@ -176,7 +176,7 @@ final class People
             'idempotencyKey' => false,
             'refusals' => ['alreadySuspended'],
         ],
-        'updatePersonDetails' => [
+        'changePerson' => [
             'permission' => 'members.person.update',
             'rateLimitClass' => 'signedInMember',
             'freshProof' => 'none',

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
@@ -42,7 +42,7 @@ final class ShortPasswordTest extends SignInPagesTestCase
         $this->assertSame('/signIn', $this->pathOf($refused));
         $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT)->assertSee('Get a link to choose a new password');
         $this->assertSame([], $this->openSessionsOf($person));
-        $this->assertSame(0, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'It is not counted as a wrong password.');
+        $this->assertSame(0, (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'It is not counted as a wrong password.');
 
         $this->browse('POST', '/signIn/reset', ['address' => $address]);
         $this->workQueue();

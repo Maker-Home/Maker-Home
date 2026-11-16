@@ -6,7 +6,7 @@ namespace App\Services\Directory;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\People\DirectoryAgeReason;
 use App\Models\Directory\DirectoryListing;
 use App\Models\People\ContactPoint;
@@ -326,7 +326,7 @@ final readonly class DirectoryListings
     private function emailsOf(array $personKeys): array
     {
         $emails = [];
-        foreach (ContactPoint::query()->whereIn('person_id', $personKeys)->where('kind', ContactPointKind::Email->value)
+        foreach (ContactPoint::query()->whereIn('person_id', $personKeys)->where('type', ContactPointType::Email->value)
             ->where('for_messages', true)->whereNull('not_working_reason')->orderBy('id')->get() as $point) {
             $emails[$point->person_id] ??= $point->value;
         }

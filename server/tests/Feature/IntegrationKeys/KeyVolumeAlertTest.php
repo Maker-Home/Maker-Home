@@ -7,8 +7,8 @@ namespace Tests\Feature\IntegrationKeys;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Queues\QueueRecordKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\Queues\QueueRecordType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
@@ -38,7 +38,7 @@ use Tests\Support\StaticSettings;
 /**
  * The daily counts of each key's calls, read and kept (docs/design.md SEC-28, PRM-12, D154): a key whose
  * calls on a day just ended pass the factor times its own recent days counts a security event of its own
- * kind, once for that key and day however often the job runs, and a system admin is given it in the
+ * type, once for that key and day however often the job runs, and a system admin is given it in the
  * security events queue as an item about the key, with the key named in the log; a day the job did not
  * run is judged by the next run; the norm is the key's days that had a call, so a key that runs once a
  * fortnight is held to its own runs; a key with too few days of history, and a day within the factor,
@@ -126,7 +126,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
 
         $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->items(), static fn (QueueFact $fact): bool => $fact->recordId->value === $key->public_id));
         $this->assertCount(1, $items);
-        $this->assertSame(QueueRecordKind::IntegrationKey, $items[0]->kind);
+        $this->assertSame(QueueRecordType::IntegrationKey, $items[0]->type);
         $named = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['integrationKeyId'] ?? null) === $key->public_id));
         $this->assertCount(1, $named);
         $this->assertSame($start->copy()->addDays(8)->format('Y-m-d'), $named[0]['context']['day']);
@@ -345,8 +345,8 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $answer = $this->callOperation('GET', '/api/v1/integrationKeys/'.$key->public_id, headers: $admin['headers'])->assertStatus(200);
 
         $this->assertSame([
-            ['kind' => 'newAddress', 'address' => '198.51.100.81', 'day' => null, 'at' => $start->copy()->addDays(9)->addHours(2)->format('Y-m-d\TH:i:s\Z')],
-            ['kind' => 'unusualVolume', 'address' => null, 'day' => $start->copy()->addDays(8)->format('Y-m-d'), 'at' => $start->copy()->addDays(9)->addMinutes(5)->format('Y-m-d\TH:i:s\Z')],
+            ['type' => 'newAddress', 'address' => '198.51.100.81', 'day' => null, 'at' => $start->copy()->addDays(9)->addHours(2)->format('Y-m-d\TH:i:s\Z')],
+            ['type' => 'unusualVolume', 'address' => null, 'day' => $start->copy()->addDays(8)->format('Y-m-d'), 'at' => $start->copy()->addDays(9)->addMinutes(5)->format('Y-m-d\TH:i:s\Z')],
         ], $answer->json('unusualUses'));
         $listed = $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');
         $byId = array_column($listed, 'unusualUses', 'id');
@@ -362,13 +362,13 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $events = $this->app->make(SecurityEvents::class);
         for ($i = 1; $i <= KeyUnusualUses::MOST + 5; $i++) {
             $this->travelTo($start->copy()->addMinutes($i));
-            $events->countRefusal(SecurityEventKind::KeyNewAddress, $busy->public_id.' 198.51.100.'.$i);
+            $events->countRefusal(SecurityEventType::KeyNewAddress, $busy->public_id.' 198.51.100.'.$i);
         }
         $this->travelTo($start->copy()->addHours(2));
-        $events->countRefusal(SecurityEventKind::KeyNewAddress, $other->public_id.' 192.0.2.7');
-        $kinds = [SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume];
+        $events->countRefusal(SecurityEventType::KeyNewAddress, $other->public_id.' 192.0.2.7');
+        $types = [SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume];
 
-        $fetched = $events->aboutKeys($kinds, [$busy->public_id, $other->public_id], KeyUnusualUses::MOST);
+        $fetched = $events->aboutKeys($types, [$busy->public_id, $other->public_id], KeyUnusualUses::MOST);
 
         $this->assertCount(KeyUnusualUses::MOST + 1, $fetched, 'Twenty of the busy key and one of the other are read, and no more.');
         $busyRows = array_values(array_filter($fetched, static fn (\stdClass $row): bool => str_starts_with((string) $row->subject, $busy->public_id.' ')));
@@ -484,7 +484,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
     private function newAddressEvents(IntegrationKey $key, string $address): int
     {
         return (int) $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::KeyNewAddress->value)->where('subject', $key->public_id.' '.$address)->sum('count');
+            ->where('type', SecurityEventType::KeyNewAddress->value)->where('subject', $key->public_id.' '.$address)->sum('count');
     }
 
     /**
@@ -518,7 +518,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
     private function volumeEvents(IntegrationKey $key, string $day): array
     {
         $counts = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::KeyUnusualVolume->value)->where('subject', $key->public_id.' '.$day)->pluck('count');
+            ->where('type', SecurityEventType::KeyUnusualVolume->value)->where('subject', $key->public_id.' '.$day)->pluck('count');
 
         return array_values(array_map(static fn (mixed $count): int => (int) $count, $counts->all()));
     }

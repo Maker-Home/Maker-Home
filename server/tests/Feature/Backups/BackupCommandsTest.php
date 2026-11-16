@@ -50,8 +50,8 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertStringContainsString('The restore held.', $testPrinted);
         $this->assertStringContainsString('Last good backup: ', $statusPrinted);
         $this->assertStringContainsString('Last restore test: succeeded, ', $statusPrinted);
-        $this->assertSame(3, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('kind', 'backup')->count());
-        $this->assertSame(1, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('kind', 'restoreTest')->count());
+        $this->assertSame(3, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('type', 'backup')->count());
+        $this->assertSame(1, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('type', 'restoreTest')->count());
 
         $this->travel(3)->days();
         [$staleCode, $stalePrinted] = $this->runCommand('mh:backup:status');
@@ -83,7 +83,7 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertSame(DB::table('migrations')->count(), $migrations);
         $this->assertSame(1, $againCode);
         $this->assertStringContainsString("The database {$into} is not empty, and a backup is restored only into an empty one.", $again);
-        $this->assertSame([['restore', 'succeeded'], ['restore', 'failed']], DB::table('backup_runs')->where('for_person_id', $forPerson)->orderBy('id')->get(['kind', 'outcome'])->map(static fn (object $row): array => [$row->kind, $row->outcome])->all());
+        $this->assertSame([['restore', 'succeeded'], ['restore', 'failed']], DB::table('backup_runs')->where('for_person_id', $forPerson)->orderBy('id')->get(['type', 'outcome'])->map(static fn (object $row): array => [$row->type, $row->outcome])->all());
         $this->assertSame([], $this->temporaryBackupFiles());
     }
 
@@ -101,7 +101,7 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertStringContainsString("The database {$live} is the live database, and a backup is never restored over it.", $livePrinted);
         $this->assertStringContainsString('Make it, empty, first.', $missingPrinted);
         $this->assertStringContainsString('give --into=<database>. Nothing was done.', $unnamedPrinted);
-        $this->assertSame(2, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('kind', 'restore')->where('outcome', 'failed')->count());
+        $this->assertSame(2, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('type', 'restore')->where('outcome', 'failed')->count());
     }
 
     public function test_decrypt_writes_the_dump_or_the_audit_copy_to_standard_output(): void

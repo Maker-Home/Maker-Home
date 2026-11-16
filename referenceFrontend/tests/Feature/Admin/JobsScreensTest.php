@@ -105,7 +105,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no task of that name to schedule.');
     }
 
-    public function test_scheduling_once_goes_through_the_fresh_proof_and_sends_the_time_in_utc_and_each_parameter_as_its_kind(): void
+    public function test_scheduling_once_goes_through_the_fresh_proof_and_sends_the_time_in_utc_and_each_parameter_as_its_type(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
         $this->organizationIn();
@@ -247,19 +247,19 @@ final class JobsScreensTest extends SystemScreenTestCase
             'id' => 'Run00000000000000000001',
             'job' => 'scheduling.purgeRuns',
             'scheduledJobId' => null,
-            'status' => 'failed',
+            'state' => 'failed',
             'processId' => 4242,
             'host' => 'worker-one',
             'startedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 120),
             'endedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60),
         ]], 'nextCursor' => 'nextRuns']);
 
-        $response = $this->get('/admin/jobs/runs?job=scheduling.purgeRuns&status=failed&scheduledJobId=')->assertOk();
+        $response = $this->get('/admin/jobs/runs?job=scheduling.purgeRuns&state=failed&scheduledJobId=')->assertOk();
 
-        $this->assertSame(['job' => 'scheduling.purgeRuns', 'status' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
+        $this->assertSame(['job' => 'scheduling.purgeRuns', 'state' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
         $response->assertDontSee('worker-one')->assertDontSee('4242')->assertSee('bg-danger-lt', false)->assertSee('>Failed</span>', false);
         $this->assertMatchesRegularExpression('#data-label="Task">\s*Purge runs\s*</td>#', (string) $response->getContent());
-        $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns&amp;status=failed&amp;cursor=nextRuns"', false);
+        $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns&amp;state=failed&amp;cursor=nextRuns"', false);
         self::assertNothingInline($response);
     }
 
@@ -270,10 +270,10 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('done', 'QueueItem000000000000002')], 'nextCursor' => null]);
         $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 202, self::queueItem('waiting'));
 
-        $response = $this->get('/admin/jobs/queue?state=failed&kind=hook.deliver')->assertOk();
+        $response = $this->get('/admin/jobs/queue?state=failed&type=hook.deliver')->assertOk();
         $response->assertSee('>Task type</label>', false)->assertSee('Find a task type')->assertDontSee('ind of task');
 
-        $this->assertSame(['state' => 'failed', 'kind' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
+        $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
         $response->assertSee('The address answered 500.')->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000001"', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), '/retry"'), 'Only a failed item is offered again.');
 
@@ -347,7 +347,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         return [
             'id' => $id,
-            'kind' => 'hook.deliver',
+            'type' => 'hook.deliver',
             'state' => $state,
             'attempts' => 3,
             'nextAttemptAt' => null,

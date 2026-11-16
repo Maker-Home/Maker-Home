@@ -14,11 +14,11 @@ final readonly class AuditCredential
     /**
      * The fields, as the contract names them.
      *
-     * @param  CredentialKind|string  $kind  The kind of credential.
+     * @param  CredentialType|string  $type  The type of credential.
      * @param  Scope|string|null  $scope  The token's scope, when a token came.
      */
     public function __construct(
-        public CredentialKind|string $kind,
+        public CredentialType|string $type,
         public Scope|string|null $scope,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class AuditCredential
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(CredentialKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(CredentialType::class, Decode::asString(Decode::field($data, 'type'))),
             scope: (Decode::field($data, 'scope')) === null ? null : Decode::caseOrValue(Scope::class, Decode::asString(Decode::field($data, 'scope'))),
         );
     }
@@ -45,7 +45,7 @@ final readonly class AuditCredential
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof CredentialKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof CredentialType ? $this->type->value : $this->type);
         $fields['scope'] = $this->scope === null ? null : ($this->scope instanceof Scope ? $this->scope->value : $this->scope);
 
         return $fields;

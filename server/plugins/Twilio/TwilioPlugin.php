@@ -20,7 +20,7 @@ use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\MessageChannel;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -79,7 +79,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      */
     public const string NO_REPLY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 
-    /** How long an alert of the same kind is held back after one is logged, in seconds. */
+    /** How long an alert of the same type is held back after one is logged, in seconds. */
     private const int ALERT_SECONDS = 3_600;
 
     /**
@@ -205,7 +205,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      * Prove a call by its signature, then name the record it is about and Twilio's own id for it: for a
      * delivery state, its message, named with its status, answered with no body; for a message, the number
      * it came from, named by the message, answered with an empty TwiML document so that Twilio sends
-     * nothing back. A call for another account is refused; a signed call of neither kind is proven and
+     * nothing back. A call for another account is refused; a signed call of neither type is proven and
      * needs nothing done.
      *
      * @param  IncomingCall  $call  The call as it arrived.
@@ -235,7 +235,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
         }
         $id = $form->messageId();
 
-        return match ($form->kind()) {
+        return match ($form->type()) {
             TwilioCall::STATE => $id === null || $form->status() === null
                 ? CallProof::proven('unreadableState')
                 : CallProof::proven($id, null, $id.':'.$form->status()),
@@ -278,7 +278,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
     {
         $form = TwilioCall::read($call->body);
 
-        return match ($form->kind()) {
+        return match ($form->type()) {
             TwilioCall::STATE => $this->processState($form, $call->receivedAt),
             TwilioCall::MESSAGE => $this->processMessage($form),
             default => new ProcessedCall('The call is neither a text\'s delivery state nor a message, so nothing was done.'),
@@ -317,7 +317,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
         if ($fault->senderAtFault) {
             $this->alert('senderFault:'.$code, 'Twilio did not deliver a text for a fault of the sender\'s, not the number\'s', ['errorCode' => $code]);
         }
-        $taken = $this->reports->record(new DeliveryReport($id, DeliveryReportKind::Bounced, $to, $fault->permanent, $arrived));
+        $taken = $this->reports->record(new DeliveryReport($id, DeliveryReportType::Bounced, $to, $fault->permanent, $arrived));
         if ($taken instanceof Refusal) {
             return $taken;
         }
@@ -381,15 +381,15 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
     }
 
     /**
-     * Log an error for an admin, at most once an hour for one kind.
+     * Log an error for an admin, at most once an hour for one type.
      *
-     * @param  string  $kind  The kind, the key it is held back under.
+     * @param  string  $type  The type, the key it is held back under.
      * @param  string  $message  The line, which carries nothing of a call.
      * @param  array<string, string|null>  $context  What else the line names: never a number or a text.
      */
-    private function alert(string $kind, string $message, array $context = []): void
+    private function alert(string $type, string $message, array $context = []): void
     {
-        if ($this->context->cache->claim('alert:'.$kind, self::ALERT_SECONDS)) {
+        if ($this->context->cache->claim('alert:'.$type, self::ALERT_SECONDS)) {
             $this->log->error($message, ['plugin' => $this->context->name, ...$context]);
         }
     }

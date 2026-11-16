@@ -12,8 +12,8 @@ use App\Support\Settings\SettingChecks;
  * The settings the sign-in pages read (docs/design.md SEC-20, SEC-32, SEC-63, R28, R33), each a whole
  * number.
  *
- * Each kind of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up
- * link days, an undo and the link that confirms an address for messages a week, a claim's link two weeks. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about kinds of character: one length where the
+ * Each type of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up
+ * link days, an undo and the link that confirms an address for messages a week, a claim's link two weeks. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about types of character: one length where the
  * password is the only factor, a shorter one where a second factor is always used (R28). Past a set
  * number of wrong passwords for one address from one source in a window, each makes that source's next
  * guess wait a short while, never longer than a set longest wait, so the address is never locked out;

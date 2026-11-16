@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Integrations\PluginManifest;
@@ -282,7 +282,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertCount(2, $reports, 'One report for each address the message was sent to.');
         $this->assertSame(['gone@example.org', 'also-gone@example.org'], array_map(static fn (DeliveryReport $report): string => $report->address, $reports));
         $this->assertSame('SES reported a bounce about one message, for 2 address(es).', $processed->summary);
-        $this->assertSame(DeliveryReportKind::Bounced, $reports[0]->kind);
+        $this->assertSame(DeliveryReportType::Bounced, $reports[0]->type);
         $this->assertTrue($reports[0]->permanent);
         $this->assertSame('ses-message-1', $reports[0]->outsideMessageId);
         $this->assertSame(1800000000 - 30, $reports[0]->at->getTimestamp());
@@ -324,7 +324,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->harness->transport()->process($this->stored($call));
 
         $report = array_values($this->harness->reports->reports)[0];
-        $this->assertSame([DeliveryReportKind::Complained, 'annoyed@example.org', true], [$report->kind, $report->address, $report->permanent]);
+        $this->assertSame([DeliveryReportType::Complained, 'annoyed@example.org', true], [$report->type, $report->address, $report->permanent]);
     }
 
     /**
@@ -360,9 +360,9 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * The summary names the kind of a notice from a fixed list, never with the notice's own words.
+     * The summary names the type of a notice from a fixed list, never with the notice's own words.
      */
-    public function test_the_summary_names_a_kind_from_a_fixed_list_and_never_with_the_notice_s_words(): void
+    public function test_the_summary_names_a_type_from_a_fixed_list_and_never_with_the_notice_s_words(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
         $odd = SigningKey::delivery('ses-message-o', 'fine@example.org', $at);
@@ -373,7 +373,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $processed = $this->harness->transport()->process($this->stored($call));
 
         $this->assertInstanceOf(ProcessedCall::class, $processed);
-        $this->assertSame('SES reported another kind of event about one message, for 0 address(es).', $processed->summary);
+        $this->assertSame('SES reported another type of event about one message, for 0 address(es).', $processed->summary);
     }
 
     /**

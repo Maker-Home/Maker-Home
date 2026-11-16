@@ -17,11 +17,11 @@ final readonly class Setting
      * @param  string  $key  The setting's key.
      * @param  bool  $secret  Whether it is kept encrypted.
      * @param  bool  $isSet  Whether a value is stored; otherwise it reads its default.
-     * @param  SettingType|string  $type  The type the setting is declared with. A structured value is changed in place with patchSetting.
-     * @param  bool  $keyed  Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with patchSetting, and never replaced whole (R244).
+     * @param  SettingType|string  $type  The type the setting is declared with. A structured value is changed in place with changeSetting.
+     * @param  bool  $keyed  Whether the value is an object kept by key, one entry at a time: it is then changed only in place, with changeSetting, and never replaced whole (R244).
      * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The value, whose shape belongs to the setting. Always null for a secret (SEC-4).
      * @param  \DateTimeImmutable|null  $updatedAt  When the stored value last changed; null when none is stored.
-     * @param  string|int|float|bool|list<mixed>|\stdClass|null  $default  The value its part declares, which the setting reads when none is stored, and goes back to when it is put back to its default (unsetSetting). Null for a setting declared secret.
+     * @param  string|int|float|bool|list<mixed>|\stdClass|null  $default  The value its part declares, which the setting reads when none is stored, and goes back to when it is put back to its default (clearSetting). Null for a setting declared secret.
      */
     public function __construct(
         public string $key,

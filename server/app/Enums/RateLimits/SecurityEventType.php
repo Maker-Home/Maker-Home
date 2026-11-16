@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\RateLimits;
+
+/**
+ * The refusals and the unusual uses the security events count (docs/design.md SEC-28): what type of event
+ * each counted one is.
+ */
+enum SecurityEventType: string
+{
+    /** A caller over a rate limit (SEC-7); the row's window is the wait the limiter gave. */
+    case OverLimit = 'overLimit';
+
+    /** A credential that was sent and is unknown, ended or run out. */
+    case BadCredential = 'badCredential';
+
+    /** A request from a blocked address (SEC-7). */
+    case AddressBlocked = 'addressBlocked';
+
+    /** A wrong password typed on a sign-in page, counted by the caller's address (SEC-28, AUD-3). */
+    case WrongPassword = 'wrongPassword';
+
+    /**
+     * A wrong password typed for one sign-in address, counted by the address's fingerprint and never the
+     * address, whatever address the guesses come from (SEC-28): guessing at one account from many sources.
+     */
+    case WrongPasswordForAddress = 'wrongPasswordForAddress';
+
+    /** An integration key calling from an address it has not called from before (SEC-28). */
+    case KeyNewAddress = 'keyNewAddress';
+
+    /**
+     * A hardware's key refused for calling from outside the building's network, or through the tunnel
+     * (SEC-60), counted against the key and the caller's address: the hardware does not work from there.
+     */
+    case KeyOutsideBuilding = 'keyOutsideBuilding';
+
+    /** A caller the permission function refused an operation (SEC-28), counted against the caller. */
+    case PermissionRefused = 'permissionRefused';
+
+    /** An integration key whose calls on a day were far above its own recent days (SEC-28, PRM-12). */
+    case KeyUnusualVolume = 'keyUnusualVolume';
+
+    // Signing in on a frontend.
+
+    /**
+     * A frontend's key past its number of password checks a minute made for browsers not yet known to the
+     * address typed (SEC-28, SEC-63): checks it passes on from a connection address new to it are refused
+     * until the minute is over, those from the frontend's own server go on, and a known browser goes on.
+     */
+    case KeyPasswordChecksOverLimit = 'keyPasswordChecksOverLimit';
+
+    /**
+     * A frontend's key past its number of sign-in and reset links an hour asked for browsers not yet known
+     * to the address typed (SEC-28, SEC-63): such requests from a connection address new to it are refused
+     * until the hour is over but for each address's one link an interval, those from the frontend's own
+     * server go on, and a known browser goes on.
+     */
+    case KeyLinkRequestsOverLimit = 'keyLinkRequestsOverLimit';
+
+    /**
+     * A frontend's key past its number of browsers' sessions opened a minute (SEC-28, SEC-63): a call
+     * through it that names no browser is refused until the minute is over.
+     */
+    case KeyBrowsersOverLimit = 'keyBrowsersOverLimit';
+
+    /**
+     * A first-party frontend's key, which passes on what people type to sign in, still working after its
+     * maker is gone, suspended or no longer holds every permission it was given (SEC-28, API-17): it goes
+     * on working, so that nobody is locked out, and is counted once, naming the key, for a current system
+     * admin to make a new key and revoke this one.
+     */
+    case MarkedKeyOutlivesMaker = 'markedKeyOutlivesMaker';
+}

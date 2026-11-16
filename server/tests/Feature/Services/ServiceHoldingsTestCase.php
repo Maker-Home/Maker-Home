@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Services;
 
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Requests\PagedListRequest;
@@ -50,7 +50,7 @@ abstract class ServiceHoldingsTestCase extends PaymentsTestCase
         parent::setUp();
         // The ledger's and the payments part's bases set every part's handler of a paid line and follow-up
         // of a charge aside; this one puts the holdings' back, the ones under test.
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::ServiceTaken, function (Charge $charge): void {
             $this->app->make(ServiceHoldings::class)->undoFailedTakes($charge);
         });

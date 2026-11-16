@@ -75,7 +75,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->assertStringStartsWith('{enc:8.1}', $this->stored($second));
         $entry = DB::table('audit_entries')->where('record_public_id', $first)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
-        $this->assertSame(['commandLine', $forPerson->public_id], [$entry->actor_kind, $entry->for_person_id]);
+        $this->assertSame(['commandLine', $forPerson->public_id], [$entry->actor_type, $entry->for_person_id]);
         $calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $calls);
         $this->app->forgetInstance(WebhookSender::class);

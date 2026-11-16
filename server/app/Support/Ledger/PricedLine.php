@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 /**
  * A thing to bill as the price quote priced it (docs/design.md INT-10, PAY-69, PAY-70): the item, each
  * adjustment of a price rule with its reason, each tax by name, and the tax class it was priced in, which
- * the ledger keeps on the line so a kind moved to another class later never re-files a past sale. The ledger raises an invoice only from these. Its
+ * the ledger keeps on the line so a type moved to another class later never re-files a past sale. The ledger raises an invoice only from these. Its
  * price before tax and its total are worked out from its parts and never stored. Every amount is in the
  * item's currency, and a line keeps one sign: the price before tax of an item at nothing or above is
  * never below nothing, so a rule caps its own discount at the price and a free item takes no discount;
@@ -22,7 +22,7 @@ final readonly class PricedLine
      * @param  DueItem  $item  What is billed.
      * @param  list<PriceAdjustment>  $adjustments  What the price rules changed, in the order they ran.
      * @param  list<LineTax>  $taxes  The taxes on it, worked out after the adjustments.
-     * @param  ?string  $taxClassKey  The key of the tax class it was priced in, its own or its kind's; null
+     * @param  ?string  $taxClassKey  The key of the tax class it was priced in, its own or its type's; null
      *                                for a line in no class.
      *
      * @throws \InvalidArgumentException When an amount is in another currency, the price before tax is below

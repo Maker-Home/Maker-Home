@@ -1,6 +1,6 @@
 {{--
     The visitor's home as the approved sketch shows it (kit/sketch.blade.php): under the headline block,
-    "Coming up" with List, Month and Week, the chips, the coming days with one card of each kind, and
+    "Coming up" with List, Month and Week, the chips, the coming days with one card of each type, and
     beside them the month and two plain cards. Each card leads to the panel's page. The cards' buttons
     lead back here and the field sends nothing.
 --}}

@@ -19,10 +19,10 @@ declare(strict_types=1);
 
 use App\Contracts\ActorContext;
 use App\Contracts\AuditedRecord;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\AuditClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -54,7 +54,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, function (): void {
             foreach (self::pause()->newQuery()->orderBy('id')->get() as $pause) {
                 $pause->delete();
@@ -142,7 +142,7 @@ return new class extends Migration
              * The kind the trail names a pause by.
              */
             #[Override]
-            public function auditRecordKind(): string
+            public function auditRecordType(): string
             {
                 return 'membershipPause';
             }

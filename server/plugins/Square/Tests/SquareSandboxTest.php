@@ -54,7 +54,7 @@ use Tests\TestCase;
  *   `UPDATED_AT`), a year back by the time made, and answers a cursor it no longer keeps with 400;
  * - a payment's `refunded_money`, and its order's `net_amounts.tax_money` lowered by the tax given back;
  * - the customers of a page are read in one call (`customers/bulk-retrieve`), as `responses` by id;
- * - the kinds of a payout's entries that are a fee, and that their gross is below nothing;
+ * - the types of a payout's entries that are a fee, and that their gross is below nothing;
  * - a refund of a payment too old or under dispute is refused with `PAYMENT_NOT_REFUNDABLE` and
  *   `PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE`;
  * - Square's card fields draw and take a card under the checkout page's policy, with the style and font

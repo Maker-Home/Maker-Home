@@ -68,7 +68,7 @@ interface SecondFactorStep
      * only while this names nothing, so the mailbox alone never replaces the password of a person who has
      * a second factor.
      *
-     * @param  SignInLink  $link  The link the browser opened, of the set-up or reset kind.
+     * @param  SignInLink  $link  The link the browser opened, of the set-up or reset type.
      */
     public function forLink(SignInLink $link): ?string;
 

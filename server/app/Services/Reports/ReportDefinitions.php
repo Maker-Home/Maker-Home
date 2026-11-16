@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Contracts\Reports\ReportDefinition;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportParameter;
 use Closure;
@@ -108,7 +108,7 @@ final class ReportDefinitions
         if ($definition->pastDayClass() !== null && ! $definition->holdsPersonalData()) {
             throw new \LogicException("The report {$key} tells a person's field for a past day and says it holds no personal data.");
         }
-        if ($definition->comparesPeriods() && $definition->period() !== ReportPeriodKind::Period) {
+        if ($definition->comparesPeriods() && $definition->period() !== ReportPeriodType::Period) {
             throw new \LogicException("The report {$key} compares periods and is run for one day.");
         }
         if ($definition->numbers() === []) {

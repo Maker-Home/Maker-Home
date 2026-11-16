@@ -6,7 +6,7 @@ namespace Tests\Support\Seams;
 
 use App\Contracts\Donations\DonationOffers;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -38,6 +38,6 @@ final readonly class FakeDonationOffers implements DonationOffers
             return new Refusal(RefusalCode::CurrencyRefused, 'Donations are taken in one currency.', 'The fake takes only its own currency.');
         }
 
-        return new DueItem(InvoiceLineKind::Donation, 'sampleDonation', 'A donation', $amount);
+        return new DueItem(InvoiceLineType::Donation, 'sampleDonation', 'A donation', $amount);
     }
 }

@@ -350,7 +350,7 @@ final class DashboardTest extends AdminTestCase
     {
         return [
             'id' => 'JobJobJobJobJobJobJob1',
-            'kind' => 'hook.deliver',
+            'type' => 'hook.deliver',
             'state' => 'failed',
             'attempts' => 3,
             'nextAttemptAt' => null,

@@ -14,8 +14,8 @@ use App\Support\Settings\SettingChecks;
 
 /**
  * What still depends on a plugin (docs/design.md INT-15, INT-13, R213): a plugin is wound down or
- * switched off only when nothing would be left without it. There are two kinds of dependent, and each
- * change of state asks only the kind it would strand.
+ * switched off only when nothing would be left without it. There are two types of dependent, and each
+ * change of state asks only the type it would strand.
  *
  * - Work a setting sends to the plugin (the transport email goes by, the transport alerts are posted
  *   at, the places a queue posts to, the destination backups go to) is new work, which only a plugin
@@ -27,7 +27,7 @@ use App\Support\Settings\SettingChecks;
  *   off. A part declares one with {@see add()}.
  *
  * A change to in use strands nothing and asks neither. A plugin that does not fit is handed to nothing
- * in any state, so nothing depends on it: neither kind is asked, and an admin always has a way out of a
+ * in any state, so nothing depends on it: neither type is asked, and an admin always has a way out of a
  * broken plugin, its waiting calls included, which nothing would work. The exception is a plugin
  * that does not fit only because an update waits: closing or history only accepts its folder, so it
  * fits once changed and is asked as any other. Each check names what still depends, in words for an

@@ -12,6 +12,7 @@ use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditSensitiveValueSecrets;
+use App\Services\Audit\AuditTrailColumns;
 use App\Services\Audit\ChangedRecordsSeam;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
@@ -35,7 +36,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
  * context and the command line's actors, the working store, the trail's reader and verifier, and the
- * kinds of record whose kept-apart values are a person's, which each part registers its own models with,
+ * types of record whose kept-apart values are a person's, which each part registers its own models with,
  * the listeners told at each commit which records changed, and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
  * AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31, SEC-64).
  *
@@ -57,6 +58,7 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(AuditFingerprinter::class);
         $this->app->singleton(AuditPath::class);
         $this->app->singleton(AuditChainWriter::class);
+        $this->app->singleton(AuditTrailColumns::class);
         $this->app->singleton(PersonFieldRecords::class);
         $this->app->singleton(PersonRecordReferences::class);
         $this->app->singleton(ChangedRecordsListeners::class);

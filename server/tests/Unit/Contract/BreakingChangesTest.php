@@ -12,13 +12,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A change from the released contract that would break a client built on it is found, each kind with a
+ * A change from the released contract that would break a client built on it is found, each type with a
  * pair of small contracts, and a change that only adds is not (docs/design.md API-2, D171).
  */
 final class BreakingChangesTest extends TestCase
 {
     /**
-     * Each kind of break: what is changed, and the breaks found.
+     * Each type of break: what is changed, and the breaks found.
      *
      * @return array<string, array{0: \Closure(array<string, mixed>): array<string, mixed>, 1: list<string>}>
      */
@@ -43,7 +43,7 @@ final class BreakingChangesTest extends TestCase
             }, ['removed  readNote (GET /api/v1/notes/{noteId})  operation  released "GET /api/v1/notes/{noteId}"  generated (none)']],
             'an answer field removed' => [static function (array $contract): array {
                 unset($contract['components']['schemas']['note']['properties']['text']);
-                $contract['components']['schemas']['note']['required'] = ['id', 'kind', 'items'];
+                $contract['components']['schemas']['note']['required'] = ['id', 'type', 'items'];
 
                 return $contract;
             }, [
@@ -54,7 +54,7 @@ final class BreakingChangesTest extends TestCase
             'an answer field renamed' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['body'] = $contract['components']['schemas']['note']['properties']['text'];
                 unset($contract['components']['schemas']['note']['properties']['text']);
-                $contract['components']['schemas']['note']['required'] = ['id', 'body', 'kind', 'items'];
+                $contract['components']['schemas']['note']['required'] = ['id', 'body', 'type', 'items'];
 
                 return $contract;
             }, [
@@ -81,7 +81,7 @@ final class BreakingChangesTest extends TestCase
                 'typeChanged  addNote (POST /api/v1/notes)  responses.201.text  released {"type":["string"]}  generated {"type":["null","string"]}',
             ]],
             'an answer field that may now be missing' => [static function (array $contract): array {
-                $contract['components']['schemas']['note']['required'] = ['id', 'kind', 'items'];
+                $contract['components']['schemas']['note']['required'] = ['id', 'type', 'items'];
 
                 return $contract;
             }, [
@@ -119,13 +119,13 @@ final class BreakingChangesTest extends TestCase
                 'stricter  addNote (POST /api/v1/notes)  body.text.maxLength  released 100  generated 50',
             ]],
             'a value removed from an answer\'s list' => [static function (array $contract): array {
-                $contract['components']['schemas']['noteKind']['enum'] = ['plain'];
+                $contract['components']['schemas']['noteType']['enum'] = ['plain'];
 
                 return $contract;
             }, [
-                'enumValueRemoved  listNotes (GET /api/v1/notes)  responses.200.items[].kind.enum  released ["plain","urgent"]  generated ["plain"]',
-                'enumValueRemoved  readNote (GET /api/v1/notes/{noteId})  responses.200.kind.enum  released ["plain","urgent"]  generated ["plain"]',
-                'enumValueRemoved  addNote (POST /api/v1/notes)  responses.201.kind.enum  released ["plain","urgent"]  generated ["plain"]',
+                'enumValueRemoved  listNotes (GET /api/v1/notes)  responses.200.items[].type.enum  released ["plain","urgent"]  generated ["plain"]',
+                'enumValueRemoved  readNote (GET /api/v1/notes/{noteId})  responses.200.type.enum  released ["plain","urgent"]  generated ["plain"]',
+                'enumValueRemoved  addNote (POST /api/v1/notes)  responses.201.type.enum  released ["plain","urgent"]  generated ["plain"]',
             ]],
             'a value removed from an input\'s list' => [static function (array $contract): array {
                 $contract['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema']['properties']['colour'] = ['type' => 'string', 'maxLength' => 20, 'enum' => ['red']];
@@ -258,12 +258,12 @@ final class BreakingChangesTest extends TestCase
                 'madeOptional  deliverNote (WEBHOOK noteAdded POST)  body.hookId  released true  generated false',
             ]],
             'a named schema renamed' => [static function (array $contract): array {
-                $contract['components']['schemas']['noteSort'] = $contract['components']['schemas']['noteKind'];
-                unset($contract['components']['schemas']['noteKind']);
-                $contract['components']['schemas']['note']['properties']['kind']['$ref'] = '#/components/schemas/noteSort';
+                $contract['components']['schemas']['noteSort'] = $contract['components']['schemas']['noteType'];
+                unset($contract['components']['schemas']['noteType']);
+                $contract['components']['schemas']['note']['properties']['type']['$ref'] = '#/components/schemas/noteSort';
 
                 return $contract;
-            }, ['removed  components  components.schemas.noteKind  released "noteKind"  generated (none)']],
+            }, ['removed  components  components.schemas.noteType  released "noteType"  generated (none)']],
             'a permission asking more of whoever holds it' => [static function (array $contract): array {
                 $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'personOnly' => true, 'readsPersonalData' => true];
                 $contract['x-catalogues']['permissions']['members.person.create']['level'] = 'apart';
@@ -443,10 +443,10 @@ final class BreakingChangesTest extends TestCase
         $body['properties']['colour']['maxLength'] = 40;
         $body['properties']['text']['type'] = ['string', 'null'];
         unset($body);
-        $grown['paths']['/api/v1/notes']['get']['parameters'][] = ['name' => 'kind', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']];
+        $grown['paths']['/api/v1/notes']['get']['parameters'][] = ['name' => 'type', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']];
         $grown['components']['schemas']['note']['properties']['pinned'] = ['type' => 'boolean'];
         $grown['components']['schemas']['note']['required'][] = 'pinned';
-        $grown['components']['schemas']['noteKind']['enum'][] = 'later';
+        $grown['components']['schemas']['noteType']['enum'][] = 'later';
         $grown['paths']['/api/v1/notes']['post']['x-scopes'][] = 'integration';
         // Made public, as the code writes it: no scope, and no credential needed.
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-permission'] = 'public';
@@ -578,14 +578,14 @@ final class BreakingChangesTest extends TestCase
                         'scopes' => ['everything' => 'Everything.', 'personalToken' => 'A personal token.']]]],
                 ],
                 'schemas' => [
-                    'note' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['id', 'text', 'kind', 'items'], 'properties' => [
+                    'note' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['id', 'text', 'type', 'items'], 'properties' => [
                         'id' => ['type' => 'string'],
                         'text' => ['type' => 'string'],
-                        'kind' => ['$ref' => '#/components/schemas/noteKind'],
+                        'type' => ['$ref' => '#/components/schemas/noteType'],
                         'items' => ['type' => 'array', 'items' => ['type' => 'string']],
                         'counts' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
                     ]],
-                    'noteKind' => ['type' => 'string', 'enum' => ['plain', 'urgent']],
+                    'noteType' => ['type' => 'string', 'enum' => ['plain', 'urgent']],
                     'noteList' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['items', 'nextCursor'], 'properties' => [
                         'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/note']],
                         'nextCursor' => ['type' => ['string', 'null']],

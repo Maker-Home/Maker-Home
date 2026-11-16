@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 /**
  * The input of making a category of event (docs/design.md EVT-29): its name, and nothing else.
  */
-#[Describes('Its name, as the organization calls this kind of event.', field: 'name')]
+#[Describes('Its name, as the organization calls this type of event.', field: 'name')]
 #[Example(['name' => 'Sample category'])]
 final class CreateEventCategoryRequest extends ApiRequest
 {

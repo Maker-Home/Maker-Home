@@ -275,7 +275,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
             }
         }
 
-        return new ProcessedCall(sprintf('SES reported %s about one message, for %d address(es).', $delivery->kind === DeliveryNotice::OTHER_KIND ? $delivery->kind : 'a '.$delivery->kind, count($delivery->reports)));
+        return new ProcessedCall(sprintf('SES reported %s about one message, for %d address(es).', $delivery->type === DeliveryNotice::OTHER_TYPE ? $delivery->type : 'a '.$delivery->type, count($delivery->reports)));
     }
 
     /**

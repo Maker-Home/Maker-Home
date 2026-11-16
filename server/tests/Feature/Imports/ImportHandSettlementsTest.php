@@ -15,7 +15,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
@@ -72,7 +72,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $linked = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'w1'], $as);
 
         $linked->assertStatus(201)->assertJsonPath('personId', $person->public_id);
-        $entry = DB::table('audit_entries')->where('record_kind', 'importLink')->where('record_public_id', (string) $linked->json('id'))->where('action', 'created')->sole();
+        $entry = DB::table('audit_entries')->where('record_type', 'importLink')->where('record_public_id', (string) $linked->json('id'))->where('action', 'created')->sole();
         $this->assertSame([$admin->public_id, 'linkImportedRecord'], [$entry->actor_person_id, $entry->operation_id], 'The entry names the admin who linked it.');
         $this->assertStringContainsString($person->public_id, (string) $entry->changes, 'And the person the record is linked to.');
         $this->callOperation('POST', '/api/v1/people/'.$signsIn->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'w2'], $as)->assertStatus(201);
@@ -111,7 +111,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
             self::membershipRecord('k1:one', 'k1', 'one', $this->day(-30), $this->day(30)),
         );
         $first = $this->importFrom($source);
-        $this->assertSame(2, count(array_filter($this->notPlacedOf($first), static fn (UnplacedEntry $line): bool => $line->kind === 'people')), 'An address two people hold matches nobody.');
+        $this->assertSame(2, count(array_filter($this->notPlacedOf($first), static fn (UnplacedEntry $line): bool => $line->type === 'people')), 'An address two people hold matches nobody.');
 
         $this->permissions->reach($adminId, $third->public_id, $signsIn->public_id);
         foreach ([[$third, 'k1'], [$signsIn, 'k2']] as [$person, $reference]) {
@@ -124,8 +124,8 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertTrue($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($linked), 'And puts the source in charge of them.');
         $household = $this->app->make(Households::class)->of($linked);
         $this->assertNotNull($household);
-        $this->assertSame([$household->id, $linked->id], [$this->link($source, 'hk', ImportLinkKind::Household)->localId(), $household->payer_person_id]);
-        $membership = $this->stored(Membership::class)->whereKey($this->link($source, 'k1:one', ImportLinkKind::Membership)->localId())->sole();
+        $this->assertSame([$household->id, $linked->id], [$this->link($source, 'hk', ImportLinkType::Household)->localId(), $household->payer_person_id]);
+        $membership = $this->stored(Membership::class)->whereKey($this->link($source, 'k1:one', ImportLinkType::Membership)->localId())->sole();
         $this->assertSame([$linked->id, [[$this->day(-30), $this->day(30)]]], [$membership->person_id, $this->spansOf($membership)]);
         $kept = $this->stored(Person::class)->whereKey($signsIn->id)->sole();
         $this->assertSame([$signsIn->name, $signInAddress, $signInPhone], [$kept->name, $this->emailOf($kept), $records->phone($kept)?->value], 'One who signs in keeps their own name, address and phone.');
@@ -151,7 +151,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
             ->assertJsonPath('membershipIds', [])->assertJsonPath('householdId', null);
         $this->assertSame('no-store', $undone->headers->get('Cache-Control'));
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'u1')->sole();
-        $this->assertSame(ImportLinkEnd::Undone, $link->end_kind);
+        $this->assertSame(ImportLinkEnd::Undone, $link->end_type);
         $this->assertSame('Undone Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->name, 'The details stay as they stand.');
         $this->assertFalse($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person), 'The source is in charge of them no more.');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(404);
@@ -160,7 +160,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->callOperation('GET', '/api/v1/importRuns/'.$next->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.linkable', true)->assertJsonPath('items.0.reason', 'Its link to a person here was undone by hand, so it matches nobody and waits to be linked by hand again.');
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'u1'], $as)->assertStatus(201);
-        $this->assertSame([$right->id, null], [$this->link($source, 'u1')->person_id, $this->link($source, 'u1')->end_kind], 'Its one row now leads to the right person.');
+        $this->assertSame([$right->id, null], [$this->link($source, 'u1')->person_id, $this->link($source, 'u1')->end_type], 'Its one row now leads to the right person.');
     }
 
     public function test_an_undone_link_takes_its_records_membership_with_it_and_the_right_person_gets_one_when_linked_again(): void
@@ -176,7 +176,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         );
         $this->importFrom($source);
         $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'x1')->localId())->sole();
-        $wrongMembership = $this->stored(Membership::class)->whereKey($this->link($source, 'x1:one', ImportLinkKind::Membership)->localId())->sole();
+        $wrongMembership = $this->stored(Membership::class)->whereKey($this->link($source, 'x1:one', ImportLinkType::Membership)->localId())->sole();
         $household = $this->app->make(Households::class)->of($wrong);
         $this->assertNotNull($household);
         $right = $this->people->person();
@@ -185,10 +185,10 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $undone = $this->callOperation('DELETE', '/api/v1/people/'.$wrong->public_id.'/importLinks/'.$source->id->value, headers: $as);
 
         $undone->assertStatus(200)->assertJsonPath('sourceReferences', ['x1'])->assertJsonPath('membershipIds', [$wrongMembership->public_id])->assertJsonPath('householdId', $household->public_id);
-        $this->assertSame(ImportLinkEnd::Undone, $this->link($source, 'x1:one', ImportLinkKind::Membership)->end_kind, 'The record\'s membership link ends with its person\'s.');
+        $this->assertSame(ImportLinkEnd::Undone, $this->link($source, 'x1:one', ImportLinkType::Membership)->end_type, 'The record\'s membership link ends with its person\'s.');
         $spans = $this->spansOf($wrongMembership);
         $between = $this->importFrom($source);
-        $this->assertContains(['memberships', 'x1:one', 'The person who holds it is not placed.'], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference, $line->reason], $this->notPlacedOf($between)));
+        $this->assertContains(['memberships', 'x1:one', 'The person who holds it is not placed.'], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($between)));
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'Nothing is written to the wrong person\'s membership.');
         $this->assertContains(['households here that the source no longer gives', 0, 0], $this->comparison($between), 'The household its record still names is not gone.');
         $this->assertSame([], array_values(array_filter($this->goneOf($between), static fn (array $line): bool => $line[0] === 'households')));
@@ -197,13 +197,13 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $placed = $this->importFrom($source);
         $again = $this->importFrom($source);
 
-        $link = $this->link($source, 'x1:one', ImportLinkKind::Membership);
+        $link = $this->link($source, 'x1:one', ImportLinkType::Membership);
         $rightMembership = $this->stored(Membership::class)->whereKey($link->localId())->sole();
-        $this->assertSame([$right->id, null, 'x1'], [$rightMembership->person_id, $link->end_kind, $link->person_reference], 'The right person holds the membership the record leads to.');
+        $this->assertSame([$right->id, null, 'x1'], [$rightMembership->person_id, $link->end_type, $link->person_reference], 'The right person holds the membership the record leads to.');
         $this->assertSame([[$this->day(-30), $this->day(30)]], $this->spansOf($rightMembership));
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'The wrong person\'s membership is left as it was, for an admin to settle.');
         $this->assertSame([1, 0], [$placed->madeCount, $again->madeCount], 'Placed once, as a new one, and then unchanged.');
-        $this->assertSame($rightMembership->id, $this->link($source, 'x1:one', ImportLinkKind::Membership)->localId());
+        $this->assertSame($rightMembership->id, $this->link($source, 'x1:one', ImportLinkType::Membership)->localId());
     }
 
     public function test_an_undone_link_takes_the_wrong_member_out_of_the_household_the_source_brought_and_the_right_one_takes_the_place(): void
@@ -241,7 +241,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame($payer->id, $households->payer($household)->id);
         $this->assertNull($households->of($wrong));
         $this->assertNull($standings->personOn($wrong, $this->day(1))->membership);
-        $this->assertSame($this->link($source, 'y0:fam', ImportLinkKind::Membership)->localId(), $standings->personOn($right, $this->day(1))->membership?->id);
+        $this->assertSame($this->link($source, 'y0:fam', ImportLinkType::Membership)->localId(), $standings->personOn($right, $this->day(1))->membership?->id);
     }
 
     public function test_an_undone_payers_link_leaves_them_paying_until_the_next_run_gives_the_household_to_the_right_person_and_takes_them_out(): void
@@ -259,7 +259,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->importFrom($source);
         $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'z1')->localId())->sole();
         $member = $this->stored(Person::class)->whereKey($this->link($source, 'z2')->localId())->sole();
-        $shared = $this->link($source, 'z1:fam', ImportLinkKind::Membership)->localId();
+        $shared = $this->link($source, 'z1:fam', ImportLinkType::Membership)->localId();
         $households = $this->app->make(Households::class);
         $standings = $this->app->make(StandingService::class);
         $household = $households->of($wrong);
@@ -327,20 +327,20 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->mapPlans($source, ['one' => $plan]);
         $this->held->hold($source->name(), self::personRecord('s1', 'Settled Sample'), self::membershipRecord('s1:one', 's1', 'one', $this->day(-30), $this->day(30)));
         $this->importFrom($source);
-        $membership = $this->link($source, 's1:one', ImportLinkKind::Membership);
+        $membership = $this->link($source, 's1:one', ImportLinkType::Membership);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s1', 'Settled Sample'));
         $run = $this->importFrom($source);
         $this->assertSame('memberships 0 1', $this->goneLine($run, 'memberships here that the source no longer gives'), $this->dump($run));
-        $body = ['pluginId' => $source->id->value, 'kind' => 'memberships', 'sourceReference' => 's1:one', 'endsOn' => $this->day(-1)];
+        $body = ['pluginId' => $source->id->value, 'type' => 'memberships', 'sourceReference' => 's1:one', 'endsOn' => $this->day(-1)];
 
         $this->callOperation('POST', '/api/v1/importSettlements', [...$body, 'reason' => 'x'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->callOperation('POST', '/api/v1/importSettlements', [...$body, 'kind' => 'people', 'sourceReference' => 's1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', '/api/v1/importSettlements', [...$body, 'type' => 'people', 'sourceReference' => 's1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $settled = $this->callOperation('POST', '/api/v1/importSettlements', $body, $as);
 
         $settled->assertStatus(204);
         $this->assertSame('no-store', $settled->headers->get('Cache-Control'));
-        $this->assertSame(ImportLinkEnd::Settled, $this->stored(ImportLink::class)->whereKey($membership->id)->sole()->end_kind);
+        $this->assertSame(ImportLinkEnd::Settled, $this->stored(ImportLink::class)->whereKey($membership->id)->sole()->end_type);
         $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->localId())->get();
         $this->assertSame([$this->day(-1)], array_values(array_map(fn (MembershipPeriod $period): ?string => $this->app->make(Memberships::class)->paidThrough($period), $spans->all())));
         $this->callOperation('POST', '/api/v1/importSettlements', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -369,14 +369,14 @@ final class ImportHandSettlementsTest extends ImportsTestCase
             self::membershipRecord('p2:fam', 'p2', 'fam', $this->day(-30), $this->day(30)),
         );
         $this->importFrom($source);
-        $billedHere = $this->stored(Membership::class)->whereKey($this->link($source, 't2:one', ImportLinkKind::Membership)->localId())->sole();
+        $billedHere = $this->stored(Membership::class)->whereKey($this->link($source, 't2:one', ImportLinkType::Membership)->localId())->sole();
         $this->app->make(Memberships::class)->changeBiller($billedHere, MembershipBiller::Here);
-        $shared = $this->stored(Membership::class)->whereKey($this->link($source, 'p1:fam', ImportLinkKind::Membership)->localId())->sole();
+        $shared = $this->stored(Membership::class)->whereKey($this->link($source, 'p1:fam', ImportLinkType::Membership)->localId())->sole();
         $p2 = $this->stored(Person::class)->whereKey($this->link($source, 'p2')->localId())->sole();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), $bundle('t1', null, false), $bundle('t2', null, false), $bundle('p1', 'hb', true), $bundle('q2', 'hc', false), $bundle('r1', null, false));
         $run = $this->importFrom($source);
-        $settle = fn (string $kind, string $reference, ?string $endsOn = null): TestResponse => $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'kind' => $kind, 'sourceReference' => $reference, ...($endsOn === null ? [] : ['endsOn' => $endsOn])], $as);
+        $settle = fn (string $type, string $reference, ?string $endsOn = null): TestResponse => $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'type' => $type, 'sourceReference' => $reference, ...($endsOn === null ? [] : ['endsOn' => $endsOn])], $as);
         $counts = $this->counts();
 
         $settle('memberships', 't2:one', $this->day(-1))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
@@ -401,14 +401,14 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $settle('people', 'p2')->assertStatus(204);
         $settle('households', 'hr')->assertStatus(204);
 
-        $entries = DB::table('audit_entries')->where('id', '>', $last)->whereIn('record_kind', ['importLink', 'membershipPeriodCorrection', 'householdMember'])->get();
+        $entries = DB::table('audit_entries')->where('id', '>', $last)->whereIn('record_type', ['importLink', 'membershipPeriodCorrection', 'householdMember'])->get();
         $this->assertNotEmpty($entries);
         foreach ($entries as $entry) {
-            $this->assertSame([$adminId->value, 'settleGoneImportRecord'], [$entry->actor_person_id, $entry->operation_id], 'Each entry of a settlement names the admin and the operation: '.$entry->record_kind);
+            $this->assertSame([$adminId->value, 'settleGoneImportRecord'], [$entry->actor_person_id, $entry->operation_id], 'Each entry of a settlement names the admin and the operation: '.$entry->record_type);
         }
-        $this->assertSame(['householdMember', 'importLink', 'membershipPeriodCorrection'], array_values(array_unique($entries->pluck('record_kind')->sort()->all())));
-        foreach (['p1:fam' => ImportLinkKind::Membership, 'p2:fam' => ImportLinkKind::Membership, 'p2' => ImportLinkKind::Person, 'hr' => ImportLinkKind::Household] as $reference => $kind) {
-            $this->assertSame(ImportLinkEnd::Settled, $this->link($source, $reference, $kind)->end_kind, $reference);
+        $this->assertSame(['householdMember', 'importLink', 'membershipPeriodCorrection'], array_values(array_unique($entries->pluck('record_type')->sort()->all())));
+        foreach (['p1:fam' => ImportLinkType::Membership, 'p2:fam' => ImportLinkType::Membership, 'p2' => ImportLinkType::Person, 'hr' => ImportLinkType::Household] as $reference => $type) {
+            $this->assertSame(ImportLinkEnd::Settled, $this->link($source, $reference, $type)->end_type, $reference);
         }
         $standings = $this->app->make(StandingService::class);
         $this->assertSame(Standing::Grace, $standings->membershipAt($shared, $this->app->make(MembershipDays::class)->momentOf($this->day(0))), 'Ended yesterday, a membership the source bills reads grace for its plan\'s grace days, as the field says.');
@@ -436,7 +436,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/importRefreshes/'.$refresh->publicId->value.'?x=1', headers: $as)->assertStatus(400);
     }
 
-    public function test_a_refresh_counts_by_kind_alone_and_names_no_plan_or_standing_of_its_person(): void
+    public function test_a_refresh_counts_by_type_alone_and_names_no_plan_or_standing_of_its_person(): void
     {
         $source = $this->source();
         [, $as] = $this->signedIn([Permission::SystemImportView]);
@@ -449,7 +449,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $refresh = $this->importFrom($source, false, $person);
 
         $measures = array_column((array) $this->callOperation('GET', '/api/v1/importRuns/'.$refresh->publicId->value, headers: $as)->assertStatus(200)->json('comparison'), 'measure');
-        $this->assertSame(['people', 'households', 'memberships'], $measures, 'Counts by kind, and no line by plan or by standing.');
+        $this->assertSame(['people', 'households', 'memberships'], $measures, 'Counts by type, and no line by plan or by standing.');
         $wholeMeasures = array_column((array) $this->callOperation('GET', '/api/v1/importRuns/'.$whole->publicId->value, headers: $as)->assertStatus(200)->json('comparison'), 'measure');
         $this->assertContains("memberships on {$plan->name} that are good", $wholeMeasures, 'A whole run still counts by plan and standing.');
     }
@@ -541,15 +541,15 @@ final class ImportHandSettlementsTest extends ImportsTestCase
     }
 
     /**
-     * A source's link of a kind.
+     * A source's link of a type.
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  string  $outsideId  The source's id.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      */
-    private function link(InstalledPlugin $source, string $outsideId, ImportLinkKind $kind = ImportLinkKind::Person): ImportLink
+    private function link(InstalledPlugin $source, string $outsideId, ImportLinkType $type = ImportLinkType::Person): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $outsideId)->sole();
     }
 
     /**
@@ -585,12 +585,12 @@ final class ImportHandSettlementsTest extends ImportsTestCase
      * The lines of a run listing what the source no longer gives.
      *
      * @param  ImportRunRecord  $run  The run.
-     * @return list<array{0: string, 1: string, 2: string}> Kind, reference and reason.
+     * @return list<array{0: string, 1: string, 2: string}> Type, reference and reason.
      */
     private function goneOf(ImportRunRecord $run): array
     {
         return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->orderBy('id')->get()
-            ->map(static fn (object $row): array => [(string) $row->kind, (string) $row->source_reference, (string) $row->reason])->all());
+            ->map(static fn (object $row): array => [(string) $row->type, (string) $row->source_reference, (string) $row->reason])->all());
     }
 
     /**

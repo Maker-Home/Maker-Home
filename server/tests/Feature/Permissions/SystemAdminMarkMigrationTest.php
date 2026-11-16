@@ -38,10 +38,10 @@ final class SystemAdminMarkMigrationTest extends PermissionsTestCase
 
             $this->assertContains(Permission::SystemSignInPass, $this->apart($role));
             $this->assertContains(Permission::SystemGlobalAdmin, $this->apart($role));
-            $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_kind', 'cause']);
+            $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_type', 'cause']);
             $this->assertNotEmpty($entries, 'The change is on the audit path.');
             foreach ($entries as $entry) {
-                $this->assertSame(['system', 'install:startingRoles'], [$entry->actor_kind, $entry->cause]);
+                $this->assertSame(['system', 'install:startingRoles'], [$entry->actor_type, $entry->cause]);
             }
 
             $last = (int) DB::table('audit_entries')->max('id');

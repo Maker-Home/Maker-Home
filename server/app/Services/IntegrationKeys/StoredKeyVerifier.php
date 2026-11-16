@@ -6,9 +6,9 @@ namespace App\Services\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\NamedLock;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Enums\IntegrationKeys\KeyAddressSeen;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\AuditPath;
 use App\Services\RateLimits\SecurityEvents;
@@ -107,7 +107,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
         }
         $this->health->stamp($key, StatedClient::of($userAgent));
         $seen = $this->addresses->count($key, $calledFrom);
-        if (IntegrationKeyKind::marked($key->givenPermissions())) {
+        if (IntegrationKeyType::marked($key->givenPermissions())) {
             $this->watchMarked($key, $seen, KeyAddresses::countedAs($calledFrom));
         }
 
@@ -149,7 +149,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
         }
         $claim = $key->public_id.' '.$key->made_by_person;
         if (! $this->keys->standingOf($key)->outlivesMaker) {
-            $this->events->forget(SecurityEventKind::MarkedKeyOutlivesMaker, $claim);
+            $this->events->forget(SecurityEventType::MarkedKeyOutlivesMaker, $claim);
 
             return;
         }
@@ -157,12 +157,12 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
             if (! $this->locks->takeForTransaction('integrationKey.outlivesMaker.'.$key->id, self::CLAIM_WAIT_SECONDS, $this->database)) {
                 return false;
             }
-            foreach ($this->events->aboutKeys([SecurityEventKind::MarkedKeyOutlivesMaker], [$key->public_id], self::MAKERS_READ) as $reported) {
+            foreach ($this->events->aboutKeys([SecurityEventType::MarkedKeyOutlivesMaker], [$key->public_id], self::MAKERS_READ) as $reported) {
                 if ($reported->subject === $claim) {
                     return false;
                 }
             }
-            $this->events->countRefusal(SecurityEventKind::MarkedKeyOutlivesMaker, $claim);
+            $this->events->countRefusal(SecurityEventType::MarkedKeyOutlivesMaker, $claim);
 
             return true;
         });

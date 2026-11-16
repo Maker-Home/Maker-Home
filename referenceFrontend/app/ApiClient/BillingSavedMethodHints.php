@@ -14,14 +14,14 @@ final readonly class BillingSavedMethodHints
     /**
      * The fields, as the contract names them.
      *
-     * @param  PaymentMethodKind|string  $kind  What it draws on.
+     * @param  PaymentMethodType|string  $type  What it draws on.
      * @param  string|null  $brand  Its brand as the payment company names it; null where it gave none.
      * @param  string|null  $lastFour  The last four digits of its number; null where the payment company gave none.
      * @param  int|null  $expiryMonth  The month it expires, 1 to 12; null for one that does not.
      * @param  int|null  $expiryYear  The year it expires; null for one that does not.
      */
     public function __construct(
-        public PaymentMethodKind|string $kind,
+        public PaymentMethodType|string $type,
         public ?string $brand,
         public ?string $lastFour,
         public ?int $expiryMonth,
@@ -38,7 +38,7 @@ final readonly class BillingSavedMethodHints
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(PaymentMethodKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(PaymentMethodType::class, Decode::asString(Decode::field($data, 'type'))),
             brand: (Decode::field($data, 'brand')) === null ? null : Decode::asString(Decode::field($data, 'brand')),
             lastFour: (Decode::field($data, 'lastFour')) === null ? null : Decode::asString(Decode::field($data, 'lastFour')),
             expiryMonth: (Decode::field($data, 'expiryMonth')) === null ? null : Decode::asInt(Decode::field($data, 'expiryMonth')),
@@ -54,7 +54,7 @@ final readonly class BillingSavedMethodHints
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof PaymentMethodKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof PaymentMethodType ? $this->type->value : $this->type);
         $fields['brand'] = $this->brand;
         $fields['lastFour'] = $this->lastFour;
         $fields['expiryMonth'] = $this->expiryMonth;

@@ -7,7 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\WorkingTable;
@@ -53,8 +53,8 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->runLastJob($person);
 
         $asked->assertStatus(202)->assertJsonPath('phone', '+15550106401')->assertJsonPath('confirmed', false);
-        $this->assertTrue(CarbonImmutable::parse((string) $asked->json('codeEndsAt'))->equalTo(CarbonImmutable::now()->addSeconds(PhoneConfirmationSettings::DEFAULT_LIFETIME_SECONDS)), 'The code works for ten minutes.');
-        $this->assertSame(['phone', 'confirmed', 'codeEndsAt'], array_keys((array) $asked->json()));
+        $this->assertTrue(CarbonImmutable::parse((string) $asked->json('codeExpiresAt'))->equalTo(CarbonImmutable::now()->addSeconds(PhoneConfirmationSettings::DEFAULT_LIFETIME_SECONDS)), 'The code works for ten minutes.');
+        $this->assertSame(['phone', 'confirmed', 'codeExpiresAt'], array_keys((array) $asked->json()));
         $this->assertSame([['text', '+15550106401']], $this->carried(), 'One text, to the number on record, and nothing by email though the person has an address.');
         $text = $this->outbox->carried[0]['message']->text;
         $this->assertStringContainsString('10 minutes', $text);
@@ -70,7 +70,7 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
     {
         [$person, $own] = $this->asker();
         $number = $this->phone($person, '+1 555 010 6402');
-        $this->report('outside-'.bin2hex(random_bytes(4)), '+15550106402', DeliveryReportKind::Bounced, true);
+        $this->report('outside-'.bin2hex(random_bytes(4)), '+15550106402', DeliveryReportType::Bounced, true);
         $doNotSend = $this->app->make(DoNotSend::class);
         $this->assertNotNull($doNotSend->reasonFor('+15550106402'));
 
@@ -97,7 +97,7 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         [$person, $own] = $this->asker();
         $this->phone($person, '+1 555 010 6403');
 
-        $this->ask($person, $own)->assertStatus(202)->assertJsonPath('confirmed', true)->assertJsonPath('codeEndsAt', null);
+        $this->ask($person, $own)->assertStatus(202)->assertJsonPath('confirmed', true)->assertJsonPath('codeExpiresAt', null);
 
         $this->assertSame([], $this->queuedFor($person), 'Nothing is sent.');
         $this->assertSame('confirmed', self::outcome($this->answer($person, '000000')), 'With no code standing, the answer is done, unchecked.');

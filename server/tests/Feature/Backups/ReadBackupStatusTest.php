@@ -6,7 +6,7 @@ namespace Tests\Feature\Backups;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\RestoreTester;
 use App\Support\Backups\BackupSettings;
@@ -36,7 +36,7 @@ final class ReadBackupStatusTest extends BackupsTestCase
         $test = $this->app->make(RestoreTester::class)->test();
 
         $answer = $this->callOperation('GET', '/api/v1/backups/status', headers: $as);
-        $files = DB::table('backup_runs')->where('batch', $good->batch)->where('contents', BackupKind::StoredFiles->value)->first(['name', 'size_bytes', 'finished_at']);
+        $files = DB::table('backup_runs')->where('batch', $good->batch)->where('contents', BackupType::StoredFiles->value)->first(['name', 'size_bytes', 'finished_at']);
         $this->assertNotNull($files);
 
         $answer->assertStatus(200);

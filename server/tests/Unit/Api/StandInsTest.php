@@ -6,7 +6,7 @@ namespace Tests\Unit\Api;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -56,7 +56,7 @@ final class StandInsTest extends TestCase
     public function test_nothing_is_permitted_and_no_field_is_shown(): void
     {
         $answer = new RefusingPermissionAnswer;
-        $caller = new Caller(CredentialKind::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat("\5", 16)));
+        $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat("\5", 16)));
 
         $this->assertSame('permissionMissing', $answer->forOperation($caller, Permission::SystemJobView)->codeText());
         $this->assertNotTrue($answer->forRecord($caller, Permission::SystemJobView, new \stdClass));
@@ -84,7 +84,7 @@ final class StandInsTest extends TestCase
     public function test_a_caller_whose_facts_do_not_fit_together_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new Caller(CredentialKind::Token, PublicId::fromBits(str_repeat("\7", 16)));
+        new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\7", 16)));
     }
 
     /**

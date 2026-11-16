@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Search;
 
-use App\Enums\Search\SearchConditionKind;
+use App\Enums\Search\SearchConditionType;
 
 /**
  * One condition of an ask (docs/design.md ADM-13): the server's own, written by a source for its caller,
@@ -15,24 +15,24 @@ final readonly class SearchCondition
 {
     /**
      * @param  string  $field  The field it is on, which its collection declares as a condition.
-     * @param  SearchConditionKind  $kind  How it compares.
+     * @param  SearchConditionType  $type  How it compares.
      * @param  string|int|bool|list<string|int>  $value  What it compares with: a list for one of, a whole
      *                                                   number for above and below, one value for equals.
      *
-     * @throws \InvalidArgumentException When the value does not fit the kind.
+     * @throws \InvalidArgumentException When the value does not fit the type.
      */
     public function __construct(
         public string $field,
-        public SearchConditionKind $kind,
+        public SearchConditionType $type,
         public string|int|bool|array $value,
     ) {
-        $fits = match ($kind) {
-            SearchConditionKind::Equals => ! is_array($value),
-            SearchConditionKind::OneOf => is_array($value) && $value !== [],
-            SearchConditionKind::Above, SearchConditionKind::Below => is_int($value),
+        $fits = match ($type) {
+            SearchConditionType::Equals => ! is_array($value),
+            SearchConditionType::OneOf => is_array($value) && $value !== [],
+            SearchConditionType::Above, SearchConditionType::Below => is_int($value),
         };
         if (! $fits) {
-            throw new \InvalidArgumentException("A condition {$kind->value} on {$field} does not take that value.");
+            throw new \InvalidArgumentException("A condition {$type->value} on {$field} does not take that value.");
         }
     }
 
@@ -44,7 +44,7 @@ final readonly class SearchCondition
      */
     public static function equals(string $field, string|int|bool $value): self
     {
-        return new self($field, SearchConditionKind::Equals, $value);
+        return new self($field, SearchConditionType::Equals, $value);
     }
 
     /**
@@ -55,7 +55,7 @@ final readonly class SearchCondition
      */
     public static function oneOf(string $field, array $values): self
     {
-        return new self($field, SearchConditionKind::OneOf, $values);
+        return new self($field, SearchConditionType::OneOf, $values);
     }
 
     /**
@@ -66,7 +66,7 @@ final readonly class SearchCondition
      */
     public static function above(string $field, int $value): self
     {
-        return new self($field, SearchConditionKind::Above, $value);
+        return new self($field, SearchConditionType::Above, $value);
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class SearchCondition
      */
     public static function below(string $field, int $value): self
     {
-        return new self($field, SearchConditionKind::Below, $value);
+        return new self($field, SearchConditionType::Below, $value);
     }
 
     /**
@@ -93,11 +93,11 @@ final readonly class SearchCondition
         }
         $values = is_array($held) ? $held : [$held];
 
-        return match ($this->kind) {
-            SearchConditionKind::Equals => in_array($this->value, $values, true),
-            SearchConditionKind::OneOf => is_array($this->value) && self::anyOf($values, $this->value),
-            SearchConditionKind::Above => is_int($held) && $held > $this->value,
-            SearchConditionKind::Below => is_int($held) && $held < $this->value,
+        return match ($this->type) {
+            SearchConditionType::Equals => in_array($this->value, $values, true),
+            SearchConditionType::OneOf => is_array($this->value) && self::anyOf($values, $this->value),
+            SearchConditionType::Above => is_int($held) && $held > $this->value,
+            SearchConditionType::Below => is_int($held) && $held < $this->value,
         };
     }
 

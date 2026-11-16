@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
  * rules, an end is still to come. Whether the maker may give those permissions, and whether the key may
  * name that client, is the operation's to answer.
  */
-#[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'expiresAt', checkedBeyondRules: true)]
 #[Describes('The id of the registered client a first-party frontend\'s key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.', field: 'clientId')]
 #[Example(['name' => 'Frontend key', 'permissions' => ['system.callerAddress.state']])]
 final class MakeIntegrationKeyRequest extends ApiRequest
@@ -41,8 +41,8 @@ final class MakeIntegrationKeyRequest extends ApiRequest
             'name' => ['required', 'string', 'min:1', 'max:'.IntegrationKeyFields::NAME_LENGTH],
             'permissions' => ['required', 'list', 'min:1', 'max:'.IntegrationKeyFields::MOST_PERMISSIONS],
             'permissions.*' => [Rule::enum(Permission::class)],
-            'endsAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
-            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
+            'expiresAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
+            'heartbeatIntervalSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
             'clientId' => ['sometimes', 'string', self::CLIENT_ID_PATTERN],
         ];
     }
@@ -55,10 +55,10 @@ final class MakeIntegrationKeyRequest extends ApiRequest
      */
     public function after(ClockInterface $clock): array
     {
-        return ['endsAt' => function (Validator $validator) use ($clock): void {
-            $endsAt = $this->input('endsAt');
-            if ($validator->errors()->isEmpty() && is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
-                $validator->errors()->add('endsAt', 'A key ends later than now.');
+        return ['expiresAt' => function (Validator $validator) use ($clock): void {
+            $expiresAt = $this->input('expiresAt');
+            if ($validator->errors()->isEmpty() && is_string($expiresAt) && CarbonImmutable::parse($expiresAt)->lessThanOrEqualTo($clock->now())) {
+                $validator->errors()->add('expiresAt', 'A key ends later than now.');
             }
         }];
     }
@@ -86,19 +86,19 @@ final class MakeIntegrationKeyRequest extends ApiRequest
     /**
      * When it stops working; null for no end.
      */
-    public function endsAt(): ?\DateTimeImmutable
+    public function expiresAt(): ?\DateTimeImmutable
     {
-        $endsAt = $this->validated('endsAt');
+        $expiresAt = $this->validated('expiresAt');
 
-        return is_string($endsAt) ? CarbonImmutable::parse($endsAt)->utc()->toDateTimeImmutable() : null;
+        return is_string($expiresAt) ? CarbonImmutable::parse($expiresAt)->utc()->toDateTimeImmutable() : null;
     }
 
     /**
      * How often it is expected to call at least; null for no expectation.
      */
-    public function expectedEverySeconds(): ?int
+    public function heartbeatIntervalSeconds(): ?int
     {
-        $seconds = $this->validated('expectedEverySeconds');
+        $seconds = $this->validated('heartbeatIntervalSeconds');
 
         return is_int($seconds) ? $seconds : null;
     }

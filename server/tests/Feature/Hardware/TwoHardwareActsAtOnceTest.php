@@ -59,7 +59,7 @@ final class TwoHardwareActsAtOnceTest extends HardwareTestCase
         foreach (range(1, 3) as $round) {
             $toolId = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value], $admin['headers'])->assertStatus(201)->json('id');
             foreach (range(1, 7) as $piece) {
-                $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$piece, 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
+                $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$piece, 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
             }
             $first = $this->addReader($admin['headers']);
             $second = $this->addReader($admin['headers']);

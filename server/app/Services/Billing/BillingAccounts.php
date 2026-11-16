@@ -10,7 +10,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Billing\BillingAccountSummary;
@@ -87,7 +87,7 @@ final readonly class BillingAccounts
         $things = $this->schedule->billedThings($payer->public_id, $today);
         $memberships = [];
         foreach ($things as $thing) {
-            if ($thing->kind === InvoiceLineKind::MembershipTerm) {
+            if ($thing->type === InvoiceLineType::MembershipTerm) {
                 $membership = $this->memberships->find($thing->forId);
                 if ($membership instanceof Membership) {
                     $memberships[$thing->forId] = $membership;
@@ -99,7 +99,7 @@ final readonly class BillingAccounts
         $method = $this->methods->savedFor($payer);
         $hints = $method === null || $this->permissions->forRecord($caller, Permission::MoneyPaymentMethodView, $payer) !== true
             ? null
-            : new BillingSavedMethodHints($method->kind, $method->brand, $method->last_four, $method->expiry_month, $method->expiry_year);
+            : new BillingSavedMethodHints($method->type, $method->brand, $method->last_four, $method->expiry_month, $method->expiry_year);
 
         return new BillingAccountSummary(
             $payer->publicId(),
@@ -247,7 +247,7 @@ final readonly class BillingAccounts
         return new BillingNextCharge(
             $dueOn,
             array_map(static fn (PricedLine $line): BillingChargeLine => new BillingChargeLine(
-                $line->item->kind,
+                $line->item->type,
                 $line->item->forId,
                 $line->item->words,
                 MoneyAnswer::of($line->beforeTax()),

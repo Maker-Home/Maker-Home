@@ -184,7 +184,7 @@ final readonly class KeySummaries
         foreach (IntegrationKey::query()->where('created_at', '>=', $from->utc())->where('created_at', '<', $to->utc())->orderBy('id')->get() as $key) {
             $made[] = ['shortId' => $key->short_code, 'name' => $key->name];
         }
-        $replacedIds = $this->audit->changedBetween((new IntegrationKey)->auditRecordKind(), 'secretHash', $from, $to);
+        $replacedIds = $this->audit->changedBetween((new IntegrationKey)->auditRecordType(), 'secretHash', $from, $to);
         $keys = $replacedIds === [] ? [] : IntegrationKey::query()->whereIn('public_id', $replacedIds)->get()->keyBy('public_id')->all();
         $replaced = [];
         foreach ($replacedIds as $id) {

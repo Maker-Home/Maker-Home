@@ -62,7 +62,7 @@ final readonly class PasskeySetUpFlows
     /**
      * Begin a set-up in the browser the request names, for the sign-in session it is signed in to: the
      * options for the browser's call, leaving out the passkeys the person has at this address. A set-up
-     * that waited there before, of either kind, is replaced.
+     * that waited there before, of either type, is replaced.
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  SignInSession  $session  The sign-in session the browser is signed in to.
@@ -78,7 +78,7 @@ final readonly class PasskeySetUpFlows
 
     /**
      * Note a set-up in the browser the request names, for the sign-in session it is signed in to, with
-     * whether the person has a second factor now. A set-up that waited there before, of either kind, is
+     * whether the person has a second factor now. A set-up that waited there before, of either type, is
      * replaced.
      *
      * @param  Request  $request  The request, with the browser's session.

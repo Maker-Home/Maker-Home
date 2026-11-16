@@ -7,7 +7,7 @@ namespace App\Services\IntegrationKeys;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\IntegrationKeys\KeyAddressSeen;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Where each integration key calls from (docs/design.md SEC-28, API-22): the one place a key's addresses
  * and its calls are counted, in the working table `key_addresses`, and where a key calling from an
- * address it has not called from before raises a security event of its own kind.
+ * address it has not called from before raises a security event of its own type.
  *
  * An address is kept as a rate limit counts it (SEC-7): an IPv4 address as it is, an IPv6 one by its
  * /64, so a host that moves inside its own network is not new. Every address of a private network or of
@@ -134,7 +134,7 @@ final readonly class KeyAddresses
                 if ($seenHereLately) {
                     return KeyAddressSeen::Known;
                 }
-                $this->events->countRefusal(SecurityEventKind::KeyNewAddress, $key->public_id.' '.$address);
+                $this->events->countRefusal(SecurityEventType::KeyNewAddress, $key->public_id.' '.$address);
 
                 return KeyAddressSeen::New;
             });

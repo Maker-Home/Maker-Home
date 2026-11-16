@@ -78,11 +78,11 @@ final class ShopStewardTest extends ShopsTestCase
         $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['shopId' => null], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'Belt off'], $steward['headers'])->assertStatus(200)->assertJsonPath('inService', false);
 
-        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader here', 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $steward['headers'])->assertStatus(201);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader here', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $steward['headers'])->assertStatus(201);
         $this->assertSame([$toolId, $own], [$added->json('hardware.location.id'), $added->json('hardware.shop.id')]);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader nowhere', 'kind' => 'reader'], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader for the shop', 'kind' => 'reader', 'shopId' => $own], $steward['headers'])->assertStatus(201)->assertJsonPath('hardware.shop.id', $own);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader there', 'kind' => 'reader', 'shopId' => $other], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader nowhere', 'type' => 'reader'], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader for the shop', 'type' => 'reader', 'shopId' => $own], $steward['headers'])->assertStatus(201)->assertJsonPath('hardware.shop.id', $own);
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader there', 'type' => 'reader', 'shopId' => $other], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
     public function test_a_steward_moves_hardware_within_their_shop_and_never_into_or_out_of_it(): void
@@ -102,7 +102,7 @@ final class ShopStewardTest extends ShopsTestCase
         $this->locate($steward['headers'], $piece['id'], 'tool', $elsewhere)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->locate($steward['headers'], $piece['id'], 'area', $loneArea)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('DELETE', '/api/v1/hardware/'.$piece['id'].'/location', headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $theirs = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Bench reader', 'kind' => 'reader', 'location' => ['type' => 'tool', 'id' => $first]], $steward['headers'])->assertStatus(201)->json('hardware.id');
+        $theirs = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Bench reader', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $first]], $steward['headers'])->assertStatus(201)->json('hardware.id');
         $this->callOperation('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $steward['headers'])->assertStatus(200)->assertJsonPath('location', null);
         $this->callOperation('GET', '/api/v1/hardware/'.$theirs, headers: $steward['headers'])->assertStatus(200)->assertJsonPath('shop.id', $own);
     }

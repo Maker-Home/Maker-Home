@@ -7,9 +7,9 @@ namespace App\Services\SecondFactorPages;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
-use App\Enums\FrontendSignIn\SecondFactorStepKind;
-use App\Enums\SecondFactor\SecondFactorKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\FrontendSignIn\SecondFactorStepType;
+use App\Enums\SecondFactor\SecondFactorType;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
@@ -95,13 +95,13 @@ final readonly class StepFlows
      * ends: never read as having none.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorStepKind  $step  Which step.
+     * @param  SecondFactorStepType  $step  Which step.
      */
-    public function begin(Request $request, SecondFactorStepKind $step): StepOffer|StepOutcome
+    public function begin(Request $request, SecondFactorStepType $step): StepOffer|StepOutcome
     {
         return match ($step) {
-            SecondFactorStepKind::SignIn => $this->beginSignIn($request),
-            SecondFactorStepKind::Link => $this->beginLink($request),
+            SecondFactorStepType::SignIn => $this->beginSignIn($request),
+            SecondFactorStepType::Link => $this->beginLink($request),
         };
     }
 
@@ -117,18 +117,18 @@ final readonly class StepFlows
      * `signInRanOut` where the link no longer works.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorStepKind  $step  Which step.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorStepType  $step  Which step.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey ({@see takeCeremony()}).
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
-    public function answer(Request $request, SecondFactorStepKind $step, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    public function answer(Request $request, SecondFactorStepType $step, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
     {
         return match ($step) {
-            SecondFactorStepKind::SignIn => $this->answerSignIn($request, $way, $answer, $ceremony),
-            SecondFactorStepKind::Link => $this->answerLink($request, $way, $answer, $ceremony),
+            SecondFactorStepType::SignIn => $this->answerSignIn($request, $way, $answer, $ceremony),
+            SecondFactorStepType::Link => $this->answerLink($request, $way, $answer, $ceremony),
         };
     }
 
@@ -137,9 +137,9 @@ final readonly class StepFlows
      * null when none is kept.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorStepKind  $step  Which step.
+     * @param  SecondFactorStepType  $step  Which step.
      */
-    public function takeCeremony(Request $request, SecondFactorStepKind $step): ?string
+    public function takeCeremony(Request $request, SecondFactorStepType $step): ?string
     {
         return KeptInBrowser::takeCeremony($request->session(), $step->value);
     }
@@ -156,7 +156,7 @@ final readonly class StepFlows
         if (! $person instanceof Person) {
             return $this->ranOut($request);
         }
-        $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepKind::SignIn->value, $person);
+        $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepType::SignIn->value, $person);
         if ($offer->ways === []) {
             if ($this->step->forSignIn($signIn) === null) {
                 return $this->ranOut($request);
@@ -183,7 +183,7 @@ final readonly class StepFlows
         if ($this->step->forLink($link) === null) {
             return StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
         }
-        $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepKind::Link->value, $person);
+        $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepType::Link->value, $person);
 
         return $offer->ways === [] ? self::noWayHere() : $offer;
     }
@@ -192,13 +192,13 @@ final readonly class StepFlows
      * The sign-in step answered.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
-    private function answerSignIn(Request $request, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    private function answerSignIn(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
     {
         $pressedAs = self::pressedAs($request);
         $from = AddressFacts::of($request)->callerAddress();
@@ -241,11 +241,11 @@ final readonly class StepFlows
      * The link's step answered.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @param  SecondFactorKind  $way  What the person answered with.
+     * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
      */
-    private function answerLink(Request $request, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    private function answerLink(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
     {
         [$link, $person] = $this->opened($request);
         if ($link === null || $person === null) {
@@ -317,7 +317,7 @@ final readonly class StepFlows
      */
     private function opened(Request $request): array
     {
-        $link = $this->links->openedIn($request->session(), LinkKind::SetUp, LinkKind::Reset);
+        $link = $this->links->openedIn($request->session(), LinkType::SetUp, LinkType::Reset);
 
         return $link === null ? [null, null] : [$link, $this->accounts->byKey($link->person_id)];
     }

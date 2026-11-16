@@ -29,7 +29,7 @@ final class CommandLogTest extends TestCase
         $this->assertStringContainsString('A line for the stream test', $process->getErrorOutput());
     }
 
-    public function test_the_containers_output_is_standard_error_whatever_kind_of_process_reads_the_setting(): void
+    public function test_the_containers_output_is_standard_error_whatever_type_of_process_reads_the_setting(): void
     {
         $configuration = (string) file_get_contents(dirname(__DIR__, 3).'/config/logging.php');
 

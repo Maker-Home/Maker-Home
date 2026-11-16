@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Ledger;
 
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\ChargedTaxRate;
 
 /**
- * A thing to bill, before it is priced (docs/design.md PAY-5, INT-10): what kind of line it becomes, what
+ * A thing to bill, before it is priced (docs/design.md PAY-5, INT-10): what type of line it becomes, what
  * it is for, its words, its amount at its list price and the term it pays for. A part that bills
  * something answers these, the price quote prices them into {@see PricedLine}s, and only a priced line is
  * ever invoiced. It holds no person: who pays is the payer the invoice is raised for.
@@ -17,14 +17,14 @@ use App\Support\Pricing\ChargedTaxRate;
 final readonly class DueItem
 {
     /**
-     * @param  InvoiceLineKind  $kind  The kind of line it becomes.
+     * @param  InvoiceLineType  $type  The type of line it becomes.
      * @param  string  $forId  The public id of what it is for: the membership, the holding, the donation.
      * @param  string  $words  What the line says, for the payer.
      * @param  Money  $amount  Its amount at its list price, before any rule and before tax: below nothing for
      *                         what is given back, such as the unused part of a term when a plan changes.
      * @param  ?LineTerm  $term  The days it pays for, where it pays for days.
      * @param  ?string  $taxClassKey  The tax class its own line is in, where it is set apart from the usual
-     *                                class of its kind (PAY-67); null for its kind's class.
+     *                                class of its type (PAY-67); null for its type's class.
      * @param  ?list<ChargedTaxRate>  $givesBackTaxes  Where it gives back part of a line already charged,
      *                                                 such as the unused days of a changed plan, the taxes
      *                                                 that line carried, by name and rate, none included:
@@ -39,7 +39,7 @@ final readonly class DueItem
      *                                   without its taxes.
      */
     public function __construct(
-        public InvoiceLineKind $kind,
+        public InvoiceLineType $type,
         public string $forId,
         public string $words,
         public Money $amount,

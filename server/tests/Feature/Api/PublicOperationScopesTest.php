@@ -8,7 +8,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 use App\Support\PublicIdGenerator;
 use Carbon\CarbonImmutable;
@@ -33,7 +33,7 @@ final class PublicOperationScopesTest extends ApiTestCase
         $personId = $ids->next();
         $callers = new ScriptedCallerIdentifier;
         foreach (TokenScope::cases() as $scope) {
-            $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+            $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
             $callers->accept($scope->value, new Caller($credential, $personId, $ids->next(), [$scope]));
         }
         $this->app->instance(CallerIdentifier::class, $callers);

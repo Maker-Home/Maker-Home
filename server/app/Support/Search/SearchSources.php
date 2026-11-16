@@ -8,7 +8,7 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 
 /**
- * The registry of what can be searched (docs/design.md ADM-13, INT-1): each part that offers a kind adds
+ * The registry of what can be searched (docs/design.md ADM-13, INT-1): each part that offers a type adds
  * its source here once, from its own service provider's `boot()`, under the group the source answers. A
  * source is made the first time it is asked for, so a part's services are not built at boot. `mh seams
  * waiting` names each group no part has added a source for; a registry with one source still lacks the
@@ -101,13 +101,13 @@ final class SearchSources
     }
 
     /**
-     * The sources that watch a kind of record, in the fixed order of the groups.
+     * The sources that watch a type of record, in the fixed order of the groups.
      *
-     * @param  string  $kind  The kind, as the audit trail names it.
+     * @param  string  $type  The type, as the audit trail names it.
      * @return list<SearchSource>
      */
-    public function watching(string $kind): array
+    public function watching(string $type): array
     {
-        return array_values(array_filter($this->all(), static fn (SearchSource $source): bool => in_array($kind, $source->watches(), true)));
+        return array_values(array_filter($this->all(), static fn (SearchSource $source): bool => in_array($type, $source->watches(), true)));
     }
 }

@@ -42,7 +42,7 @@ final class StoredFileRecordsTest extends FilesTestCase
         $entry = DB::table('audit_entries')->where('record_public_id', $file->public_id)->orderByDesc('sequence')->first();
 
         $this->assertNotNull($entry);
-        $this->assertSame('storedFile', $entry->record_kind);
+        $this->assertSame('storedFile', $entry->record_type);
         $this->assertStringNotContainsString((string) $file->encrypted_key, (string) json_encode($entry));
     }
 

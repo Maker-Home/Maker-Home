@@ -7,8 +7,8 @@ namespace Tests\Feature\RateLimits;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SourceLimiter;
@@ -58,7 +58,7 @@ final class TargetLimitTest extends RateLimitsTestCase
         $this->assertGreaterThan(0, $wait);
         $this->assertLessThanOrEqual(60, $wait);
         $rows = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::OverLimit->value)->where('subject', $target->subject)->get();
+            ->where('type', SecurityEventType::OverLimit->value)->where('subject', $target->subject)->get();
         $this->assertCount(1, $rows);
         $row = $rows->first();
         $this->assertNotNull($row);
@@ -75,8 +75,8 @@ final class TargetLimitTest extends RateLimitsTestCase
         $fingerprints = $this->app->make(AddressFingerprints::class);
         $address = 'typed'.$this->ids->next()->value.'@example.org';
         $limiter = $this->app->make(SourceLimiter::class);
-        $member = new Caller(CredentialKind::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]);
-        $admin = new Caller(CredentialKind::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]);
+        $member = new Caller(CredentialType::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]);
+        $admin = new Caller(CredentialType::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]);
 
         $first = $limiter->limit(RateLimitClass::SignedInMember, $this->requestBy($member, RateLimitTarget::typedAddress($address, $fingerprints)));
         $second = $limiter->limit(RateLimitClass::Admin, $this->requestBy($admin, RateLimitTarget::typedAddress(strtoupper($address), $fingerprints)));

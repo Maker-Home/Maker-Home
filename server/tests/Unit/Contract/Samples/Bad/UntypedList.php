@@ -10,7 +10,7 @@ namespace Tests\Unit\Contract\Samples\Bad;
 final readonly class UntypedList
 {
     /**
-     * @param  array<mixed>  $things  Things of some kind.
+     * @param  array<mixed>  $things  Things of some type.
      */
     public function __construct(public array $things) {}
 }

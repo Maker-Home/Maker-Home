@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSignInLinks;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -61,7 +61,7 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
         $password = 'a password typed before a failure '.bin2hex(random_bytes(6));
         $this->app->make('config')->set('app.debug', true);

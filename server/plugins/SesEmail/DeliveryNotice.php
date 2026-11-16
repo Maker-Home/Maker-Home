@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\SesEmail;
 
 use App\Contracts\Capabilities\DeliveryReport;
-use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Integrations\DeliveryReportType;
 
 /**
  * What one of SES's notices says about a message it sent (docs/design.md MSG-6, R104), as Amazon
@@ -16,25 +16,25 @@ use App\Enums\Integrations\DeliveryReportKind;
  * is the address it was forwarded to, so it is not reported. A bounce is for good only when SES says it is
  * `Permanent`; a complaint puts the address on the list, but for one whose feedback says the message is
  * not spam (`not-spam`, such as a message taken out of the junk folder), which reports nothing. Every
- * other kind of event (a delivery, a send, a delay) reports nothing. The kind is named from a fixed list,
+ * other type of event (a delivery, a send, a delay) reports nothing. The type is named from a fixed list,
  * never with the notice's own words.
  */
 final readonly class DeliveryNotice
 {
-    /** The kinds of notice, as a summary names them. */
-    public const array KINDS = ['Bounce' => 'bounce', 'Complaint' => 'complaint'];
+    /** The types of notice, as a summary names them. */
+    public const array TYPES = ['Bounce' => 'bounce', 'Complaint' => 'complaint'];
 
-    /** What a summary calls every other kind. */
-    public const string OTHER_KIND = 'another kind of event';
+    /** What a summary calls every other type. */
+    public const string OTHER_TYPE = 'another type of event';
 
     /**
      * @param  ?string  $messageId  SES's id of the message it is about; null when it names none.
-     * @param  string  $kind  The kind, from {@see KINDS} or {@see OTHER_KIND}.
+     * @param  string  $type  The type, from {@see TYPES} or {@see OTHER_TYPE}.
      * @param  list<DeliveryReport>  $reports  The bounces or complaints it reports.
      */
     private function __construct(
         public ?string $messageId,
-        public string $kind,
+        public string $type,
         public array $reports,
     ) {}
 
@@ -50,20 +50,20 @@ final readonly class DeliveryNotice
         if (! is_array($data)) {
             return null;
         }
-        $kind = $data['eventType'] ?? $data['notificationType'] ?? null;
+        $type = $data['eventType'] ?? $data['notificationType'] ?? null;
         $mail = $data['mail'] ?? null;
         $messageId = is_array($mail) ? ($mail['messageId'] ?? null) : null;
-        if (! is_string($kind) || ! is_string($messageId) || trim($messageId) === '') {
+        if (! is_string($type) || ! is_string($messageId) || trim($messageId) === '') {
             return null;
         }
         $destinations = self::destinations($mail);
-        $reports = match ($kind) {
-            'Bounce' => self::reports($messageId, $destinations, $data['bounce'] ?? null, DeliveryReportKind::Bounced),
-            'Complaint' => self::reports($messageId, $destinations, $data['complaint'] ?? null, DeliveryReportKind::Complained),
+        $reports = match ($type) {
+            'Bounce' => self::reports($messageId, $destinations, $data['bounce'] ?? null, DeliveryReportType::Bounced),
+            'Complaint' => self::reports($messageId, $destinations, $data['complaint'] ?? null, DeliveryReportType::Complained),
             default => [],
         };
 
-        return new self($messageId, self::KINDS[$kind] ?? self::OTHER_KIND, $reports);
+        return new self($messageId, self::TYPES[$type] ?? self::OTHER_TYPE, $reports);
     }
 
     /**
@@ -73,22 +73,22 @@ final readonly class DeliveryNotice
      * @param  string  $messageId  The message's id.
      * @param  list<string>  $destinations  The addresses the message was sent to.
      * @param  string|int|float|bool|array<array-key, mixed>|null  $detail  The `bounce` or `complaint` object, as decoded.
-     * @param  DeliveryReportKind  $kind  What it is.
+     * @param  DeliveryReportType  $type  What it is.
      * @return list<DeliveryReport>
      */
-    private static function reports(string $messageId, array $destinations, mixed $detail, DeliveryReportKind $kind): array
+    private static function reports(string $messageId, array $destinations, mixed $detail, DeliveryReportType $type): array
     {
         if (! is_array($detail)) {
             return [];
         }
-        $complained = $kind === DeliveryReportKind::Complained;
+        $complained = $type === DeliveryReportType::Complained;
         if ($complained && ($detail['complaintFeedbackType'] ?? null) === 'not-spam') {
             return [];
         }
         $permanent = $complained || ($detail['bounceType'] ?? null) === 'Permanent';
         $at = self::moment($detail['timestamp'] ?? null);
 
-        return array_map(static fn (string $address): DeliveryReport => new DeliveryReport($messageId, $kind, $address, $permanent, $at), $destinations);
+        return array_map(static fn (string $address): DeliveryReport => new DeliveryReport($messageId, $type, $address, $permanent, $at), $destinations);
     }
 
     /**

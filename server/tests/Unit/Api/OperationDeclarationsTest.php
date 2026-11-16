@@ -144,7 +144,7 @@ final class OperationDeclarationsTest extends TestCase
         $aimed = fn (string $target): array => (new OperationDeclarations)->problems(new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimTargets::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, $target]]));
         $spellings = 'whose rules let one value be sent in more than one spelling: a field a limit is counted by is a public id, a list of values or integer:strict';
 
-        foreach (['code', 'kind', 'count', 'listedKind'] as $field) {
+        foreach (['code', 'type', 'count', 'listedType'] as $field) {
             $this->assertSame([], array_values(array_filter($aimed(CountTarget::field($field)), static fn (string $problem): bool => str_contains($problem, 'counts its limit'))), $field);
         }
         $this->assertSame([], array_values(array_filter($aimed(CountTarget::typedAddress('address')), static fn (string $problem): bool => str_contains($problem, 'counts its limit'))));

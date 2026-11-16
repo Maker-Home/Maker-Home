@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Contracts\Queues\QueueReader;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\PaymentReports\Dispute;
 use App\Models\People\Person;
 use App\Support\PublicId;
@@ -64,7 +64,7 @@ final readonly class DisputesQueue implements QueueReader
     {
         $items = [];
         foreach ($disputes as $dispute) {
-            $items[] = new QueueFact(QueueRecordKind::Dispute, $dispute->publicId(), Person::query()->whereKey($dispute->personKey())->first(), $dispute->created_at);
+            $items[] = new QueueFact(QueueRecordType::Dispute, $dispute->publicId(), Person::query()->whereKey($dispute->personKey())->first(), $dispute->created_at);
         }
 
         return $items;

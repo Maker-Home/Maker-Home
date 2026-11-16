@@ -7,7 +7,7 @@ namespace App\Services\Notifications;
 use App\Contracts\Notifications\TextConsents;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Notifications\Channel;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
@@ -126,7 +126,7 @@ final readonly class Destinations
     {
         $known = [];
         foreach ($this->people->contactPoints($person) as $point) {
-            if ($point->kind === ContactPointKind::Email && ($point->for_sign_in || $point->confirmed_at !== null)) {
+            if ($point->type === ContactPointType::Email && ($point->for_sign_in || $point->confirmed_at !== null)) {
                 $known[$point->for_sign_in ? 0 : ($point->for_messages ? 1 : 2)] ??= $point->value;
             }
         }
@@ -145,7 +145,7 @@ final readonly class Destinations
     private function isKnown(Person $person, string $address): bool
     {
         foreach ($this->people->contactPoints($person) as $point) {
-            if ($point->kind === ContactPointKind::Email && mb_strtolower($point->value) === mb_strtolower($address) && ($point->for_sign_in || $point->confirmed_at !== null)) {
+            if ($point->type === ContactPointType::Email && mb_strtolower($point->value) === mb_strtolower($address) && ($point->for_sign_in || $point->confirmed_at !== null)) {
                 return true;
             }
         }

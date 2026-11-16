@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\Standing;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportedPerson;
@@ -25,7 +25,7 @@ final class ImportedRecordsTest extends TestCase
     public function test_a_person_is_read_with_what_the_source_gives_and_numbers_taken_as_their_digits(): void
     {
         $born = self::day(-12000);
-        $person = ImportedPerson::from(new ImportedRecord(ImportKind::People, '17', [
+        $person = ImportedPerson::from(new ImportedRecord(ImportType::People, '17', [
             ImportFields::NAME => '  Slate Sample ',
             ImportFields::EMAIL => 'sam@example.org',
             ImportFields::PHONE => '',
@@ -36,27 +36,27 @@ final class ImportedRecordsTest extends TestCase
 
         $this->assertInstanceOf(ImportedPerson::class, $person);
         $this->assertSame(['17', 'Slate Sample', 'sam@example.org', null, $born, '8', true], [$person->outsideId, $person->name, $person->email, $person->phone, $person->dateOfBirth, $person->householdReference, $person->paysForHousehold]);
-        $this->assertFalse(ImportedPerson::from(new ImportedRecord(ImportKind::People, '18', [ImportFields::NAME => 'Teal', ImportFields::HOUSEHOLD_PAYER => 'yes']))->paysForHousehold ?? true, 'Only a yes pays.');
+        $this->assertFalse(ImportedPerson::from(new ImportedRecord(ImportType::People, '18', [ImportFields::NAME => 'Teal', ImportFields::HOUSEHOLD_PAYER => 'yes']))->paysForHousehold ?? true, 'Only a yes pays.');
     }
 
     public function test_a_record_that_cannot_be_a_person_says_why(): void
     {
-        $this->assertSame('It has no name.', ImportedPerson::from(new ImportedRecord(ImportKind::People, '1', [ImportFields::NAME => ' '])));
-        $this->assertSame('Its day of birth is not a day.', ImportedPerson::from(new ImportedRecord(ImportKind::People, '1', [ImportFields::NAME => 'Ash', ImportFields::DATE_OF_BIRTH => 'the thirtieth'])));
-        $this->assertSame('Its email address is not one.', ImportedPerson::from(new ImportedRecord(ImportKind::People, '1', [ImportFields::NAME => 'Ash', ImportFields::EMAIL => 'not an address'])));
+        $this->assertSame('It has no name.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => ' '])));
+        $this->assertSame('Its day of birth is not a day.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => 'Ash', ImportFields::DATE_OF_BIRTH => 'the thirtieth'])));
+        $this->assertSame('Its email address is not one.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => 'Ash', ImportFields::EMAIL => 'not an address'])));
     }
 
     public function test_a_membership_is_read_and_a_standing_it_does_not_know_is_none(): void
     {
         $starts = self::day(-30);
-        $membership = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'm', [
+        $membership = ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'm', [
             ImportFields::PERSON_REFERENCE => 17,
             ImportFields::PLAN_REFERENCE => 'gold',
             ImportFields::STARTS_ON => $starts,
             ImportFields::PAID_THROUGH => null,
             ImportFields::STANDING => 'grace',
         ]));
-        $unknown = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STANDING => 'Active']));
+        $unknown = ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STANDING => 'Active']));
 
         $this->assertInstanceOf(ImportedMembership::class, $membership);
         $this->assertSame(['17', 'gold', $starts, null, Standing::Grace], [$membership->personReference, $membership->planReference, $membership->startsOn, $membership->paidThrough, $membership->standing]);
@@ -68,7 +68,7 @@ final class ImportedRecordsTest extends TestCase
     {
         $through = self::day(20);
         $since = self::day(-2000);
-        $membership = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'm', [
+        $membership = ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'm', [
             ImportFields::PERSON_REFERENCE => '1',
             ImportFields::PLAN_REFERENCE => 'p',
             ImportFields::PAID_THROUGH => $through,
@@ -76,7 +76,7 @@ final class ImportedRecordsTest extends TestCase
             ImportFields::MEMBER_SINCE => $since,
             ImportFields::RENEWS_AUTOMATICALLY => true,
         ]));
-        $plain = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => null, ImportFields::RENEWS_AUTOMATICALLY => 'Automatic']));
+        $plain = ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => null, ImportFields::RENEWS_AUTOMATICALLY => 'Automatic']));
 
         $this->assertInstanceOf(ImportedMembership::class, $membership);
         $this->assertSame([null, $through, false, $since, true], [$membership->startsOn, $membership->paidThrough, $membership->inForce, $membership->memberSince, $membership->renewsAutomatically]);
@@ -108,7 +108,7 @@ final class ImportedRecordsTest extends TestCase
         ];
 
         foreach ($cases as [$fields, $why]) {
-            $this->assertSame($why, ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'm', $fields)));
+            $this->assertSame($why, ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'm', $fields)));
         }
     }
 
@@ -121,13 +121,13 @@ final class ImportedRecordsTest extends TestCase
         $tally->unplaced('people', 'x', 'Why.');
         $tally->household('h', 'a', 1, true);
         $tally->household('h', 'b', 2, false);
-        $tally->read(ImportKind::People, 'a');
+        $tally->read(ImportType::People, 'a');
 
         $this->assertSame([2, 0, 0, 1, 1], array_map($tally->counted(...), [ImportOutcome::Made, ImportOutcome::Changed, ImportOutcome::Unchanged, ImportOutcome::Unplaced, ImportOutcome::Refused]));
-        $this->assertSame([['kind' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true, 'linkable' => false, 'gone' => false]], $tally->unplacedRecords());
+        $this->assertSame([['type' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true, 'linkable' => false, 'gone' => false]], $tally->unplacedRecords());
         $this->assertSame(['h' => [['outsideId' => 'a', 'personId' => 1, 'payer' => true], ['outsideId' => 'b', 'personId' => 2, 'payer' => false]]], $tally->households());
-        $this->assertSame(['a'], $tally->readOf(ImportKind::People));
-        $this->assertSame([], $tally->readOf(ImportKind::Memberships));
+        $this->assertSame(['a'], $tally->readOf(ImportType::People));
+        $this->assertSame([], $tally->readOf(ImportType::Memberships));
     }
 
     public function test_a_tally_lists_a_difference_without_counting_it_and_keeps_a_person_in_no_household(): void
@@ -142,8 +142,8 @@ final class ImportedRecordsTest extends TestCase
 
         $this->assertSame([0, 1], [$tally->counted(ImportOutcome::Unplaced), $tally->counted(ImportOutcome::Refused)], 'A refusal listed is counted once, as refused.');
         $this->assertSame([
-            ['kind' => 'people', 'reference' => 'y', 'reason' => 'What differs.', 'personId' => 4, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
-            ['kind' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
+            ['type' => 'people', 'reference' => 'y', 'reason' => 'What differs.', 'personId' => 4, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
+            ['type' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
         ], $tally->unplacedRecords());
         $this->assertSame([], $tally->households(), 'A person in no household names none.');
         $this->assertSame([['outsideId' => 'c', 'personId' => 3, 'householdRef' => null, 'payer' => false, 'given' => false, 'since' => $since]], $tally->placedPeople());
@@ -168,8 +168,8 @@ final class ImportedRecordsTest extends TestCase
 
     public function test_a_persons_chat_account_is_read_as_text(): void
     {
-        $person = ImportedPerson::from(new ImportedRecord(ImportKind::People, '19', [ImportFields::NAME => 'Wren', ImportFields::CHAT_ACCOUNT => ' U0ABC123 ']));
-        $none = ImportedPerson::from(new ImportedRecord(ImportKind::People, '20', [ImportFields::NAME => 'Yew', ImportFields::CHAT_ACCOUNT => '']));
+        $person = ImportedPerson::from(new ImportedRecord(ImportType::People, '19', [ImportFields::NAME => 'Wren', ImportFields::CHAT_ACCOUNT => ' U0ABC123 ']));
+        $none = ImportedPerson::from(new ImportedRecord(ImportType::People, '20', [ImportFields::NAME => 'Yew', ImportFields::CHAT_ACCOUNT => '']));
 
         $this->assertInstanceOf(ImportedPerson::class, $person);
         $this->assertSame('U0ABC123', $person->chatAccount);
@@ -177,10 +177,10 @@ final class ImportedRecordsTest extends TestCase
         $this->assertNull($none->chatAccount);
     }
 
-    public function test_a_run_in_progress_holds_up_another_and_each_link_kind_has_its_column(): void
+    public function test_a_run_in_progress_holds_up_another_and_each_link_type_has_its_column(): void
     {
         $this->assertSame([true, true, false, false], array_map(static fn (ImportRunState $state): bool => $state->isInProgress(), ImportRunState::cases()));
-        $this->assertSame(['person_id', 'household_id', 'membership_id'], array_map(static fn (ImportLinkKind $kind): string => $kind->column(), ImportLinkKind::cases()));
+        $this->assertSame(['person_id', 'household_id', 'membership_id'], array_map(static fn (ImportLinkType $type): string => $type->column(), ImportLinkType::cases()));
     }
 
     /**

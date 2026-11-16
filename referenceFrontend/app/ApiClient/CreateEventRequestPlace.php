@@ -14,13 +14,13 @@ final readonly class CreateEventRequestPlace
     /**
      * The fields, as the contract names them.
      *
-     * @param  EventPlaceKind  $kind  Which of the three.
+     * @param  EventPlaceType  $type  Which of the three.
      * @param  string|Omitted  $roomId  The room, in use, for a room.
      * @param  string|Omitted  $onlineLink  The link, for an online event, given to admins alone.
      * @param  string|Omitted  $words  Where it is, one line, for a place elsewhere.
      */
     public function __construct(
-        public EventPlaceKind $kind,
+        public EventPlaceType $type,
         public string|Omitted $roomId = Omitted::Field,
         public string|Omitted $onlineLink = Omitted::Field,
         public string|Omitted $words = Omitted::Field,
@@ -36,7 +36,7 @@ final readonly class CreateEventRequestPlace
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::case(EventPlaceKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(EventPlaceType::class, Decode::asString(Decode::field($data, 'type'))),
             roomId: array_key_exists('roomId', $data) ? (Decode::asString($data['roomId'])) : Omitted::Field,
             onlineLink: array_key_exists('onlineLink', $data) ? (Decode::asString($data['onlineLink'])) : Omitted::Field,
             words: array_key_exists('words', $data) ? (Decode::asString($data['words'])) : Omitted::Field,
@@ -51,7 +51,7 @@ final readonly class CreateEventRequestPlace
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         if ($this->roomId !== Omitted::Field) {
             $fields['roomId'] = $this->roomId;
         }

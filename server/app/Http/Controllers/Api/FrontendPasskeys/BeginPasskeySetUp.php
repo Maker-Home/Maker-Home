@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  *
  * The set-up waits in the browser the handle names, for the sign-in session it is signed in to, for ten
  * minutes, and is answered once by `registerPasskey` from that browser; one begun before it, of either
- * kind, is replaced. A passkey made here belongs to the frontend's address and works only there. The
+ * type, is replaced. A passkey made here belongs to the frontend's address and works only there. The
  * fresh proof is asked each time, so each new set of options is begun with one.
  */
 final readonly class BeginPasskeySetUp

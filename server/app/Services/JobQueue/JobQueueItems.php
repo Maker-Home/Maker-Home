@@ -118,18 +118,18 @@ final readonly class JobQueueItems
      * One page of the items.
      *
      * @param  ?JobQueueItemState  $state  Only items in this state.
-     * @param  ?string  $kind  Only items of this kind of work.
+     * @param  ?string  $type  Only items of this type of work.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<QueueItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?JobQueueItemState $state, ?string $kind, PageRequest $page): Page|Refusal
+    public function page(?JobQueueItemState $state, ?string $type, PageRequest $page): Page|Refusal
     {
         $sections = [];
         if ($state === null || $state === JobQueueItemState::Failed) {
-            $sections[] = $this->withFacts($this->store->table(WorkingTable::FailedJobs), $kind)->orderByDesc('id');
+            $sections[] = $this->withFacts($this->store->table(WorkingTable::FailedJobs), $type)->orderByDesc('id');
         }
         if ($state === null || $state === JobQueueItemState::Waiting || $state === JobQueueItemState::Running) {
-            $queued = $this->withFacts($this->store->table(WorkingTable::Jobs), $kind)->orderBy('id');
+            $queued = $this->withFacts($this->store->table(WorkingTable::Jobs), $type)->orderBy('id');
             if ($state === JobQueueItemState::Waiting) {
                 $queued->whereNull('reserved_at');
             } elseif ($state === JobQueueItemState::Running) {
@@ -265,23 +265,23 @@ final readonly class JobQueueItems
     }
 
     /**
-     * A table's rows that carry the queue's facts, of one kind if asked, matched as text: the kind
+     * A table's rows that carry the queue's facts, of one type if asked, matched as text: the type
      * follows the id, whose 22 characters LIKE's `_` stands for, and is matched as JSON writes it, with a
      * slash escaped (Laravel's push) or not (a failed row and a retry, written here).
      *
      * @param  Builder  $table  `jobs` or `failed_jobs`.
-     * @param  ?string  $kind  The kind, or null for every one.
+     * @param  ?string  $type  The type, or null for every one.
      *
-     * @throws \JsonException Never: a kind is text.
+     * @throws \JsonException Never: a type is text.
      */
-    private function withFacts(Builder $table, ?string $kind): Builder
+    private function withFacts(Builder $table, ?string $type): Builder
     {
-        if ($kind === null) {
+        if ($type === null) {
             return $table->where('payload', 'like', '%'.self::likeText(QueuedJobFacts::opening()).'%');
         }
         $patterns = [];
         foreach ([JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES] as $flags) {
-            $text = QueuedJobFacts::opening(str_repeat("\0", QueuedJobFacts::ID_LENGTH)).',"kind":'.json_encode($kind, $flags | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+            $text = QueuedJobFacts::opening(str_repeat("\0", QueuedJobFacts::ID_LENGTH)).',"type":'.json_encode($type, $flags | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
             $patterns[] = '%'.str_replace("\0", '_', self::likeText($text)).'%';
         }
 

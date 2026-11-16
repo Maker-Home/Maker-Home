@@ -70,9 +70,9 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $this->assertSame([Permission::SystemCallerAddressState], $key->givenPermissions());
         $this->assertSame($admin->public_id, $key->made_by_person);
-        $entry = DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
-        $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_kind, $entry->for_person_id, $entry->host, $entry->system_account]);
+        $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_type, $entry->for_person_id, $entry->host, $entry->system_account]);
         $secret = substr($text, strrpos($text, '_') + 1);
         $this->assertSame(KeyText::SECRET_LENGTH, strlen($secret));
         $outbox = DB::table('hook_outbox')->where('name', HookName::IntegrationKeyCreated->value)->where('ids->integrationKeyId', $key->public_id)->get();
@@ -251,9 +251,9 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->assertSame(2, substr_count($output, 'Every call made with a revoked key is refused from that moment, so a frontend still using one serves nothing until it is given the new key.'), 'Said in the question and again once revoked.');
         $this->assertNull($keys->liveKeyOf($lost), 'The lost host\'s key is revoked.');
         $this->assertInstanceOf(IntegrationKey::class, $keys->liveKeyOf($this->printed('Frontend key', $output)));
-        $entry = DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $lostKey->public_id)->where('action', 'updated')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $lostKey->public_id)->where('action', 'updated')->first();
         $this->assertNotNull($entry);
-        $this->assertSame(['commandLine', $admin->public_id], [$entry->actor_kind, $entry->for_person_id]);
+        $this->assertSame(['commandLine', $admin->public_id], [$entry->actor_type, $entry->for_person_id]);
         $this->assertSame([['integrationKeyId' => $lostKey->public_id, 'madeByPersonId' => $admin->public_id]], $this->announced(HookName::IntegrationKeyRevoked));
     }
 

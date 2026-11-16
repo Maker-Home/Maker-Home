@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\PaymentReports;
 
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\Memberships\Money;
 
 /**
@@ -14,12 +14,12 @@ use App\Http\Resources\Memberships\Money;
 final readonly class PaymentReportsDisputeEvent
 {
     /**
-     * @param  PaymentDisputeStatus  $status  Where the report said it stands.
+     * @param  PaymentDisputeState  $state  Where the report said it stands.
      * @param  \DateTimeInterface  $at  When it came to stand so, by the payment company.
      * @param  ?Money  $amount  The amount the report named; null where it named none.
      */
     public function __construct(
-        public PaymentDisputeStatus $status,
+        public PaymentDisputeState $state,
         public \DateTimeInterface $at,
         public ?Money $amount,
     ) {}

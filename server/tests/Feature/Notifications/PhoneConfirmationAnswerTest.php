@@ -84,8 +84,8 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
         $right = $this->answer($as, ['code' => substr($code, 0, 3).' '.substr($code, 3)]);
         $again = $this->answer($as, ['code' => $code]);
 
-        $right->assertStatus(200)->assertJsonPath('phone', '+15550306401')->assertJsonPath('confirmed', true)->assertJsonPath('codeEndsAt', null);
-        $this->assertSame(['phone', 'confirmed', 'codeEndsAt'], array_keys((array) $right->json()));
+        $right->assertStatus(200)->assertJsonPath('phone', '+15550306401')->assertJsonPath('confirmed', true)->assertJsonPath('codeExpiresAt', null);
+        $this->assertSame(['phone', 'confirmed', 'codeExpiresAt'], array_keys((array) $right->json()));
         $again->assertStatus(200)->assertJsonPath('confirmed', true);
         $this->assertNotNull($this->phonePoint($as['person'])->confirmed_at);
     }
@@ -297,6 +297,6 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
      */
     private function phonePoint(Person $person): ContactPoint
     {
-        return (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('kind', 'phone')->where('for_messages', true)->firstOrFail();
+        return (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
     }
 }

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
 use App\Enums\Reports\ReportColumnType;
-use App\Enums\Reports\ReportPeriodKind;
+use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\Money;
@@ -118,9 +118,9 @@ final readonly class PeopleListReport implements ReportDefinition
      * It is run for a day.
      */
     #[\Override]
-    public function period(): ReportPeriodKind
+    public function period(): ReportPeriodType
     {
-        return ReportPeriodKind::Day;
+        return ReportPeriodType::Day;
     }
 
     /**

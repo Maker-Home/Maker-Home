@@ -8,9 +8,9 @@ use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginNonsense;
-use App\Enums\Integrations\PaymentDisputeStatus;
+use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
@@ -430,12 +430,12 @@ final class SquareTerms
      *
      * @param  ?string  $state  The dispute's state.
      */
-    public static function disputeStatus(?string $state): ?PaymentDisputeStatus
+    public static function disputeStatus(?string $state): ?PaymentDisputeState
     {
         return match ($state) {
-            'INQUIRY_EVIDENCE_REQUIRED', 'INQUIRY_PROCESSING', 'EVIDENCE_REQUIRED', 'PROCESSING' => PaymentDisputeStatus::Opened,
-            'WON', 'INQUIRY_CLOSED' => PaymentDisputeStatus::Won,
-            'LOST', 'ACCEPTED' => PaymentDisputeStatus::Lost,
+            'INQUIRY_EVIDENCE_REQUIRED', 'INQUIRY_PROCESSING', 'EVIDENCE_REQUIRED', 'PROCESSING' => PaymentDisputeState::Opened,
+            'WON', 'INQUIRY_CLOSED' => PaymentDisputeState::Won,
+            'LOST', 'ACCEPTED' => PaymentDisputeState::Lost,
             default => null,
         };
     }
@@ -463,7 +463,7 @@ final class SquareTerms
 
         return new PaymentSavedMethod(
             self::token($customer, $id),
-            PaymentMethodKind::Card,
+            PaymentMethodType::Card,
             $brand === null || preg_match('/^[A-Z_]{1,40}$/', $brand) !== 1 ? null : ucwords(strtolower(str_replace('_', ' ', $brand))),
             $lastFour !== null && preg_match('/^\d{4}$/', $lastFour) === 1 ? $lastFour : null,
             $expires ? $month : null,

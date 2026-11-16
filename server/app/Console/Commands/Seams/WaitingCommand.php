@@ -10,8 +10,8 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * `mh seams waiting`: each seam still answered by its default, and each kind of line, reason for a hold,
- * kind of link and queue that no part has registered ({@see WaitingSeams}), so a part that never bound its
+ * `mh seams waiting`: each seam still answered by its default, and each type of line, reason for a hold,
+ * type of link and queue that no part has registered ({@see WaitingSeams}), so a part that never bound its
  * class, or bound it under another contract, is seen. It changes nothing, so it names nobody, and it exits
  * with a failure while anything waits, so an update or a monitor can run it. With `--once-whole` it checks
  * only once the phase is declared whole, and otherwise says so and succeeds: `mh update` runs it so.

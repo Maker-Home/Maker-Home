@@ -23,14 +23,14 @@ final readonly class NotificationPhoneConfirmation implements PersonRecordAnswer
      * @param  string  $phone  The number, in full form: a plus, the country code and the digits.
      * @param  bool  $confirmed  Whether the number is confirmed as the person's and is not on the list of
      *                           numbers that stopped working. Once it is, consent to texts may be given at it.
-     * @param  ?\DateTimeInterface  $codeEndsAt  When the code texted at this call's asking stops working;
-     *                                           null when no code was asked, because the number is confirmed already.
+     * @param  ?\DateTimeInterface  $codeExpiresAt  When the code texted at this call's asking stops working;
+     *                                              null when no code was asked, because the number is confirmed already.
      */
     public function __construct(
         private PublicId $personId,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $phone,
         #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $confirmed,
-        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?\DateTimeInterface $codeEndsAt,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?\DateTimeInterface $codeExpiresAt,
     ) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class NotificationPhoneConfirmation implements PersonRecordAnswer
      */
     public static function of(PublicId $personId, PhoneConfirmationState $state): self
     {
-        return new self($personId, $state->phone, $state->confirmed, $state->codeEndsAt);
+        return new self($personId, $state->phone, $state->confirmed, $state->codeExpiresAt);
     }
 
     /**

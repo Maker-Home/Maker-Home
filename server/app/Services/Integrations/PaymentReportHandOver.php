@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentReportKind;
+use App\Enums\Integrations\PaymentReportType;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
@@ -53,7 +53,7 @@ final readonly class PaymentReportHandOver
         }
         foreach ($processed->reports as $report) {
             $needs = $report instanceof PaymentReport
-                ? ($report->kind === PaymentReportKind::Dispute ? PaymentAbility::ReportsDisputes : null)
+                ? ($report->type === PaymentReportType::Dispute ? PaymentAbility::ReportsDisputes : null)
                 : PaymentAbility::ReportsSubscriptions;
             if ($needs !== null && ! $plugin->can($needs)) {
                 return false;

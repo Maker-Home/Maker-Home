@@ -74,7 +74,7 @@ final class ShopOperationsTest extends ShopsTestCase
         $this->assertSame($shopId, $changed->json('shop.id'), 'What is not sent is not changed.');
         $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['colour' => 'red'], $admin['headers'])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'kind' => 'machine'], $admin['headers'])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'type' => 'machine'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => ''], $admin['headers'])->assertStatus(400);
         $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }

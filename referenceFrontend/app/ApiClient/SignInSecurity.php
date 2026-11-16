@@ -16,14 +16,14 @@ final readonly class SignInSecurity
      *
      * @param  string|null  $signInAddress  The address the person signs in with; null where they have none.
      * @param  bool  $hasPassword  Whether the person has a password. One that an undo of a moved sign-in address forgot is no password: it signs nobody in until a new one is set from an emailed link.
-     * @param  int  $leastPasswordLength  The fewest characters a new password of this person has, which can be fewer where they have a second factor. Any characters will do.
+     * @param  int  $minPasswordLength  The fewest characters a new password of this person has, which can be fewer where they have a second factor. Any characters will do.
      * @param  int|null  $suggestedPasswordLength  The length the pages suggest for a new password; null where the least length already asks as much.
      * @param  \DateTimeImmutable|null  $signInAddressChangeWaitsUntil  Until when the person's own change of sign-in address is refused `undoPending`, because the undo of their last one can still be pressed; null when they may change it now.
      */
     public function __construct(
         public ?string $signInAddress,
         public bool $hasPassword,
-        public int $leastPasswordLength,
+        public int $minPasswordLength,
         public ?int $suggestedPasswordLength,
         public ?\DateTimeImmutable $signInAddressChangeWaitsUntil,
     ) {}
@@ -40,7 +40,7 @@ final readonly class SignInSecurity
         return new self(
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
             hasPassword: Decode::asBool(Decode::field($data, 'hasPassword')),
-            leastPasswordLength: Decode::asInt(Decode::field($data, 'leastPasswordLength')),
+            minPasswordLength: Decode::asInt(Decode::field($data, 'minPasswordLength')),
             suggestedPasswordLength: (Decode::field($data, 'suggestedPasswordLength')) === null ? null : Decode::asInt(Decode::field($data, 'suggestedPasswordLength')),
             signInAddressChangeWaitsUntil: (Decode::field($data, 'signInAddressChangeWaitsUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'signInAddressChangeWaitsUntil')),
         );
@@ -56,7 +56,7 @@ final readonly class SignInSecurity
         $fields = [];
         $fields['signInAddress'] = $this->signInAddress;
         $fields['hasPassword'] = $this->hasPassword;
-        $fields['leastPasswordLength'] = $this->leastPasswordLength;
+        $fields['minPasswordLength'] = $this->minPasswordLength;
         $fields['suggestedPasswordLength'] = $this->suggestedPasswordLength;
         $fields['signInAddressChangeWaitsUntil'] = $this->signInAddressChangeWaitsUntil === null ? null : Decode::moment($this->signInAddressChangeWaitsUntil);
 

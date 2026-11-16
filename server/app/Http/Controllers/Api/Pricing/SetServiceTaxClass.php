@@ -11,7 +11,7 @@ use App\Services\Services\Services;
 use App\Support\Refusal;
 
 /**
- * Set an extra service's lines apart in a tax class, or put them back in the class of their kind of line
+ * Set an extra service's lines apart in a tax class, or put them back in the class of their type of line
  * (docs/design.md PAY-66, PAY-67, PAY-72): its lines are taxed from then on as that class is. Setting it
  * apart in a taxed class takes the advice it was set apart on, which the service's row keeps, so its audit
  * entry carries it. A price already worked out keeps the taxes it was worked out with, and a line already

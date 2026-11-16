@@ -10,7 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -54,7 +54,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->assertSame(self::LINK_FIELDS, array_keys((array) $response->json()));
         $response->assertJsonPath('pluginId', $source->id->value)->assertJsonPath('sourceReference', 'h1')->assertJsonPath('personId', $person->public_id);
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'h1')->sole();
-        $this->assertSame([ImportLinkKind::Person, $person->id, (string) $response->json('id')], [$link->kind, $link->person_id, $link->public_id]);
+        $this->assertSame([ImportLinkType::Person, $person->id, (string) $response->json('id')], [$link->type, $link->person_id, $link->public_id]);
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value, headers: $as)->assertStatus(200)->assertJsonPath('settledCount', 1);
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.sourceReference', 'h1')->assertJsonPath('items.0.settled', true);

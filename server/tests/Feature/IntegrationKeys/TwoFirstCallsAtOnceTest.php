@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
@@ -63,7 +63,7 @@ final class TwoFirstCallsAtOnceTest extends IntegrationKeysTestCase
      */
     private function eventsOf(IntegrationKey $key, string $address): int
     {
-        return (int) DB::table('security_events')->where('kind', SecurityEventKind::KeyNewAddress->value)->where('subject', $key->public_id.' '.$address)->sum('count');
+        return (int) DB::table('security_events')->where('type', SecurityEventType::KeyNewAddress->value)->where('subject', $key->public_id.' '.$address)->sum('count');
     }
 
     /**

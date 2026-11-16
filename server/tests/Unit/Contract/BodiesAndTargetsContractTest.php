@@ -88,7 +88,7 @@ final class BodiesAndTargetsContractTest extends TestCase
         $this->assertArrayNotHasKey('idempotencyKeyNeeded', array_flip($put['responses'][400]['x-refusalCodes'] ?? []));
     }
 
-    public function test_a_body_kind_out_of_place_stops_the_generator(): void
+    public function test_a_body_type_out_of_place_stops_the_generator(): void
     {
         $this->assertSame(['%s: a file is the body of a PUT or a POST, and its operation is a GET'], $this->problems(SketchPictureRequest::class, 'GET'));
         $this->assertSame([

@@ -8,7 +8,7 @@ use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Integrations\BackupType;
 use App\Enums\Scheduling\Schedule as ScheduleName;
 use App\Jobs\Backups\RunBackup;
 use App\Jobs\Backups\TestRestore;
@@ -62,12 +62,12 @@ final class BackupScheduleTest extends BackupsTestCase
         $this->travel(2)->hours();
         $events[WatchBackups::key()]->run($this->app);
 
-        $made = DB::table('backup_runs')->where('id', '>', $before)->orderBy('id')->get(['kind', 'contents', 'outcome', 'destination'])->map(static fn (object $row): array => (array) $row)->all();
+        $made = DB::table('backup_runs')->where('id', '>', $before)->orderBy('id')->get(['type', 'contents', 'outcome', 'destination'])->map(static fn (object $row): array => (array) $row)->all();
         $this->assertSame([
-            ['kind' => 'backup', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
-            ['kind' => 'backup', 'contents' => 'auditTrail', 'outcome' => 'succeeded', 'destination' => $this->destination],
-            ['kind' => 'backup', 'contents' => 'storedFiles', 'outcome' => 'succeeded', 'destination' => $this->destination],
-            ['kind' => 'restoreTest', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
+            ['type' => 'backup', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
+            ['type' => 'backup', 'contents' => 'auditTrail', 'outcome' => 'succeeded', 'destination' => $this->destination],
+            ['type' => 'backup', 'contents' => 'storedFiles', 'outcome' => 'succeeded', 'destination' => $this->destination],
+            ['type' => 'restoreTest', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
         ], $made);
         $this->assertTrue($this->log->has('error', 'The last good backup is older than the setting allows'));
     }
@@ -83,7 +83,7 @@ final class BackupScheduleTest extends BackupsTestCase
         [$testCode, $testPrinted] = $this->runCommand(RunScheduledJobCommand::NAME, ['scheduledJobId' => $testRow->public_id]);
 
         $this->assertSame([0, 0], [$backupCode, $testCode], $backupPrinted.$testPrinted);
-        $rows = DB::table('backup_runs')->where('for_person_id', $personId->value)->orderBy('id')->get(['kind', 'outcome'])->map(static fn (object $row): array => [$row->kind, $row->outcome])->all();
+        $rows = DB::table('backup_runs')->where('for_person_id', $personId->value)->orderBy('id')->get(['type', 'outcome'])->map(static fn (object $row): array => [$row->type, $row->outcome])->all();
         $this->assertSame([['backup', 'succeeded'], ['backup', 'succeeded'], ['backup', 'succeeded'], ['restoreTest', 'succeeded']], $rows);
     }
 
@@ -97,7 +97,7 @@ final class BackupScheduleTest extends BackupsTestCase
         }));
         $file = sys_get_temp_dir().'/slow-'.bin2hex(random_bytes(6));
         file_put_contents($file, 'bytes');
-        $backup = new BackupObject('database-slow.mhbk', BackupKind::Database, $file, 5, hash('sha256', 'bytes'));
+        $backup = new BackupObject('database-slow.mhbk', BackupType::Database, $file, 5, hash('sha256', 'bytes'));
 
         $stored = $destination->store($backup);
         $this->assertInstanceOf(StoredBackup::class, $stored, 'A store of two minutes is answered, not refused as a call past its limit.');

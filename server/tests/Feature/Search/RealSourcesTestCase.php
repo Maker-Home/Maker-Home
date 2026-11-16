@@ -153,7 +153,7 @@ abstract class RealSourcesTestCase extends SearchTestCase
         $found = $this->search($words, $caller)->assertStatus(200);
         foreach ((array) $found->json('items') as $item) {
             if (is_array($item) && ($item['group'] ?? null) === $group->value) {
-                return array_values(array_map(static fn (array $line): string => (string) $line['id'], (array) $item['lines']['items']));
+                return array_values(array_map(static fn (array $line): string => (string) $line['id'], (array) $item['results']['items']));
             }
         }
 

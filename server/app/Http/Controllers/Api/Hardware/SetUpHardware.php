@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * It takes no credential, so anyone may call it, and it is limited by address: it is useless without a
  * code that works. A code works once, until its end: a text that is not a code, a code nobody was given,
  * one used and one past its end are answered alike, as not found. The key is made by the system, holds
- * the hardware's kind's permissions and no other, and is shown this once; a key the hardware had before
+ * the hardware's type's permissions and no other, and is shown this once; a key the hardware had before
  * is revoked. Of two hand-ins of one code at once, one is given the key and the other is not found.
  */
 final readonly class SetUpHardware

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Audit;
 
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 
 /**
  * Through which credential, and with what scope, an audited change was made (docs/design.md AUD-1).
@@ -13,11 +13,11 @@ use App\Enums\CredentialKind;
 final readonly class AuditCredential
 {
     /**
-     * @param  CredentialKind  $kind  The kind of credential.
+     * @param  CredentialType  $type  The type of credential.
      * @param  ?TokenScope  $scope  The token's scope, when a token came.
      */
     public function __construct(
-        public CredentialKind $kind,
+        public CredentialType $type,
         public ?TokenScope $scope,
     ) {}
 }

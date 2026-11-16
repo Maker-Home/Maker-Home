@@ -39,7 +39,7 @@ interface MessageTransportInterface extends PluginInterface
      *
      * @param  OutgoingMessage  $message  The message.
      * @return SentMessage|Refusal A refusal with code `noWorkingChannel` when the transport does not carry
-     *                             the message's channel or kind of recipient, or the outside system refuses
+     *                             the message's channel or type of recipient, or the outside system refuses
      *                             the recipient; `unavailable` when the outside system cannot take it now.
      */
     public function send(OutgoingMessage $message): SentMessage|Refusal;

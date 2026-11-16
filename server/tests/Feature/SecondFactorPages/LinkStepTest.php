@@ -7,7 +7,7 @@ namespace Tests\Feature\SecondFactorPages;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
@@ -29,7 +29,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $person = $made['person'];
         $other = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $this->cookie = null;
 
         $this->browse('GET', self::linkPath($issued->address));
@@ -63,23 +63,23 @@ final class LinkStepTest extends SecondFactorPagesTestCase
     {
         $made = $this->withAuthenticator();
         $links = $this->app->make(SignInLinks::class);
-        $first = $links->issue($made['person'], LinkKind::Reset);
+        $first = $links->issue($made['person'], LinkType::Reset);
         $this->browse('GET', self::linkPath($first->address));
         $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->nextCode($made['secret'])]);
-        $second = $links->issue($made['person'], LinkKind::Reset);
+        $second = $links->issue($made['person'], LinkType::Reset);
 
         $this->browse('GET', self::linkPath($second->address));
 
         $this->assertSame('/signIn/secondFactor/link', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'another password entirely', 'passwordAgain' => 'another password entirely'])));
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));
         $member = $this->people->withSignIn();
-        $this->assertNull($this->step()->forLink($links->issue($member, LinkKind::Reset)->link));
+        $this->assertNull($this->step()->forLink($links->issue($member, LinkType::Reset)->link));
     }
 
     public function test_a_finish_the_step_refuses_after_the_factor_was_given_sets_no_password_and_leaves_the_link_unused(): void
     {
         $made = $this->withAuthenticator();
-        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
         $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->nextCode($made['secret'])]);
@@ -97,7 +97,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
     public function test_a_right_code_pressed_twice_at_the_link_step_is_one_answer(): void
     {
         $made = $this->withAuthenticator();
-        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
         $code = $this->nextCode($made['secret']);

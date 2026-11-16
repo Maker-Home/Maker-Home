@@ -29,7 +29,7 @@
     };
     $place = $event->place;
     $values = [
-        'place.kind' => $place === null ? '' : ($place->kind instanceof \BackedEnum ? $place->kind->value : $place->kind),
+        'place.type' => $place === null ? '' : ($place->type instanceof \BackedEnum ? $place->type->value : $place->type),
         'place.roomId' => $place?->room?->id ?? '',
         'place.onlineLink' => $managed->onlineLink ?? '',
         'place.words' => $place?->words ?? '',

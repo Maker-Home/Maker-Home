@@ -7,7 +7,7 @@ namespace App\Models\Queues;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Queues\QueueRecordKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property QueueKey $queue_key The queue.
- * @property QueueRecordKind $record_kind What kind of record the item's fact is about.
+ * @property QueueRecordType $record_type What type of record the item's fact is about.
  * @property string $record_reference That record's public id.
  * @property int $person_id Who wrote it.
  * @property string $text What they wrote.
@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('queue_item_notes')]
-#[Fillable(['queue_key', 'record_kind', 'record_reference', 'person_id', 'text'])]
+#[Fillable(['queue_key', 'record_type', 'record_reference', 'person_id', 'text'])]
 final class QueueItemNote extends Model implements AuditedRecord
 {
     use Audited;
@@ -54,7 +54,7 @@ final class QueueItemNote extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'queue_key' => AuditClass::Ordinary,
-            'record_kind' => AuditClass::Ordinary,
+            'record_type' => AuditClass::Ordinary,
             'record_reference' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'text' => AuditClass::Sensitive,
@@ -84,7 +84,7 @@ final class QueueItemNote extends Model implements AuditedRecord
     {
         return [
             'queue_key' => QueueKey::class,
-            'record_kind' => QueueRecordKind::class,
+            'record_type' => QueueRecordType::class,
             'person_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

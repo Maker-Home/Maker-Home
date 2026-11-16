@@ -61,7 +61,7 @@ final class MemberRegisterTest extends PortalTestCase
         $side = $this->side();
 
         $this->assertInOrder($side, ['Register', '$160', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
-        $this->assertSame(['kind' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
+        $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
         $this->assertStringNotContainsString('Another card', $side, 'Another card is the next part.');
     }
 
@@ -78,7 +78,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertStringContainsString('Register and pay $36', $side);
         $this->assertStringContainsString('Cancel up to a day before for a full refund. After that, half is given back.', $side);
-        $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['kind'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
+        $this->assertSame(['classSeat', 'materialsFee'], array_map(static fn (array $call): mixed => $call['body']['type'] ?? null, $this->api->callsTo('POST', '/api/v1/priceQuotes')));
     }
 
     public function test_where_the_server_names_the_waiver_to_sign_the_panel_offers_it_now_or_later_and_the_button_registers_all_the_same(): void
@@ -344,7 +344,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
     }
 
-    public function test_the_card_row_says_the_brand_or_the_kind_and_the_last_four(): void
+    public function test_the_card_row_says_the_brand_or_the_type_and_the_last_four(): void
     {
         $method = PaymentsSavedMethod::fromArray(self::savedMethod(['brand' => null]));
 
@@ -418,7 +418,7 @@ final class MemberRegisterTest extends PortalTestCase
     private static function savedMethod(array $fields = []): array
     {
         return [
-            'id' => A::id('method'), 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'kind' => 'card',
+            'id' => A::id('method'), 'personId' => A::id('signedIn'), 'pluginId' => 'samplePayments', 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
             'runsOutBeforeNextRenewal' => false, ...$fields,
         ];
@@ -427,16 +427,16 @@ final class MemberRegisterTest extends PortalTestCase
     /**
      * A price quote of one line.
      *
-     * @param  string  $kind  The kind of line.
+     * @param  string  $type  The type of line.
      * @param  int  $total  Its total.
      * @return array<string, mixed>
      */
-    private static function quote(string $kind, int $total): array
+    private static function quote(string $type, int $total): array
     {
         $money = C::money($total);
 
         return [
-            'lines' => [['kind' => $kind, 'forId' => A::id('event'), 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
+            'lines' => [['type' => $type, 'forId' => A::id('event'), 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
             'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
         ];
     }

@@ -29,7 +29,7 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $read = $this->callOperation('GET', "/api/v1/people/{$member->public_id}/listSubscriptions", headers: $as)->assertStatus(200);
         $this->assertSame(['addressKnown', 'unsubscribedFromEveryList', 'lists'], array_keys((array) $read->json()));
         $read->assertJsonPath('addressKnown', true);
-        $this->assertSame(['mailingListId', 'name', 'description', 'kind', 'subscribed', 'changeable'], array_keys((array) $read->json('lists.0')));
+        $this->assertSame(['mailingListId', 'name', 'description', 'type', 'subscribed', 'changeable'], array_keys((array) $read->json('lists.0')));
         $shown = array_column((array) $read->json('lists'), 'subscribed', 'mailingListId');
         $this->assertTrue($shown[$members->public_id]);
         $this->assertFalse($shown[$newsletter->public_id]);

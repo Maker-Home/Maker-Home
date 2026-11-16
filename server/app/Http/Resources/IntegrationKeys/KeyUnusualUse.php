@@ -13,13 +13,13 @@ use App\Enums\IntegrationKeys\UnusualKeyUse;
 final readonly class KeyUnusualUse
 {
     /**
-     * @param  UnusualKeyUse  $kind  What was counted.
+     * @param  UnusualKeyUse  $type  What was counted.
      * @param  ?string  $address  The address the key called from, an IPv6 address by its /64, as a rate limit counts it. Null for a volume.
      * @param  ?string  $day  The UTC day whose calls were far above the key's norm, as YYYY-MM-DD. Null for an address.
      * @param  \DateTimeInterface  $at  When it was first counted.
      */
     public function __construct(
-        public UnusualKeyUse $kind,
+        public UnusualKeyUse $type,
         public ?string $address,
         public ?string $day,
         public \DateTimeInterface $at,

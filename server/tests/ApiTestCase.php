@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Every answer carries a request id and `Cache-Control: no-store`. A success has the status the
  * operation declares (200 with a body, 204 without, unless it declares another) and a body that is a
  * JSON object, but for a stored file, which is its bytes. A refusal is exactly the one envelope, with a code from the catalogue that the operation
- * can answer and the status that code's kind gives. A failure is the same envelope with its own code.
+ * can answer and the status that code's type gives. A failure is the same envelope with its own code.
  * Each answer is also checked against the schema the contract gives its operation.
  */
 abstract class ApiTestCase extends TestCase
@@ -132,7 +132,7 @@ abstract class ApiTestCase extends TestCase
         $this->assertIsString($error->devMessage);
         $this->assertInstanceOf(\stdClass::class, $error->fields, 'fields is an object.');
         $this->assertNotNull($code, "The code {$error->code} is in the catalogue.");
-        $this->assertSame(RefusalResponse::statusOf($code->kind()), $status, 'A refusal has the status of its kind.');
+        $this->assertSame(RefusalResponse::statusOf($code->type()), $status, 'A refusal has the status of its type.');
         if ($declaration !== null) {
             $this->assertContains($code, $declaration->answerableRefusals(), "The operation {$declaration->operationId} can answer {$code->value}.");
         }

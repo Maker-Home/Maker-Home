@@ -6,7 +6,7 @@ namespace Tests\Feature\FrontendSignInLinks;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
@@ -26,13 +26,13 @@ final class NobodyTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $address = $this->addressOf($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $handle = $this->opened(self::secretOf($issued->address));
         $this->suspend($person);
 
         $this->press($handle)->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
         $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)])->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
-        $this->pass('linkRequests', ['address' => $address, 'kind' => 'signIn'])->assertStatus(202);
+        $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'])->assertStatus(202);
         $this->workQueue();
 
         $this->assertSame([], $this->openSessionsOf($person));
@@ -43,7 +43,7 @@ final class NobodyTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
         $kept = $this->people->withSignIn();
         DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $person, $kept));

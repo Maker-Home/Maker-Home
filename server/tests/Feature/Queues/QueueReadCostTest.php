@@ -137,7 +137,7 @@ final class QueueReadCostTest extends QueuesTestCase
     private function unreachable(): Person
     {
         $person = $this->people->person();
-        $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('kind', 'email')->value('value');
+        $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
 
         return $person;
@@ -152,7 +152,7 @@ final class QueueReadCostTest extends QueuesTestCase
     private function quietKeys(array $as, int $howMany): void
     {
         foreach (range(1, $howMany) as $made) {
-            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.integrationKey.view'], 'expectedEverySeconds' => 600], $as)->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.integrationKey.view'], 'heartbeatIntervalSeconds' => 600], $as)->assertStatus(201);
         }
     }
 

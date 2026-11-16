@@ -15,7 +15,7 @@ final readonly class KeptValueReading
      * @param  ?string  $notRead  Why it does not decrypt, in the keyring's words; null when it decrypts.
      * @param  ?int  $masterVersion  The version of the master key it names; null when it is not in the encrypted form.
      * @param  bool  $masterKeyHeld  Whether this process holds that master key.
-     * @param  string  $record  What it belongs to: a record's kind and id, or the operation a kept answer answered.
+     * @param  string  $record  What it belongs to: a record's type and id, or the operation a kept answer answered.
      * @param  string  $field  The field it is a value of; empty for a kept answer, which is one whole body.
      */
     public function __construct(

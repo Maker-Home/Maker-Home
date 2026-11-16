@@ -15,11 +15,11 @@ final readonly class SetUpStarted
     /**
      * @param  Hardware  $hardware  The hardware, saved with the code's fingerprint.
      * @param  SetUpCodeText  $code  The code, to be shown this once.
-     * @param  \DateTimeImmutable  $endsAt  When it stops working.
+     * @param  \DateTimeImmutable  $expiresAt  When it stops working.
      */
     public function __construct(
         public Hardware $hardware,
         public SetUpCodeText $code,
-        public \DateTimeImmutable $endsAt,
+        public \DateTimeImmutable $expiresAt,
     ) {}
 }

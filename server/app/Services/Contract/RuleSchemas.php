@@ -65,7 +65,7 @@ use Illuminate\Validation\Rules\Enum;
  *   field's outermost schema, so a client can keep it out of its traces and logs (docs/design.md LOG-3,
  *   R269). A secret travels in a JSON body and never in a query, and is said once, of a key the rules
  *   declare.
- * - Kinds of body: a JSON body, an opaque body ({@see OpaqueBodyRequest}), a file ({@see FileBodyRequest},
+ * - Types of body: a JSON body, an opaque body ({@see OpaqueBodyRequest}), a file ({@see FileBodyRequest},
  *   sent by a PUT or a POST, which declares no field), or a form ({@see FormBodyRequest}, sent by a POST,
  *   each of whose fields is text). A POST may take one field in its query and not its body
  *   ({@see InQuery}): a text or a number its rules declare at the top of its input.
@@ -110,12 +110,12 @@ final readonly class RuleSchemas
         $opaque = is_a($request, OpaqueBodyRequest::class, true);
         $file = is_a($request, FileBodyRequest::class, true);
         $form = is_a($request, FormBodyRequest::class, true);
-        $kindProblems = $this->kindProblems($request, $method, $file, $form);
+        $typeProblems = $this->typeProblems($request, $method, $file, $form);
         if (method_exists($request, 'validator')) {
-            $kindProblems[] = "{$request}: its validator() makes the validation in place of its rules, which the contract is written from";
+            $typeProblems[] = "{$request}: its validator() makes the validation in place of its rules, which the contract is written from";
         }
-        if ($kindProblems !== []) {
-            throw new ContractError($kindProblems);
+        if ($typeProblems !== []) {
+            throw new ContractError($typeProblems);
         }
         $rules = $this->rulesOf($request);
         foreach (array_keys(self::inputNames($request)) as $named) {
@@ -214,7 +214,7 @@ final readonly class RuleSchemas
     }
 
     /**
-     * Where a kind of body is sent by a method that does not send it: a file by any but a PUT or a POST, a
+     * Where a type of body is sent by a method that does not send it: a file by any but a PUT or a POST, a
      * form by any but a POST, and a field in the query beside a body by any but a POST with fields.
      *
      * @param  class-string<ApiRequest>  $request  The form request.
@@ -223,7 +223,7 @@ final readonly class RuleSchemas
      * @param  bool  $form  Whether its body is a form.
      * @return list<string>
      */
-    private function kindProblems(string $request, string $method, bool $file, bool $form): array
+    private function typeProblems(string $request, string $method, bool $file, bool $form): array
     {
         $problems = [];
         if ($file && ! in_array($method, ['PUT', 'POST'], true)) {

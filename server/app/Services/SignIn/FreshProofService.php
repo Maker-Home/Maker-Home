@@ -11,7 +11,7 @@ use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\FreshProof as FreshProofAsked;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\WorkingTable;
 use App\Models\SignIn\Client;
@@ -94,7 +94,7 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
     #[\Override]
     public function hasProof(Caller $caller, FreshProofAsked $asked, string $operationId, array $recordIds): bool
     {
-        if ($caller->credential !== CredentialKind::Token || $caller->signInSessionId === null) {
+        if ($caller->credential !== CredentialType::Token || $caller->signInSessionId === null) {
             return false;
         }
         foreach ($caller->scopes as $scope) {
@@ -338,9 +338,9 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
     }
 
     /**
-     * The operations that ask for a kind of fresh proof, by the names the contract gives them.
+     * The operations that ask for a type of fresh proof, by the names the contract gives them.
      *
-     * @param  FreshProofAsked  $asked  The kind.
+     * @param  FreshProofAsked  $asked  The type.
      * @return list<string>
      */
     private function operationsAsking(FreshProofAsked $asked): array

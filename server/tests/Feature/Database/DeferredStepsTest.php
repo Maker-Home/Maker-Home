@@ -8,7 +8,7 @@ use App\Console\Commands\Db\DatabaseCommand;
 use App\Contracts\DatabaseHostDisk;
 use App\Contracts\DeferredStepScheduler;
 use App\Enums\DeferredRunOutcome;
-use App\Enums\DeferredStepKind;
+use App\Enums\DeferredStepType;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Database\DeferredStepRunner;
 use App\Services\Database\DeferredStepStore;
@@ -215,7 +215,7 @@ final class DeferredStepsTest extends TestCase
         $this->assertSame(0, $exitCode, $output);
         $this->assertStringContainsString("The cleanup of {$migration} failed, and is run again with the steps: The cleanup gate is shut.", $output);
         $this->assertSame([['step', 1, 'succeeded', 1], ['step', 2, 'succeeded', 1], ['cleanup', 0, 'failed', 1]], $this->states($migration));
-        $this->assertSame('The cleanup gate is shut.', DB::table('migration_steps')->where(['migration' => $migration, 'kind' => 'cleanup'])->value('error'));
+        $this->assertSame('The cleanup gate is shut.', DB::table('migration_steps')->where(['migration' => $migration, 'type' => 'cleanup'])->value('error'));
         $this->assertSame(['A migration cleanup failed'], $log->messages('error'));
 
         $this->app->make(DeferredStepScheduler::class)->schedule($migration);
@@ -307,7 +307,7 @@ final class DeferredStepsTest extends TestCase
     {
         $migration = '0002_01_01_000012_deferred_interrupted';
         $this->runCommand('mh:db:upgrade', ['--path' => [$this->folder('interrupted')]]);
-        $this->app->make(DeferredStepStore::class)->markRunning($migration, DeferredStepKind::Step, 1);
+        $this->app->make(DeferredStepStore::class)->markRunning($migration, DeferredStepType::Step, 1);
 
         [, $status] = $this->runCommand('mh:db:status', ['--path' => [$this->folder('interrupted')]]);
         $run = $this->app->make(DeferredStepRunner::class)->run($migration, false);
@@ -348,7 +348,7 @@ final class DeferredStepsTest extends TestCase
     }
 
     /**
-     * Each row of a migration's steps as kind, position, state and attempts, steps first.
+     * Each row of a migration's steps as type, position, state and attempts, steps first.
      *
      * @param  string  $migration  The migration's name.
      * @return list<array{0: string, 1: int, 2: string, 3: int}>
@@ -356,9 +356,9 @@ final class DeferredStepsTest extends TestCase
     private function states(string $migration): array
     {
         $rows = [];
-        foreach (DB::table('migration_steps')->where('migration', $migration)->orderByRaw("kind = 'cleanup'")->orderBy('position')->get() as $row) {
-            /** @var object{kind: string, position: int, state: string, attempts: int} $row */
-            $rows[] = [$row->kind, (int) $row->position, $row->state, (int) $row->attempts];
+        foreach (DB::table('migration_steps')->where('migration', $migration)->orderByRaw("type = 'cleanup'")->orderBy('position')->get() as $row) {
+            /** @var object{type: string, position: int, state: string, attempts: int} $row */
+            $rows[] = [$row->type, (int) $row->position, $row->state, (int) $row->attempts];
         }
 
         return $rows;

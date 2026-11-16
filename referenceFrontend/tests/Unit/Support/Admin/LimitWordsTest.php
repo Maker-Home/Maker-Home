@@ -10,12 +10,12 @@ use App\Support\Admin\LimitWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The rate limits' words: every kind of limit and what it counts by in plain words, a value this client
+ * The rate limits' words: every type of limit and what it counts by in plain words, a value this client
  * does not know included, and a wait said in units a person reads.
  */
 final class LimitWordsTest extends TestCase
 {
-    public function test_every_kind_of_limit_and_what_it_counts_by_has_words_and_no_code_value_is_shown(): void
+    public function test_every_type_of_limit_and_what_it_counts_by_has_words_and_no_code_value_is_shown(): void
     {
         foreach (RateLimitClass::cases() as $class) {
             $this->assertNotSame($class->value, LimitWords::limit($class));

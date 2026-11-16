@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Activity;
 
-use App\Enums\Activity\ActivityKind;
+use App\Enums\Activity\ActivityType;
 use App\Support\Activity\ActivityEntry;
 use App\Support\PublicId;
 
@@ -15,16 +15,16 @@ use App\Support\PublicId;
 final readonly class PersonActivityLine
 {
     /**
-     * @param  ActivityKind  $kind  The kind of line.
-     * @param  string  $what  What happened, as a value of the kind's own list, which a client puts into plain words: a scan let in or turned away, an invoice raised. A client shows a value it does not know in words of its own, never raw.
+     * @param  ActivityType  $type  The type of line.
+     * @param  string  $what  What happened, as a value of the type's own list, which a client puts into plain words: a scan let in or turned away, an invoice raised. A client shows a value it does not know in words of its own, never raw.
      * @param  \DateTimeInterface  $at  The moment as its record holds it.
-     * @param  PublicId  $recordId  The record the line is read from, of the kind the line's kind and what say.
-     * @param  array<string, string>  $facts  A few plain facts, by names of the kind's own: a reason, a kind of credential, a channel. Never a secret and never a value of a field of the person's record.
+     * @param  PublicId  $recordId  The record the line is read from, of the type the line's type and what say.
+     * @param  array<string, string>  $facts  A few plain facts, by names of the type's own: a reason, a type of credential, a channel. Never a secret and never a value of a field of the person's record.
      * @param  ?PublicId  $place  Where it happened, the area, where its record knows it. Null otherwise.
      * @param  ?PublicId  $byKey  The integration key that asked, where its record keeps one, as a scan keeps its reader's. Null otherwise.
      */
     public function __construct(
-        public ActivityKind $kind,
+        public ActivityType $type,
         public string $what,
         public \DateTimeInterface $at,
         public PublicId $recordId,
@@ -36,12 +36,12 @@ final readonly class PersonActivityLine
     /**
      * The answer for one line of a page.
      *
-     * @param  ActivityEntry  $entry  The line, with its kind.
+     * @param  ActivityEntry  $entry  The line, with its type.
      */
     public static function of(ActivityEntry $entry): self
     {
         $line = $entry->line;
 
-        return new self($entry->kind, (string) $line->what->value, $line->at, $line->recordId, $line->facts, $line->place, $line->byKey);
+        return new self($entry->type, (string) $line->what->value, $line->at, $line->recordId, $line->facts, $line->place, $line->byKey);
     }
 }

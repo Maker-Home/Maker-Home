@@ -53,7 +53,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
         $this->assertSame(1, (int) ($after->still ?? 0), 'The caller\'s transaction is still usable.');
-        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_nothing_a_plugin_wrote_before_it_faulted_is_kept(): void
@@ -144,7 +144,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $this->admin($plugin))->assertStatus(200);
 
         $this->assertInstanceOf(MessageTransportInterface::class, $this->app->make(PluginRegistry::class)->messageTransport($this->plugin($plugin->name())));
-        $entry = DB::table('audit_entries')->where('record_kind', 'pluginRecord')->where('record_public_id', $plugin->id->value)->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame('changePluginState', $entry->operation_id, 'Accepting the update is an audited change.');
         $this->assertSame(['2.0.0', hash_file('sha256', $manifest)], DB::table('plugins')->where('id', $plugin->recordId)->first(['manifest_version', 'manifest_hash']) === null ? [] : array_values((array) DB::table('plugins')->where('id', $plugin->recordId)->first(['manifest_version', 'manifest_hash'])));

@@ -8,7 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
@@ -49,7 +49,7 @@ final readonly class LinkMessages
      * @param  SignInLinks  $links  Makes the link.
      * @param  Notifier  $notifier  Sends the message.
      * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
-     * @param  SettingsReader  $settings  The organization's name and each kind's life.
+     * @param  SettingsReader  $settings  The organization's name and each type's life.
      * @param  LoggerInterface  $log  The log, which never sees the link.
      * @param  PersonRecords  $people  The address a person's messages go to.
      * @param  MessageAddressAsks  $messageAddressAsks  The day's number of asks for a link that confirms an address for messages.
@@ -68,20 +68,20 @@ final readonly class LinkMessages
      * Send a person a sign-in link, or a link that sets a new password.
      *
      * @param  Person  $person  The person, who may sign in.
-     * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
      *                            {@see SignInPagesAddresses::frontendLanding()} gives it; null for the server's pages.
      *
-     * @throws \InvalidArgumentException For another kind.
+     * @throws \InvalidArgumentException For another type.
      */
-    public function sendToSignInAddress(Person $person, LinkKind $kind, ?string $landsAt = null): void
+    public function sendToSignInAddress(Person $person, LinkType $type, ?string $landsAt = null): void
     {
-        $key = match ($kind) {
-            LinkKind::SignIn => SignInPagesNotices::SIGN_IN_LINK,
-            LinkKind::Reset => SignInPagesNotices::RESET_LINK,
+        $key = match ($type) {
+            LinkType::SignIn => SignInPagesNotices::SIGN_IN_LINK,
+            LinkType::Reset => SignInPagesNotices::RESET_LINK,
             default => throw new \InvalidArgumentException('Only a sign-in link or a reset link goes to the sign-in address by itself.'),
         };
-        $this->send($person, $kind, $key, landsAt: $landsAt);
+        $this->send($person, $type, $key, landsAt: $landsAt);
     }
 
     /**
@@ -100,7 +100,7 @@ final readonly class LinkMessages
         if ($landsAt !== null && ! str_ends_with($landsAt, SignInPagesAddresses::FRONTEND_PROOF_LINK)) {
             throw new \InvalidArgumentException('A proof\'s link lands at the frontend\'s path for a proof\'s link.');
         }
-        $this->send($person, LinkKind::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof, $landsAt);
+        $this->send($person, LinkType::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof, $landsAt);
     }
 
     /**
@@ -114,12 +114,12 @@ final readonly class LinkMessages
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
-            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkKind' => LinkKind::SecurityProof->value]);
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => LinkType::SecurityProof->value]);
 
             return;
         }
-        $issued = $this->links->issue($person, LinkKind::SecurityProof, session: $session, securityChange: $change);
-        $this->deliver(SignInPagesNotices::SECURITY_PROOF_LINK, Recipient::personAt($person, $address), $person, LinkKind::SecurityProof, $issued->address, $issued->link->public_id);
+        $issued = $this->links->issue($person, LinkType::SecurityProof, session: $session, securityChange: $change);
+        $this->deliver(SignInPagesNotices::SECURITY_PROOF_LINK, Recipient::personAt($person, $address), $person, LinkType::SecurityProof, $issued->address, $issued->link->public_id);
     }
 
     /**
@@ -132,13 +132,13 @@ final readonly class LinkMessages
      */
     public function sendUndoSignInAddress(Person $person, string $oldAddress, IssuedLink $issued): void
     {
-        $days = (string) max(1, intdiv($this->settings->integer(LinkKind::UndoSignInAddress->lifetimeSetting()), 86_400));
+        $days = (string) max(1, intdiv($this->settings->integer(LinkType::UndoSignInAddress->lifetimeSetting()), 86_400));
         $this->notifier->send(SignInPagesNotices::UNDO_LINK, new NotificationTarget(
             Recipient::personAt($person, $oldAddress),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
             ['link' => $issued->address],
         ), $issued->link->public_id);
-        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**
@@ -151,8 +151,8 @@ final readonly class LinkMessages
      */
     public function sendSignInAddress(Person $person, string $newAddress, ?SignInAddressCheck $check, ?SignInSession $session): void
     {
-        $issued = $this->links->issue($person, LinkKind::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
-        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkKind::SignInAddress, $issued->address, $issued->link->public_id);
+        $issued = $this->links->issue($person, LinkType::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
+        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, $issued->address, $issued->link->public_id);
     }
 
     /**
@@ -187,23 +187,23 @@ final readonly class LinkMessages
     public function sendMessageAddress(Person $person, string $address, string $ask): void
     {
         if (! $this->messageAddressAsks->within($person, $ask)) {
-            $this->log->warning('No link sent: the person asked the day\'s number of links that confirm an address for messages', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value]);
+            $this->log->warning('No link sent: the person asked the day\'s number of links that confirm an address for messages', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value]);
 
             return;
         }
         if ($this->signInAddresses->isTaken($address, $person)) {
-            $this->log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value]);
+            $this->log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value]);
 
             return;
         }
-        $issued = $this->links->issue($person, LinkKind::MessageAddress, newAddress: $address);
-        $days = (string) max(1, intdiv($this->settings->integer(LinkKind::MessageAddress->lifetimeSetting()), 86_400));
+        $issued = $this->links->issue($person, LinkType::MessageAddress, newAddress: $address);
+        $days = (string) max(1, intdiv($this->settings->integer(LinkType::MessageAddress->lifetimeSetting()), 86_400));
         $this->notifier->send(SignInPagesNotices::MESSAGE_ADDRESS_LINK, new NotificationTarget(
             Recipient::personAt($person, $address),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
             ['link' => $issued->address],
         ), $issued->link->public_id);
-        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value, 'linkId' => $issued->link->public_id]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**
@@ -216,12 +216,12 @@ final readonly class LinkMessages
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
-            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkKind' => LinkKind::SetUp->value]);
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => LinkType::SetUp->value]);
 
             return;
         }
-        $issued = $this->links->issue($person, LinkKind::SetUp);
-        $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkKind::SetUp, $issued);
+        $issued = $this->links->issue($person, LinkType::SetUp);
+        $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkType::SetUp, $issued);
     }
 
     /**
@@ -236,31 +236,31 @@ final readonly class LinkMessages
      */
     public function sendClaim(Person $person, string $address): IssuedLink
     {
-        $issued = $this->links->issue($person, LinkKind::Claim, newAddress: $address);
-        $this->deliverForDays(SignInPagesNotices::CLAIM_LINK, Recipient::personAt($person, $address), $person, LinkKind::Claim, $issued);
+        $issued = $this->links->issue($person, LinkType::Claim, newAddress: $address);
+        $this->deliverForDays(SignInPagesNotices::CLAIM_LINK, Recipient::personAt($person, $address), $person, LinkType::Claim, $issued);
 
         return $issued;
     }
 
     /**
-     * Make a link of a kind and send it to the person's sign-in address.
+     * Make a link of a type and send it to the person's sign-in address.
      *
      * @param  Person  $person  The person.
-     * @param  LinkKind  $kind  The kind.
+     * @param  LinkType  $type  The type.
      * @param  string  $key  The notice.
-     * @param  ?FreshProof  $proof  The proof, for that kind.
+     * @param  ?FreshProof  $proof  The proof, for that type.
      * @param  ?string  $landsAt  Where the link lands; null for the server's pages.
      */
-    private function send(Person $person, LinkKind $kind, string $key, ?FreshProof $proof = null, ?string $landsAt = null): void
+    private function send(Person $person, LinkType $type, string $key, ?FreshProof $proof = null, ?string $landsAt = null): void
     {
         $address = $this->signInAddresses->of($person)?->value;
         if ($address === null) {
-            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkKind' => $kind->value]);
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => $type->value]);
 
             return;
         }
-        $issued = $this->links->issue($person, $kind, $proof);
-        $this->deliver($key, Recipient::personAt($person, $address), $person, $kind, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
+        $issued = $this->links->issue($person, $type, $proof);
+        $this->deliver($key, Recipient::personAt($person, $address), $person, $type, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
     }
 
     /**
@@ -269,18 +269,18 @@ final readonly class LinkMessages
      * @param  string  $key  The notice.
      * @param  Recipient  $recipient  Where it goes.
      * @param  Person  $person  Whom it is about.
-     * @param  LinkKind  $kind  The link's kind.
+     * @param  LinkType  $type  The link's type.
      * @param  IssuedLink  $issued  The link, whose public id makes a repeat a repeat.
      */
-    private function deliverForDays(string $key, Recipient $recipient, Person $person, LinkKind $kind, IssuedLink $issued): void
+    private function deliverForDays(string $key, Recipient $recipient, Person $person, LinkType $type, IssuedLink $issued): void
     {
-        $days = (string) max(1, intdiv($this->settings->integer($kind->lifetimeSetting()), 86_400));
+        $days = (string) max(1, intdiv($this->settings->integer($type->lifetimeSetting()), 86_400));
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
             ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
             ['link' => $issued->address],
         ), $issued->link->public_id);
-        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => $kind->value, 'linkId' => $issued->link->public_id]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**
@@ -289,18 +289,18 @@ final readonly class LinkMessages
      * @param  string  $key  The notice.
      * @param  Recipient  $recipient  Where it goes.
      * @param  Person  $person  Whom it is about.
-     * @param  LinkKind  $kind  The link's kind.
+     * @param  LinkType  $type  The link's type.
      * @param  string  $link  The link's address, with its secret.
      * @param  string  $origin  The link's public id, which makes a repeat a repeat.
      */
-    private function deliver(string $key, Recipient $recipient, Person $person, LinkKind $kind, #[\SensitiveParameter] string $link, string $origin): void
+    private function deliver(string $key, Recipient $recipient, Person $person, LinkType $type, #[\SensitiveParameter] string $link, string $origin): void
     {
-        $minutes = (string) intdiv($this->settings->integer($kind->lifetimeSetting()), 60);
+        $minutes = (string) intdiv($this->settings->integer($type->lifetimeSetting()), 60);
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
             ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'minutes' => $minutes],
             ['link' => $link],
         ), $origin);
-        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => $kind->value, 'linkId' => $origin]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $origin]);
     }
 }

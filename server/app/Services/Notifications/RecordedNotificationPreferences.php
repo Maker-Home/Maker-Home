@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
 
 /**
- * What a person chose for each kind of notification, read from their recorded choices (docs/design.md
+ * What a person chose for each type of notification, read from their recorded choices (docs/design.md
  * NTF-3): a notification they made no choice for is wanted on its own channels, in its own order. What
  * the choice means for a notice that may not be switched off, or one that goes everywhere, is the
  * sender's to apply ({@see ChannelChoice}).

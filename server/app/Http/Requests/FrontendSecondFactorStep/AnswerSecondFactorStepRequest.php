@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\FrontendSecondFactorStep;
 
 use App\Enums\FrontendSignIn\ProofWay;
-use App\Enums\FrontendSignIn\SecondFactorStepKind;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\FrontendSignIn\SecondFactorStepType;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Support\Contract\Describes;
@@ -37,7 +37,7 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'step' => ['required', Rule::enum(SecondFactorStepKind::class)],
+            'step' => ['required', Rule::enum(SecondFactorStepType::class)],
             'way' => ['required', Rule::enum(ProofWay::class)],
             'answer' => ['required', 'string', 'max:'.PasskeyAnswerRequest::GREATEST_LENGTH],
         ];
@@ -62,9 +62,9 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
     /**
      * Which step.
      */
-    public function step(): SecondFactorStepKind
+    public function step(): SecondFactorStepType
     {
-        return SecondFactorStepKind::from((string) $this->validated('step'));
+        return SecondFactorStepType::from((string) $this->validated('step'));
     }
 
     /**
@@ -72,7 +72,7 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
      *
      * @throws \LogicException When it is asked for before the input was checked.
      */
-    public function way(): SecondFactorKind
+    public function way(): SecondFactorType
     {
         return self::secondFactorWay((string) $this->validated('way')) ?? throw new \LogicException('The way is read once the input has been checked.');
     }
@@ -90,8 +90,8 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
      *
      * @param  string  $way  The way as it was sent.
      */
-    private static function secondFactorWay(string $way): ?SecondFactorKind
+    private static function secondFactorWay(string $way): ?SecondFactorType
     {
-        return SecondFactorKind::tryFrom(ProofWay::tryFrom($way)->value ?? '');
+        return SecondFactorType::tryFrom(ProofWay::tryFrom($way)->value ?? '');
     }
 }

@@ -82,11 +82,11 @@ final class EventsCatalogueTest extends TestCase
         );
     }
 
-    public function test_each_events_refusal_code_has_the_status_of_its_kind_and_a_meaning(): void
+    public function test_each_events_refusal_code_has_the_status_of_its_type_and_a_meaning(): void
     {
         foreach (self::REFUSALS as $value => $status) {
             $code = RefusalCode::from($value);
-            $this->assertSame($status, RefusalResponse::statusOf($code->kind()), $value);
+            $this->assertSame($status, RefusalResponse::statusOf($code->type()), $value);
             $this->assertNotFalse((new \ReflectionEnumBackedCase(RefusalCode::class, $code->name))->getDocComment(), $value);
         }
     }

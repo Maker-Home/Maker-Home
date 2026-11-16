@@ -8,7 +8,7 @@ use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
@@ -81,7 +81,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->browse('POST', '/signIn/confirmAddress');
 
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old), 'Nothing is sent in the request.');
-        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', 'undoSignInAddress')->count(), 'No secret is made before the worker sends it.');
+        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', 'undoSignInAddress')->count(), 'No secret is made before the worker sends it.');
         $this->assertSame(1, $this->waitingJobs(), 'The undo waits on the queue, committed with the change.');
         $this->workQueue();
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old));
@@ -96,7 +96,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->workQueue();
         $this->browse('GET', $this->linkSentTo(SignInPagesNotices::RESET_LINK, $new));
         $this->browse('POST', '/signIn/newPassword', ['password' => 'a password the mover chose', 'passwordAgain' => 'a password the mover chose']);
-        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->whereNull('used_at')->where('kind', '!=', 'undoSignInAddress')->count(), 'Every other link is used up.');
+        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->whereNull('used_at')->where('type', '!=', 'undoSignInAddress')->count(), 'Every other link is used up.');
 
         $this->cookie = null;
         $this->assertSame('/signIn/undoAddress', $this->pathOf($this->browse('GET', $undo)));
@@ -127,7 +127,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->browse('GET', $undo);
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
         $this->assertSame($later, $this->addressOf($person));
-        $this->assertNull((new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', 'undoSignInAddress')->firstOrFail()->used_at);
+        $this->assertNull((new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', 'undoSignInAddress')->firstOrFail()->used_at);
         $this->assertNotSame($new, $this->addressOf($person));
     }
 
@@ -296,7 +296,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->travel(1)->minutes();
         $this->givePassword($person, 'the password the mover chose');
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Added', $added = $factors->newAuthenticator($person)->secret, $codes->getCurrentOtp($added)));
-        $issued = DB::transaction(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkKind::UndoSignInAddress, change: $change));
+        $issued = DB::transaction(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkType::UndoSignInAddress, change: $change));
 
         $this->assertTrue($this->app->make(SignInAddressUndos::class)->undo($issued->link, new Store('signIn', new ArraySessionHandler(10))));
 
@@ -315,7 +315,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         [$person, , $new] = $this->movedByThemselves();
         $session = $this->openSessionsOf($person)[0];
         $further = 'further-'.Str::lower(Str::random(10)).'@example.org';
-        $issued = DB::transaction(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignInAddress, newAddress: $further, session: $session));
+        $issued = DB::transaction(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkType::SignInAddress, newAddress: $further, session: $session));
 
         $this->assertFalse($this->app->make(SignInAddressConfirmations::class)->confirm($issued->link));
 
@@ -326,7 +326,7 @@ final class UndoAddressTest extends SignInPagesTestCase
     public function test_an_own_change_waits_for_the_undo_links_own_end_when_the_undos_time_is_lowered_after_the_change(): void
     {
         [$person, $old] = $this->movedByThemselves();
-        $undoLink = (new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', LinkKind::UndoSignInAddress->value)->firstOrFail();
+        $undoLink = (new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', LinkType::UndoSignInAddress->value)->firstOrFail();
         $this->assertNotSame('', $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old));
         $this->settings->set(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS, 600);
         $undos = $this->app->make(SignInAddressUndos::class);

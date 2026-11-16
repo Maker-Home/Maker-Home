@@ -149,7 +149,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertNull($grant->given_by_person_id);
         $this->assertNull($grant->ends_at);
         $this->assertContains($person->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
-        $this->assertSame('created', DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $grant->public_id)->value('action'));
+        $this->assertSame('created', DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $grant->public_id)->value('action'));
 
         $ending = $this->limitedAdmin();
         $limited = $this->stored(RoleGrant::class)->where('person_id', $ending->id)->firstOrFail();
@@ -157,7 +157,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertSame($limited->id, $restored->id);
         $this->assertNull($limited->fresh()?->ends_at, 'Made a system admin again, the holding has no end.');
         $this->assertContains($ending->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $limited->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $limited->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
     public function test_nobody_raises_what_a_role_they_hold_gives_and_lowering_it_is_allowed(): void

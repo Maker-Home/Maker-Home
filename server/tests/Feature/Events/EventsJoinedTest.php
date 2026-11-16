@@ -42,7 +42,7 @@ final class EventsJoinedTest extends EventsTestCase
 
         $made = $this->callOperation('POST', '/api/v1/events', [
             'courseId' => $course->json('id'),
-            'place' => ['kind' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'room', 'roomId' => $roomId],
             'meetings' => [['startsAt' => self::iso($this->at(3))]],
         ], $this->making($as))->assertStatus(201);
         $eventId = (string) $made->json('event.id');
@@ -52,7 +52,7 @@ final class EventsJoinedTest extends EventsTestCase
         $this->assertCount(1, $listed);
         $read = $this->callOperation('GET', "/api/v1/events/{$eventId}")->assertStatus(200);
         foreach ([$listed[0], (array) $read->json()] as $answer) {
-            $this->assertSame('class', $answer['kind']);
+            $this->assertSame('class', $answer['type']);
             $this->assertSame(['id' => $course->json('id'), 'name' => 'Make and take class'], $answer['course']);
             $this->assertSame([['id' => $categoryId, 'name' => 'Sample category']], $answer['categories']);
             $this->assertSame(['id' => $roomId, 'name' => 'Room one'], $answer['place']['room']);
@@ -64,7 +64,7 @@ final class EventsJoinedTest extends EventsTestCase
         $this->callOperation('POST', '/api/v1/events', [
             'title' => 'Another class',
             'categoryIds' => [$categoryId],
-            'place' => ['kind' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'room', 'roomId' => $roomId],
             'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]],
         ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'roomClash');
 
@@ -72,7 +72,7 @@ final class EventsJoinedTest extends EventsTestCase
         $this->callOperation('POST', '/api/v1/events', [
             'title' => 'In a retired room',
             'categoryIds' => [$categoryId],
-            'place' => ['kind' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'room', 'roomId' => $roomId],
         ], $this->making($as))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('GET', "/api/v1/events/{$eventId}")->assertStatus(200)->assertJsonPath('place.room.name', 'Room one');
     }
@@ -86,7 +86,7 @@ final class EventsJoinedTest extends EventsTestCase
             'categoryIds' => [$categoryId],
             'whoCanCome' => ['audience' => 'members', 'ageLines' => []],
             'registration' => 'none',
-            'place' => ['kind' => 'elsewhere', 'words' => 'The parking lot'],
+            'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'],
             'meetings' => [['startsAt' => self::iso($this->at(2)), 'endsAt' => self::iso($this->at(2, 20))]],
         ]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -98,7 +98,7 @@ final class EventsJoinedTest extends EventsTestCase
             'title' => 'Open night',
             'categoryIds' => [$categoryId],
             'registration' => 'none',
-            'place' => ['kind' => 'elsewhere', 'words' => 'The front hall'],
+            'place' => ['type' => 'elsewhere', 'words' => 'The front hall'],
             'meetings' => [['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21))]],
         ]);
         $repeats = (array) $this->callOperation('POST', "/api/v1/events/{$night}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 3], $this->making($as))->assertStatus(201)->json('items');
@@ -126,14 +126,14 @@ final class EventsJoinedTest extends EventsTestCase
             'categoryIds' => [$categoryId],
             'private' => true,
             'registration' => 'none',
-            'place' => ['kind' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'room', 'roomId' => $roomId],
             'meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21))]],
         ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('event.id');
 
         $this->callOperation('POST', '/api/v1/events', [
             'title' => 'A class at that time',
             'categoryIds' => [$categoryId],
-            'place' => ['kind' => 'room', 'roomId' => $roomId],
+            'place' => ['type' => 'room', 'roomId' => $roomId],
             'meetings' => [['startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 20))]],
         ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'roomClash');
 

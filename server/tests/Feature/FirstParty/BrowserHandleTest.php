@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FirstParty;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Services\FirstParty\KeyBrowserLimit;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\FirstParty\FirstPartySettings;
@@ -312,7 +312,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
      */
     private function browsersOverLimit(): int
     {
-        return (int) DB::table('security_events')->where('kind', SecurityEventKind::KeyBrowsersOverLimit->value)->where('subject', $this->frontend->key->public_id)->sum('count');
+        return (int) DB::table('security_events')->where('type', SecurityEventType::KeyBrowsersOverLimit->value)->where('subject', $this->frontend->key->public_id)->sum('count');
     }
 
     /**

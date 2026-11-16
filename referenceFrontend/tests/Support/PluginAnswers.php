@@ -44,14 +44,14 @@ final class PluginAnswers
     }
 
     /**
-     * One section of a kind, with the field of its kind filled and the others null.
+     * One section of a type, with the field of its type filled and the others null.
      *
-     * @param  string  $kind  `settings`, `facts` or `importRuns`.
-     * @param  array<string, mixed>  $fields  What the field of its kind holds.
+     * @param  string  $type  `settings`, `facts` or `importRuns`.
+     * @param  array<string, mixed>  $fields  What the field of its type holds.
      * @return array<string, mixed>
      */
-    public static function section(string $kind, array $fields): array
+    public static function section(string $type, array $fields): array
     {
-        return ['kind' => $kind, 'settings' => null, 'facts' => null, 'importRuns' => null, $kind => $fields];
+        return ['type' => $type, 'settings' => null, 'facts' => null, 'importRuns' => null, $type => $fields];
     }
 }

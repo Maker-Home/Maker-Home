@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Enums\FrontendSignIn\SecondFactorStepKind;
-use App\Enums\SecondFactor\SecondFactorKind;
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\FrontendSignIn\SecondFactorStepType;
+use App\Enums\SecondFactor\SecondFactorType;
+use App\Enums\SignInPages\LinkType;
 use App\Http\Middleware\SignInPages\SignInPagesGroup;
 use App\Models\People\Person;
 use App\Services\SecondFactorPages\SignInPresses;
@@ -44,10 +44,10 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         parent::setUp();
         Route::middleware(SignInPagesGroup::MIDDLEWARE)->prefix('signIn')->group(function (): void {
             Route::get('/stepFlowProbe/{step}', fn (Request $request, string $step): JsonResponse => self::described(
-                $this->app->make(StepFlows::class)->begin($request, SecondFactorStepKind::from($step)),
+                $this->app->make(StepFlows::class)->begin($request, SecondFactorStepType::from($step)),
             ));
             Route::get('/stepFlowProbe/{step}/ceremony', fn (Request $request, string $step): JsonResponse => new JsonResponse([
-                'kept' => $this->app->make(StepFlows::class)->takeCeremony($request, SecondFactorStepKind::from($step)) !== null,
+                'kept' => $this->app->make(StepFlows::class)->takeCeremony($request, SecondFactorStepType::from($step)) !== null,
             ]));
             Route::post('/stepFlowProbe/{step}/{way}', function (Request $request, string $step, string $way): JsonResponse {
                 $pressedAs = $request->headers->get('X-Pressed-As');
@@ -55,9 +55,9 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
                     $request->attributes->set(StepFlows::PRESSED_AS, $pressedAs);
                 }
                 $flows = $this->app->make(StepFlows::class);
-                $kind = SecondFactorStepKind::from($step);
+                $type = SecondFactorStepType::from($step);
 
-                return self::described($flows->answer($request, $kind, SecondFactorKind::from($way), (string) $request->input('answer'), $flows->takeCeremony($request, $kind)));
+                return self::described($flows->answer($request, $type, SecondFactorType::from($way), (string) $request->input('answer'), $flows->takeCeremony($request, $type)));
             });
         });
         $routes = $this->app->make('router')->getRoutes();
@@ -168,7 +168,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $code = $this->nextCode($made['secret']);
         $this->probe('POST', 'signIn/authenticatorCode', ['answer' => $code]);
         $this->cookie = null;
-        $badBefore = (int) DB::table('security_events')->where('kind', 'badCredential')->sum('count');
+        $badBefore = (int) DB::table('security_events')->where('type', 'badCredential')->sum('count');
         $fingerprint = [self::PRESSED_AS_HEADER => SignInPresses::fingerprintOf($handle)];
 
         $other = $this->probe('POST', 'signIn/authenticatorCode', ['answer' => $this->wrongCode($made['secret'])], $fingerprint);
@@ -176,7 +176,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $this->assertSame('signInRanOut', $other['code']);
         $this->assertSame('signInRanOut', $right['code'], 'The other answer ended the note.');
-        $this->assertSame($badBefore + 1, (int) DB::table('security_events')->where('kind', 'badCredential')->sum('count'));
+        $this->assertSame($badBefore + 1, (int) DB::table('security_events')->where('type', 'badCredential')->sum('count'));
         $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/security')));
     }
 
@@ -206,7 +206,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
 
@@ -218,7 +218,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
     public function test_a_link_step_offers_the_ways_then_keeps_a_right_answer_for_the_link_and_a_second_press_checks_nothing(): void
     {
         $made = $this->withAuthenticator();
-        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
         $this->assertSame(['offer' => true, 'ways' => ['authenticatorCode', 'recoveryCode'], 'options' => false], $this->probe('GET', 'link'));
@@ -251,7 +251,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
     public function test_a_link_step_for_a_person_with_a_factor_and_no_way_to_give_it_here_ends_and_never_goes_to_the_new_password(): void
     {
         $person = $this->withPasskeyElsewhere();
-        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
 

@@ -44,13 +44,13 @@ final class AnswerSchemaCheckTest extends TestCase
         $sketch['views'] = 'many';
         $sketch['createdAt'] = 'yesterday';
         $sketch['dueOn'] = CarbonImmutable::now()->format('Y').'-02-30';
-        $sketch['kind'] = 'lost';
+        $sketch['type'] = 'lost';
         $sketch['tags'][0]['extra'] = true;
         $sketch['owner'] = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person', 'email' => 'not an address'];
 
         $this->assertSame([
             'body: has no title',
-            'body.kind: "lost" is not one of its values',
+            'body.type: "lost" is not one of its values',
             'body.createdAt: is not a date-time',
             'body.dueOn: is not a date',
             'body.tags[0]: has extra, which its schema does not declare',
@@ -82,12 +82,12 @@ final class AnswerSchemaCheckTest extends TestCase
     {
         $this->assertSame([], $this->check('POST api/v1/sketchNotices', 401, $this->refusal('noCredential')), 'Declared by the route.');
         $this->assertSame([], $this->check('GET api/v1/sketches', 401, $this->refusal('noCredential')));
-        $this->assertSame([], $this->check('GET api/v1/sketchKinds/{sketchKind}', 401, $this->refusal('noCredential')), 'A key sent to a public operation that is unknown or ended.');
-        $this->assertSame([], $this->check('GET api/v1/sketchKinds/{sketchKind}', 403, $this->refusal('addressBlocked')), 'The layer may refuse any operation so.');
+        $this->assertSame([], $this->check('GET api/v1/sketchTypes/{sketchType}', 401, $this->refusal('noCredential')), 'A key sent to a public operation that is unknown or ended.');
+        $this->assertSame([], $this->check('GET api/v1/sketchTypes/{sketchType}', 403, $this->refusal('addressBlocked')), 'The layer may refuse any operation so.');
         $this->assertSame([], $this->check('GET api/v1/sketches', 413, $this->refusal('requestTooLarge')));
         $this->assertSame(
-            ['readSketchKind (GET /api/v1/sketchKinds/{sketchKind}) refused with addressBlocked under 404, which its contract does not name there'],
-            $this->check('GET api/v1/sketchKinds/{sketchKind}', 404, $this->refusal('addressBlocked')),
+            ['readSketchType (GET /api/v1/sketchTypes/{sketchType}) refused with addressBlocked under 404, which its contract does not name there'],
+            $this->check('GET api/v1/sketchTypes/{sketchType}', 404, $this->refusal('addressBlocked')),
         );
         $this->assertSame(
             ['removeSketch (DELETE /api/v1/sketches/{sketchId}) refused with malformed under 422, which its contract does not name there'],
@@ -132,7 +132,7 @@ final class AnswerSchemaCheckTest extends TestCase
     private function sketch(): array
     {
         return [
-            'id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'title' => 'Title', 'note' => null, 'kind' => 'draft', 'createdAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'),
+            'id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'title' => 'Title', 'note' => null, 'type' => 'draft', 'createdAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'),
             'dueOn' => CarbonImmutable::now()->toDateString(), 'tags' => [['label' => 'one', 'weight' => 1]], 'labels' => ['a'], 'owner' => null, 'views' => 0,
             'ratio' => 1.0, 'shared' => false, 'parentId' => null, 'counts' => ['hall' => 2], 'extras' => ['any' => ['thing']], 'setting' => 0.5,
         ];

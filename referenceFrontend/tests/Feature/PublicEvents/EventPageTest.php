@@ -111,7 +111,7 @@ final class EventPageTest extends PortalTestCase
     public function test_an_event_nobody_registers_for_says_just_come_in_place_of_the_sides(): void
     {
         $this->scriptEvent([
-            'kind' => 'generalEvent', 'course' => null, 'title' => 'Open night',
+            'type' => 'generalEvent', 'course' => null, 'title' => 'Open night',
             'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
             'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
         ]);
@@ -129,8 +129,8 @@ final class EventPageTest extends PortalTestCase
     public function test_an_event_whose_sign_up_is_elsewhere_says_so_draws_its_place_as_plain_text_and_says_nothing_of_coming_along(): void
     {
         $this->scriptEvent([
-            'kind' => 'generalEvent', 'course' => null,
-            'place' => ['kind' => 'elsewhere', 'room' => null, 'words' => 'The <b>parking</b> lot'],
+            'type' => 'generalEvent', 'course' => null,
+            'place' => ['type' => 'elsewhere', 'room' => null, 'words' => 'The <b>parking</b> lot'],
             'registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded'],
             'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]);
@@ -147,7 +147,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_an_online_event_says_online_and_a_class_with_no_limit_has_no_seats_fact(): void
     {
-        $this->scriptEvent(['place' => ['kind' => 'online', 'room' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit']]);
+        $this->scriptEvent(['place' => ['type' => 'online', 'room' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit']]);
 
         $facts = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
@@ -155,7 +155,7 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('Seats', $facts);
     }
 
-    public function test_a_series_says_its_kind_and_count_from_its_first_day_and_each_meetings_day_in_the_organizations_time(): void
+    public function test_a_series_says_its_type_and_count_from_its_first_day_and_each_meetings_day_in_the_organizations_time(): void
     {
         $zone = new \DateTimeZone('America/New_York');
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization($zone->getName()));
@@ -192,7 +192,7 @@ final class EventPageTest extends PortalTestCase
     public function test_what_an_event_asks_is_drawn_in_the_servers_words_and_a_move_as_one_sentence_with_the_sides_kept(): void
     {
         $this->scriptEvent([
-            'asks' => [['kind' => 'age', 'words' => 'Ages 16 and up'], ['kind' => 'age', 'words' => 'Ages 16 and 17 come with a guardian'], ['kind' => 'waiver', 'words' => 'You sign the liability waiver first.']],
+            'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']],
             'move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'],
         ]);
 
@@ -357,11 +357,11 @@ final class EventPageTest extends PortalTestCase
             'id' => $this->eventId,
             'title' => 'Sample class',
             'description' => "Three hours at the bench.\n\nBring closed shoes.",
-            'kind' => 'class',
+            'type' => 'class',
             'course' => ['id' => A::id('course'), 'name' => 'Sample course'],
             'categories' => [['id' => A::id('category'), 'name' => 'Sample category']],
             'audience' => 'everyone',
-            'place' => ['kind' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
             'meetings' => [self::meeting($starts, $starts->addHours(3))],
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],

@@ -15,7 +15,7 @@ final readonly class EventCategory
      * The fields, as the contract names them.
      *
      * @param  string  $id  The category's id.
-     * @param  string  $name  Its name, as the organization calls this kind of event.
+     * @param  string  $name  Its name, as the organization calls this type of event.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is in use.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.

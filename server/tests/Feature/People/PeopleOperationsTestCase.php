@@ -23,6 +23,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
 use App\Http\Requests\People\ChangePersonNameRequest;
+use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Requests\People\CreatePersonRequest;
 use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Requests\People\MergePeopleRequest;
@@ -30,7 +31,6 @@ use App\Http\Requests\People\MergePeopleWithSignInRequest;
 use App\Http\Requests\People\ReadPersonNeighborsRequest;
 use App\Http\Requests\People\ReadPersonRequest;
 use App\Http\Requests\People\SuspendPersonRequest;
-use App\Http\Requests\People\UpdatePersonDetailsRequest;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -71,7 +71,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [
-        PagedListRequest::class, ListPeopleRequest::class, CreatePersonRequest::class, UpdatePersonDetailsRequest::class,
+        PagedListRequest::class, ListPeopleRequest::class, CreatePersonRequest::class, ChangePersonRequest::class,
         ChangePersonNameRequest::class, ChangePersonDateOfBirthRequest::class, MergePeopleRequest::class,
         MergePeopleWithSignInRequest::class, SuspendPersonRequest::class, ChangeSignInAddressForPersonRequest::class, ReadPersonNeighborsRequest::class, ReadPersonRequest::class,
     ];

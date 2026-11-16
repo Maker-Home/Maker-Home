@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\People\AddGuardian;
+use App\Http\Controllers\Admin\People\ChangePerson;
 use App\Http\Controllers\Admin\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Admin\People\ChangePersonName;
 use App\Http\Controllers\Admin\People\ChangeSignInAddress;
@@ -27,7 +28,6 @@ use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Controllers\Admin\People\SuspendPerson;
 use App\Http\Controllers\Admin\People\TieChatAccount;
 use App\Http\Controllers\Admin\People\UntieChatAccount;
-use App\Http\Controllers\Admin\People\UpdatePersonDetails;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -36,7 +36,7 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::get('/new', ShowCreatePerson::class)->name('create');
     Route::post('/', CreatePerson::class)->name('store');
     Route::get('/{personId}', ShowPerson::class)->name('show');
-    Route::post('/{personId}/details', UpdatePersonDetails::class)->name('details');
+    Route::post('/{personId}/details', ChangePerson::class)->name('details');
     Route::post('/{personId}/emailConfirmationLinks', SendEmailConfirmationLink::class)->name('emailLink');
     Route::post('/{personId}/name', ChangePersonName::class)->name('name');
     Route::post('/{personId}/dateOfBirth', ChangePersonDateOfBirth::class)->name('dateOfBirth');

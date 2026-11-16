@@ -8,8 +8,8 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
@@ -24,7 +24,7 @@ use Database\Fixtures\PricingFixture;
  * The ledger and the pricing part joined: the application binds the pricing part's quote to the seam the
  * ledger reads its prices through, so an invoice raised by hand carries the tax table's tax, and one raised
  * from a quote that took a discount code carries the discount as a price change and the tax worked out on
- * the price after it. Each line keeps the tax class it was priced in, so moving a kind later never re-files
+ * the price after it. Each line keeps the tax class it was priced in, so moving a type later never re-files
  * a past sale.
  */
 final class PricedInvoiceTest extends LedgerTestCase
@@ -46,15 +46,15 @@ final class PricedInvoiceTest extends LedgerTestCase
         $this->assertInstanceOf(PricingQuotes::class, $this->app->make(PriceQuotes::class));
     }
 
-    public function test_an_invoice_raised_by_hand_carries_the_tax_of_its_kinds_class(): void
+    public function test_an_invoice_raised_by_hand_carries_the_tax_of_its_types_class(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
-        $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
+        $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
 
         $response = $this->callOperation('POST', '/api/v1/invoices', [
             'personId' => $payer->public_id,
-            'lines' => [['kind' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]]],
+            'lines' => [['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]]],
             'reason' => 'The blade broken in the shop.',
         ], $as);
 
@@ -67,13 +67,13 @@ final class PricedInvoiceTest extends LedgerTestCase
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
-        $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
+        $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
         $code = $this->pricing->shareCode(250000);
-        $item = new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'A class fee', $this->ledgerRows->money(1000));
+        $item = new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A class fee', $this->ledgerRows->money(1000));
 
         $priced = $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$item], $this->ledgerRows->day(0), $payer->public_id, $code->code));
         $this->assertIsArray($priced, $priced instanceof Refusal ? $priced->devMessage : '');
-        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::ByHand, $priced, $this->ledgerRows->day(0), reason: 'A class fee.'));
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::ByHand, $priced, $this->ledgerRows->day(0), reason: 'A class fee.'));
         $this->assertInstanceOf(Invoice::class, $invoice);
 
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, null, $as)->assertOk()
@@ -85,16 +85,16 @@ final class PricedInvoiceTest extends LedgerTestCase
     public function test_a_line_set_apart_in_a_class_of_its_own_is_taxed_by_it_and_keeps_its_key(): void
     {
         $payer = $this->people->person();
-        $usual = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
+        $usual = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
         $apart = $this->pricing->taxClass(['Use tax' => 50000]);
         $items = [
-            new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'Goods taken home', $this->ledgerRows->money(1000)),
-            new DueItem(InvoiceLineKind::Fee, $payer->public_id, 'Time on a machine', $this->ledgerRows->money(1000), taxClassKey: $apart->key),
+            new DueItem(InvoiceLineType::Fee, $payer->public_id, 'Goods taken home', $this->ledgerRows->money(1000)),
+            new DueItem(InvoiceLineType::Fee, $payer->public_id, 'Time on a machine', $this->ledgerRows->money(1000), taxClassKey: $apart->key),
         ];
 
         $priced = $this->app->make(PriceQuotes::class)->quote(new PriceRequest($items, $this->ledgerRows->day(0), $payer->public_id, null));
         $this->assertIsArray($priced, $priced instanceof Refusal ? $priced->devMessage : '');
-        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceKind::ByHand, $priced, $this->ledgerRows->day(0), reason: 'A class\'s materials.'));
+        $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::ByHand, $priced, $this->ledgerRows->day(0), reason: 'A class\'s materials.'));
         $this->assertInstanceOf(Invoice::class, $invoice);
 
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
@@ -102,24 +102,24 @@ final class PricedInvoiceTest extends LedgerTestCase
         $this->assertSame(['Sales tax', 'Use tax'], $lines->map(fn (InvoiceLine $line): string => (string) $this->stored(InvoiceLineTax::class)->where('invoice_line_id', $line->id)->value('name'))->all());
     }
 
-    public function test_an_invoice_raised_by_hand_keeps_the_class_of_each_line_when_the_kind_is_later_moved(): void
+    public function test_an_invoice_raised_by_hand_keeps_the_class_of_each_line_when_the_type_is_later_moved(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
-        $before = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineKind::Fee]);
-        $untaxed = $this->pricing->taxClass([], [InvoiceLineKind::MaterialsFee], taxed: false);
+        $before = $this->pricing->taxClass(['Sales tax' => 80000], [InvoiceLineType::Fee]);
+        $untaxed = $this->pricing->taxClass([], [InvoiceLineType::MaterialsFee], taxed: false);
 
         $response = $this->callOperation('POST', '/api/v1/invoices', [
             'personId' => $payer->public_id,
             'lines' => [
-                ['kind' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]],
-                ['kind' => 'materialsFee', 'words' => 'Wood for a class', 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY]],
+                ['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]],
+                ['type' => 'materialsFee', 'words' => 'Wood for a class', 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY]],
             ],
             'reason' => 'The blade broken in the shop, and the wood used.',
         ], $as);
         // 8% of 15.00 is 1.20; the materials are untaxed.
         $response->assertStatus(201)->assertJsonPath('tax.amount', 120)->assertJsonPath('total.amount', 3620);
-        $after = $this->pricing->taxClass([], [InvoiceLineKind::Fee, InvoiceLineKind::MaterialsFee], taxed: false);
+        $after = $this->pricing->taxClass([], [InvoiceLineType::Fee, InvoiceLineType::MaterialsFee], taxed: false);
 
         $invoice = $this->stored(Invoice::class)->where('public_id', (string) $response->json('id'))->sole();
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();

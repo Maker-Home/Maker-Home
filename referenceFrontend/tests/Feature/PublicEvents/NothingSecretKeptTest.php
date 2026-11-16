@@ -129,9 +129,9 @@ final class NothingSecretKeptTest extends TestCase
         $this->eventId = A::id('event');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, CalendarAnswers::given([
-            'id' => $this->eventId, 'title' => 'Sample class', 'description' => 'A sample class.', 'kind' => 'class',
+            'id' => $this->eventId, 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
             'course' => null, 'categories' => [['id' => A::id('category'), 'name' => 'Sample category']], 'audience' => 'everyone',
-            'place' => ['kind' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
+            'place' => ['type' => 'room', 'room' => ['id' => A::id('room'), 'name' => 'Room one'], 'words' => null],
             'meetings' => [['id' => A::id('meeting'), 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many'],
             'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'nonmember' => ['amount' => 4000, 'currency' => 'USD'], 'materialsFee' => null],

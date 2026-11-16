@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\CheckoutGuard;
 
-use App\Enums\CheckoutGuard\CheckoutGuardClaimKind;
+use App\Enums\CheckoutGuard\CheckoutGuardClaimType;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -72,12 +72,12 @@ final readonly class CheckoutAttemptCounts
         foreach ($sources as $source) {
             $this->read(fn (): int => $this->store->statement(
                 WorkingTable::CheckoutAttemptCounts,
-                'INSERT INTO checkout_attempt_counts (source_kind, source_key, minute_start, starts, attempts, declines, first_at, last_at) '
+                'INSERT INTO checkout_attempt_counts (source_type, source_key, minute_start, starts, attempts, declines, first_at, last_at) '
                 .'VALUES (?, ?, ?, 1, 0, 0, ?, ?) '
-                .'ON CONFLICT (source_kind, source_key, minute_start) '
+                .'ON CONFLICT (source_type, source_key, minute_start) '
                 .'DO UPDATE SET starts = checkout_attempt_counts.starts + 1, '
                 .'last_at = GREATEST(checkout_attempt_counts.last_at, EXCLUDED.last_at)',
-                [$source->kind->value, $source->key, $minute, $moment, $moment],
+                [$source->type->value, $source->key, $minute, $moment, $moment],
             ));
         }
     }
@@ -106,18 +106,18 @@ final readonly class CheckoutAttemptCounts
         $declined = $paid ? 0 : 1;
 
         return $this->read(fn (): bool => $this->database->transaction(function () use ($attemptId, $sources, $minute, $moment, $declined): bool {
-            if (! $this->take(CheckoutGuardClaimKind::Outcome, $attemptId, $moment)) {
+            if (! $this->take(CheckoutGuardClaimType::Outcome, $attemptId, $moment)) {
                 return false;
             }
             foreach ($sources as $source) {
                 $this->store->statement(
                     WorkingTable::CheckoutAttemptCounts,
-                    'INSERT INTO checkout_attempt_counts (source_kind, source_key, minute_start, attempts, declines, first_at, last_at) '
+                    'INSERT INTO checkout_attempt_counts (source_type, source_key, minute_start, attempts, declines, first_at, last_at) '
                     .'VALUES (?, ?, ?, 1, ?, ?, ?) '
-                    .'ON CONFLICT (source_kind, source_key, minute_start) '
+                    .'ON CONFLICT (source_type, source_key, minute_start) '
                     .'DO UPDATE SET attempts = checkout_attempt_counts.attempts + 1, declines = checkout_attempt_counts.declines + EXCLUDED.declines, '
                     .'last_at = GREATEST(checkout_attempt_counts.last_at, EXCLUDED.last_at)',
-                    [$source->kind->value, $source->key, $minute, $declined, $moment, $moment],
+                    [$source->type->value, $source->key, $minute, $declined, $moment, $moment],
                 );
             }
 
@@ -126,11 +126,11 @@ final readonly class CheckoutAttemptCounts
     }
 
     /**
-     * Take a claim once: the first call for a kind and key takes it, and every later one is told it was
+     * Take a claim once: the first call for a type and key takes it, and every later one is told it was
      * taken.
      *
-     * @param  CheckoutGuardClaimKind  $kind  What it is for.
-     * @param  string  $key  What it is for, within its kind.
+     * @param  CheckoutGuardClaimType  $type  What it is for.
+     * @param  string  $key  What it is for, within its type.
      * @param  CarbonImmutable  $at  When.
      * @return ?bool True when this call took it; false when it was taken before; null while the table's
      *               migration is pending.
@@ -138,11 +138,11 @@ final readonly class CheckoutAttemptCounts
      * @throws \LogicException When a transaction is open, where the claim would roll back with it.
      * @throws QueryException When the write fails for any reason but a pending migration.
      */
-    public function claim(CheckoutGuardClaimKind $kind, string $key, CarbonImmutable $at): ?bool
+    public function claim(CheckoutGuardClaimType $type, string $key, CarbonImmutable $at): ?bool
     {
         $this->outsideTransactions();
 
-        return $this->read(fn (): bool => $this->take($kind, $key, self::stamp($at->utc())));
+        return $this->read(fn (): bool => $this->take($type, $key, self::stamp($at->utc())));
     }
 
     /**
@@ -160,16 +160,16 @@ final readonly class CheckoutAttemptCounts
             return [];
         }
         $totals = $this->read(function () use ($sources, $since): array {
-            $query = $this->counted($since)->select(['source_kind', 'source_key'])->selectRaw('SUM(starts) AS starts, SUM(declines) AS declines')
+            $query = $this->counted($since)->select(['source_type', 'source_key'])->selectRaw('SUM(starts) AS starts, SUM(declines) AS declines')
                 ->where(static function (Builder $query) use ($sources): void {
                     foreach ($sources as $source) {
-                        $query->orWhere(static fn (Builder $one): Builder => $one->where('source_kind', $source->kind->value)->where('source_key', $source->key));
+                        $query->orWhere(static fn (Builder $one): Builder => $one->where('source_type', $source->type->value)->where('source_key', $source->key));
                     }
                 })
-                ->groupBy(['source_kind', 'source_key']);
+                ->groupBy(['source_type', 'source_key']);
             $totals = [];
             foreach ($query->get() as $row) {
-                $totals[$row->source_kind."\n".$row->source_key] = new SourceTotals((int) $row->starts, (int) $row->declines);
+                $totals[$row->source_type."\n".$row->source_key] = new SourceTotals((int) $row->starts, (int) $row->declines);
             }
 
             return $totals;
@@ -178,7 +178,7 @@ final readonly class CheckoutAttemptCounts
             return null;
         }
 
-        return array_map(static fn (CountedSource $source): SourceTotals => $totals[$source->kind->value."\n".$source->key] ?? new SourceTotals(0, 0), $sources);
+        return array_map(static fn (CountedSource $source): SourceTotals => $totals[$source->type->value."\n".$source->key] ?? new SourceTotals(0, 0), $sources);
     }
 
     /**
@@ -191,7 +191,7 @@ final readonly class CheckoutAttemptCounts
      * @param  int  $challengeDeclines  The declines of every public form together at which a challenge is asked.
      * @param  CarbonImmutable  $since  The first minute counted.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<\stdClass>|Refusal Each row with `source_kind`, `source_key`, `starts`, `attempts`,
+     * @return Page<\stdClass>|Refusal Each row with `source_type`, `source_key`, `starts`, `attempts`,
      *                                 `declines`, `first_at` and `last_at`. A refusal with code `malformed`
      *                                 for a cursor this list did not give. While the table cannot be read,
      *                                 no rows.
@@ -201,15 +201,15 @@ final readonly class CheckoutAttemptCounts
     public function reached(int $sourceDeclines, int $sourceStarts, int $challengeDeclines, CarbonImmutable $since, PageRequest $page): Page|Refusal
     {
         $all = CheckoutGuardSource::AllTogether->value;
-        $grouped = $this->counted($since)->select(['source_kind', 'source_key'])
+        $grouped = $this->counted($since)->select(['source_type', 'source_key'])
             ->selectRaw('SUM(starts) AS starts, SUM(attempts) AS attempts, SUM(declines) AS declines, MIN(first_at) AS first_at, MAX(last_at) AS last_at')
-            ->groupBy(['source_kind', 'source_key'])
+            ->groupBy(['source_type', 'source_key'])
             ->havingRaw(
-                '(source_kind = ? AND SUM(declines) >= ?) OR (source_kind <> ? AND (SUM(declines) >= ? OR SUM(starts) >= ?))',
+                '(source_type = ? AND SUM(declines) >= ?) OR (source_type <> ? AND (SUM(declines) >= ? OR SUM(starts) >= ?))',
                 [$all, $challengeDeclines, $all, $sourceDeclines, $sourceStarts],
             );
         $query = $this->store->table(WorkingTable::CheckoutAttemptCounts)->newQuery()->fromSub($grouped, 'sources')
-            ->orderByDesc('last_at')->orderByDesc('source_kind')->orderByDesc('source_key');
+            ->orderByDesc('last_at')->orderByDesc('source_type')->orderByDesc('source_key');
 
         /** @var Page<\stdClass>|Refusal|null $answer */
         $answer = $this->read(fn (): Page|Refusal => $this->pager->page($query, $page));
@@ -235,17 +235,17 @@ final readonly class CheckoutAttemptCounts
     /**
      * Insert a claim once.
      *
-     * @param  CheckoutGuardClaimKind  $kind  What it is for.
-     * @param  string  $key  What it is for, within its kind.
+     * @param  CheckoutGuardClaimType  $type  What it is for.
+     * @param  string  $key  What it is for, within its type.
      * @param  string  $moment  When, as the database is given it.
      * @return bool Whether this insert took it.
      */
-    private function take(CheckoutGuardClaimKind $kind, string $key, string $moment): bool
+    private function take(CheckoutGuardClaimType $type, string $key, string $moment): bool
     {
         return $this->store->statement(
             WorkingTable::CheckoutGuardClaims,
-            'INSERT INTO checkout_guard_claims (claim_kind, claim_key, claimed_at) VALUES (?, ?, ?) ON CONFLICT (claim_kind, claim_key) DO NOTHING',
-            [$kind->value, $key, $moment],
+            'INSERT INTO checkout_guard_claims (claim_type, claim_key, claimed_at) VALUES (?, ?, ?) ON CONFLICT (claim_type, claim_key) DO NOTHING',
+            [$type->value, $key, $moment],
         ) === 1;
     }
 

@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -193,7 +193,7 @@ final class EveryRecordTest extends ApiTestCase
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
-        $callers->accept('member', new Caller(CredentialKind::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
+        $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $answers = new EveryRecordPermissionAnswer($forEveryRecord);
         $this->app->instance(PermissionAnswer::class, $answers);

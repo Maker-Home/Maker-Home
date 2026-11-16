@@ -6,9 +6,9 @@ namespace Tests\Unit\Support\Search;
 
 use App\ApiClient\MarkedText;
 use App\ApiClient\SearchGroup;
-use App\ApiClient\SearchGroupLines;
-use App\ApiClient\SearchLine;
-use App\ApiClient\SearchLineList;
+use App\ApiClient\SearchGroupResults;
+use App\ApiClient\SearchResult;
+use App\ApiClient\SearchResultList;
 use App\Support\Search\ResultsGroup;
 use PHPUnit\Framework\TestCase;
 
@@ -24,9 +24,9 @@ final class ResultsGroupTest extends TestCase
      * @param  string  $title  Its title, which is its id too.
      * @param  bool  $past  Whether it is past.
      */
-    private static function line(string $title, bool $past = false): SearchLine
+    private static function line(string $title, bool $past = false): SearchResult
     {
-        return new SearchLine($title, new MarkedText($title, []), null, $past);
+        return new SearchResult($title, new MarkedText($title, []), null, $past);
     }
 
     /**
@@ -37,7 +37,7 @@ final class ResultsGroupTest extends TestCase
      */
     private static function titles(ResultsGroup $group): array
     {
-        return array_map(static fn (SearchLine $line): string => $line->title->text, $group->lines);
+        return array_map(static fn (SearchResult $line): string => $line->title->text, $group->lines);
     }
 
     public function test_people_draw_eight_events_and_invoices_five_and_every_other_group_three(): void
@@ -55,7 +55,7 @@ final class ResultsGroupTest extends TestCase
 
     public function test_past_lines_go_after_the_others_each_part_in_the_servers_order_before_the_cut(): void
     {
-        $found = new SearchGroupLines(SearchGroup::Plans, new SearchLineList([
+        $found = new SearchGroupResults(SearchGroup::Plans, new SearchResultList([
             self::line('old one', true), self::line('new one'), self::line('old two', true), self::line('new two'),
         ], null));
 
@@ -70,8 +70,8 @@ final class ResultsGroupTest extends TestCase
     {
         $three = [self::line('a'), self::line('b'), self::line('c')];
 
-        $whole = ResultsGroup::from(new SearchGroupLines(SearchGroup::Rooms, new SearchLineList($three, null)));
-        $further = ResultsGroup::from(new SearchGroupLines(SearchGroup::Rooms, new SearchLineList($three, 'next')));
+        $whole = ResultsGroup::from(new SearchGroupResults(SearchGroup::Rooms, new SearchResultList($three, null)));
+        $further = ResultsGroup::from(new SearchGroupResults(SearchGroup::Rooms, new SearchResultList($three, 'next')));
 
         $this->assertNotNull($whole);
         $this->assertNotNull($further);
@@ -82,8 +82,8 @@ final class ResultsGroupTest extends TestCase
 
     public function test_a_group_this_frontend_does_not_know_or_with_no_lines_is_not_drawn(): void
     {
-        $this->assertNull(ResultsGroup::from(new SearchGroupLines('somethingNew', new SearchLineList([self::line('a')], null))));
-        $this->assertNull(ResultsGroup::from(new SearchGroupLines(SearchGroup::Rooms, new SearchLineList([], null))));
+        $this->assertNull(ResultsGroup::from(new SearchGroupResults('somethingNew', new SearchResultList([self::line('a')], null))));
+        $this->assertNull(ResultsGroup::from(new SearchGroupResults(SearchGroup::Rooms, new SearchResultList([], null))));
     }
 
     public function test_see_all_names_the_group_in_its_own_words(): void

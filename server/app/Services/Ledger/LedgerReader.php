@@ -6,7 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
@@ -392,13 +392,13 @@ final readonly class LedgerReader
      * The lines for one thing that still owe something, the oldest first (PAY-34): what a recovery case
      * or a renewal asks about.
      *
-     * @param  InvoiceLineKind  $kind  The kind of line.
+     * @param  InvoiceLineType  $type  The type of line.
      * @param  string  $forId  The public id of the thing.
      * @return list<InvoiceLine>
      */
-    public function openLinesFor(InvoiceLineKind $kind, string $forId): array
+    public function openLinesFor(InvoiceLineType $type, string $forId): array
     {
-        $lines = array_values(InvoiceLine::query()->where('kind', $kind->value)->where('for_record', $forId)->where('amount', '>', 0)->orderBy('id')->get()->all());
+        $lines = array_values(InvoiceLine::query()->where('type', $type->value)->where('for_record', $forId)->where('amount', '>', 0)->orderBy('id')->get()->all());
         $figures = $this->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
 
         return array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $figures[$line->id]->owed() > 0));
@@ -454,8 +454,8 @@ final readonly class LedgerReader
         if ($filter->payer !== null) {
             $inner->whereRaw(PresentPayer::ofInvoice().' = ?', [$filter->payer->id]);
         }
-        if ($filter->kind !== null) {
-            $inner->where('invoices.kind', $filter->kind->value);
+        if ($filter->type !== null) {
+            $inner->where('invoices.type', $filter->type->value);
         }
         if ($filter->raisedFrom !== null) {
             $inner->where('invoices.raised_at', '>=', $filter->raisedFrom);
@@ -624,7 +624,7 @@ final readonly class LedgerReader
         $givenBack = $kept($this->database->table('credits'), 'given_back_of_line_id')->whereNotNull('given_back_of_line_id')
             ->selectRaw('given_back_of_line_id as line_id, sum(amount) as amount')->groupBy('given_back_of_line_id');
         $adjusted = $kept($this->database->table('invoice_adjustments'), 'invoice_line_id')
-            ->selectRaw("invoice_line_id as line_id, sum(case when kind = 'void' then amount else 0 end) as voided, sum(case when kind = 'waive' then amount else 0 end) as waived")
+            ->selectRaw("invoice_line_id as line_id, sum(case when type = 'void' then amount else 0 end) as voided, sum(case when type = 'waive' then amount else 0 end) as waived")
             ->groupBy('invoice_line_id');
         $sums = $kept($this->database->table('invoice_lines as l'), 'l.id')
             ->leftJoinSub($summed('invoice_line_taxes'), 't', 't.line_id', '=', 'l.id')

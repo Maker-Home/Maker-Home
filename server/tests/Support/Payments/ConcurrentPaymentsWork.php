@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -165,7 +165,7 @@ final class ConcurrentPaymentsWork
     private static function carrying(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
-        $company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodKind::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+        $company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
         $worker = $app->make(ChargeWorker::class);
 
         return static function () use ($worker, $company, $chargeId): string {

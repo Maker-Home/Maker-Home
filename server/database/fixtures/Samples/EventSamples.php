@@ -7,7 +7,7 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\SettingsReader;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventRepeatPattern;
 use App\Models\Events\Event;
@@ -372,9 +372,9 @@ final readonly class EventSamples implements SampleChapter
     private function place(SampleContext $context, array $facts): EventPlaceInput
     {
         return match (true) {
-            isset($facts['online']) => new EventPlaceInput(EventPlaceKind::Online, onlineLink: (string) $facts['online']),
-            isset($facts['elsewhere']) => new EventPlaceInput(EventPlaceKind::Elsewhere, words: (string) $facts['elsewhere']),
-            default => new EventPlaceInput(EventPlaceKind::Room, roomId: $context->rooms[(string) $facts['room']]->id),
+            isset($facts['online']) => new EventPlaceInput(EventPlaceType::Online, onlineLink: (string) $facts['online']),
+            isset($facts['elsewhere']) => new EventPlaceInput(EventPlaceType::Elsewhere, words: (string) $facts['elsewhere']),
+            default => new EventPlaceInput(EventPlaceType::Room, roomId: $context->rooms[(string) $facts['room']]->id),
         };
     }
 

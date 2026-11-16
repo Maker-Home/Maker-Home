@@ -7,7 +7,7 @@ namespace Tests\Feature\Claims;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Claims\StartClaimInvitationRunRequest;
 use App\Http\Requests\PagedListRequest;
@@ -86,7 +86,7 @@ abstract class ClaimsTestCase extends MembershipsTestCase
                 $this->source = new PluginRecord(['name' => 'Source'.Str::random(8), 'state' => PluginState::InUse, 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64)]);
                 $this->source->save();
             }
-            (new ImportLink(['plugin_id' => $this->source->id, 'kind' => ImportLinkKind::Person, 'source_reference' => 'p-'.Str::random(10), 'person_id' => $person->id]))->save();
+            (new ImportLink(['plugin_id' => $this->source->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.Str::random(10), 'person_id' => $person->id]))->save();
         });
 
         return $person;
@@ -99,12 +99,12 @@ abstract class ClaimsTestCase extends MembershipsTestCase
     protected function onlyThisTestBrought(): void
     {
         DB::transaction(function (): void {
-            $others = (new ImportLink)->newQuery()->where('kind', ImportLinkKind::Person->value)->whereNull('ended_at');
+            $others = (new ImportLink)->newQuery()->where('type', ImportLinkType::Person->value)->whereNull('ended_at');
             if ($this->source !== null) {
                 $others->where('plugin_id', '!=', $this->source->id);
             }
             foreach ($others->orderBy('id')->get() as $link) {
-                $link->fill(['ended_at' => now(), 'end_kind' => ImportLinkEnd::Undone]);
+                $link->fill(['ended_at' => now(), 'end_type' => ImportLinkEnd::Undone]);
                 $link->save();
             }
         });

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 
 /**
  * Where an event is (docs/design.md EVT-29; decision 26 of the plan): a room, by its row's key, online at a
@@ -13,26 +13,26 @@ use App\Enums\Events\EventPlaceKind;
 final readonly class EventPlace
 {
     /**
-     * @param  EventPlaceKind  $kind  Which of the three.
+     * @param  EventPlaceType  $type  Which of the three.
      * @param  ?int  $roomKey  The room's row key, for a room.
      * @param  ?string  $onlineLink  The link, for an online event.
      * @param  ?string  $words  The words, for a place elsewhere.
      *
-     * @throws \InvalidArgumentException When the facts do not fit the kind.
+     * @throws \InvalidArgumentException When the facts do not fit the type.
      */
     public function __construct(
-        public EventPlaceKind $kind,
+        public EventPlaceType $type,
         public ?int $roomKey = null,
         public ?string $onlineLink = null,
         public ?string $words = null,
     ) {
-        $fits = match ($kind) {
-            EventPlaceKind::Room => $roomKey !== null && $onlineLink === null && $words === null,
-            EventPlaceKind::Online => $roomKey === null && $onlineLink !== null && $words === null,
-            EventPlaceKind::Elsewhere => $roomKey === null && $onlineLink === null && $words !== null,
+        $fits = match ($type) {
+            EventPlaceType::Room => $roomKey !== null && $onlineLink === null && $words === null,
+            EventPlaceType::Online => $roomKey === null && $onlineLink !== null && $words === null,
+            EventPlaceType::Elsewhere => $roomKey === null && $onlineLink === null && $words !== null,
         };
         if (! $fits) {
-            throw new \InvalidArgumentException('A place holds the one fact its kind names.');
+            throw new \InvalidArgumentException('A place holds the one fact its type names.');
         }
     }
 
@@ -43,6 +43,6 @@ final readonly class EventPlace
      */
     public function sameAs(?self $other): bool
     {
-        return $other !== null && $this->kind === $other->kind && $this->roomKey === $other->roomKey && $this->onlineLink === $other->onlineLink && $this->words === $other->words;
+        return $other !== null && $this->type === $other->type && $this->roomKey === $other->roomKey && $this->onlineLink === $other->onlineLink && $this->words === $other->words;
     }
 }

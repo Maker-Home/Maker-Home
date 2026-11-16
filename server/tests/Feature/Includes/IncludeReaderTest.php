@@ -8,7 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\Includes\IncludeReader;
 use App\Services\Includes\RecordIncludes;
@@ -82,8 +82,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
     {
         $this->held->hold(Permission::MembersPersonList);
         $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonList, scopes: [TokenScope::Everything])];
-        $personal = new Caller(CredentialKind::PersonalToken, $this->record->publicId(), $this->ids->next(), [TokenScope::PersonalToken]);
-        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->ids->next());
+        $personal = new Caller(CredentialType::PersonalToken, $this->record->publicId(), $this->ids->next(), [TokenScope::PersonalToken]);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next());
 
         $byToken = $this->read($includes, [SampleInclude::First], $personal);
         $byKey = $this->read($includes, [SampleInclude::First], $key);
@@ -190,7 +190,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
             $registry->add($name, static fn (): RecordInclude => $include);
         }
         $reader = new IncludeReader($registry, $this->held, $this->proven, $this->app->make(ConnectionInterface::class), $this->log);
-        $caller ??= new Caller(CredentialKind::Token, $this->record->publicId(), $this->ids->next(), [TokenScope::Everything]);
+        $caller ??= new Caller(CredentialType::Token, $this->record->publicId(), $this->ids->next(), [TokenScope::Everything]);
 
         return $reader->read($caller, $this->record, $this->record->publicId(), $named);
     }

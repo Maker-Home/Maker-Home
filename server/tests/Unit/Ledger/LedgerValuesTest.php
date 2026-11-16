@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Ledger;
 
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerLineState;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\InvoiceLine;
@@ -24,7 +24,7 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
 /**
  * The ledger's arithmetic and values (docs/design.md PAY-5, PAY-69, SEC-59, decision 9 of the plan): what
  * a line owes and where it stands, a tax's share of a refund rounded half up, an amount in words, the
- * short reference, one handler for a kind of paid line, and a payment that names each line once.
+ * short reference, one handler for a type of paid line, and a payment that names each line once.
  */
 final class LedgerValuesTest extends TestCase
 {
@@ -100,16 +100,16 @@ final class LedgerValuesTest extends TestCase
         $this->assertSame('Kq7mZx2N', LedgerReferences::of('Kq7mZx2NvR9tLb4WpY8sHd'));
     }
 
-    public function test_a_kind_of_paid_line_has_one_handler_and_a_kind_without_one_has_none(): void
+    public function test_a_type_of_paid_line_has_one_handler_and_a_type_without_one_has_none(): void
     {
         $handlers = new PaidLineHandlers;
         $handler = new RecordingPaidLineHandler;
-        $handlers->register(InvoiceLineKind::MembershipTerm, static fn (): PaidLineHandler => $handler);
+        $handlers->register(InvoiceLineType::MembershipTerm, static fn (): PaidLineHandler => $handler);
 
-        $this->assertSame($handler, $handlers->of(InvoiceLineKind::MembershipTerm));
-        $this->assertNull($handlers->of(InvoiceLineKind::Fee));
+        $this->assertSame($handler, $handlers->of(InvoiceLineType::MembershipTerm));
+        $this->assertNull($handlers->of(InvoiceLineType::Fee));
         $this->expectException(\LogicException::class);
-        $handlers->register(InvoiceLineKind::MembershipTerm, static fn (): PaidLineHandler => new RecordingPaidLineHandler);
+        $handlers->register(InvoiceLineType::MembershipTerm, static fn (): PaidLineHandler => new RecordingPaidLineHandler);
     }
 
     public function test_a_payment_that_names_one_line_twice_is_refused(): void

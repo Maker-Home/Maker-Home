@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\People\AddGuardian;
+use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\ChangePersonName;
 use App\Http\Controllers\Api\People\CreatePerson;
@@ -27,7 +28,6 @@ use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\RemoveGuardian;
 use App\Http\Controllers\Api\People\SuspendPerson;
-use App\Http\Controllers\Api\People\UpdatePersonDetails;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -61,7 +61,7 @@ Route::get('/people', [ListPeople::class, '__invoke'])->middleware($admin(Permis
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
 Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201)]);
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
-Route::patch('/people/{personId}', [UpdatePersonDetails::class, '__invoke'])->middleware([
+Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
     ...$member(Permission::MembersPersonUpdate),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
 ]);

@@ -91,7 +91,7 @@ final class PublicHomeTest extends TestCase
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '']);
 
         $response = $this->get('/?show=classes');
-        $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['kind'], 'The chip is passed to the server.');
+        $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['type'], 'The chip is passed to the server.');
 
         $response->assertOk();
         $response->assertSee('Nothing matches.');

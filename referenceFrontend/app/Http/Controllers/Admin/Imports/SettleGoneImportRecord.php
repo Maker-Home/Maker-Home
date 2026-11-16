@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Imports;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ImportLineKind;
+use App\ApiClient\ImportLineType;
 use App\ApiClient\Omitted;
 use App\ApiClient\SettleGoneImportRecordRequest;
 use App\Services\Admin\IntegrationScreenAnswers;
@@ -43,7 +43,7 @@ final readonly class SettleGoneImportRecord
     /**
      * Settle the record.
      *
-     * @param  Request  $request  The confirmed form: `pluginId`, `kind`, `sourceReference` and, for a
+     * @param  Request  $request  The confirmed form: `pluginId`, `type`, `sourceReference` and, for a
      *                            membership, `endsOn` (a day, or empty).
      * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run whose page the record is on.
@@ -54,15 +54,15 @@ final readonly class SettleGoneImportRecord
         $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
         $endsOn = FormInput::filled($request, self::ENDS_ON_FIELD);
         $typed = ['sourceReference' => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];
-        $kind = ImportLineKind::tryFrom(FormInput::sent($request, 'kind') ?? '');
-        if ($kind === null) {
+        $type = ImportLineType::tryFrom(FormInput::sent($request, 'type') ?? '');
+        if ($type === null) {
             return $this->answers->back(new ShownRefusal('malformed', 'Nothing was changed. Use the button in the record\'s row on the import run\'s page.'), $page, $typed);
         }
         $body = new SettleGoneImportRecordRequest(
             FormInput::sent($request, 'pluginId') ?? '',
-            $kind,
+            $type,
             $sourceReference,
-            $kind === ImportLineKind::Memberships && $endsOn !== null ? $endsOn : Omitted::Field,
+            $type === ImportLineType::Memberships && $endsOn !== null ? $endsOn : Omitted::Field,
         );
 
         return $this->answers->settle(

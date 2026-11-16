@@ -14,7 +14,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -86,7 +86,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersDirectorySearch));
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PersonalToken), Permission::MembersDirectorySearch), 'A personal token cannot be used to harvest the directory.');
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PayLink), Permission::MembersDirectorySearch));
-        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId), Permission::MembersDirectorySearch), 'Nor can a key, even one given it.');
+        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::MembersDirectorySearch), 'Nor can a key, even one given it.');
     }
 
     public function test_a_record_for_a_set_of_people_is_reached_by_the_people_in_it_and_refused_to_others_with_the_set_named(): void

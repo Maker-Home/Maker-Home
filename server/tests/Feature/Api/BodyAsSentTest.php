@@ -11,7 +11,7 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
@@ -72,7 +72,7 @@ final class BodyAsSentTest extends ApiTestCase
         $this->sample = $this->book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $memberId = $ids->next();
         $callers = new ScriptedCallerIdentifier;
-        $callers->accept('member', new Caller(CredentialKind::Token, $memberId, $ids->next(), [TokenScope::Everything]));
+        $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $permissions = new ScriptedPermissionAnswer;
         $permissions->hold($memberId, Permission::MembersPersonUpdate);
@@ -142,10 +142,10 @@ final class BodyAsSentTest extends ApiTestCase
     public function test_a_get_or_a_delete_that_carries_a_body_is_refused_naming_each_field_in_it(): void
     {
         foreach (['GET', 'DELETE'] as $method) {
-            $refused = $this->send($method, $this->aims().'?code=Query1&address=q%40example.org', [], '{"code":"Body1","kind":"special"}', 'application/json')
+            $refused = $this->send($method, $this->aims().'?code=Query1&address=q%40example.org', [], '{"code":"Body1","type":"special"}', 'application/json')
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
-            $this->assertSame(['code', 'kind'], array_keys((array) $refused->json('error.fields')), $method);
+            $this->assertSame(['code', 'type'], array_keys((array) $refused->json('error.fields')), $method);
         }
         $this->assertSame(0, $this->book->runs);
 

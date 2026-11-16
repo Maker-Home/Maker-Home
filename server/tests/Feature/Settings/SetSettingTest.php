@@ -34,7 +34,7 @@ final class SetSettingTest extends SystemTestCase
         $this->assertNotNull($response->json('updatedAt'));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame('"after"', DB::table('settings')->where('name', $setting->name)->value('value'));
-        $entry = DB::table('audit_entries')->where('record_kind', 'setting')->where('actor_person_id', $adminId->value)->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'setting')->where('actor_person_id', $adminId->value)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame('setSetting', $entry->operation_id);
         $this->assertStringContainsString('"after"', (string) $entry->changes);
@@ -165,7 +165,7 @@ final class SetSettingTest extends SystemTestCase
         $refused = $this->callOperation('PUT', $uri, ['value' => [$this->ids->next()->value => true]], $as);
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'keyedSetting');
-        $this->assertStringContainsString('patchSetting', (string) $refused->json('error.devMessage'));
+        $this->assertStringContainsString('changeSetting', (string) $refused->json('error.devMessage'));
         $this->assertSame([$first => true], json_decode((string) DB::table('settings')->where('name', $keyed->name)->value('value'), true));
         $this->callOperation('GET', $uri, headers: $as)->assertStatus(200)->assertJson(['keyed' => true]);
         $plain = $this->declareSetting(SettingType::Structured, []);

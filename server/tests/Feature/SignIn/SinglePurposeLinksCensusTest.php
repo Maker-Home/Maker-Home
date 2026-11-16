@@ -6,15 +6,15 @@ namespace Tests\Feature\SignIn;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\SignIn\SignInSessionKind;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SignInSessionType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\LinkExchange;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignIn\SinglePurposeLink;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
 use Illuminate\Database\QueryException;
@@ -70,13 +70,13 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
         $person = $this->people->person();
         // A browser's and a personal token's with an address and no person, and a link's with both.
         foreach ([
-            ['kind' => SignInSessionKind::Browser, 'person_id' => null, 'address' => 'someone@example.org'],
-            ['kind' => SignInSessionKind::PersonalToken, 'person_id' => null, 'address' => 'someone@example.org'],
-            ['kind' => SignInSessionKind::Link, 'person_id' => $person->id, 'address' => 'someone@example.org'],
+            ['type' => SignInSessionType::Browser, 'person_id' => null, 'address' => 'someone@example.org'],
+            ['type' => SignInSessionType::PersonalToken, 'person_id' => null, 'address' => 'someone@example.org'],
+            ['type' => SignInSessionType::Link, 'person_id' => $person->id, 'address' => 'someone@example.org'],
         ] as $facts) {
             $this->assertThrows(static fn (): mixed => DB::transaction(static fn (): bool => self::sessionWith($facts)->save()), QueryException::class, 'sign_in_sessions_person_or_address');
         }
-        $this->assertTrue(DB::transaction(static fn (): bool => self::sessionWith(['kind' => SignInSessionKind::Link, 'person_id' => null, 'address' => 'someone@example.org'])->save()), 'A link\'s session stands for an address.');
+        $this->assertTrue(DB::transaction(static fn (): bool => self::sessionWith(['type' => SignInSessionType::Link, 'person_id' => null, 'address' => 'someone@example.org'])->save()), 'A link\'s session stands for an address.');
     }
 
     public function test_a_merge_moves_the_person_a_link_was_sent_to_and_the_link_still_works(): void
@@ -86,12 +86,12 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
         // The record stands apart from the person a link for it went to, as a case does from its payer. The
         // recovery part registers its own cases at boot; the test's stand-in takes their place.
         $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkKinds::class, new SinglePurposeLinkKinds);
+        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $kept->public_id ? new LinkSubject($kept, $merged) : null);
-        $this->app->make(SinglePurposeLinkKinds::class)->own(SinglePurposeLinkKind::PayOverdue, static fn (string $id): bool => true);
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkKind::PayOverdue, $kept->public_id);
+        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
+        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $kept->public_id);
         $this->assertIsString($secret);
         $link = (new SinglePurposeLink)->newQuery()->where('fingerprint', SinglePurposeLinkService::fingerprint($secret))->firstOrFail();
         $this->assertSame($merged->id, $link->person_id);
@@ -101,13 +101,13 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
         $this->assertSame($kept->id, (new SinglePurposeLink)->newQuery()->whereKey($link->id)->value('person_id'));
         $this->assertSame(1, $this->entries('singlePurposeLink', $link->public_id, 'updated'));
         $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
-        $this->assertSame($kept->id, (new SignInSession)->newQuery()->where('kind', 'link')->orderByDesc('id')->value('person_id'));
+        $this->assertSame($kept->id, (new SignInSession)->newQuery()->where('type', 'link')->orderByDesc('id')->value('person_id'));
     }
 
     /**
      * A session that ends in an hour, with the facts a case gives.
      *
-     * @param  array{kind: SignInSessionKind, person_id: ?int, address: ?string}  $facts  Its kind, person and address.
+     * @param  array{type: SignInSessionType, person_id: ?int, address: ?string}  $facts  Its type, person and address.
      */
     private static function sessionWith(array $facts): SignInSession
     {

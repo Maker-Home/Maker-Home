@@ -328,7 +328,7 @@ final class LinkPagesTest extends TestCase
         $asked = $this->post('/signIn/reset', ['address' => 'member@example.org']);
 
         $asked->assertStatus(303)->assertRedirect('/signIn/linkSent');
-        $this->assertSame(['address' => 'member@example.org', 'kind' => 'passwordReset'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
+        $this->assertSame(['address' => 'member@example.org', 'type' => 'passwordReset'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
         $this->get('/signIn/linkSent')->assertOk()->assertSee('data-testid="link-sent"', false)
             ->assertSee('If that address can sign in here, a link is on its way to it.')->assertDontSee('member@example.org');
     }
@@ -347,7 +347,7 @@ final class LinkPagesTest extends TestCase
     {
         $this->api->answer('POST', self::LINK_REQUEST, 202);
         $this->post('/signIn/linkRequest', ['address' => 'admin'])->assertStatus(303)->assertRedirect('/signIn/linkSent');
-        $this->assertSame(['address' => 'admin', 'kind' => 'signIn'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
+        $this->assertSame(['address' => 'admin', 'type' => 'signIn'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
 
         $this->api->answer('POST', self::LINK_REQUEST, 429, A::refusal('overLimit', 'Too many links asked for. Try again in 40 minutes.'));
         $this->post('/signIn/linkRequest', ['address' => 'member@example.org'])->assertRedirect('/signIn');
@@ -458,13 +458,13 @@ final class LinkPagesTest extends TestCase
     /**
      * Open a link in this browser, as its landing does, the server answering it as given.
      *
-     * @param  string  $kind  What a press of it does.
+     * @param  string  $type  What a press of it does.
      * @param  array<string, mixed>  $fields  Fields of the answer in place of the defaults.
      * @return string The id of the opening, which its page's form carries.
      */
-    private function open(string $kind, array $fields = []): string
+    private function open(string $type, array $fields = []): string
     {
-        $this->api->answer('POST', self::OPEN, 200, self::opened($kind, $fields));
+        $this->api->answer('POST', self::OPEN, 200, self::opened($type, $fields));
         $this->get('/signIn/link?secret='.self::SECRET)->assertStatus(303);
 
         return $this->openingId();
@@ -485,21 +485,21 @@ final class LinkPagesTest extends TestCase
     /**
      * An opened link as the API answers it.
      *
-     * @param  string  $kind  What a press of it does.
+     * @param  string  $type  What a press of it does.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private static function opened(string $kind, array $fields = []): array
+    private static function opened(string $type, array $fields = []): array
     {
-        $reset = $kind === 'passwordReset';
+        $reset = $type === 'passwordReset';
 
         return [
-            'kind' => $kind,
+            'type' => $type,
             'name' => 'Sample Member',
             'signInAddress' => 'member@example.org',
             'replaces' => null,
-            'leastLength' => $reset ? 15 : null,
-            'suggestedLength' => $reset ? 20 : null,
+            'minPasswordLength' => $reset ? 15 : null,
+            'suggestedPasswordLength' => $reset ? 20 : null,
             'secondFactorFirst' => false,
             'openingId' => '0Opening'.bin2hex(random_bytes(7)),
             ...$fields,

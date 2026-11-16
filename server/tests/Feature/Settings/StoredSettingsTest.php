@@ -83,7 +83,7 @@ final class StoredSettingsTest extends TestCase
         $reader = $this->app->make(StoredSettings::class);
         $reader->refresh();
         $this->assertStringStartsWith('tok-', (string) $reader->structured($setting->name)['token']);
-        $entry = DB::table('audit_entries')->where('record_kind', 'setting')->where('record_public_id', $row->public_id)->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'setting')->where('record_public_id', $row->public_id)->first();
         $this->assertNotNull($entry);
         $this->assertContains(['field' => 'encryptedValue', 'auditClass' => 'secret'], json_decode((string) $entry->changes, true, 8, JSON_THROW_ON_ERROR));
     }

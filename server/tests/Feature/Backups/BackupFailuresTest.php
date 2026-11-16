@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Backups;
 
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Backups\BackupRunType;
+use App\Enums\Integrations\BackupType;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WriteGuard;
 use App\Services\Backups\BackupMaker;
@@ -38,7 +38,7 @@ final class BackupFailuresTest extends BackupsTestCase
         $last = (int) DB::table(WriteGuard::AUDIT_ENTRIES)->max('sequence');
         $moment = CarbonImmutable::now()->utc()->toDateTimeImmutable();
         $this->app->make(BackupRuns::class)->record(new BackupRunRecord(
-            batch: 'earlierRun', kind: BackupRunKind::Backup, contents: BackupKind::AuditTrail, outcome: BackupOutcome::Succeeded,
+            batch: 'earlierRun', type: BackupRunType::Backup, contents: BackupType::AuditTrail, outcome: BackupOutcome::Succeeded,
             startedAt: $moment, finishedAt: $moment, name: 'auditTrail-earlier.mhbk', destination: $this->destination,
             auditLastSequence: $last + 1000, auditLastFingerprint: str_repeat('a', 64),
         ));

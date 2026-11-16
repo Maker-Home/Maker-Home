@@ -15,7 +15,7 @@ use Illuminate\Log\Context\Repository;
  * LOG-2): the hook the job queue's service provider gives Laravel's `Queue::createPayloadUsing()`.
  *
  * Every job gets its block of facts ({@see QueuedJobFacts}): an id of its own from the system's random
- * source, which is the item's id in the API and stays with it through a failure and a retry; its kind;
+ * source, which is the item's id in the API and stays with it through a failure and a retry; its type;
  * the request id from Laravel's Context; and the person who caused it, from the actor acting as it is
  * pushed. A job that sets no bounds of its own is given the queue's: five attempts, with delays that
  * grow from ten seconds to half an hour, so no job is tried without end.
@@ -53,7 +53,7 @@ final readonly class QueuePayloads
         $additions = [
             QueuedJobFacts::PAYLOAD_KEY => (new QueuedJobFacts(
                 $this->ids->next()->value,
-                QueuedJobFacts::kindOf($displayName),
+                QueuedJobFacts::typeOf($displayName),
                 is_string($requestId) ? $requestId : null,
                 $actor->personId ?? $actor?->forPersonId,
                 null,

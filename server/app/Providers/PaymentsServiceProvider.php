@@ -8,7 +8,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Payments\ChargePathResolver;
@@ -110,7 +110,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PaymentsReferenceHolder::class));
 
         // A membership the import source bills is charged by it, and never here (MIG-14).
-        $this->app->make(BilledElsewhere::class)->add(InvoiceLineKind::MembershipTerm, function (string $membershipId): bool {
+        $this->app->make(BilledElsewhere::class)->add(InvoiceLineType::MembershipTerm, function (string $membershipId): bool {
             return $this->app->make(Memberships::class)->find($membershipId)?->isInChargeElsewhere() ?? false;
         });
 

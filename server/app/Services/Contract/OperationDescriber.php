@@ -39,7 +39,7 @@ use Illuminate\Routing\Route;
  *   operation that only a first-party frontend may call requires the key: alone where it is public, and
  *   beside the person's token where it is not (API-13).
  * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
- *   {@see OperationDeclaration::answerableRefusals()} lists them, each under the status of its kind; a
+ *   {@see OperationDeclaration::answerableRefusals()} lists them, each under the status of its type; a
  *   status whose one code is a shared answer's refers to it ({@see ContractFrame::SHARED_REFUSALS}).
  * - Headers. Every answer carries its request id; every answer that is not public carries no-store, and
  *   so does every answer of a first-party operation, which may also carry the browser's handle. A
@@ -465,7 +465,7 @@ final readonly class OperationDescriber
 
         $groups = [];
         foreach ($declared->answerableRefusals() as $code) {
-            $groups[RefusalResponse::statusOf($code->kind())][] = $code->value;
+            $groups[RefusalResponse::statusOf($code->type())][] = $code->value;
         }
         foreach ($groups as $codeStatus => $codes) {
             $responses[$codeStatus] = $declared->firstParty ? ContractFrame::refusalResponse($codeStatus, $codes, firstParty: true) : $this->refusalResponse($codeStatus, $codes);

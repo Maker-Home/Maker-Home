@@ -79,7 +79,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         }
         $this->assertSame([[], []], [$this->rows($refuses), $this->rows($throws)]);
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$refuses->id->value.'%')->count(), 'No job is pushed for a call not stored.');
-        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $throws->recordId)->pluck('kind')->all(), 'A keep that throws on a proven call is its plugin\'s fault.');
+        $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $throws->recordId)->pluck('type')->all(), 'A keep that throws on a proven call is its plugin\'s fault.');
     }
 
     public function test_a_call_nobody_proved_whose_keep_throws_is_stored_refused_with_no_body_counted_against_its_address_and_no_fault_of_its_plugin(): void
@@ -93,8 +93,8 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 
         $rows = $this->rows($plugin);
         $this->assertSame([['refused', false, null]], array_map(static fn (\stdClass $row): array => [$row->state, (bool) $row->proven, $row->kept_body], $rows), 'It is stored refused, with nothing of its body.');
-        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
-        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'A stranger\'s bytes are no fault of the plugin\'s: no error, no alert.');
+        $this->assertSame(1, (int) DB::table('security_events')->where('type', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'It is counted against the address it came from.');
+        $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all(), 'A stranger\'s bytes are no fault of the plugin\'s: no error, no alert.');
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count());
     }
 
@@ -187,15 +187,15 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 
     public function test_a_stored_call_is_handed_the_headers_its_manifest_keeps_and_its_own_id_as_its_key(): void
     {
-        $plugin = $this->receiver(['webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'headers' => ['x-test-kind'], 'resendDays' => 1]]);
-        $body = (string) json_encode(['record' => 'r', 'id' => 'kind']);
+        $plugin = $this->receiver(['webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'headers' => ['x-test-type'], 'resendDays' => 1]]);
+        $body = (string) json_encode(['record' => 'r', 'id' => 'type']);
 
-        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET), 'X-Test-Kind' => 'refund', 'X-Not-Kept' => 'no'])->assertStatus(204);
+        $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET), 'X-Test-Type' => 'refund', 'X-Not-Kept' => 'no'])->assertStatus(204);
         $this->workCalls($plugin->id);
 
         $row = $this->rows($plugin)[0];
-        $this->assertSame(['x-test-kind' => 'refund'], json_decode((string) $row->headers, true));
-        $this->assertSame([['idempotencyKey' => $row->public_id, 'headers' => ['x-test-kind' => 'refund']]], $this->script->handed[$plugin->name()]);
+        $this->assertSame(['x-test-type' => 'refund'], json_decode((string) $row->headers, true));
+        $this->assertSame([['idempotencyKey' => $row->public_id, 'headers' => ['x-test-type' => 'refund']]], $this->script->handed[$plugin->name()]);
     }
 
     public function test_the_daily_purge_removes_the_calls_that_are_done_with_past_the_days_kept_and_nothing_else(): void

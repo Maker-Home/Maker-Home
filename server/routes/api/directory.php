@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\Directory\ChangeDirectoryListing;
 use App\Http\Controllers\Api\Directory\ChangeProfileField;
 use App\Http\Controllers\Api\Directory\CreateProfileField;
 use App\Http\Controllers\Api\Directory\ListProfileFields;
-use App\Http\Controllers\Api\Directory\PutPersonPhoto;
 use App\Http\Controllers\Api\Directory\ReadDirectoryEntry;
 use App\Http\Controllers\Api\Directory\ReadDirectoryListing;
 use App\Http\Controllers\Api\Directory\ReadDirectoryPhoto;
@@ -27,6 +26,7 @@ use App\Http\Controllers\Api\Directory\ReadPersonPhoto;
 use App\Http\Controllers\Api\Directory\RemovePersonPhoto;
 use App\Http\Controllers\Api\Directory\RetireProfileField;
 use App\Http\Controllers\Api\Directory\SearchDirectory;
+use App\Http\Controllers\Api\Directory\SetPersonPhoto;
 use App\Http\Controllers\Api\Directory\SetPersonProfileFields;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -78,7 +78,7 @@ Route::put('/people/{personId}/profileFields', [SetPersonProfileFields::class, '
     CheckScope::using(...$personal),
 ]);
 
-Route::put('/people/{personId}/photo', [PutPersonPhoto::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),

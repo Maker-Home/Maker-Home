@@ -6,7 +6,7 @@ namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -50,7 +50,7 @@ final class CalendarTest extends EventsTestCase
         $justCome = $this->listed($this->span($category->id).'&registration=none');
         $this->assertEqualsCanonicalizing([...array_map(static fn (Event $event): string => $event->public_id, $mix['openNights']), ...array_map(static fn (Event $event): string => $event->public_id, $mix['meetups'])], $justCome);
         $this->assertEqualsCanonicalizing($justCome, $this->listed($this->span($category->id).'&free=true'));
-        $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id], $this->listed($this->span($category->id).'&kind=class'));
+        $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id], $this->listed($this->span($category->id).'&type=class'));
         $priced = $this->callOperation('GET', '/api/v1/events/'.$mix['twoPriceClass']->public_id)->assertStatus(200);
         $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('prices.member.amount', 1500)->assertJsonPath('prices.nonmember.amount', 3000)->assertJsonPath('prices.materialsFee.amount', 500);
         $this->callOperation('GET', '/api/v1/events/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.standing', 'notNeeded');
@@ -92,7 +92,7 @@ final class CalendarTest extends EventsTestCase
             $this->assertSame(['id', 'startsAt', 'endsAt', 'day'], array_keys($listed[0]['meetings'][0]));
             $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
             $this->assertSame([], $this->listed($days, $visitor), 'Its category is not seen, so a filter by category leaves it out.');
-            foreach (['&free=true', '&kind=generalEvent', '&registration=none'] as $unseen) {
+            foreach (['&free=true', '&type=generalEvent', '&registration=none'] as $unseen) {
                 $this->assertNotContains($social->public_id, $this->listed($span.$unseen, $visitor), 'A filter on what is not seen leaves it out: '.$unseen);
             }
 
@@ -141,8 +141,8 @@ final class CalendarTest extends EventsTestCase
     public function test_a_key_alone_and_a_links_token_for_an_address_are_visitors_and_only_a_member_pays_the_members_price(): void
     {
         $audiences = $this->app->make(EventAudiences::class);
-        $link = new Caller(CredentialKind::Link, null, $this->unknownId(), [TokenScope::SubscriptionsLink]);
-        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $this->unknownId());
+        $link = new Caller(CredentialType::Link, null, $this->unknownId(), [TokenScope::SubscriptionsLink]);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $member = $this->app->make(CallerFixture::class)->caller($this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
 
         foreach ([$link, $key, Caller::nobody()] as $visitor) {
@@ -297,7 +297,7 @@ final class CalendarTest extends EventsTestCase
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventViewAll]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'endsAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
             'permissions' => [Permission::EventsEventViewAll->value],
         ], $admin)->assertStatus(201)->json('key');
 

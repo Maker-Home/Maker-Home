@@ -22,7 +22,7 @@ enum PaymentsMethodEnd: string
     case NotHeld = 'notHeld';
 
     /**
-     * A method handed over that the receiving company holds with another kind, last four digits or
+     * A method handed over that the receiving company holds with another type, last four digits or
      * expiry than the method it was handed over from: another card, so it never became the saved one.
      */
     case NotMatched = 'notMatched';

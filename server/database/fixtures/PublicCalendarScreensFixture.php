@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\EventGround\CourseBook;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventPlaceKind;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -91,7 +91,7 @@ final readonly class PublicCalendarScreensFixture
             'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::room($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->facts($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
             'fourMeetings' => $this->events->event('Class of four meetings', [$category, $other], EventFixture::room($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150, 4),
             'canceledNight' => $canceled,
-            'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceKind::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::Elsewhere]),
+            'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceType::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::Elsewhere]),
         ];
     }
 

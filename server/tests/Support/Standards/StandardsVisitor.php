@@ -132,11 +132,11 @@ final class StandardsVisitor extends NodeVisitorAbstract
 
     /**
      * @param  string  $relative  The file's path from the repository's root.
-     * @param  PathKind  $kind  What kind of place the file is.
+     * @param  PathType  $type  What type of place the file is.
      */
     public function __construct(
         private readonly string $relative,
-        private readonly PathKind $kind,
+        private readonly PathType $type,
     ) {}
 
     /**
@@ -507,7 +507,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
             if (in_array($imported, self::ENCRYPTION_CLASSES, true)) {
                 $this->report('encryptedCast', $imported.' is not used; stored data uses the keyring');
             }
-            if (! $this->kind->allowsFacades() && str_starts_with($imported, 'Illuminate\Support\Facades\\')) {
+            if (! $this->type->allowsFacades() && str_starts_with($imported, 'Illuminate\Support\Facades\\')) {
                 $this->report('facade', $imported.' is used in wiring only; take the service by constructor');
             }
         }
@@ -526,13 +526,13 @@ final class StandardsVisitor extends NodeVisitorAbstract
         $class = $this->resolvedName($call->class);
         $method = $call->name instanceof Node\Identifier ? $call->name->toString() : '';
         $isFacade = str_starts_with($class, 'Illuminate\Support\Facades\\') || array_key_exists($class, Facade::defaultAliases()->all());
-        if ($isFacade && ! $this->kind->allowsFacades()) {
+        if ($isFacade && ! $this->type->allowsFacades()) {
             $this->report('facade', $class.'::'.$method.'() is used in wiring only; take the service by constructor');
         }
         if (in_array($class, ['Illuminate\Support\Facades\Gate', 'Gate'], true) && in_array($method, ['define', 'policy', 'resource', 'guessPolicyNamesUsing'], true)) {
             $this->report('policy', 'Gate::'.$method.'(); one permission function answers every question');
         }
-        if (in_array($class, ['self', 'static', 'parent'], true) || $this->kind === PathKind::Services) {
+        if (in_array($class, ['self', 'static', 'parent'], true) || $this->type === PathType::Services) {
             return;
         }
         if (class_exists($class) && is_subclass_of($class, Model::class)) {
@@ -577,13 +577,13 @@ final class StandardsVisitor extends NodeVisitorAbstract
         if ($call->name->isFullyQualified() && $call->name->toString() !== $call->name->getLast()) {
             return;
         }
-        if ($name === 'env' && $this->kind !== PathKind::Configuration) {
+        if ($name === 'env' && $this->type !== PathType::Configuration) {
             $this->report('environment', 'env() is read in config/ only');
         } elseif (in_array($name, self::ENVIRONMENT_FUNCTIONS, true) && ! $this->mayReadTheProcessEnvironment()) {
             $this->report('environment', $name.'() is read in config/ only');
         } elseif (in_array($name, ['encrypt', 'decrypt'], true)) {
             $this->report('encryptedCast', $name.'() is not used; stored data uses the keyring');
-        } elseif (in_array($name, self::HELPERS, true) && ! $this->kind->allowsFacades()) {
+        } elseif (in_array($name, self::HELPERS, true) && ! $this->type->allowsFacades()) {
             $this->report('helper', $name.'() is used in wiring only; take the service by constructor');
         }
     }
@@ -593,7 +593,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
      */
     private function mayReadTheProcessEnvironment(): bool
     {
-        return $this->kind === PathKind::Configuration || $this->kind === PathKind::EntryPoint || $this->isInTests();
+        return $this->type === PathType::Configuration || $this->type === PathType::EntryPoint || $this->isInTests();
     }
 
     /**

@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\CredentialType;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\AddressFacts;
@@ -123,8 +123,8 @@ final class RateLimitsTest extends RateLimitsTestCase
         [$personId] = $this->person();
         $first = $this->ids->next();
         $second = $this->ids->next();
-        $this->callers->accept('first', new Caller(CredentialKind::PersonalToken, $personId, $first, [TokenScope::PersonalToken]));
-        $this->callers->accept('second', new Caller(CredentialKind::PersonalToken, $personId, $second, [TokenScope::PersonalToken]));
+        $this->callers->accept('first', new Caller(CredentialType::PersonalToken, $personId, $first, [TokenScope::PersonalToken]));
+        $this->callers->accept('second', new Caller(CredentialType::PersonalToken, $personId, $second, [TokenScope::PersonalToken]));
 
         $sample = '/api/v1/samples/'.$this->ids->next()->value;
         $this->callOperation('GET', $sample, headers: ['Authorization' => 'Bearer first'])->assertStatus(403);
@@ -142,7 +142,7 @@ final class RateLimitsTest extends RateLimitsTestCase
         $this->callOperation('GET', '/api/v1/sampleStatus')->assertStatus(429);
 
         $rows = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
-            ->where('kind', SecurityEventKind::OverLimit->value)->where('subject', $address)->get();
+            ->where('type', SecurityEventType::OverLimit->value)->where('subject', $address)->get();
         $this->assertCount(1, $rows);
         $row = $rows->first();
         $this->assertNotNull($row);
@@ -192,7 +192,7 @@ final class RateLimitsTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicReading), 1);
         $keyId = $this->ids->next();
         $this->permissions->hold($keyId, Permission::SystemCallerAddressState);
-        $this->callers->accept('frontendKey', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $this->callers->accept('frontendKey', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         [$one, $two] = [$this->ownAddress(), $this->ownAddress()];
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $as = static fn (string $address): array => ['Authorization' => 'Bearer frontendKey', 'MH-Caller-Address' => $address];
@@ -220,10 +220,10 @@ final class RateLimitsTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::Admin), 1);
         $keyId = $this->ids->next();
         $this->permissions->hold($keyId, Permission::SystemRateLimitView);
-        $this->callers->accept('key', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $otherId = $this->ids->next();
         $this->permissions->hold($otherId, Permission::SystemRateLimitView);
-        $this->callers->accept('otherKey', new Caller(CredentialKind::IntegrationKey, integrationKeyId: $otherId));
+        $this->callers->accept('otherKey', new Caller(CredentialType::IntegrationKey, integrationKeyId: $otherId));
         $address = $this->ownAddress();
 
         $this->withServerVariables(['REMOTE_ADDR' => $address]);

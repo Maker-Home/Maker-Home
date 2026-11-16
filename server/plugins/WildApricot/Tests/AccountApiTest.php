@@ -18,7 +18,7 @@ use Plugins\WildApricot\AccountApi;
  * The account's API as the plugin calls it (vendor documentation in docs/design.md section 21): the key
  * exchanged for a token once and the token kept until shortly before it runs out; every contact's id read
  * synchronously in one call and the contacts by id, at most 100 a call; each request paced to the limit
- * of its kind; and an answer outside the documentation refused, saying which.
+ * of its type; and an answer outside the documentation refused, saying which.
  */
 final class AccountApiTest extends TestCase
 {
@@ -119,7 +119,7 @@ final class AccountApiTest extends TestCase
 
         $this->assertSame([AccountApi::CONTACT_LIST_GAP_MICROSECONDS, AccountApi::CONTACT_LIST_GAP_MICROSECONDS, AccountApi::CONTACT_LIST_GAP_MICROSECONDS - 5_000_000], $this->pause->waits);
         $this->assertSame(60_000_000 / 40, AccountApi::CONTACT_LIST_GAP_MICROSECONDS, 'The documented limit is 40 lists of contacts a minute.');
-        $this->assertSame(60_000_000 / 400, AccountApi::OTHER_GAP_MICROSECONDS, 'And 400 requests of other kinds.');
+        $this->assertSame(60_000_000 / 400, AccountApi::OTHER_GAP_MICROSECONDS, 'And 400 requests of other types.');
     }
 
     /**

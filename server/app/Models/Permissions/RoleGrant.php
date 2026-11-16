@@ -7,7 +7,7 @@ namespace App\Models\Permissions;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * which role, who gave it, and when it ends by itself, if it does. It holds from when it is made until
  * its end; ending it sets the end to that moment, so the row stays beside its entries. Made, changed
  * and ended only through {@see RoleGrantService}. Who gave it is null where the command line gave it
- * (OPS-31). It may carry a limit, one record of one kind (PRM-5), kept as the kind and that record's
+ * (OPS-31). It may carry a limit, one record of one type (PRM-5), kept as the type and that record's
  * public id, both or neither.
  *
  * @property int $id
@@ -34,13 +34,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $role_id The role.
  * @property ?int $given_by_person_id The person who gave it; null for the command line or the system.
  * @property ?CarbonImmutable $ends_at When it ends; null while it holds until ended.
- * @property ?string $limit_kind The kind of record it is limited to, a {@see HoldingLimitKind} value; null for no limit.
+ * @property ?string $limit_type The type of record it is limited to, a {@see HoldingLimitType} value; null for no limit.
  * @property ?string $limit_record The public id of the record it is limited to; null for no limit.
  * @property CarbonImmutable $created_at When it was given.
  * @property CarbonImmutable $updated_at
  */
 #[Table('role_grants')]
-#[Fillable(['person_id', 'role_id', 'given_by_person_id', 'ends_at', 'limit_kind', 'limit_record'])]
+#[Fillable(['person_id', 'role_id', 'given_by_person_id', 'ends_at', 'limit_type', 'limit_record'])]
 final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -69,7 +69,7 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
             'role_id' => AuditClass::Ordinary,
             'given_by_person_id' => AuditClass::Ordinary,
             'ends_at' => AuditClass::Ordinary,
-            'limit_kind' => AuditClass::Ordinary,
+            'limit_type' => AuditClass::Ordinary,
             'limit_record' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -101,19 +101,19 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * The limit it carries; null for none. A kind the catalogue no longer holds is answered false, which
+     * The limit it carries; null for none. A type the catalogue no longer holds is answered false, which
      * {@see RoleHoldings} reads as a holding that gives nothing, so a holding is never widened by a rename.
      *
-     * @return HoldingLimit|false|null The limit; null for none; false for a kind the catalogue no longer holds.
+     * @return HoldingLimit|false|null The limit; null for none; false for a type the catalogue no longer holds.
      */
     public function limit(): HoldingLimit|false|null
     {
-        if ($this->limit_kind === null || $this->limit_record === null) {
+        if ($this->limit_type === null || $this->limit_record === null) {
             return null;
         }
-        $kind = HoldingLimitKind::tryFrom($this->limit_kind);
+        $type = HoldingLimitType::tryFrom($this->limit_type);
 
-        return $kind === null ? false : new HoldingLimit($kind, $this->limit_record);
+        return $type === null ? false : new HoldingLimit($type, $this->limit_record);
     }
 
     /**

@@ -14,14 +14,14 @@ final readonly class AuditActor
     /**
      * The fields, as the contract names them.
      *
-     * @param  ActorKind|string  $kind  A person, a key, the system or the command line.
+     * @param  ActorType|string  $type  A person, a key, the system or the command line.
      * @param  string|null  $personId  The person acting, when one did.
      * @param  string|null  $integrationKeyId  The integration key acting, when one did.
      * @param  string|null  $forPersonId  The person a write from the command line was made for (OPS-31), the person who scheduled a job (AUD-4), or the person a hand-over was for (AUD-5).
      * @param  string|null  $cause  What caused something the system did by itself (AUD-4).
      */
     public function __construct(
-        public ActorKind|string $kind,
+        public ActorType|string $type,
         public ?string $personId,
         public ?string $integrationKeyId,
         public ?string $forPersonId,
@@ -38,7 +38,7 @@ final readonly class AuditActor
     public static function fromArray(array $data): self
     {
         return new self(
-            kind: Decode::caseOrValue(ActorKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::caseOrValue(ActorType::class, Decode::asString(Decode::field($data, 'type'))),
             personId: (Decode::field($data, 'personId')) === null ? null : Decode::asString(Decode::field($data, 'personId')),
             integrationKeyId: (Decode::field($data, 'integrationKeyId')) === null ? null : Decode::asString(Decode::field($data, 'integrationKeyId')),
             forPersonId: (Decode::field($data, 'forPersonId')) === null ? null : Decode::asString(Decode::field($data, 'forPersonId')),
@@ -54,7 +54,7 @@ final readonly class AuditActor
     public function toArray(): array
     {
         $fields = [];
-        $fields['kind'] = ($this->kind instanceof ActorKind ? $this->kind->value : $this->kind);
+        $fields['type'] = ($this->type instanceof ActorType ? $this->type->value : $this->type);
         $fields['personId'] = $this->personId;
         $fields['integrationKeyId'] = $this->integrationKeyId;
         $fields['forPersonId'] = $this->forPersonId;

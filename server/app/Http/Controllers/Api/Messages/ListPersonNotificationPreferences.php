@@ -14,7 +14,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
 
 /**
- * List what a person chose for each kind of notification (docs/design.md NTF-3, NTF-9, POR-9): for every
+ * List what a person chose for each type of notification (docs/design.md NTF-3, NTF-9, POR-9): for every
  * notification that tells people one by one, in key order, the channels it may go on, whether it can be
  * switched off, whether it goes everywhere whatever was chosen, and the person's choice, or the
  * notification's own where they made none. A person reads their own; who else may is the permission

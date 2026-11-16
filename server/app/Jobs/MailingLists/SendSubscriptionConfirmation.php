@@ -6,7 +6,7 @@ namespace App\Jobs\MailingLists;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListBook;
@@ -76,7 +76,7 @@ final class SendSubscriptionConfirmation extends QueuedJob
 
             return;
         }
-        $days = (string) max(1, intdiv($settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::ConfirmSubscription)), 86_400));
+        $days = (string) max(1, intdiv($settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::ConfirmSubscription)), 86_400));
         $notifier->send(MailingListNotices::CONFIRM_SUBSCRIPTION, new NotificationTarget(
             Recipient::address($address->address),
             ['organization' => $settings->text(SystemSettings::ORGANIZATION_NAME), 'list' => $list->name, 'days' => $days],

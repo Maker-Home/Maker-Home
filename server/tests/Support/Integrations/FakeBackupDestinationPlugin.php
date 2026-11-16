@@ -51,7 +51,7 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
             return $existing['backup'];
         }
         $bytes = (string) file_get_contents($backup->localPath);
-        $stored = new StoredBackup($backup->name, $backup->kind, strlen($bytes), hash('sha256', $bytes), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(), 'memory:'.$backup->name);
+        $stored = new StoredBackup($backup->name, $backup->type, strlen($bytes), hash('sha256', $bytes), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(), 'memory:'.$backup->name);
         $this->held[$backup->name] = ['backup' => $stored, 'bytes' => $bytes];
 
         return $stored;
@@ -113,6 +113,6 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
     #[\Override]
     public function facts(): array
     {
-        return [new PluginFact('Kind', 'A fake backup destination in memory')];
+        return [new PluginFact('Type', 'A fake backup destination in memory')];
     }
 }

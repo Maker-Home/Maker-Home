@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 use App\Enums\SettingType;
-use App\Enums\SignIn\SinglePurposeLinkKind;
-use App\Support\Seams\SinglePurposeLinkKinds;
+use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings of single-purpose links (docs/design.md SEC-32, R33): how long each kind of link lives
+ * The settings of single-purpose links (docs/design.md SEC-32, R33): how long each type of link lives
  * from when it is made, and how long the token it is exchanged for lives and may sit idle. Lifetimes are
  * numbers of seconds.
  *
@@ -20,7 +20,7 @@ use App\Support\Settings\SettingChecks;
  * mailing list sign-up lives some days. A link to manage an address's subscriptions lives while the
  * address is on a list. A link to stop a recurring donation lives while the donation recurs. Whether a
  * link works once is no setting: once means one completed act, never one opening, and follows from the
- * record, whose owner answers that it no longer stands once the act is done ({@see SinglePurposeLinkKinds}).
+ * record, whose owner answers that it no longer stands once the act is done ({@see SinglePurposeLinkTypes}).
  * A link may so be opened any number of times, by a mail scanner first, until its act is done.
  */
 final class SinglePurposeLinkSettings
@@ -31,17 +31,17 @@ final class SinglePurposeLinkSettings
     /** How long a link's token may sit idle before its session ends. */
     public const string IDLE_SECONDS = 'singlePurposeLinkIdleSeconds';
 
-    /** The least a link of any kind may live, in seconds. */
+    /** The least a link of any type may live, in seconds. */
     private const int LEAST_LIFETIME = 3_600;
 
     /**
-     * The name of the setting that says how long a link of a kind lives from when it is made.
+     * The name of the setting that says how long a link of a type lives from when it is made.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      */
-    public static function lifetime(SinglePurposeLinkKind $kind): string
+    public static function lifetime(SinglePurposeLinkType $type): string
     {
-        return $kind->value.'LinkSeconds';
+        return $type->value.'LinkSeconds';
     }
 
     /**
@@ -55,8 +55,8 @@ final class SinglePurposeLinkSettings
             new SettingDeclaration(self::TOKEN_SECONDS, SettingType::Integer, 3_600),
             new SettingDeclaration(self::IDLE_SECONDS, SettingType::Integer, 1_800),
         ];
-        foreach (SinglePurposeLinkKind::cases() as $kind) {
-            $declarations[] = new SettingDeclaration(self::lifetime($kind), SettingType::Integer, self::defaultLifetime($kind));
+        foreach (SinglePurposeLinkType::cases() as $type) {
+            $declarations[] = new SettingDeclaration(self::lifetime($type), SettingType::Integer, self::defaultLifetime($type));
         }
 
         return $declarations;
@@ -73,25 +73,25 @@ final class SinglePurposeLinkSettings
             self::TOKEN_SECONDS => SettingChecks::atLeast(300),
             self::IDLE_SECONDS => SettingChecks::atLeast(60),
         ];
-        foreach (SinglePurposeLinkKind::cases() as $kind) {
-            $checks[self::lifetime($kind)] = SettingChecks::atLeast(self::LEAST_LIFETIME);
+        foreach (SinglePurposeLinkType::cases() as $type) {
+            $checks[self::lifetime($type)] = SettingChecks::atLeast(self::LEAST_LIFETIME);
         }
 
         return $checks;
     }
 
     /**
-     * How long a link of a kind lives until a setting says otherwise, in seconds.
+     * How long a link of a type lives until a setting says otherwise, in seconds.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      */
-    private static function defaultLifetime(SinglePurposeLinkKind $kind): int
+    private static function defaultLifetime(SinglePurposeLinkType $type): int
     {
-        return match ($kind) {
-            SinglePurposeLinkKind::PayOverdue => 3_888_000,
-            SinglePurposeLinkKind::ConfirmSubscription => 604_800,
-            SinglePurposeLinkKind::ManageSubscriptions,
-            SinglePurposeLinkKind::StopDonation => 31_536_000,
+        return match ($type) {
+            SinglePurposeLinkType::PayOverdue => 3_888_000,
+            SinglePurposeLinkType::ConfirmSubscription => 604_800,
+            SinglePurposeLinkType::ManageSubscriptions,
+            SinglePurposeLinkType::StopDonation => 31_536_000,
         };
     }
 }

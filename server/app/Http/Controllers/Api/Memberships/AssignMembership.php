@@ -53,7 +53,7 @@ final readonly class AssignMembership
     /**
      * Assign it.
      *
-     * @param  AssignMembershipRequest  $request  The person, the plan, the kind, the reason and the end.
+     * @param  AssignMembershipRequest  $request  The person, the plan, the type, the reason and the end.
      * @return Membership|Refusal A refusal with code `unknownReference` for a person or plan not on file,
      *                            `malformed` naming `endsOn` for an end before today, or
      *                            `stillDependedOn` on a family plan that covers fewer people than the
@@ -80,7 +80,7 @@ final readonly class AssignMembership
 
             return new Refusal(RefusalCode::UnknownReference, 'That person or plan is not on file.', 'personId or planId names no record; fields says which.', $fields);
         }
-        $membership = $this->memberships->assign($holder, $plan, $request->kind(), $request->reason(), $request->endsOn(), $by);
+        $membership = $this->memberships->assign($holder, $plan, $request->type(), $request->reason(), $request->endsOn(), $by);
         if ($membership instanceof Refusal) {
             return $membership;
         }

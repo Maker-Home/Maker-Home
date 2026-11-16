@@ -13,11 +13,11 @@ final readonly class ChangeSignInAddressForPersonRequest
      * The fields, as the contract names them.
      *
      * @param  string  $newAddress  The new sign-in address. Nothing changes until it is confirmed from that address.
-     * @param  string  $idKindSeen  The kind of photo ID the admin checked against the person in front of them (D119).
+     * @param  string  $idTypeSeen  The type of photo ID the admin checked against the person in front of them (D119).
      */
     public function __construct(
         public string $newAddress,
-        public string $idKindSeen,
+        public string $idTypeSeen,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class ChangeSignInAddressForPersonRequest
     {
         return new self(
             newAddress: Decode::asString(Decode::field($data, 'newAddress')),
-            idKindSeen: Decode::asString(Decode::field($data, 'idKindSeen')),
+            idTypeSeen: Decode::asString(Decode::field($data, 'idTypeSeen')),
         );
     }
 
@@ -44,7 +44,7 @@ final readonly class ChangeSignInAddressForPersonRequest
     {
         $fields = [];
         $fields['newAddress'] = $this->newAddress;
-        $fields['idKindSeen'] = $this->idKindSeen;
+        $fields['idTypeSeen'] = $this->idTypeSeen;
 
         return $fields;
     }

@@ -15,17 +15,17 @@ namespace App\Support\Ledger;
  */
 final readonly class PresentPayer
 {
-    /** The kinds of line that are for a membership, as an SQL list of their stored values. */
-    private const string KINDS = "('membershipTerm', 'planChangeCredit', 'planChangeCharge')";
+    /** The types of line that are for a membership, as an SQL list of their stored values. */
+    private const string TYPES = "('membershipTerm', 'planChangeCredit', 'planChangeCharge')";
 
     /** Who pays a row of `invoices` now. */
-    private const string OF_INVOICE = 'coalesce((select present_household.payer_person_id from invoice_lines present_line join memberships present_membership on present_membership.public_id = present_line.for_record join households present_household on present_household.id = present_membership.household_id where present_line.invoice_id = invoices.id and present_line.kind in '.self::KINDS.' order by present_line.position limit 1), invoices.payer_person_id)';
+    private const string OF_INVOICE = 'coalesce((select present_household.payer_person_id from invoice_lines present_line join memberships present_membership on present_membership.public_id = present_line.for_record join households present_household on present_household.id = present_membership.household_id where present_line.invoice_id = invoices.id and present_line.type in '.self::TYPES.' order by present_line.position limit 1), invoices.payer_person_id)';
 
     /** Who pays for what a row of `recovery_cases` is about now. */
-    private const string OF_CASE = 'coalesce((select present_household.payer_person_id from memberships present_membership join households present_household on present_household.id = present_membership.household_id where present_membership.public_id = recovery_cases.for_record and recovery_cases.kind in '.self::KINDS.'), recovery_cases.payer_person_id)';
+    private const string OF_CASE = 'coalesce((select present_household.payer_person_id from memberships present_membership join households present_household on present_household.id = present_membership.household_id where present_membership.public_id = recovery_cases.for_record and recovery_cases.type in '.self::TYPES.'), recovery_cases.payer_person_id)';
 
     /** The household a row of `recovery_cases` is about. */
-    private const string HOUSEHOLD_OF_CASE = '(select present_membership.household_id from memberships present_membership where present_membership.public_id = recovery_cases.for_record and recovery_cases.kind in '.self::KINDS.')';
+    private const string HOUSEHOLD_OF_CASE = '(select present_membership.household_id from memberships present_membership where present_membership.public_id = recovery_cases.for_record and recovery_cases.type in '.self::TYPES.')';
 
     /**
      * The SQL of the row key of who pays an invoice now, in a query of the table `invoices` by its own

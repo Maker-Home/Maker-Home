@@ -1,12 +1,12 @@
 {{--
     The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries): a search by time, by who, by
-    record, by a setting's key, by the person it is about, by kind, by operation and by request, and the
+    record, by a setting's key, by the person it is about, by type, by operation and by request, and the
     entries found, each with who did it, through what, from where, and each field's change as its audit
     class allows.
 
     Each entry is one row of a table that stacks on a phone. What made a row tall is folded under it: its
     changes, with the link to everything done in the same request. A fold is a <details> element, so it
-    opens on a press with script off. The kind of entry is asked as plain choices; the other filters are
+    opens on a press with script off. The type of entry is asked as plain choices; the other filters are
     typed. The record's id and the request's id are set by the links in an entry, so their fields are
     drawn only while they are set, to be seen and cleared.
 
@@ -38,27 +38,27 @@
 
         return (string) json_encode($held, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     };
-    $kindWords = static fn (mixed $kind): string => match ($named($kind)) {
+    $typeWords = static fn (mixed $type): string => match ($named($type)) {
         'change' => 'Change',
         'sensitiveRead' => 'Sensitive details viewed',
         'signIn' => 'Sign-in',
         'security' => 'Security alert',
-        default => $words($kind),
+        default => $words($type),
     };
-    $kindBadge = static fn (string $kind): string => match ($kind) {
+    $typeBadge = static fn (string $type): string => match ($type) {
         'security' => 'bg-warning-lt',
         'sensitiveRead' => 'bg-info-lt',
         'signIn' => 'bg-azure-lt',
         default => 'bg-secondary-lt',
     };
     // Who did it, where a word says it: a person is named by their id alone.
-    $actorWords = static fn (mixed $kind): string => match ($named($kind)) {
+    $actorWords = static fn (mixed $type): string => match ($named($type)) {
         'person' => '',
         'integrationKey' => 'Integration key',
         'system' => 'The system',
         'commandLine' => 'A system admin, on the server',
         'link' => 'Someone with an emailed link',
-        default => $words($kind),
+        default => $words($type),
     };
     // Why the system acted, from the cause the server wrote.
     $causeWords = static function (string $cause) use ($words): string {
@@ -81,14 +81,14 @@
         };
     };
     // What the credential was, where it adds to who did it; nothing where it does not.
-    $credentialWords = static fn (mixed $kind): string => match ($named($kind)) {
+    $credentialWords = static fn (mixed $type): string => match ($named($type)) {
         'token' => 'Signed in',
         'personalToken' => 'With a personal token',
         'integrationKey', 'commandLine' => '',
         'none' => 'Not signed in',
         'link' => 'With an emailed link',
         'handOver' => 'On an admin\'s device, lent to them',
-        default => $words($kind),
+        default => $words($type),
     };
     // What the sign-in was limited to; nothing where it was not, or where the credential says it.
     $scopeWords = static fn (mixed $scope): string => match ($named($scope)) {
@@ -99,8 +99,8 @@
         'stopDonationLink' => 'a link to stop a donation',
         default => mb_strtolower($words($scope)),
     };
-    // The kind of record, in words where its split name does not read well.
-    $recordWords = static fn (string $kind): string => match ($kind) {
+    // The type of record, in words where its split name does not read well.
+    $recordWords = static fn (string $type): string => match ($type) {
         'roleGrant' => 'Role given to a person',
         'rolePermissionApart' => 'Extra permission on a role',
         'client' => 'App',
@@ -131,7 +131,7 @@
         'methodRemoval' => 'Removal of a saved payment method',
         'chargeLine' => 'Line of a charge',
         'discountRedemption' => 'Use of a discount code',
-        'lineKindTaxClass' => 'Tax class of a charge type',
+        'lineTypeTaxClass' => 'Tax class of a charge type',
         'tax' => 'Tax rate',
         'service' => 'Extra service',
         'serviceTerm' => 'Term of an extra service',
@@ -155,7 +155,7 @@
         'reportSchedule' => 'Scheduled report',
         'pageFile' => 'File on a page',
         'checkoutPause' => 'Pause of payments on the public pages',
-        default => Words::of($kind),
+        default => Words::of($type),
     };
     $typed = [
         'from' => ['From', 'datetime-local'],
@@ -163,7 +163,7 @@
         'actorPersonId' => ['Done by', 'text'],
         'integrationKeyId' => ['Done with the integration key', 'text'],
         'aboutPersonId' => ['About', 'text'],
-        'recordKind' => ['Record type', 'text'],
+        'recordType' => ['Record type', 'text'],
         'recordId' => ['Record id', 'text'],
         'settingKey' => ['Setting', 'text'],
         'operationId' => ['Action', 'text'],
@@ -171,9 +171,9 @@
     ];
     // Set by a link in an entry, and drawn only while set.
     $setByLinks = ['recordId', 'requestId'];
-    $kindChoices = ['' => 'Any'];
-    foreach ($kinds as $kind) {
-        $kindChoices[$kind->value] = $kindWords($kind);
+    $typeChoices = ['' => 'Any'];
+    foreach ($types as $type) {
+        $typeChoices[$type->value] = $typeWords($type);
     }
     $active = count(array_filter($filters, static fn (?string $value): bool => $value !== null && $value !== ''));
 @endphp
@@ -192,7 +192,7 @@
                 @endif
             </div>
         @endforeach
-        <x-choices name="kind" id="audit-kind" label="Entry type" :choices="$kindChoices" :value="$filters['kind'] ?? ''" />
+        <x-choices name="type" id="audit-type" label="Entry type" :choices="$typeChoices" :value="$filters['type'] ?? ''" />
         <p class="form-hint mb-0" data-testid="auditTimes">Times are in the organization's own time zone.</p>
     </x-filters>
 
@@ -211,14 +211,14 @@
             <x-table label="Audit entries" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'IP address']">
                 @foreach ($entries as $entry)
                     @php
-                        $actor = $actorWords($entry->actor->kind);
-                        $credential = $credentialWords($entry->credential->kind);
+                        $actor = $actorWords($entry->actor->type);
+                        $credential = $credentialWords($entry->credential->type);
                         $scope = $scopeWords($entry->credential->scope);
                         $how = trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope));
                     @endphp
                     <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
                         <td><x-moment :at="$entry->at" /></td>
-                        <td><span class="badge {{ $kindBadge($named($entry->kind)) }}">{{ $kindWords($entry->kind) }}</span></td>
+                        <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ $typeWords($entry->type) }}</span></td>
                         <td>
                             <div>{{ $actor }}
                                 @if ($entry->actor->personId !== null)
@@ -243,8 +243,8 @@
                                 <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}">{{ Words::of($entry->operationId) }}</a></div>
                             @endif
                             <div @class(['small text-secondary' => $entry->operationId !== null])>
-                                {{ $recordWords($entry->record->kind) }}
-                                <a href="{{ route('admin.audit', ['recordKind' => $entry->record->kind, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
+                                {{ $recordWords($entry->record->type) }}
+                                <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
                             </div>
                         </td>
                         <td>

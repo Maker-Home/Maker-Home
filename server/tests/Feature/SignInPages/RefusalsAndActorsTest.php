@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -45,10 +45,10 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->assertStringNotContainsString($known, $logged);
         $this->assertStringNotContainsString($unknown, $logged);
         $this->assertStringNotContainsString('not the password at all', $logged);
-        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'));
+        $this->assertSame(2, (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'));
 
         $this->signInWithPassword($known);
-        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'A right password is not counted.');
+        $this->assertSame(2, (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'A right password is not counted.');
     }
 
     public function test_wrong_passwords_for_one_address_from_two_sources_are_counted_against_its_fingerprint_and_not_the_address(): void
@@ -62,7 +62,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->browserAddress = self::randomAddress('2001:db8:21', '8');
         $this->signInWithPassword($known, 'not the password either');
 
-        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPasswordForAddress->value)->where('subject', $fingerprint)->sum('count'), 'Two sources guessing at one account are one count.');
+        $this->assertSame(2, (int) DB::table('security_events')->where('type', SecurityEventType::WrongPasswordForAddress->value)->where('subject', $fingerprint)->sum('count'), 'Two sources guessing at one account are one count.');
         $this->assertSame(0, DB::table('security_events')->where('subject', $known)->count(), 'The address itself is never a subject.');
         $this->assertSame(0, DB::table('security_events')->where('subject', hash('sha256', mb_strtolower($known)))->count(), 'Nor its bare hash.');
     }
@@ -77,9 +77,9 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
 
         $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::PASSWORD, 'password' => 'a password of their own', 'passwordAgain' => 'a password of their own']);
 
-        $entry = DB::table('audit_entries')->where('record_kind', 'password')->where('action', 'updated')->orderByDesc('sequence')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'password')->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
-        $this->assertSame('person', $entry->actor_kind);
+        $this->assertSame('person', $entry->actor_type);
         $this->assertSame($person->public_id, $entry->actor_person_id);
         $this->assertSame($session->public_id, $entry->sign_in_session_id);
         $proven = (new SignInSession)->newQuery()->whereKey($session->id)->firstOrFail()->password_proven_at;
@@ -87,7 +87,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->assertTrue($proven->greaterThan($session->password_proven_at ?? $session->created_at), 'The password typed is recorded as a proof of its own.');
 
         $this->browse('POST', '/signIn/signOut');
-        $ended = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->orderByDesc('sequence')->first();
+        $ended = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $session->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($ended);
         $this->assertSame($person->public_id, $ended->actor_person_id, 'Signing out is the person\'s.');
     }
@@ -103,7 +103,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
 
         $entry = DB::table('audit_entries')->where('record_public_id', $proofId)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry, 'The proof was given.');
-        $this->assertSame('person', $entry->actor_kind);
+        $this->assertSame('person', $entry->actor_type);
         $this->assertSame($signedIn['person']->public_id, $entry->actor_person_id);
         $this->assertSame($signedIn['session']->public_id, $entry->sign_in_session_id);
     }
@@ -116,8 +116,8 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->signInWithPassword($this->addressOf($person));
 
         $session = $this->openSessionsOf($person)[0];
-        $made = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->where('action', 'created')->first();
+        $made = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $session->public_id)->where('action', 'created')->first();
         $this->assertNotNull($made);
-        $this->assertSame('system', $made->actor_kind);
+        $this->assertSame('system', $made->actor_type);
     }
 }

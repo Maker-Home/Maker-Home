@@ -15,7 +15,7 @@ use App\Support\LocalPath;
  * form's own life (App\Services\Admin\KeptFields). It never holds a sign-in secret: a form that takes one asks its proof on its own
  * page (App\Services\Admin\FreshProofs). It names the person who sent it, and is sent for nobody else
  * (SEC-19). It carries the dialogs the same form or page already went through before this one, so a call
- * refused again for one of them is shown refused and never asked again, while the other kind is still
+ * refused again for one of them is shown refused and never asked again, while the other type is still
  * asked once (R127).
  */
 final readonly class PendingProof
@@ -37,8 +37,8 @@ final readonly class PendingProof
      *                                                 the record a fresh proof is for.
      * @param  ?string  $personId  Who sent it, as the API named the token's person; null when that was
      *                             not read, and then it is sent for nobody.
-     * @param  ProofKind  $kind  What it waits for.
-     * @param  list<ProofKind>  $madeBefore  The dialogs the same form or page already went through before this one.
+     * @param  ProofType  $type  What it waits for.
+     * @param  list<ProofType>  $madeBefore  The dialogs the same form or page already went through before this one.
      * @param  bool  $forLink  Whether it is a page that asks its own proof and waits for that proof's emailed
      *                         link, kept apart from the one page that waits under a dialog.
      */
@@ -52,7 +52,7 @@ final readonly class PendingProof
         public ?string $from = null,
         public array $pathParameters = [],
         public ?string $personId = null,
-        public ProofKind $kind = ProofKind::FreshProof,
+        public ProofType $type = ProofType::FreshProof,
         public array $madeBefore = [],
         public bool $forLink = false,
     ) {}
@@ -60,24 +60,24 @@ final readonly class PendingProof
     /**
      * The dialogs it will have gone through once it is answered: those before it, and its own.
      *
-     * @return list<ProofKind>
+     * @return list<ProofType>
      */
     public function tripsMade(): array
     {
-        return in_array($this->kind, $this->madeBefore, true) ? $this->madeBefore : [...$this->madeBefore, $this->kind];
+        return in_array($this->type, $this->madeBefore, true) ? $this->madeBefore : [...$this->madeBefore, $this->type];
     }
 
     /**
      * The same form or page, waiting for another proof or the second factor.
      *
-     * @param  ProofKind  $kind  What it now waits for.
+     * @param  ProofType  $type  What it now waits for.
      * @param  ?string  $proofId  The proof's id; null for the second factor.
      * @param  ?int  $expiresAt  When it stops waiting, as a Unix time.
-     * @param  list<ProofKind>  $madeBefore  The dialogs it already went through.
+     * @param  list<ProofType>  $madeBefore  The dialogs it already went through.
      */
-    public function waitingFor(ProofKind $kind, ?string $proofId, ?int $expiresAt, array $madeBefore): self
+    public function waitingFor(ProofType $type, ?string $proofId, ?int $expiresAt, array $madeBefore): self
     {
-        return new self($this->operationId, $this->method, $this->path, $this->input, $proofId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $kind, $madeBefore, $this->forLink);
+        return new self($this->operationId, $this->method, $this->path, $this->input, $proofId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $type, $madeBefore, $this->forLink);
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class PendingProof
      */
     public function holding(array $input): self
     {
-        return new self($this->operationId, $this->method, $this->path, $input, $this->proofId, $this->expiresAt, $this->from, $this->pathParameters, $this->personId, $this->kind, $this->madeBefore, $this->forLink);
+        return new self($this->operationId, $this->method, $this->path, $input, $this->proofId, $this->expiresAt, $this->from, $this->pathParameters, $this->personId, $this->type, $this->madeBefore, $this->forLink);
     }
 
     /**
@@ -102,7 +102,7 @@ final readonly class PendingProof
     /**
      * The pending proof as the session store keeps it.
      *
-     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string, madeBefore: list<string>, forLink: bool}
+     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, type: string, madeBefore: list<string>, forLink: bool}
      */
     public function toArray(): array
     {
@@ -116,8 +116,8 @@ final readonly class PendingProof
             'from' => $this->from,
             'pathParameters' => $this->pathParameters,
             'personId' => $this->personId,
-            'kind' => $this->kind->value,
-            'madeBefore' => array_map(static fn (ProofKind $made): string => $made->value, $this->madeBefore),
+            'type' => $this->type->value,
+            'madeBefore' => array_map(static fn (ProofType $made): string => $made->value, $this->madeBefore),
             'forLink' => $this->forLink,
         ];
     }
@@ -167,10 +167,10 @@ final readonly class PendingProof
         $expiresAt = $stored['expiresAt'] ?? null;
         $from = $stored['from'] ?? null;
         $personId = $stored['personId'] ?? null;
-        $kind = ProofKind::tryFrom(is_string($stored['kind'] ?? null) ? $stored['kind'] : ProofKind::FreshProof->value);
+        $type = ProofType::tryFrom(is_string($stored['type'] ?? null) ? $stored['type'] : ProofType::FreshProof->value);
         if (! is_string($operationId) || ! is_string($method) || ! is_string($path) || ! is_array($input) || ! ($proofId === null || is_string($proofId))
             || ! ($expiresAt === null || is_int($expiresAt)) || ! LocalPath::is($path) || ! ($from === null || (is_string($from) && LocalPath::is($from)))
-            || ! ($personId === null || is_string($personId)) || $kind === null) {
+            || ! ($personId === null || is_string($personId)) || $type === null) {
             return null;
         }
         $pathParameters = [];
@@ -182,12 +182,12 @@ final readonly class PendingProof
 
         $madeBefore = [];
         foreach (is_array($stored['madeBefore'] ?? null) ? $stored['madeBefore'] : [] as $made) {
-            $madeKind = is_string($made) ? ProofKind::tryFrom($made) : null;
-            if ($madeKind !== null) {
-                $madeBefore[] = $madeKind;
+            $madeType = is_string($made) ? ProofType::tryFrom($made) : null;
+            if ($madeType !== null) {
+                $madeBefore[] = $madeType;
             }
         }
 
-        return new self($operationId, $method, $path, $input, $proofId, $expiresAt, $from, $pathParameters, $personId, $kind, $madeBefore, ($stored['forLink'] ?? false) === true);
+        return new self($operationId, $method, $path, $input, $proofId, $expiresAt, $from, $pathParameters, $personId, $type, $madeBefore, ($stored['forLink'] ?? false) === true);
     }
 }

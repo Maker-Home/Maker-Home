@@ -14,7 +14,7 @@ use App\Support\Settings\AnyObject;
 use Illuminate\Validation\Rule;
 
 /**
- * The body of making a sketch: a rule of every kind the generator translates. The place may be left
+ * The body of making a sketch: a rule of every type the generator translates. The place may be left
  * out, and when it is given it names its room, and it is a named input; the body carries at least three
  * of its fields.
  */
@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
 #[NamedInput('place', 'sketchPlaceInput')]
 #[InputDefault('shared', false)]
 #[Describes('The room it is drawn in.', field: 'place.room')]
-#[Example(['title' => 'A sketch', 'kind' => 'draft', 'shared' => true])]
+#[Example(['title' => 'A sketch', 'type' => 'draft', 'shared' => true])]
 final class MakeSketchRequest extends ApiRequest
 {
     /**
@@ -38,7 +38,7 @@ final class MakeSketchRequest extends ApiRequest
         return [
             'title' => ['required', 'string', 'min:1', 'max:100'],
             'note' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'kind' => ['required', Rule::enum(SketchKind::class)],
+            'type' => ['required', Rule::enum(SketchType::class)],
             'labels' => ['sometimes', 'list', 'max:5'],
             'labels.*' => ['string', 'distinct'],
             'place' => ['sometimes', 'array', 'min:1'],

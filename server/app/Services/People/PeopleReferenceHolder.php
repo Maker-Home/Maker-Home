@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * people merged earlier into the one merged now.
  *
  * Each row moves through its own audit path. Where the two cannot both keep a mark the kept person's
- * stays: one point of each kind for messages, one place in a household now (the places either has
+ * stays: one point of each type for messages, one place in a household now (the places either has
  * left are kept, moved to the kept person). The sign-in mark is settled by
  * the merge before this runs. A guardianship between the two, or one the kept person already has, is
  * removed. Two people in different households are not merged here: which household a person is paid
@@ -152,9 +152,9 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
      */
     private function moveContactPoints(Person $from, Person $to): void
     {
-        $keptKinds = ContactPoint::query()->where('person_id', $to->id)->where('for_messages', true)->pluck('kind')->all();
+        $keptTypes = ContactPoint::query()->where('person_id', $to->id)->where('for_messages', true)->pluck('type')->all();
         foreach (ContactPoint::query()->where('person_id', $from->id)->orderBy('id')->get() as $point) {
-            if ($point->for_messages && in_array($point->kind, $keptKinds, true)) {
+            if ($point->for_messages && in_array($point->type, $keptTypes, true)) {
                 $point->for_messages = false;
             }
             $point->person_id = $to->id;

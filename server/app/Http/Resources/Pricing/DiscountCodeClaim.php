@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Pricing;
 
-use App\Enums\Pricing\ClaimingOrderKind;
+use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\Pricing\DiscountRedemption;
 use App\Support\PublicId;
 
 /**
  * One use of a discount code claimed by an order, as the API gives it (docs/design.md PAY-17): the code,
- * the payer, the order by its kind and its own reference, when it was claimed, whether it was released,
+ * the payer, the order by its type and its own reference, when it was claimed, whether it was released,
  * and whether it counts as a use now.
  */
 final readonly class DiscountCodeClaim
@@ -19,8 +19,8 @@ final readonly class DiscountCodeClaim
      * @param  PublicId  $id  The claim's id.
      * @param  string  $discountCodeId  The id of the code it is a use of.
      * @param  string  $payerId  The id of the person who pays.
-     * @param  ?ClaimingOrderKind  $orderKind  The kind of the order that claimed it; null for a claim made before claims named their kind, which always counts.
-     * @param  string  $orderReference  The order's own reference, within its kind.
+     * @param  ?ClaimingOrderType  $orderType  The type of the order that claimed it; null for a claim made before claims named their type, which always counts.
+     * @param  string  $orderReference  The order's own reference, within its type.
      * @param  bool  $counts  Whether it counts as a use now: not released, and its order still live.
      * @param  \DateTimeInterface  $claimedAt  When it was claimed.
      * @param  ?\DateTimeInterface  $releasedAt  When it was released, by its order's end or by an admin; null while it stands.
@@ -29,7 +29,7 @@ final readonly class DiscountCodeClaim
         public PublicId $id,
         public string $discountCodeId,
         public string $payerId,
-        public ?ClaimingOrderKind $orderKind,
+        public ?ClaimingOrderType $orderType,
         public string $orderReference,
         public bool $counts,
         public \DateTimeInterface $claimedAt,
@@ -49,7 +49,7 @@ final readonly class DiscountCodeClaim
             $claim->publicId(),
             $publicIds['code'],
             $publicIds['payer'],
-            $claim->order_kind,
+            $claim->order_type,
             $claim->order_reference,
             $counts && $claim->released_at === null,
             $claim->created_at,

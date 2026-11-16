@@ -9,10 +9,10 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
+use App\Enums\CredentialType;
 use App\Enums\Imports\ImportLinkEnd;
-use App\Enums\Imports\ImportLinkKind;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
@@ -184,7 +184,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($shared->household_id, $this->households->of($this->person($source, 'p2'))?->id, 'The member stays: this system is in charge of the household now.');
-        $this->assertContains([ImportTally::HOUSEHOLD_KIND, 'b1', 'This system bills the membership that covers it, so the import changes nothing of it.', null], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'This system bills the membership that covers it, so the import changes nothing of it.', null], $this->differencesOf($run));
         $this->assertGreaterThanOrEqual(1, $run->refusedCount);
     }
 
@@ -216,7 +216,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertInstanceOf(ImportRunRecord::class, $scheduled);
         $this->assertSame($household?->id, $this->households->of($this->person($source, 'p2'))?->id, 'Nothing is changed by a run nobody started.');
-        $this->assertSame([ImportTally::HOUSEHOLD_KIND, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.', null], $this->differencesOf($scheduled)[0]);
+        $this->assertSame([ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it brought households before, so a run on a schedule changes none. A run started by hand follows the source.', null], $this->differencesOf($scheduled)[0]);
         $this->importFrom($source);
         $this->assertNull($this->households->of($this->person($source, 'p2')), 'A run started by hand follows the source.');
     }
@@ -265,9 +265,9 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame([$this->day(-6)], $this->endsOf($old), 'The old one ends the day before the new one begins.');
         $this->assertSame(Standing::Good, $this->standingOn($source, 'p1', $this->day(10)));
         $this->assertSame($new->id, $this->standings->personOn($this->person($source, 'p1'), $this->day(10))->membership?->id);
-        $this->assertContains([ImportKind::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportType::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
         $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended.');
-        $this->assertSame(ImportLinkEnd::MovedPlan, $this->link($source, ImportLinkKind::Membership, 'p1:one')->end_kind, 'Its record\'s link ends with it.');
+        $this->assertSame(ImportLinkEnd::MovedPlan, $this->link($source, ImportLinkType::Membership, 'p1:one')->end_type, 'Its record\'s link ends with it.');
         $this->assertASecondRunCountsListsAndWritesNothingOf($source, 'p1:one');
     }
 
@@ -287,7 +287,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([$this->day(-1)], $this->endsOf($old), 'A member-since day kept across the change says nothing of when it was made: the old one ends the day before the run.');
-        $this->assertContains([ImportKind::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportType::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
         $this->assertASecondRunCountsListsAndWritesNothingOf($source, 'p1:one');
     }
 
@@ -321,7 +321,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertSame($household?->id, $this->households->of($this->person($source, 'p2'))?->id, 'Nothing is guessed: they stay where they are.');
         $this->assertSame(Standing::Good, $this->standingTomorrow($source, 'p2'));
-        $this->assertContains([ImportTally::HOUSEHOLD_KIND, 'b2', 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $this->person($source, 'p2')->id], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b2', 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $this->person($source, 'p2')->id], $this->differencesOf($run));
     }
 
     public function test_a_member_who_leaves_has_their_link_ended_and_the_households_membership_is_not_gone(): void
@@ -333,15 +333,15 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2']);
         $gone = $this->importFrom($source);
-        $ended = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'p3:fam')->sole();
+        $ended = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', 'p3:fam')->sole();
         $this->assertNotNull($ended->ended_at, 'The leaver\'s link ends in the run they leave, though their record of it did not come in that run.');
-        $this->assertSame([ImportLinkEnd::LeftHousehold, $shared->id], [$ended->end_kind, $ended->membership_id]);
+        $this->assertSame([ImportLinkEnd::LeftHousehold, $shared->id], [$ended->end_type, $ended->membership_id]);
         $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]], ['p1', 'p2', 'p3']);
         $this->importFrom($source);
 
         $this->assertNotContains(['memberships here that the source no longer gives', 0, 1], $this->comparison($gone), 'Another member\'s record still leads to the household\'s membership.');
         $this->assertContains(['memberships here that the source no longer gives', 0, 0], $this->comparison($gone));
-        $this->assertSame([], array_values(array_filter($this->differencesOf($gone), static fn (array $line): bool => $line[0] === ImportKind::Memberships->value)), 'Nothing of the household\'s membership is listed under anyone\'s name.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($gone), static fn (array $line): bool => $line[0] === ImportType::Memberships->value)), 'Nothing of the household\'s membership is listed under anyone\'s name.');
         $this->assertNotSame($shared->id, $this->membershipOf($source, 'p3:fam')->id, 'The leaver\'s record leads to the household\'s membership no more.');
         $this->assertNull($this->standings->personOn($this->person($source, 'p3'), $this->day(1))->membership?->household_id);
     }
@@ -443,7 +443,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     private function as(Person $person): array
     {
         $token = $this->ids->next()->value;
-        $this->callers->accept($token, new Caller(CredentialKind::Token, $person->publicId(), $this->ids->next(), [TokenScope::Everything]));
+        $this->callers->accept($token, new Caller(CredentialType::Token, $person->publicId(), $this->ids->next(), [TokenScope::Everything]));
 
         return ['Authorization' => 'Bearer '.$token];
     }
@@ -456,7 +456,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
      */
     private function person(InstalledPlugin $source, string $outsideId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkKind::Person, $outsideId)->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkType::Person, $outsideId)->localId())->sole();
     }
 
     /**
@@ -467,19 +467,19 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
      */
     private function membershipOf(InstalledPlugin $source, string $outsideId): Membership
     {
-        return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkKind::Membership, $outsideId)->localId())->sole();
+        return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkType::Membership, $outsideId)->localId())->sole();
     }
 
     /**
-     * A source's link of a kind.
+     * A source's link of a type.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  ImportLinkKind  $kind  The kind.
+     * @param  ImportLinkType  $type  The type.
      * @param  string  $outsideId  The source's id.
      */
-    private function link(InstalledPlugin $source, ImportLinkKind $kind, string $outsideId): ImportLink
+    private function link(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $outsideId)->sole();
     }
 
     /**

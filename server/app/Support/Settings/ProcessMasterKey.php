@@ -10,15 +10,15 @@ namespace App\Support\Settings;
 final readonly class ProcessMasterKey
 {
     /**
-     * @param  string  $process  Its machine's name and its kind.
-     * @param  string  $kind  What it is: `worker` or `scheduler`.
+     * @param  string  $process  Its machine's name and its type.
+     * @param  string  $type  What it is: `worker` or `scheduler`.
      * @param  int  $masterVersion  The version of the master key it holds.
      * @param  \DateTimeImmutable  $seenAt  When it last said so.
      * @param  ?string  $connection  The queue connection a worker drains; null for the scheduler.
      */
     public function __construct(
         public string $process,
-        public string $kind,
+        public string $type,
         public int $masterVersion,
         public \DateTimeImmutable $seenAt,
         public ?string $connection = null,

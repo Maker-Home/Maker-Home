@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FirstParty;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use Illuminate\Support\Facades\DB;
 
@@ -21,9 +21,9 @@ final class MarkedKeysTest extends FirstPartyTestCase
     {
         $key = $this->frontend->key;
 
-        $this->assertSame(IntegrationKeyKind::Frontend, $key->kind());
+        $this->assertSame(IntegrationKeyType::Frontend, $key->type());
         $this->assertSame($this->frontend->client->public_id, $key->client_id);
-        $changes = (string) DB::table('audit_entries')->where('record_kind', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->value('changes');
+        $changes = (string) DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->value('changes');
         $this->assertStringContainsString($this->frontend->client->public_id, $changes, 'The trail names the client by its id.');
     }
 

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostalAddressInput;
-use App\ApiClient\UpdatePersonDetailsRequest;
 use Illuminate\Http\Request;
 
 /**
- * A person form's fields as the people operations take them (createPerson, updatePersonDetails). The
+ * A person form's fields as the people operations take them (createPerson, changePerson). The
  * inputs are named as the operations name their fields (`postalAddress[city]`), so a field the API
  * finds at fault is marked on its input. A field left empty is sent as none; nothing is checked here
  * that the API checks, so a value at fault is answered in the API's words. A field the form did not
@@ -74,11 +74,11 @@ final readonly class PersonInput
 
     /**
      * The details to change: each part the form carries that was typed otherwise than the page was drawn
-     * with (updatePersonDetails).
+     * with (changePerson).
      *
-     * @return ?UpdatePersonDetailsRequest Null when no part was changed.
+     * @return ?ChangePersonRequest Null when no part was changed.
      */
-    public function detailsChange(): ?UpdatePersonDetailsRequest
+    public function detailsChange(): ?ChangePersonRequest
     {
         $email = $this->textOrNoneIfSent('email');
         $phone = $this->textOrNoneIfSent('phone');
@@ -91,7 +91,7 @@ final readonly class PersonInput
             $postalAddress = $postalAddress?->toArray() === $this->postalAddress($drawn)?->toArray() ? Omitted::Field : $postalAddress;
             $emergencyContact = $emergencyContact?->toArray() === $this->emergencyContact($drawn)?->toArray() ? Omitted::Field : $emergencyContact;
         }
-        $change = new UpdatePersonDetailsRequest($email, $phone, $postalAddress, $emergencyContact);
+        $change = new ChangePersonRequest($email, $phone, $postalAddress, $emergencyContact);
 
         return $change->toArray() === [] ? null : $change;
     }

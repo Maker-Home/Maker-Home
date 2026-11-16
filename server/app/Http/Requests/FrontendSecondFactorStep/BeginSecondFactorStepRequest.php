@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\FrontendSecondFactorStep;
 
-use App\Enums\FrontendSignIn\SecondFactorStepKind;
+use App\Enums\FrontendSignIn\SecondFactorStepType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -27,14 +27,14 @@ final class BeginSecondFactorStepRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['step' => ['required', Rule::enum(SecondFactorStepKind::class)]];
+        return ['step' => ['required', Rule::enum(SecondFactorStepType::class)]];
     }
 
     /**
      * Which step.
      */
-    public function step(): SecondFactorStepKind
+    public function step(): SecondFactorStepType
     {
-        return SecondFactorStepKind::from((string) $this->validated('step'));
+        return SecondFactorStepType::from((string) $this->validated('step'));
     }
 }

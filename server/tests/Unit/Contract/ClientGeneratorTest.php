@@ -62,16 +62,16 @@ final class ClientGeneratorTest extends TestCase
             $this->assertNotSame([], token_get_all($text, TOKEN_PARSE), "{$name} parses.");
         }
         $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchAnswer|Refusal', $client['ApiClient.php']);
-        $this->assertStringContainsString('public function listSketches(?SketchKind $kind = null, ?string $search = null, ?bool $shared = null, ?string $cursor = null, ?int $limit = null): SketchAnswerList|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public function listSketches(?SketchType $type = null, ?string $search = null, ?bool $shared = null, ?string $cursor = null, ?int $limit = null): SketchAnswerList|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public function receiveSketchNotice(string $body, string $contentType): true|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public string|null|Omitted $note = Omitted::Field,', $client['MakeSketchRequest.php']);
         $this->assertStringContainsString('public SketchPlaceInput|Omitted $place = Omitted::Field,', $client['MakeSketchRequest.php'], 'A named input is one class wherever it is sent.');
         $this->assertArrayNotHasKey('MakeSketchRequestPlace.php', $client);
         $this->assertStringContainsString('public ?SketchOwner $owner,', $client['SketchAnswer.php']);
-        $this->assertStringContainsString("case Draft = 'draft';", $client['SketchKind.php']);
+        $this->assertStringContainsString("case Draft = 'draft';", $client['SketchType.php']);
         $this->assertStringContainsString("\$query['shared'] = \$shared ? 'true' : 'false';", $client['ApiClient.php'], 'A query boolean as the contract writes it.');
-        $this->assertStringContainsString('public SketchKind|string $kind,', $client['SketchAnswer.php'], 'An answer keeps a value it does not know.');
-        $this->assertStringContainsString('kind: Decode::case(SketchKind::class, Decode::asString(Decode::field($data, \'kind\'))),', $client['MakeSketchRequest.php']);
+        $this->assertStringContainsString('public SketchType|string $type,', $client['SketchAnswer.php'], 'An answer keeps a value it does not know.');
+        $this->assertStringContainsString('type: Decode::case(SketchType::class, Decode::asString(Decode::field($data, \'type\'))),', $client['MakeSketchRequest.php']);
     }
 
     public function test_the_client_calls_through_its_transport_and_reads_typed_answers(): void
@@ -122,7 +122,7 @@ final class ClientGeneratorTest extends TestCase
             '{"patch":{}}',
             '{"patch":{"1":"one","2":"two"}}',
             '{"patch":{"bands":[{"name":"young","below":13},{}],"empty":{}}}',
-        ], json_decode($result->output(), true)['sent'], 'What was read is sent back as it was, by setSetting and by patchSetting.');
+        ], json_decode($result->output(), true)['sent'], 'What was read is sent back as it was, by setSetting and by changeSetting.');
     }
 
     /**
@@ -188,7 +188,7 @@ spl_autoload_register(static function (string \$class): void {
 
 use App\\ApiClient\\ApiClient;
 use App\\ApiClient\\ApiTransport;
-use App\\ApiClient\\PatchSettingRequest;
+use App\\ApiClient\\ChangeSettingRequest;
 use App\\ApiClient\\SetSettingRequest;
 use GuzzleHttp\\Psr7\\Response as Psr7Response;
 use Illuminate\\Http\\Client\\Response;
@@ -224,7 +224,7 @@ foreach (\$read as \$value) {
 }
 foreach (\$read as \$value) {
     \$transport->answers[] = \$answer;
-    \$client->patchSetting('sample', new PatchSettingRequest(\$value));
+    \$client->changeSetting('sample', new ChangeSettingRequest(\$value));
 }
 
 echo json_encode([

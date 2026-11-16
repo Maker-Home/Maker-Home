@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -38,7 +38,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $response = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Door program',
             'permissions' => [Permission::SystemIntegrationKeyView->value, Permission::SystemJobView->value, Permission::SystemIntegrationKeyView->value],
-            'expectedEverySeconds' => 3600,
+            'heartbeatIntervalSeconds' => 3600,
         ], $admin['headers']);
 
         $response->assertStatus(201);
@@ -51,15 +51,15 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame([
             'Door program', ['system.integrationKey.view', 'system.job.view'], null, ['id' => $admin['personId'], 'name' => $admin['person']->name], null, 3600, false, null,
         ], [
-            $response->json('integrationKey.name'), $response->json('integrationKey.permissions'), $response->json('integrationKey.endsAt'),
-            $response->json('integrationKey.madeBy'), $response->json('integrationKey.lastCalledAt'),
-            $response->json('integrationKey.expectedEverySeconds'), $response->json('integrationKey.quiet'), $response->json('integrationKey.revokedAt'),
+            $response->json('integrationKey.name'), $response->json('integrationKey.permissions'), $response->json('integrationKey.expiresAt'),
+            $response->json('integrationKey.madeBy'), $response->json('integrationKey.lastUsedAt'),
+            $response->json('integrationKey.heartbeatIntervalSeconds'), $response->json('integrationKey.quiet'), $response->json('integrationKey.revokedAt'),
         ]);
         $secret = substr($key, strlen(KeyText::PREFIX) + KeyText::SHORT_ID_LENGTH + 1);
         $this->assertSame(hash('sha256', $secret), DB::table('integration_keys')->where('public_id', $id)->value('secret_hash'), 'The record keeps the SHA-256 of the secret.');
         $this->assertSame(1, $this->entries($id, 'created'));
         $this->assertSame([[
-            'integrationKeyId' => $id, 'kind' => 'general', 'readsPersonalData' => false, 'firstParty' => false, 'madeByPersonId' => $admin['personId'],
+            'integrationKeyId' => $id, 'type' => 'general', 'readsPersonalData' => false, 'firstParty' => false, 'madeByPersonId' => $admin['personId'],
         ]], $this->announced(HookName::IntegrationKeyCreated));
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $admin['headers'])->assertStatus(200);
@@ -88,9 +88,9 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         $made = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
 
-        $this->assertSame(IntegrationKeyKind::Frontend, $this->app->make(IntegrationKeyService::class)->find($made['id'])?->kind());
-        $this->assertNotContains('kind', Schema::getColumnListing('integration_keys'), 'The kind follows from the permissions and is not stored.');
-        $this->assertSame('frontend', $this->announced(HookName::IntegrationKeyCreated)[0]['kind']);
+        $this->assertSame(IntegrationKeyType::Frontend, $this->app->make(IntegrationKeyService::class)->find($made['id'])?->type());
+        $this->assertNotContains('type', Schema::getColumnListing('integration_keys'), 'The type follows from the permissions and is not stored.');
+        $this->assertSame('frontend', $this->announced(HookName::IntegrationKeyCreated)[0]['type']);
     }
 
     public function test_a_permission_for_a_person_only_is_refused_whoever_makes_the_key(): void
@@ -124,18 +124,18 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
     {
         $withoutExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
         $withExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
-        $endsAt = now()->addDays(30)->startOfSecond()->utc();
+        $expiresAt = now()->addDays(30)->startOfSecond()->utc();
         $body = ['name' => 'Roster export', 'permissions' => ['members.person.list']];
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'endsAt' => $endsAt->format('Y-m-d\TH:i:s\Z')], $withoutExport['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')], $withoutExport['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->callOperation('POST', '/api/v1/integrationKeys', $body, $withExport['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded')->assertJsonStructure(['error' => ['fields' => ['endsAt']]]);
-        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'endsAt' => now()->subMinute()->format('Y-m-d\TH:i:sP')], $withExport['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsAt']]]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'endsAt' => $endsAt->format('Y-m-d\TH:i:s\Z')], $withExport['headers']);
+            ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded')->assertJsonStructure(['error' => ['fields' => ['expiresAt']]]);
+        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => now()->subMinute()->format('Y-m-d\TH:i:sP')], $withExport['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expiresAt']]]);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')], $withExport['headers']);
 
-        $made->assertStatus(201)->assertJsonPath('integrationKey.endsAt', $endsAt->format('Y-m-d\TH:i:s\Z'));
+        $made->assertStatus(201)->assertJsonPath('integrationKey.expiresAt', $expiresAt->format('Y-m-d\TH:i:s\Z'));
         $this->assertSame([true], array_column($this->announced(HookName::IntegrationKeyCreated), 'readsPersonalData'));
     }
 
@@ -154,7 +154,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $admin = $this->admin();
 
         foreach (['system.webhookDelivery.view', 'system.webhookDelivery.replay'] as $permission) {
-            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Deliveries', 'permissions' => [$permission], 'endsAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')], $admin['headers'])
+            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Deliveries', 'permissions' => [$permission], 'expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')], $admin['headers'])
                 ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         }
     }
@@ -164,27 +164,27 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $tooLong = IntegrationKeyFields::MOST_EXPECTED_SECONDS + 1;
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'expectedEverySeconds' => 3_000_000_000], $admin['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'expectedEverySeconds' => $tooLong], $admin['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => IntegrationKeyFields::MOST_EXPECTED_SECONDS]);
-        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['expectedEverySeconds' => 3_000_000_000], $admin['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'heartbeatIntervalSeconds' => 3_000_000_000], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'heartbeatIntervalSeconds' => $tooLong], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => IntegrationKeyFields::MOST_EXPECTED_SECONDS]);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['heartbeatIntervalSeconds' => 3_000_000_000], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
     }
 
     public function test_an_undeclared_input_field_and_a_bad_value_are_refused(): void
     {
         $admin = $this->admin();
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view'], 'kind' => 'frontend'], $admin['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view'], 'type' => 'frontend'], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.noSuchThing']], $admin['headers'])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => []], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view'], 'expectedEverySeconds' => 59], $admin['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view'], 'heartbeatIntervalSeconds' => 59], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
     }
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void

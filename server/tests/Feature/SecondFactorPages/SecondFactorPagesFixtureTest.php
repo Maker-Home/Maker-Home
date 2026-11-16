@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\LinkType;
 use App\Models\SignInPages\SignInLink;
 use Database\Fixtures\SecondFactorPagesFixture;
 
@@ -31,7 +31,7 @@ final class SecondFactorPagesFixtureTest extends SecondFactorPagesTestCase
         $made = $fixture->systemAdminWithSetUpLink();
 
         $this->assertStringStartsWith('/signIn/links?secret=', $made['link']);
-        $this->assertSame(LinkKind::SetUp, (new SignInLink)->newQuery()->where('person_id', $made['person']->id)->firstOrFail()->kind);
+        $this->assertSame(LinkType::SetUp, (new SignInLink)->newQuery()->where('person_id', $made['person']->id)->firstOrFail()->type);
         $this->assertSame('/signIn/security/secondFactor', $this->step()->forSetUp($made['person']));
         $this->assertFalse($fixture->rolePowersLive($made['address']));
     }

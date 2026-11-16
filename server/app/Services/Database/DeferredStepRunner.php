@@ -6,8 +6,8 @@ namespace App\Services\Database;
 
 use App\Contracts\NamedLock;
 use App\Enums\DeferredRunOutcome;
-use App\Enums\DeferredStepKind;
 use App\Enums\DeferredStepState;
+use App\Enums\DeferredStepType;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\MigrationWindow;
 use App\Support\Database\DatabaseFailure;
@@ -158,7 +158,7 @@ final readonly class DeferredStepRunner
             $this->store->record($migration, $steps);
             $rows = $this->store->rows($migration);
         }
-        $stepRows = array_values(array_filter($rows, static fn (DeferredStepRow $row): bool => $row->kind === DeferredStepKind::Step));
+        $stepRows = array_values(array_filter($rows, static fn (DeferredStepRow $row): bool => $row->type === DeferredStepType::Step));
         if (count($stepRows) !== count($steps)) {
             $say("The migration {$migration} lists ".count($steps).' deferred steps and '.count($stepRows).' were recorded: an applied migration was changed. Nothing was run.');
             $this->log->error('Deferred steps not run: the migration differs from what was recorded', ['migration' => $migration, AlertHandler::ABOUT => 'migration '.$migration]);
@@ -171,7 +171,7 @@ final readonly class DeferredStepRunner
                 $toRun[$row->position] = $steps[$index];
             }
         }
-        $cleanupRow = array_values(array_filter($rows, static fn (DeferredStepRow $row): bool => $row->kind === DeferredStepKind::Cleanup))[0] ?? null;
+        $cleanupRow = array_values(array_filter($rows, static fn (DeferredStepRow $row): bool => $row->type === DeferredStepType::Cleanup))[0] ?? null;
         $cleanupDone = $cleanupRow !== null && $cleanupRow->state === DeferredStepState::Succeeded;
         if ($toRun === [] && $cleanupDone) {
             $say("Every deferred step of {$migration} and its cleanup had succeeded; nothing to run.");
@@ -197,7 +197,7 @@ final readonly class DeferredStepRunner
         }
 
         foreach ($toRun as $position => $step) {
-            $failure = $this->attempt($migration, DeferredStepKind::Step, $position, $step->perform(...));
+            $failure = $this->attempt($migration, DeferredStepType::Step, $position, $step->perform(...));
             if ($failure !== null) {
                 $say("Step {$position} of {$migration} ({$step->description}) failed: {$failure}");
                 $this->log->error('A deferred step failed', ['migration' => $migration, 'position' => $position, 'error' => $failure, AlertHandler::ABOUT => 'migration '.$migration]);
@@ -208,7 +208,7 @@ final readonly class DeferredStepRunner
             $this->log->info('A deferred step succeeded', ['migration' => $migration, 'position' => $position]);
         }
 
-        $failure = $this->attempt($migration, DeferredStepKind::Cleanup, 0, static function (ConnectionInterface $unused) use ($cleanup): void {
+        $failure = $this->attempt($migration, DeferredStepType::Cleanup, 0, static function (ConnectionInterface $unused) use ($cleanup): void {
             $cleanup();
         });
         if ($failure !== null) {
@@ -225,15 +225,15 @@ final readonly class DeferredStepRunner
      * Run one row's work outside any transaction and record how it went.
      *
      * @param  string  $migration  The migration's name.
-     * @param  DeferredStepKind  $kind  A step or the cleanup.
+     * @param  DeferredStepType  $type  A step or the cleanup.
      * @param  int  $position  The step's position, 0 for the cleanup.
      * @param  \Closure(ConnectionInterface): mixed  $work  The work, given the connection.
      * @return ?string The failure, or null when it succeeded.
      */
-    private function attempt(string $migration, DeferredStepKind $kind, int $position, \Closure $work): ?string
+    private function attempt(string $migration, DeferredStepType $type, int $position, \Closure $work): ?string
     {
         $connection = $this->connections->connection();
-        $this->store->markRunning($migration, $kind, $position);
+        $this->store->markRunning($migration, $type, $position);
         $failure = null;
         try {
             // A step is its migration's own work, so the write guard lets it write what a migration may.
@@ -247,7 +247,7 @@ final readonly class DeferredStepRunner
             }
             $failure ??= 'it left a transaction open, which was rolled back: a deferred step never holds one across its chunks.';
         }
-        $this->store->markEnded($migration, $kind, $position, $failure);
+        $this->store->markEnded($migration, $type, $position, $failure);
 
         return $failure;
     }

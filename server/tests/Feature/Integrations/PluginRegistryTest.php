@@ -51,7 +51,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $plugin = $this->plugin($name);
         $registry = $this->app->make(PluginRegistry::class);
 
-        $this->assertSame('It was made for another version of this server: it is of version 0 of its kind, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $plugin->unfit);
+        $this->assertSame('It was made for another version of this server: it is of version 0 of its type, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $plugin->unfit);
         $this->assertNotContains($name, array_map(static fn (InstalledPlugin $one): string => $one->name(), $registry->ofCapability(Capability::MessageTransportInterface)));
         $refused = $registry->messageTransport($plugin);
         $this->assertInstanceOf(Refusal::class, $refused);
@@ -72,8 +72,8 @@ final class PluginRegistryTest extends IntegrationsTestCase
             $found[$folder->manifest->name] = $folder->unfit;
         }
 
-        $this->assertSame('It was made for another version of this server: it is of version 0 of its kind, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $found[$oldVersion] ?? null);
-        $this->assertSame('This version of the server cannot do the kind of work this plugin is for. Update the server to a version that can, or remove the plugin.', $found[$noContract] ?? null);
+        $this->assertSame('It was made for another version of this server: it is of version 0 of its type, and this server takes version '.MessageTransportInterface::VERSION.'. Install the version of the plugin made for this server.', $found[$oldVersion] ?? null);
+        $this->assertSame('This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.', $found[$noContract] ?? null);
         $this->assertSame('Its code does not do the work it says it is for. Ask its developer for a version that works with this server.', $found[$notImplemented] ?? null);
         foreach ($found as $reason) {
             $this->assertStringNotContainsString('Interface', (string) $reason, 'A reason an admin reads names no capability by its key.');
@@ -97,7 +97,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
 
         $this->assertStringContainsString('it takes calls from its outside system the way version', (string) $this->plugin($oldWebhook)->unfit);
         $this->assertSame('Its code is not all there. Install the plugin again, or ask its developer for a version that works.', $this->plugin($noClass)->unfit);
-        $this->assertSame('This version of the server cannot do the kind of work this plugin is for. Update the server to a version that can, or remove the plugin.', $this->plugin($noContract)->unfit);
+        $this->assertSame('This version of the server cannot do the type of work this plugin is for. Update the server to a version that can, or remove the plugin.', $this->plugin($noContract)->unfit);
     }
 
     public function test_a_folder_whose_manifest_cannot_be_read_is_not_listed(): void
@@ -153,13 +153,13 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
         $fault = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->first();
         $this->assertNotNull($fault, 'The fault outlasts the rollback of the call it happened in.');
-        $this->assertSame('threw', $fault->kind);
+        $this->assertSame('threw', $fault->type);
         $this->assertSame('It threw RuntimeException.', $fault->summary, 'The summary holds the words alone.');
         $this->assertSame('messageTransportInterface.send', $fault->action, 'What it was asked to do is kept in a field of its own.');
         $this->assertSame(1, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count(), 'It is kept once.');
     }
 
-    public function test_a_plugin_that_takes_too_long_or_answers_nonsense_is_a_fault_of_that_kind(): void
+    public function test_a_plugin_that_takes_too_long_or_answers_nonsense_is_a_fault_of_that_type(): void
     {
         $slowName = $this->placePlugin();
         $slowPlugin = $this->enable($slowName);
@@ -174,8 +174,8 @@ final class PluginRegistryTest extends IntegrationsTestCase
 
         $this->assertInstanceOf(Refusal::class, $slow, 'An answer that came too late is not used.');
         $this->assertInstanceOf(Refusal::class, $nonsense);
-        $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $slowPlugin->recordId)->pluck('kind')->all());
-        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $slowPlugin->recordId)->pluck('type')->all());
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_a_message_taken_by_a_send_that_ran_past_its_time_is_answered_as_sent_and_the_time_is_a_fault(): void
@@ -191,7 +191,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
 
         $this->assertInstanceOf(SentMessage::class, $sent, 'The outside system took it, so it is recorded sent and never sent again.');
         $this->assertSame('scripted-'.$message->idempotencyKey, $sent->outsideMessageId);
-        $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
+        $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_a_plugin_is_handed_its_secret_settings_decrypted_and_its_own_store(): void

@@ -7,8 +7,8 @@ namespace App\Services\Backups;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Contracts\DatabaseHostDisk;
 use App\Enums\Backups\BackupOutcome;
-use App\Enums\Backups\BackupRunKind;
-use App\Enums\Integrations\BackupKind;
+use App\Enums\Backups\BackupRunType;
+use App\Enums\Integrations\BackupType;
 use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\MigrationWindow;
@@ -160,7 +160,7 @@ final readonly class RestoreTester
             /** @var BackupKeys $keys */
             /** @var string $pgRestore */
             $chosen = $destination;
-            [$backup, $record] = $this->library->find($destination, $name, BackupKind::Database);
+            [$backup, $record] = $this->library->find($destination, $name, BackupType::Database);
             $file = $files[] = $this->work->temporaryFile('restoreTest', $batch, 'database');
             $this->library->takeBack($destination, $backup, $record, $file);
             $masterKeys = $given->master ?? $this->keyring;
@@ -205,7 +205,7 @@ final readonly class RestoreTester
         if ($server->getDriverName() !== 'pgsql') {
             throw new BackupFailure('A restore is tested on a PostgreSQL server.');
         }
-        $reader = new EncryptedBackupReader($file, $keys, BackupKind::Database);
+        $reader = new EncryptedBackupReader($file, $keys, BackupType::Database);
         $found = ['The backup of the database made at '.CarbonImmutable::instance($reader->madeAt)->format('Y-m-d H:i:s').' UTC opens with backup key version '.$reader->keyVersion.($backupKeyGiven ? ', given by hand.' : ', from the environment.')];
         $scratch = self::scratchNameFor($server->getDatabaseName());
         $connectionName = 'restoreTest_'.$scratch;
@@ -311,7 +311,7 @@ final readonly class RestoreTester
             throw new BackupFailure("The restored audit trail does not verify: {$verdict->reason}");
         }
         $found[] = "Its audit chain of {$verdict->entriesChecked} entries verifies.";
-        $copy = $record === null ? null : $this->runs->backupInBatch($record->batch, BackupKind::AuditTrail);
+        $copy = $record === null ? null : $this->runs->backupInBatch($record->batch, BackupType::AuditTrail);
         if ($copy?->auditLastSequence !== null) {
             if ($copy->auditLastSequence !== $verdict->entriesChecked) {
                 throw new BackupFailure("The restored audit trail holds {$verdict->entriesChecked} entries, and the copy of the trail made with the backup holds {$copy->auditLastSequence}.");
@@ -370,7 +370,7 @@ final readonly class RestoreTester
      */
     private function checkStoredFiles(ChosenDestination $destination, BackupKeys $keys, StoredBackup $backup, ?BackupRunRecord $record, array $recorded, string $batch, array &$files): string
     {
-        $made = $this->library->madeWith($destination, $backup, $record, BackupKind::StoredFiles);
+        $made = $this->library->madeWith($destination, $backup, $record, BackupType::StoredFiles);
         if ($made === null) {
             if ($recorded === []) {
                 return 'It records no stored file, and none was backed up with it.';
@@ -385,7 +385,7 @@ final readonly class RestoreTester
         }
         $file = $files[] = $this->work->temporaryFile('restoreTest', $batch, 'storedFiles');
         $this->library->takeBack($destination, $kept, $keptRecord, $file);
-        $reader = new EncryptedBackupReader($file, $keys, BackupKind::StoredFiles);
+        $reader = new EncryptedBackupReader($file, $keys, BackupType::StoredFiles);
         try {
             $checked = $this->storedFiles->check($recorded, new FileArchiveReader(static fn (): ?string => $reader->next()));
         } catch (\UnexpectedValueException $unreadable) {
@@ -415,14 +415,14 @@ final readonly class RestoreTester
      */
     private function checkAuditCopies(ChosenDestination $destination, BackupKeys $keys, string $batch, array &$files): string
     {
-        $copies = $this->library->allOf($destination, BackupKind::AuditTrail);
+        $copies = $this->library->allOf($destination, BackupType::AuditTrail);
         if ($copies === []) {
             return 'There is no copy of the audit trail to compare the trail with.';
         }
         foreach ($copies as $position => [$copy, $record]) {
             $file = $files[] = $this->work->temporaryFile('restoreTest', $batch, 'auditTrail'.$position);
             $this->library->takeBack($destination, $copy, $record, $file);
-            $reader = new EncryptedBackupReader($file, $keys, BackupKind::AuditTrail);
+            $reader = new EncryptedBackupReader($file, $keys, BackupType::AuditTrail);
             try {
                 $tail = $this->auditCopies->tailOf($reader);
             } finally {
@@ -455,8 +455,8 @@ final readonly class RestoreTester
     {
         $record = new BackupRunRecord(
             batch: $batch,
-            kind: BackupRunKind::RestoreTest,
-            contents: BackupKind::Database,
+            type: BackupRunType::RestoreTest,
+            contents: BackupType::Database,
             outcome: $outcome,
             startedAt: $startedAt,
             finishedAt: $this->now(),

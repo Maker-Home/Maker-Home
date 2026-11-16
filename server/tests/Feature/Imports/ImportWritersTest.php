@@ -11,7 +11,7 @@ use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Households;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportLinkType;
 use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -74,7 +74,7 @@ final class ImportWritersTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertContains([ImportTally::HOUSEHOLD_KIND, 'b1', 'That person is already paid for in another household.', null], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'That person is already paid for in another household.', null], $this->differencesOf($run));
         $this->assertSame(2, $run->refusedCount, 'The person who signs in here, and the household.');
     }
 
@@ -89,8 +89,8 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->assertSame($this->households->of($signsIn)?->id, $this->households->of($this->linked($source, 'm1'))?->id, 'The run places them and does not wait.');
         $this->assertSame([
-            [ImportTally::HOUSEHOLD_KIND, 'b1', 'It was made here to follow the source.', null],
-            [ImportTally::HOUSEHOLD_KIND, 'b1', 'A person who signs in here, matched by email address in this run, is in it now: look at whether they belong in it.', $signsIn->id],
+            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'It was made here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'A person who signs in here, matched by email address in this run, is in it now: look at whether they belong in it.', $signsIn->id],
         ], $this->differencesOf($run));
         $later = $this->importFrom($source);
         $this->assertSame([], $this->differencesOf($later), 'A later run follows the source with nothing to look at.');
@@ -122,7 +122,7 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->importFrom($source);
 
-        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Membership->value)->where('source_reference', 'e1:one')->sole()->localId())->sole();
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', 'e1:one')->sole()->localId())->sole();
         $memberships = $this->app->make(Memberships::class);
         $read = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all());
         $this->assertSame([[$this->day(-10), $this->day(5)], [$this->day(-20), $this->day(5)]], array_values($read), 'The span with the old first day is corrected too.');
@@ -269,7 +269,7 @@ final class ImportWritersTest extends ImportsTestCase
      */
     private function linked(InstalledPlugin $source, string $outsideId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole()->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole()->localId())->sole();
     }
 
     /**

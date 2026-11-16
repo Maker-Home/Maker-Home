@@ -62,7 +62,7 @@
                     <dt class="col-6 col-md-4">Canceled</dt><dd class="col-6 col-md-8"><x-moment :at="$membership->canceledAt" /></dd>
                 @endif
                 @if ($membership->assignment !== null)
-                    <dt class="col-6 col-md-4">Assigned as</dt><dd class="col-6 col-md-8" data-testid="assignmentKind">{{ Words::of($membership->assignment->kind) }}</dd>
+                    <dt class="col-6 col-md-4">Assigned as</dt><dd class="col-6 col-md-8" data-testid="assignmentType">{{ Words::of($membership->assignment->type) }}</dd>
                     @if ($membership->assignment->reason !== null)
                         <dt class="col-6 col-md-4">Why</dt><dd class="col-6 col-md-8" data-testid="assignmentReason">{{ $membership->assignment->reason }}</dd>
                     @endif

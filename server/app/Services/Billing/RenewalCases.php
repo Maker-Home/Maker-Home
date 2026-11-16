@@ -79,12 +79,12 @@ final readonly class RenewalCases
     {
         $things = [];
         foreach ($lines as $line) {
-            $things[$line->kind->value.' '.$line->for_record][] = $line;
+            $things[$line->type->value.' '.$line->for_record][] = $line;
         }
         foreach ($things as $thingLines) {
             $first = $thingLines[0];
             $opened = $this->cases->open(new RecoveryOpening(
-                $first->kind,
+                $first->type,
                 $first->for_record,
                 $payer->public_id,
                 array_map(static fn (InvoiceLine $line): string => $line->public_id, $thingLines),
@@ -92,11 +92,11 @@ final readonly class RenewalCases
                 $chargeId,
             ));
             if ($opened instanceof Refusal) {
-                $this->log->warning('A case of a failed renewal could not be opened', ['payerPersonId' => $payer->public_id, 'kind' => $first->kind->value, 'forId' => $first->for_record, 'chargeId' => $chargeId, 'code' => $opened->code->value]);
+                $this->log->warning('A case of a failed renewal could not be opened', ['payerPersonId' => $payer->public_id, 'type' => $first->type->value, 'forId' => $first->for_record, 'chargeId' => $chargeId, 'code' => $opened->code->value]);
 
                 continue;
             }
-            $this->log->info('A case of a failed renewal was opened', ['payerPersonId' => $payer->public_id, 'kind' => $first->kind->value, 'forId' => $first->for_record, 'caseId' => $opened, 'cause' => $cause->value]);
+            $this->log->info('A case of a failed renewal was opened', ['payerPersonId' => $payer->public_id, 'type' => $first->type->value, 'forId' => $first->for_record, 'caseId' => $opened, 'cause' => $cause->value]);
         }
     }
 }

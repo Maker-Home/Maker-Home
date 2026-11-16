@@ -18,6 +18,6 @@
             <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', $key->name) }}" required maxlength="100" aria-describedby="keyNameError">
             <x-admin.field-error field="name" id="keyNameError" />
         </div>
-        @include('admin.keys.every', ['every' => old('expectedEverySeconds', $key->expectedEverySeconds ?? ''), 'refused' => $refused])
+        @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', $key->heartbeatIntervalSeconds ?? ''), 'refused' => $refused])
     </x-modal-page>
 </x-layouts.admin>

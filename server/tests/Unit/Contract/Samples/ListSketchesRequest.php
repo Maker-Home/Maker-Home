@@ -27,7 +27,7 @@ final class ListSketchesRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'kind' => ['sometimes', Rule::enum(SketchKind::class)],
+            'type' => ['sometimes', Rule::enum(SketchType::class)],
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
             'shared' => ['sometimes', new QueryBoolean],
             ...$this->pageRules(),

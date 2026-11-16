@@ -86,10 +86,10 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     public function test_a_key_refused_from_the_modal_goes_back_to_its_own_form_drawn_with_the_refusal_and_what_was_typed(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('endDateNeeded', 'A key that reads personal data carries an end date.', ['endsAt' => 'Give the key an end.']));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('endDateNeeded', 'A key that reads personal data carries an end date.', ['expiresAt' => 'Give the key an end.']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
-        $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Export', 'permissions' => ['members.person.list'], 'endsAt' => '', 'expectedEverySeconds' => ''], self::FROM_MODAL)
+        $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Export', 'permissions' => ['members.person.list'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/keys/new');
         $again = $this->get('/admin/keys/new', self::FROM_MODAL);
 
@@ -98,14 +98,14 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('Give the key an end.', $body);
         $this->assertStringContainsString('value="Export"', $body);
         $this->assertMatchesRegularExpression('#value="members\.person\.list"\s+checked#', $body);
-        $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="keyEndsAt"#', $body);
+        $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="keyExpiresAt"#', $body);
     }
 
     public function test_a_number_that_is_not_one_goes_back_to_the_form_from_the_modal_before_the_api_is_asked(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
 
-        $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Door', 'expectedEverySeconds' => 'often'], self::FROM_MODAL)
+        $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Door', 'heartbeatIntervalSeconds' => 'often'], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/keys/new')->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/integrationKeys'));
     }
@@ -119,7 +119,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
         $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204, null);
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET]);
-        $input = ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'endsAt' => '', 'expectedEverySeconds' => '300'];
+        $input = ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '300'];
 
         $asked = $this->from('/admin/keys')->post('/admin/keys', $input, self::FROM_MODAL);
 
@@ -145,11 +145,11 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $keyId = A::id('door');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
 
-        $saved = $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'expectedEverySeconds' => '600'], self::FROM_MODAL);
+        $saved = $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600'], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/keys/'.$keyId);
         $this->assertSame('The key was changed.', session(AdminFeedback::DONE));
-        $this->assertSame(['name' => 'Front door', 'expectedEverySeconds' => 600], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);
+        $this->assertSame(['name' => 'Front door', 'heartbeatIntervalSeconds' => 600], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);
     }
 
     public function test_a_change_of_a_key_refused_from_the_modal_goes_back_to_its_form_and_not_to_the_key(): void
@@ -159,7 +159,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('malformed', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
 
-        $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => '', 'expectedEverySeconds' => ''], self::FROM_MODAL)
+        $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => '', 'heartbeatIntervalSeconds' => ''], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/keys/'.$keyId.'/edit');
         $body = self::bodyOf($this->get('/admin/keys/'.$keyId.'/edit', self::FROM_MODAL));
 
@@ -262,7 +262,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $clients = (string) $this->get('/admin/clients')->getContent();
 
         $this->assertStringContainsString('class="table table-vcenter mh-table card-table"', $keys);
-        $this->assertMatchesRegularExpression('#<td data-label="State"><span class="badge bg-success-lt" data-testid="keyState">Working</span>\s*</td>#', $keys);
+        $this->assertMatchesRegularExpression('#<td data-label="Status"><span class="badge bg-success-lt" data-testid="keyState">Working</span>\s*</td>#', $keys);
         $this->assertStringNotContainsString('pubdoor', $keys, 'The Key ID is on the key\'s own page only.');
         $this->assertStringNotContainsString('table-responsive', $keys, 'The table no longer scrolls sideways.');
         $this->assertStringContainsString('class="table table-vcenter mh-table card-table"', $clients);

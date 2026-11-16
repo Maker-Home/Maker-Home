@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SecondFactorPages;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\People\Person;
 use Illuminate\Contracts\Session\Session;
 
@@ -21,7 +21,7 @@ final readonly class StepOffer
 {
     /**
      * @param  Person  $person  The person proving.
-     * @param  list<SecondFactorKind>  $ways  The ways offered, none when the person has none to give here.
+     * @param  list<SecondFactorType>  $ways  The ways offered, none when the person has none to give here.
      * @param  ?array<array-key, mixed>  $passkeyOptions  The passkey challenge's options for the browser; null when no passkey is offered.
      * @param  bool  $elsewhere  Whether the person has a passkey and none of the request's address ({@see SecondFactorChecks::passkeysElsewhere()}).
      */
@@ -45,7 +45,7 @@ final readonly class StepOffer
     {
         $ways = $checks->waysFor($person);
         $options = null;
-        if (in_array(SecondFactorKind::PasskeyOrSecurityKey, $ways, true)) {
+        if (in_array(SecondFactorType::PasskeyOrSecurityKey, $ways, true)) {
             $ceremony = $checks->beginPasskeyCheck($person);
             KeptInBrowser::keepCeremony($browser, $step, $ceremony->kept);
             $options = $ceremony->forBrowser;
@@ -61,7 +61,7 @@ final readonly class StepOffer
      */
     public function wayValues(): array
     {
-        return array_map(static fn (SecondFactorKind $way): string => $way->value, $this->ways);
+        return array_map(static fn (SecondFactorType $way): string => $way->value, $this->ways);
     }
 
     /**

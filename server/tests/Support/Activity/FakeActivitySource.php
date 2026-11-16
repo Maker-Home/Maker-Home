@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Activity;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Enums\Activity\ActivityKind;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Support\Activity\ActivityBound;
@@ -25,13 +25,13 @@ final class FakeActivitySource implements ActivitySource
     public ?\Closure $whenAsked = null;
 
     /**
-     * @param  ActivityKind  $kind  The kind it gives.
+     * @param  ActivityType  $type  The type it gives.
      * @param  Permission  $permission  The permission that shows it.
      * @param  bool  $asksProof  Whether it asks a recent proof.
      * @param  array<int, list<ActivityLine>>  $lines  The lines of each person, by the person's row key, newest first.
      */
     public function __construct(
-        private ActivityKind $kind,
+        private ActivityType $type,
         private Permission $permission,
         private bool $asksProof = false,
         private array $lines = [],
@@ -51,12 +51,12 @@ final class FakeActivitySource implements ActivitySource
     }
 
     /**
-     * The kind it was made with.
+     * The type it was made with.
      */
     #[\Override]
-    public function kind(): ActivityKind
+    public function type(): ActivityType
     {
-        return $this->kind;
+        return $this->type;
     }
 
     /**

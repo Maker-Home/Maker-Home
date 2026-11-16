@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
-use App\Enums\AuditEntryKind;
+use App\Enums\AuditEntryType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
@@ -42,7 +42,7 @@ final class AuditReaderCostTest extends TestCase
 
         $this->assertSame($forFew, $forMany);
         $this->assertLessThanOrEqual(12, $forMany, 'A page is a handful of statements.');
-        $page = $this->page($many, AuditEntryKind::Change, 5);
+        $page = $this->page($many, AuditEntryType::Change, 5);
         $this->assertCount(5, $page->entries);
         $this->assertSame(0, $page->recordsNotFollowed);
     }
@@ -86,12 +86,12 @@ final class AuditReaderCostTest extends TestCase
      * The first page of the entries about a person.
      *
      * @param  Person  $person  The person.
-     * @param  ?AuditEntryKind  $kind  Of one kind only, or of every kind.
+     * @param  ?AuditEntryType  $type  Of one type only, or of every type.
      * @param  int  $limit  The page size.
      */
-    private function page(Person $person, ?AuditEntryKind $kind, int $limit): AuditPage
+    private function page(Person $person, ?AuditEntryType $type, int $limit): AuditPage
     {
-        $page = $this->app->make(AuditReader::class)->read(new AuditFilter(kind: $kind, aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), null, $limit);
+        $page = $this->app->make(AuditReader::class)->read(new AuditFilter(type: $type, aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), null, $limit);
         $this->assertInstanceOf(AuditPage::class, $page);
 
         return $page;

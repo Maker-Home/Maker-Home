@@ -305,7 +305,7 @@ final class ClientGenerator
             $type = $requestSide ? $type : $type->orUnknownValue();
         } elseif ($types === []) {
             // A free-form value is JSON's own tree, each object a \stdClass and each list a list, so a value
-            // read and sent back keeps its kinds.
+            // read and sent back keeps its types.
             return new ClientType('string|int|float|bool|array|\\stdClass|null', 'string|int|float|bool|list<mixed>|\\stdClass|null', 'Decode::asTree({v})', '{v}', 'string|int|float|bool|array|\\stdClass|null', true);
         } elseif (count($types) > 1) {
             if (array_diff($types, ['string', 'number', 'integer', 'boolean']) !== []) {

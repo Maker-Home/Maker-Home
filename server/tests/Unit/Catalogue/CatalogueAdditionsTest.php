@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Catalogue;
 
 use App\Contracts\SettingsReader;
-use App\Enums\ActorKind;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\CountedBy;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
@@ -17,12 +17,12 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\CredentialKind;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\CredentialType;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
-use App\Enums\Queues\QueueRecordKind;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\Queues\QueueRecordType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Services\Contract\CatalogueBlock;
@@ -64,9 +64,9 @@ final class CatalogueAdditionsTest extends TestCase
         }
     }
 
-    public function test_every_case_of_the_kinds_the_contract_does_not_carry_says_what_it_is(): void
+    public function test_every_case_of_the_types_the_contract_does_not_carry_says_what_it_is(): void
     {
-        $enums = [HoldingLimitKind::class, CredentialKind::class, ActorKind::class, QueueRecordKind::class, InvoiceLineKind::class, RenewalHoldReason::class, SinglePurposeLinkKind::class, SinglePurposeLinkSubject::class];
+        $enums = [HoldingLimitType::class, CredentialType::class, ActorType::class, QueueRecordType::class, InvoiceLineType::class, RenewalHoldReason::class, SinglePurposeLinkType::class, SinglePurposeLinkSubject::class];
         foreach ($enums as $enum) {
             foreach ((new \ReflectionEnum($enum))->getCases() as $case) {
                 $this->assertNotFalse($case->getDocComment(), $enum.'::'.$case->getName());
@@ -144,7 +144,7 @@ final class CatalogueAdditionsTest extends TestCase
         foreach (Permission::cases() as $permission) {
             $entry = $permissions[$permission->value];
             $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
-            $this->assertSame(array_map(static fn (HoldingLimitKind $kind): string => $kind->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
+            $this->assertSame(array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
             if ($permission->heldInGoodStanding()) {
                 $this->assertTrue($permission->personOnly(), "{$permission->value} cannot be harvested by a key.");
             }
@@ -169,13 +169,13 @@ final class CatalogueAdditionsTest extends TestCase
             $this->assertFalse($scope->reachesOthers(), $scope->value);
             $this->assertFalse($scope->canGiveFreshProof(), $scope->value);
         }
-        $scopes = array_map(static fn (SinglePurposeLinkKind $kind): TokenScope => $kind->scope(), SinglePurposeLinkKind::cases());
-        $this->assertSame($scopes, array_values(array_unique($scopes, SORT_REGULAR)), 'Each kind of link has a scope of its own.');
+        $scopes = array_map(static fn (SinglePurposeLinkType $type): TokenScope => $type->scope(), SinglePurposeLinkType::cases());
+        $this->assertSame($scopes, array_values(array_unique($scopes, SORT_REGULAR)), 'Each type of link has a scope of its own.');
         foreach ($scopes as $scope) {
             $this->assertContains($scope, $narrow);
             $this->assertNotSame(TokenScope::HandOver, $scope, 'A hand-over is no link.');
         }
-        $this->assertSame(SinglePurposeLinkSubject::RecoveryCase, SinglePurposeLinkKind::PayOverdue->subject());
+        $this->assertSame(SinglePurposeLinkSubject::RecoveryCase, SinglePurposeLinkType::PayOverdue->subject());
     }
 
     public function test_each_queue_starts_with_a_starting_role_found_by_its_key_and_tells_the_name_of_its_person(): void
@@ -209,7 +209,7 @@ final class CatalogueAdditionsTest extends TestCase
         $settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $settings);
         $person = PublicId::fromBits(str_repeat(chr(7), 16));
-        $caller = new Caller(CredentialKind::Token, $person, PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, $person, PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
         foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
             $this->assertContains(CountedBy::Target, $class->countedBy(), $class->value);
@@ -234,7 +234,7 @@ final class CatalogueAdditionsTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $this->app->instance(SettingsReader::class, new StaticSettings($values));
-        $caller = new Caller(CredentialKind::Token, PublicId::fromBits(str_repeat(chr(7), 16)), PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat(chr(7), 16)), PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
         $fingerprints = $this->app->make(AddressFingerprints::class);
         $subject = 'typedAddress:'.$fingerprints->of('someone@example.org');

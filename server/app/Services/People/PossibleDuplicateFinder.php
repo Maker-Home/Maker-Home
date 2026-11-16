@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\PossibleDuplicates;
-use App\Enums\People\ContactPointKind;
+use App\Enums\People\ContactPointType;
 use App\Enums\People\DuplicateReason;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -84,7 +84,7 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
         $emails = ['signIn' => [], 'unconfirmed' => [], 'confirmed' => []];
         $phoneKeys = [];
         foreach (ContactPoint::query()->where('person_id', $person->id)->get() as $point) {
-            if ($point->kind === ContactPointKind::Email) {
+            if ($point->type === ContactPointType::Email) {
                 $emails[$point->for_sign_in ? 'signIn' : ($point->confirmed_at === null ? 'unconfirmed' : 'confirmed')][] = $point->value;
 
                 continue;
@@ -95,7 +95,7 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
             }
         }
         if ($emails !== ['signIn' => [], 'unconfirmed' => [], 'confirmed' => []]) {
-            $same = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->where(static function (Builder $any) use ($emails): void {
+            $same = ContactPoint::query()->where('type', ContactPointType::Email->value)->where(static function (Builder $any) use ($emails): void {
                 if ($emails['signIn'] !== []) {
                     $any->orWhere(static fn (Builder $known): Builder => $known->whereRaw(self::LOWER_IN, [self::listed($emails['signIn'])])
                         ->where(static fn (Builder $owned): Builder => $owned->where('for_sign_in', true)->orWhereNotNull('confirmed_at')));
@@ -110,7 +110,7 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
             $add($same->pluck('person_id'), DuplicateReason::Email);
         }
         if ($phoneKeys !== []) {
-            $add(ContactPoint::query()->where('kind', ContactPointKind::Phone->value)
+            $add(ContactPoint::query()->where('type', ContactPointType::Phone->value)
                 ->whereRaw(self::PHONE_KEY_SQL.' in (select json_array_elements_text(?::json))', [self::listed(array_values($phoneKeys))])->pluck('person_id'), DuplicateReason::Phone);
         }
         if ($person->postal_line_1 !== null && $person->postal_code !== null) {

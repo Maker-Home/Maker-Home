@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\FactTone;
-use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ImportType;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
@@ -51,7 +51,7 @@ use App\Support\Refusal;
  * calls, the count and the time zone included. The moment a document last changed is the account's
  * last change of it, or the moment it was made where it never changed, and the account writes both in
  * its own time with no offset: they are read in the account's own time zone, which the first page of a
- * read asks the account for. A map that reads none of a kind reads nothing of it.
+ * read asks the account for. A map that reads none of a type reads nothing of it.
  *
  * It only reads, and keeps nothing: what a record becomes is the import's decision. Nothing is read
  * while the field map is not set or cannot be read, whatever the run, since without it nothing can be
@@ -158,7 +158,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
      * Read one page of people, memberships, invoices or payments.
      *
      * @param  ImportRequest  $request  What to read.
-     * @return ImportPage|Refusal A refusal with code `malformed` for a kind it does not read, a cursor it
+     * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read, a cursor it
      *                            did not give, or a moment it is asked to read changes since; `unavailable`
      *                            while the field map or the key is not set, when the map names what the
      *                            account has no field for, when the account does not answer as documented,
@@ -170,11 +170,11 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         if ($request->changedSince !== null) {
             return StandardRefusals::malformed(['changedSince' => 'This source reads its lists whole and is never asked for what changed since a moment.']);
         }
-        if ($request->kind === ImportKind::Invoices || $request->kind === ImportKind::Payments) {
+        if ($request->type === ImportType::Invoices || $request->type === ImportType::Payments) {
             return $this->readDocuments($request);
         }
-        if ($request->kind !== ImportKind::People && $request->kind !== ImportKind::Memberships) {
-            return StandardRefusals::malformed(['kind' => "This source does not read {$request->kind->value}."]);
+        if ($request->type !== ImportType::People && $request->type !== ImportType::Memberships) {
+            return StandardRefusals::malformed(['type' => "This source does not read {$request->type->value}."]);
         }
 
         return $this->readContacts($request);
@@ -251,8 +251,8 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             if (! is_int($id) && ! (is_string($id) && $id !== '')) {
                 continue;
             }
-            if ($request->kind === ImportKind::People) {
-                $records[] = new ImportedRecord(ImportKind::People, (string) $id, $map->person($contact), self::moment($contact['ProfileLastUpdated'] ?? null, null));
+            if ($request->type === ImportType::People) {
+                $records[] = new ImportedRecord(ImportType::People, (string) $id, $map->person($contact), self::moment($contact['ProfileLastUpdated'] ?? null, null));
 
                 continue;
             }
@@ -260,7 +260,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             if ($membership !== null) {
                 // The account gives a membership no id of its own: it is the contact's on a level, so a change of level is a new record.
                 // No moment is given: the profile's last change says nothing of a membership, since a renewal does not move it.
-                $records[] = new ImportedRecord(ImportKind::Memberships, $id.':'.$membership[ImportFields::PLAN_REFERENCE], [...$membership, ImportFields::PERSON_REFERENCE => (string) $id]);
+                $records[] = new ImportedRecord(ImportType::Memberships, $id.':'.$membership[ImportFields::PLAN_REFERENCE], [...$membership, ImportFields::PERSON_REFERENCE => (string) $id]);
             }
         }
 
@@ -338,7 +338,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
      */
     private function readDocuments(ImportRequest $request): ImportPage|Refusal
     {
-        $invoices = $request->kind === ImportKind::Invoices;
+        $invoices = $request->type === ImportType::Invoices;
         $front = $invoices ? self::INVOICE_CURSOR : self::PAYMENT_CURSOR;
         $read = null;
         if ($request->cursor !== null) {
@@ -432,7 +432,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
                 if (count($records) >= $request->limit || $calls + $cost > self::CALLS_PER_PAGE) {
                     break;
                 }
-                $record = $this->recordOf($request->kind, $read->outline, $map, $key, $accountId, $document, $zone);
+                $record = $this->recordOf($request->type, $read->outline, $map, $key, $accountId, $document, $zone);
                 if ($record instanceof Refusal) {
                     return $record;
                 }
@@ -484,7 +484,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
      * invoice from its list since it needs no lines; null where the account no longer holds it or the map
      * reads nothing of it.
      *
-     * @param  ImportKind  $kind  Invoices or payments.
+     * @param  ImportType  $type  Invoices or payments.
      * @param  bool  $outline  Whether it is given as its list shows it.
      * @param  FieldMap  $map  The field map.
      * @param  string  $key  The key.
@@ -492,10 +492,10 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
      * @param  array<array-key, mixed>  $document  The document as its list gives it.
      * @param  \DateTimeZone  $zone  The account's time zone, which its moments are written in.
      */
-    private function recordOf(ImportKind $kind, bool $outline, FieldMap $map, #[\SensitiveParameter] string $key, ?int $accountId, array $document, \DateTimeZone $zone): ImportedRecord|Refusal|null
+    private function recordOf(ImportType $type, bool $outline, FieldMap $map, #[\SensitiveParameter] string $key, ?int $accountId, array $document, \DateTimeZone $zone): ImportedRecord|Refusal|null
     {
         $id = (int) $document['Id'];
-        if ($kind === ImportKind::Invoices) {
+        if ($type === ImportType::Invoices) {
             if (! $outline && ! self::voided($document)) {
                 $whole = $this->api->document($key, $accountId, AccountApi::INVOICES, $id);
                 if ($whole instanceof Refusal || $whole === null) {
@@ -516,7 +516,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         }
         $changedAt = self::moment($document['UpdatedDate'] ?? null, $zone) ?? self::moment($document['CreatedDate'] ?? null, $zone);
 
-        return $fields === null ? null : new ImportedRecord($kind, (string) $id, $fields, $changedAt);
+        return $fields === null ? null : new ImportedRecord($type, (string) $id, $fields, $changedAt);
     }
 
     /**
@@ -551,7 +551,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     /**
      * The cursor of the ids still to read: packed, since it holds every one of them.
      *
-     * @param  string  $front  The front of a cursor of its kind.
+     * @param  string  $front  The front of a cursor of its type.
      * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
      */
     private static function cursorOf(string $front, array $ids): string
@@ -564,7 +564,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     /**
      * The ids still to read from a cursor this source gave, or null for one it did not give.
      *
-     * @param  string  $front  The front of a cursor of the kind read.
+     * @param  string  $front  The front of a cursor of the type read.
      * @param  string  $cursor  The cursor.
      * @return ?list<int>
      */

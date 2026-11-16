@@ -18,7 +18,7 @@ use Illuminate\Routing\Redirector;
  * acts. The link's secret is in the query string, never in the path.
  *
  * A link that still works is kept in the browser's session by its public id, and the browser is sent on
- * to the page of its kind, whose address carries no secret; that page says what is about to happen, and
+ * to the page of its type, whose address carries no secret; that page says what is about to happen, and
  * acts only when it is pressed. A link that does not work, whether it was never given, has been used or
  * has run out, is answered with one page that says so, the same for each. Opening is the flow's
  * ({@see SignInFlows::openLink()}), which a first-party frontend's operation runs too.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Jobs;
 
-use App\Enums\Scheduling\ScheduledJobRunStatus;
+use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Enums\Scheduling\SchedulerRunStatus;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
@@ -19,7 +19,7 @@ final readonly class ScheduledJobRun
      * @param  PublicId  $id  The run's id.
      * @param  string  $job  The job's key.
      * @param  ?PublicId  $scheduledJobId  The job a person scheduled that it ran for.
-     * @param  ScheduledJobRunStatus  $status  How it stands.
+     * @param  ScheduledJobRunState  $state  How it stands.
      * @param  int  $processId  The process it ran in.
      * @param  string  $host  The host it ran on.
      * @param  \DateTimeInterface  $startedAt  When it started.
@@ -29,7 +29,7 @@ final readonly class ScheduledJobRun
         public PublicId $id,
         public string $job,
         public ?PublicId $scheduledJobId,
-        public ScheduledJobRunStatus $status,
+        public ScheduledJobRunState $state,
         public int $processId,
         public string $host,
         public \DateTimeInterface $startedAt,
@@ -55,7 +55,7 @@ final readonly class ScheduledJobRun
             $id,
             (string) $row->job,
             $scheduledJobId instanceof PublicId ? $scheduledJobId : null,
-            SchedulerRunStatus::from((string) $row->status)->answered(),
+            SchedulerRunStatus::from((string) $row->state)->answered(),
             (int) $row->process_id,
             (string) $row->host,
             CarbonImmutable::parse((string) $row->started_at),

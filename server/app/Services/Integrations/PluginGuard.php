@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PluginFaultKind;
+use App\Enums\Integrations\PluginFaultType;
 use App\Enums\Integrations\PluginWork;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  *
  * A refusal the plugin answers itself is its answer and passes through. Anything else that is not an
  * answer its contract allows is nonsense. A call that takes longer than its limit allows is a fault of
- * the kind `timedOut` even when it then answered, and its answer is not used, so the core asks again.
+ * the type `timedOut` even when it then answered, and its answer is not used, so the core asks again.
  * The one exception is a call whose answer says the outside system did something that cannot be undone
  * or repeated safely, which the caller names with `$keepLateAnswer`: a message a transport took. No
  * transport takes an idempotency key or keeps an answer (R101), so a send asked again would go twice and
@@ -99,20 +99,20 @@ final readonly class PluginGuard
         try {
             $answer = $call();
         } catch (\Throwable $thrown) {
-            [$kind, $summary] = self::faultOf($thrown);
+            [$type, $summary] = self::faultOf($thrown);
 
-            return $this->fault($plugin, $action, $kind, $summary, $savepoint ? $level : null);
+            return $this->fault($plugin, $action, $type, $summary, $savepoint ? $level : null);
         }
         $seconds = (float) $this->clock->now()->format('U.u') - (float) $started->format('U.u');
         if ($seconds > $limit) {
             $late = sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit);
             if (! $keepLateAnswer || $answer instanceof Refusal || ! $allowed($answer)) {
-                return $this->fault($plugin, $action, PluginFaultKind::TimedOut, $late, $savepoint ? $level : null);
+                return $this->fault($plugin, $action, PluginFaultType::TimedOut, $late, $savepoint ? $level : null);
             }
-            $this->faults->record($plugin, $action, PluginFaultKind::TimedOut, $late.' Its answer is kept, since the outside system acted.');
+            $this->faults->record($plugin, $action, PluginFaultType::TimedOut, $late.' Its answer is kept, since the outside system acted.');
         }
         if (! $answer instanceof Refusal && ! $allowed($answer)) {
-            return $this->fault($plugin, $action, PluginFaultKind::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null);
+            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null);
         }
         if ($savepoint && $this->database->transactionLevel() === $level) {
             $this->database->commit();
@@ -151,20 +151,20 @@ final readonly class PluginGuard
     }
 
     /**
-     * The kind of fault a throw is, and its summary.
+     * The type of fault a throw is, and its summary.
      *
      * @param  \Throwable  $thrown  What the plugin threw.
-     * @return array{0: PluginFaultKind, 1: string}
+     * @return array{0: PluginFaultType, 1: string}
      */
     private static function faultOf(\Throwable $thrown): array
     {
         return match (true) {
-            $thrown instanceof PluginTimedOut => [PluginFaultKind::TimedOut, $thrown->getMessage()],
-            $thrown instanceof ConnectionException => [PluginFaultKind::TimedOut, 'Its call out could not connect or timed out.'],
-            $thrown instanceof PluginNonsense => [PluginFaultKind::Nonsense, $thrown->getMessage()],
-            $thrown instanceof \TypeError, $thrown instanceof \ValueError => [PluginFaultKind::Nonsense, 'It answered with a value of the wrong type ('.$thrown::class.').'],
-            $thrown instanceof PluginFailure => [PluginFaultKind::Threw, $thrown->getMessage()],
-            default => [PluginFaultKind::Threw, 'It threw '.$thrown::class.'.'],
+            $thrown instanceof PluginTimedOut => [PluginFaultType::TimedOut, $thrown->getMessage()],
+            $thrown instanceof ConnectionException => [PluginFaultType::TimedOut, 'Its call out could not connect or timed out.'],
+            $thrown instanceof PluginNonsense => [PluginFaultType::Nonsense, $thrown->getMessage()],
+            $thrown instanceof \TypeError, $thrown instanceof \ValueError => [PluginFaultType::Nonsense, 'It answered with a value of the wrong type ('.$thrown::class.').'],
+            $thrown instanceof PluginFailure => [PluginFaultType::Threw, $thrown->getMessage()],
+            default => [PluginFaultType::Threw, 'It threw '.$thrown::class.'.'],
         };
     }
 
@@ -173,21 +173,21 @@ final readonly class PluginGuard
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $action  What it was asked to do.
-     * @param  PluginFaultKind  $kind  How it faulted.
+     * @param  PluginFaultType  $type  How it faulted.
      * @param  string  $summary  What happened.
      * @param  ?int  $savepointLevel  The level of the call's savepoint, rolled back first; null for none.
      */
-    private function fault(InstalledPlugin $plugin, string $action, PluginFaultKind $kind, string $summary, ?int $savepointLevel): Refusal
+    private function fault(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary, ?int $savepointLevel): Refusal
     {
         while ($savepointLevel !== null && $this->database->transactionLevel() >= $savepointLevel) {
             $this->database->rollBack();
         }
-        $this->faults->record($plugin, $action, $kind, $summary);
+        $this->faults->record($plugin, $action, $type, $summary);
 
         return new Refusal(
             RefusalCode::Unavailable,
             "The {$plugin->name()} plugin could not do that just now. Try again shortly.",
-            "The plugin faulted at its boundary ({$kind->value}); the fault is recorded against it.",
+            "The plugin faulted at its boundary ({$type->value}); the fault is recorded against it.",
         );
     }
 }

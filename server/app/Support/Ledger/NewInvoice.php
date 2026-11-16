@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Ledger;
 
-use App\Enums\Ledger\LedgerInvoiceKind;
+use App\Enums\Ledger\LedgerInvoiceType;
 use App\Models\People\Person;
 
 /**
@@ -18,7 +18,7 @@ final readonly class NewInvoice
 {
     /**
      * @param  Person  $payer  Who pays it.
-     * @param  LedgerInvoiceKind  $kind  Where it comes from.
+     * @param  LedgerInvoiceType  $type  Where it comes from.
      * @param  list<PricedLine>  $lines  Its lines, as the price quote priced them; at least one.
      * @param  string  $dueOn  The day it is due, `Y-m-d` in the organization's time zone.
      * @param  bool  $blocksRegistrations  Whether it blocks new registrations until paid (EVT-21).
@@ -38,7 +38,7 @@ final readonly class NewInvoice
      */
     public function __construct(
         public Person $payer,
-        public LedgerInvoiceKind $kind,
+        public LedgerInvoiceType $type,
         public array $lines,
         public string $dueOn,
         public bool $blocksRegistrations = false,

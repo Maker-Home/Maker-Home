@@ -67,11 +67,11 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     #[\Override]
     public function underOldKeys(): \Generator
     {
-        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->select(['public_id', 'record_kind', 'record_public_id', 'encrypted_values'])->lazyById(self::CHUNK, 'public_id');
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->select(['public_id', 'record_type', 'record_public_id', 'encrypted_values'])->lazyById(self::CHUNK, 'public_id');
         foreach ($rows as $row) {
-            /** @var object{public_id: string, record_kind: string, record_public_id: string, encrypted_values: string} $row */
+            /** @var object{public_id: string, record_type: string, record_public_id: string, encrypted_values: string} $row */
             if ($this->keyring->needsReencryption(AuditChainWriter::sensitiveValuePurpose(), $row->encrypted_values)) {
-                yield new StoredSecret($row->public_id, StoredSecret::keysOf($row->encrypted_values), AuditPath::keptApartValuesLock($row->record_kind, $row->record_public_id));
+                yield new StoredSecret($row->public_id, StoredSecret::keysOf($row->encrypted_values), AuditPath::keptApartValuesLock($row->record_type, $row->record_public_id));
             }
         }
     }
@@ -115,19 +115,19 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
             if ($connection->transactionLevel() === 0) {
                 throw new \LogicException('A kept-apart value is read under its lock only inside a transaction.');
             }
-            /** @var ?object{record_kind: string, record_public_id: string} $named */
-            $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->first(['record_kind', 'record_public_id']);
+            /** @var ?object{record_type: string, record_public_id: string} $named */
+            $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->first(['record_type', 'record_public_id']);
             if ($named === null) {
                 return null;
             }
-            $lock = AuditPath::keptApartValuesLock($named->record_kind, $named->record_public_id);
+            $lock = AuditPath::keptApartValuesLock($named->record_type, $named->record_public_id);
             if (! $this->locks->takeForTransaction($lock, 0, $connection) && ! $this->locks->takeForTransaction($lock, AuditPath::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
                 throw new \RuntimeException('The kept-apart values of a record are being removed or encrypted again for longer than the wait.');
             }
         }
         $query = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId);
-        /** @var ?object{record_kind: string, record_public_id: string, field: string, encrypted_values: string} $row */
-        $row = ($locked ? $query->lockForUpdate() : $query)->first(['record_kind', 'record_public_id', 'field', 'encrypted_values']);
+        /** @var ?object{record_type: string, record_public_id: string, field: string, encrypted_values: string} $row */
+        $row = ($locked ? $query->lockForUpdate() : $query)->first(['record_type', 'record_public_id', 'field', 'encrypted_values']);
         if ($row === null) {
             return null;
         }
@@ -143,7 +143,7 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
             $notRead,
             $encrypted ? $this->keyring->masterVersionOf($row->encrypted_values) : null,
             $encrypted && $this->keyring->holdsMasterKeyOf($row->encrypted_values),
-            $row->record_kind.' '.$row->record_public_id,
+            $row->record_type.' '.$row->record_public_id,
             $row->field,
         );
     }
@@ -169,18 +169,18 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
             throw new \LogicException('A kept-apart value is encrypted again only inside a transaction, so its removal and its return are one change.');
         }
         $purpose = AuditChainWriter::sensitiveValuePurpose();
-        /** @var ?object{record_kind: string, record_public_id: string} $named */
-        $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $secret->id)->first(['record_kind', 'record_public_id']);
+        /** @var ?object{record_type: string, record_public_id: string} $named */
+        $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $secret->id)->first(['record_type', 'record_public_id']);
         if ($named === null) {
             return false;
         }
-        $lock = AuditPath::keptApartValuesLock($named->record_kind, $named->record_public_id);
+        $lock = AuditPath::keptApartValuesLock($named->record_type, $named->record_public_id);
         if (! $this->locks->takeForTransaction($lock, 0, $connection) && ! $this->locks->takeForTransaction($lock, AuditPath::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The kept-apart values of a record are being removed for longer than the wait.');
         }
-        /** @var ?object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string} $row */
+        /** @var ?object{public_id: string, audit_entry_id: int|string, record_type: string, record_public_id: string, field: string, encrypted_values: string} $row */
         $row = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $secret->id)->lockForUpdate()
-            ->first(['public_id', 'audit_entry_id', 'record_kind', 'record_public_id', 'field', 'encrypted_values']);
+            ->first(['public_id', 'audit_entry_id', 'record_type', 'record_public_id', 'field', 'encrypted_values']);
         if ($row === null || ! $this->keyring->needsReencryption($purpose, $row->encrypted_values)) {
             return false;
         }
@@ -191,7 +191,7 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
             $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->insert([
                 'public_id' => $row->public_id,
                 'audit_entry_id' => (int) $row->audit_entry_id,
-                'record_kind' => $row->record_kind,
+                'record_type' => $row->record_type,
                 'record_public_id' => $row->record_public_id,
                 'field' => $row->field,
                 'encrypted_values' => $again,

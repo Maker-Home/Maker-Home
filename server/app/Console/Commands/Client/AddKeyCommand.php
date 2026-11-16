@@ -98,7 +98,7 @@ final class AddKeyCommand extends Command
         }
         $permissions = $marked ? [Permission::SystemCallerAddressState, Permission::SystemSignInPass] : [Permission::SystemCallerAddressState];
         $this->nameRolesWithoutTheMark($holdings);
-        $allowed = $rules->kindForNamedMaker($person, $permissions, null);
+        $allowed = $rules->typeForNamedMaker($person, $permissions, null);
         if ($allowed instanceof Refusal) {
             return $this->refuse('--for names nobody who may make this key: '.$allowed->message);
         }

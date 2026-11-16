@@ -22,21 +22,21 @@ final class ActorsTest extends FrontendSecondFactorStepTestCase
 
         $sessions = $this->sessionsOf($made['person']);
         $this->assertCount(1, $sessions);
-        $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $sessions[0]->public_id)->where('action', 'created')->first();
+        $entry = DB::table('audit_entries')->where('record_type', 'signInSession')->where('record_public_id', $sessions[0]->public_id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
         $this->assertSame([
-            'actor_kind' => 'system',
+            'actor_type' => 'system',
             'actor_person_id' => null,
-            'credential_kind' => 'none',
+            'credential_type' => 'none',
             'cause' => 'frontendSignIn',
             'operation_id' => 'answerSecondFactorStep',
             'stated_address' => '203.0.113.40',
             'address_vouched_by' => 'frontendKey',
             'vouching_integration_key_id' => $this->frontend->key->public_id,
         ], [
-            'actor_kind' => $entry->actor_kind,
+            'actor_type' => $entry->actor_type,
             'actor_person_id' => $entry->actor_person_id,
-            'credential_kind' => $entry->credential_kind,
+            'credential_type' => $entry->credential_type,
             'cause' => $entry->cause,
             'operation_id' => $entry->operation_id,
             'stated_address' => $entry->stated_address,

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Pricing;
 
-use App\Enums\Ledger\InvoiceLineKind;
-use App\Http\Resources\Pricing\LineKindTaxClass;
+use App\Enums\Ledger\InvoiceLineType;
+use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Http\Resources\Pricing\TaxClass;
 use App\Http\Resources\Pricing\TaxTable as TaxTableAnswer;
 use App\Services\Pricing\TaxTable;
 
 /**
  * Read the tax table (docs/design.md PAY-65 to PAY-67): every tax class with every rate of its taxes, and
- * the class each kind of invoice line is in. A kind in no class is not taxed, and every kind starts so.
+ * the class each type of invoice line is in. A type in no class is not taxed, and every type starts so.
  */
 final readonly class ReadTaxTable
 {
@@ -30,11 +30,11 @@ final readonly class ReadTaxTable
         foreach ($this->table->classes() as $class) {
             $classes[] = TaxClass::of($class, $this->table->ratesOf($class));
         }
-        $kinds = [];
-        foreach ($this->table->kindClasses() as $kind => $class) {
-            $kinds[] = new LineKindTaxClass(InvoiceLineKind::from($kind), $class?->key);
+        $types = [];
+        foreach ($this->table->typeClasses() as $type => $class) {
+            $types[] = new LineTypeTaxClass(InvoiceLineType::from($type), $class?->key);
         }
 
-        return new TaxTableAnswer($classes, $kinds);
+        return new TaxTableAnswer($classes, $types);
     }
 }

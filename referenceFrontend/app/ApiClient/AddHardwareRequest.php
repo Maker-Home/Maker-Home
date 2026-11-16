@@ -13,13 +13,13 @@ final readonly class AddHardwareRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  What the hardware is called, as people there know it.
-     * @param  HardwareKind  $kind  Its type, which says what its key may do and where it may be located. It is not changed afterwards.
+     * @param  HardwareType  $type  Its type, which says what its key may do and where it may be located. It is not changed afterwards.
      * @param  AddHardwareRequestLocation|Omitted  $location  Where it is located, a tool or an area its type allows, which the caller must reach. Left out for nowhere.
      * @param  string|Omitted  $shopId  The shop it is added for, by its id, which the caller must reach. Left out for its location's shop where it has one, or for none, which makes it a system admin's alone.
      */
     public function __construct(
         public string $name,
-        public HardwareKind $kind,
+        public HardwareType $type,
         public AddHardwareRequestLocation|Omitted $location = Omitted::Field,
         public string|Omitted $shopId = Omitted::Field,
     ) {}
@@ -35,7 +35,7 @@ final readonly class AddHardwareRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            kind: Decode::case(HardwareKind::class, Decode::asString(Decode::field($data, 'kind'))),
+            type: Decode::case(HardwareType::class, Decode::asString(Decode::field($data, 'type'))),
             location: array_key_exists('location', $data) ? (AddHardwareRequestLocation::fromArray(Decode::asObject($data['location']))) : Omitted::Field,
             shopId: array_key_exists('shopId', $data) ? (Decode::asString($data['shopId'])) : Omitted::Field,
         );
@@ -50,7 +50,7 @@ final readonly class AddHardwareRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
-        $fields['kind'] = $this->kind->value;
+        $fields['type'] = $this->type->value;
         if ($this->location !== Omitted::Field) {
             $fields['location'] = $this->location->toArray();
         }

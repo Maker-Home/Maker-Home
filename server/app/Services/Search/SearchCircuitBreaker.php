@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
  * search stops asking it, so a slow engine holds no more than a few of the server's workers.
  *
  * Each call the engine left without a whole answer, timed out or not connected, is counted; an answer of
- * any kind clears the count. Once {@see SearchSettings::FAILURES_BEFORE_PAUSE} calls in a row have gone
+ * any type clears the count. Once {@see SearchSettings::FAILURES_BEFORE_PAUSE} calls in a row have gone
  * so, search pauses for {@see SearchSettings::PAUSE_SECONDS}: no call is made, and every one is answered
  * as not working at once. Once the pause ends, one call alone is let through, to try the engine again; the
  * others are answered as not working until it answers. Its answer closes the breaker, and its failure

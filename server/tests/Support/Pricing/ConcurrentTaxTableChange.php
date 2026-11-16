@@ -6,7 +6,7 @@ namespace Tests\Support\Pricing;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Services\Pricing\TaxTable;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -15,7 +15,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A process of its own that changes the tax table at the same moment as others change the same part of
- * it, for the tests of things sent together: it sets a class by its key, untaxed, or puts a kind of line in
+ * it, for the tests of things sent together: it sets a class by its key, untaxed, or puts a type of line in
  * a class. Started as `php -r` with the run's environment; once booted it says `ready` on a line of its own
  * and waits at the gate, a session lock the test holds, then makes the change and prints `set`, or the
  * refusal's code. An exception is left to end the process with its message, which the test reads as a
@@ -26,26 +26,26 @@ final class ConcurrentTaxTableChange
     /**
      * The `php -r` code that starts one.
      *
-     * @param  string  $kind  The kind of line to put in the class, as its value; empty to set the class.
+     * @param  string  $type  The type of line to put in the class, as its value; empty to set the class.
      * @param  string  $classKey  The class's key.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $kind, string $classKey, string $gate): string
+    public static function command(string $type, string $classKey, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$kind, $classKey, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$type, $classKey, $gate])).');';
     }
 
     /**
      * Boot the application, wait at the gate and make the change.
      *
-     * @param  string  $kind  The kind of line to put in the class, as its value; empty to set the class.
-     * @param  string  $classKey  The class's key: one that exists, where a kind is put in it.
+     * @param  string  $type  The type of line to put in the class, as its value; empty to set the class.
+     * @param  string  $classKey  The class's key: one that exists, where a type is put in it.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or the class is not there.
      */
-    public static function run(string $kind, string $classKey, string $gate): void
+    public static function run(string $type, string $classKey, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -53,7 +53,7 @@ final class ConcurrentTaxTableChange
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $locks = $app->make(NamedLock::class);
         $table = $app->make(TaxTable::class);
-        $class = $kind === '' ? null : ($table->findClass($classKey) ?? throw new \RuntimeException('The class is not there.'));
+        $class = $type === '' ? null : ($table->findClass($classKey) ?? throw new \RuntimeException('The class is not there.'));
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         if (! $locks->takeForSession($gate, 60.0)) {
@@ -62,7 +62,7 @@ final class ConcurrentTaxTableChange
         $locks->releaseSession($gate);
         $answer = $class === null
             ? $table->setClass($classKey, 'Sample class', false, null)
-            : $table->putKindInClass(InvoiceLineKind::from($kind), $class, null);
+            : $table->putTypeInClass(InvoiceLineType::from($type), $class, null);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'set');
     }
 }

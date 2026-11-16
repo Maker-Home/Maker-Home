@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Services\RateLimits\SecurityEvents;
@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
  * right password, and a right one that is too short, are taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
  * the address named one and the keyed fingerprint of the address ({@see AddressFingerprints}), never the
  * address or the password; and a
- * security event of its own kind against the caller's address, and another against the fingerprint of the
+ * security event of its own type against the caller's address, and another against the fingerprint of the
  * address it was typed for, so the watch alerts on many guesses from one source and on many sources guessing
  * at one account alike. The same work is
  * done for an address on file and one that is not (SEC-16). It runs outside any transaction, as the
@@ -81,8 +81,8 @@ final readonly class PasswordProofs
             'addressFingerprint' => $fingerprint,
             'page' => $request->path(),
         ]);
-        $this->events->countRefusal(SecurityEventKind::WrongPassword, AddressFacts::of($request)->callerAddress());
-        $this->events->countRefusal(SecurityEventKind::WrongPasswordForAddress, $fingerprint);
+        $this->events->countRefusal(SecurityEventType::WrongPassword, AddressFacts::of($request)->callerAddress());
+        $this->events->countRefusal(SecurityEventType::WrongPasswordForAddress, $fingerprint);
 
         return PasswordCheck::Wrong;
     }

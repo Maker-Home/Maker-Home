@@ -43,7 +43,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, [
             'signInAddress' => 'member@example.org',
             'hasPassword' => true,
-            'leastPasswordLength' => 12,
+            'minPasswordLength' => 12,
             'suggestedPasswordLength' => 16,
             'signInAddressChangeWaitsUntil' => null,
             ...$fields,

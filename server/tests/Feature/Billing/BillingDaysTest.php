@@ -10,7 +10,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\AssignmentType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
@@ -393,7 +393,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $payer = $this->people->person();
         $lapsed = $this->paid($payer, -60, -30);
         $this->begin($lapsed, $this->fixture->day(-60));
-        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), AssignmentKind::Volunteer, 'Gives time on the weekend.', null, $this->people->person());
+        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), AssignmentType::Volunteer, 'Gives time on the weekend.', null, $this->people->person());
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->assertInstanceOf(Membership::class, $this->memberships->end($assigned, null, 'Stopped coming.', $this->people->person()));
         $this->billedElsewhere(-20, 300, $payer);
@@ -521,7 +521,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->assertSame($runningDay, $restated->counted_from);
         $this->assertSame(($keptRuns ? $keptOwn : $mergedOwn)->id, $restated->membership_id);
         $this->assertSame($runningDay, $this->billingDays->forMembership($this->reread($keptOwn))?->countedFrom, 'The running membership\'s day stands.');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'accountBillingDay')->where('record_public_id', $moved->public_id)->where('action', 'updated')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'accountBillingDay')->where('record_public_id', $moved->public_id)->where('action', 'updated')->count());
     }
 
     public function test_after_a_merge_of_two_people_with_nothing_running_the_day_of_the_one_paid_for_last_stands(): void
@@ -721,7 +721,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $payer = $this->people->person();
         $ended = $this->paid($payer, -100, -70);
         $this->begin($ended, $this->fixture->day(-100));
-        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), AssignmentKind::Scholarship, 'A scholarship.', null, $this->people->person());
+        $assigned = $this->memberships->assign($payer, $this->fixture->plan(), AssignmentType::Scholarship, 'A scholarship.', null, $this->people->person());
         $this->assertInstanceOf(Membership::class, $assigned);
         $merged = $this->people->person();
         $this->begin($this->paid($merged, -10, 20), $this->fixture->day(-99));
@@ -731,7 +731,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $other = $this->people->person();
         $otherEnded = $this->paid($other, -100, -70);
         $this->begin($otherEnded, $this->fixture->day(-100));
-        $otherAssigned = $this->memberships->assign($other, $this->fixture->plan(), AssignmentKind::Scholarship, 'A scholarship.', null, $this->people->person());
+        $otherAssigned = $this->memberships->assign($other, $this->fixture->plan(), AssignmentType::Scholarship, 'A scholarship.', null, $this->people->person());
         $this->assertInstanceOf(Membership::class, $otherAssigned);
         $begun = $this->begin($this->paid($other, 0, 29), $this->fixture->day(0));
 
@@ -785,7 +785,7 @@ final class BillingDaysTest extends MembershipsTestCase
 
         $row = $this->stored(AccountBillingDay::class)->where('person_id', $membership->payer_person_id)->sole();
         $this->assertSame(22, strlen($row->public_id));
-        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'accountBillingDay')->where('record_public_id', $row->public_id)->where('action', 'created')->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'accountBillingDay')->where('record_public_id', $row->public_id)->where('action', 'created')->count());
     }
 
     public function test_a_begin_rolled_back_with_the_change_around_it_leaves_no_row(): void

@@ -6,8 +6,8 @@ namespace App\Support\Files;
 
 /**
  * Every purpose files are kept for (docs/design.md SEC-17), as each part declares its own in its
- * service provider. One per process, bound as a singleton. The first purpose declared for a kind of record is
- * handed on, so the files part can guard that kind's deletion while a record of it holds a file
+ * service provider. One per process, bound as a singleton. The first purpose declared for a type of record is
+ * handed on, so the files part can guard that type's deletion while a record of it holds a file
  * (decision 51 of the plan).
  */
 final class FilePurposes
@@ -16,7 +16,7 @@ final class FilePurposes
     private array $purposes = [];
 
     /**
-     * @param  ?\Closure(class-string): void  $firstOfOwner  Told each kind of record the first time a
+     * @param  ?\Closure(class-string): void  $firstOfOwner  Told each type of record the first time a
      *                                                       purpose names it; nothing is told when null.
      */
     public function __construct(private readonly ?\Closure $firstOfOwner = null) {}

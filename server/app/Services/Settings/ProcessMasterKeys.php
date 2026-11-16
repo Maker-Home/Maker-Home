@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
  * after the last walk can no longer be read once the old key leaves. So each of those processes says here
  * which key it holds, as it runs and at most once a {@see REPORT_SECONDS}: a worker on each turn of its
  * loop, naming the queue connection it drains, and the scheduler at each tick. A row is one machine's
- * process of one kind (a container, where each service is one), so a worker that starts again after its
+ * process of one type (a container, where each service is one), so a worker that starts again after its
  * set number of jobs and the scheduler's tick of each minute keep one row.
  *
  * A worker says its key only between jobs, so a row is counted for as long as its connection could still
@@ -43,7 +43,7 @@ final class ProcessMasterKeys
     /** PostgreSQL's code for a table that does not exist. */
     private const string UNDEFINED_TABLE = '42P01';
 
-    /** @var array<string, \DateTimeImmutable> When this process last said which key it holds, by its kind. */
+    /** @var array<string, \DateTimeImmutable> When this process last said which key it holds, by its type. */
     private array $reportedAt = [];
 
     /**
@@ -93,29 +93,29 @@ final class ProcessMasterKeys
      * Say which master key this process holds, unless it said so within {@see REPORT_SECONDS} or it says
      * nothing, and remove the rows of processes that have aged out.
      *
-     * @param  string  $kind  What the process is: `worker` or `scheduler`.
+     * @param  string  $type  What the process is: `worker` or `scheduler`.
      * @param  ?string  $connection  The queue connection a worker drains; null for the scheduler.
      *
      * @throws QueryException When the database fails, but for the table not existing yet.
      */
-    public function report(string $kind, ?string $connection = null): void
+    public function report(string $type, ?string $connection = null): void
     {
         if (! $this->reports) {
             return;
         }
         $now = $this->clock->now();
-        $last = $this->reportedAt[$kind] ?? null;
+        $last = $this->reportedAt[$type] ?? null;
         if ($last !== null && $now->getTimestamp() - $last->getTimestamp() < self::REPORT_SECONDS) {
             return;
         }
-        $row = ['process' => $this->processName($kind), 'kind' => $kind, 'connection' => $connection, 'master_version' => $this->keyring->currentMasterVersion(), 'seen_at' => self::stamp($now)];
+        $row = ['process' => $this->processName($type), 'type' => $type, 'connection' => $connection, 'master_version' => $this->keyring->currentMasterVersion(), 'seen_at' => self::stamp($now)];
         $agedOut = $this->agedOut($now);
         $this->untilMigrated(fn (): int => $this->working->write(WorkingTable::ProcessMasterKeys, static function (Builder $table) use ($row, $agedOut): int {
             (clone $table)->where($agedOut)->delete();
 
-            return $table->upsert([$row], ['process'], ['kind', 'connection', 'master_version', 'seen_at']);
+            return $table->upsert([$row], ['process'], ['type', 'connection', 'master_version', 'seen_at']);
         }));
-        $this->reportedAt[$kind] = $now;
+        $this->reportedAt[$type] = $now;
     }
 
     /**
@@ -156,15 +156,15 @@ final class ProcessMasterKeys
     public function heard(): ?array
     {
         $rows = $this->untilMigrated(fn (): array => $this->working->table(WorkingTable::ProcessMasterKeys)
-            ->orderBy('seen_at')->orderBy('process')->get(['process', 'kind', 'connection', 'master_version', 'seen_at'])->all());
+            ->orderBy('seen_at')->orderBy('process')->get(['process', 'type', 'connection', 'master_version', 'seen_at'])->all());
         if ($rows === null) {
             return null;
         }
         $now = $this->clock->now()->getTimestamp();
         $heard = [];
         foreach ($rows as $row) {
-            /** @var object{process: string, kind: string, connection: ?string, master_version: int|string, seen_at: string} $row */
-            $process = new ProcessMasterKey((string) $row->process, (string) $row->kind, (int) $row->master_version, new \DateTimeImmutable((string) $row->seen_at), $row->connection === null ? null : (string) $row->connection);
+            /** @var object{process: string, type: string, connection: ?string, master_version: int|string, seen_at: string} $row */
+            $process = new ProcessMasterKey((string) $row->process, (string) $row->type, (int) $row->master_version, new \DateTimeImmutable((string) $row->seen_at), $row->connection === null ? null : (string) $row->connection);
             if ($now - $process->seenAt->getTimestamp() <= $this->countedForSeconds($process->connection)) {
                 $heard[] = $process;
             }
@@ -188,13 +188,13 @@ final class ProcessMasterKeys
     }
 
     /**
-     * The row's name for a process of one kind on this machine.
+     * The row's name for a process of one type on this machine.
      *
-     * @param  string  $kind  What the process is.
+     * @param  string  $type  What the process is.
      */
-    private function processName(string $kind): string
+    private function processName(string $type): string
     {
-        return $this->machine.' '.$kind;
+        return $this->machine.' '.$type;
     }
 
     /**

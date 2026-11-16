@@ -25,7 +25,7 @@ use App\Support\Contract\SchemaRegistry;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketchKind;
+use Tests\Unit\Contract\Samples\Sketches\ReadSketchType;
 
 /**
  * The generator writes each operation from what its route, form request and resource classes declare,
@@ -68,7 +68,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['tags', 'summary', 'description', 'operationId'], array_slice(array_keys($read), 0, 4));
     }
 
-    public function test_the_answers_follow_the_declarations_and_the_refusals_each_go_under_the_status_of_their_kind(): void
+    public function test_the_answers_follow_the_declarations_and_the_refusals_each_go_under_the_status_of_their_type(): void
     {
         $responses = $this->contract()['paths']['/api/v1/sketches']['post']['responses'];
 
@@ -100,10 +100,10 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['204', '400', '401', '403', '413', '429', '500', '503'], array_map('strval', array_keys($receive['responses'])));
         $this->assertSame(['MH-Request-Id'], array_keys($receive['responses']['204']['headers']), 'A public answer is not marked no-store.');
 
-        $kind = $this->contract()['paths']['/api/v1/sketchKinds/{sketchKind}']['get'];
-        $this->assertSame([[], ['integrationKey' => []]], $kind['security'], 'A public operation without an opaque body takes a key.');
-        $this->assertSame(['$ref' => '#/components/responses/noCredential'], $kind['responses']['401'], 'A key it takes may be unknown or ended.');
-        $this->assertSame(['addressBlocked', 'addressNotAllowed'], $kind['responses']['403']['x-refusalCodes']);
+        $type = $this->contract()['paths']['/api/v1/sketchTypes/{sketchType}']['get'];
+        $this->assertSame([[], ['integrationKey' => []]], $type['security'], 'A public operation without an opaque body takes a key.');
+        $this->assertSame(['$ref' => '#/components/responses/noCredential'], $type['responses']['401'], 'A key it takes may be unknown or ended.');
+        $this->assertSame(['addressBlocked', 'addressNotAllowed'], $type['responses']['403']['x-refusalCodes']);
     }
 
     public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void
@@ -156,14 +156,14 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['title', 'kind'],
+            'required' => ['title', 'type'],
             'minProperties' => 3,
             'description' => 'A new sketch.',
-            'examples' => [['title' => 'A sketch', 'kind' => 'draft', 'shared' => true]],
+            'examples' => [['title' => 'A sketch', 'type' => 'draft', 'shared' => true]],
             'properties' => [
                 'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100, 'description' => 'What the sketch is called.'],
                 'note' => ['type' => ['string', 'null'], 'maxLength' => 500, 'minLength' => 1],
-                'kind' => ['$ref' => '#/components/schemas/sketchKind'],
+                'type' => ['$ref' => '#/components/schemas/sketchType'],
                 'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string', 'minLength' => 1], 'maxItems' => 5],
                 'place' => ['$ref' => '#/components/schemas/sketchPlaceInput'],
                 'dueOn' => ['type' => 'string', 'format' => 'date', 'minLength' => 1],
@@ -187,7 +187,7 @@ final class ContractGeneratorTest extends TestCase
     {
         $this->assertSame([
             ['$ref' => '#/components/parameters/callerAddress'],
-            ['name' => 'kind', 'in' => 'query', 'required' => false, 'schema' => ['$ref' => '#/components/schemas/sketchKind']],
+            ['name' => 'type', 'in' => 'query', 'required' => false, 'schema' => ['$ref' => '#/components/schemas/sketchType']],
             ['name' => 'search', 'in' => 'query', 'required' => false, 'description' => 'Words to find in a title.', 'schema' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 100]],
             ['name' => 'shared', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'boolean']],
             ['$ref' => '#/components/parameters/cursor'],
@@ -202,13 +202,13 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
-            'description' => 'A sketch as an answer: a field of every kind an answer can carry.',
+            'required' => ['id', 'title', 'note', 'type', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
+            'description' => 'A sketch as an answer: a field of every type an answer can carry.',
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
                 'title' => ['type' => 'string', 'description' => 'Its title.'],
                 'note' => ['type' => ['string', 'null'], 'description' => 'What its drawer noted.'],
-                'kind' => ['$ref' => '#/components/schemas/sketchKind', 'description' => 'How far it is.'],
+                'type' => ['$ref' => '#/components/schemas/sketchType', 'description' => 'How far it is.'],
                 'createdAt' => ['type' => 'string', 'format' => 'date-time', 'description' => 'When it was started.'],
                 'dueOn' => ['type' => 'string', 'format' => 'date', 'description' => 'The day it is due.'],
                 'tags' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchTag'], 'description' => 'Its tags.'],
@@ -224,7 +224,7 @@ final class ContractGeneratorTest extends TestCase
                 'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
             ],
         ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a nullable person\'s record that is required and written null where it is not given, and the class\'s first sentence.');
-        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => "How far a sketch is, for the contract's tests.\n\n- `draft`: Still being drawn.\n- `final`: Done."], $schemas['sketchKind'], 'An enum says what each of its values means.');
+        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => "How far a sketch is, for the contract's tests.\n\n- `draft`: Still being drawn.\n- `final`: Done."], $schemas['sketchType'], 'An enum says what each of its values means.');
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
@@ -259,7 +259,7 @@ final class ContractGeneratorTest extends TestCase
 
         $this->assertSame([['$ref' => '#/components/parameters/sketchId']], $contract['paths']['/api/v1/sketches/{sketchId}']['parameters']);
         $this->assertSame(['name' => 'sketchId', 'in' => 'path', 'required' => true, 'description' => 'The sketch\'s id.', 'schema' => ['$ref' => '#/components/schemas/id']], $contract['components']['parameters']['sketchId']);
-        $this->assertSame(['name' => 'sketchKind', 'in' => 'path', 'required' => true, 'description' => 'How far the sketches are.', 'schema' => ['$ref' => '#/components/schemas/sketchKind']], $contract['components']['parameters']['sketchKind']);
+        $this->assertSame(['name' => 'sketchType', 'in' => 'path', 'required' => true, 'description' => 'How far the sketches are.', 'schema' => ['$ref' => '#/components/schemas/sketchType']], $contract['components']['parameters']['sketchType']);
     }
 
     public function test_the_same_code_gives_the_same_bytes_and_a_fixed_order(): void
@@ -271,7 +271,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame($first, $second);
         $contract = ContractFiles::decode($first);
         $this->assertSame(['openapi', 'info', 'servers', 'x-catalogues', 'x-signInPages', 'tags', 'paths', 'components'], array_keys($contract));
-        $this->assertSame(['/api/v1/sketchKinds/{sketchKind}', '/api/v1/sketchNotices', '/api/v1/sketches', '/api/v1/sketches/{sketchId}'], array_keys($contract['paths']), 'Within a tag, paths in byte order.');
+        $this->assertSame(['/api/v1/sketchNotices', '/api/v1/sketchTypes/{sketchType}', '/api/v1/sketches', '/api/v1/sketches/{sketchId}'], array_keys($contract['paths']), 'Within a tag, paths in byte order.');
         $this->assertSame(['parameters', 'get', 'delete'], array_keys($contract['paths']['/api/v1/sketches/{sketchId}']));
         $this->assertSame([['name' => 'sketches', 'description' => 'Sample sketches.']], $contract['tags']);
         $names = array_keys($contract['components']['schemas']);
@@ -309,7 +309,7 @@ final class ContractGeneratorTest extends TestCase
     {
         $routes = SampleSketches::register($this->app);
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
-            $routes[] = Routes::put('/sketches/{sketchKind}', ReadSketchKind::class)->middleware([
+            $routes[] = Routes::put('/sketches/{sketchType}', ReadSketchType::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::PublicReading),
                 CheckFreshProof::using(FreshProof::None),
@@ -318,7 +318,7 @@ final class ContractGeneratorTest extends TestCase
         });
 
         $this->expectException(ContractError::class);
-        $this->expectExceptionMessage("(PUT /api/v1/sketches/{sketchKind}): its path /api/v1/sketches/{sketchKind} is the path /api/v1/sketches/{sketchId} but for a parameter's name");
+        $this->expectExceptionMessage("(PUT /api/v1/sketches/{sketchType}): its path /api/v1/sketches/{sketchType} is the path /api/v1/sketches/{sketchId} but for a parameter's name");
         $this->app->make(ContractGenerator::class)->generate($routes, SampleSketches::frame(), everyWebhook: false);
     }
 

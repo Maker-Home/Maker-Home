@@ -1,6 +1,6 @@
 {{--
     Who can come (docs/design.md R570, AGE-4): one section, drawn alike on a course's form and on a general
-    event's form, and read only on a class, whose course it belongs to. Its rows are of one kind and one
+    event's form, and read only on a class, whose course it belongs to. Its rows are of one type and one
     look, each a question with plain choices: first who it is for, members and nonmembers or members only;
     then one row for each age band, on their own, with a guardian, or not at all. It is sent with the rest
     of the form as `whoCanCome` (App\Support\Admin\Events\WhoCanComeForm).

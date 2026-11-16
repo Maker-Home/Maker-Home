@@ -7,7 +7,7 @@ namespace App\Support\Seams;
 use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -20,13 +20,13 @@ final readonly class RefusingSinglePurposeLinks implements SeamDefault, SinglePu
     /**
      * Issue none.
      *
-     * @param  SinglePurposeLinkKind  $kind  The kind.
+     * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The record it would be for.
      */
     #[\Override]
-    public function issue(SinglePurposeLinkKind $kind, string $recordId): Refusal
+    public function issue(SinglePurposeLinkType $type, string $recordId): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, 'Links of this kind cannot be sent yet.', 'Nothing issues single-purpose links in this server yet.');
+        return new Refusal(RefusalCode::Unavailable, 'Links of this type cannot be sent yet.', 'Nothing issues single-purpose links in this server yet.');
     }
 
     /**

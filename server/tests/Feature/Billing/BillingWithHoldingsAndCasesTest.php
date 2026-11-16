@@ -7,7 +7,7 @@ namespace Tests\Feature\Billing;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Recovery\RecoveryCases;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -60,7 +60,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         parent::setUp();
         $this->app->forgetInstance(RecoveryCases::class);
         $this->app->forgetInstance(RenewalCases::class);
-        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineKind::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
+        $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ServiceTerm, fn (): PaidLineHandler => $this->app->make(ServiceHoldingPaidLines::class));
         $followUps = $this->app->make(ChargeFollowUps::class);
         $followUps->add(PaymentsChargeOrigin::ServiceTaken, function (Charge $charge): void {
             $this->app->make(ServiceHoldings::class)->undoFailedTakes($charge);
@@ -92,7 +92,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
             $this->assertSame([2500 + 3000, PaymentsChargeState::Succeeded], [$charge->amount, $charge->state], 'Dues and the tote are one charge.');
         }
         foreach ($this->renewals($payer) as $invoice) {
-            $this->assertSame([InvoiceLineKind::MembershipTerm, InvoiceLineKind::ServiceTerm], array_map(static fn (InvoiceLine $line): InvoiceLineKind => $line->kind, $this->linesOf($invoice)));
+            $this->assertSame([InvoiceLineType::MembershipTerm, InvoiceLineType::ServiceTerm], array_map(static fn (InvoiceLine $line): InvoiceLineType => $line->type, $this->linesOf($invoice)));
         }
         $this->assertCount(count($taken) + 12, $this->charges($payer), 'Nothing but the take and the twelve renewals was charged.');
         $last = $billingDay->monthsAfter($today, 12);
@@ -117,7 +117,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->assertCount(1, $failed);
         $this->assertSame(PaymentsChargeState::Failed, $failed[0]->state);
         $cases = $this->openCases($payer);
-        $this->assertSame([[InvoiceLineKind::MembershipTerm, $membership->public_id], [InvoiceLineKind::ServiceTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->kind, $case->for_record], $cases), 'One real case for each thing on the charge.');
+        $this->assertSame([[InvoiceLineType::MembershipTerm, $membership->public_id], [InvoiceLineType::ServiceTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $cases), 'One real case for each thing on the charge.');
 
         $this->onDay(MembershipTermDays::after($due, 2));
         $this->runRetries();
@@ -149,7 +149,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
 
         $failed = $this->charges($payer, PaymentsChargeOrigin::Renewal);
         $this->assertSame([[3000, PaymentsChargeState::Failed]], array_map(static fn (Charge $charge): array => [$charge->amount, $charge->state], $failed), 'The tote is charged alone, once.');
-        $this->assertSame([[InvoiceLineKind::ServiceTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->kind, $case->for_record], $this->openCases($payer)));
+        $this->assertSame([[InvoiceLineType::ServiceTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
         $this->assertSame(ServiceHoldingState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing, 'The membership stays in good standing.');
         $this->payAll($payer);

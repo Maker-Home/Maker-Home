@@ -7,9 +7,9 @@ namespace App\Models\MailingLists;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Enums\AuditClass;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\MailingLists\MailingListCharge;
-use App\Enums\MailingLists\MailingListKind;
+use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A mailing list (docs/design.md MSG-3, MIG-25): its name and what it is for; its kind, a computed list
+ * A mailing list (docs/design.md MSG-3, MIG-25): its name and what it is for; its type, a computed list
  * naming the set of people it is, with the plan or role the set names, or a subscribed list, which says
  * whether the public may ask to join it; which system is in charge of it; and when it was retired. Who is
  * on it is never kept here: a computed list is worked out from the set when it is used, and a subscribed
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $name
  * @property string $description
- * @property MailingListKind $kind
+ * @property MailingListType $type
  * @property ?PeopleSetKey $people_set The set a computed list is; null for a subscribed list.
  * @property ?string $people_set_record The public id of the plan or role the set names; null for none.
  * @property bool $open_to_public Whether the public may ask to join it: a subscribed list only.
@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('mailing_lists')]
-#[Fillable(['name', 'description', 'kind', 'people_set', 'people_set_record', 'open_to_public', 'in_charge', 'retired_at'])]
+#[Fillable(['name', 'description', 'type', 'people_set', 'people_set_record', 'open_to_public', 'in_charge', 'retired_at'])]
 final class MailingList extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
@@ -64,7 +64,7 @@ final class MailingList extends Model implements AuditedRecord, LimitedRecord
             'public_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'description' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
+            'type' => AuditClass::Ordinary,
             'people_set' => AuditClass::Ordinary,
             'people_set_record' => AuditClass::Ordinary,
             'open_to_public' => AuditClass::Ordinary,
@@ -92,7 +92,7 @@ final class MailingList extends Model implements AuditedRecord, LimitedRecord
     public function isUnderLimits(array $limits): bool
     {
         foreach ($limits as $limit) {
-            if ($limit->equals(new HoldingLimit(HoldingLimitKind::MailingList, $this->public_id))) {
+            if ($limit->equals(new HoldingLimit(HoldingLimitType::MailingList, $this->public_id))) {
                 return true;
             }
         }
@@ -109,7 +109,7 @@ final class MailingList extends Model implements AuditedRecord, LimitedRecord
     protected function casts(): array
     {
         return [
-            'kind' => MailingListKind::class,
+            'type' => MailingListType::class,
             'people_set' => PeopleSetKey::class,
             'open_to_public' => 'boolean',
             'in_charge' => MailingListCharge::class,

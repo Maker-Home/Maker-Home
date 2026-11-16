@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Areas;
 
 use App\Contracts\Permissions\LimitedReach;
-use App\Enums\Catalogue\HoldingLimitKind;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\ListAreasRequest;
 use App\Http\Resources\Areas\AccessArea;
@@ -46,7 +46,7 @@ final readonly class ListAreas
      */
     public function __invoke(ListAreasRequest $request): Page|Refusal
     {
-        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessAreaView, HoldingLimitKind::Shop);
+        $within = $this->limits->limitedTo(Caller::of($request), Permission::AccessAreaView, HoldingLimitType::Shop);
         $shop = $request->shopId() === null ? null : $this->shops->record($request->shopId());
         if ($request->shopId() !== null && $shop === null) {
             return new Page([], null);

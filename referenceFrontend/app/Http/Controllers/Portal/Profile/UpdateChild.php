@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /portal/profile/children/{personId}`: a guardian changes their child's contact details and
- * emergency contact (docs/design.md W-87, PRM-15, `updatePersonDetails`), each part as the form holds it.
+ * emergency contact (docs/design.md W-87, PRM-15, `changePerson`), each part as the form holds it.
  * Only for a person the guardian's own record names among their children; anyone else is answered as not
  * found, and the API is not asked. A refusal goes back to the form's own page ({@see ShowChildForm}) in
  * the API's words, so a form sent from a modal is drawn again in it; a change saved goes to the child's
@@ -52,12 +52,12 @@ final readonly class UpdateChild
     public function __invoke(Request $request, string $personId): RedirectResponse|Response
     {
         if (! $this->person->isGuardianOf($personId)) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'updatePersonDetails', 'Your child');
+            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'changePerson', 'Your child');
         }
         $backTo = $this->urls->route('portal.profile.child.edit', ['personId' => $personId]);
-        $changed = $this->api->updatePersonDetails($personId, (new DetailsInput($request))->change());
+        $changed = $this->api->changePerson($personId, (new DetailsInput($request))->change());
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'updatePersonDetails', self::FORM, $backTo);
+            return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.profile.child', ['personId' => $personId]), 'Their details were saved.');

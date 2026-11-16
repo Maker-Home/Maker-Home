@@ -47,7 +47,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->fixture->inGoodStanding(null, $holder);
         $this->drain();
 
-        $lines = (array) $this->search($word, $admin)->assertStatus(200)->json('items.0.lines.items');
+        $lines = (array) $this->search($word, $admin)->assertStatus(200)->json('items.0.results.items');
 
         $byId = array_column($lines, null, 'id');
         $this->assertSame('Suspended', $byId[$suspended->public_id]['detail']['text'] ?? null);
@@ -144,8 +144,8 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->drain();
         $this->search($few, $admin)->assertStatus(200);
 
-        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->search($few, $admin, ['lineLimit' => 10])->assertStatus(200)->json('items.0.lines.items'));
-        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->search($many, $admin, ['lineLimit' => 10])->assertStatus(200)->json('items.0.lines.items'));
+        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->search($few, $admin, ['resultLimit' => 10])->assertStatus(200)->json('items.0.results.items'));
+        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->search($many, $admin, ['resultLimit' => 10])->assertStatus(200)->json('items.0.results.items'));
 
         $this->assertCount(2, $fewLines);
         $this->assertCount(6, $manyLines);

@@ -18,7 +18,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The audit path's one seam (docs/design.md AUD-1): just before a transaction commits it hands the kinds
+ * The audit path's one seam (docs/design.md AUD-1): just before a transaction commits it hands the types
  * and the ids of the records it changed, each once and never a value, to every registered listener; it
  * hands nothing for a change rolled back, a savepoint rolled back or a transaction that changed nothing;
  * what a listener writes commits with the change; and a listener that throws is logged as an error, what
@@ -50,7 +50,7 @@ final class ChangedRecordsSeamTest extends TestCase
         $listeners->add(fn (): RecordingChangedRecords => $this->second);
     }
 
-    public function test_a_commit_hands_on_the_kind_and_the_id_of_each_record_changed_once_and_never_a_value(): void
+    public function test_a_commit_hands_on_the_type_and_the_id_of_each_record_changed_once_and_never_a_value(): void
     {
         $name = 'kept-name-'.bin2hex(random_bytes(6));
         $before = DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'before']));

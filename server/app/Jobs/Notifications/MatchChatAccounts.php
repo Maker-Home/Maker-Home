@@ -6,9 +6,9 @@ namespace App\Jobs\Notifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
@@ -79,7 +79,7 @@ final readonly class MatchChatAccounts implements SchedulableJob
     public function handle(ChatAccountMatches $matches, LoggerInterface $log, ActorContext $actors): void
     {
         if ($actors->current() === null) {
-            $actors->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::key()), static function () use ($matches, $log): bool {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($matches, $log): bool {
                 self::match($matches, $log);
 
                 return true;

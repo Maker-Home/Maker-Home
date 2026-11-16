@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Pricing;
 
 use App\Enums\Contract\StringFormat;
-use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
@@ -21,7 +21,7 @@ final readonly class DiscountCodeWithClaims
      * @param  PublicId  $id  The code's id.
      * @param  string  $code  The code a payer types, in capitals.
      * @param  string  $words  What it is, as a line it takes something off says it.
-     * @param  ?InvoiceLineKind  $lineKind  The kind of line it applies to; null for any kind but a donation.
+     * @param  ?InvoiceLineType  $lineType  The type of line it applies to; null for any type but a donation.
      * @param  ?Money  $amountOff  The amount it takes off; null where it takes a share.
      * @param  ?int  $shareOffMillionths  The share it takes off, in millionths; null where it takes an amount.
      * @param  ?string  $forPersonId  The id of the one person who may use it; null for anyone.
@@ -39,7 +39,7 @@ final readonly class DiscountCodeWithClaims
         public PublicId $id,
         public string $code,
         public string $words,
-        public ?InvoiceLineKind $lineKind,
+        public ?InvoiceLineType $lineType,
         public ?Money $amountOff,
         public ?int $shareOffMillionths,
         public ?string $forPersonId,
@@ -63,7 +63,7 @@ final readonly class DiscountCodeWithClaims
     public static function of(DiscountCode $code, array $claims): self
     {
         return new self(
-            $code->id, $code->code, $code->words, $code->lineKind, $code->amountOff, $code->shareOffMillionths, $code->forPersonId,
+            $code->id, $code->code, $code->words, $code->lineType, $code->amountOff, $code->shareOffMillionths, $code->forPersonId,
             $code->usesAllowed, $code->usesPerPerson, $code->uses, $code->startsOn, $code->endsOn, $code->endedAt, $code->createdAt,
             $code->updatedAt, $claims,
         );

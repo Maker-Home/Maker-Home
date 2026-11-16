@@ -52,7 +52,7 @@ final class ModalTest extends AdminTestCase
      */
     private static function filled(): array
     {
-        return ['planId' => self::PLAN, 'kind' => 'volunteer', 'reason' => 'Runs the open night.', 'endsOn' => '', 'idempotencyKey' => str_repeat('ab', 16)];
+        return ['planId' => self::PLAN, 'type' => 'volunteer', 'reason' => 'Runs the open night.', 'endsOn' => '', 'idempotencyKey' => str_repeat('ab', 16)];
     }
 
     /**

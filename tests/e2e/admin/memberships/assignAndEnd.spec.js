@@ -31,7 +31,7 @@ test('a membership is assigned through a fresh proof, then ended early under the
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);
     const membershipPath = new URL(page.url()).pathname;
-    await expect(page.getByTestId('assignmentKind')).toHaveText('Volunteer');
+    await expect(page.getByTestId('assignmentType')).toHaveText('Volunteer');
     await expect(page.getByTestId('assignmentReason')).toHaveText('Runs the open night.');
 
     // The membership as the person's page reads it back from the API; the page passed its checks above.

@@ -6,9 +6,9 @@ namespace App\Jobs\Notifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
-use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
-use App\Enums\CredentialKind;
+use App\Enums\ActorType;
+use App\Enums\CredentialType;
 use App\Services\Notifications\Sequences;
 use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
@@ -80,7 +80,7 @@ final readonly class SendDueSequenceSteps implements SchedulableJob
     public function handle(Sequences $sequences, LoggerInterface $log, ActorContext $actors): void
     {
         if ($actors->current() === null) {
-            $actors->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::key()), static function () use ($sequences, $log): bool {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::key()), static function () use ($sequences, $log): bool {
                 self::send($sequences, $log);
 
                 return true;

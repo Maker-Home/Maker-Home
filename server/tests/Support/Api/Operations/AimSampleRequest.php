@@ -8,10 +8,10 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of a call aimed at a sample, for the limit by target: a code of one spelling, a kind that
+ * The input of a call aimed at a sample, for the limit by target: a code of one spelling, a type that
  * may be left out and is then taken to be `plain`, and an address a person typed.
  */
-#[InputDefault('kind', 'plain')]
+#[InputDefault('type', 'plain')]
 final class AimSampleRequest extends ApiRequest
 {
     /**
@@ -24,7 +24,7 @@ final class AimSampleRequest extends ApiRequest
     {
         return [
             'code' => ['required', 'string', 'regex:/^[A-Za-z0-9]{4,40}$/'],
-            'kind' => ['sometimes', 'string', 'in:plain,special'],
+            'type' => ['sometimes', 'string', 'in:plain,special'],
             'address' => ['required', 'string', 'max:200'],
         ];
     }

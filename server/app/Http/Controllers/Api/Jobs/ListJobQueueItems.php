@@ -31,7 +31,7 @@ final readonly class ListJobQueueItems
      */
     public function __invoke(ListJobQueueItemsRequest $request): JobQueueItemList|Refusal
     {
-        $page = $this->items->page($request->state(), $request->kind(), $request->page());
+        $page = $this->items->page($request->state(), $request->type(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

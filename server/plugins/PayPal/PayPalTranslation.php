@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
+use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 
@@ -254,7 +254,7 @@ final class PayPalTranslation
      */
     public static function savedAccount(string $token): PaymentSavedMethod
     {
-        return new PaymentSavedMethod($token, PaymentMethodKind::PaymentAccount, self::BRAND);
+        return new PaymentSavedMethod($token, PaymentMethodType::PaymentAccount, self::BRAND);
     }
 
     /**
