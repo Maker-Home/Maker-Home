@@ -185,6 +185,25 @@ final readonly class SquareSdk implements ClientInterface
     }
 
     /**
+     * One page of a list, with Square's cursor of the next, read by the SDK's own call for one page: the
+     * private method its pager calls for each page (`_list`, `_listEntries`), which takes the SDK's request
+     * type and answers its typed list, cursor and all. The pager the SDK makes public keeps Square's cursor
+     * to itself, and a page the plugin hands the core carries that cursor, so the core can ask for the
+     * next page in a later call. Called inside {@see call()}, whose translation of what it throws stands.
+     *
+     * @param  object  $group  The SDK's client of one API, such as the payouts'.
+     * @param  string  $method  The SDK's own method that reads one page.
+     * @param  object  $request  The SDK's request type for the list, its cursor set where a page is not the first.
+     * @return mixed The SDK's typed list answer.
+     *
+     * @throws \ReflectionException When the SDK installed has no such method, which its tests show at once.
+     */
+    public function onePage(object $group, string $method, object $request): mixed
+    {
+        return (new \ReflectionMethod($group, $method))->invoke($group, $request);
+    }
+
+    /**
      * Read a list the SDK reads page by page, one page at a time, each fetched only when it is asked for.
      * It yields each page, and stops after yielding a refusal or the SDK's exception for an answer to be
      * read; the faults of {@see call()} are thrown.

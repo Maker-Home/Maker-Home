@@ -16,10 +16,31 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use Square\Core\Pagination\Page;
+use Square\Core\Pagination\Pager;
+use Square\Customers\Requests\BulkRetrieveCustomersRequest;
+use Square\Exceptions\SquareApiException;
+use Square\Orders\Requests\BatchGetOrdersRequest;
+use Square\Payments\Requests\ListPaymentsRequest;
+use Square\Payouts\Requests\ListEntriesPayoutsRequest;
+use Square\Payouts\Requests\ListPayoutsRequest;
+use Square\Refunds\Requests\GetRefundsRequest;
+use Square\SquareClient;
+use Square\Types\BatchGetOrdersResponse;
+use Square\Types\BulkRetrieveCustomersResponse;
+use Square\Types\GetPaymentRefundResponse;
+use Square\Types\ListLocationsResponse;
+use Square\Types\ListPaymentsResponse;
+use Square\Types\ListPayoutsResponse;
+use Square\Types\Order;
+use Square\Types\Payment as SquarePayment;
+use Square\Types\Payout;
+use Square\Types\PayoutEntry;
 
 /**
  * What Square reports over a period, read for the core (docs/design.md PAY-51, PAY-61, PAY-62, SEC-45),
- * through its Payouts, Payments, Orders, Customers and Locations APIs. It only reads.
+ * through its Payouts, Payments, Orders, Customers and Locations APIs, each call made through Square's
+ * SDK ({@see SquareSdk}) by its request types and read from its typed answers. It only reads.
  *
  * Payouts are read for every location the settings name, the payments location first. A payout is read
  * with its entries: what its charges came to is the charges' gross, what it took back the refunds' and
@@ -59,9 +80,9 @@ final readonly class SquareReading
     private const int ENTRY_PAGES = 50;
 
     /**
-     * @param  SquareApi  $api  Square's API.
+     * @param  SquareSdk  $sdk  Square's SDK, which makes every call.
      */
-    public function __construct(private SquareApi $api) {}
+    public function __construct(private SquareSdk $sdk) {}
 
     /**
      * One page of the payouts paid over a period, at every location the settings name in turn.
@@ -89,27 +110,32 @@ final readonly class SquareReading
             return self::cursorRefused();
         }
         [$index, $squareCursor] = $place;
-        $answer = $this->api->get('payouts', array_filter([
-            'location_id' => $locations[$index],
-            'begin_time' => SquareTerms::timeText($request->from),
-            'end_time' => SquareTerms::timeText($request->until),
-            'sort_order' => 'ASC',
+        $asked = new ListPayoutsRequest([
+            'locationId' => $locations[$index],
+            'beginTime' => SquareTerms::timeText($request->from),
+            'endTime' => SquareTerms::timeText($request->until),
+            'sortOrder' => 'ASC',
             'limit' => min($request->page->limit, self::PAYOUTS_PER_PAGE),
             'cursor' => $squareCursor,
-        ], static fn (string|int|null $value): bool => $value !== null), $settings);
+        ]);
+        $sdk = $this->sdk;
+        $answer = $sdk->call($settings, 'payouts', false, static fn (SquareClient $square): mixed => $sdk->onePage($square->payouts, '_list', $asked));
         if ($answer instanceof Refusal) {
             return $answer;
         }
-        if (! $answer->succeeded()) {
-            return $squareCursor !== null && $answer->status === 400 ? self::cursorLapsed() : self::refused('listing the payouts', $answer);
+        if ($answer instanceof SquareApiException) {
+            return $squareCursor !== null && $answer->getStatusCode() === 400 ? self::cursorLapsed() : self::refused('listing the payouts', $answer);
+        }
+        if (! $answer instanceof ListPayoutsResponse) {
+            throw new \LogicException('The SDK\'s list of payouts answers its list.');
         }
         $settlements = [];
-        foreach (is_array($answer->body['payouts'] ?? null) ? $answer->body['payouts'] : [] as $payout) {
-            $status = is_array($payout) ? SquareTerms::text($payout, 'status') : null;
+        foreach ($answer->getPayouts() ?? [] as $payout) {
+            $status = SquareTerms::filled($payout->getStatus());
             if ($status === 'FAILED') {
                 continue;
             }
-            if (! is_array($payout) || $status !== 'PAID') {
+            if ($status !== 'PAID') {
                 return new Refusal(RefusalCode::Unavailable, 'A payout of the period is still on its way, so the period is read again once Square has paid it.', 'A page holds a payout that is neither paid nor failed.');
             }
             $settlement = $this->settlement($payout, $settings);
@@ -119,7 +145,7 @@ final readonly class SquareReading
             $settlements[] = $settlement;
         }
 
-        return new PaymentSettlementPage($settlements, self::next($index, SquareTerms::text($answer->body, 'cursor'), count($locations)));
+        return new PaymentSettlementPage($settlements, self::next($index, SquareTerms::filled($answer->getCursor()), count($locations)));
     }
 
     /**
@@ -150,29 +176,33 @@ final readonly class SquareReading
         [$index, $squareCursor] = $place;
         $location = $locations[intdiv($index, 2)];
         $changed = $index % 2 === 1;
-        $query = $changed
-            ? ['updated_at_begin_time' => SquareTerms::timeText($request->from), 'updated_at_end_time' => SquareTerms::timeText($request->until), 'sort_field' => 'UPDATED_AT']
-            : ['begin_time' => SquareTerms::timeText($request->from), 'end_time' => SquareTerms::timeText($request->until)];
-        $answer = $this->api->get('payments', array_filter([
-            'location_id' => $location,
-            ...$query,
-            'sort_order' => 'ASC',
+        $period = $changed
+            ? ['updatedAtBeginTime' => SquareTerms::timeText($request->from), 'updatedAtEndTime' => SquareTerms::timeText($request->until), 'sortField' => 'UPDATED_AT']
+            : ['beginTime' => SquareTerms::timeText($request->from), 'endTime' => SquareTerms::timeText($request->until)];
+        $asked = new ListPaymentsRequest([
+            'locationId' => $location,
+            ...$period,
+            'sortOrder' => 'ASC',
             'limit' => min($request->page->limit, 100),
             'cursor' => $squareCursor,
-        ], static fn (string|int|null $value): bool => $value !== null), $settings);
+        ]);
+        $sdk = $this->sdk;
+        $answer = $sdk->call($settings, 'payments', false, static fn (SquareClient $square): mixed => $sdk->onePage($square->payments, '_list', $asked));
         if ($answer instanceof Refusal) {
             return $answer;
         }
-        if (! $answer->succeeded()) {
-            return $squareCursor !== null && $answer->status === 400 ? self::cursorLapsed() : self::refused('listing the payments', $answer);
+        if ($answer instanceof SquareApiException) {
+            return $squareCursor !== null && $answer->getStatusCode() === 400 ? self::cursorLapsed() : self::refused('listing the payments', $answer);
+        }
+        if (! $answer instanceof ListPaymentsResponse) {
+            throw new \LogicException('The SDK\'s list of payments answers its list.');
         }
         $completed = array_values(array_filter(
-            is_array($answer->body['payments'] ?? null) ? $answer->body['payments'] : [],
-            static fn (mixed $payment): bool => is_array($payment) && SquareTerms::text($payment, 'status') === 'COMPLETED'
-                && ! (SquareTerms::ownPayment($payment, $settings->applicationId) && SquareTerms::isDigest(SquareTerms::text($payment, 'reference_id')))
+            $answer->getPayments() ?? [],
+            static fn (SquarePayment $payment): bool => $payment->getStatus() === 'COMPLETED'
+                && ! (SquareTerms::ownPayment($payment, $settings->applicationId) && SquareTerms::isDigest(SquareTerms::filled($payment->getReferenceId())))
                 && ! ($changed && self::madeWithin($payment, $request)),
         ));
-        /** @var list<array<array-key, mixed>> $completed */
         $orders = $this->orders($completed, $location, $settings);
         if ($orders instanceof Refusal) {
             return $orders;
@@ -194,55 +224,66 @@ final readonly class SquareReading
             $payments[] = $this->outsidePayment($payment, $orders, $returnedTax, $addresses, $names, $settings);
         }
 
-        return new PaymentOutsidePage($payments, self::next($index, SquareTerms::text($answer->body, 'cursor'), 2 * count($locations)));
+        return new PaymentOutsidePage($payments, self::next($index, SquareTerms::filled($answer->getCursor()), 2 * count($locations)));
     }
 
     /**
      * A payout with its entries, as a settlement.
      *
-     * @param  array<array-key, mixed>  $payout  The payout.
+     * @param  Payout  $payout  The payout, as Square's SDK reads it.
      * @param  SquareSettings  $settings  The settings.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      * @throws PluginNonsense When the payout is not of the form Square documents.
      */
-    private function settlement(array $payout, SquareSettings $settings): PaymentSettlement|Refusal
+    private function settlement(Payout $payout, SquareSettings $settings): PaymentSettlement|Refusal
     {
-        $id = SquareTerms::text($payout, 'id');
-        $net = SquareTerms::money($payout['amount_money'] ?? null);
-        $at = SquareTerms::time($payout['updated_at'] ?? null) ?? SquareTerms::time($payout['created_at'] ?? null);
-        if ($id === null || $net === null || $at === null) {
+        $id = SquareTerms::filled($payout->getId());
+        $net = SquareTerms::moneyOf($payout->getAmountMoney());
+        $at = SquareTerms::time($payout->getUpdatedAt()) ?? SquareTerms::time($payout->getCreatedAt());
+        if (! SquareTerms::isId($id) || $net === null || $at === null) {
             throw new PluginNonsense('Square\'s payout does not carry its id, its amount and when it was made.');
         }
+        $id = (string) $id;
         $sums = ['charged' => 0, 'returned' => 0, 'fees' => 0, 'adjusted' => 0];
         $charges = [];
-        $query = ['limit' => 100];
-        for ($page = 0; $page < self::ENTRY_PAGES; $page++) {
-            $answer = $this->api->get(SquareApi::path('payouts', $id, 'payout-entries'), $query, $settings);
-            if ($answer instanceof Refusal) {
-                return $answer;
+        $read = 0;
+        $asked = new ListEntriesPayoutsRequest(['payoutId' => $id, 'limit' => 100]);
+        // The SDK reads the entries page by page as it is asked for each, following Square's cursor.
+        foreach ($this->sdk->pages($settings, 'payouts', static fn (SquareClient $square): Pager => $square->payouts->listEntries($asked)) as $page) {
+            if ($page instanceof Refusal) {
+                return $page;
             }
-            if (! $answer->succeeded()) {
-                return self::refused('listing a payout\'s entries', $answer);
+            if ($page instanceof SquareApiException) {
+                return self::refused('listing a payout\'s entries', $page);
             }
-            foreach (is_array($answer->body['payout_entries'] ?? null) ? $answer->body['payout_entries'] : [] as $entry) {
-                if (! is_array($entry)) {
+            if ($read === self::ENTRY_PAGES) {
+                return self::tooManyEntries($id);
+            }
+            $read++;
+            foreach ($page->getItems() as $entry) {
+                if (! $entry instanceof PayoutEntry) {
                     throw new PluginNonsense('Square\'s payout entry is not an object.');
                 }
                 $sums = self::summed($sums, $entry, $net->currency);
-                $payment = SquareTerms::text(SquareTerms::part($entry, 'type_charge_details'), 'payment_id');
-                if (SquareTerms::text($entry, 'type') === 'CHARGE' && $payment !== null && PaymentFields::isCompanyReference($payment)) {
+                $payment = SquareTerms::filled($entry->getTypeChargeDetails()?->getPaymentId());
+                if ($entry->getType() === 'CHARGE' && $payment !== null && PaymentFields::isCompanyReference($payment)) {
                     $charges[] = $payment;
                 }
             }
-            $cursor = SquareTerms::text($answer->body, 'cursor');
-            if ($cursor === null) {
-                return self::settled($id, $at, $net, $sums, array_values(array_unique($charges)));
-            }
-            $query['cursor'] = $cursor;
         }
 
+        return self::settled($id, $at, $net, $sums, array_values(array_unique($charges)));
+    }
+
+    /**
+     * The refusal of a payout with more entries than one read takes.
+     *
+     * @param  string  $id  The payout's id.
+     */
+    private static function tooManyEntries(string $id): Refusal
+    {
         return new Refusal(RefusalCode::Unavailable, "Square's payout {$id} has more entries than one read takes.", 'A payout is read with at most '.self::ENTRY_PAGES.' pages of entries.');
     }
 
@@ -253,20 +294,20 @@ final readonly class SquareReading
      * the gross of any other entry, such as a hold or a reserve released, to the adjustments.
      *
      * @param  array{charged: int, returned: int, fees: int, adjusted: int}  $sums  The sums so far.
-     * @param  array<array-key, mixed>  $entry  The entry, as Square gives it.
+     * @param  PayoutEntry  $entry  The entry, as Square's SDK reads it.
      * @param  string  $currency  The payout's currency.
      * @return array{charged: int, returned: int, fees: int, adjusted: int}
      *
      * @throws PluginNonsense When the entry does not carry its gross amount in the payout's currency.
      */
-    private static function summed(array $sums, array $entry, string $currency): array
+    private static function summed(array $sums, PayoutEntry $entry, string $currency): array
     {
-        $gross = SquareTerms::money($entry['gross_amount_money'] ?? null);
-        $fee = SquareTerms::money($entry['fee_amount_money'] ?? null);
+        $gross = SquareTerms::moneyOf($entry->getGrossAmountMoney());
+        $fee = SquareTerms::moneyOf($entry->getFeeAmountMoney());
         if ($gross === null || $gross->currency !== $currency || ($fee !== null && $fee->currency !== $currency)) {
             throw new PluginNonsense('Square\'s payout entry does not carry its gross amount in the payout\'s currency.');
         }
-        $type = SquareTerms::text($entry, 'type');
+        $type = SquareTerms::filled($entry->getType());
         if ($type === 'CHARGE' && $gross->amount >= 0) {
             $sums['charged'] += $gross->amount;
         } elseif (in_array($type, self::RETURNS, true) && $gross->amount <= 0) {
@@ -328,7 +369,7 @@ final readonly class SquareReading
      * of it, its share of the tax its order's return orders gave back ({@see givenBackShareOf()}), and the
      * buyer's address, else its customer's.
      *
-     * @param  array<array-key, mixed>  $payment  The payment.
+     * @param  SquarePayment  $payment  The payment, as Square's SDK reads it.
      * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each order says, by its id.
      * @param  array<string, Money>  $returnedTax  The tax given back of each sale's order, by the order's id.
      * @param  array<string, string>  $addresses  Each customer's email address, by the customer's id.
@@ -337,21 +378,21 @@ final readonly class SquareReading
      *
      * @throws PluginNonsense When the payment is not of the form Square documents.
      */
-    private function outsidePayment(array $payment, array $orders, array $returnedTax, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
+    private function outsidePayment(SquarePayment $payment, array $orders, array $returnedTax, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
     {
-        $id = SquareTerms::text($payment, 'id');
-        $amount = SquareTerms::money($payment['total_money'] ?? null) ?? SquareTerms::money($payment['amount_money'] ?? null);
-        $at = SquareTerms::time($payment['created_at'] ?? null);
+        $id = SquareTerms::filled($payment->getId());
+        $amount = SquareTerms::moneyOf($payment->getTotalMoney()) ?? SquareTerms::moneyOf($payment->getAmountMoney());
+        $at = SquareTerms::time($payment->getCreatedAt());
         if ($id === null || $amount === null || $at === null) {
             throw new PluginNonsense('Square\'s payment does not carry its id, its amount and when it was made.');
         }
-        $order = SquareTerms::text($payment, 'order_id');
+        $order = SquareTerms::filled($payment->getOrderId());
         $read = $order === null ? null : ($orders[$order] ?? null);
         $tax = $read === null ? null : self::shareOf($read['tax'], $read['tenders'], $id);
-        $givenBack = SquareTerms::money($payment['refunded_money'] ?? null);
-        $location = SquareTerms::text($payment, 'location_id');
-        $email = SquareTerms::text($payment, 'buyer_email_address');
-        $customer = SquareTerms::text($payment, 'customer_id');
+        $givenBack = SquareTerms::moneyOf($payment->getRefundedMoney());
+        $location = SquareTerms::filled($payment->getLocationId());
+        $email = SquareTerms::filled($payment->getBuyerEmailAddress());
+        $customer = SquareTerms::filled($payment->getCustomerId());
         $email = self::isAddress($email) ? $email : ($customer === null ? null : ($addresses[$customer] ?? null));
         $tax = $tax !== null && $tax->currency === $amount->currency ? $tax : null;
         $givenBack = $givenBack !== null && $givenBack->amount > 0 && $givenBack->currency === $amount->currency ? $givenBack : null;
@@ -441,7 +482,7 @@ final readonly class SquareReading
      * id and amount. What is given back is never read from it: Square keeps a return in an order of its
      * own, and leaves the sale's order as it was ({@see returnedTax()}).
      *
-     * @param  list<array<array-key, mixed>>  $payments  The payments.
+     * @param  list<SquarePayment>  $payments  The payments.
      * @param  string  $location  Their location.
      * @param  SquareSettings  $settings  The settings.
      * @return array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>|Refusal By the order's id.
@@ -451,29 +492,26 @@ final readonly class SquareReading
      */
     private function orders(array $payments, string $location, SquareSettings $settings): array|Refusal
     {
-        $ids = array_values(array_unique(array_filter(array_map(static fn (array $payment): ?string => SquareTerms::text($payment, 'order_id'), $payments))));
+        $ids = array_values(array_unique(array_filter(array_map(static fn (SquarePayment $payment): ?string => SquareTerms::filled($payment->getOrderId()), $payments))));
         if ($ids === []) {
             return [];
         }
-        $answer = $this->api->post(SquareApi::path('orders', 'batch-retrieve'), ['location_id' => $location, 'order_ids' => $ids], $settings, false);
-        if ($answer instanceof Refusal) {
-            return $answer;
-        }
-        if (! $answer->succeeded()) {
-            return self::refused('reading the payments\' orders', $answer);
+        $read = $this->ordersOf($ids, $location, $settings, 'reading the payments\' orders');
+        if ($read instanceof Refusal) {
+            return $read;
         }
         $orders = [];
-        foreach (is_array($answer->body['orders'] ?? null) ? $answer->body['orders'] : [] as $order) {
-            $id = is_array($order) ? SquareTerms::text($order, 'id') : null;
+        foreach ($read as $order) {
+            $id = SquareTerms::filled($order->getId());
             if ($id === null) {
                 continue;
             }
-            $tax = SquareTerms::money($order['total_tax_money'] ?? null);
+            $tax = SquareTerms::moneyOf($order->getTotalTaxMoney());
             $tax = $tax !== null && $tax->amount >= 0 ? $tax : null;
             $tenders = [];
-            foreach (is_array($order['tenders'] ?? null) ? $order['tenders'] : [] as $tender) {
-                $payment = is_array($tender) ? SquareTerms::text($tender, 'payment_id') : null;
-                $paid = is_array($tender) ? SquareTerms::money($tender['amount_money'] ?? null) : null;
+            foreach ($order->getTenders() ?? [] as $tender) {
+                $payment = SquareTerms::filled($tender->getPaymentId());
+                $paid = SquareTerms::moneyOf($tender->getAmountMoney());
                 if ($payment !== null && $paid !== null) {
                     $tenders[] = [$payment, $paid->amount];
                 }
@@ -485,13 +523,39 @@ final readonly class SquareReading
     }
 
     /**
+     * Orders by their ids, read in one call.
+     *
+     * @param  list<string>  $ids  The orders' ids.
+     * @param  string  $location  Their location.
+     * @param  SquareSettings  $settings  The settings.
+     * @param  string  $what  What is read, for a refusal's message.
+     * @return list<Order>|Refusal
+     *
+     * @throws PluginTimedOut When Square cannot be reached in time.
+     * @throws PluginFailure When its answer is cut off past the size limit.
+     */
+    private function ordersOf(array $ids, string $location, SquareSettings $settings, string $what): array|Refusal
+    {
+        $asked = new BatchGetOrdersRequest(['locationId' => $location, 'orderIds' => $ids]);
+        $answer = $this->sdk->call($settings, 'orders', false, static fn (SquareClient $square): BatchGetOrdersResponse => $square->orders->batchGet($asked));
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer instanceof SquareApiException) {
+            return self::refused($what, $answer);
+        }
+
+        return array_values($answer->getOrders() ?? []);
+    }
+
+    /**
      * The tax given back of the sale's order of each payment that lists refunds, by the order's id. Square
      * keeps the return a refund makes in an order of its own, the refund's `order_id`, whose
      * `return_amounts.tax_money` is the tax given back, and leaves the sale's order as it was: so each
      * refund the payment lists is read, a refund that failed or was rejected left out, and the return
      * orders read in one call for each hundred. A payment whose order collected no tax is not read for it.
      *
-     * @param  list<array<array-key, mixed>>  $payments  The payments.
+     * @param  list<SquarePayment>  $payments  The payments.
      * @param  array<string, array{tax: ?Money, tenders: list<array{0: string, 1: int}>}>  $orders  What each sale's order says, by its id.
      * @param  string  $location  Their location.
      * @param  SquareSettings  $settings  The settings.
@@ -506,24 +570,24 @@ final readonly class SquareReading
     {
         $byOrder = [];
         foreach ($payments as $payment) {
-            $sale = SquareTerms::text($payment, 'order_id');
+            $sale = SquareTerms::filled($payment->getOrderId());
             if ($sale === null || ($orders[$sale]['tax']->amount ?? 0) <= 0) {
                 continue;
             }
-            foreach (is_array($payment['refund_ids'] ?? null) ? $payment['refund_ids'] : [] as $refundId) {
-                if (! is_string($refundId) || preg_match('/^[A-Za-z0-9:_-]{1,255}$/', $refundId) !== 1) {
+            foreach ($payment->getRefundIds() ?? [] as $refundId) {
+                if (! SquareTerms::isId($refundId)) {
                     throw new PluginNonsense('Square listed a refund of a payment by an id not of its form.');
                 }
-                $answer = $this->api->get(SquareApi::path('refunds', $refundId), [], $settings);
+                $answer = $this->sdk->call($settings, 'refunds', false, static fn (SquareClient $square): GetPaymentRefundResponse => $square->refunds->get(new GetRefundsRequest(['refundId' => $refundId])));
                 if ($answer instanceof Refusal) {
                     return $answer;
                 }
-                $refund = $answer->object('refund');
-                if (! $answer->succeeded() || $refund === null) {
-                    return self::refused('showing a refund of a payment', $answer);
+                $refund = $answer instanceof GetPaymentRefundResponse ? $answer->getRefund() : null;
+                if ($refund === null) {
+                    return self::refused('showing a refund of a payment', $answer instanceof SquareApiException ? $answer : 'status 200');
                 }
-                $order = SquareTerms::text($refund, 'order_id');
-                if ($order === null || in_array(SquareTerms::text($refund, 'status'), ['FAILED', 'REJECTED'], true)) {
+                $order = SquareTerms::filled($refund->getOrderId());
+                if ($order === null || in_array($refund->getStatus(), ['FAILED', 'REJECTED'], true)) {
                     continue;
                 }
                 $byOrder[$order] = $sale;
@@ -531,16 +595,13 @@ final readonly class SquareReading
         }
         $returned = [];
         foreach (array_chunk(array_keys($byOrder), 100) as $ids) {
-            $answer = $this->api->post(SquareApi::path('orders', 'batch-retrieve'), ['location_id' => $location, 'order_ids' => array_map('strval', $ids)], $settings, false);
-            if ($answer instanceof Refusal) {
-                return $answer;
+            $read = $this->ordersOf(array_map('strval', $ids), $location, $settings, 'reading the refunds\' return orders');
+            if ($read instanceof Refusal) {
+                return $read;
             }
-            if (! $answer->succeeded()) {
-                return self::refused('reading the refunds\' return orders', $answer);
-            }
-            foreach (is_array($answer->body['orders'] ?? null) ? $answer->body['orders'] : [] as $order) {
-                $id = is_array($order) ? SquareTerms::text($order, 'id') : null;
-                $tax = is_array($order) ? SquareTerms::money(SquareTerms::part($order, 'return_amounts')['tax_money'] ?? null) : null;
+            foreach ($read as $order) {
+                $id = SquareTerms::filled($order->getId());
+                $tax = SquareTerms::moneyOf($order->getReturnAmounts()?->getTaxMoney());
                 if ($id === null || $tax === null || $tax->amount <= 0 || ! isset($byOrder[$id])) {
                     continue;
                 }
@@ -558,7 +619,7 @@ final readonly class SquareReading
     /**
      * The email address of each customer the payments name where the buyer gave none, read in one call.
      *
-     * @param  list<array<array-key, mixed>>  $payments  The payments.
+     * @param  list<SquarePayment>  $payments  The payments.
      * @param  SquareSettings  $settings  The settings.
      * @return array<string, string>|Refusal By the customer's id.
      *
@@ -569,25 +630,26 @@ final readonly class SquareReading
     {
         $ids = [];
         foreach ($payments as $payment) {
-            $customer = SquareTerms::text($payment, 'customer_id');
-            if ($customer !== null && ! self::isAddress(SquareTerms::text($payment, 'buyer_email_address')) && PaymentFields::isCompanyReference($customer)) {
+            $customer = SquareTerms::filled($payment->getCustomerId());
+            if ($customer !== null && ! self::isAddress(SquareTerms::filled($payment->getBuyerEmailAddress())) && PaymentFields::isCompanyReference($customer)) {
                 $ids[$customer] = true;
             }
         }
         if ($ids === []) {
             return [];
         }
-        $answer = $this->api->post(SquareApi::path('customers', 'bulk-retrieve'), ['customer_ids' => array_keys($ids)], $settings, false);
+        $asked = new BulkRetrieveCustomersRequest(['customerIds' => array_map('strval', array_keys($ids))]);
+        $answer = $this->sdk->call($settings, 'customers', false, static fn (SquareClient $square): BulkRetrieveCustomersResponse => $square->customers->bulkRetrieveCustomers($asked));
         if ($answer instanceof Refusal) {
             return $answer;
         }
-        if (! $answer->succeeded()) {
+        if ($answer instanceof SquareApiException) {
             return self::refused('reading the payments\' customers', $answer);
         }
         $addresses = [];
-        foreach (is_array($answer->body['responses'] ?? null) ? $answer->body['responses'] : [] as $id => $response) {
-            $email = is_array($response) ? SquareTerms::text(SquareTerms::part($response, 'customer'), 'email_address') : null;
-            if (is_string($id) && isset($ids[$id]) && self::isAddress($email)) {
+        foreach ($answer->getResponses() ?? [] as $id => $response) {
+            $email = SquareTerms::filled($response->getCustomer()?->getEmailAddress());
+            if (isset($ids[$id]) && self::isAddress($email)) {
                 $addresses[$id] = (string) $email;
             }
         }
@@ -608,12 +670,12 @@ final readonly class SquareReading
     /**
      * Whether a payment was made within the period read, so it was read already by the time it was made.
      *
-     * @param  array<array-key, mixed>  $payment  The payment.
+     * @param  SquarePayment  $payment  The payment.
      * @param  PaymentPeriodRequest  $request  The period.
      */
-    private static function madeWithin(array $payment, PaymentPeriodRequest $request): bool
+    private static function madeWithin(SquarePayment $payment, PaymentPeriodRequest $request): bool
     {
-        $at = SquareTerms::time($payment['created_at'] ?? null);
+        $at = SquareTerms::time($payment->getCreatedAt());
 
         return $at !== null && $at >= $request->from && $at <= $request->until;
     }
@@ -629,17 +691,17 @@ final readonly class SquareReading
      */
     private function locationNames(SquareSettings $settings): array|Refusal
     {
-        $answer = $this->api->get('locations', [], $settings);
+        $answer = $this->sdk->call($settings, 'locations', false, static fn (SquareClient $square): ListLocationsResponse => $square->locations->list());
         if ($answer instanceof Refusal) {
             return $answer;
         }
-        if (! $answer->succeeded()) {
+        if ($answer instanceof SquareApiException) {
             return self::refused('listing the locations', $answer);
         }
         $names = [];
-        foreach (is_array($answer->body['locations'] ?? null) ? $answer->body['locations'] : [] as $location) {
-            $id = is_array($location) ? SquareTerms::text($location, 'id') : null;
-            $name = is_array($location) ? SquareTerms::text($location, 'name') : null;
+        foreach ($answer->getLocations() ?? [] as $location) {
+            $id = SquareTerms::filled($location->getId());
+            $name = SquareTerms::filled($location->getName());
             if ($id !== null && $name !== null && PaymentFields::isWords($name)) {
                 $names[$id] = $name;
             }
@@ -707,10 +769,13 @@ final readonly class SquareReading
      * The refusal of a call Square refused.
      *
      * @param  string  $what  What was asked, for the message.
-     * @param  SquareAnswer  $answer  Square's answer.
+     * @param  SquareApiException|string  $answer  Square's answer, as the SDK throws it; or what it was,
+     *                                             for one the SDK read and that lacked what was asked.
      */
-    private static function refused(string $what, SquareAnswer $answer): Refusal
+    private static function refused(string $what, SquareApiException|string $answer): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, "Square refused {$what} ({$answer->describe()}).", 'The outside system refused the call.');
+        $described = is_string($answer) ? $answer : SquareTerms::describe($answer);
+
+        return new Refusal(RefusalCode::Unavailable, "Square refused {$what} ({$described}).", 'The outside system refused the call.');
     }
 }

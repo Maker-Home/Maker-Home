@@ -33,8 +33,6 @@ use Illuminate\Http\Client\Response;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\Square\NotificationProof;
 use Plugins\Square\NotificationReport;
-use Plugins\Square\SquareAnswer;
-use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareReading;
 use Plugins\Square\SquareSdk;
@@ -42,6 +40,25 @@ use Plugins\Square\SquareSettings;
 use Plugins\Square\SquareTerms;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Square\Cards\Requests\GetCardsRequest;
+use Square\Customers\Requests\CreateCustomerRequest;
+use Square\Customers\Requests\DeleteCustomersRequest;
+use Square\Customers\Requests\GetCustomersRequest;
+use Square\Exceptions\SquareApiException;
+use Square\Orders\Requests\BatchGetOrdersRequest;
+use Square\Payments\Requests\CreatePaymentRequest;
+use Square\Payments\Requests\GetPaymentsRequest;
+use Square\Payments\Requests\ListPaymentsRequest;
+use Square\Payouts\Requests\ListPayoutsRequest;
+use Square\Refunds\Requests\RefundPaymentRequest;
+use Square\SquareClient;
+use Square\Types\CreateOrderRequest;
+use Square\Types\Money as SquareMoney;
+use Square\Types\Order;
+use Square\Types\OrderLineItem;
+use Square\Types\OrderLineItemAppliedTax;
+use Square\Types\OrderLineItemTax;
+use Square\Types\Payout;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\TestCase;
 
@@ -131,7 +148,7 @@ final class SquareSandboxTest extends TestCase
         [$request, $response] = $pairs[0];
         $this->assertInstanceOf(Request::class, $request);
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertStringStartsWith(SquareApi::SANDBOX_ADDRESS, $request->url(), 'The SDK called the sandbox\'s address.');
+        $this->assertStringStartsWith('https://connect.squareupsandbox.com/v2/', $request->url(), 'The SDK called the sandbox\'s address.');
         $this->assertSame([SquareSdk::apiVersion()], $request->header('Square-Version'), 'The SDK named its own version.');
         $this->assertSame(SquareSdk::apiVersion(), $response->header('Square-Version'), 'Square answered under the version the SDK named.');
     }
@@ -152,9 +169,9 @@ final class SquareSandboxTest extends TestCase
         $parts = SquareTerms::tokenParts($saved->savedMethod->token);
         $this->assertNotNull($parts);
         [$customer, $card] = $parts;
-        $read = $this->api()->get(SquareApi::path('cards', $card), [], $this->squareSettings());
-        $this->assertInstanceOf(SquareAnswer::class, $read);
-        $this->assertSame([true, $customer, SquareTerms::cardMark((string) $this->squareSettings()->applicationId, $customer)], [$read->object('card')['enabled'] ?? null, $read->object('card')['customer_id'] ?? null, $read->object('card')['reference_id'] ?? null]);
+        $read = $this->square()->cards->get(new GetCardsRequest(['cardId' => $card]))->getCard();
+        $this->assertNotNull($read);
+        $this->assertSame([true, $customer, SquareTerms::cardMark((string) $this->squareSettings()->applicationId, $customer)], [$read->getEnabled(), $read->getCustomerId(), $read->getReferenceId()]);
         $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
     }
 
@@ -173,9 +190,9 @@ final class SquareSandboxTest extends TestCase
 
         $this->assertInstanceOf(PaymentCharge::class, $renewal);
         $this->assertSame([PaymentOutcome::Succeeded, 4500], [$renewal->outcome, $renewal->amount->amount]);
-        $payment = $this->api()->get(SquareApi::path('payments', (string) $renewal->companyReference), [], $this->squareSettings());
-        $this->assertInstanceOf(SquareAnswer::class, $payment);
-        $this->assertSame(['ON_FILE', 'sbx-renew-'.$run, explode('|', $kept->savedMethod->token)[0]], [$payment->object('payment')['card_details']['entry_method'] ?? null, $payment->object('payment')['reference_id'] ?? null, $payment->object('payment')['customer_id'] ?? null]);
+        $payment = $this->square()->payments->get(new GetPaymentsRequest(['paymentId' => (string) $renewal->companyReference]))->getPayment();
+        $this->assertNotNull($payment);
+        $this->assertSame(['ON_FILE', 'sbx-renew-'.$run, explode('|', $kept->savedMethod->token)[0]], [$payment->getCardDetails()?->getEntryMethod(), $payment->getReferenceId(), $payment->getCustomerId()]);
         $this->assertTrue($plugin->removeMethod($kept->savedMethod->token));
     }
 
@@ -261,7 +278,7 @@ final class SquareSandboxTest extends TestCase
         $theRest = $plugin->refund($rest);
         $restAgain = $this->plugin()->refund($rest);
         $past = $plugin->refund(new PaymentRefundRequest('sbx-past-'.$run, 'sbx-past-'.$run, 'sbx-refunded-'.$run, $payment, new Money(1, 'USD'), new Money(300, 'USD')));
-        $read = $this->api()->get(SquareApi::path('payments', $payment), [], $this->squareSettings());
+        $read = $this->square()->payments->get(new GetPaymentsRequest(['paymentId' => $payment]))->getPayment();
 
         $this->assertInstanceOf(PaymentRefund::class, $first);
         $this->assertInstanceOf(PaymentRefund::class, $partAgain);
@@ -272,9 +289,9 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame($theRest->companyReference, $restAgain->companyReference);
         $this->assertInstanceOf(PaymentRefund::class, $past);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$past->outcome, $past->failureReason, $past->companyReference], 'Nothing is left to give back.');
-        $this->assertInstanceOf(SquareAnswer::class, $read);
-        $this->assertCount(2, (array) ($read->object('payment')['refund_ids'] ?? null), 'One refund each.');
-        $this->assertSame(300, $read->object('payment')['refunded_money']['amount'] ?? null);
+        $this->assertNotNull($read);
+        $this->assertCount(2, $read->getRefundIds() ?? [], 'One refund each.');
+        $this->assertSame(300, $read->getRefundedMoney()?->getAmount());
     }
 
     /**
@@ -286,20 +303,28 @@ final class SquareSandboxTest extends TestCase
         $run = self::runId();
         $location = (string) $settings->locationId;
         $from = $this->now()->modify('-1 minute');
-        $order = $this->made('orders', ['idempotency_key' => 'sbx-order-'.$run, 'order' => ['location_id' => $location, 'line_items' => [['name' => 'Sample day pass', 'quantity' => '1', 'base_price_money' => ['amount' => 1000, 'currency' => 'USD'], 'applied_taxes' => [['tax_uid' => 'sample-tax']]]], 'taxes' => [['uid' => 'sample-tax', 'name' => 'Sample tax', 'percentage' => '7.5', 'scope' => 'LINE_ITEM']]]], 'order');
-        $customer = $this->made('customers', ['idempotency_key' => 'sbx-buyer-'.$run, 'given_name' => 'Sample', 'family_name' => 'Buyer', 'email_address' => 'sample.buyer.'.$run.'@example.org'], 'customer');
-        $payment = $this->made('payments', ['idempotency_key' => 'sbx-desk-'.$run, 'source_id' => self::GOOD_TOKEN, 'amount_money' => ['amount' => 1075, 'currency' => 'USD'], 'order_id' => $order, 'customer_id' => $customer, 'location_id' => $location, 'autocomplete' => true], 'payment');
-        $this->made('refunds', ['idempotency_key' => 'sbx-desk-refund-'.$run, 'payment_id' => $payment, 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'reason' => 'Sample return'], 'refund');
+        // Made at Square outside the plugin, as the register or another tool would.
+        $square = $this->square();
+        $order = (string) $square->orders->create(new CreateOrderRequest(['idempotencyKey' => 'sbx-order-'.$run, 'order' => new Order([
+            'locationId' => $location,
+            'lineItems' => [new OrderLineItem(['name' => 'Sample day pass', 'quantity' => '1', 'basePriceMoney' => self::dollars(1000), 'appliedTaxes' => [new OrderLineItemAppliedTax(['taxUid' => 'sample-tax'])]])],
+            'taxes' => [new OrderLineItemTax(['uid' => 'sample-tax', 'name' => 'Sample tax', 'percentage' => '7.5', 'scope' => 'LINE_ITEM'])],
+        ])]))->getOrder()?->getId();
+        $customer = (string) $square->customers->create(new CreateCustomerRequest(['idempotencyKey' => 'sbx-buyer-'.$run, 'givenName' => 'Sample', 'familyName' => 'Buyer', 'emailAddress' => 'sample.buyer.'.$run.'@example.org']))->getCustomer()?->getId();
+        $payment = (string) $square->payments->create(new CreatePaymentRequest(['idempotencyKey' => 'sbx-desk-'.$run, 'sourceId' => self::GOOD_TOKEN, 'amountMoney' => self::dollars(1075), 'orderId' => $order, 'customerId' => $customer, 'locationId' => $location, 'autocomplete' => true]))->getPayment()?->getId();
+        $refund = $square->refunds->refundPayment(new RefundPaymentRequest(['idempotencyKey' => 'sbx-desk-refund-'.$run, 'paymentId' => $payment, 'amountMoney' => self::dollars(500), 'reason' => 'Sample return']))->getRefund();
+        $this->assertNotSame(['', '', ''], [$order, $customer, $payment]);
+        $this->assertNotNull($refund);
 
         $read = $this->waitFor(fn (): ?PaymentOutsidePayment => $this->outsidePayment($payment, $from));
-        $orders = $this->api()->post(SquareApi::path('orders', 'batch-retrieve'), ['location_id' => $location, 'order_ids' => [$order]], $settings, false);
-        $this->api()->delete(SquareApi::path('customers', $customer), $settings);
+        $orders = $square->orders->batchGet(new BatchGetOrdersRequest(['locationId' => $location, 'orderIds' => [$order]]))->getOrders() ?? [];
+        $square->customers->delete(new DeleteCustomersRequest(['customerId' => $customer]));
 
         $this->assertNull($read->reference, 'A payment made outside the plugin carries no reference of the system\'s.');
         $this->assertSame([1075, 75, 500, null], [$read->amount->amount, $read->tax?->amount, $read->givenBack?->amount, $read->givenBackTax], 'A refund of an amount gives back no tax by Square\'s own reckoning.');
         $this->assertSame(['sample.buyer.'.$run.'@example.org', $customer], [$read->payerAddress, $read->companyCustomerReference], 'The customer is read for the address.');
-        $this->assertInstanceOf(SquareAnswer::class, $orders);
-        $this->assertSame(75, $orders->body['orders'][0]['net_amounts']['tax_money']['amount'] ?? null, 'The sale\'s order is left as it was.');
+        $this->assertCount(1, $orders);
+        $this->assertSame(75, $orders[0]->getNetAmounts()?->getTaxMoney()?->getAmount(), 'The sale\'s order is left as it was.');
     }
 
     /**
@@ -330,16 +355,20 @@ final class SquareSandboxTest extends TestCase
         [$customer, $card] = $parts;
 
         $removed = $plugin->removeMethod($saved->savedMethod->token);
-        $read = $this->api()->get(SquareApi::path('cards', $card), [], $this->squareSettings());
-        $customerRead = $this->api()->get(SquareApi::path('customers', $customer), [], $this->squareSettings());
+        $read = $this->square()->cards->get(new GetCardsRequest(['cardId' => $card]))->getCard();
+        try {
+            $this->square()->customers->get(new GetCustomersRequest(['customerId' => $customer]));
+            $customerStatus = 200;
+        } catch (SquareApiException $refused) {
+            $customerStatus = $refused->getStatusCode();
+        }
         $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-after-'.$run, 'sbx-after-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox after'));
         $again = $plugin->removeMethod($saved->savedMethod->token);
 
         $this->assertTrue($removed);
-        $this->assertInstanceOf(SquareAnswer::class, $read);
-        $this->assertFalse($read->object('card')['enabled'] ?? null, 'Square holds the card disabled.');
-        $this->assertInstanceOf(SquareAnswer::class, $customerRead);
-        $this->assertSame(404, $customerRead->status, 'The customer it was kept under is deleted.');
+        $this->assertNotNull($read);
+        $this->assertFalse($read->getEnabled(), 'Square holds the card disabled.');
+        $this->assertSame(404, $customerStatus, 'The customer it was kept under is deleted.');
         $this->assertInstanceOf(PaymentCharge::class, $after);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A card taken off file is charged no more, and fails for good.');
         $this->assertTrue($again, 'A card taken off already is done already.');
@@ -384,22 +413,26 @@ final class SquareSandboxTest extends TestCase
     public function test_a_payout_square_paid_adds_up_from_its_entries(): void
     {
         $settings = $this->squareSettings();
-        $payouts = $this->api()->get('payouts', ['location_id' => (string) $settings->locationId, 'limit' => 20], $settings);
-        $this->assertInstanceOf(SquareAnswer::class, $payouts);
-        $paid = array_values(array_filter((array) ($payouts->body['payouts'] ?? []), static fn (mixed $payout): bool => is_array($payout) && ($payout['status'] ?? null) === 'PAID'));
+        $paid = [];
+        // The first page of the location's payouts alone, as the SDK's pager reads it.
+        foreach ($this->square()->payouts->list(new ListPayoutsRequest(['locationId' => (string) $settings->locationId, 'limit' => 20]))->getPages() as $page) {
+            $paid = array_values(array_filter($page->getItems(), static fn (Payout $payout): bool => $payout->getStatus() === 'PAID'));
+
+            break;
+        }
         if ($paid === []) {
             $this->markTestSkipped('The sandbox seller has no payout Square paid yet.');
         }
-        $at = SquareTerms::time($paid[0]['created_at'] ?? null);
+        $at = SquareTerms::time($paid[0]->getCreatedAt());
         $this->assertNotNull($at);
 
         $page = $this->plugin()->readSettlements(new PaymentPeriodRequest($at->modify('-1 second'), $at->modify('+1 second')));
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
-        $found = array_values(array_filter($page->settlements, static fn (object $settlement): bool => $settlement->companyReference === $paid[0]['id']));
+        $found = array_values(array_filter($page->settlements, static fn (object $settlement): bool => $settlement->companyReference === $paid[0]->getId()));
         $this->assertCount(1, $found);
         $settlement = $found[0];
-        $this->assertSame($paid[0]['amount_money']['amount'] ?? null, $settlement->net->amount);
+        $this->assertSame($paid[0]->getAmountMoney()?->getAmount(), $settlement->net->amount);
         $this->assertSame($settlement->net->amount, $settlement->gross->amount - ($settlement->returned->amount ?? 0) - $settlement->fees->amount + ($settlement->adjustments->amount ?? 0), 'What it paid out is what its charges took, less what was given back and its fees.');
         $this->assertNull($settlement->adjustments, 'Its entries account for all it paid out.');
     }
@@ -447,22 +480,6 @@ final class SquareSandboxTest extends TestCase
     }
 
     /**
-     * Make something at Square outside the plugin, as the register or another tool would, and answer its id.
-     *
-     * @param  string  $path  The endpoint.
-     * @param  array<string, mixed>  $body  Its body.
-     * @param  string  $field  The answer's field that holds what was made.
-     */
-    private function made(string $path, array $body, string $field): string
-    {
-        $answer = $this->api()->post($path, $body, $this->squareSettings());
-        $this->assertInstanceOf(SquareAnswer::class, $answer);
-        $this->assertTrue($answer->succeeded(), "Square made the {$field} ({$answer->describe()}).");
-
-        return (string) ($answer->object($field)['id'] ?? '');
-    }
-
-    /**
      * Every payment the plugin reads in from a moment to now, every page.
      *
      * @param  \DateTimeImmutable  $from  The moment.
@@ -507,18 +524,11 @@ final class SquareSandboxTest extends TestCase
      */
     private function paymentsUnder(string $reference): int
     {
-        $settings = $this->squareSettings();
-        $query = ['location_id' => (string) $settings->locationId, 'begin_time' => SquareTerms::timeText($this->now()->modify('-1 hour')), 'limit' => 100];
         $count = 0;
-        do {
-            $answer = $this->api()->get('payments', $query, $settings);
-            $this->assertInstanceOf(SquareAnswer::class, $answer);
-            foreach ((array) ($answer->body['payments'] ?? []) as $payment) {
-                $count += is_array($payment) && ($payment['reference_id'] ?? null) === $reference ? 1 : 0;
-            }
-            $cursor = SquareTerms::text($answer->body, 'cursor');
-            $query['cursor'] = (string) $cursor;
-        } while ($cursor !== null);
+        // The SDK's pager reads every page in turn, following Square's cursor.
+        foreach ($this->square()->payments->list(new ListPaymentsRequest(['locationId' => (string) $this->squareSettings()->locationId, 'beginTime' => SquareTerms::timeText($this->now()->modify('-1 hour')), 'limit' => 100])) as $payment) {
+            $count += $payment->getReferenceId() === $reference ? 1 : 0;
+        }
 
         return $count;
     }
@@ -562,11 +572,21 @@ final class SquareSandboxTest extends TestCase
     }
 
     /**
-     * Square's API, as the plugin calls it.
+     * Square's SDK client under the sandbox's settings, as the plugin makes it.
      */
-    private function api(): SquareApi
+    private function square(): SquareClient
     {
-        return $this->app->make(SquareApi::class);
+        return $this->app->make(SquareSdk::class)->client($this->squareSettings());
+    }
+
+    /**
+     * An amount in dollars as Square's SDK takes it.
+     *
+     * @param  int  $cents  The amount, in cents.
+     */
+    private static function dollars(int $cents): SquareMoney
+    {
+        return new SquareMoney(['amount' => $cents, 'currency' => 'USD']);
     }
 
     /**
@@ -586,14 +606,14 @@ final class SquareSandboxTest extends TestCase
      */
     private function plugin(?MemoryPluginStore $store = null, array $changes = [], ?SquareSdk $sdk = null): SquarePlugin
     {
-        $api = $this->api();
+        $sdk ??= $this->app->make(SquareSdk::class);
         $clock = $this->app->make(ClockInterface::class);
 
         return new SquarePlugin(
             new PluginContext('Square', new PluginSettings([...$this->settings(), ...$changes]), $store ?? new MemoryPluginStore, new MemoryPluginCache($clock)),
-            $sdk ?? $this->app->make(SquareSdk::class),
+            $sdk,
             new NotificationProof,
-            new SquareReading($api),
+            new SquareReading($sdk),
             new NotificationReport,
             $clock,
             $this->app->make(LoggerInterface::class),

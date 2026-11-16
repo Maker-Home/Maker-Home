@@ -32,7 +32,6 @@ use App\Support\Integrations\PluginManifest;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
-use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareSdk;
 use Plugins\Square\SquareTerms;
@@ -246,7 +245,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertCount(3, array_unique($keys), 'Each step has a key of its own.');
         $this->assertSame([$request->reference, RecordedSquare::LOCATION, true, null], [$posts[0]->data()['reference_id'] ?? null, $posts[0]->data()['location_id'] ?? null, $posts[0]->data()['autocomplete'] ?? null, $posts[0]->data()['customer_id'] ?? null], 'A token is charged with no customer.');
         foreach ($this->harness->square->requests() as $sent) {
-            $this->assertSame([SquareSdk::apiVersion()], $sent->header(SquareApi::VERSION_HEADER), 'Every call names the API version of Square\'s SDK.');
+            $this->assertSame([SquareSdk::apiVersion()], $sent->header('Square-Version'), 'Every call names the API version of Square\'s SDK.');
         }
     }
 
@@ -411,7 +410,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertStringContainsString('Online', $outcome->detail);
         $this->assertFalse($refused->passed);
         $this->assertStringContainsString('UNAUTHORIZED', $refused->detail);
-        $this->assertSame([SquareApi::ADDRESS.'locations/'.RecordedSquare::LOCATION], array_map(static fn (Request $request): string => $request->url(), array_slice($this->harness->square->requests(), 0, 1)));
+        $this->assertSame(['https://connect.squareup.com/v2/locations/'.RecordedSquare::LOCATION], array_map(static fn (Request $request): string => $request->url(), array_slice($this->harness->square->requests(), 0, 1)));
     }
 
     /**
@@ -660,7 +659,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $sent = $this->harness->square->requests();
         $this->assertNotSame([], $sent);
         foreach ($sent as $request) {
-            $this->assertSame([SquareSdk::apiVersion()], $request->header(SquareApi::VERSION_HEADER), 'Every call, the SDK\'s and the reads still made by the plugin\'s own client alike, names the version of the SDK, and none the value stored.');
+            $this->assertSame([SquareSdk::apiVersion()], $request->header('Square-Version'), 'Every call, the reads among them, names the version of the SDK, and none the value stored.');
         }
     }
 

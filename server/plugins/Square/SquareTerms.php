@@ -210,7 +210,8 @@ final class SquareTerms
      */
     public static function moneyOf(?SquareMoney $money): ?Money
     {
-        return $money === null ? null : self::money(['amount' => $money->getAmount(), 'currency' => $money->getCurrency()]);
+        // The payouts API names the currency `currency_code`, which the SDK's type keeps beside its own fields.
+        return $money === null ? null : self::money(['amount' => $money->getAmount(), 'currency' => $money->getCurrency() ?? ($money->getAdditionalProperties()['currency_code'] ?? null)]);
     }
 
     /**
@@ -542,12 +543,12 @@ final class SquareTerms
     /**
      * The system's own reference a payment carries, for one this plugin made; null otherwise.
      *
-     * @param  array<array-key, mixed>  $payment  The payment.
+     * @param  SquarePayment|array<array-key, mixed>  $payment  The payment, as Square's SDK reads it or a notification carries it.
      * @param  ?string  $applicationId  The application's id in the settings.
      */
-    public static function ownReference(array $payment, ?string $applicationId): ?string
+    public static function ownReference(SquarePayment|array $payment, ?string $applicationId): ?string
     {
-        $reference = self::text($payment, 'reference_id');
+        $reference = $payment instanceof SquarePayment ? self::filled($payment->getReferenceId()) : self::text($payment, 'reference_id');
 
         return $reference !== null && self::ownPayment($payment, $applicationId) && PaymentFields::isReference($reference) ? $reference : null;
     }

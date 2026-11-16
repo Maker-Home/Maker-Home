@@ -11,7 +11,6 @@ use App\Support\Integrations\MemoryPluginCache;
 use Plugins\Square\KeptNotification;
 use Plugins\Square\NotificationProof;
 use Plugins\Square\NotificationReport;
-use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareReading;
 use Plugins\Square\SquareSdk;
@@ -102,16 +101,16 @@ final class SquareHarness
     public function plugin(array $changes = []): SquarePlugin
     {
         $settings = array_filter([...self::settings(), ...$changes], static fn (string|bool|null $value): bool => $value !== null);
-        $api = new SquareApi($this->square->http);
         $waits = $this->waits;
+        $sdk = new SquareSdk($this->square->http, null, static function (int $microseconds) use ($waits): void {
+            $waits->append($microseconds);
+        });
 
         return new SquarePlugin(
             new PluginContext('Square', new PluginSettings($settings), $this->store, $this->cache),
-            new SquareSdk($this->square->http, null, static function (int $microseconds) use ($waits): void {
-                $waits->append($microseconds);
-            }),
+            $sdk,
             new NotificationProof,
-            new SquareReading($api),
+            new SquareReading($sdk),
             new NotificationReport,
             $this->clock,
             $this->log,
