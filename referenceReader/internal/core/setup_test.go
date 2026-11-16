@@ -263,3 +263,54 @@ func TestThePlaceTheServerNamesIsCarriedToTheWaitingScreen(t *testing.T) {
 		t.Fatalf("shown %+v", b.last())
 	}
 }
+
+func TestACallFromOutsideTheBuildingsNetworkKeepsTheKeyIsOutOfOrderAndComesBackByItself(t *testing.T) {
+	b := newBench(t)
+	refused := 0
+	b.machine.o.KeyRefused = func() { refused++ }
+	b.start()
+	b.checker.stateErr = fmt.Errorf("403 addressNotAllowed: %w", ErrAddressNotAllowed)
+	b.after(60 * time.Second)
+	if line1, line2 := b.lines(); b.state() != plugins.Fault || line1 != "Out of order" || line2 != "Not on the building's network: check its network" {
+		t.Fatalf("shown %+v", b.last())
+	}
+	if refused != 0 || b.machine.checker == nil {
+		t.Fatal("the key was passed over")
+	}
+	if next := b.machine.Next(); !next.Equal(b.now.Add(60 * time.Second)) {
+		t.Fatalf("the next read is in %v, not at the reader's own pace", next.Sub(b.now))
+	}
+	b.scan("member")
+	if len(b.checker.started) != 0 || b.latch.on || b.last().Line2 != "Not on the building's network: check its network" {
+		t.Fatalf("checked %q, latch %v, shown %+v", b.checker.started, b.latch.on, b.last())
+	}
+	calls := b.checker.stateCalls
+	b.after(60 * time.Second)
+	if b.checker.stateCalls != calls+1 || b.state() != plugins.Fault {
+		t.Fatalf("read %d times, shown %+v", b.checker.stateCalls-calls, b.last())
+	}
+	b.checker.stateErr = nil
+	b.after(60 * time.Second)
+	if b.state() != plugins.Ready || refused != 0 {
+		t.Fatalf("shown %+v", b.last())
+	}
+}
+
+func TestACheckRefusedFromOutsideTheBuildingsNetworkIsOutOfOrderAndNotNotSetUp(t *testing.T) {
+	b := newBench(t)
+	b.start()
+	b.checker.startErr = fmt.Errorf("403 addressNotAllowed: %w", ErrAddressNotAllowed)
+	b.scan("member")
+	if b.state() != plugins.Fault || b.last().Reason != "addressNotAllowed" || b.latch.on || b.machine.checker == nil {
+		t.Fatalf("shown %+v", b.last())
+	}
+}
+
+func TestOutOfServiceHasTheReadersOwnWordsAndTheServersWin(t *testing.T) {
+	if line1, line2 := refusalWords(Answer{Reason: "outOfService"}); line1 != "Out of service" || line2 != "Use it when it is back in service" {
+		t.Fatalf("the reader's own words: %q, %q", line1, line2)
+	}
+	if line1, line2 := refusalWords(Answer{Reason: "outOfService", Line1: "Laser 1 is down", Line2: "Back on Monday"}); line1 != "Laser 1 is down" || line2 != "Back on Monday" {
+		t.Fatalf("the server's words: %q, %q", line1, line2)
+	}
+}

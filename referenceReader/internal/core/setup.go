@@ -48,16 +48,17 @@ func kindOf(scan string) scanKind {
 
 // The words a scanned set-up code shows. Each is shown for a while, over the screen that lasts.
 var (
-	alreadySetUp  = plugins.Status{State: plugins.Refused, Reason: "alreadySetUp", Line1: "Already set up", Line2: "To set it up again, cut it off on the server first"}
-	codeNotRead   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpCodeNotRead", Line1: "Code not read", Line2: "Scan the set-up code again"}
-	codeNotGood   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpCodeNotGood", Line1: "Code not good", Line2: "Ask for a new set-up code"}
-	tooManyTries  = plugins.Status{State: plugins.NotSetUp, Reason: "setUpOverLimit", Line1: "Too many tries", Line2: "Wait a minute, then scan the code again"}
-	notReadyYet   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpClockNotSet", Line1: "Not ready yet", Line2: "Waiting for the clock: scan again in a minute"}
-	notReached    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpUnreachable", Line1: "Server not reached", Line2: "Scan the code again in a minute"}
-	noNetworkYet  = plugins.Status{State: plugins.NotSetUp, Reason: "setUpUnreachable", Line1: "Server not reached", Line2: "No network: check the cable or Wi-Fi"}
-	codeNotTaken  = plugins.Status{State: plugins.NotSetUp, Reason: "setUpRefused", Line1: "Code not taken", Line2: "Ask for a new set-up code, or tell a volunteer"}
-	keyNotSaved   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpKeyNotSaved", Line1: "Key not saved", Line2: "The reader needs a look: tell a volunteer"}
-	cannotTakeOne = plugins.Status{State: plugins.NotSetUp, Reason: "setUpNotOffered", Line1: "Code not taken", Line2: "This reader cannot take a set-up code"}
+	alreadySetUp   = plugins.Status{State: plugins.Refused, Reason: "alreadySetUp", Line1: "Already set up", Line2: "To set it up again, cut it off on the server first"}
+	codeNotRead    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpCodeNotRead", Line1: "Code not read", Line2: "Scan the set-up code again"}
+	codeNotGood    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpCodeNotGood", Line1: "Code not good", Line2: "Ask for a new set-up code"}
+	tooManyTries   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpOverLimit", Line1: "Too many tries", Line2: "Wait a minute, then scan the code again"}
+	notReadyYet    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpClockNotSet", Line1: "Not ready yet", Line2: "Waiting for the clock: scan again in a minute"}
+	notReached     = plugins.Status{State: plugins.NotSetUp, Reason: "setUpUnreachable", Line1: "Server not reached", Line2: "Scan the code again in a minute"}
+	noNetworkYet   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpUnreachable", Line1: "Server not reached", Line2: "No network: check the cable or Wi-Fi"}
+	codeNotTaken   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpRefused", Line1: "Code not taken", Line2: "Ask for a new set-up code, or tell a volunteer"}
+	codeOffNetwork = plugins.Status{State: plugins.NotSetUp, Reason: "setUpAddressNotAllowed", Line1: "Code not taken", Line2: "Not on the building's network: check its network"}
+	keyNotSaved    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpKeyNotSaved", Line1: "Key not saved", Line2: "The reader needs a look: tell a volunteer"}
+	cannotTakeOne  = plugins.Status{State: plugins.NotSetUp, Reason: "setUpNotOffered", Line1: "Code not taken", Line2: "This reader cannot take a set-up code"}
 )
 
 // setUpScan acts on a scan that is a set-up code, or begins as one. It answers false for a credential,
@@ -138,6 +139,8 @@ func (m *Machine) codeRefused(err error) plugins.Status {
 		return tooManyTries
 	case errors.Is(err, ErrClockNotSet):
 		return notReadyYet
+	case errors.Is(err, ErrAddressNotAllowed):
+		return codeOffNetwork
 	case callerRefused(err) || errors.Is(err, ErrKeyRefused) || errors.Is(err, ErrNotOffered):
 		return codeNotTaken
 	}

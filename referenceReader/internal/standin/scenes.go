@@ -15,7 +15,7 @@ import (
 type Scene struct {
 	demonstration.Demonstration
 	// RefuseCaller refuses every keyed call as the server refuses a caller: permissionMissing,
-	// addressBlocked or overLimit. Empty refuses none.
+	// addressBlocked, addressNotAllowed or overLimit. Empty refuses none.
 	RefuseCaller string
 	// ExpectedEvery is how often the server expects to hear from the reader, in seconds, and 0 for no
 	// word. The reader then asks at least twice in that time, and never more often than every 10

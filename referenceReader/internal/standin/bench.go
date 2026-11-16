@@ -374,6 +374,7 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 <p>Every question the reader asks is refused, as the server refuses a reader, until you stop it. Scans are not sent meanwhile, so a scene card cannot stop it.</p>
 <form method="post" action="/bench/refuse">
 <button type="submit" name="code" value="addressBlocked">As blocked</button>
+<button type="submit" name="code" value="addressNotAllowed">As outside the building's network</button>
 <button type="submit" name="code" value="overLimit">As asking too often</button>
 <button type="submit" name="code" value="permissionMissing">As not allowed to check</button>
 <button type="submit" name="code" value="">Stop refusing</button>
@@ -393,6 +394,7 @@ var stateWords = map[string]string{"working": "working", "notSetUp": "not set up
 // refusing names each refusal of the caller in plain words, for the bench page.
 var refusing = map[string]string{
 	"addressBlocked":    "blocked",
+	"addressNotAllowed": "outside the building's network",
 	"overLimit":         "asking too often",
 	"permissionMissing": "not allowed to check",
 }

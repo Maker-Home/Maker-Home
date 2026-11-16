@@ -28,7 +28,7 @@
 //     own screen confirms it. A name that is no scene is refused as such and changes nothing. A scene
 //     card never switches a latch on, and never starts a demonstration.
 //   - "caller-<code>": that one check is refused as the server refuses a caller: permissionMissing,
-//     addressBlocked, overLimit, malformed, requestTooLarge or noCredential.
+//     addressBlocked, addressNotAllowed, overLimit, malformed, requestTooLarge or noCredential.
 //
 // Cards lists what a presenter scans, with what the reader then shows.
 package standin
@@ -83,8 +83,8 @@ type Options struct {
 	Name          string
 	ExpectedEvery int
 	// RefuseCaller refuses every keyed call as the server refuses a caller: permissionMissing, where
-	// the state read answers with no permission and the check is refused, addressBlocked, or
-	// overLimit. Empty refuses none.
+	// the state read answers with no permission and the check is refused, addressBlocked,
+	// addressNotAllowed or overLimit. Empty refuses none.
 	RefuseCaller string
 
 	// Place is the name of the place the hardware is at, and empty for nowhere, as the server has it
@@ -93,6 +93,9 @@ type Options struct {
 	// BeforeHardware answers the state read as the server did before hardware: no hardware, and the
 	// screen, the demonstration and expectedEverySeconds at the top.
 	BeforeHardware bool
+	// NewNames answers the hardware in the names the server is moving to, and the pace at the top of
+	// the state read. Left out, it answers in today's names.
+	NewNames bool
 
 	// Demonstration names the demonstration the state read tells the reader to play from the start,
 	// for DemonstrationFor, and empty for none. Any name of a demonstration's form is kept, as the
@@ -309,12 +312,13 @@ func (s *Server) ToggleService() {
 }
 
 // RefuseCallers refuses every keyed call from now on as the server refuses a caller, with
-// permissionMissing, addressBlocked or overLimit, or stops refusing with an empty code.
+// permissionMissing, addressBlocked, addressNotAllowed or overLimit, or stops refusing with an empty
+// code.
 func (s *Server) RefuseCallers(code string) error {
 	switch code {
-	case "", "permissionMissing", "addressBlocked", "overLimit":
+	case "", "permissionMissing", "addressBlocked", "addressNotAllowed", "overLimit":
 	default:
-		return fmt.Errorf("%q is not permissionMissing, addressBlocked or overLimit", code)
+		return fmt.Errorf("%q is not permissionMissing, addressBlocked, addressNotAllowed or overLimit", code)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -376,6 +380,7 @@ type answer struct {
 var callerRefusals = map[string]int{
 	"permissionMissing": http.StatusForbidden,
 	"addressBlocked":    http.StatusForbidden,
+	"addressNotAllowed": http.StatusForbidden,
 	"overLimit":         http.StatusTooManyRequests,
 	"malformed":         http.StatusBadRequest,
 	"requestTooLarge":   http.StatusRequestEntityTooLarge,
@@ -558,6 +563,13 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 		shown["expectedEverySeconds"] = every
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
+	state["expectedEverySeconds"] = nil
+	if s.o.NewNames {
+		state["expectedEverySeconds"] = 30
+		if every > 0 {
+			state["expectedEverySeconds"] = every
+		}
+	}
 	reply(w, state)
 }
 
@@ -578,7 +590,7 @@ func (s *Server) keyed(next func(http.ResponseWriter, *http.Request, string)) ht
 		case key == "" || key == "revoked" || refused || r.Header.Get("Authorization") != "":
 			refuseCaller(w, "noCredential", nil)
 			return
-		case play.RefuseCaller == "addressBlocked" || play.RefuseCaller == "overLimit":
+		case play.RefuseCaller == "addressBlocked" || play.RefuseCaller == "addressNotAllowed" || play.RefuseCaller == "overLimit":
 			refuseCaller(w, play.RefuseCaller, nil)
 			return
 		case play.Silent && r.Pattern != checkPattern:

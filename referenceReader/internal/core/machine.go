@@ -31,6 +31,9 @@ var (
 	ErrMayNotAsk = errors.New("the reader's key may not make the access check now")
 	// ErrAddressBlocked is a call from an address an admin has blocked (403 addressBlocked).
 	ErrAddressBlocked = errors.New("the server has blocked the address the reader calls from")
+	// ErrAddressNotAllowed is a call from outside the building's own network (403 addressNotAllowed).
+	// The key is kept, and the reader asks its state at its own pace until it is answered.
+	ErrAddressNotAllowed = errors.New("the server takes the reader's calls only from the building's own network")
 	// ErrOverLimit is a caller over a limit (429 overLimit). The reader waits RetryAfter.
 	ErrOverLimit = errors.New("the reader is over a limit of the server's")
 	// ErrOwnFault is a request the server cannot take (400 malformed, 413 requestTooLarge): the
@@ -75,7 +78,7 @@ func retryAfter(err error) time.Duration {
 
 // callerRefused says whether an error is one of the server's refusals of the caller.
 func callerRefused(err error) bool {
-	return errors.Is(err, ErrMayNotAsk) || errors.Is(err, ErrAddressBlocked) || errors.Is(err, ErrOverLimit) || errors.Is(err, ErrOwnFault)
+	return errors.Is(err, ErrMayNotAsk) || errors.Is(err, ErrAddressBlocked) || errors.Is(err, ErrAddressNotAllowed) || errors.Is(err, ErrOverLimit) || errors.Is(err, ErrOwnFault)
 }
 
 // LongestCredential is the most characters a credential may have. A longer scan, or an empty one, is
@@ -795,6 +798,12 @@ func (m *Machine) failed(now time.Time, err error) {
 		m.lasting = plugins.Status{State: plugins.Fault, Reason: "addressBlocked", Line1: "Out of order", Line2: "The server has blocked this reader: tell a volunteer"}
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
 		return
+	case errors.Is(err, ErrAddressNotAllowed):
+		m.o.Log.Error("the server takes calls only from the building's own network, and the reader asks again at its own pace", "error", err)
+		m.misses = 0
+		m.lasting = notOnNetwork
+		m.nextHeartbeat = now.Add(m.pace())
+		return
 	case errors.Is(err, ErrOverLimit):
 		m.misses = 0
 		m.waitUntil = now.Add(retryAfter(err))
@@ -836,6 +845,10 @@ func (m *Machine) failed(now time.Time, err error) {
 func keyFault(err error) bool {
 	return errors.Is(err, ErrKeyRefused)
 }
+
+// notOnNetwork is what a reader shows while the server refuses its calls as from outside the building's
+// own network.
+var notOnNetwork = plugins.Status{State: plugins.Fault, Reason: "addressNotAllowed", Line1: "Out of order", Line2: "Not on the building's network: check its network"}
 
 // mayNotAsk is what a reader shows while its key may not make the access check.
 var mayNotAsk = plugins.Status{State: plugins.Fault, Reason: "permissionMissing", Line1: "Out of order", Line2: "This reader may not check codes just now"}

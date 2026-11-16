@@ -454,9 +454,9 @@ func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromA
 		{"hardware null",
 			`{"permissionsHeld":["access.check.start"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}`,
 			"welcome", "", "", 2 * time.Minute},
-		{"both places filled, the hardware's wins",
+		{"both places filled, the hardware's wins, but a pace at the top is the new name and wins",
 			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}}`,
-			"classInSession", "Wood Shop", "laserFree", 30 * time.Second},
+			"classInSession", "Wood Shop", "laserFree", 2 * time.Minute},
 		{"hardware with no screen or demonstration of its own, and none taken from the top",
 			`{"permissionsHeld":["access.check.start"],"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"expectedEverySeconds":120,"hardware":{"state":"working","screen":null,"demonstration":null}}`,
 			"", "", "", 2 * time.Minute},
@@ -550,5 +550,88 @@ func TestTheReleaseFilesAndTheReadersOwnCodeAreAskedAtTheirMovedAddresses(t *tes
 	}
 	if strings.Join(asked, ", ") != strings.Join(want, ", ") {
 		t.Fatalf("asked %q", asked)
+	}
+}
+
+// stateWith reads a state read whose body is given.
+func stateWith(t *testing.T, body string) (core.Guarded, error) {
+	t.Helper()
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) })
+	return client.State(context.Background())
+}
+
+func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(t *testing.T) {
+	const held = `"permissionsHeld":["access.check.start"]`
+	for _, c := range []struct {
+		what, body string
+		every      time.Duration
+	}{
+		{"the pace, old alone: null at the top and 30 in the heartbeat, as today's server",
+			`{` + held + `,"expectedEverySeconds":null,"hardware":{"state":"working","heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false}}}`, 30 * time.Second},
+		{"the pace, new alone: at the top, with lastSeenAt and no heartbeat",
+			`{` + held + `,"expectedEverySeconds":40,"hardware":{"state":"online","lastSeenAt":"2030-01-01T00:00:00Z"}}`, 40 * time.Second},
+		{"the pace, both, and they differ: the top wins",
+			`{` + held + `,"expectedEverySeconds":40,"hardware":{"state":"online","heartbeat":{"expectedEverySeconds":30}}}`, 40 * time.Second},
+		{"a heartbeat with none of its fields",
+			`{` + held + `,"hardware":{"state":"working","heartbeat":{}}}`, 0},
+		{"a heartbeat that is not an object",
+			`{` + held + `,"hardware":{"state":"working","heartbeat":"now"}}`, 0},
+		{"no heartbeat and no pace at all",
+			`{` + held + `,"hardware":{"state":"online"}}`, 0},
+	} {
+		guarded, err := stateWith(t, c.body)
+		if err != nil || guarded.Every != c.every || !guarded.MayCheck {
+			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
+		}
+	}
+	for _, c := range []struct{ what, hardware, place string }{
+		{"the place, old alone", `"place":{"kind":"area","id":"a_1","name":"Wood Shop"}`, "Wood Shop"},
+		{"the place, new alone", `"location":{"type":"area","id":"a_1","name":"Laser Room"}`, "Laser Room"},
+		{"the place, both: the location wins", `"place":{"kind":"area","name":"Wood Shop"},"location":{"type":"area","name":"Laser Room"}`, "Laser Room"},
+		{"a location with no name, and a place", `"location":{"type":"area"},"place":{"name":"Wood Shop"}`, "Wood Shop"},
+		{"neither", `"location":null,"place":null`, ""},
+	} {
+		guarded, err := stateWith(t, `{`+held+`,"hardware":{"state":"online",`+c.hardware+`}}`)
+		if err != nil || guarded.Place != c.place {
+			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
+		}
+	}
+	for _, c := range []struct{ what, hardware string }{
+		{"what it says it is, old alone", `"saysItIs":{"name":"makerhome-reader","version":"0.7.6"}`},
+		{"what it says it is, new alone", `"software":{"name":"makerhome-reader","version":"0.7.6"}`},
+		{"what it says it is, both, and odd", `"saysItIs":7,"software":[1]`},
+		{"its kind, old alone", `"kind":"reader"`},
+		{"its kind, new alone", `"type":"reader"`},
+		{"its kind, both, and odd", `"kind":{"x":1},"type":false`},
+	} {
+		with, err := stateWith(t, `{`+held+`,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}},`+c.hardware+`}}`)
+		without, _ := stateWith(t, `{`+held+`,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}}}}`)
+		if err != nil || with != without {
+			t.Fatalf("%s changed the read: %+v against %+v, err %v", c.what, with, without, err)
+		}
+	}
+}
+
+func TestTheHardwaresStateByEitherNameIsAWorkingKeyOrAGuardAgainstOneGone(t *testing.T) {
+	for state, gone := range map[string]bool{"working": false, "online": false, "notSetUp": false, "cutOff": true, "revoked": true, "retired": true} {
+		_, err := stateWith(t, `{"permissionsHeld":["access.check.start"],"hardware":{"state":"`+state+`"}}`)
+		if errors.Is(err, core.ErrKeyRefused) != gone || (!gone && err != nil) {
+			t.Fatalf("%s: %v", state, err)
+		}
+	}
+}
+
+func TestACallFromOutsideTheBuildingsNetworkIsToldApart(t *testing.T) {
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error":{"code":"addressNotAllowed","message":"x","devMessage":"y","fields":{}}}`))
+	})
+	_, err := client.State(context.Background())
+	if !errors.Is(err, core.ErrAddressNotAllowed) || errors.Is(err, core.ErrKeyRefused) {
+		t.Fatalf("the state read: %v", err)
+	}
+	if _, err := client.Start(context.Background(), "member"); !errors.Is(err, core.ErrAddressNotAllowed) {
+		t.Fatalf("the access check: %v", err)
 	}
 }

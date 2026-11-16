@@ -77,15 +77,17 @@ How the reference reader is written, for the people who write it and the people 
 - 401 is not set up. The latch stays off.
 - 403 `permissionMissing` is out of order: the reader may not ask now. It sends no check, and reads who is calling until `access.check.start` is among `permissionsHeld` again. A read without that permission is the same.
 - 403 `addressBlocked` is out of order.
+- 403 `addressNotAllowed` is a call from outside the building's own network. The reader keeps its key, shows out of order with words that say to check its network, sends no check, and reads who is calling at its own pace until it is answered.
 - 429 `overLimit` refuses every scan and asks nothing until the seconds in `Retry-After` have passed.
 - 400 `malformed` and 413 `requestTooLarge` are the reader's own fault: out of order, and logged.
 - 500, 503, and no answer within `callTimeout`, are out of reach.
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
 - A server that answers the health report, the release question or setting up with the reader's own code with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault. A 404 to a set-up code handed in is the code not good.
-- The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen`, `demonstration` and, in `heartbeat`, `expectedEverySeconds`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
-- Where the read gives `expectedEverySeconds`, the reader asks at least twice in that time, and never more often than every 10 seconds.
-- A `hardware` whose `state` is `cutOff` or `retired` is a refused key. Any other state, or none, is a key that works, and the access check decides each scan.
-- Where `hardware.place` names a place and the waiting screen's values name none, the waiting screen shows the place's name.
+- The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen` and `demonstration`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
+- The server is renaming some of the hardware's fields. Until it has, the reader reads both names, and the new one wins where both come.
+- The pace is the top-level `expectedEverySeconds` where it is a number, and otherwise `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
+- A `hardware` whose `state` is `cutOff`, `revoked` or `retired` is a refused key. Any other state, such as `online` or `working`, or none, is a key that works, and the access check decides each scan.
+- Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
 
 ## Its health
 - The reader tells the server its health: every fault it has now, each a short code, the part, and a short text in plain words. An empty list says it is well.

@@ -136,7 +136,12 @@ type shown struct {
 }
 
 // hardware is the part of the hardware record the reader uses: what it shows, its state, how often
-// the server expects to hear from it, and the name of its place.
+// the server expects to hear from it, and the name of its location. Every other field, such as its
+// kind or type, its software or what it says it is, and when it was last seen, is ignored.
+//
+// The server is renaming the record's fields, and the reader reads both names, the new one first:
+// location before place, and the top-level expectedEverySeconds before heartbeat.expectedEverySeconds.
+// A state of online or working is a key that works.
 type hardware struct {
 	shown
 	State string
@@ -164,17 +169,22 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	}
 	read("heartbeat", &heartbeat)
 	found.Every = heartbeat.ExpectedEverySeconds
-	var place struct {
-		Name string `json:"name"`
+	for _, name := range []string{"location", "place"} {
+		var where struct {
+			Name string `json:"name"`
+		}
+		read(name, &where)
+		if found.Place = where.Name; found.Place != "" {
+			break
+		}
 	}
-	read("place", &place)
-	found.Place = place.Name
 	return found
 }
 
-// Gone are the states of hardware that no longer works: its key cut off, or the hardware retired. A
-// state read that names one is taken as a refused key.
-var Gone = []string{"cutOff", "retired"}
+// Gone are the states of hardware that no longer works: its key cut off (cutOff, renamed revoked), or
+// the hardware retired. A state read that names one is taken as a refused key. A key that no longer
+// works is refused with 401 before any such answer, so this is a guard only.
+var Gone = []string{"cutOff", "revoked", "retired"}
 
 // demonstrationNamed reads the demonstration the key is in (docs/design.md D240): null or absent for
 // none, and otherwise {"name": "...", "endsAt": "<UTC, ISO 8601>"}. Nothing in it can fail the read.
@@ -256,8 +266,11 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 
 // State reads who is calling, the heartbeat (INT-14): GET /api/v1/integrationKeys/current. A 200 says
 // the server is in reach and the key works. An empty layout says the server set no screen, and the
-// reader shows the words in its own settings. A hardware whose state is cutOff or retired is answered
-// as a refused key.
+// reader shows the words in its own settings. A hardware whose state is one of Gone is answered as a
+// refused key.
+//
+// The pace is the top-level expectedEverySeconds where it is a number, and otherwise, from a server
+// that sends it null there, the hardware's heartbeat.expectedEverySeconds.
 func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	var state keyState
 	if err := c.call(ctx, http.MethodGet, paths.State, nil, &state); err != nil {
@@ -270,7 +283,7 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 			return core.Guarded{}, fmt.Errorf("the server says this reader's hardware is %s: %w", found.State, core.ErrKeyRefused)
 		}
 		read = found.shown
-		if found.Every != nil {
+		if every == nil {
 			every = found.Every
 		}
 		guarded.Place = plugins.Clean(found.Place)
@@ -335,6 +348,8 @@ func refused(response *http.Response) *StatusError {
 		e.kind = core.ErrMayNotAsk
 	case e.Code == "addressBlocked":
 		e.kind = core.ErrAddressBlocked
+	case e.Code == "addressNotAllowed":
+		e.kind = core.ErrAddressNotAllowed
 	case e.Status == http.StatusTooManyRequests || e.Code == "overLimit":
 		e.kind = core.ErrOverLimit
 		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {

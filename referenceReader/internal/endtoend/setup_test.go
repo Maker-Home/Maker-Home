@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -362,5 +363,49 @@ func TestTheStandInsSetUpCodeIsOfTheServersFormGoodOnceForTenMinutesAndCountedBy
 	}
 	if status := hand(`{"code":"mhs_ABCDEFGHJKMN"}`); status != http.StatusTooManyRequests {
 		t.Fatalf("the eleventh wrong code in a minute: %d", status)
+	}
+}
+
+func TestAReaderOutsideTheBuildingsNetworkKeepsItsKeyAndComesBackByItself(t *testing.T) {
+	s := &settingUp{key: "benchKey"}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
+	r.waitForState(plugins.Ready)
+	response, err := r.web.Client().PostForm(r.web.URL+"/bench/refuse", url.Values{"code": {"addressNotAllowed"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	shown := r.waitForState(plugins.Fault)
+	if shown.Reason != "addressNotAllowed" || shown.Line1 != "Out of order" || shown.Line2 != "Not on the building's network: check its network" {
+		t.Fatalf("shown %+v", shown)
+	}
+	r.scan("member-one")
+	if r.latchOnWithin(300*time.Millisecond) || r.stand.Checks() != 0 || s.current() != "benchKey" {
+		t.Fatalf("checks %d, key kept %v", r.stand.Checks(), s.current() == "benchKey")
+	}
+	if err := r.stand.RefuseCallers(""); err != nil {
+		t.Fatal(err)
+	}
+	r.waitForState(plugins.Ready)
+	r.scan("member-two")
+	r.waitForState(plugins.Allowed)
+}
+
+func TestTheStandInInTheNewNamesIsReadAsInTodays(t *testing.T) {
+	for _, renamed := range []bool{false, true} {
+		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), Place: "Wood Shop", NewNames: renamed}, "benchKey", "")
+		ready := r.waitForState(plugins.Ready)
+		if ready.Screen.Text("name") != "Bench laser" || ready.Place != "Wood Shop" {
+			t.Fatalf("new names %v: shown %+v", renamed, ready)
+		}
+		checker, err := accesscheck.New(r.web.URL, "benchKey", "", "endToEnd", r.web.Client())
+		if err != nil {
+			t.Fatal(err)
+		}
+		guarded, err := checker.State(context.Background())
+		if err != nil || guarded.Every != 30*time.Second || guarded.Place != "Wood Shop" {
+			t.Fatalf("new names %v: %+v, %v", renamed, guarded, err)
+		}
+		r.stop()
 	}
 }

@@ -199,10 +199,18 @@ func (s *Server) takeCode(w http.ResponseWriter, r *http.Request) {
 
 // hardwareRecord is the hardware as the server's answers carry it, whole. shown is the screen, the
 // demonstration, the pace and the service, which the state read fills in. It is called with mu held.
+//
+// It is in today's names, with the pace in heartbeat. With NewNames it is in the names the server is
+// moving to: location for place with type for kind, online for working and revoked for cutOff,
+// software for saysItIs, type for kind, lastSeenAt in place of heartbeat, and the pace left to the
+// top of the state read.
 func (s *Server) hardwareRecord(version string, shown map[string]any) map[string]any {
 	var place any
 	if s.o.Place != "" {
 		place = map[string]string{"kind": "area", "id": "area_standIn", "name": s.o.Place}
+		if s.o.NewNames {
+			place = map[string]string{"type": "area", "id": "area_standIn", "name": s.o.Place}
+		}
 	}
 	var setUpEnds any
 	if waiting := s.waitingCode(); waiting != nil {
@@ -222,6 +230,16 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 	for name, value := range shown {
 		if name != "expectedEverySeconds" {
 			record[name] = value
+		}
+	}
+	if s.o.NewNames {
+		record["location"], record["type"], record["software"], record["lastSeenAt"] = place, "reader", record["saysItIs"], s.o.Now().UTC().Format(time.RFC3339)
+		record["state"] = map[string]string{"working": "online", "cutOff": "revoked"}[s.hardwareState()]
+		if record["state"] == "" {
+			record["state"] = s.hardwareState()
+		}
+		for _, old := range []string{"place", "kind", "saysItIs", "heartbeat"} {
+			delete(record, old)
 		}
 	}
 	return record
