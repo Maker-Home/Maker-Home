@@ -1248,7 +1248,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 
 ### W-65 Giving a person a role
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
-2. The screen shows what the role allows: its level in each area (view, work or manage).
+2. The screen shows what the role allows: its level in each area (view, edit or manage).
 3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary.
 4. They reauthenticate (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
 5. The person sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).

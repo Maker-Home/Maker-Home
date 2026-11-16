@@ -303,7 +303,7 @@ Slack is one of the message channels, beside email and text, not a separate type
 | One search box across the system: it finds people, events, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, D212, D264 |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15, R602 |
 | The person page | Launch | WA | ADM-2 |
-| Admin roles with a level in each area: view, work, manage | Launch | Asked | PRM-2, PRM-3 |
+| Admin roles with a level in each area: view, edit, manage | Launch | Asked | PRM-2, PRM-3 |
 | Roles limited to one shop, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 |
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7, D141 |
 | Only the treasurer's role creates or changes a membership plan, its price included | Launch | Asked | PRM-3, D175 |

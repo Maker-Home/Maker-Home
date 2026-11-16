@@ -95,7 +95,7 @@ One name per thing, used the same way in documents, screens, the API and code.
 | **volunteer** | A person who gives their time to the hackerspace and holds no role in the system. The word never means an admin (D198). It is also the name of one type of assigned membership: sponsored, scholarship or volunteer (MEM-11). |
 | **permission** | One named thing a person or a key may do. Every API operation requires one. |
 | **role** | A named set of permissions given to an admin: treasurer, shop steward. |
-| **level** | How much of an area a role may do: view, work or manage. |
+| **level** | How much of an area a role may do: view, edit or manage. |
 | **shop** | A named group of tools and areas that one shop steward is responsible for: the wood shop. A record of its own (ACC-29). |
 | **shop steward** | The admin responsible for a shop: its tools, its areas and the hardware there. |
 | **household** | Persons whose memberships are paid together by one payer, as on a Family plan. |
@@ -1473,7 +1473,7 @@ Admins are not all permitted the same things, and what a member may do depends o
   | Level | Means | Example, in money |
   |---|---|---|
   | View | See it | Read a member's invoices |
-  | Work | Do the everyday job | Record a check; log a contact on a recovery case |
+  | Edit | Do the everyday job | Record a check; log a contact on a recovery case |
   | Manage | Change how it runs, and take the sensitive actions | Refund; create or change a plan; waive a fee |
 
   A few permissions stand apart from the levels because each is sensitive by itself: opening an identity document, exporting personal data, changing roles, changing a plugin's keys, suspending a person, confirming a no-show fee or an appeal, changing another person's sign-in address, resetting a second factor, and merging two records where either has a sign-in. Creating a plan and changing one, its price included, are at the manage level in money.
@@ -2528,7 +2528,7 @@ In the order they were made.
 | D290 | Every plugin has a clean and secure notion of its sandbox against production. On a development site a plugin works only against its outside company's sandbox, on a production site it never does, and neither is left to a switch that a person can set wrongly (D278). How each plugin's sandbox is told from the real thing, and proven, is written once for all plugins. Not written yet. |
 | D291 | A payment plugin does not write its own client where the payment company publishes an official library for it: it uses that library. A library by anyone else, however widely used, is not what is meant. Not built yet: the Square and PayPal plugins call their companies' APIs by a client of the project's own. |
 | D292 | The Slack plugin has a dev mode: on a development site it is given the credentials of a workspace kept for testing, and it is made plain there that only such credentials are to be given. Not built yet: the plugin is held back on a development site. |
-| D293 | The three levels of a role in an area are view, edit and manage. The middle level is called edit, the word widely used systems give it (D266), in the API, the code, the database, the screens and these documents. Not built yet: it is still called work. |
+| D293 | The three levels of a role in an area are view, edit and manage. The middle level is called edit, the word widely used systems give it (D266), in the API, the code, the database, the screens and these documents. |
 | D294 | Square's terms do not allow membership dues, so the hackerspace does not take its payments through Square. The checkout uses PayPal, for now. The Square plugin is still finished whole, in case Square's terms change, and at the hackerspace it is used for history alone, as Wild Apricot is: the hackerspace takes its storage payments through Square today, and the plugin reads those existing storage invoices and what was paid on them. Another payment company, such as Stripe or Braintree, is likely to be added later, and nothing is built for one now. Changes D277, which had the checkout use Square. Not built yet: the development site's checkout uses Square, and nothing reads Square's storage invoices. |
 
 ### Proposed in this draft, not yet confirmed
@@ -2561,7 +2561,7 @@ These are the drafter's choices where the brief was silent. Each stands until so
 | R22 | Withdrawn (D100). It proposed building sign-on for other services inside the member system on an established library. That is now one of three candidates for a future feature, with none chosen (section 5.6). D167 has since put that library in place for the member system's own tokens, and the feature itself stays in Future | SSO-8, SSO-10 |
 | R23 | While both systems run: an import is silent, history is not acted on, existing members are not treated as new, and each type of record has one system in charge | Section 16.3 |
 | R24 | Withdrawn (D276). It proposed that cards be matched to members from the payment side. No card is taken over, so there is none to match | MIG-13 |
-| R25 | Levels per area is confirmed as D58. Still proposed: three levels (view, work, manage) with a few permissions that stand apart; an age band is a limit that no role lifts; the starting table of roles | Section 13.3, question 52 |
+| R25 | Levels per area is confirmed as D58. The levels are view, edit and manage (D293). Still proposed: a few permissions that stand apart; an age band is a limit that no role lifts; the starting table of roles | Section 13.3, question 52 |
 | R26 | Because nearly every Wild Apricot feature is in use, discount codes, donations and texts are planned for launch, not after | PAY-17, PAY-18, MSG-9 |
 | R27 | A member's sign-in session lasts for weeks while it is used. A role's powers last about twelve hours after the second factor, and thirty minutes idle. Those two figures are from NIST SP 800-63B and are to confirm against its current text | SEC-21 |
 | R28 | Replaced by D191. It proposed that a password be at least 15 characters where it is the only factor and 8 where a second factor is always used, with no rules about types of character, from NIST SP 800-63B | SEC-20 |
@@ -2946,7 +2946,7 @@ These are the drafter's choices where the brief was silent. Each stands until so
 | R407 | What an event asks is said in the server's words: that it is for members, an age, the waiver. The first slice states them and checks none for a person | EVT-12 |
 | R408 | One operation answers a visitor and a signed-in caller. The caller's person is read from the token where there is one | EVT-2, SEC-62 |
 | R409 | An online event's link is kept and answered to admins only. Sending it to the people registered comes with registration | EVT-29 |
-| R410 | The permissions of events are at view and at manage. Scheduling, publishing, moving and canceling are at manage, with rooms, categories and courses, and stay with the events role. Nothing is at work yet. One key, for reading an event, is at no level and is given by the audience alone. No key is for a person only, and none reads personal data | PRM-2, PRM-3 |
+| R410 | The permissions of events are at view and at manage. Scheduling, publishing, moving and canceling are at manage, with rooms, categories and courses, and stay with the events role. Nothing is at edit yet. One key, for reading an event, is at no level and is given by the audience alone. No key is for a person only, and none reads personal data | PRM-2, PRM-3 |
 | R411 | The first slice of events holds no pictures. They come with the instructor's edits, as a file purpose whose record is the event | EVT-11 |
 | R412 | An event can be started from a previous one. What the call leaves out is filled from it: its course, its prices, its seats and its place, and for a general event its categories and its text | EVT-15, `workflows.md` W-39 |
 | R413 | A private use of a room is a private event. It holds its room as any event does, and admins see it on their own list. It is never published. No public operation answers it to any caller, a member included, by a list or by its id, and no hook is announced for it. A published event is never made private: it is canceled. Showing it without detail is left | EVT-26, `workflows.md` W-54 |
