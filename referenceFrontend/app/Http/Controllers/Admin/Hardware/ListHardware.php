@@ -15,12 +15,12 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14): everything the
- * organization has attached or placed, by name, each with its kind, where it is, its heartbeat, what it
- * says it is, what it shows and its demonstration. The pieces are read from `listHardware` a page at a
+ * organization has attached or placed, by name, each with its type, its location, its status and when
+ * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
  * time, up to {@see MOST_PAGES} pages; the page says so where more were left unread. While the page is
  * open, readAgain.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
  * puts the new table in place of the old. For a person who may manage hardware, each piece is set up,
- * told what to show, put in a demonstration, cut off and retired here, and a piece is added.
+ * given its screen, put in a demonstration, revoked and retired here, and a piece is added.
  */
 final readonly class ListHardware
 {
@@ -37,7 +37,7 @@ final readonly class ListHardware
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $access  Whether the person may manage hardware.
-     * @param  ClockInterface  $clock  Now, for how long ago each piece was heard.
+     * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  Factory  $views  Blade.
      */
     public function __construct(

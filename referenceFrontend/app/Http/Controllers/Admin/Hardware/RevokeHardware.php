@@ -12,10 +12,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/hardware/{hardwareId}/key`: cut a piece of hardware off, so it stops working at once
+ * `DELETE /admin/hardware/{hardwareId}/key`: revoke a piece of hardware, so it stops working at once
  * (`revokeHardwareKey`, docs/design.md R586). The server may ask the person to confirm it is them.
  */
-final readonly class CutOffHardware
+final readonly class RevokeHardware
 {
     /**
      * @param  ApiClient  $api  The API.
@@ -29,18 +29,18 @@ final readonly class CutOffHardware
     ) {}
 
     /**
-     * Cut it off.
+     * Revoke it.
      *
      * @param  Request  $request  The form.
      * @param  string  $hardwareId  The piece's id.
      */
     public function __invoke(Request $request, string $hardwareId): RedirectResponse
     {
-        $cut = $this->api->revokeHardwareKey($hardwareId);
-        if ($cut instanceof Refusal) {
-            return $this->answers->actionRefused($cut, 'revokeHardwareKey', ['hardwareId' => $hardwareId], $request);
+        $revoked = $this->api->revokeHardwareKey($hardwareId);
+        if ($revoked instanceof Refusal) {
+            return $this->answers->actionRefused($revoked, 'revokeHardwareKey', ['hardwareId' => $hardwareId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.hardware.index'), $cut->name.' is cut off and works no more. Set it up again to bring it back.');
+        return $this->answers->done($this->urls->route('admin.hardware.index'), $revoked->name.' is revoked and works no more. Set it up again to bring it back.');
     }
 }

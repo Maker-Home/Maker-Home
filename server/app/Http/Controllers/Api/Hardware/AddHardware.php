@@ -12,8 +12,8 @@ use App\Services\Hardware\HardwareService;
 use App\Support\Api\Caller;
 
 /**
- * Add a piece of hardware (docs/design.md D38, R586, SEC-59): its name and its kind, placed nowhere, with
- * a set-up code, behind a fresh proof each time. An admin presses Add on the Hardware page.
+ * Add a piece of hardware (docs/design.md D38, R586, SEC-59): its name and its type, with no location,
+ * with a set-up code, behind a fresh proof each time. An admin presses Add on the Hardware page.
  *
  * The answer carries the code this once: the hardware hands it in, by a scan or typed on its set-up
  * page, within ten minutes, and is given its key then, which no person sees. A repeat with the same

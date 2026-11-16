@@ -9,16 +9,16 @@ use App\ApiClient\HardwareKind;
 use App\ApiClient\HardwareState;
 
 /**
- * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14): its kind, where it is
- * and its heartbeat, in plain words. Every word is worked out from what the API answered, and decides
- * nothing.
+ * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14): its type, its
+ * location, its status, when it was last seen and its version, in plain words. Every word is worked out
+ * from what the API answered, and decides nothing.
  */
 final readonly class HardwareWords
 {
     /**
-     * A kind in words.
+     * A type in words.
      *
-     * @param  HardwareKind|string  $kind  The kind, as a case of the client's enum or as the text the API sent.
+     * @param  HardwareKind|string  $kind  The type, as a case of the client's enum or as the text the API sent.
      */
     public static function kind(HardwareKind|string $kind): string
     {
@@ -29,38 +29,72 @@ final readonly class HardwareWords
     }
 
     /**
-     * Where a piece is, in words.
+     * A piece's location, in words.
      *
      * @param  Hardware  $hardware  The piece.
      */
-    public static function where(Hardware $hardware): string
+    public static function location(Hardware $hardware): string
     {
-        return $hardware->place === null ? 'Nowhere yet' : $hardware->place->name;
+        return $hardware->location === null ? 'None' : $hardware->location->name;
     }
 
     /**
-     * Its heartbeat, in words, seen from a moment: whether it is set up, and when it was last heard.
+     * A piece's status, in words: the state the server worked out, or the text of one a newer server
+     * sent, read as words.
      *
      * @param  Hardware  $hardware  The piece.
-     * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
-    public static function heartbeat(Hardware $hardware, \DateTimeInterface $now): string
+    public static function status(Hardware $hardware): string
     {
-        $heard = $hardware->heartbeat->lastHeardAt;
-
-        return match (true) {
-            $hardware->state === HardwareState::Retired => 'Retired',
-            $hardware->state === HardwareState::NotSetUp => 'Not set up',
-            $hardware->state === HardwareState::CutOff => 'Cut off',
-            $hardware->heartbeat->connected => 'Connected',
-            $heard === null => 'Never heard',
-            $hardware->heartbeat->quiet => 'Not heard since '.self::ago($heard, $now),
-            default => 'Heard '.self::ago($heard, $now),
+        return match ($hardware->state) {
+            HardwareState::Online => 'Online',
+            HardwareState::Offline => 'Offline',
+            HardwareState::NotSetUp => 'Not set up',
+            HardwareState::Revoked => 'Revoked',
+            HardwareState::Retired => 'Retired',
+            default => Words::of($hardware->state),
         };
     }
 
     /**
-     * How long ago a moment was, to the second under a minute, as a heartbeat is read.
+     * When a piece was last seen, in words, seen from a moment; null where there is nothing to say: it
+     * was never seen and holds no working key.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  \DateTimeInterface  $now  The moment it is seen from.
+     */
+    public static function lastSeen(Hardware $hardware, \DateTimeInterface $now): ?string
+    {
+        $seen = $hardware->lastSeenAt;
+        if ($seen !== null) {
+            return 'Last seen '.self::ago($seen, $now);
+        }
+
+        return self::hasWorkingKey($hardware) ? 'Never seen' : null;
+    }
+
+    /**
+     * The software a piece runs and its version, in words, or that it is not known.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function version(Hardware $hardware): string
+    {
+        return $hardware->software === null ? 'Unknown' : trim($hardware->software->name.' '.($hardware->software->version ?? ''));
+    }
+
+    /**
+     * Whether a key of a piece works: it is online or offline.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function hasWorkingKey(Hardware $hardware): bool
+    {
+        return $hardware->state === HardwareState::Online || $hardware->state === HardwareState::Offline;
+    }
+
+    /**
+     * How long ago a moment was, to the second under a minute.
      *
      * @param  \DateTimeInterface  $then  The moment.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
@@ -84,6 +118,6 @@ final readonly class HardwareWords
      */
     public static function mayBeSetUp(Hardware $hardware): bool
     {
-        return $hardware->state === HardwareState::NotSetUp || $hardware->state === HardwareState::CutOff;
+        return $hardware->state === HardwareState::NotSetUp || $hardware->state === HardwareState::Revoked;
     }
 }

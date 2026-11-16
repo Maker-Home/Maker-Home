@@ -41,6 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
@@ -111,6 +112,7 @@ abstract class AccessTestCase extends ApiTestCase
         $n = self::$addresses++;
         $this->address = '2001:db8:54:'.dechex($n + 1).'::1';
         $this->withServerVariables(['REMOTE_ADDR' => $this->address]);
+        BuildingNetwork::allowLoopback($this->address);
     }
 
     /**

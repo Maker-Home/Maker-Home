@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Support\IntegrationKeys;
 
 use App\Enums\SettingType;
+use App\Support\RateLimits\IpRange;
 use App\Support\SettingDeclaration;
+use Closure;
 
 /**
  * The settings of the integration keys part (docs/design.md SEC-28, PRM-12, D154).
@@ -21,6 +23,10 @@ use App\Support\SettingDeclaration;
  *
  * How many minutes a demonstration lasts where the admin who sets it gives no end (R576): from one
  * minute to a day, the furthest ahead any demonstration's end is set.
+ *
+ * The building's network (SEC-60): the addresses and ranges a hardware's key works from, at most
+ * {@see MOST_BUILDING_NETWORK_RANGES}, each as `192.0.2.1/24` or a single address. The list starts
+ * empty, so no hardware's key works until someone names the network on purpose.
  */
 final readonly class IntegrationKeySettings
 {
@@ -54,6 +60,12 @@ final readonly class IntegrationKeySettings
     /** The minutes until the setting is changed: two hours. */
     public const int DEFAULT_DEMONSTRATION_MINUTES = 120;
 
+    /** The addresses and ranges of the building's own network: a list of text. */
+    public const string BUILDING_NETWORK_RANGES = 'buildingNetworkRanges';
+
+    /** The most entries the building's network may list. */
+    public const int MOST_BUILDING_NETWORK_RANGES = 32;
+
     /**
      * The declarations.
      *
@@ -66,6 +78,48 @@ final readonly class IntegrationKeySettings
             new SettingDeclaration(self::VOLUME_HISTORY_DAYS, SettingType::Integer, self::DEFAULT_VOLUME_HISTORY_DAYS),
             new SettingDeclaration(self::VOLUME_FACTOR, SettingType::Integer, self::DEFAULT_VOLUME_FACTOR),
             new SettingDeclaration(self::DEMONSTRATION_MINUTES, SettingType::Integer, self::DEFAULT_DEMONSTRATION_MINUTES),
+            new SettingDeclaration(self::BUILDING_NETWORK_RANGES, SettingType::Structured, []),
         ];
+    }
+
+    /**
+     * The check of the building's network: a list of at most {@see MOST_BUILDING_NETWORK_RANGES} texts,
+     * each an address or a range of addresses.
+     *
+     * @return Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function buildingNetworkCheck(): Closure
+    {
+        return static function (string|int|bool|array $value): ?string {
+            if (! is_array($value) || ! array_is_list($value) || count($value) > self::MOST_BUILDING_NETWORK_RANGES) {
+                return 'This setting is a list of at most '.self::MOST_BUILDING_NETWORK_RANGES.' IP addresses or ranges.';
+            }
+            foreach ($value as $range) {
+                if (! is_string($range) || IpRange::parse($range) === null) {
+                    return 'Each entry is an IP address or a range of them, such as 192.0.2.1/24.';
+                }
+            }
+
+            return null;
+        };
+    }
+
+    /**
+     * The ranges of the building's network a setting's value lists, leaving out what is not a range.
+     *
+     * @param  array<array-key, mixed>  $value  The setting's value.
+     * @return list<IpRange>
+     */
+    public static function buildingNetwork(array $value): array
+    {
+        $ranges = [];
+        foreach ($value as $text) {
+            $range = is_string($text) ? IpRange::parse($text) : null;
+            if ($range !== null) {
+                $ranges[] = $range;
+            }
+        }
+
+        return $ranges;
     }
 }

@@ -161,6 +161,7 @@ final class RefusalCodes
         'claimNeedsOwnAddress' => 422,
         'claimInvitationRefused' => 409,
         // The hardware part.
-        'hardwareWorking' => 422,
+        'alreadySetUp' => 422,
+        'addressNotAllowed' => 403,
     ];
 }

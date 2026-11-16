@@ -14,9 +14,12 @@ use App\Models\People\Person;
 use App\Models\PrintedCodes\PrintedCode;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Settings\StoredSettings;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PrintedCodes\PrintedCodeText;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
+use Tests\Support\Hardware\BuildingNetwork;
 
 /**
  * The samples a reader on a bench needs (docs/design.md ACC-4, ACC-8, D209), as `mh db load-samples` makes
@@ -24,7 +27,9 @@ use Database\Fixtures\SampleAdminFixture;
  * access check, made by the sample admin and not expected to call; one sample person in each standing the check answers for a person, each with one code of a
  * known text that resolves to them, and one more code, revoked, that resolves to nobody. Loading them
  * twice makes the set once, each person stays in their standing years on, and the command prints the key
- * and each code with its label, and that anyone who can reach the server can use them, each time.
+ * and each code with its label, and that anyone who can reach the server can use them, each time. The
+ * building's network that lists nothing is set to a development site's, so the bench reader is answered
+ * from an address of the containers' network, and a list someone set is kept.
  */
 final class AccessBenchFixtureTest extends PrintedCodesTestCase
 {
@@ -100,5 +105,27 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareKind::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->kindOf(), $reader->screen()->layout]);
         $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
+    }
+
+    public function test_after_the_sample_load_the_bench_readers_key_reads_its_state_from_a_development_sites_network(): void
+    {
+        BuildingNetwork::set([]);
+        $stored = $this->app->make(StoredSettings::class);
+
+        $this->runCommand('mh:db:load-samples');
+
+        $stored->refresh();
+        $this->assertSame(AccessBenchFixture::BUILDING_NETWORK, $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));
+        $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(200)
+            ->assertJsonPath('name', AccessBenchFixture::KEY_NAME)->assertJsonPath('hardware.state', 'online')->assertJsonPath('expectedEverySeconds', 30);
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+
+        BuildingNetwork::set(['192.0.2.0/24']);
+        $this->runCommand('mh:db:load-samples');
+        $stored->refresh();
+        $this->assertSame(['192.0.2.0/24'], $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES), 'A list someone set is kept.');
     }
 }

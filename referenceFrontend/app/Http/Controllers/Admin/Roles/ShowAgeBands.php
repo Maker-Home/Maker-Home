@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * AGE-3, PRM-9): where the setting `ageBands` draws the lines, and which permissions of the catalogue a
  * relationship that holds only under 18 gives. The bands are changed on the settings screen, linked for a
  * person the API says may read the settings. A band's default line for a new device, area or course
- * comes with the devices, areas and courses. A refused read of the setting is shown in its card alone.
+ * comes with the tools, areas and courses. A refused read of the setting is shown in its card alone.
  */
 final readonly class ShowAgeBands
 {

@@ -24,11 +24,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
+use Tests\Support\Hardware\BuildingNetwork;
 
 /**
  * The base of the hardware part's integration and operation tests, on the integration keys part's base:
  * a person acting, fresh proofs the test gives, real callers and the real permission function over real
- * roles, and each call a request of its own.
+ * roles, and each call a request of its own. A hardware's key works from the address the test
+ * calls from.
  */
 abstract class HardwareTestCase extends IntegrationKeysTestCase
 {
@@ -40,6 +42,7 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
         foreach ([HardwareService::class, HardwareAnswers::class] as $holdsKeys) {
             $this->app->forgetInstance($holdsKeys);
         }
+        BuildingNetwork::allowLoopback($this->address);
     }
 
     /**

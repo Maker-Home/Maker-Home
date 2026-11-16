@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
-use App\Enums\Hardware\HardwarePlaceKind;
+use App\Enums\Hardware\HardwareLocationType;
 
 /**
  * The kinds of hardware (docs/design.md D38, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareKinds`.
  *
  * Hardware is what the organization attaches or places, and each piece is of one kind. A kind is the one
- * place its facts are said: its shape, which is the permissions its key holds and no other; where it may
- * be placed; how often it is expected to be heard from; and that it works only from the building's own
- * network. An operation never names a kind, so a kind added here is served by every operation as it is.
+ * place its facts are said: its shape, which is the permissions its key holds and no other; the types of
+ * thing it may be located at; its pace, how often it is expected to call at least; and that it works
+ * only from the building's own network. An operation never names a kind, so a kind added here is served by every operation as it is.
  */
 enum HardwareKind: string
 {
@@ -36,20 +36,21 @@ enum HardwareKind: string
     }
 
     /**
-     * Where hardware of this kind may be placed. Until tools and areas are records, every piece is placed
-     * nowhere.
+     * The types of thing hardware of this kind may be located at. Until tools and areas are records,
+     * every piece has no location.
      *
-     * @return list<HardwarePlaceKind>
+     * @return list<HardwareLocationType>
      */
-    public function placedAt(): array
+    public function locationTypes(): array
     {
         return match ($this) {
-            self::Reader => [HardwarePlaceKind::Tool, HardwarePlaceKind::Area],
+            self::Reader => [HardwareLocationType::Tool, HardwareLocationType::Area],
         };
     }
 
     /**
-     * How often hardware of this kind is expected to be heard from at least, in seconds.
+     * Its pace: how often hardware of this kind is expected to call at least, in seconds. A piece not
+     * seen for longer than this and ten seconds is offline, and its key reads this as its own.
      */
     public function expectedEverySeconds(): int
     {

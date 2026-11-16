@@ -128,7 +128,7 @@ final class Hardware
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['hardwareWorking'],
+            'refusals' => ['alreadySetUp'],
             'answerStatus' => 201,
         ],
     ];

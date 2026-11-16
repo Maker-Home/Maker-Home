@@ -18,7 +18,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Hardware\HardwarePlaceKind;
+use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Integrations\ListedCapability;
 use App\Support\Api\RefusalResponse;
 use App\Support\Contract\ContractError;
@@ -178,7 +178,7 @@ final readonly class CatalogueBlock
             ]),
             'hardwareKinds' => fn (): array => $this->each(HardwareKind::class, static fn (HardwareKind $kind): array => [
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $kind->permissions()),
-                'placedAt' => array_map(static fn (HardwarePlaceKind $place): string => $place->value, $kind->placedAt()),
+                'locationTypes' => array_map(static fn (HardwareLocationType $type): string => $type->value, $kind->locationTypes()),
                 'expectedEverySeconds' => $kind->expectedEverySeconds(),
                 'buildingNetworkOnly' => $kind->buildingNetworkOnly(),
             ]),

@@ -71,7 +71,7 @@ Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invo
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::HardwareWorking),
+    DeclareRefusals::using(RefusalCode::AlreadySetUp),
     AnswerStatus::using(201),
 ]);
 Route::delete('/hardware/{hardwareId}/key', [RevokeHardwareKey::class, '__invoke'])->middleware([

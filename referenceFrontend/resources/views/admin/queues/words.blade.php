@@ -14,6 +14,7 @@
             'wrongPassword' => 'Wrong passwords from one IP address',
             'wrongPasswordForAddress' => 'Wrong passwords for one sign-in email',
             'keyNewAddress' => 'A key used from a new IP address',
+            'keyOutsideBuilding' => 'Hardware that does not work: it called from outside the building\'s network',
             'permissionRefused' => 'Tried something without permission',
             'keyUnusualVolume' => 'A key far busier than usual',
             'keyPasswordChecksOverLimit' => 'A site checked too many passwords',

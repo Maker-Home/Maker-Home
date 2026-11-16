@@ -6,6 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HardwareKind;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
@@ -16,6 +17,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
 use App\Support\Hardware\Screen;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
@@ -32,7 +34,10 @@ use Illuminate\Database\ConnectionInterface;
  * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
  * holds the reader's shape, `access.check.start`, and is not marked as expected to call, so a machine with
  * no reader announces no quiet key. When it is added it is given the words it shows while it waits, once,
- * so words an admin changes later are kept. A database whose sample key was made before readers were
+ * so words an admin changes later are kept. The building's network is set to every private and loopback
+ * range ({@see BUILDING_NETWORK}), where it lists nothing yet, so the bench reader is answered on the
+ * development site, by the address of this machine or of the containers' own network; a list someone
+ * set is kept. A database whose sample key was made before readers were
  * hardware had the key made a reader by its upgrade, so the key is found and left as it is. Each person stays in their standing for years, whatever the day:
  * a member in good standing is paid for years ahead, one in grace is under a plan whose grace lasts
  * years, a lapsed one stays so until someone acts, and one whose joining is not finished
@@ -91,6 +96,11 @@ final readonly class AccessBenchFixture
     /** The layout the sample reader's key is told to show. */
     public const string SCREEN_LAYOUT = 'welcome';
 
+    /**
+     * The building's network of a development site: loopback and every private range, of both versions.
+     */
+    public const array BUILDING_NETWORK = ['127.0.0.0/8', '::1', '192.0.2.1/8', '192.0.2.1/12', '192.0.2.1/16', 'fc00::/7'];
+
     /** The label every sample code is given. */
     public const string LABEL = 'Sample tag';
 
@@ -109,6 +119,8 @@ final readonly class AccessBenchFixture
      * @param  Suspensions  $suspensions  Suspends a person.
      * @param  PrintedCodes  $codes  Makes and revokes the codes.
      * @param  MembershipDays  $days  Today.
+     * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
+     * @param  SettingFixture  $setting  Sets the building's network.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -121,6 +133,8 @@ final readonly class AccessBenchFixture
         private Suspensions $suspensions,
         private PrintedCodes $codes,
         private MembershipDays $days,
+        private SettingsReader $settings,
+        private SettingFixture $setting,
     ) {}
 
     /**
@@ -138,6 +152,9 @@ final readonly class AccessBenchFixture
             if ($this->keys->liveKeyOf(self::KEY) === null) {
                 $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareKind::Reader, self::text(self::KEY), $admin);
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
+            }
+            if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
+                $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
             }
             $made = array_filter(array_keys(self::PEOPLE), fn (string $code): bool => $this->codes->ofText(self::code($code)) === null);
             $plan = null;

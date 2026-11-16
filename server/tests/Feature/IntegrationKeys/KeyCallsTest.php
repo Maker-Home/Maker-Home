@@ -29,13 +29,13 @@ use Tests\Support\StaticSettings;
 /**
  * A key presented in `MH-Integration-Key` (docs/design.md API-22, API-17, SEC-54, PRM-14, INT-14,
  * SEC-7): a live key is the caller, alone or beside a person's token, and is stamped as having called at
- * most once a minute; a wrong secret behind a right short id, a revoked key, a key past its end and a
+ * most once every ten seconds; a wrong secret behind a right short id, a revoked key, a key past its end and a
  * replaced key's old text are refused at once and counted as refused credentials; a key alone never
  * reaches what needs a person; and a stated address is believed from a frontend's key and from no other.
  */
 final class KeyCallsTest extends IntegrationKeysTestCase
 {
-    public function test_a_live_key_calls_alone_and_is_stamped_at_most_once_a_minute(): void
+    public function test_a_live_key_calls_alone_and_is_stamped_at_most_once_every_ten_seconds(): void
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
@@ -43,10 +43,10 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $first = now()->utc();
 
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($made['key']))->assertStatus(200);
-        $this->travel(30)->seconds();
+        $this->travel(9)->seconds();
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
             ->assertStatus(200)->assertJsonPath('lastCalledAt', $first->format('Y-m-d\TH:i:s\Z'));
-        $this->travel(31)->seconds();
+        $this->travel(1)->seconds();
         $second = now()->utc();
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))->assertStatus(200);
 
@@ -299,7 +299,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         }
     }
 
-    public function test_a_stamp_inside_the_minute_locks_no_row(): void
+    public function test_a_stamp_inside_ten_seconds_locks_no_row(): void
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
@@ -307,7 +307,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $health = $this->app->make(KeyHealth::class);
         $health->stamp($key, null);
-        $this->travel(10)->seconds();
+        $this->travel(9)->seconds();
 
         $lockedByUs = DB::transaction(static function () use ($health, $key): bool {
             $health->stamp($key, null);
@@ -315,7 +315,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
             return (bool) DB::selectOne('SELECT xmax::text = (pg_current_xact_id()::text) AS locked FROM key_activity WHERE integration_key_id = ?', [$key->id])?->locked;
         });
 
-        $this->assertFalse($lockedByUs, 'A call inside the minute neither writes nor locks the stamp row.');
+        $this->assertFalse($lockedByUs, 'A call inside ten seconds neither writes nor locks the stamp row.');
         $this->assertSame(1, DB::table('key_activity')->where('integration_key_id', $key->id)->count());
     }
 

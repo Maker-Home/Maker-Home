@@ -13,7 +13,7 @@ final readonly class AddHardwareRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  What the hardware is called, as people there know it.
-     * @param  HardwareKind  $kind  Its kind, which says what its key may do and where it may be placed. It is not changed afterwards.
+     * @param  HardwareKind  $kind  Its type, which says what its key may do and where it may be located. It is not changed afterwards.
      */
     public function __construct(
         public string $name,

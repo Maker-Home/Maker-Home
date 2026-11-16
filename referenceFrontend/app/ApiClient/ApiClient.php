@@ -7223,25 +7223,21 @@ final readonly class ApiClient
      *
      * `GET /api/v1/hardware`, permission access.hardware.view.
      *
-     * @param  HardwareKind|null  $kind  Only hardware of this kind.
-     * @param  HardwareState|null  $state  Only hardware that stands so now.
-     * @param  bool|null  $quiet  Only hardware that has, or has not, gone quiet. Only working hardware can have gone quiet.
+     * @param  HardwareKind|null  $kind  Only hardware of this type.
+     * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listHardware(?HardwareKind $kind = null, ?HardwareState $state = null, ?bool $quiet = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
+    public function listHardware(?HardwareKind $kind = null, ?string $state = null, ?string $cursor = null, ?int $limit = null): HardwareList|Refusal
     {
         $query = [];
         if ($kind !== null) {
             $query['kind'] = $kind->value;
         }
         if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($quiet !== null) {
-            $query['quiet'] = $quiet ? 'true' : 'false';
+            $query['state'] = $state;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -7379,7 +7375,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Cut a piece of hardware off.
+     * Revoke a piece of hardware's key.
      *
      * `DELETE /api/v1/hardware/{hardwareId}/key`, permission access.hardware.manage.
      *

@@ -31,6 +31,12 @@ enum SecurityEventKind: string
     /** An integration key calling from an address it has not called from before (SEC-28). */
     case KeyNewAddress = 'keyNewAddress';
 
+    /**
+     * A hardware's key refused for calling from outside the building's network, or through the tunnel
+     * (SEC-60), counted against the key and the caller's address: the hardware does not work from there.
+     */
+    case KeyOutsideBuilding = 'keyOutsideBuilding';
+
     /** A caller the permission function refused an operation (SEC-28), counted against the caller. */
     case PermissionRefused = 'permissionRefused';
 

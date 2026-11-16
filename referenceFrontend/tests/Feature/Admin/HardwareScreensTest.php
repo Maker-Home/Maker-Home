@@ -10,10 +10,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The Hardware page (docs/design.md D38, R586, R519, R576, INT-14), with the client faked: each piece
- * with its kind, where it is, its heartbeat in plain words and whether it is overdue, what it says it is,
- * what it shows and its demonstration; Set up offered only where the server takes it, and a sentence for
- * a piece that works; adding a piece and starting a set-up, each through the dialog that confirms it is
- * you, show the code once; cutting off and retiring; the form of what it shows; starting a demonstration
+ * with its type, its location, its status in plain words and when it was last seen, its version, its
+ * screen and its demonstration; Set up offered only where the server takes it, and a sentence for a
+ * piece that is set up; adding a piece and starting a set-up, each through the dialog that confirms it
+ * is you, show the code once; revoking and retiring; the form of its screen; starting a demonstration
  * and ending one; the page marked to be read again; the entry of the Access group; and the Readers page
  * gone. A system admin and a shop steward each see what the server answers them.
  */
@@ -44,20 +44,23 @@ final class HardwareScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Hardware');
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardware')[0]['query']);
         $page->assertSee('Everything attached or placed here: readers, tablets, stations and screens.');
-        $page->assertSeeInOrder(['Name', 'Type', 'Where', 'Heartbeat', 'Version', 'Screen', 'Demonstration']);
-        $page->assertDontSee('Kind')->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words');
-        $page->assertSeeInOrder(['Front door', 'Reader', 'Nowhere yet', 'Heard 8 seconds ago', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Cut off']);
-        $page->assertDontSee('Cut it off first')->assertDontSee('set it up again');
-        $page->assertSeeInOrder(['Laser 1', 'Not heard since 6 minutes ago', 'Overdue', 'In a demonstration', 'Laser cutter, until', 'It lets nobody in until the demonstration ends.']);
+        $page->assertSeeInOrder(['Name', 'Type', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']);
+        $page->assertDontSee('Kind')->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words')->assertDontSee('Heartbeat')->assertDontSee('Where')
+            ->assertDontSee('Overdue')->assertDontSee('Cut off')->assertDontSee('heard')->assertDontSee('Change what it shows');
+        $page->assertSeeInOrder(['Front door', 'Reader', 'None', 'Online', 'Last seen 8 seconds ago', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Edit screen', 'Revoke']);
+        $page->assertDontSee('Revoke it first')->assertDontSee('set it up again');
+        $page->assertSeeInOrder(['Laser 1', 'Offline', 'Last seen 6 minutes ago', 'Unknown', 'In a demonstration', 'Laser cutter, until', 'It lets nobody in until the demonstration ends.']);
+        $page->assertSeeInOrder(['Mill', 'Online', 'Never seen', 'Unknown']);
         $page->assertSeeInOrder(['New reader', 'Not set up', 'A set-up code works until', 'Set up']);
-        $page->assertSeeInOrder(['Old door', 'Cut off', 'Not reported yet', 'Default', 'Set up']);
+        $page->assertSeeInOrder(['Old door', 'Revoked', 'Last seen 2 hours ago', 'Unknown', 'Default', 'Set up']);
         $page->assertSeeInOrder(['Gone reader', 'Retired']);
         $page->assertSee('data-mh-read-again="5"', false)->assertSee('/assets/readAgain.js', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal', false);
-        $page->assertSee('Moving hardware to a tool, a room or an event is not built yet');
-        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="setUpHardware"'), 'Set up is offered for the piece not set up and the piece cut off alone.');
-        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="cutOffHardware"'), 'Cut off is offered for working pieces alone.');
-        $this->assertSame(4, substr_count((string) $page->getContent(), 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
+        $page->assertSee('Moving hardware to a tool or a room is not built yet, so no piece has a location for now.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="setUpHardware"'), 'Set up is offered for the piece not set up and the piece revoked alone.');
+        $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="revokeHardware"'), 'Revoke is offered for pieces online or offline alone.');
+        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'class="badge me-1 bg-warning"'), 'The offline piece alone has the dot of offline.');
         $page->assertDontSee('/admin/readers', false);
     }
 
@@ -70,7 +73,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Front door')->assertDontSee('Laser 1');
-        foreach (['addHardware', 'setUpHardware', 'cutOffHardware', 'retireHardware', 'changeScreen', 'startDemonstration'] as $testid) {
+        foreach (['addHardware', 'setUpHardware', 'revokeHardware', 'retireHardware', 'editScreen', 'startDemonstration'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);
         }
     }
@@ -131,7 +134,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware'));
     }
 
-    public function test_setting_up_shows_the_new_code_once_and_a_piece_that_works_is_told_to_be_cut_off_first(): void
+    public function test_setting_up_shows_the_new_code_once_and_a_piece_set_up_is_told_to_be_revoked_first(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('old');
@@ -139,31 +142,32 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/hardware/'.$id.'/setUps')->assertStatus(201)->assertSee('mhs_ABCDEFGHJKMN')->assertSee('It is shown this once and never again.')->assertSee('data-testid="setUpQr"', false);
 
-        $working = A::id('front');
-        $this->api->answer('POST', '/api/v1/hardware/'.$working.'/setUps', 422, A::refusal('hardwareWorking', 'This hardware is working. Cut it off first to set it up again.'));
-        $this->from('/admin/hardware')->post('/admin/hardware/'.$working.'/setUps')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::REFUSAL);
+        $setUp = A::id('front');
+        $this->api->answer('POST', '/api/v1/hardware/'.$setUp.'/setUps', 422, A::refusal('alreadySetUp', 'This hardware is already set up. Revoke it first to set it up again.'));
+        $this->from('/admin/hardware')->post('/admin/hardware/'.$setUp.'/setUps')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::REFUSAL);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
-        $this->get('/admin/hardware')->assertSee('This hardware is working. Cut it off first to set it up again.');
+        $this->get('/admin/hardware')->assertSee('This hardware is already set up. Revoke it first to set it up again.');
     }
 
-    public function test_cutting_off_and_retiring_say_what_was_done(): void
+    public function test_revoking_and_retiring_say_what_was_done(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('front');
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/key', 200, $this->piece('front', 'Front door', 'cutOff'));
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/key', 200, $this->piece('front', 'Front door', 'revoked'));
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
-        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is cut off and works no more. Set it up again to bring it back.');
+        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is revoked and works no more. Set it up again to bring it back.');
         $this->from('/admin/hardware')->delete('/admin/hardware/'.$id)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is retired. It works no more and stays on the list.');
     }
 
-    public function test_the_form_of_what_it_shows_is_filled_in_and_sends_the_lines_in_their_order(): void
+    public function test_the_screen_form_is_filled_in_and_sends_the_lines_in_their_order(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']]] + $this->piece('front', 'Front door'));
         $form = $this->get('/admin/hardware/'.$id.'/screen');
         self::assertAdminPage($form);
+        $form->assertSee('Edit screen')->assertSee('Save screen');
         $form->assertSee('value="welcome"', false)->assertSee('value="heading"', false)->assertSee('name="_method" value="PUT"', false);
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']]] + $this->piece('front', 'Front door'));
 
@@ -203,18 +207,19 @@ final class HardwareScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The pieces the list answers: two that work, one in a demonstration and overdue; one not set up
-     * with a code waiting; one cut off; one retired.
+     * The pieces the list answers: two online, one of them never seen; one offline in a demonstration;
+     * one not set up with a code waiting; one revoked; one retired.
      *
      * @return list<array<string, mixed>>
      */
     private function pieces(): array
     {
         return [
-            ['heartbeat' => ['lastHeardAt' => $this->at('-8 seconds'), 'connected' => false, 'expectedEverySeconds' => 30, 'quiet' => false], 'saysItIs' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'),
-            ['heartbeat' => ['lastHeardAt' => $this->at('-6 minutes'), 'connected' => false, 'expectedEverySeconds' => 30, 'quiet' => true], 'demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+1 hour')]] + $this->piece('laser', 'Laser 1'),
+            ['lastSeenAt' => $this->at('-8 seconds'), 'software' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'),
+            ['lastSeenAt' => $this->at('-6 minutes'), 'demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+1 hour')]] + $this->piece('laser', 'Laser 1', 'offline'),
+            $this->piece('mill', 'Mill'),
             ['setUpEndsAt' => $this->at('+9 minutes')] + $this->piece('new', 'New reader', 'notSetUp'),
-            $this->piece('old', 'Old door', 'cutOff'),
+            ['lastSeenAt' => $this->at('-2 hours')] + $this->piece('old', 'Old door', 'revoked'),
             $this->piece('gone', 'Gone reader', 'retired'),
         ];
     }
@@ -227,11 +232,11 @@ final class HardwareScreensTest extends AdminScreenTestCase
      * @param  string  $state  Where it stands.
      * @return array<string, mixed>
      */
-    private function piece(string $word, string $name, string $state = 'working'): array
+    private function piece(string $word, string $name, string $state = 'online'): array
     {
         return [
-            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'kind' => 'reader', 'place' => null, 'state' => $state, 'setUpEndsAt' => null,
-            'heartbeat' => ['lastHeardAt' => null, 'connected' => false, 'expectedEverySeconds' => 30, 'quiet' => false], 'saysItIs' => null,
+            'id' => A::id($word), 'name' => $name, 'createdAt' => $this->at('-1 day'), 'kind' => 'reader', 'location' => null, 'state' => $state, 'setUpEndsAt' => null,
+            'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
     }

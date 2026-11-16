@@ -25,7 +25,7 @@ use App\Support\Access\AccessQuestion;
  * one reason is the suspension. An admin role lets nobody in yet. The moment may be past or to come, and
  * is answered from what held on its day.
  *
- * What is guarded joins the question when devices and areas are built, and each later step of ACC-2 is
+ * What is guarded joins the question when tools and areas are built, and each later step of ACC-2 is
  * one more step of this class, taken in its place in the order: never a second path.
  */
 final readonly class AccessDecision

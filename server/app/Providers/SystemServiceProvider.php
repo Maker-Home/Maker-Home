@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Notifications\Channel;
 use App\Http\Controllers\System\SecurityContactFile;
 use App\Http\Controllers\System\SpecificationPage;
+use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
@@ -195,11 +196,13 @@ final class SystemServiceProvider extends ServiceProvider
         Route::get(self::SPECIFICATION_PAGE, SpecificationPage::class)->middleware([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
+            CheckKeyNetwork::class,
             RateLimit::using(RateLimitClass::PublicReading),
         ]);
         Route::get(SecurityContactFile::ADDRESS, SecurityContactFile::class)->middleware([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
+            CheckKeyNetwork::class,
             RateLimit::using(RateLimitClass::PublicReading),
         ]);
 

@@ -30,7 +30,7 @@ final readonly class LimitWords
             RateLimitClass::SignedInMember => 'Members on their own pages',
             RateLimitClass::Admin => 'Admins at work',
             RateLimitClass::Integration => 'Integration keys',
-            RateLimitClass::AccessCheck => 'Door and device readers',
+            RateLimitClass::AccessCheck => 'Door and tool readers',
             RateLimitClass::IncomingNotification => 'Incoming webhooks',
             RateLimitClass::HardwareSetUp => 'Setting up hardware',
             null => Words::of($class),

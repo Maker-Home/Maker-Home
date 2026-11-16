@@ -41,10 +41,10 @@ test('a reader is added in a modal, which closes for the fresh proof, and its se
     await page.getByRole('link', { name: 'Back to the hardware' }).click();
     const row = page.getByTestId('hardwareRow').filter({ hasText: name });
     await expect(row).toHaveCount(1);
-    await expect(row.getByTestId('hardwareHeartbeat')).toContainText('Not set up');
-    await expect(row.getByTestId('hardwareWhere')).toHaveText('Nowhere yet');
+    await expect(row.getByTestId('hardwareStatus')).toContainText('Not set up');
+    await expect(row.getByTestId('hardwareLocation')).toHaveText('None');
     await expect(row.getByTestId('setUpHardware')).toBeVisible();
-    await expect(row.getByTestId('cutOffHardware')).toHaveCount(0);
+    await expect(row.getByTestId('revokeHardware')).toHaveCount(0);
     expect(await page.content()).not.toContain(code);
 });
 

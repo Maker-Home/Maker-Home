@@ -25,6 +25,7 @@ use App\Support\Hardware\Screen;
 use App\Support\Hardware\SetUpCodeText;
 use App\Support\Hardware\SetUpStarted;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\IntegrationKeys\KeyHealthFacts;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -37,27 +38,27 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The hardware (docs/design.md D38, R586, R519, R576, INT-14): the one place a piece is added, set up,
- * changed, cut off and retired, told what to show and put in a demonstration, found and listed, and
+ * changed, revoked and retired, told what to show and put in a demonstration, found and listed, and
  * where what its keys say of it is worked out.
  *
  * Adding a piece makes its record and a set-up code. A code is {@see SetUpCodeText}: shown once, kept as
  * its fingerprint alone, good once and for {@see SET_UP_MINUTES} minutes, and a new code takes the place
- * of one that waits. A code is made only for a piece that holds no working key: one that works is cut off
- * first. The key is made only when the hardware hands its code in, by the system, holding the kind's
+ * of one that waits. A code is made only for a piece that holds no working key: one that is set up is
+ * revoked first. The key is made only when the hardware hands its code in, by the system, holding the kind's
  * permissions, so no person ever sees it; any key the hardware still had is revoked then. Handing a code in reads the hardware again under a lock and uses the code in the same
  * transaction as the key is made, so of two hand-ins at once one makes the key and the other finds the
  * code used.
  *
- * Cutting off revokes the key, and the record stays: setting it up again brings it back. Retiring is for
+ * Revoking revokes the key, and the record stays: setting it up again brings it back. Retiring is for
  * hardware that is gone: its key is revoked, a waiting code stops working, and nothing is done with it
  * any more but reading it. Every act reads the piece again under a lock inside its transaction and
  * decides from that copy, and writes nothing where nothing changes, so one change is one audit entry
  * under whoever made it.
  *
- * Where a piece stands is worked out from its record and its keys and is never stored: retired, working
- * while a key of it works, cut off where it had keys and none works, and otherwise not set up. It has
- * gone quiet when it works and has not been heard from in the time its kind is expected to be heard
- * within and the minute a stamp may lag the call it records ({@see KeyHealth}).
+ * Where a piece stands is worked out from its record and its keys and is never stored, by the first that
+ * fits: retired; not set up where no key was ever made for it; revoked where it had keys and none works;
+ * offline where its working key was last seen, or made where never seen, longer ago than its type's pace
+ * and the ten seconds a stamp may lag the call it records ({@see KeyHealth}); and otherwise online.
  */
 final readonly class HardwareService
 {
@@ -93,7 +94,7 @@ final readonly class HardwareService
     ) {}
 
     /**
-     * Add a piece of hardware, placed nowhere, with a set-up code. The caller has its actor set.
+     * Add a piece of hardware, with no location, with a set-up code. The caller has its actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  HardwareKind  $kind  Its kind.
@@ -179,15 +180,15 @@ final readonly class HardwareService
 
     /**
      * Start setting a piece up: a new set-up code, in place of any that waits. Only a piece that holds no
-     * working key is set up, so a key is replaced by cutting the piece off first. The caller has its
-     * actor set.
+     * working key is set up, so a key is replaced by revoking the piece first. The caller has its actor
+     * set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @param  PublicId  $byId  Who starts it, a person on record, who becomes the maker of the key it
      *                          brings.
      * @return SetUpStarted|Refusal The code, or a refusal with code `notFound` for a piece that is
-     *                              retired, or gone, by the time it is locked, or `hardwareWorking` for
-     *                              one that holds a working key.
+     *                              retired, or gone, by the time it is locked, or `alreadySetUp` for
+     *                              one that holds a working key, online or offline.
      *
      * @throws \LogicException When nobody on record has that id.
      */
@@ -200,10 +201,10 @@ final readonly class HardwareService
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
             }
-            if ($this->factsOf([$locked])[$locked->id]->state === HardwareState::Working) {
+            if ($this->factsOf([$locked])[$locked->id]->state->hasWorkingKey()) {
                 return new Refusal(
-                    RefusalCode::HardwareWorking,
-                    'This hardware is working. Cut it off first to set it up again.',
+                    RefusalCode::AlreadySetUp,
+                    'This hardware is already set up. Revoke it first to set it up again.',
                     'The hardware holds a working key, and a set-up code is made only for hardware that holds none (R586).',
                 );
             }
@@ -257,14 +258,14 @@ final readonly class HardwareService
     }
 
     /**
-     * Cut a piece off: its key is revoked, now, and a waiting code is left to be used. A piece with no
-     * key that works is left as it is. The caller has its actor set.
+     * Revoke a piece: its key is revoked, now, and a waiting code is left to be used. A piece with no key
+     * that works is left as it is. The caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one gone
      *                          by the time it is locked.
      */
-    public function cutOff(Hardware $hardware): Hardware|Refusal
+    public function revokeKey(Hardware $hardware): Hardware|Refusal
     {
         return $this->database->transaction(function () use ($hardware): Hardware|Refusal {
             $locked = $this->locked($hardware);
@@ -408,23 +409,24 @@ final readonly class HardwareService
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?HardwareKind  $kind  Only hardware of this kind; null for every kind.
-     * @param  ?HardwareState  $state  Only hardware that stands so; null for every state.
-     * @param  ?bool  $quiet  Only hardware that has, or has not, gone quiet; null for both.
+     * @param  list<HardwareState>  $states  Only hardware that stands in one of these; none for every state.
      * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?HardwareKind $kind, ?HardwareState $state, ?bool $quiet): Page|Refusal
+    public function page(PageRequest $page, ?HardwareKind $kind, array $states): Page|Refusal
     {
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
         $query = Hardware::query();
         if ($kind !== null) {
             $query->where('kind', $kind->value);
         }
-        if ($state !== null) {
-            $this->whereState($query, $state, $now);
-        }
-        if ($quiet !== null) {
-            [$sql, $bindings] = $this->quietCondition($now);
-            $quiet ? $query->whereRaw("({$sql})", $bindings) : $query->whereRaw("NOT ({$sql})", $bindings);
+        if ($states !== []) {
+            $query->where(function (Builder $either) use ($states, $now): void {
+                foreach ($states as $state) {
+                    $either->orWhere(function (Builder $one) use ($state, $now): void {
+                        $this->whereState($one, $state, $now);
+                    });
+                }
+            });
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderBy('name')->orderBy('id');
@@ -435,7 +437,7 @@ final readonly class HardwareService
 
     /**
      * What the keys of some pieces say of each now: where it stands, its key that works, and what was
-     * last heard through it, in a fixed number of statements for all of them.
+     * last seen through it, in a fixed number of statements for all of them.
      *
      * @param  list<Hardware>  $hardware  The pieces.
      * @return array<int, HardwareFacts> By the piece's row key.
@@ -465,40 +467,21 @@ final readonly class HardwareService
                 $chosen[$key->id] = $key;
             }
         }
-        $heard = $this->health->of(array_values($chosen));
+        $seen = $this->health->of(array_values($chosen));
         $facts = [];
         foreach ($hardware as $piece) {
             $key = $working[$piece->id] ?? $newest[$piece->id] ?? null;
+            $keySeen = $key === null ? null : $seen[$key->id] ?? null;
             $state = match (true) {
                 $piece->retired_at !== null => HardwareState::Retired,
-                isset($working[$piece->id]) => HardwareState::Working,
-                isset($newest[$piece->id]) => HardwareState::CutOff,
+                isset($working[$piece->id]) => $this->isOffline($piece, $working[$piece->id], $keySeen, $now) ? HardwareState::Offline : HardwareState::Online,
+                isset($newest[$piece->id]) => HardwareState::Revoked,
                 default => HardwareState::NotSetUp,
             };
-            $keyHeard = $key === null ? null : $heard[$key->id] ?? null;
-            $since = $state === HardwareState::Working && $key !== null ? ($keyHeard === null ? $key->created_at : $keyHeard->lastCalledAt ?? $key->created_at)->toDateTimeImmutable() : null;
-            $facts[$piece->id] = new HardwareFacts($state, $state === HardwareState::Working ? $key : null, $keyHeard, $since);
+            $facts[$piece->id] = new HardwareFacts($state, $state->hasWorkingKey() ? $key : null, $keySeen);
         }
 
         return $facts;
-    }
-
-    /**
-     * Whether a piece has gone quiet at a moment, from what its keys say of it: it works, and it was
-     * last heard, or its key made, longer ago than its kind is expected to be heard within and the minute
-     * a stamp may lag. The list's filter asks the same of the database.
-     *
-     * @param  Hardware  $hardware  The piece.
-     * @param  HardwareFacts  $facts  What its keys say of it.
-     */
-    public function isQuiet(Hardware $hardware, HardwareFacts $facts): bool
-    {
-        if ($facts->state !== HardwareState::Working || $facts->heardSince === null) {
-            return false;
-        }
-        $limit = CarbonImmutable::instance($facts->heardSince)->addSeconds($hardware->kindOf()->expectedEverySeconds() + KeyHealth::STAMP_EVERY_SECONDS);
-
-        return $limit < $this->now();
     }
 
     /**
@@ -574,6 +557,23 @@ final readonly class HardwareService
     }
 
     /**
+     * Whether a piece with a working key is offline at a moment: its key was last seen, or made where it
+     * was never seen, longer ago than its type's pace and the ten seconds a stamp may lag ({@see KeyHealth::STAMP_EVERY_SECONDS}). The list's
+     * filter asks the same of the database ({@see offlineCondition()}).
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  IntegrationKey  $working  Its working key.
+     * @param  ?KeyHealthFacts  $seen  When that key was last seen; null where it never was.
+     * @param  CarbonImmutable  $now  The moment.
+     */
+    private function isOffline(Hardware $hardware, IntegrationKey $working, ?KeyHealthFacts $seen, CarbonImmutable $now): bool
+    {
+        $since = CarbonImmutable::instance($seen->lastCalledAt ?? $working->created_at);
+
+        return $since->addSeconds($hardware->kindOf()->expectedEverySeconds() + KeyHealth::STAMP_EVERY_SECONDS) < $now;
+    }
+
+    /**
      * Keep a query over the hardware to the pieces that stand so at a moment.
      *
      * @param  Builder<Hardware>  $query  The query.
@@ -588,21 +588,23 @@ final readonly class HardwareService
             return;
         }
         $query->whereNull('retired_at');
+        [$offline, $bindings] = $this->offlineCondition($now);
         match ($state) {
-            HardwareState::Working => $query->whereRaw(self::WORKING_KEY_SQL, [$now]),
-            HardwareState::CutOff => $query->whereRaw('NOT '.self::WORKING_KEY_SQL, [$now])->whereRaw(self::ANY_KEY_SQL),
+            HardwareState::Online => $query->whereRaw(self::WORKING_KEY_SQL, [$now])->whereRaw("NOT ({$offline})", $bindings),
+            HardwareState::Offline => $query->whereRaw(self::WORKING_KEY_SQL, [$now])->whereRaw("({$offline})", $bindings),
+            HardwareState::Revoked => $query->whereRaw('NOT '.self::WORKING_KEY_SQL, [$now])->whereRaw(self::ANY_KEY_SQL),
             HardwareState::NotSetUp => $query->whereRaw('NOT '.self::ANY_KEY_SQL),
         };
     }
 
     /**
-     * Whether a piece has gone quiet, as SQL over a row of `hardware`, and its values: the statement of
-     * {@see isQuiet()} for the database.
+     * Whether a piece with a working key is offline, as SQL over a row of `hardware`, and its values: the
+     * statement of {@see isOffline()} for the database. It is asked only beside a working key.
      *
      * @param  string  $now  The moment, as the database takes it.
      * @return array{0: literal-string, 1: list<int|string>}
      */
-    private function quietCondition(string $now): array
+    private function offlineCondition(string $now): array
     {
         $expected = 'CASE hardware.kind';
         $bindings = [];
@@ -617,7 +619,7 @@ final readonly class HardwareService
             .'ORDER BY integration_keys.id DESC LIMIT 1)';
 
         return [
-            "hardware.retired_at IS NULL AND {$since} + make_interval(secs => ({$expected}) + ".KeyHealth::STAMP_EVERY_SECONDS.') < ?::timestamptz',
+            "{$since} + make_interval(secs => ({$expected}) + ".KeyHealth::STAMP_EVERY_SECONDS.') < ?::timestamptz',
             [$now, ...$bindings, $now],
         ];
     }

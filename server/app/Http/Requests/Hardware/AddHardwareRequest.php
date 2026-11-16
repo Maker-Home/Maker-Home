@@ -12,11 +12,11 @@ use App\Support\Hardware\HardwareFields;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of adding a piece of hardware (docs/design.md D38, R586): what it is called, and its kind.
- * It is placed nowhere until it is placed.
+ * The input of adding a piece of hardware (docs/design.md D38, R586): what it is called, and its type.
+ * It has no location until it is given one.
  */
 #[Describes('What the hardware is called, as people there know it.', field: 'name')]
-#[Describes('Its kind, which says what its key may do and where it may be placed. It is not changed afterwards.', field: 'kind')]
+#[Describes('Its type, which says what its key may do and where it may be located. It is not changed afterwards.', field: 'kind')]
 #[Example(['name' => 'Laser 1', 'kind' => 'reader'])]
 final class AddHardwareRequest extends ApiRequest
 {

@@ -10,7 +10,7 @@ use App\Services\Access\AccessDecision;
 /**
  * What the one decider is asked (docs/design.md ACC-1): may this person come in at this moment. The
  * person is the one a credential resolved to, or nobody where it resolved to no one who stands. What is
- * guarded joins the question when devices and areas are built, and the question is asked of
+ * guarded joins the question when tools and areas are built, and the question is asked of
  * {@see AccessDecision} and nothing else.
  */
 final readonly class AccessQuestion

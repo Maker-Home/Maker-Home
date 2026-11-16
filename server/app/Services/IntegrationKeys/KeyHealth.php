@@ -18,20 +18,20 @@ use Psr\Clock\ClockInterface;
  * When each integration key last called, and whether it has gone quiet (docs/design.md INT-14): the one
  * place both are stamped and told.
  *
- * A call is stamped in the working table `key_activity`, never on the key's record, and at most once a
- * minute for a key, so a busy key writes one small row a minute and a call writes no audit entry. What
- * the program that made the call said of itself ({@see StatedClient}) is written by the same statement,
- * so it is as fresh as the stamp and costs no write of its own. A key
- * has gone quiet when it is expected to call at least every so often, is live, and has not called (or,
- * never having called, was made) longer ago than that and the minute a stamp may lag the call it
- * records. Quiet is derived when asked, from the stamp, and
+ * A call is stamped in the working table `key_activity`, never on the key's record, and at most once
+ * every {@see STAMP_EVERY_SECONDS} seconds for a key, so a busy key writes one small row a few times a
+ * minute and a call writes no audit entry. What the program that made the call said of itself
+ * ({@see StatedClient}) is written by the same statement, so it is as fresh as the stamp and costs no
+ * write of its own. A key has gone quiet when it is expected to call at least every so often, is live,
+ * and has not called (or, never having called, was made) longer ago than that and the ten seconds a
+ * stamp may lag the call it records. Quiet is derived when asked, from the stamp, and
  * {@see quietCondition()} is the one statement of it: the list's filter, each answer and the daily
- * announcement all read it, so they cannot disagree.
+ * announcement all read it, so they cannot disagree. Hardware is offline by the same lag (R589).
  */
 final readonly class KeyHealth
 {
     /** The fewest seconds between two stamps of one key. */
-    public const int STAMP_EVERY_SECONDS = 60;
+    public const int STAMP_EVERY_SECONDS = 10;
 
     /** When a key last called, read beside the key's row. */
     private const string LAST_CALLED_SQL = '(SELECT key_activity.last_called_at FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
@@ -53,7 +53,7 @@ final readonly class KeyHealth
 
     /**
      * Stamp a call of a key now, with what its caller said of itself, unless it was stamped in the last
-     * minute. Inside the minute the update matches no row and so locks none, and only a key's first call
+     * ten seconds. Inside them the update matches no row and so locks none, and only a key's first call
      * makes its row.
      *
      * @param  IntegrationKey  $key  The key that called.

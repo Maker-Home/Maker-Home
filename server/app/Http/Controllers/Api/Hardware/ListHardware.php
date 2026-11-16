@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * List the hardware (docs/design.md D38, INT-14): every piece the organization has attached or placed, by
- * name, retired ones included, each with where it stands, its heartbeat, what it shows and its
+ * name, retired ones included, each with where it stands, when it was last seen, what it shows and its
  * demonstration. The Hardware page reads it when it opens and again every few seconds while it is open.
  */
 final readonly class ListHardware
@@ -35,7 +35,7 @@ final readonly class ListHardware
      */
     public function __invoke(ListHardwareRequest $request): HardwareList|Refusal
     {
-        $page = $this->hardware->page($request->page(), $request->kind(), $request->state(), $request->quiet());
+        $page = $this->hardware->page($request->page(), $request->kind(), $request->states());
         if ($page instanceof Refusal) {
             return $page;
         }

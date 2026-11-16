@@ -1,17 +1,17 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
-    attached or placed, by name, each with its type and where it is in words; its heartbeat, from whether
-    it is set up and when it was last heard, marked Overdue where it has gone quiet ($now is the moment
-    seen from); its version, the name and version of the program in it, or that none is reported yet;
-    what it shows; and the demonstration it is in, with its title where the reference reader knows the
-    name and when it ends, and a sentence that it lets nobody in until it ends.
+    attached or placed, by name, each with its type and its location in words; its status, the state the
+    server worked out, with a dot and when it was last seen ($now is the moment seen from); its version,
+    the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
+    with its title where the reference reader knows the name and when it ends, and a sentence that it
+    lets nobody in until it ends.
 
     Where $mayManage says the API lets the person manage hardware, Add hardware leads, and each piece that
-    is not retired offers to change what it shows and to start or end a demonstration, each a form that
-    opens in a modal, and Cut off and Retire, each an "are you sure" box. Set up is offered only where the
-    server takes it, for a piece not set up or cut off; a piece that works says nothing of setting up, and
-    where Set up is sent for one all the same, the server's refusal says to cut it off first. Moving a
-    piece is not built yet, and the page says so in one sentence. The card is marked to be read again
+    is not retired offers Edit screen and to start or end a demonstration, each a form that opens in a
+    modal, and Revoke and Retire, each an "are you sure" box. Set up is offered only where the server takes
+    it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
+    up is sent for one all the same, the server's refusal says to revoke it first. Moving a piece is not
+    built yet, and the page says so in one sentence. The card is marked to be read again
     every $readAgain seconds (readAgain.js); with script off a person reads the page again. $more says
     pieces were left unread. On a phone the table's rows stack.
 --}}
@@ -40,26 +40,27 @@
                     Nothing is attached or placed yet. Add a reader, then scan its set-up code at the reader.
                 </x-empty>
             @else
-                <x-table label="Hardware" :headings="['Name', 'Type', 'Where', 'Heartbeat', 'Version', 'Screen', 'Demonstration']" :actions="$mayManage">
+                <x-table label="Hardware" :headings="['Name', 'Type', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']" :actions="$mayManage">
                     @foreach ($hardware as $piece)
-                        @php($working = $piece->state === HardwareState::Working)
+                        @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($retired = $piece->state === HardwareState::Retired)
+                        @php($lastSeen = HardwareWords::lastSeen($piece, $now))
                         <tr data-testid="hardwareRow">
                             <td>{{ $piece->name }}</td>
                             <td>{{ HardwareWords::kind($piece->kind) }}</td>
-                            <td data-testid="hardwareWhere">{{ HardwareWords::where($piece) }}</td>
-                            <td data-testid="hardwareHeartbeat">
-                                <span @class(['badge', 'me-1', 'bg-success' => $working && ! $piece->heartbeat->quiet, 'bg-warning' => $working && $piece->heartbeat->quiet, 'bg-secondary' => ! $working]) aria-hidden="true"></span>
-                                {{ HardwareWords::heartbeat($piece, $now) }}
-                                @if ($piece->heartbeat->quiet)
-                                    <span class="badge bg-warning-lt" data-testid="hardwareOverdue">Overdue</span>
+                            <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
+                            <td data-testid="hardwareStatus">
+                                <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
+                                {{ HardwareWords::status($piece) }}
+                                @if ($lastSeen !== null)
+                                    <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
                                 @endif
                                 @if ($piece->setUpEndsAt !== null)
                                     <div class="form-hint" data-testid="hardwareCodeWaits">A set-up code works until {{ $moments->show($piece->setUpEndsAt) }}.</div>
                                 @endif
                             </td>
-                            <td data-testid="hardwareSaysItIs">{{ $piece->saysItIs === null ? 'Not reported yet' : trim($piece->saysItIs->name.' '.($piece->saysItIs->version ?? '')) }}</td>
-                            <td data-testid="hardwareShows">{{ $piece->screen->layout === '' ? 'Default' : $piece->screen->layout }}</td>
+                            <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}</td>
+                            <td data-testid="hardwareScreen">{{ $piece->screen->layout === '' ? 'Default' : $piece->screen->layout }}</td>
                             <td data-testid="hardwareDemonstration">
                                 @if ($piece->demonstration === null)
                                     None
@@ -79,7 +80,7 @@
                                             </form>
                                             <div class="form-hint">Scan the code at the reader, or type it on its set-up page. It works once, for ten minutes.</div>
                                         @endif
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="changeScreen">Change what it shows</a>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="editScreen">Edit screen</a>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-testid="startDemonstration">{{ $piece->demonstration === null ? 'Start a demonstration' : 'Change the demonstration' }}</a>
                                         @if ($piece->demonstration !== null)
                                             <x-confirm-action :id="'endDemonstration'.$loop->index" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary" small
@@ -87,9 +88,9 @@
                                                 <p class="mb-0">It goes back to checking codes and letting people in as usual.</p>
                                             </x-confirm-action>
                                         @endif
-                                        @if ($working)
-                                            <x-confirm-action :id="'cutOff'.$loop->index" testid="cutOffHardware" label="Cut off" :title="'Cut off '.$piece->name.'?'" confirm="Cut it off" method="delete" small
-                                                              :action="route('admin.hardware.cutOff', ['hardwareId' => $piece->id])">
+                                        @if ($setUp)
+                                            <x-confirm-action :id="'revoke'.$loop->index" testid="revokeHardware" label="Revoke" :title="'Revoke '.$piece->name.'?'" confirm="Revoke it" method="delete" small
+                                                              :action="route('admin.hardware.revoke', ['hardwareId' => $piece->id])">
                                                 <p class="mb-0">It stops working at once. Set it up again to bring it back. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         @endif
@@ -105,7 +106,7 @@
                 </x-table>
             @endif
             <div class="card-footer">
-                <p class="form-hint mb-0">Moving hardware to a tool, a room or an event is not built yet, so every piece is placed nowhere for now.</p>
+                <p class="form-hint mb-0">Moving hardware to a tool or a room is not built yet, so no piece has a location for now.</p>
                 @if ($more)
                     <p class="form-hint mb-0" data-testid="hardwareMore">There is more hardware than this page reads, so some may be missing.</p>
                 @endif

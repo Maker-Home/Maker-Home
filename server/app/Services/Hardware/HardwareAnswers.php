@@ -79,7 +79,6 @@ final readonly class HardwareAnswers
             $answers[] = HardwareAnswer::of(
                 $piece,
                 $pieceFacts,
-                $this->hardware->isQuiet($piece, $pieceFacts),
                 $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
                 $adder !== null && $shown($adder) ? PersonSummary::of($adder) : null,
                 $now,

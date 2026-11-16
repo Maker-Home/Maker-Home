@@ -7,7 +7,7 @@ namespace App\Support\Events;
 /**
  * The one check of a clash (docs/design.md EVT-25; decision 8 of the plan): whether spans of time that are
  * wanted overlap spans already held, or one another. It is pure, and knows nothing of what is held, so a
- * room's meetings and, later, a device's time are checked the same way (section 22.2).
+ * room's meetings and, later, a tool's time are checked the same way (section 22.2).
  */
 final class Spans
 {

@@ -13,10 +13,10 @@ use Illuminate\Http\Request;
 
 /**
  * Start setting a piece of hardware up (docs/design.md R586, SEC-59): a new set-up code, behind a fresh
- * proof each time. An admin presses Set up on the Hardware page, for a piece not set up yet or cut off.
+ * proof each time. An admin presses Set up on the Hardware page, for a piece not set up yet or revoked.
  *
  * The answer carries the code this once. A code that was waiting stops working. A piece that holds a
- * working key is refused: it is cut off first to be set up again, so a key is replaced in two plain
+ * working key, online or offline, is refused as already set up: it is revoked first to be set up again, so a key is replaced in two plain
  * steps. A piece that is retired is not set up: it is answered as not found. Setting up is for a person only, so the permission function refuses it to
  * a key.
  */
@@ -33,7 +33,7 @@ final readonly class StartHardwareSetUp
      * @param  Request  $request  The call, which carries the caller and nothing else.
      * @param  Hardware  $hardwareId  The piece the path named.
      * @return HardwareSetUp|Refusal A refusal with code `notFound` for a piece that is retired, or
-     *                               `hardwareWorking` for one that holds a working key.
+     *                               `alreadySetUp` for one that holds a working key.
      *
      * @throws \LogicException When the caller is not a person, which the permission function refuses.
      */

@@ -25,6 +25,7 @@ final class LimitWordsTest extends TestCase
             $this->assertNotSame($countedBy->value, LimitWords::countedBy($countedBy));
         }
         $this->assertSame('Signing in', LimitWords::limit(RateLimitClass::SignIn));
+        $this->assertSame('Door and tool readers', LimitWords::limit(RateLimitClass::AccessCheck));
         $this->assertSame('Door bell', LimitWords::limit('doorBell'));
         $this->assertSame('Device id', LimitWords::countedBy('deviceId'));
         $this->assertSame('IP address', LimitWords::countedBy(CountedBy::Address));

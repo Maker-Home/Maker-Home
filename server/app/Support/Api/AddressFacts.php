@@ -10,9 +10,10 @@ use App\Support\PublicId;
 use Illuminate\Http\Request;
 
 /**
- * Where a request came from, as three facts (docs/design.md SEC-54, AUD-1): the address of the
- * connection itself, the address stated for the caller when something vouched for one, and what
- * vouched: the front, on the connector's own listener, or a frontend's key.
+ * Where a request came from, as four facts (docs/design.md SEC-54, SEC-60, AUD-1): the address of the
+ * connection itself, the address stated for the caller when something vouched for one, what vouched: the
+ * front, on the connector's own listener, or a frontend's key, and whether the request came on the
+ * connector's listener, through the tunnel, at all.
  *
  * Only {@see CallerAddress} makes these; everything else reads them here.
  */
@@ -26,6 +27,8 @@ final readonly class AddressFacts
      * @param  ?string  $statedAddress  The address believed for the caller, when one was vouched for.
      * @param  AddressVoucher  $vouchedBy  What vouched for it.
      * @param  ?PublicId  $vouchingIntegrationKeyId  The frontend's key that vouched, when one did.
+     * @param  bool  $throughConnector  Whether the request came on the connector's own listener, whether
+     *                                  or not the front stated an address there.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -34,6 +37,7 @@ final readonly class AddressFacts
         public ?string $statedAddress = null,
         public AddressVoucher $vouchedBy = AddressVoucher::None,
         public ?PublicId $vouchingIntegrationKeyId = null,
+        public bool $throughConnector = false,
     ) {
         if ($connectionAddress === '') {
             throw new \InvalidArgumentException('A connection has an address.');

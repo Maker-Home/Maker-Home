@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * What a key's program last said of itself (docs/design.md INT-14, API-22): the first product of the
- * `User-Agent` of a call with a key is kept with the stamp of that call, at most once a minute and with no
+ * `User-Agent` of a call with a key is kept with the stamp of that call, at most once every ten seconds and with no
  * audit entry, and a key's read and the list show it; a header that states nothing that fits is kept as
  * none and the call is answered all the same; a call at the token address keeps its client too.
  */
@@ -64,7 +64,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
         $this->assertNotNull($this->read($admin['headers'], $missing['id'])->json('lastCalledAt'));
     }
 
-    public function test_two_calls_in_one_minute_write_once_and_a_call_writes_no_audit_entry(): void
+    public function test_two_calls_in_ten_seconds_write_once_and_a_call_writes_no_audit_entry(): void
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers'], ['system.job.view']);
@@ -72,12 +72,12 @@ final class StatedClientsTest extends IntegrationKeysTestCase
         $entries = DB::table('audit_entries')->count();
 
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => 'sample/1.0'])->assertStatus(200);
-        $this->travel(30)->seconds();
+        $this->travel(9)->seconds();
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => 'sample/2.0'])->assertStatus(200);
 
         $this->assertSame($entries, DB::table('audit_entries')->count(), 'A call writes no audit entry.');
         $this->read($admin['headers'], $made['id'])->assertJsonPath('clientVersion', '1.0');
-        $this->travel(31)->seconds();
+        $this->travel(1)->seconds();
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => 'sample/2.0'])->assertStatus(200);
         $this->read($admin['headers'], $made['id'])->assertJsonPath('clientVersion', '2.0');
         $this->assertSame(1, DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->count());

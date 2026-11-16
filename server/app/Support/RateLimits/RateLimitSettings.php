@@ -93,14 +93,15 @@ final class RateLimitSettings
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
-     * the rest when a window holds more than a mistake would make.
+     * a hardware's key from outside the building's network at once, since the hardware does not work
+     * from there; the rest when a window holds more than a mistake would make.
      *
      * @param  SecurityEventKind  $kind  The kind.
      */
     public static function defaultAlertAt(SecurityEventKind $kind): int
     {
         return match ($kind) {
-            SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume => 1,
+            SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume, SecurityEventKind::KeyOutsideBuilding => 1,
             SecurityEventKind::PermissionRefused => 10,
             SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword, SecurityEventKind::WrongPasswordForAddress => 20,
             SecurityEventKind::AddressBlocked => 100,

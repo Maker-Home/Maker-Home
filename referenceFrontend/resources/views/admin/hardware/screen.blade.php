@@ -3,7 +3,7 @@
     (App\Http\Controllers\Admin\Hardware\ShowChangeScreen): the name of a screen the hardware knows, and up
     to $lines named lines, filled in with what it shows now. It is a form's own page (<x-modal-page>): the
     Hardware page opens it in a modal, and it is a page of its own with script off. A screen's name left
-    empty with no lines clears it, and the hardware shows its own words. The words are read by whoever
+    empty with no lines clears it, and the hardware shows its default screen. The words are read by whoever
     stands near.
 --}}
 @php
@@ -11,8 +11,8 @@
     $names = array_keys($hardware->screen->values);
     $texts = array_values($hardware->screen->values);
 @endphp
-<x-layouts.admin title="Change what it shows" width="reading">
-    <x-modal-page title="Change what it shows" id="changeScreen" testid="screenForm" save="Save what it shows" method="put"
+<x-layouts.admin title="Edit screen" width="reading">
+    <x-modal-page title="Edit screen" id="changeScreen" testid="screenForm" save="Save screen" method="put"
                   :back="route('admin.hardware.index')"
                   :action="route('admin.hardware.changeScreen', ['hardwareId' => $hardware->id])"
                   :refusal="$refused">

@@ -175,6 +175,7 @@ From the building's own network, where both host names lead to this host, the ne
 - the folder backup destination, switched on, with the folder `/var/lib/makerhome/backups` (OPS-34);
 - the local disk storage plugin, switched on, with the folder `/var/lib/makerhome/files`, where the files people send are kept (SEC-17);
 - where alerts go (LOG-5): the settings `alertTransport`, a message transport in use that posts to shared places, and `alertPlace`, a channel there the system admins read. Until both are set no error alerts anybody, and each error says so once a window in the stored log;
+- the building's network, the setting `buildingNetworkRanges`: the addresses and ranges of the building's own network, such as `192.0.2.1/24`, at most 32 (SEC-60). A reader works only on a connection straight from one of them, never through the tunnel, and until the list names one no reader works;
 - the security events queue's posting (SEC-28, QUE-4). While it has no places of its own it posts each new item to the alert place; give it places of its own on its queue's page to post elsewhere.
 
 ### 10. The tunnel

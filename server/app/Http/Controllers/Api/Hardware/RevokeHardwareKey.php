@@ -13,9 +13,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Cut a piece of hardware off (docs/design.md R586, API-22, SEC-29): its key is revoked, and it stops
- * working at once. The record stays, and setting it up again brings it back. An admin presses Cut off on
- * the Hardware page. A piece with no key that works is answered as it stands, so a second call is the
+ * Revoke a piece of hardware's key (docs/design.md R586, API-22, SEC-29): it stops working at once. The
+ * record stays, and setting it up again brings it back. An admin presses Revoke on the Hardware page. A piece with no key that works is answered as it stands, so a second call is the
  * same as one.
  */
 final readonly class RevokeHardwareKey
@@ -30,7 +29,7 @@ final readonly class RevokeHardwareKey
     ) {}
 
     /**
-     * Cut it off.
+     * Revoke it.
      *
      * @param  Request  $request  The call, which carries the caller.
      * @param  HardwareRecord  $hardwareId  The piece the path named.
@@ -38,8 +37,8 @@ final readonly class RevokeHardwareKey
      */
     public function __invoke(Request $request, HardwareRecord $hardwareId): Hardware|Refusal
     {
-        $cut = $this->hardware->cutOff($hardwareId);
+        $revoked = $this->hardware->revokeKey($hardwareId);
 
-        return $cut instanceof Refusal ? $cut : $this->answers->one($cut, Caller::of($request));
+        return $revoked instanceof Refusal ? $revoked : $this->answers->one($revoked, Caller::of($request));
     }
 }

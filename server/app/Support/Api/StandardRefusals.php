@@ -105,6 +105,18 @@ final class StandardRefusals
     }
 
     /**
+     * A hardware's key called from outside the building's network, or through the tunnel (SEC-60).
+     */
+    public static function addressNotAllowed(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::AddressNotAllowed,
+            'This hardware works only on the building\'s network.',
+            'A hardware\'s key is answered only on a connection straight from an address of the building\'s network, never through the tunnel. The key is kept.',
+        );
+    }
+
+    /**
      * The request is larger than one request may be (SEC-17, SEC-48).
      *
      * @param  ?int  $limitBytes  The largest request accepted, in bytes, when the refusing step knows it.

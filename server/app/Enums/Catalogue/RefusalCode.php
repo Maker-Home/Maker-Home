@@ -568,10 +568,17 @@ enum RefusalCode: string
     case ClaimInvitationRefused = 'claimInvitationRefused';
 
     /**
-     * The hardware holds a working key, so no set-up code is made for it: it is cut off first to be set
+     * The hardware holds a working key, so no set-up code is made for it: it is revoked first to be set
      * up again (R586).
      */
-    case HardwareWorking = 'hardwareWorking';
+    case AlreadySetUp = 'alreadySetUp';
+
+    /**
+     * The call came with a hardware's key from outside the building's network, or through the tunnel:
+     * a hardware's key works only on a connection straight from an address on the building's list
+     * (SEC-60). The key is kept, and works again from the building's network.
+     */
+    case AddressNotAllowed = 'addressNotAllowed';
 
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
@@ -743,7 +750,8 @@ enum RefusalCode: string
             self::ClaimNeedsOwnAddress => RefusalKind::Rule,
             self::ClaimInvitationRefused => RefusalKind::Conflict,
             // The hardware part.
-            self::HardwareWorking => RefusalKind::Rule,
+            self::AlreadySetUp => RefusalKind::Rule,
+            self::AddressNotAllowed => RefusalKind::Forbidden,
         };
     }
 }

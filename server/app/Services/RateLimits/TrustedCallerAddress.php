@@ -58,7 +58,8 @@ final readonly class TrustedCallerAddress implements CallerAddress
     ) {}
 
     /**
-     * The connection's facts: its own address, and the front's on the connector's listener.
+     * The connection's facts: its own address, and on the connector's listener that it came there and the
+     * front's address.
      *
      * @param  Request  $request  The request, as it arrived.
      * @return AddressFacts|Refusal A refusal with code `malformed` when the front's header is not an
@@ -74,14 +75,14 @@ final readonly class TrustedCallerAddress implements CallerAddress
         $header = $this->settings->text(RateLimitSettings::FRONT_ADDRESS_HEADER);
         $sent = $header === '' ? null : $request->headers->get($header);
         if ($sent === null || $sent === '') {
-            return $this->unlessBlocked(new AddressFacts($connection));
+            return $this->unlessBlocked(new AddressFacts($connection, throughConnector: true));
         }
         $stated = IpAddress::parse($sent);
         if ($stated === null) {
             return StandardRefusals::malformed([$header => 'This is not a network address.'], "The front's address header does not hold a network address.");
         }
 
-        return $this->unlessBlocked(new AddressFacts($connection, $stated->text(), AddressVoucher::Front));
+        return $this->unlessBlocked(new AddressFacts($connection, $stated->text(), AddressVoucher::Front, throughConnector: true));
     }
 
     /**
@@ -105,7 +106,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
             return StandardRefusals::malformed([self::STATED_ADDRESS_HEADER => 'This is not a network address.'], 'The stated address is not a network address.');
         }
 
-        return $this->unlessBlocked(new AddressFacts($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $caller->integrationKeyId));
+        return $this->unlessBlocked(new AddressFacts($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $caller->integrationKeyId, $connection->throughConnector));
     }
 
     /**

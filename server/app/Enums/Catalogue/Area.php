@@ -21,7 +21,7 @@ enum Area: string
     /** Who is signed off on what (PRM-1). */
     case Certifications = 'certifications';
 
-    /** Doors, devices, readers and credentials (PRM-1). */
+    /** Doors, tools, readers and credentials (PRM-1). */
     case Access = 'access';
 
     /** Notifications, mailing lists and chat accounts (PRM-1). */

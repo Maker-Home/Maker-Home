@@ -76,7 +76,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['$ref' => '#/components/schemas/sketchAnswer'], $responses['201']['content']['application/json']['schema']);
         $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($responses['201']['headers']));
         $this->assertSame(['$ref' => '#/components/responses/malformed'], $responses['400']);
-        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'freshProofNeeded', 'addressBlocked', 'roleHolder'], $responses['403']['x-refusalCodes']);
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'freshProofNeeded', 'addressBlocked', 'addressNotAllowed', 'roleHolder'], $responses['403']['x-refusalCodes']);
         $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight', 'takenByAnother'], $responses['409']['x-refusalCodes'], 'The layer\'s refusals are under the operation that can give them.');
         $this->assertSame(['$ref' => '#/components/responses/requestTooLarge'], $responses['413']);
         $this->assertSame(['$ref' => '#/components/responses/unexpected'], $responses['500']);
@@ -85,7 +85,7 @@ final class ContractGeneratorTest extends TestCase
 
         $remove = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['delete']['responses'];
         $this->assertSame(['204', '400', '401', '403', '404', '409', '413', '429', '500', '503'], array_map('strval', array_keys($remove)), 'null|Refusal answers with no body, or a refusal.');
-        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'addressBlocked'], $remove['403']['x-refusalCodes'], 'No fresh proof is asked, so none is refused.');
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'addressBlocked', 'addressNotAllowed'], $remove['403']['x-refusalCodes'], 'No fresh proof is asked, so none is refused.');
         $this->assertArrayNotHasKey('content', $remove['204']);
         $this->assertSame(['takenByAnother'], $remove['409']['x-refusalCodes']);
     }
@@ -103,7 +103,7 @@ final class ContractGeneratorTest extends TestCase
         $kind = $this->contract()['paths']['/api/v1/sketchKinds/{sketchKind}']['get'];
         $this->assertSame([[], ['integrationKey' => []]], $kind['security'], 'A public operation without an opaque body takes a key.');
         $this->assertSame(['$ref' => '#/components/responses/noCredential'], $kind['responses']['401'], 'A key it takes may be unknown or ended.');
-        $this->assertSame(['addressBlocked'], $kind['responses']['403']['x-refusalCodes']);
+        $this->assertSame(['addressBlocked', 'addressNotAllowed'], $kind['responses']['403']['x-refusalCodes']);
     }
 
     public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void

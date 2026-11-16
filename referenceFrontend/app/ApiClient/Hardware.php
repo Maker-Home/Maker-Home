@@ -17,12 +17,12 @@ final readonly class Hardware
      * @param  string  $id  The piece's id.
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeImmutable  $createdAt  When it was added.
-     * @param  HardwareKind|string  $kind  Its kind, a key of x-catalogues.hardwareKinds, which says the permissions its key holds and where it may be placed.
-     * @param  HardwarePlace|null  $place  Where it is placed; null for nowhere. Always null until tools and areas are records.
+     * @param  HardwareKind|string  $kind  Its type, a key of x-catalogues.hardwareKinds, which says the permissions its key holds, where it may be located and its pace.
+     * @param  HardwareLocation|null  $location  Where it is located; null for nowhere. Always null until tools and areas are records.
      * @param  HardwareState|string  $state  Where it stands. Derived.
      * @param  \DateTimeImmutable|null  $setUpEndsAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
-     * @param  HardwareHeartbeat  $heartbeat  When it was last heard from, and whether it has gone quiet.
-     * @param  HardwareSaysItIs|null  $saysItIs  What the program in it said of itself on its last stamped call; null where it said nothing that fits, or never called.
+     * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
+     * @param  HardwareSoftware|null  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
      * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
@@ -33,11 +33,11 @@ final readonly class Hardware
         public string $name,
         public \DateTimeImmutable $createdAt,
         public HardwareKind|string $kind,
-        public ?HardwarePlace $place,
+        public ?HardwareLocation $location,
         public HardwareState|string $state,
         public ?\DateTimeImmutable $setUpEndsAt,
-        public HardwareHeartbeat $heartbeat,
-        public ?HardwareSaysItIs $saysItIs,
+        public ?\DateTimeImmutable $lastSeenAt,
+        public ?HardwareSoftware $software,
         public HardwareScreen $screen,
         public ?HardwareDemonstration $demonstration,
         public ?HardwareKeySummary $key,
@@ -58,11 +58,11 @@ final readonly class Hardware
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             kind: Decode::caseOrValue(HardwareKind::class, Decode::asString(Decode::field($data, 'kind'))),
-            place: (Decode::field($data, 'place')) === null ? null : HardwarePlace::fromArray(Decode::asObject(Decode::field($data, 'place'))),
+            location: (Decode::field($data, 'location')) === null ? null : HardwareLocation::fromArray(Decode::asObject(Decode::field($data, 'location'))),
             state: Decode::caseOrValue(HardwareState::class, Decode::asString(Decode::field($data, 'state'))),
             setUpEndsAt: (Decode::field($data, 'setUpEndsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'setUpEndsAt')),
-            heartbeat: HardwareHeartbeat::fromArray(Decode::asObject(Decode::field($data, 'heartbeat'))),
-            saysItIs: (Decode::field($data, 'saysItIs')) === null ? null : HardwareSaysItIs::fromArray(Decode::asObject(Decode::field($data, 'saysItIs'))),
+            lastSeenAt: (Decode::field($data, 'lastSeenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSeenAt')),
+            software: (Decode::field($data, 'software')) === null ? null : HardwareSoftware::fromArray(Decode::asObject(Decode::field($data, 'software'))),
             screen: HardwareScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
             demonstration: (Decode::field($data, 'demonstration')) === null ? null : HardwareDemonstration::fromArray(Decode::asObject(Decode::field($data, 'demonstration'))),
             key: (Decode::field($data, 'key')) === null ? null : HardwareKeySummary::fromArray(Decode::asObject(Decode::field($data, 'key'))),
@@ -82,11 +82,11 @@ final readonly class Hardware
         $fields['name'] = $this->name;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['kind'] = ($this->kind instanceof HardwareKind ? $this->kind->value : $this->kind);
-        $fields['place'] = $this->place === null ? null : $this->place->toArray();
+        $fields['location'] = $this->location === null ? null : $this->location->toArray();
         $fields['state'] = ($this->state instanceof HardwareState ? $this->state->value : $this->state);
         $fields['setUpEndsAt'] = $this->setUpEndsAt === null ? null : Decode::moment($this->setUpEndsAt);
-        $fields['heartbeat'] = $this->heartbeat->toArray();
-        $fields['saysItIs'] = $this->saysItIs === null ? null : $this->saysItIs->toArray();
+        $fields['lastSeenAt'] = $this->lastSeenAt === null ? null : Decode::moment($this->lastSeenAt);
+        $fields['software'] = $this->software === null ? null : $this->software->toArray();
         $fields['screen'] = $this->screen->toArray();
         $fields['demonstration'] = $this->demonstration === null ? null : $this->demonstration->toArray();
         $fields['key'] = $this->key === null ? null : $this->key->toArray();

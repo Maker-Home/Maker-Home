@@ -13,6 +13,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Hardware\BuildingNetwork;
 
 /**
  * The operation readCurrentIntegrationKey (docs/design.md API-22, INT-14, D38): a key reads its own state,
@@ -26,6 +27,13 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 {
     /** Where the key reads its own state. */
     private const string PATH = '/api/v1/integrationKeys/current';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        BuildingNetwork::allowLoopback($this->address);
+    }
 
     public function test_a_key_that_stands_for_no_hardware_is_answered_its_state_and_null_byte_for_byte(): void
     {
@@ -49,8 +57,11 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 
         $read->assertStatus(200);
-        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"'.$hardwareId.'","name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","kind":"reader","place":null,"state":"working","setUpEndsAt":null,"heartbeat":{"lastHeardAt":"'.$read->json('hardware.heartbeat.lastHeardAt').'","connected":false,"expectedEverySeconds":30,"quiet":false},"saysItIs":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"key":null,"addedBy":null}}', $read->getContent());
-        $this->assertNotNull($read->json('hardware.heartbeat.lastHeardAt'), 'The read is a call of the key, and is heard.');
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"'.$hardwareId.'","name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","kind":"reader","location":null,"state":"online","setUpEndsAt":null,"lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"key":null,"addedBy":null}}', $read->getContent());
+        $this->assertNotNull($read->json('hardware.lastSeenAt'), 'The read is a call of the key, and is seen.');
+        foreach (['heartbeat', 'saysItIs', 'place'] as $gone) {
+            $this->assertArrayNotHasKey($gone, (array) $read->json('hardware'));
+        }
     }
 
     public function test_it_answers_how_often_the_key_is_expected_to_call_and_when_it_ends(): void

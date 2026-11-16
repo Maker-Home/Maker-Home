@@ -43,7 +43,7 @@ final readonly class ShowChangeScreen
     {
         $hardware = $this->api->readHardware($hardwareId);
         if ($hardware instanceof Refusal) {
-            return $this->answers->refusedPage($hardware, 'readHardware', 'Change what it shows');
+            return $this->answers->refusedPage($hardware, 'readHardware', 'Edit screen');
         }
         if ($hardware->state === HardwareState::Retired) {
             return new RedirectResponse($this->urls->route('admin.hardware.index'), 303);

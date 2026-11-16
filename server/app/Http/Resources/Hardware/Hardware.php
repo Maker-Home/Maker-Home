@@ -14,9 +14,9 @@ use App\Support\PublicId;
 /**
  * A piece of hardware, as the API gives it (docs/design.md D38, R586, R519, R576, INT-14): one shape for
  * its read, a row of its list, every write to it, and its own read of itself through the key in use.
- * Never with a key's text or a set-up code. Where it stands, its heartbeat and whether it has gone quiet
- * are worked out when asked, by the server, so a screen shows them and decides none of them. What it is
- * told to show, and what the program in it said of itself, are shown as they were typed and stated.
+ * Never with a key's text or a set-up code. Where it stands, online and offline among them, is worked
+ * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,
+ * and the software it said it runs, are shown as they were typed and stated.
  */
 final readonly class Hardware
 {
@@ -24,12 +24,12 @@ final readonly class Hardware
      * @param  PublicId  $id  The piece's id.
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeInterface  $createdAt  When it was added.
-     * @param  HardwareKind  $kind  Its kind, a key of x-catalogues.hardwareKinds, which says the permissions its key holds and where it may be placed.
-     * @param  ?HardwarePlace  $place  Where it is placed; null for nowhere. Always null until tools and areas are records.
+     * @param  HardwareKind  $kind  Its type, a key of x-catalogues.hardwareKinds, which says the permissions its key holds, where it may be located and its pace.
+     * @param  ?HardwareLocation  $location  Where it is located; null for nowhere. Always null until tools and areas are records.
      * @param  HardwareState  $state  Where it stands. Derived.
      * @param  ?\DateTimeInterface  $setUpEndsAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code.
-     * @param  HardwareHeartbeat  $heartbeat  When it was last heard from, and whether it has gone quiet.
-     * @param  ?HardwareSaysItIs  $saysItIs  What the program in it said of itself on its last stamped call; null where it said nothing that fits, or never called.
+     * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did.
+     * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
      * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended.
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
@@ -40,11 +40,11 @@ final readonly class Hardware
         public string $name,
         public \DateTimeInterface $createdAt,
         public HardwareKind $kind,
-        public ?HardwarePlace $place,
+        public ?HardwareLocation $location,
         public HardwareState $state,
         public ?\DateTimeInterface $setUpEndsAt,
-        public HardwareHeartbeat $heartbeat,
-        public ?HardwareSaysItIs $saysItIs,
+        public ?\DateTimeInterface $lastSeenAt,
+        public ?HardwareSoftware $software,
         public HardwareScreen $screen,
         public ?HardwareDemonstration $demonstration,
         public ?HardwareKeySummary $key,
@@ -56,7 +56,6 @@ final readonly class Hardware
      *
      * @param  HardwareRecord  $hardware  The piece, saved.
      * @param  HardwareFacts  $facts  What its keys say of it.
-     * @param  bool  $quiet  Whether it has gone quiet.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
      * @param  \DateTimeInterface  $now  The moment of the answer, against which a code and a demonstration last.
@@ -64,21 +63,20 @@ final readonly class Hardware
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its kind is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, HardwareFacts $facts, bool $quiet, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
+    public static function of(HardwareRecord $hardware, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now): self
     {
-        $kind = $hardware->kindOf();
-        $heard = $facts->heard;
+        $seen = $facts->seen;
 
         return new self(
             $hardware->publicId(),
             $hardware->name,
             $hardware->created_at,
-            $kind,
+            $hardware->kindOf(),
             null,
             $facts->state,
             $hardware->retired_at === null ? $hardware->setUpEndsAfter($now) : null,
-            new HardwareHeartbeat($heard?->lastCalledAt, false, $kind->expectedEverySeconds(), $quiet),
-            $heard?->clientName === null ? null : new HardwareSaysItIs($heard->clientName, $heard->clientVersion),
+            $seen?->lastCalledAt,
+            $seen?->clientName === null ? null : new HardwareSoftware($seen->clientName, $seen->clientVersion),
             HardwareScreen::of($hardware->screen()),
             HardwareDemonstration::of($hardware->demonstrationAt($now)),
             $key,

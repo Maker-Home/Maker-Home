@@ -101,7 +101,7 @@ use Psr\Clock\ClockInterface;
  *   person, who is asked about.
  * - Age, in this phase, takes away through the relationships alone: a guardian's reach and another
  *   adult's view of a household's account follow from recorded dates of birth (AGE-7, PRM-15). It gives
- *   and takes nothing at the level of the account (AGE-3, PRM-9). The age lines of devices, areas and
+ *   and takes nothing at the level of the account (AGE-3, PRM-9). The age lines of tools, areas and
  *   courses, and an exception to one for one person (PRM-10, PRM-13), come with those records in a
  *   later phase, and are answered here then.
  *

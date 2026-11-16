@@ -39,6 +39,7 @@ use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckConnection;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckInput;
+use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
@@ -103,6 +104,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->group(OperationDeclarations::GROUP, [
             IdentifyCaller::class,
             ResolveCallerAddress::class,
+            CheckKeyNetwork::class,
             ResolvePathRecords::class,
             CheckRecordPermission::class,
             CheckInput::class,
@@ -111,6 +113,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->priority([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
+            CheckKeyNetwork::class,
             RateLimit::class,
             FirstPartyOnly::class,
             CheckScope::class,

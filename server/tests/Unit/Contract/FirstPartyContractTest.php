@@ -45,7 +45,7 @@ final class FirstPartyContractTest extends TestCase
         $this->assertSame('public', $signIn['x-permission']);
         $this->assertSame([['integrationKey' => []]], $signIn['security'], 'Neither no credential nor a person\'s token alone.');
         $this->assertSame(array_map(static fn (string $name): array => ['$ref' => '#/components/parameters/'.$name], ['firstPartyCallerAddress', 'browserSession', 'callerDevice', 'frontendOrigin']), $signIn['parameters']);
-        $this->assertSame(['permissionMissing', 'addressBlocked'], $signIn['responses']['403']['x-refusalCodes'], 'The mark is refused whatever the permission.');
+        $this->assertSame(['permissionMissing', 'addressBlocked', 'addressNotAllowed'], $signIn['responses']['403']['x-refusalCodes'], 'The mark is refused whatever the permission.');
         $this->assertArrayNotHasKey('signInNeeded', array_flip($signIn['responses']['401']['x-refusalCodes'] ?? []));
         $this->assertSame(['MH-Browser-Session', 'Cache-Control', 'MH-Request-Id'], array_keys($signIn['responses']['200']['headers']), 'A public operation that is first-party is still never stored.');
         $this->assertSame(['MH-Browser-Session', 'Cache-Control', 'MH-Request-Id'], array_keys($signIn['responses']['400']['headers']), 'A refusal is written in place, with the handle it may carry.');

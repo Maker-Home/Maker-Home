@@ -18,6 +18,7 @@ use App\Enums\WorkingTable;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckInput;
+use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckRecordPermission;
 use App\Http\Middleware\CheckScope;
@@ -401,7 +402,7 @@ final class PipelineTest extends ApiTestCase
         $classes = array_map(static fn (string $middleware): string => explode(':', $middleware, 2)[0], $this->app['router']->gatherRouteMiddleware($route));
 
         $this->assertSame([
-            IdentifyCaller::class, ResolveCallerAddress::class, RateLimit::class, CheckScope::class, CheckPermission::class,
+            IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, RateLimit::class, CheckScope::class, CheckPermission::class,
             ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, KeepIdempotency::class,
             CheckFreshProof::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
         ], $classes);

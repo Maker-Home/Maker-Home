@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * `PUT /admin/hardware/{hardwareId}/screen`: change what a piece of hardware shows while it waits
  * (`setHardwareScreen`, docs/design.md R519, INT-14). The form's lines are sent in their order, each
  * line whose name or words were typed, the words as typed; a screen's name left empty with no lines
- * clears it, and the hardware shows its own words. Whether the names and words are of the right shape is
+ * clears it, and the hardware shows its default screen. Whether the names and words are of the right shape is
  * the API's to say, and its refusal names the field.
  */
 final readonly class ChangeScreen
@@ -60,6 +60,6 @@ final readonly class ChangeScreen
             return $this->outcome->refused($request, $set, 'setHardwareScreen', self::FORM, $this->urls->route('admin.hardware.screen', ['hardwareId' => $hardwareId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $set->screen->layout === '' ? $set->name.' shows its own words now.' : $set->name.' shows the screen '.$set->screen->layout.' now.');
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $set->screen->layout === '' ? $set->name.' shows its default screen now.' : $set->name.' shows the screen '.$set->screen->layout.' now.');
     }
 }

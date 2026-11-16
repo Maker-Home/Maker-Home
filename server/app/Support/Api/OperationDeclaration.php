@@ -96,7 +96,7 @@ final readonly class OperationDeclaration
      * Every refusal the operation can answer, the one list the contract, the answer check and the log of
      * an undeclared refusal read: the API layer's own, for every operation (a malformed request, a
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
-     * unexpected failure, the server unable to answer), for what it declares (a record its path names, an
+     * unexpected failure, the server unable to answer, and a hardware's key from outside the building's network), for what it declares (a record its path names, an
      * idempotency key and the refusal of a call without one where it requires one, a permission and its
      * scopes, a fresh proof), and its own. A first-party operation
      * can also be refused as missing the mark, whatever its permission, and one that takes the person's
@@ -118,7 +118,7 @@ final readonly class OperationDeclaration
         if ($this->freshProof !== FreshProof::None) {
             $codes[] = RefusalCode::FreshProofNeeded;
         }
-        $codes[] = RefusalCode::AddressBlocked;
+        array_push($codes, RefusalCode::AddressBlocked, RefusalCode::AddressNotAllowed);
         if (str_contains($this->path, '{')) {
             $codes[] = RefusalCode::NotFound;
         }

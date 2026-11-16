@@ -11,10 +11,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Hardware\AddHardware;
 use App\Http\Controllers\Admin\Hardware\ChangeScreen;
-use App\Http\Controllers\Admin\Hardware\CutOffHardware;
 use App\Http\Controllers\Admin\Hardware\EndDemonstration;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Controllers\Admin\Hardware\RetireHardware;
+use App\Http\Controllers\Admin\Hardware\RevokeHardware;
 use App\Http\Controllers\Admin\Hardware\ShowAddHardware;
 use App\Http\Controllers\Admin\Hardware\ShowChangeScreen;
 use App\Http\Controllers\Admin\Hardware\ShowStartDemonstration;
@@ -31,7 +31,7 @@ Route::prefix('admin/hardware')->middleware(RequireSignIn::ALIAS)->name('admin.h
     Route::post('/', AddHardware::class)->name('add');
     Route::delete('/{hardwareId}', RetireHardware::class)->where('hardwareId', $id)->name('retire');
     Route::post('/{hardwareId}/setUps', StartSetUp::class)->where('hardwareId', $id)->name('setUp');
-    Route::delete('/{hardwareId}/key', CutOffHardware::class)->where('hardwareId', $id)->name('cutOff');
+    Route::delete('/{hardwareId}/key', RevokeHardware::class)->where('hardwareId', $id)->name('revoke');
     Route::get('/{hardwareId}/screen', ShowChangeScreen::class)->where('hardwareId', $id)->name('screen');
     Route::put('/{hardwareId}/screen', ChangeScreen::class)->where('hardwareId', $id)->name('changeScreen');
     Route::get('/{hardwareId}/demonstration', ShowStartDemonstration::class)->where('hardwareId', $id)->name('demonstration');
