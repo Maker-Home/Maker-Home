@@ -2,7 +2,7 @@
     One text field of an admin form, marked when the API's refusal of its form names it. $field is the
     field as the operation names it (postalAddress.city), $name the input's name (postalAddress[city]);
     what was entered comes back after a refusal of this form, and of no other. Optional: $type, $required, $hint, $autocomplete,
-    $value (what the record holds now), $readonly, and $apiField where the operation's field is not the
+    $value (what the record holds now), $readonly, $rows (a textarea's lines, 3 unless given), and $apiField where the operation's field is not the
     one typed (a grace period typed in days and sent in seconds).
 --}}
 @php
@@ -16,7 +16,7 @@
 <div class="mb-3">
     <label @class(['form-label', 'required' => $required ?? false]) for="{{ $inputId }}">{{ $label }}</label>
     @if (($type ?? 'text') === 'textarea')
-        <textarea @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $name }}" rows="3"
+        <textarea @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $name }}" rows="{{ (int) ($rows ?? 3) }}"
                   @if ($required ?? false) required @endif @if ($readonly ?? false) readonly @endif
                   @if ($fault !== null) aria-invalid="true" @endif
                   @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>{{ $entered }}</textarea>
