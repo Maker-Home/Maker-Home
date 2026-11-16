@@ -14,7 +14,7 @@ use App\Support\Integrations\PluginSettingView;
 
 /**
  * The settings section of a plugin's page (docs/design.md INT-2, INT-4, INT-6, INT-9, INT-12, SEC-25,
- * OPS-6, D278, D279, R575): its state and whether it fits, as its manifest describes it, with its settings and no
+ * OPS-6, D278, D289, R575): its state and whether it fits, as its manifest describes it, with its settings and no
  * secret. A plugin that does not fit is used for nothing, in any state. Answered only to a caller who may
  * view plugins.
  */
@@ -26,8 +26,7 @@ final readonly class PluginSettings
      * @param  bool  $fits  Whether it is used at all. A plugin that does not fit is used for nothing, in any state: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a development site one that may reach an outside system.
      * @param  ?string  $unfitReason  Why it does not fit, for an admin, saying what to do where there is something to do; null when it fits.
      * @param  bool  $noDevelopmentMode  Whether it is not used only because this is a development site and its developer gave it no mode for one; it is then used on a real server as its state says.
-     * @param  bool  $devMode  Whether this development site uses it in its dev mode, in which it reaches only its outside company's test account; the setting of that mode then reads as on, whatever is saved, and cannot be changed here. Always false on a production site, which never uses a plugin in its dev mode.
-     * @param  bool  $allowedOnThisMachine  Whether this development machine's own environment allows it, on purpose, to reach its real outside system; always false on a production site.
+     * @param  bool  $devMode  Whether this development site uses it in its dev mode: either it reaches only its outside company's test account, the setting of that mode then reading as on whatever is saved and not changeable here, or its dev mode is reading alone, which only a plugin whose type of work never writes may have. Always false on a production site, which uses a plugin as it is and never in a dev mode of a setting.
      * @param  list<string>  $abilities  The optional abilities it declares (INT-4).
      * @param  list<PluginSetting>  $settings  The settings its manifest declares, whether each is set, and no secret.
      * @param  ?string  $leastAuthority  The least authority its key needs at the outside system (INT-6).
@@ -42,7 +41,6 @@ final readonly class PluginSettings
         public ?string $unfitReason,
         public bool $noDevelopmentMode,
         public bool $devMode,
-        public bool $allowedOnThisMachine,
         public array $abilities,
         public array $settings,
         public ?string $leastAuthority,
@@ -68,7 +66,6 @@ final readonly class PluginSettings
             $plugin->unfit,
             $plugin->heldOnDevelopment,
             $plugin->devMode(),
-            $plugin->allowedOnThisMachine,
             array_map(static fn (PluginAbility $ability): string => (string) $ability->value, $plugin->manifest->abilities),
             array_map(PluginSetting::of(...), $settings),
             $plugin->manifest->leastAuthority,

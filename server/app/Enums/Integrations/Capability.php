@@ -55,6 +55,16 @@ enum Capability: string
     }
 
     /**
+     * Whether its contract only reads: no call of it changes anything at the outside system. An import
+     * source's is its read of a page and its own test, and nothing else (MIG-2), so a plugin of it may say
+     * its dev mode is reading alone (D289). Every other capability's contract writes, sends or takes money.
+     */
+    public function onlyReads(): bool
+    {
+        return $this === self::ImportSourceInterface;
+    }
+
+    /**
      * The version of its contract (INT-12); null while it is not built.
      */
     public function contractVersion(): ?string

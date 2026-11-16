@@ -91,28 +91,13 @@ final class DevelopmentSiteTest extends TestCase
         }
     }
 
-    public function test_the_plugins_allowed_on_this_machine_reach_every_server_container_that_reads_plugins_and_never_the_shared_block(): void
-    {
-        $compose = DevelopmentFiles::read('compose.override.yml');
-        preg_match('/^x-serverEnvironment: &serverEnvironment\n((?:    .*\n)+)/m', $compose, $shared);
-
-        $this->assertStringContainsString('    MH_SERVER_URL:', $shared[1] ?? '', 'The shared block was read.');
-        $this->assertStringNotContainsString('MH_DEV_LIVE_PLUGINS', $shared[1] ?? '', 'Production mirrors the shared block and never reads the list.');
-        foreach (['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'] as $service) {
-            $text = DevelopmentFiles::service($compose, $service);
-            $this->assertStringContainsString("            <<: *serverEnvironment\n", $text, $service.' keeps the whole shared block.');
-            $this->assertStringContainsString("            MH_DEV_LIVE_PLUGINS: \"\${MH_DEV_LIVE_PLUGINS:-}\"\n", $text, $service.' is given the list, empty unless .env names some.');
-        }
-        $this->assertStringNotContainsString('MH_DEV_LIVE_PLUGINS: "', DevelopmentFiles::service($compose, 'mh-frontend'), 'The frontend reads no plugin.');
-    }
-
-    public function test_the_three_variables_are_the_only_ones_the_development_file_reads(): void
+    public function test_the_two_variables_are_the_only_ones_the_development_file_reads(): void
     {
         preg_match_all('/\$\{([A-Z0-9_]+)/', DevelopmentFiles::read('compose.override.yml'), $found);
         $read = array_values(array_unique($found[1]));
         sort($read);
 
-        $this->assertSame(['MH_DEV_ADDRESS', 'MH_DEV_LIVE_PLUGINS', 'MH_DEV_SECOND_ADDRESS'], $read);
+        $this->assertSame(['MH_DEV_ADDRESS', 'MH_DEV_SECOND_ADDRESS'], $read);
     }
 
     /**

@@ -25,9 +25,9 @@
             <dl class="mb-0" data-testid="manifest">
                 <dt>Status</dt>
                 <dd>{{ IntegrationWords::pluginState($settings->state) }}@if (! $settings->fits), but not used here @endif</dd>
-                @if (IntegrationWords::siteUseSentence($settings) !== null)
+                @if (IntegrationWords::siteUseSentence($settings, $plugin->capability) !== null)
                     <dt>On this site</dt>
-                    <dd data-testid="pluginSiteUseSentence">{{ IntegrationWords::siteUseSentence($settings) }}</dd>
+                    <dd data-testid="pluginSiteUseSentence">{{ IntegrationWords::siteUseSentence($settings, $plugin->capability) }}</dd>
                 @endif
                 <dt>Used for</dt>
                 <dd>{{ IntegrationWords::capability($plugin->capability) }}</dd>

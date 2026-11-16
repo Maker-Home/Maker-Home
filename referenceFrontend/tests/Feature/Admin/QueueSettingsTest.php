@@ -294,7 +294,7 @@ final class QueueSettingsTest extends AdminTestCase
     private static function transport(string $id, string $name, array $abilities): array
     {
         return PluginAnswers::withSettings([
-            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'allowedOnThisMachine' => false,
+            'id' => $id, 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false,
             'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ]);
     }

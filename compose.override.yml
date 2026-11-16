@@ -20,12 +20,6 @@
 # stays the first. Compose drops a port line that repeats another exactly, so each port's second line
 # falls back to the first address when the second is unset. Set alone, Compose still publishes it, so the
 # web server refuses to start (dev/webCertificate.sh).
-#
-# A third, MH_DEV_LIVE_PLUGINS, read the same way and never committed, names plugins separated by commas that
-# this one machine is allowed, on purpose, to use with their real outside systems, such as the import of the
-# real records (docs/design.md D279, dev/README.md). Unset, as it is everywhere else, a development site
-# uses no plugin that reaches a real outside system. Each of the server's services that reads plugins is
-# given it beside the shared block, never in it, since production mirrors that block and never reads it.
 
 # The one block of environment for the server's services: the server, the scheduler and the worker get
 # exactly this, and the frontend none of it (OPS-21). A setting every server process needs is added here
@@ -111,7 +105,6 @@ services:
             # (App\Support\Dev\DevelopmentSite). It is here and not in the shared block, which production
             # mirrors, and mh runs its commands in this container.
             MH_DEV_SECOND_ADDRESS: "${MH_DEV_SECOND_ADDRESS:-}"
-            MH_DEV_LIVE_PLUGINS: "${MH_DEV_LIVE_PLUGINS:-}"
         volumes:
             - .:/srv/makerhome
             # The files volume (compose.yml), which the entrypoint opens to every account that runs PHP
@@ -183,9 +176,7 @@ services:
 
     mh-scheduler:
         image: *developmentImage
-        environment:
-            <<: *serverEnvironment
-            MH_DEV_LIVE_PLUGINS: "${MH_DEV_LIVE_PLUGINS:-}"
+        environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
             - files:/var/lib/makerhome/files
@@ -196,9 +187,7 @@ services:
 
     mh-worker:
         image: *developmentImage
-        environment:
-            <<: *serverEnvironment
-            MH_DEV_LIVE_PLUGINS: "${MH_DEV_LIVE_PLUGINS:-}"
+        environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
             - files:/var/lib/makerhome/files
@@ -211,25 +200,19 @@ services:
 
     mh-webhook-worker:
         image: *developmentImage
-        environment:
-            <<: *serverEnvironment
-            MH_DEV_LIVE_PLUGINS: "${MH_DEV_LIVE_PLUGINS:-}"
+        environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
 
     mh-payment-worker:
         image: *developmentImage
-        environment:
-            <<: *serverEnvironment
-            MH_DEV_LIVE_PLUGINS: "${MH_DEV_LIVE_PLUGINS:-}"
+        environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
 
     mh-import-worker:
         image: *developmentImage
-        environment:
-            <<: *serverEnvironment
-            MH_DEV_LIVE_PLUGINS: "${MH_DEV_LIVE_PLUGINS:-}"
+        environment: *serverEnvironment
         volumes:
             - .:/srv/makerhome
 

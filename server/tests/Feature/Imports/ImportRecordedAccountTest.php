@@ -135,6 +135,9 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertContains(['payments', 4, 3], $comparison, 'Every payment but the donation\'s is here.');
         $this->assertContains([MoneyImport::INVOICES_TO_BRING, 0, 0], $comparison);
         $this->assertContains([MoneyImport::PAYMENTS_TO_BRING, 0, 0], $comparison);
+        $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && ! ($request->method() === 'POST' && $request->url() === AccountApi::TOKEN_ADDRESS)));
+        $this->assertNotSame([], $this->account->requests());
+        $this->assertSame([], array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $changing), 'It only reads, which its dev mode rests on (D289): every call to the account is a read, and the one other is the exchange of its key for a token.');
     }
 
     public function test_who_is_a_member_follows_the_switch_the_account_keeps_on_each_membership(): void

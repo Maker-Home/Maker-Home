@@ -4,26 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EnvironmentName;
+use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginSettingValues;
 use App\Support\Database\RuntimeEnvironment;
-use App\Support\Dev\DevLivePlugins;
 use App\Support\Integrations\InstalledPlugin;
 use Psr\Clock\ClockInterface;
-use Psr\Log\LoggerInterface;
+use Tests\Support\Integrations\FakeImportSourcePlugin;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MemoryLogger;
 
 /**
- * A plugin's dev mode, and one machine allowed a named plugin (docs/design.md OPS-6, D278, D279, R675,
- * R676). Where the site runs decides the setting a manifest names for its dev mode: on a development site
- * it reads as on for every call, in production as off, whatever is stored, and neither lets it be saved
- * the other way; a test run leaves it to the test. A development machine's own list lets a named plugin
- * reach its real outside system there, and production and a test run never read it.
+ * A plugin's dev mode (docs/design.md OPS-6, D278, D289, R675). Where the site runs decides the setting a
+ * manifest names for its dev mode: on a development site it reads as on for every call, in production as
+ * off, whatever is stored, and neither lets it be saved the other way; a test run leaves it to the test. A
+ * manifest may say instead that its dev mode only reads, which only a plugin whose type of work cannot
+ * write may say: a development site then uses it as it is, as production does.
  */
 final class DevModeTest extends IntegrationsTestCase
 {
@@ -38,9 +40,9 @@ final class DevModeTest extends IntegrationsTestCase
         $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('sections.0.settings.devMode', true);
 
-        $this->assertSame([true, null, false, true, false], [
+        $this->assertSame([true, null, false, true], [
             $read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'),
-            $read->json('sections.0.settings.devMode'), $read->json('sections.0.settings.allowedOnThisMachine'),
+            $read->json('sections.0.settings.devMode'),
         ]);
         $this->assertSame(['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether every call goes to the test account.', 'secret' => false, 'isSet' => true, 'value' => true, 'changeable' => false], $read->json('sections.0.settings.settings.4'), 'The setting reads as on and is not offered to be changed.');
     }
@@ -75,7 +77,7 @@ final class DevModeTest extends IntegrationsTestCase
 
         $this->assertSame(false, $this->app->make(PluginSettingValues::class)->settingsOf($this->plugin($name))->boolean('sandbox'));
         $this->assertSame('On this site the plugin never uses its company\'s test account, so this stays off.', $refused->json('error.fields')['settings.sandbox'] ?? null);
-        $this->assertSame([false, false, false, false], [$read->json('sections.0.settings.devMode'), $read->json('sections.0.settings.allowedOnThisMachine'), $read->json('sections.0.settings.settings.4.value'), $read->json('sections.0.settings.settings.4.changeable')]);
+        $this->assertSame([false, false, false], [$read->json('sections.0.settings.devMode'), $read->json('sections.0.settings.settings.4.value'), $read->json('sections.0.settings.settings.4.changeable')]);
     }
 
     public function test_in_a_test_run_the_setting_is_an_ordinary_one(): void
@@ -115,49 +117,51 @@ final class DevModeTest extends IntegrationsTestCase
         $this->assertFalse($this->plugin($name)->devMode());
     }
 
-    public function test_a_plugin_this_machine_names_is_not_held_and_says_so_and_the_log_names_it(): void
+    public function test_on_a_development_site_a_plugin_whose_dev_mode_only_reads_is_not_held_and_is_used_as_it_is(): void
     {
-        $named = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
-        $other = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
-        $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        $this->app->instance(DevLivePlugins::class, new DevLivePlugins([$named, 'NoSuchPluginHere']));
+        $name = $this->placeReadingOnly();
         $this->onMachine(EnvironmentName::Local);
         [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
-        $this->permissions->reach($adminId, $this->plugin($named)->id);
+        $this->permissions->reach($adminId, $this->plugin($name)->id);
 
-        $this->app->make(PluginRegistry::class)->warnOfMachineExceptions();
-        $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($named)->id->value, null, $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($named)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
 
-        $this->assertSame([true, true, false], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.allowedOnThisMachine'), $read->json('sections.0.settings.devMode')]);
-        $this->assertTrue($this->plugin($other)->heldOnDevelopment, 'A plugin the list does not name is held as before.');
-        $warnings = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && $entry['message'] === 'This development site is allowed to use plugins with their real outside systems'));
-        $this->assertCount(1, $warnings);
-        $this->assertSame(['plugins' => [$named], 'notInstalled' => ['NoSuchPluginHere']], $warnings[0]['context'], 'A name that is no installed plugin is ignored, and the log says so.');
+        $this->assertSame([true, null, false, true], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'), $read->json('sections.0.settings.devMode')]);
+        $this->assertInstanceOf(ImportSourceInterface::class, $this->app->make(PluginRegistry::class)->importSource($this->plugin($name)), 'It is handed to the import there.');
+        $this->assertNull($this->plugin($name)->devModeValue, 'No setting is decided for it: it is used as it is.');
     }
 
-    public function test_production_and_a_test_run_ignore_the_list(): void
+    public function test_on_a_production_site_a_plugin_whose_dev_mode_only_reads_is_used_as_it_is_and_not_in_a_dev_mode(): void
     {
-        $named = $this->placeWithDevMode();
-        $this->enable($named, PluginState::Off, ['sandbox' => true]);
-        $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        $this->app->instance(DevLivePlugins::class, new DevLivePlugins([$named]));
+        $name = $this->placeReadingOnly();
+        $this->onMachine(EnvironmentName::Production);
 
-        foreach ([EnvironmentName::Production, EnvironmentName::Testing] as $environment) {
-            $this->onMachine($environment);
-            $this->app->make(PluginRegistry::class)->warnOfMachineExceptions();
-            $this->assertFalse($this->plugin($named)->allowedOnThisMachine, $environment->value);
+        $this->assertNull($this->plugin($name)->unfit);
+        $this->assertFalse($this->plugin($name)->devMode());
+    }
+
+    public function test_a_plugin_whose_type_of_work_can_write_cannot_say_its_dev_mode_only_reads(): void
+    {
+        $transport = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class], 'devModeReadsOnly' => true]);
+        $notYesOrNo = $this->placeReadingOnly(['devModeReadsOnly' => 'yes']);
+        $this->onMachine(EnvironmentName::Local);
+
+        $this->assertSame('It says its dev mode only reads, and the type of work it does can change things at its outside system. Ask its developer for a version that works with this server.', $this->plugin($transport)->unfit);
+        $this->assertFalse($this->plugin($transport)->devMode());
+        $this->assertNotContains($notYesOrNo, array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $this->app->make(PluginRegistry::class)->installed()));
+    }
+
+    public function test_of_the_plugins_that_come_with_the_server_only_the_import_source_says_its_dev_mode_only_reads_and_it_fits(): void
+    {
+        $saying = [];
+        foreach ((new PluginFolders([base_path('plugins')], new MemoryLogger))->found() as $found) {
+            if ($found->manifest->devModeReadsOnly) {
+                $saying[] = [$found->manifest->capability, $found->unfit];
+            }
         }
 
-        $this->assertSame(false, $this->app->make(PluginSettingValues::class)->settingsOf($this->onMachineAndFind(EnvironmentName::Production, $named))->boolean('sandbox'), 'Production reads the dev mode off even for a name on the list.');
-        $this->assertSame([], $log->messages('warning'));
-        $this->assertSame([], DevLivePlugins::namesFrom(EnvironmentName::Production, $named), 'Production never reads the variable.');
-        $this->assertSame([], DevLivePlugins::namesFrom(EnvironmentName::Testing, $named), 'A test run never reads the variable.');
-        $this->assertSame([$named, 'Another'], DevLivePlugins::namesFrom(EnvironmentName::Local, " {$named}, ,Another,{$named}"));
-        $this->app->forgetInstance(DevLivePlugins::class);
-        $this->assertSame([], $this->app->make(DevLivePlugins::class)->names, 'This test run\'s own configuration names none, whatever its environment holds.');
+        $this->assertSame([[Capability::ImportSourceInterface, null]], $saying);
     }
 
     /**
@@ -180,6 +184,26 @@ final class DevModeTest extends IntegrationsTestCase
     }
 
     /**
+     * Place an import source that may reach an outside system and says its dev mode only reads.
+     *
+     * @param  array<string, mixed>  $changes  What differs.
+     * @return string Its name.
+     */
+    private function placeReadingOnly(array $changes = []): string
+    {
+        return $this->placePlugin([
+            'capability' => Capability::ImportSourceInterface->value,
+            'contractVersion' => ImportSourceInterface::VERSION,
+            'class' => FakeImportSourcePlugin::class,
+            'abilities' => [],
+            'webhook' => null,
+            'services' => [ClockInterface::class, OutboundHttp::class],
+            'devModeReadsOnly' => true,
+            ...$changes,
+        ]);
+    }
+
+    /**
      * Run as a machine of an environment from here on, with the registry made again.
      *
      * @param  EnvironmentName  $environment  The environment.
@@ -188,18 +212,5 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
         $this->app->forgetInstance(PluginRegistry::class);
-    }
-
-    /**
-     * Run as a machine of an environment, and find a plugin there.
-     *
-     * @param  EnvironmentName  $environment  The environment.
-     * @param  string  $name  The plugin's name.
-     */
-    private function onMachineAndFind(EnvironmentName $environment, string $name): InstalledPlugin
-    {
-        $this->onMachine($environment);
-
-        return $this->plugin($name);
     }
 }

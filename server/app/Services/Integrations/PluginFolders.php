@@ -231,6 +231,9 @@ final class PluginFolders
         if ($manifest->devModeSetting !== null && $manifest->setting($manifest->devModeSetting)?->type !== PluginSettingType::Boolean) {
             return 'It says it has a dev mode, and the setting it names for it is not one of its own yes-or-no settings. Ask its developer for a version that works with this server.';
         }
+        if ($manifest->devModeReadsOnly && ! $capability->onlyReads()) {
+            return 'It says its dev mode only reads, and the type of work it does can change things at its outside system. Ask its developer for a version that works with this server.';
+        }
         $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
 
         return self::overreach($manifest->class, $namespace, $manifest->services, []);

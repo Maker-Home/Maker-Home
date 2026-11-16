@@ -209,31 +209,29 @@ final readonly class IntegrationWords
 
     /**
      * How this site uses a plugin that fits, in short, for the list of plugins: "Dev mode" for one a
-     * development site uses with its company's test account alone, "Allowed on this machine" for one this
-     * development machine was allowed on purpose to use with the real system, and null for any other.
+     * development site uses in its dev mode, and null for any other.
      *
      * @param  PluginSettings  $plugin  The settings section of the plugin.
      */
     public static function siteUse(PluginSettings $plugin): ?string
     {
-        return match (true) {
-            $plugin->allowedOnThisMachine => 'Allowed on this machine',
-            $plugin->devMode => 'Dev mode',
-            default => null,
-        };
+        return $plugin->devMode ? 'Dev mode' : null;
     }
 
     /**
-     * The same, as one plain sentence for the plugin's own page; null for a plugin used as on any site.
+     * The same, as one plain sentence for the plugin's own page; null for a plugin used as on any site. An
+     * import source only ever reads, so its dev mode is reading alone; any other's is its company's test
+     * account.
      *
      * @param  PluginSettings  $plugin  The settings section of the plugin.
+     * @param  Capability|string  $capability  The type of work it does, or a value the client does not know.
      */
-    public static function siteUseSentence(PluginSettings $plugin): ?string
+    public static function siteUseSentence(PluginSettings $plugin, Capability|string $capability): ?string
     {
         return match (true) {
-            $plugin->allowedOnThisMachine => 'Allowed on this machine: it reaches the real system from this machine, and was allowed here on purpose.',
-            $plugin->devMode => 'Dev mode: on this development site it uses the company\'s test account.',
-            default => null,
+            ! $plugin->devMode => null,
+            $capability === Capability::ImportSourceInterface => 'Dev mode: on this development site it only reads, and changes nothing at the outside system.',
+            default => 'Dev mode: on this development site it uses the company\'s test account.',
         };
     }
 

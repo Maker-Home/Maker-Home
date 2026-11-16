@@ -12,5 +12,6 @@
   ],
   "leastAuthority": "An authorized server application with the read-only access setting: it reads the account's time zone, its list of contact fields, the count and the list of contact ids and the contacts by id, with their membership levels, the counts and the paged lists of invoices and payments, of every contact or of one, voided invoices included, each invoice by id, and what each payment was allocated to, and changes nothing.",
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface"],
+  "devModeReadsOnly": true,
   "listensTo": []
 }

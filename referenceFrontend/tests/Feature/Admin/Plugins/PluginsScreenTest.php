@@ -196,13 +196,13 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page->assertOk()->assertSee('data-testid="settingsForm"', false)
             ->assertSeeInOrder(['data-testid="pluginSiteUseSentence"', 'Dev mode: on this development site it uses the company&#039;s test account.'], false)
             ->assertSee('data-key="batchSize"', false)->assertDontSee('data-key="sandbox"', false)->assertDontSee('No dev mode');
-        $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false)->assertDontSee('No dev mode')->assertDontSee('Allowed on this machine');
+        $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false)->assertDontSee('No dev mode');
     }
 
-    public function test_a_plugin_allowed_on_this_machine_says_it_reaches_the_real_system(): void
+    public function test_an_import_source_in_its_dev_mode_says_it_only_reads(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $plugin = self::plugin(['allowedOnThisMachine' => true]);
+        $plugin = self::plugin(['capability' => 'importSourceInterface', 'devMode' => true]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
         $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [$plugin], 'nextCursor' => null]);
@@ -210,8 +210,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $list = $this->get('/admin/plugins');
 
-        $page->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUseSentence"', 'Allowed on this machine: it reaches the real system from this machine, and was allowed here on purpose.'], false);
-        $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Allowed on this machine'], false)->assertDontSee('>Dev mode<', false);
+        $page->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUseSentence"', 'Dev mode: on this development site it only reads, and changes nothing at the outside system.'], false)->assertDontSee('test account');
+        $list->assertOk()->assertSeeInOrder(['data-testid="pluginSiteUse"', 'Dev mode'], false);
     }
 
     public function test_a_plugin_used_as_on_any_site_says_nothing_of_the_site(): void
@@ -648,7 +648,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             'state' => 'inUse',
             'fits' => true,
             'unfitReason' => null,
-            'noDevelopmentMode' => false, 'devMode' => false, 'allowedOnThisMachine' => false,
+            'noDevelopmentMode' => false, 'devMode' => false,
             'abilities' => ['bounceReports'],
             'settings' => [
                 ['key' => 'senderAddress', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'sender@example.org', 'changeable' => true],

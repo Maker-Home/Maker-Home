@@ -24,7 +24,6 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Database\RuntimeEnvironment;
-use App\Support\Dev\DevLivePlugins;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
@@ -53,14 +52,14 @@ use Psr\Log\LoggerInterface;
  * plugin or its manifest declares it local and names no way out ({@see PluginFolders::runsOnDevelopment()}).
  * Any other does not fit, whatever an admin gave it: it is listed with the reason, cannot be given in
  * use, and is handed to nothing, so no worker there sends through it (OPS-6). The machine
- * runs on the development plugins instead. Two things let one run there (D278, D279). A plugin whose
- * manifest names a dev mode setting fits, and that setting reads as on for every call it makes, whatever
- * is stored: it reaches only its company's test account. A production site reads the same setting as off,
- * whatever is stored, so it never runs a plugin in its dev mode; where the site decides it, an admin
- * cannot save it the other way ({@see PluginAdministration}), and a test run leaves it to the test. A
- * plugin that the development machine's own environment names ({@see DevLivePlugins}) is not held back
- * there and reaches its real outside system, its setting an ordinary one; the scheduler's start writes a
- * warning to the log naming each ({@see warnOfMachineExceptions()}).
+ * runs on the development plugins instead. A plugin that has a dev mode runs there in it (D278, D289),
+ * of one of two sorts. One whose manifest names a dev mode setting fits, and that setting reads as on for
+ * every call it makes, whatever is stored: it reaches only its company's test account. A production site
+ * reads the same setting as off, whatever is stored, so it never runs a plugin in that mode; where the
+ * site decides it, an admin cannot save it the other way ({@see PluginAdministration}), and a test run
+ * leaves it to the test. One whose manifest says its dev mode is reading alone, which only a plugin whose
+ * type of work cannot write may say ({@see PluginFolders::unfit()}), fits there and is used as it is,
+ * as on any site.
  */
 final readonly class PluginRegistry
 {
@@ -80,9 +79,6 @@ final readonly class PluginRegistry
      *                                     handed to nothing.
      * @param  PluginClaims  $claims  Where a plugin's claims are taken, at once.
      * @param  PluginFaults  $faults  Records a payment plugin's refusal whose own words were held back.
-     * @param  DevLivePlugins  $livePlugins  The plugins a development machine is allowed to use with their
-     *                                       real outside systems; none elsewhere.
-     * @param  LoggerInterface  $systemLog  The server's own log.
      */
     public function __construct(
         private PluginFolders $folders,
@@ -99,8 +95,6 @@ final readonly class PluginRegistry
         private UnfitPluginReports $unfit,
         private PluginClaims $claims,
         private PluginFaults $faults,
-        private DevLivePlugins $livePlugins,
-        private LoggerInterface $systemLog,
     ) {}
 
     /**
@@ -114,18 +108,18 @@ final readonly class PluginRegistry
         $development = $this->environment->name === EnvironmentName::Local;
         $installed = [];
         foreach ($this->folders->found() as $found) {
-            $allowed = $development && $this->livePlugins->allows($found->manifest->name);
-            $devModeValue = $allowed || $found->unfit !== null || $found->manifest->devModeSetting === null ? null : match ($this->environment->name) {
+            $readsOnly = $development && $found->unfit === null && $found->manifest->devModeReadsOnly;
+            $devModeValue = $found->unfit !== null || $found->manifest->devModeSetting === null ? null : match ($this->environment->name) {
                 EnvironmentName::Local => true,
                 EnvironmentName::Production => false,
                 EnvironmentName::Testing => null,
             };
-            $held = $development && $found->unfit === null && ! $allowed && $devModeValue === null && ! PluginFolders::runsOnDevelopment($found);
+            $held = $development && $found->unfit === null && ! $readsOnly && $devModeValue === null && ! PluginFolders::runsOnDevelopment($found);
             // OPS-6: a development site runs on fake plugins, so one that may reach an outside system is held back here.
             $heldReason = $held ? 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.' : null;
             $record = $records[$found->manifest->name] ?? null;
             if ($record === null) {
-                $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held, $devModeValue, $allowed);
+                $installed[] = new InstalledPlugin($found->manifest, $this->ids->forName($found->manifest->name), PluginState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held, $devModeValue, $readsOnly);
 
                 continue;
             }
@@ -133,29 +127,10 @@ final readonly class PluginRegistry
             $unfit = $changed
                 ? "It was updated (version {$record->manifest_version} before, {$found->manifest->version} now), and an admin has not approved the update yet. Change its state to approve it: choosing the state it has now is enough."
                 : $heldReason ?? $found->unfit;
-            $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held, $devModeValue, $allowed);
+            $installed[] = new InstalledPlugin($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held, $devModeValue, $readsOnly);
         }
 
         return $installed;
-    }
-
-    /**
-     * On a development site whose own environment allows plugins by name, write one warning to the log
-     * that names each installed plugin allowed to reach its real outside system, and each name given that
-     * is no installed plugin, which is ignored (R676). Elsewhere, or with no name given, it writes nothing.
-     */
-    public function warnOfMachineExceptions(): void
-    {
-        if ($this->environment->name !== EnvironmentName::Local || $this->livePlugins->names === []) {
-            return;
-        }
-        $installed = [];
-        foreach ($this->folders->found() as $found) {
-            $installed[] = $found->manifest->name;
-        }
-        $allowed = array_values(array_intersect($this->livePlugins->names, $installed));
-        $unknown = array_values(array_diff($this->livePlugins->names, $installed));
-        $this->systemLog->warning('This development site is allowed to use plugins with their real outside systems', ['plugins' => $allowed, 'notInstalled' => $unknown]);
     }
 
     /**
