@@ -110,7 +110,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected static function fields(array $scriptHosts = [], array $scripts = []): array
     {
-        return ['type' => 'fields', 'scripts' => $scripts, 'hosts' => self::hosts($scriptHosts), 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null];
+        return ['type' => 'fields', 'scripts' => $scripts, 'hosts' => self::hosts($scriptHosts), 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null];
     }
 
     /**
@@ -120,7 +120,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected static function redirect(): array
     {
-        return ['type' => 'redirect', 'scripts' => [], 'hosts' => self::hosts(), 'settings' => [], 'address' => 'https://pay.example.com/checkout/abc'];
+        return ['type' => 'redirect', 'scripts' => [], 'hosts' => self::hosts(), 'settings' => [], 'address' => 'https://pay.example.com/checkout/abc', 'nonceAttribute' => null];
     }
 
     /**

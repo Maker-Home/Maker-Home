@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CheckoutWayBack;
 
 /**
  * The member's side of an event's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
@@ -143,7 +144,7 @@ final class MemberRegisterTest extends PortalTestCase
         $start = $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0];
         $this->assertSame([], $start['body'], 'The member comes alone, and nothing typed is sent: they are on record.');
         $this->assertSame(str_repeat('e', 32), $start['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => A::id('plugin')], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts')[0]['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts')[0]['body']));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'The saved card is not charged.');
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
         $this->assertSame('/events/'.$this->eventId, $kept['backTo'] ?? null, 'The checkout page comes back to the event.');
@@ -573,7 +574,7 @@ final class MemberRegisterTest extends PortalTestCase
         return ['checkout' => [
             'id' => $checkoutId, 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(16000), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
-            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null],
+            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null],
         ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
     }
 

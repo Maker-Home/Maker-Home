@@ -9,7 +9,6 @@ use App\ApiClient\CheckoutRedirectInput;
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\CheckoutsStarted;
 use App\ApiClient\Omitted;
-use App\ApiClient\PaymentPresentationType;
 use App\ApiClient\Refusal;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -17,12 +16,14 @@ use Illuminate\Http\Request;
 
 /**
  * What every paying page does around the operation that starts its checkout (decision 23 of the phase 2
- * plan): it picks the payment plugin to pay through, gives a plugin that sends the payer to its company's
- * own page the two fixed addresses they come back to, with a value that names the checkout on the way
- * back, made from the press's idempotency key under the frontend's own key, so a repeat of the press sends
- * the same body and the server's first answer still fits it, and keeps what the start answered in this browser's session, with where the person goes once
- * it is done, so the checkout page under `/checkout` takes it from there. The start itself is the paying
- * page's own operation: startCheckout, savePaymentMethod or replacePaymentMethod.
+ * plan): it picks the payment plugin to pay through, gives the plugin the two fixed addresses a payer sent
+ * away comes back to, with a value that names the checkout on the way back, made from the press's
+ * idempotency key under the frontend's own key, so a repeat of the press sends the same body and the
+ * server's first answer still fits it, and keeps what the start answered in this browser's session, with
+ * where the person goes once it is done, so the checkout page under `/checkout` takes it from there. Every
+ * plugin is given the way back: one that sends the payer to its company's own page needs it, and one that
+ * shows its fields here may need it too, since its company's script can send the whole page away. The
+ * start itself is the paying page's own operation: startCheckout, savePaymentMethod or replacePaymentMethod.
  */
 final readonly class CheckoutStarts
 {
@@ -72,20 +73,17 @@ final readonly class CheckoutStarts
     }
 
     /**
-     * The addresses a plugin that sends the payer to its company's own page brings them back to, with a
-     * value naming the checkout: the keyed digest of the press's idempotency key, which no one without the
-     * frontend's key can work out, and which a repeat of the same press makes again. Nothing for a plugin
-     * that shows its fields here.
+     * The addresses a payer sent away comes back to, with a value naming the checkout: the keyed digest
+     * of the press's idempotency key, which no one without the frontend's key can work out, and which a
+     * repeat of the same press makes again. Every plugin is given them, whatever way it presents, and the
+     * server refuses the start where the frontend's client does not hold the two addresses.
      *
-     * @param  CheckoutsPlugin  $plugin  The plugin paid through.
+     * @param  CheckoutsPlugin  $plugin  The plugin paid through, which is given them whatever way it presents.
      * @param  Request  $request  The request, whose address the frontend states as its own.
      * @param  string  $idempotencyKey  The key the press's start is sent under.
      */
-    public function redirectFor(CheckoutsPlugin $plugin, Request $request, #[\SensitiveParameter] string $idempotencyKey): CheckoutRedirectInput|Omitted
+    public function redirectFor(CheckoutsPlugin $plugin, Request $request, #[\SensitiveParameter] string $idempotencyKey): CheckoutRedirectInput
     {
-        if ($plugin->presents !== PaymentPresentationType::Redirect) {
-            return Omitted::Field;
-        }
         $origin = $this->wiring->addressToState($request->getSchemeAndHttpHost());
 
         return new CheckoutRedirectInput($origin.self::RETURN_PATH, $origin.self::CANCEL_PATH, rtrim(strtr(base64_encode(hash_hmac('sha256', self::STATE_PURPOSE.$idempotencyKey, $this->wiring->frontendKey(), true)), '+/', '-_'), '='));

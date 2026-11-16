@@ -494,7 +494,7 @@ final readonly class GuardedPaymentPlugin
                 return false;
             }
         }
-        $shown = [...$presentation->scripts, (string) $presentation->address];
+        $shown = [...$presentation->scripts, (string) $presentation->address, (string) $presentation->nonceAttribute];
         foreach ($presentation->settings as $key => $value) {
             $shown[] = $key;
             $shown[] = is_string($value) ? $value : '';

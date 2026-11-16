@@ -12,6 +12,7 @@ use App\ApiClient\CheckoutsState;
 use App\ApiClient\PaymentPresentationType;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
+use App\Contracts\RandomSource;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutPageHosts;
 use App\Services\Checkout\CheckoutSessions;
@@ -38,7 +39,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * - **Open, with fields:** the payment company's fields, mounted by the plugin's own script, which the
  *   frontend serves from its own address with its integrity value, and the company's outside scripts, each
  *   with its own. The answer's policy allows the hosts the plugin names, each under its directive, and this
- *   page alone does. public/assets/checkout.js mounts the fields and, on the press, sends what they gave.
+ *   page alone does. Where the presentation names the attribute the company's script reads a nonce from,
+ *   the page makes a new nonce for this answer, allows it in the policy's scripts and styles, and writes it
+ *   on each outside script as `nonce` and under that attribute; where it names none, there is no nonce.
+ *   public/assets/checkout.js mounts the fields and, on the press, sends what they gave.
  * - **Open, at the company's own page:** a link the payer presses, since no form may lead to another site.
  * - **Pending:** read a few times, a moment apart, and then a sentence and a link that checks again.
  * - **Succeeded, failed or dropped:** what came of it, in plain words, before the person moves on. A
@@ -77,6 +81,7 @@ final readonly class ShowCheckout
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  RandomSource  $random  Where a page's nonce comes from.
      */
     public function __construct(
         private ApiClient $api,
@@ -89,6 +94,7 @@ final readonly class ShowCheckout
         private ClockInterface $clock,
         private Session $session,
         private Factory $views,
+        private RandomSource $random,
     ) {}
 
     /**
@@ -104,10 +110,17 @@ final readonly class ShowCheckout
         $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
         $read = $this->wait->checkout($this->api, $kept);
         $script = null;
+        $nonce = null;
+        $nonceAttribute = null;
         if ($read instanceof CheckoutsCheckout && $read->state === CheckoutsState::Open && $kept->presentation?->type === PaymentPresentationType::Fields) {
             $script = $this->api->readPaymentPluginCheckoutScript($read->pluginId);
             if ($script instanceof CheckoutsScript) {
                 CheckoutPageHosts::allow($request, $kept->presentation->hosts, $script->hosts);
+                $nonceAttribute = CheckoutPageHosts::nonceAttribute($kept->presentation->nonceAttribute);
+                if ($nonceAttribute !== null) {
+                    $nonce = CheckoutPageHosts::makeNonce($this->random);
+                    CheckoutPageHosts::allowNonce($request, $nonce);
+                }
             }
         }
         if ($read instanceof CheckoutsCheckout && $read->state === CheckoutsState::Succeeded) {
@@ -124,6 +137,8 @@ final readonly class ShowCheckout
             'readRefusal' => $read instanceof Refusal ? $this->refusals->forPerson($read, 'readCheckout') : null,
             'script' => $script instanceof CheckoutsScript ? $script : null,
             'scriptRefusal' => $script instanceof Refusal ? $this->refusals->forPerson($script, 'readPaymentPluginCheckoutScript') : null,
+            'nonce' => $nonce,
+            'nonceAttribute' => $nonceAttribute,
             'turnedBack' => $this->session->pull(self::TURNED_BACK) === true,
             'faults' => FormFaults::fromSession($this->session),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),

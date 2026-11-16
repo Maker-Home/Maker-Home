@@ -19,7 +19,7 @@ use App\Support\Contract\NamedInput;
 #[Describes('The payment plugin to pay through, one of those listPaymentPlugins gives.', field: 'pluginId')]
 #[Describes('Whether the card entered is saved, to be charged later: only for a buyer signed in with no saved method, and a purchase that does not save it already. Left out, it is not saved.', field: 'saveMethod')]
 #[NamedInput('redirect', 'checkoutRedirectInput')]
-#[Describes('For a plugin that sends the payer to its company\'s own page: the two addresses they come back to and the value that names the checkout on the way back. A plugin that shows its own fields is given none.', field: 'redirect')]
+#[Describes('The two addresses a payer sent away comes back to and the value that names the checkout on the way back. A plugin that sends the payer to its company\'s own page needs them, and its checkout is refused without them. A plugin that shows its own fields is given them too where they are sent, since its company\'s script may send the whole page away and bring the payer back.', field: 'redirect')]
 #[Describes('Where the payer comes back after going through with it: exactly an address a registered client holds.', field: 'redirect.returnAddress')]
 #[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelAddress')]
 #[Describes('The value that names the checkout on the way back from the payment company\'s page, 16 to 200 letters, digits, dashes and underscores.', field: 'redirect.state')]

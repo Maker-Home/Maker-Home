@@ -10,6 +10,7 @@ use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CheckoutWayBack;
 
 /**
  * The pages a pay link opens (docs/design.md PAY-24, SEC-32, D130; decision 57 of the phase 2 plan), with
@@ -174,7 +175,7 @@ final class PayLinkTest extends CheckoutTestCase
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16)])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
         $call = $this->api->callsTo('POST', '/api/v1/checkouts')[0];
-        $this->assertSame(['invoiceIds' => [A::id('invoiceOne'), A::id('invoiceTwo')], 'pluginId' => $this->pluginId, 'saveMethod' => true], $call['body']);
+        $this->assertSame(['invoiceIds' => [A::id('invoiceOne'), A::id('invoiceTwo')], 'pluginId' => $this->pluginId, 'saveMethod' => true], CheckoutWayBack::without($call['body']));
         $this->assertSame(str_repeat('0a', 16), $call['headers']['Idempotency-Key']);
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);

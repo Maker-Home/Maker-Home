@@ -19,6 +19,7 @@ final readonly class CheckoutsPresentation
      * @param  CheckoutsHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|float|bool|null>  $settings  What the plugin's own script is given to mount its fields, passed to it unread; none for a redirect. It holds no secret.
      * @param  string|null  $address  Where the payer is sent; null for fields.
+     * @param  string|null  $nonceAttribute  The attribute the company's script reads the page's nonce from: `data-` and then lower-case letters, digits and hyphens, at most 64 characters. Where it is given, the page makes a new nonce for each answer, names it in the script-src and style-src of its policy and writes it on each outside script, as nonce and under this attribute. Null where no nonce is needed, and for a redirect.
      */
     public function __construct(
         public PaymentPresentationType|string $type,
@@ -26,6 +27,7 @@ final readonly class CheckoutsPresentation
         public CheckoutsHosts $hosts,
         public array $settings,
         public ?string $address,
+        public ?string $nonceAttribute,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class CheckoutsPresentation
             hosts: CheckoutsHosts::fromArray(Decode::asObject(Decode::field($data, 'hosts'))),
             settings: array_map(static fn (mixed $item): string|int|float|bool|null => ($item) === null ? null : Decode::asScalar($item), Decode::asObject(Decode::field($data, 'settings'))),
             address: (Decode::field($data, 'address')) === null ? null : Decode::asString(Decode::field($data, 'address')),
+            nonceAttribute: (Decode::field($data, 'nonceAttribute')) === null ? null : Decode::asString(Decode::field($data, 'nonceAttribute')),
         );
     }
 
@@ -59,6 +62,7 @@ final readonly class CheckoutsPresentation
         $fields['hosts'] = $this->hosts->toArray();
         $fields['settings'] = $this->settings;
         $fields['address'] = $this->address;
+        $fields['nonceAttribute'] = $this->nonceAttribute;
 
         return $fields;
     }

@@ -155,8 +155,9 @@ final readonly class Checkouts
      * Begin a checkout at its plugin and write it.
      *
      * @param  CheckoutBeginning  $beginning  What to begin.
-     * @return StartedCheckout|Refusal A refusal with code `returnAddressRefused` for a redirect's address
-     *                                 no registered client holds exactly; `challengeNeeded` or
+     * @return StartedCheckout|Refusal A refusal with code `returnAddressRefused` for an address to come
+     *                                 back to, given for a plugin of either type, that no registered client
+     *                                 holds exactly; `challengeNeeded` or
      *                                 `checkoutPaused` from the checkout guard; `currencyRefused` for an
      *                                 invoice in another currency; `inChargeElsewhere` for a line billed
      *                                 elsewhere, or of an invoice an import brought that its source still

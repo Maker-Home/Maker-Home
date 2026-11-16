@@ -17,6 +17,7 @@ use Illuminate\Contracts\Session\Session;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CheckoutWayBack;
 
 /**
  * The nonmember's side of an event's panel (docs/design.md EVT-4, EVT-6, D214, D243), for a visitor, with
@@ -142,7 +143,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => $this->keyOf($side)])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
 
         $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0];
-        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], $call['body']);
+        $this->assertSame(['secret' => self::SECRET, 'pluginId' => A::id('plugin')], CheckoutWayBack::without($call['body']));
         $this->assertSame($this->keyOf($side), $call['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
         $this->assertSame(['/events/'.$this->eventId, PayForEventPurchase::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the event.');
@@ -591,7 +592,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         return ['checkout' => [
             'id' => $checkoutId, 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(3500), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
-            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null],
+            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null],
         ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
     }
 

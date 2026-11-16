@@ -10,6 +10,7 @@ use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CheckoutWayBack;
 
 /**
  * The pages a link that saves a card opens (docs/design.md PAY-49, SEC-32, D130, D227), with the client
@@ -124,7 +125,7 @@ final class SaveLinkTest extends CheckoutTestCase
         $this->post('/saveCard/'.$this->requestId.'/checkouts', ['idempotencyKey' => str_repeat('0b', 16)])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
         $call = $this->api->callsTo('POST', '/api/v1/methodRequests/current/checkouts')[0];
-        $this->assertSame(['pluginId' => $this->pluginId], $call['body']);
+        $this->assertSame(['pluginId' => $this->pluginId], CheckoutWayBack::without($call['body']));
         $this->assertSame(str_repeat('0b', 16), $call['headers']['Idempotency-Key']);
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);

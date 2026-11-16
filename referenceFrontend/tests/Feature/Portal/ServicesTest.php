@@ -9,6 +9,7 @@ use App\Services\Checkout\CheckoutWait;
 use App\Support\Admin\MembershipWords;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CheckoutWayBack;
 use Tests\Support\ServiceAnswers as S;
 
 /**
@@ -170,7 +171,7 @@ final class ServicesTest extends CheckoutTestCase
 
         $this->post(self::takePage().'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['pluginId' => $this->pluginId], $this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']);
+        $this->assertSame(['pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']));
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);
         $this->assertSame(self::takePage(), $kept[$this->checkoutId]['backTo'] ?? null, 'The checkout page comes back to the page that takes it.');

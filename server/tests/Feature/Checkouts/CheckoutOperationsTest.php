@@ -133,6 +133,43 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->assertSame($state, $this->stored(Checkout::class)->where('person_id', $payer->id)->sole()->return_state);
     }
 
+    public function test_a_checkout_of_fields_is_given_the_way_back_where_the_client_gives_it_and_starts_without_it(): void
+    {
+        $plugin = $this->fakePlugin();
+        $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
+        DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendReturnAddresses::withReauthentications([$host.'/signIn/return'])));
+        [$payer, $as] = $this->signedIn();
+        $state = 'state-'.bin2hex(random_bytes(12));
+        $wayBack = ['returnAddress' => $host.FrontendReturnAddresses::CHECKOUT_RETURN_PATH, 'cancelAddress' => $host.FrontendReturnAddresses::CHECKOUT_CANCEL_PATH, 'state' => $state];
+
+        $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as, ['redirect' => [...$wayBack, 'returnAddress' => $host.'/checkout/returned']])
+            ->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused');
+        $this->assertSame(0, $this->stored(Checkout::class)->where('person_id', $payer->id)->count(), 'A frontend that has not registered its way back has its checkout of fields refused too.');
+
+        $given = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as, ['redirect' => $wayBack])->assertStatus(201)->assertJsonPath('checkout.presentation.type', 'fields');
+        $checkout = $this->checkoutOf((string) $given->json('checkout.id'));
+        $asked = $this->company->checkouts[$checkout->charge_reference] ?? null;
+        $this->assertNotNull($asked);
+        $this->assertSame([$wayBack['returnAddress'], $wayBack['cancelAddress'], $state], [$asked->returnAddress, $asked->cancelAddress, $asked->state], 'The plugin is given the way back.');
+        $this->assertSame($state, $checkout->return_state);
+
+        $none = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.type', 'fields');
+        $unasked = $this->company->checkouts[$this->checkoutOf((string) $none->json('checkout.id'))->charge_reference] ?? null;
+        $this->assertNotNull($unasked);
+        $this->assertFalse($unasked->givesReturn(), 'A client that gives no way back still starts a checkout of fields, as before.');
+    }
+
+    public function test_a_presentation_names_the_attribute_its_plugin_reads_the_nonce_from_and_none_where_it_names_none(): void
+    {
+        $plugin = $this->fakePlugin();
+        [$payer, $as] = $this->signedIn();
+
+        $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.nonceAttribute', null);
+
+        $this->company->nonceAttribute = 'data-csp-nonce';
+        $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.nonceAttribute', 'data-csp-nonce');
+    }
+
     public function test_another_persons_invoice_is_an_unknown_reference_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->fakePlugin();

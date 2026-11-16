@@ -2,7 +2,9 @@
     The checkout page (App\Http\Controllers\Checkout\ShowCheckout): what is paid, then the checkout as it
     stands. Open with fields: the payment company's fields, mounted into the element marked
     data-mh-checkout-fields by the plugin's own script, served from this site with its integrity value,
-    and a form that public/assets/checkout.js sends with what the fields gave; the form refuses the
+    and a form that public/assets/checkout.js sends with what the fields gave. Where the controller made a
+    nonce, each outside script carries it as nonce and under the attribute the presentation names
+    ($nonceAttribute), which the controller has checked is a data- name; the form refuses the
     browser's saved values. Its button shows once the fields are drawn; where they do not load in time,
     or the browser runs no script, the page says so and offers to try again or to go back. Open at the company's own page: a link the payer presses. Pending: a sentence
     and a link that checks again, which public/assets/checkAgain.js follows by itself. Settled: what came
@@ -27,7 +29,7 @@
     @if ($fields)
         <x-slot:scripts>
             @foreach ($presentation->scripts as $outside)
-                <script src="{{ $outside->address }}" @if ($outside->integrity !== null) integrity="{{ $outside->integrity }}" crossorigin="anonymous" @endif defer></script>
+                <script src="{{ $outside->address }}" @if ($outside->integrity !== null) integrity="{{ $outside->integrity }}" crossorigin="anonymous" @endif @if ($nonce !== null && $nonceAttribute !== null) nonce="{{ $nonce }}" {{ $nonceAttribute }}="{{ $nonce }}" @endif defer></script>
             @endforeach
             <script src="{{ route('checkout.script', ['pluginId' => $checkout->pluginId], false) }}" integrity="{{ $script->integrity }}" defer></script>
             <script src="/assets/checkout.js?v={{ (int) filemtime(public_path('assets/checkout.js')) }}" defer></script>

@@ -12,6 +12,7 @@ use App\Support\Portal\AgreementTick;
 use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CheckoutWayBack;
 
 /**
  * The pages of one joining (docs/design.md MEM-4, MEM-5, D243), with the client faked: each agreement on
@@ -178,7 +179,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
         $call = $this->api->callsTo('POST', $this->purchaseApi().'/checkouts')[0];
-        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], $call['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => $this->pluginId], CheckoutWayBack::without($call['body']));
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$this->checkoutId] ?? [];
         $this->assertSame([$this->purchasePath(), JoinSteps::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout page comes back to the purchase.');

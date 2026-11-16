@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Checkout;
 
 use App\ApiClient\CheckoutsHosts;
+use App\Contracts\RandomSource;
 use App\Http\Middleware\ContentSecurityHeaders;
 use Illuminate\Http\Request;
 
@@ -19,11 +20,32 @@ use Illuminate\Http\Request;
  * only before two labels or more, and is allowed over HTTPS alone, written `https://js.example.com`: so
  * nothing a plugin names can open the policy wider than that host, or the hosts under one domain, over
  * HTTPS. Anything else, such as an address with a scheme or a path, is left out.
+ *
+ * Where the checkout's presentation names the attribute its company's script reads a nonce from, the page
+ * makes a nonce for its one answer ({@see makeNonce()}) and keeps it here ({@see allowNonce()}), and the
+ * policy names it in `script-src` and `style-src`, so the elements that script writes into the page run.
+ * The nonce is never logged. A page that keeps none has its policy exactly as before, and the policy never
+ * allows inline script or style by any other means.
  */
 final class CheckoutPageHosts
 {
     /** The request attribute a checkout page's hosts are kept under for the one answer. */
     public const string ATTRIBUTE = 'mh.checkoutHosts';
+
+    /** The request attribute a checkout page's nonce is kept under for the one answer. */
+    public const string NONCE = 'mh.checkoutNonce';
+
+    /** How many random bytes a nonce is made of: 128 bits. */
+    public const int NONCE_BYTES = 16;
+
+    /** What a nonce looks like: random bytes in base 64, as a policy's nonce source takes it. */
+    private const string NONCE_PATTERN = '/^[A-Za-z0-9+\/]{22,}={0,2}\z/';
+
+    /** What the name of the attribute a script reads the nonce from must be: `data-` and then lower-case letters, digits and hyphens. */
+    private const string NONCE_ATTRIBUTE = '/^data-[a-z0-9][a-z0-9-]*\z/';
+
+    /** The most characters that name has. */
+    private const int NONCE_ATTRIBUTE_MAX_LENGTH = 64;
 
     /** The paths whose answers may carry a checkout's hosts. */
     public const string PATHS = 'checkout/*';
@@ -71,14 +93,55 @@ final class CheckoutPageHosts
     }
 
     /**
-     * The policy for the answer to a request: the strict one, with the hosts a checkout page allowed.
+     * The name of the attribute a script reads the nonce from, as the checkout's presentation gives it,
+     * where it is one the page may write: `data-` and then lower-case letters, digits and hyphens, at most
+     * 64 characters. Null where none is given or the name is not of that form, and the page then makes no
+     * nonce.
+     *
+     * @param  ?string  $given  The name the presentation gives.
+     */
+    public static function nonceAttribute(?string $given): ?string
+    {
+        return $given !== null && strlen($given) <= self::NONCE_ATTRIBUTE_MAX_LENGTH && preg_match(self::NONCE_ATTRIBUTE, $given) === 1 ? $given : null;
+    }
+
+    /**
+     * A new nonce, for one answer alone: 128 bits from the random source, in base 64.
+     *
+     * @param  RandomSource  $random  The operating system's random source.
+     */
+    public static function makeNonce(RandomSource $random): string
+    {
+        return base64_encode($random->bytes(self::NONCE_BYTES));
+    }
+
+    /**
+     * Let the answer to this request allow the nonce given in its scripts and its styles. A value that is
+     * not of a nonce's form is not kept.
+     *
+     * @param  Request  $request  The checkout page's request.
+     * @param  string  $nonce  The nonce made for this answer.
+     */
+    public static function allowNonce(Request $request, #[\SensitiveParameter] string $nonce): void
+    {
+        if (preg_match(self::NONCE_PATTERN, $nonce) === 1) {
+            $request->attributes->set(self::NONCE, $nonce);
+        }
+    }
+
+    /**
+     * The policy for the answer to a request: the strict one, with the hosts a checkout page allowed and
+     * the nonce it made.
      *
      * @param  Request  $request  The request answered.
      */
     public static function for(Request $request): string
     {
-        $allowed = $request->is(self::PATHS) ? self::allowed($request) : [];
-        if ($allowed === []) {
+        $onCheckout = $request->is(self::PATHS);
+        $allowed = $onCheckout ? self::allowed($request) : [];
+        $nonce = $onCheckout ? $request->attributes->get(self::NONCE) : null;
+        $nonce = is_string($nonce) && preg_match(self::NONCE_PATTERN, $nonce) === 1 ? $nonce : null;
+        if ($allowed === [] && $nonce === null) {
             return ContentSecurityHeaders::POLICY;
         }
         $sources = [
@@ -91,6 +154,10 @@ final class CheckoutPageHosts
         ];
         foreach ($allowed as $list => $hosts) {
             $sources[self::DIRECTIVES[$list]] = array_values(array_unique([...$sources[self::DIRECTIVES[$list]], ...$hosts]));
+        }
+        if ($nonce !== null) {
+            $sources['script-src'][] = "'nonce-{$nonce}'";
+            $sources['style-src'][] = "'nonce-{$nonce}'";
         }
         $policy = "default-src 'self'";
         foreach ($sources as $directive => $directiveSources) {

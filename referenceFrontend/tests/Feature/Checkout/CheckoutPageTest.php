@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Checkout;
 
+use App\Contracts\RandomSource;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Checkout\CheckoutSessions;
+use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWait;
+use App\Support\SystemRandomSource;
 use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\MemoryLogger;
 
 /**
  * The checkout page and its routes (docs/design.md PAY-2, D222, D228, SEC-18; decisions 23 and 58 of the
@@ -62,6 +67,77 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->assertStringContainsString("connect-src 'self';", $policy);
         $this->assertStringContainsString("frame-ancestors 'none'", $policy);
         $this->assertSame([['secret' => self::SECRET]], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', $this->api())));
+    }
+
+    public function test_a_checkout_whose_plugin_names_a_nonce_attribute_gets_a_new_nonce_in_its_policy_and_on_each_outside_script(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->app->instance(RandomSource::class, new SystemRandomSource);
+        $presentation = [...self::fieldsWithHosts(), 'nonceAttribute' => 'data-csp-nonce', 'scripts' => [
+            ['address' => 'https://js.pay.example.com/v1/pay.js', 'integrity' => null],
+            ['address' => 'https://js.pay.example.com/v1/fields.js', 'integrity' => 'sha384-outsideValue'],
+        ]];
+        $this->keepCheckout($presentation);
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('open', null, $presentation));
+        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(self::SCRIPT_HOSTS));
+
+        $nonces = [];
+        foreach ([1, 2] as $load) {
+            $page = $this->get($this->path())->assertOk();
+            $policy = (string) $page->headers->get(ContentSecurityHeaders::HEADER);
+            $this->assertSame(1, preg_match("#script-src 'self' https://js\.pay\.example\.com 'nonce-([A-Za-z0-9+/]{22}==)';#", $policy, $found));
+            $nonce = $found[1] ?? '';
+            $this->assertSame(
+                str_replace(["script-src 'self' https://js.pay.example.com;", "style-src 'self' https://css.pay.example.com;"], ["script-src 'self' https://js.pay.example.com 'nonce-{$nonce}';", "style-src 'self' https://css.pay.example.com 'nonce-{$nonce}';"], self::PLUGIN_POLICY),
+                $policy,
+                'The nonce is named in script-src and style-src, and nothing else changes.',
+            );
+            $this->assertStringNotContainsString('unsafe-inline', $policy);
+            $html = (string) $page->getContent();
+            $quoted = preg_quote($nonce, '#');
+            $this->assertMatchesRegularExpression('#<script src="https://js\.pay\.example\.com/v1/pay\.js"\s+nonce="'.$quoted.'" data-csp-nonce="'.$quoted.'"\s+defer></script>#', $html);
+            $this->assertMatchesRegularExpression('#<script src="https://js\.pay\.example\.com/v1/fields\.js"\s+integrity="sha384-outsideValue" crossorigin="anonymous"\s+nonce="'.$quoted.'" data-csp-nonce="'.$quoted.'"\s+defer></script>#', $html);
+            $this->assertSame(4, substr_count($html, $nonce), 'Each outside script carries it twice, and the frontend\'s own scripts none.');
+            $this->assertStringNotContainsString($nonce, (string) json_encode($this->app->make(Session::class)->all()), 'The session keeps no nonce.');
+            $nonces[] = $nonce;
+        }
+
+        $this->assertNotSame($nonces[0], $nonces[1], 'Every answer has a nonce of its own.');
+        foreach ($nonces as $nonce) {
+            $this->assertStringNotContainsString($nonce, (string) json_encode($log->entries()), 'No nonce is logged.');
+        }
+    }
+
+    public function test_a_checkout_whose_plugin_names_no_nonce_attribute_gets_no_nonce_and_the_policy_it_always_had(): void
+    {
+        $this->keepCheckout(self::fieldsWithHosts());
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($this->checkout('open', null, self::fieldsWithHosts()));
+
+        $html = (string) $this->get($this->path())->getContent();
+        $this->assertStringContainsString('src="https://js.pay.example.com/v1/pay.js"', $html);
+        $this->assertStringNotContainsString('nonce', $html);
+    }
+
+    public function test_a_nonce_attribute_that_is_not_a_data_name_is_never_written_and_no_nonce_is_made(): void
+    {
+        $presentation = [...self::fieldsWithHosts(), 'nonceAttribute' => 'onload="alert(1)" data-x'];
+        $this->keepCheckout($presentation);
+
+        $this->assertTheCheckoutPageAllowsItsPluginsHosts($this->checkout('open', null, $presentation));
+
+        $html = (string) $this->get($this->path())->getContent();
+        $this->assertStringNotContainsString('onload', $html);
+        $this->assertStringNotContainsString('nonce', $html);
+    }
+
+    public function test_the_way_back_every_plugin_is_given_is_the_two_paths_the_frontend_serves_and_registers(): void
+    {
+        $this->assertSame('/checkout/return', CheckoutStarts::RETURN_PATH, 'The server registers this path for every frontend with a key.');
+        $this->assertSame('/checkout/cancel', CheckoutStarts::CANCEL_PATH, 'The server registers this path for every frontend with a key.');
+        $this->assertSame(CheckoutStarts::RETURN_PATH, route('checkout.return', [], false));
+        $this->assertSame(CheckoutStarts::CANCEL_PATH, route('checkout.cancel', [], false));
     }
 
     public function test_an_open_checkout_of_fields_says_plainly_where_they_do_not_load_or_scripts_are_off_and_offers_again_or_back(): void

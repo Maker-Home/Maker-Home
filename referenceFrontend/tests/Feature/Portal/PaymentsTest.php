@@ -9,6 +9,7 @@ use App\Services\Checkout\CheckoutWait;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CheckoutWayBack;
 
 /**
  * The member's Payments page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
@@ -192,7 +193,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['invoiceIds' => [$this->invoiceId], 'pluginId' => $this->pluginId, 'saveMethod' => true], $this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']);
+        $this->assertSame(['invoiceIds' => [$this->invoiceId], 'pluginId' => $this->pluginId, 'saveMethod' => true], CheckoutWayBack::without($this->api->callsTo('POST', '/api/v1/checkouts')[0]['body']));
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);
         $this->assertSame(self::SECRET, $kept[$this->checkoutId]['secret'] ?? null);
@@ -270,7 +271,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['pluginId' => $this->pluginId], $this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']);
+        $this->assertSame(['pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']));
     }
 
     public function test_the_checkout_page_saving_a_card_leads_to_allows_the_hosts_its_plugin_names(): void

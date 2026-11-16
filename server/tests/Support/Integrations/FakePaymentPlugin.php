@@ -285,6 +285,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             ['https://'.FakePaymentCompany::FIELDS_HOST.'/v1/fields.js'],
             new PaymentCheckoutHosts([FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::API_HOST]),
             ['checkout' => $id],
+            [],
+            $this->company->nonceAttribute,
         ), $id, $this->company->checkoutsExpireAt);
     }
 

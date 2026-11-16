@@ -11,7 +11,11 @@ namespace App\Enums\Integrations;
  */
 enum PaymentPresentationType: string
 {
-    /** Its own fields, mounted on the checkout page by its scripts and its small script of its own. */
+    /**
+     * Its own fields, mounted on the checkout page by its scripts and its small script of its own. Its
+     * company's script may still send the whole page away, so the checkout is given the way back where
+     * the client gives one.
+     */
     case Fields = 'fields';
 
     /** Its own page, which the payer is sent to and comes back from. */

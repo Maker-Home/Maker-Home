@@ -12,16 +12,16 @@ use App\Support\Contract\NamedInput;
 
 /**
  * The input of starting a checkout of invoices (docs/design.md PAY-2, PAY-24, PAY-25, SEC-12; decision 23
- * of the plan): the invoices to pay, the plugin, whether to save the method entered, and, for a plugin that
- * sends the payer away, the two addresses they come back to and the state that names the checkout on the
- * way back, given together as one object. The answer to the checkout guard's challenge is sent where one is
- * asked.
+ * of the plan): the invoices to pay, the plugin, whether to save the method entered, and the two addresses
+ * a payer sent away comes back to and the state that names the checkout on the way back, given together as
+ * one object: always for a plugin that sends the payer to its company's own page, and for any other where
+ * the client gives them. The answer to the checkout guard's challenge is sent where one is asked.
  */
 #[Describes('The invoices to pay, each of one payer: the caller\'s own, or one the caller\'s credential reaches.', field: 'invoiceIds')]
 #[Describes('The payment plugin to pay through, one of those listPaymentPlugins gives.', field: 'pluginId')]
 #[Describes('Whether the method entered is saved, to be charged later; where the caller reaches the invoices through a pay link, it replaces the saved one. Left out, it is not saved.', field: 'saveMethod')]
 #[NamedInput('redirect', 'checkoutRedirectInput')]
-#[Describes('For a plugin that sends the payer to its company\'s own page: the two addresses they come back to and the value that names the checkout on the way back. A plugin that shows its own fields is given none.', field: 'redirect')]
+#[Describes('The two addresses a payer sent away comes back to and the value that names the checkout on the way back. A plugin that sends the payer to its company\'s own page needs them, and its checkout is refused without them. A plugin that shows its own fields is given them too where they are sent, since its company\'s script may send the whole page away and bring the payer back.', field: 'redirect')]
 #[Describes('Where the payer comes back after going through with it: exactly an address a registered client holds.', field: 'redirect.returnAddress')]
 #[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelAddress')]
 #[Describes('The value that names the checkout on the way back from the payment company\'s page, 16 to 200 letters, digits, dashes and underscores.', field: 'redirect.state')]

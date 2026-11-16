@@ -298,6 +298,12 @@ final class PaymentContractValuesTest extends TestCase
             'a redirect to a plain address' => [static fn (): object => PaymentPresentation::redirect('http://pay.example/checkout')],
             'a redirect with a backslash in its host' => [static fn (): object => PaymentPresentation::redirect('https://pay.example\\@other.example/checkout')],
             'a script from a host it does not name' => [static fn (): object => PaymentPresentation::fields(['https://other.example/fields.js'], new PaymentCheckoutHosts(['fields.example']))],
+            'a nonce attribute that is not a data- name' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, [], [], 'onload')],
+            'a nonce attribute that is data- alone' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, [], [], 'data-')],
+            'a nonce attribute in capitals' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, [], [], 'data-CSP-nonce')],
+            'a nonce attribute that closes its value' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, [], [], 'data-x="y" onload')],
+            'a nonce attribute with a line feed after it' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, [], [], "data-csp-nonce\n")],
+            'a nonce attribute too long' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, [], [], 'data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 4))],
             'a host with a scheme' => [static fn (): object => new PaymentCheckoutHosts(['https://fields.example'])],
             'a host with a line feed after it' => [static fn (): object => new PaymentCheckoutHosts(["js.pay.example\n"])],
             'settings that carry a card number' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, ['card' => '4242424242424242'])],
@@ -378,6 +384,10 @@ final class PaymentContractValuesTest extends TestCase
         $integrity = ['https://a.fields.example/v1.js' => 'sha384-'.str_repeat('Ab+/', 16)];
         $this->assertSame($integrity, PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts, [], $integrity)->integrity, 'A script\'s integrity value is carried for the page to write.');
         $this->assertSame([], PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts)->integrity);
+        $this->assertNull(PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts)->nonceAttribute, 'A plugin that names no attribute asks for no nonce.');
+        $this->assertSame('data-csp-nonce', PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts, [], [], 'data-csp-nonce')->nonceAttribute);
+        $this->assertSame('data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 5), PaymentPresentation::fields([], $hosts, [], [], 'data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 5))->nonceAttribute, 'A name of the most characters is taken.');
+        $this->assertNull(PaymentPresentation::redirect('https://pay.example/checkout')->nonceAttribute);
         $this->assertSame([2, '2'], [count((new PaymentMethodPage([new PaymentAdoptableMethod($method, 'cus_1'), new PaymentAdoptableMethod($method, 'cus_2')], '2'))->methods), '2']);
     }
 

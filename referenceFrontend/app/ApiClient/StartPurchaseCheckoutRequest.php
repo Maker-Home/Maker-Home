@@ -15,7 +15,7 @@ final readonly class StartPurchaseCheckoutRequest
      * @param  string  $secret  The secret the purchase was made with, which is its credential: its id alone is none.
      * @param  string  $pluginId  The payment plugin to pay through, one of those listPaymentPlugins gives.
      * @param  bool|Omitted  $saveMethod  Whether the card entered is saved, to be charged later: only for a buyer signed in with no saved method, and a purchase that does not save it already. Left out, it is not saved.
-     * @param  CheckoutRedirectInput|Omitted  $redirect  For a plugin that sends the payer to its company's own page: the two addresses they come back to and the value that names the checkout on the way back. A plugin that shows its own fields is given none.
+     * @param  CheckoutRedirectInput|Omitted  $redirect  The two addresses a payer sent away comes back to and the value that names the checkout on the way back. A plugin that sends the payer to its company's own page needs them, and its checkout is refused without them. A plugin that shows its own fields is given them too where they are sent, since its company's script may send the whole page away and bring the payer back.
      * @param  string|Omitted  $challengeAnswer  The answer to the checkout guard's challenge: the challenge's id, a full stop, and the response. Sent only where checkoutState asks one.
      */
     public function __construct(

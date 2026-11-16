@@ -50,6 +50,9 @@ final class FakePaymentCompany
     /** How its plugin shows a checkout. */
     public PaymentPresentationType $presents = PaymentPresentationType::Fields;
 
+    /** The attribute its fields' script reads the page's nonce from; null where it needs none, as most do not. */
+    public ?string $nonceAttribute = null;
+
     /** When every checkout it begins runs out; null where it does not say, as many companies do not. */
     public ?\DateTimeImmutable $checkoutsExpireAt = null;
 
