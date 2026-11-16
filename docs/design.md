@@ -2526,6 +2526,7 @@ In the order they were made.
 | D288 | The Slack plugin can list the workspace's channels and create one, so that a course's channel is matched to one that exists or made for it, and channels keep in step with courses (SLK-12, SLK-4). Its app is given the authority for that: to read channels, to create and join them, and to add and remove the people in them. Not built yet: the plugin posts and looks a person up, and does nothing else. |
 | D289 | The plugin that imports from Wild Apricot has a dev mode, in which it is locked to reading, which is all it ever does. So a development site uses it as it uses any plugin that has a dev mode (D278). The list of plugins allowed on one machine is withdrawn. Replaces D279. |
 | D290 | Every plugin has a clean and secure notion of its sandbox against production. On a development site a plugin works only against its outside company's sandbox, on a production site it never does, and neither is left to a switch that a person can set wrongly (D278). How each plugin's sandbox is told from the real thing, and proven, is written once for all plugins. Not written yet. |
+| D291 | A payment plugin does not write its own client where the payment company publishes an official library for it: it uses that library. A library by anyone else, however widely used, is not what is meant. Not built yet: the Square and PayPal plugins call their companies' APIs by a client of the project's own. |
 
 ### Proposed in this draft, not yet confirmed
 
