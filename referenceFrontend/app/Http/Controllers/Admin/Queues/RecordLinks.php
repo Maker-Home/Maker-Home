@@ -18,8 +18,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * backup watch's report of a stale backup; an item of the job queue to the job queue, since it is a job
  * that failed or one a worker holds too long; a failed run of a scheduled job to the failed runs; a
  * plugin's fault to that plugin's page, where the item names it, and otherwise to the plugins;
- * an item of the security events to its own page, which reads it by its id. The one map from a type of
- * record to its screen is here.
+ * an item of the security events to its own page, which reads it by its id; a payment waiting for a
+ * decision and a dispute each to its own page, even where the item is about a person ({@see OWN_PAGE}).
+ * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
 {
@@ -34,7 +35,15 @@ final readonly class RecordLinks
         'pluginFault' => ['admin.plugins', PermissionKey::SystemPluginView, 'The plugins and their problems'],
         'pluginFaultAt' => ['admin.plugins.show', PermissionKey::SystemPluginView, 'The plugin and its problems'],
         'securityEvent' => ['admin.queues.securityEvent', PermissionKey::SystemRateLimitView, 'The security event'],
+        'payment' => ['admin.payments.show', PermissionKey::MoneyPaymentView, 'The payment'],
+        'dispute' => ['admin.disputes.show', PermissionKey::MoneyDisputeView, 'The dispute'],
     ];
+
+    /**
+     * The types of record that lead to their own page even where the item is about a person: a payment
+     * waiting for the treasurer's decision and a dispute are worked on their own pages (W-16, W-123).
+     */
+    public const array OWN_PAGE = ['payment', 'dispute'];
 
     /**
      * @param  UrlGenerator  $urls  The screens' addresses.
@@ -46,7 +55,7 @@ final readonly class RecordLinks
     ) {}
 
     /**
-     * Where an item about anything but a person leads.
+     * Where an item about anything but a person, or about a record of {@see OWN_PAGE}, leads.
      *
      * @param  QueueItem  $item  The item.
      * @return ?array{label: string, address: string} Null where the person may not open that screen, or
@@ -72,6 +81,8 @@ final readonly class RecordLinks
             'scheduledJobRun' => ['status' => 'failed'],
             'pluginFaultAt' => ['pluginId' => (string) $item->pluginId],
             'securityEvent' => ['securityEventId' => $id],
+            'payment' => ['paymentId' => $id],
+            'dispute' => ['disputeId' => $id],
             default => [],
         };
 

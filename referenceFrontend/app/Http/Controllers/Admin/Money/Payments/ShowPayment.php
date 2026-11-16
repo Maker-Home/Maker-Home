@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Payments;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\LedgerPayment;
+use App\ApiClient\LedgerPaymentMethod;
+use App\ApiClient\Money;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Money\PaymentDisputes;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/payments/{paymentId}`: one payment (docs/design.md PAY-5, PAY-10, PAY-11, PAY-24, W-15,
+ * W-123, readPayment): who paid, how, how much and when; the receipt, each line it paid on its invoice;
+ * each refund of it, with the dispute it answers; and what of it is credit. A payment that could not be
+ * applied waits for the treasurer's decision, and the page offers its two ways out: refund it to the
+ * card from its credit, or keep it as credit the payer can spend ({@see ReleaseCredit}). A payment made
+ * through the payment company is refunded in two steps ({@see ShowRefundForm}); money given back outside
+ * the system is recorded ({@see ShowOutsideRefundForm}). A payment whose dispute is open or lost offers
+ * no refund, and says why (PAY-11). It makes two calls: the payment, and the first page of the open
+ * disputes, for a caller who may see disputes ({@see PaymentDisputes}).
+ */
+final readonly class ShowPayment
+{
+    /** The release's form on the page, as its refusal names it. */
+    public const string RELEASE_FORM = 'release';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PaymentDisputes  $disputes  The disputes that stop a refund.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  IdempotencyKeys  $keys  The key the release carries.
+     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PaymentDisputes $disputes,
+        private CurrentPerson $access,
+        private IdempotencyKeys $keys,
+        private AdminAnswers $pages,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $paymentId  The payment's id, from the path.
+     */
+    public function __invoke(Request $request, string $paymentId): Response
+    {
+        $payment = $this->api->readPayment($paymentId);
+        if ($payment instanceof Refusal) {
+            return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
+        }
+        $disputes = $this->disputes->stoppingRefunds($payment);
+        $left = self::leftToGiveBack($payment);
+        $mayRefund = $this->access->holds(PermissionKey::MoneyPaymentRefund);
+
+        return new Response($this->views->make('admin.money.payments.show', [
+            'payment' => $payment,
+            'disputes' => $disputes,
+            'left' => $left,
+            'refundsHere' => self::refundsHere($payment),
+            'mayRefund' => $mayRefund && $disputes === [] && $left->amount > 0,
+            'mayRecordOutside' => $mayRefund && $left->amount > 0,
+            'mayRelease' => $payment->awaitingDecision && $this->access->holds(PermissionKey::MoneyCreditPayOut),
+            'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
+        ])->render());
+    }
+
+    /**
+     * What is left of the payment to give back: what it was, less what its refunds gave back.
+     *
+     * @param  LedgerPayment  $payment  The payment.
+     */
+    public static function leftToGiveBack(LedgerPayment $payment): Money
+    {
+        return new Money(max(0, $payment->amount->amount - $payment->refunded->amount), $payment->amount->currency);
+    }
+
+    /**
+     * Whether the payment goes back through the payment company that took it: one made through a
+     * payment plugin, the import's among them (D217). Cash, a check and a transfer go back by hand.
+     *
+     * @param  LedgerPayment  $payment  The payment.
+     */
+    public static function refundsHere(LedgerPayment $payment): bool
+    {
+        return $payment->method === LedgerPaymentMethod::Plugin;
+    }
+}

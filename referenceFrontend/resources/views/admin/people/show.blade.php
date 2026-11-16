@@ -13,7 +13,7 @@
     null where the caller may not be given it, which draws no card, an IncludeStatus where it waits or
     could not be read, a ShownRefusal where a later page of it was refused, and otherwise the page. $memberships is every membership ever held, read only where $allMemberships
     says the page shows the ended ones too: null otherwise, a ShownRefusal when the API refused it. $may holds each permission the
-    person has, and $showsHistory whether the ways to the person's history on the audit trail's screen are
+    person has, $showsMoney whether the way to their account on the money screens is offered, and $showsHistory whether the ways to the person's history on the audit trail's screen are
     offered: the page reads no entry of the trail itself (R582). $chatTransports is null when no chat account can be tied here, and otherwise the chat
     plugins (listChatTransports), each with whether it takes a tie now; $refreshRun is the run a refresh
     from the import source started, as the API answers it now, or null; $signInKey and $emailLinkKey are
@@ -584,6 +584,17 @@
                     @if (! $messages instanceof ShownRefusal && ! $messages instanceof IncludeStatus)
                         <x-admin.pager footer :first="$cursors['messages'] !== null ? route('admin.people.show', $pageQuery('messages', null)) : null" :next="$messages->nextCursor !== null ? route('admin.people.show', $pageQuery('messages', $messages->nextCursor)) : null" label="Pages of the messages" />
                     @endif
+                </section>
+            @endif
+
+            @if ($showsMoney)
+                <section class="card" aria-labelledby="moneyTitle" data-testid="money">
+                    <div class="card-header">
+                        <h2 class="card-title" id="moneyTitle">Money</h2>
+                        <div class="card-actions btn-list">
+                            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.accounts.show', ['personId' => $person->id]) }}" data-testid="accountLink">Their account</a>
+                        </div>
+                    </div>
                 </section>
             @endif
 

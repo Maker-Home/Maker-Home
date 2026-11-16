@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Queues;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use App\ApiClient\QueueRecordType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -65,7 +66,8 @@ final readonly class ShowQueue
 
         $links = [];
         foreach ($items->items as $item) {
-            $links[$item->id] = $item->person === null ? $this->links->for($item) : null;
+            $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
+            $links[$item->id] = $item->person === null || in_array($type, RecordLinks::OWN_PAGE, true) ? $this->links->for($item) : null;
         }
 
         return new Response($this->views->make('admin.queues.show', [

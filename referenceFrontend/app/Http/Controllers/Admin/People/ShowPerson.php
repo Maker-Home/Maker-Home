@@ -149,6 +149,7 @@ final readonly class ShowPerson
             'membershipsNow' => $person->memberships,
             'roles' => $person->roles,
             'messages' => $messages,
+            'showsMoney' => $this->access->holds(PermissionKey::MoneyAccountView),
             'showsHistory' => $this->access->holds(PermissionKey::SystemAuditView),
             'chatTransports' => $this->chatTransports($person),
             'refreshRun' => $this->refreshRun($request, $personId),

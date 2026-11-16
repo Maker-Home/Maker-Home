@@ -1,0 +1,151 @@
+{{--
+    One payment (App\Http\Controllers\Admin\Money\Payments\ShowPayment, PAY-5, PAY-10, PAY-11, PAY-24,
+    W-15, W-123). The header names it by its reference and leads back to the payments. Its actions:
+    Refund ($mayRefund: a payment made through the payment company, with something left to give back and
+    no dispute that stops it, $refundsHere) and Record a refund made outside ($mayRecordOutside), each
+    opening its form in a modal. $disputes are the disputes that stop a refund: then the page says why no
+    refund is offered and leads to each. A payment that waits for the treasurer's decision says so first
+    and offers its two ways out: Refund, of its credit, and Keep it as credit ($mayRelease), an "are you
+    sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
+    receipt, each line it paid on its invoice, and its refunds, each with the dispute it answers and what
+    of it nothing could take, and the purchase it paid for, where it paid one: what it bought, where that
+    stands and, for one not given, why. $left is what is left to give back.
+--}}
+@use('App\Http\Controllers\Admin\Money\Payments\ShowPayment')
+@use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\MembershipWords')
+@use('App\Support\Admin\MoneyWords')
+<x-layouts.admin :title="'Payment '.$payment->reference">
+    <x-page-header :title="'Payment '.$payment->reference" :back="route('admin.payments.index')" back-label="Payments">
+        {{ MoneyWords::money($payment->amount) }} from {{ $payment->payer->name }}, received {{ MembershipWords::day($payment->receivedOn) }}.
+        @if (! $payment->awaitingDecision && ($mayRefund && $refundsHere || $mayRecordOutside))
+            <x-slot:actions>
+                <div class="btn-list">
+                    @if ($mayRefund && $refundsHere)
+                        <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="refund">Refund</a>
+                    @endif
+                    @if ($mayRecordOutside)
+                        <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="recordOutsideRefund">Record a refund made outside</a>
+                    @endif
+                </div>
+            </x-slot:actions>
+        @endif
+    </x-page-header>
+    @include('admin.shared.done')
+    @if ($disputes !== [])
+        <div class="alert alert-warning" role="status" data-testid="disputed">
+            <p>This payment was disputed with the payer's bank, so it is not refunded here. The bank decides where the money goes.</p>
+            <div class="btn-list">
+                @foreach ($disputes as $disputeId)
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.disputes.show', ['disputeId' => $disputeId]) }}" data-testid="disputeLink">The dispute</a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+    @if ($payment->awaitingDecision)
+        <div class="alert alert-warning" role="status" data-testid="awaitingDecision">
+            <h2 class="h3">Waiting for your decision</h2>
+            <p>{{ MoneyWords::money($payment->leftAsCredit) }} of this payment could not be applied to anything. It can be neither spent nor paid out until you decide: give it back to where it came from, or keep it as credit {{ $payment->payer->name }} can spend.</p>
+            @if ($payment->purchase !== null)
+                <p data-testid="purchaseNotGiven">
+                    It paid for {{ lcfirst(MoneyWords::purchaseType($payment->purchase->type)) }}: {{ $payment->purchase->subject->name }}.
+                    {{ $payment->purchase->unfulfilledReason !== null ? 'It was not given: '.$payment->purchase->unfulfilledReason : 'Where it stands: '.lcfirst(MoneyWords::purchaseState($payment->purchase->state)).'.' }}
+                </p>
+            @endif
+            @include('admin.shared.formRefusal', ['form' => ShowPayment::RELEASE_FORM])
+            @if ($mayRefund || $mayRelease)
+                <div class="d-flex flex-wrap gap-2">
+                    @if ($mayRefund && $refundsHere)
+                        <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="refundCredit">Refund it</a>
+                    @endif
+                    @if ($mayRelease)
+                        <x-confirm-action id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
+                                          :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
+                                          :action="route('admin.payments.release', ['paymentId' => $payment->id])" :open="$faults->refusalFor(ShowPayment::RELEASE_FORM) !== null">
+                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}"></x-slot:fields>
+                            <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing goes back to the card. You may be asked to confirm it is you.</p>
+                            @include('admin.shared.field', ['form' => ShowPayment::RELEASE_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Why', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                        </x-confirm-action>
+                    @endif
+                </div>
+            @endif
+        </div>
+    @endif
+    <x-split>
+        <x-slot:side>
+            <x-card title="Summary" id="summaryTitle" testid="summary">
+                <dl class="mb-0">
+                    <dt>Amount</dt><dd data-testid="amount">{{ MoneyWords::money($payment->amount) }}</dd>
+                    <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->payer->id]) }}" data-testid="payer">{{ $payment->payer->name }}</a></dd>
+                    <dt>Received</dt><dd>{{ MembershipWords::day($payment->receivedOn) }}</dd>
+                    <dt>How</dt><dd data-testid="method">{{ MoneyWords::method($payment->method) }}</dd>
+                    <dt>Refunded</dt><dd data-testid="refunded">{{ MoneyWords::money($payment->refunded) }}</dd>
+                    <dt>Left to give back</dt><dd data-testid="left">{{ MoneyWords::money($left) }}</dd>
+                    <dt>Kept as credit</dt><dd @class(['mb-0' => $payment->note === null && ! $payment->broughtByImport && $payment->recordedByPersonId === null]) data-testid="credit">{{ MoneyWords::money($payment->leftAsCredit) }}</dd>
+                    @if ($payment->recordedByPersonId !== null)
+                        <dt>Recorded by hand</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->recordedByPersonId]) }}">Who recorded it</a></dd>
+                    @endif
+                    @if ($payment->purchase !== null)
+                        <dt>Paid for</dt><dd data-testid="purchase">{{ MoneyWords::purchaseType($payment->purchase->type) }}: {{ $payment->purchase->subject->name }}<div class="text-secondary small">{{ MoneyWords::purchaseState($payment->purchase->state) }}</div></dd>
+                    @endif
+                    @if ($payment->broughtByImport)
+                        <dt>Where it came from</dt><dd>Brought by the import</dd>
+                    @endif
+                    @if ($payment->note !== null)
+                        <dt>Note</dt><dd class="mb-0" data-testid="note">{{ $payment->note }}</dd>
+                    @endif
+                </dl>
+            </x-card>
+        </x-slot:side>
+        <x-card title="What it paid" id="paidTitle" flush testid="paidLines">
+            @if ($payment->paidLines === [])
+                <x-empty testid="paidNothing">It paid no line of any invoice. What it brought is kept as credit.</x-empty>
+            @else
+                <x-table label="What it paid" :headings="['Invoice', 'Line', 'Paid', 'Tax']">
+                    @foreach ($payment->paidLines as $paid)
+                        <tr data-testid="paidLine">
+                            <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $paid->invoiceId]) }}">{{ $paid->invoiceReference }}</a></td>
+                            <td>{{ $paid->words }}</td>
+                            <td data-testid="paidAmount">{{ MoneyWords::money($paid->amount) }}</td>
+                            <td>
+                                @forelse ($paid->taxes as $tax)
+                                    <div>{{ $tax->name }} {{ MoneyWords::money($tax->amount) }}</div>
+                                @empty
+                                    None
+                                @endforelse
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+        </x-card>
+        <x-card title="Refunds" id="refundsTitle" flush testid="refunds">
+            @if ($payment->refunds === [])
+                <x-empty testid="noRefunds">Nothing of it has been given back.</x-empty>
+            @else
+                <x-table label="Refunds" :headings="['Recorded', 'Amount', 'Why', 'Went back on', 'Dispute']">
+                    @foreach ($payment->refunds as $refund)
+                        <tr data-testid="refundRow">
+                            <td><x-moment :at="$refund->createdAt" /></td>
+                            <td data-testid="refundAmount">
+                                {{ MoneyWords::money($refund->amount) }}
+                                @if (! MoneyWords::isNothing($refund->unappliedAmount))
+                                    <div class="text-secondary small" data-testid="unapplied">{{ MoneyWords::money($refund->unappliedAmount) }} of it paid for nothing here</div>
+                                @endif
+                            </td>
+                            <td>{{ $refund->reason }}</td>
+                            <td>{{ MembershipWords::day($refund->givenBackOn, 'Through the payment company') }}</td>
+                            <td>
+                                @if ($refund->disputeId !== null)
+                                    <a href="{{ route('admin.disputes.show', ['disputeId' => $refund->disputeId]) }}">The dispute</a>
+                                @else
+                                    None
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+        </x-card>
+    </x-split>
+</x-layouts.admin>

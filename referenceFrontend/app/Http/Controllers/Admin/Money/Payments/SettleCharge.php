@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Payments;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
+use App\ApiClient\PaymentsHandSettlement;
+use App\ApiClient\Refusal;
+use App\ApiClient\SettleChargeByHandRequest;
+use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/charges/{chargeId}/handSettlement`: settle a stuck charge by hand (docs/design.md PAY-16,
+ * settleChargeByHand), from its form. Taken sends the company's id for the charge and the day; not taken
+ * sends neither, whatever was typed. A choice not made, or a day that is not one, is marked and nothing
+ * is sent. The API asks a reauthentication each time, so the dialog may be drawn over the form's page.
+ * Back on the charge's page.
+ */
+final readonly class SettleCharge
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The form and the charge's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  MoneyForms  $forms  A field that cannot be sent.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private MoneyForms $forms,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with `outcome`, `companyReference` and `takenOn`.
+     * @param  string  $chargeId  The charge's id, from the path.
+     */
+    public function __invoke(Request $request, string $chargeId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.charges.settle', ['chargeId' => $chargeId]);
+        $outcome = PaymentsHandSettlement::tryFrom(FormInput::text($request, 'outcome'));
+        if ($outcome === null) {
+            return $this->forms->notSent($request, ShowSettleCharge::FORM, $backTo, ['outcome' => 'Choose what the payment company\'s records show.']);
+        }
+        $taken = $outcome === PaymentsHandSettlement::Taken;
+        $day = MoneyForms::day($request, 'takenOn');
+        if ($taken && $day === null) {
+            return $this->forms->notSent($request, ShowSettleCharge::FORM, $backTo, ['takenOn' => 'Enter the day the payment company took it.']);
+        }
+        $settled = $this->api->settleChargeByHand($chargeId, new SettleChargeByHandRequest(
+            $outcome,
+            $taken ? FormInput::text($request, 'companyReference') : Omitted::Field,
+            $taken ? $day : Omitted::Field,
+        ), MoneyForms::key($request));
+        if ($settled instanceof Refusal) {
+            return $this->outcome->refused($request, $settled, 'settleChargeByHand', ShowSettleCharge::FORM, $backTo, ['chargeId' => $chargeId]);
+        }
+
+        return $this->outcome->done($request, $this->urls->route('admin.charges.show', ['chargeId' => $chargeId]),
+            $taken ? 'The charge is recorded as taken, and its payment is on the ledger.' : 'The charge is recorded as not taken. What it was paying can be paid again.');
+    }
+}

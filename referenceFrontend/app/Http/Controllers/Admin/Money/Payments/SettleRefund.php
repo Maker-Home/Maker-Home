@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Money\Payments;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
+use App\ApiClient\PaymentReportsRefundHandSettlement;
+use App\ApiClient\Refusal;
+use App\ApiClient\SettleRefundByHandRequest;
+use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/refundOrders/{refundOrderId}/handSettlement`: settle a stuck refund by hand (docs/design.md
+ * PAY-10, settleRefundByHand), from its form. Given back sends the company's id for the refund and the
+ * day; not given back sends neither, whatever was typed. A choice not made, or a day that is not one,
+ * is marked and nothing is sent. The API asks a reauthentication each time, so the dialog may be drawn
+ * over the form's page. Back on the order's page.
+ */
+final readonly class SettleRefund
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The form and the order's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  MoneyForms  $forms  A field that cannot be sent.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private MoneyForms $forms,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form, with `outcome`, `companyReference` and `givenBackOn`.
+     * @param  string  $refundOrderId  The order's id, from the path.
+     */
+    public function __invoke(Request $request, string $refundOrderId): RedirectResponse
+    {
+        $backTo = $this->urls->route('admin.refundOrders.settle', ['refundOrderId' => $refundOrderId]);
+        $outcome = PaymentReportsRefundHandSettlement::tryFrom(FormInput::text($request, 'outcome'));
+        if ($outcome === null) {
+            return $this->forms->notSent($request, ShowSettleRefund::FORM, $backTo, ['outcome' => 'Choose what the payment company\'s records show.']);
+        }
+        $givenBack = $outcome === PaymentReportsRefundHandSettlement::GivenBack;
+        $day = MoneyForms::day($request, 'givenBackOn');
+        if ($givenBack && $day === null) {
+            return $this->forms->notSent($request, ShowSettleRefund::FORM, $backTo, ['givenBackOn' => 'Enter the day the money went back.']);
+        }
+        $settled = $this->api->settleRefundByHand($refundOrderId, new SettleRefundByHandRequest(
+            $outcome,
+            $givenBack ? FormInput::text($request, 'companyReference') : Omitted::Field,
+            $givenBack ? $day : Omitted::Field,
+        ), MoneyForms::key($request));
+        if ($settled instanceof Refusal) {
+            return $this->outcome->refused($request, $settled, 'settleRefundByHand', ShowSettleRefund::FORM, $backTo, ['refundOrderId' => $refundOrderId]);
+        }
+
+        return $this->outcome->done($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]),
+            $givenBack ? 'The refund is recorded as given back.' : 'The refund is recorded as not given back. That part of the payment can be refunded again.');
+    }
+}
