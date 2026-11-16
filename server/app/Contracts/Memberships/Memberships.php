@@ -67,9 +67,11 @@ interface Memberships
     public function assign(Person $holder, Plan $plan, AssignmentType $type, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
 
     /**
-     * End a membership an admin assigned before the end it has (MEM-11): its last day moves to the day
-     * given, and the admin's reason is kept beside it, for admins only. A wrong assignment is ended so
-     * and assigned again. With no day it ends at once: its last day is yesterday, so it stands ended
+     * End a membership before the end it has (MEM-9, MEM-11, R197), one an admin assigned or one paid
+     * for and billed here: its last day moves to the day given, and the admin's reason is kept beside
+     * it, for admins only. A wrong assignment is ended so and assigned again. No money moves: a refund
+     * is an act of its own (PAY-10). A term the end falls inside is billed up to it, nothing renews after
+     * it, and a hold on its renewal ends with it. With no day it ends at once: its last day is yesterday, so it stands ended
      * today. An end that comes true today or before is announced as `membership.ended` in the same
      * change; a later one is announced by the daily job when its day comes, once either way. Ending it
      * again on the same day with the same reason changes nothing, and so does ending it at once again
@@ -82,8 +84,7 @@ interface Memberships
      * @param  Person  $by  The admin who ends it.
      * @return Membership|Refusal A refusal: `malformed` naming `endsOn` for a day before yesterday,
      *                            `endOnlyEarlier` for a day after the end it has or any day for one that
-     *                            has ended already, `notAssigned` for a membership no admin assigned, or
-     *                            `inChargeElsewhere` from the biller guard.
+     *                            has ended already, or `inChargeElsewhere` from the biller guard.
      *
      * @throws RecordGone When the holder or the admin was merged into another, or the membership was
      *                    moved to another person meanwhile.

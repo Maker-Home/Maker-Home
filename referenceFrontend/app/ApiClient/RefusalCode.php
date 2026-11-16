@@ -60,7 +60,6 @@ enum RefusalCode: string
     case DateOfBirthConflict = 'dateOfBirthConflict';
     case AlreadySuspended = 'alreadySuspended';
     case ChatAccountTaken = 'chatAccountTaken';
-    case NotAssigned = 'notAssigned';
     case NoSecondFactor = 'noSecondFactor';
     case EndOnlyEarlier = 'endOnlyEarlier';
     case ChatTransportWindingDown = 'chatTransportWindingDown';

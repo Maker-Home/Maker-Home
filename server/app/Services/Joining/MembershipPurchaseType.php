@@ -6,6 +6,7 @@ namespace App\Services\Joining;
 
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
@@ -22,6 +23,7 @@ use App\Enums\Purchases\PurchaseMadeType;
 use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Joining\MembershipPurchase;
+use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -53,8 +55,8 @@ use Psr\Log\LoggerInterface;
  * answers the purchases part for it, added to the registry of types from its service provider.
  *
  * Before it is paid it is refused where the address typed is on file (`accountExists`), where the buyer on
- * record holds a membership that has not ended (`alreadyMember`) or their household is too large for a
- * family plan (`stillDependedOn`), and while another joining of the same address or the same person is
+ * record is covered by a membership that is pending, good or in grace (`alreadyMember`) or their
+ * household is too large for a family plan (`stillDependedOn`), and while another joining of the same address or the same person is
  * being paid (`paymentUnderWay`), which a lock on that address or person keeps to one at a time. It asks
  * every agreement that holds memberships and that the buyer is not current in, each required.
  *
@@ -72,6 +74,13 @@ final readonly class MembershipPurchaseType implements PurchaseType
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
+     * The own standings of a membership that keep the person it covers from joining again.
+     *
+     * @var list<Standing>
+     */
+    private const array IN_FORCE = [Standing::Pending, Standing::Good, Standing::Grace];
+
+    /**
      * @param  Purchases  $purchases  Whether another purchase's charge is under way.
      * @param  Agreements  $agreements  What joining asks to be signed.
      * @param  AgreementBook  $book  The current version of an agreement.
@@ -80,6 +89,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  ClaimInvitations  $claims  Whether an address is an unclaimed record's.
      * @param  Memberships  $memberships  Opens the membership.
      * @param  MembershipService  $membershipViews  The memberships of a person that have not ended.
+     * @param  MembershipStandings  $standings  Their own standings, which decide whether the person joins again.
      * @param  MembershipAnnouncements  $announcements  Announces the start.
      * @param  Households  $households  The household a family plan covers.
      * @param  SetUpLinks  $setUpLinks  The new person's link.
@@ -96,6 +106,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private ClaimInvitations $claims,
         private Memberships $memberships,
         private MembershipService $membershipViews,
+        private MembershipStandings $standings,
         private MembershipAnnouncements $announcements,
         private Households $households,
         private SetUpLinks $setUpLinks,
@@ -262,24 +273,26 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * Why a person on record may not join on a plan now; null where they may.
      *
+     * A membership that covers them, as holder or through their household, refuses them while its own
+     * standing, their suspension left out, is pending, good or in grace (MEM-4, R320). One that lapsed or
+     * ended does not: they join again, with a new membership whose first term starts today, and the
+     * lapsed one is left as it is (PAY-29).
+     *
      * @param  Person  $person  The person.
      * @param  Plan  $plan  The plan.
-     * @return ?Refusal A refusal with code `alreadyMember` where a membership of theirs has not ended, with
-     *                  words for one that lapsed; `stillDependedOn` where their household is larger than a
-     *                  family plan covers.
+     * @return ?Refusal A refusal with code `alreadyMember` where a membership that covers them is pending,
+     *                  good or in grace; `stillDependedOn` where their household is larger than a family
+     *                  plan covers.
      */
     public function refusalForBuyer(Person $person, Plan $plan): ?Refusal
     {
-        $notEnded = $this->membershipViews->notEndedFor($person);
-        if ($notEnded !== []) {
-            $lapsed = array_filter($notEnded, static fn (MembershipView $view): bool => $view->standing === Standing::Lapsed) !== [];
-
+        $covering = array_map(static fn (MembershipView $view): Membership => $view->membership, $this->membershipViews->notEndedFor($person));
+        $standings = $covering === [] ? [] : $this->standings->ownStandingsAt($covering, $this->days->now());
+        if (array_filter($standings, static fn (Standing $standing): bool => in_array($standing, self::IN_FORCE, true)) !== []) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
-                $lapsed
-                    ? 'Your membership has lapsed and has not ended. Pay what it owes on the Payments page, or from the link you were sent, and it starts again.'
-                    : 'You hold a membership already, so there is nothing to join.',
-                'The person holds a membership that has not ended.',
+                'You hold a membership already, so there is nothing to join.',
+                'A membership that covers the person is pending, good or in grace.',
             );
         }
         $household = $plan->isFamilyPlan() ? $this->households->of($person) : null;

@@ -61,7 +61,6 @@ final class RefusalCodes
         'dateOfBirthConflict' => 409,
         'alreadySuspended' => 409,
         'chatAccountTaken' => 409,
-        'notAssigned' => 422,
         'noSecondFactor' => 409,
         'endOnlyEarlier' => 422,
         'chatTransportWindingDown' => 422,

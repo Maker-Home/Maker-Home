@@ -22,9 +22,9 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * endMembership (docs/design.md MEM-11, MEM-6, section 6.3): whoever may assign a membership ends an
- * assigned one early, at once or from a later day, with the reauthentication an assignment asks for and a
- * reason only admins read; the end is announced as `membership.ended` once, by the operation when it
+ * endMembership (docs/design.md MEM-9, MEM-11, MEM-6, section 6.3): whoever may assign a membership
+ * ends one early, assigned or paid for and billed here, with no money moved, at once or from a later
+ * day, with the reauthentication an assignment asks for and a reason only admins read; the end is announced as `membership.ended` once, by the operation when it
  * comes true at once and by the daily job when its day comes. Standing follows from the end day and is
  * never stored.
  */
@@ -32,6 +32,9 @@ final class EndMembershipTest extends MembershipsTestCase
 {
     /** What an admin who ends memberships holds: the assignment, and the classes that read the answer whole. */
     private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView];
+
+    /** The tables of the ledger, which ending a membership never writes. */
+    private const array LEDGER_TABLES = ['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'refunds', 'refund_lines', 'invoice_line_taxes', 'invoice_line_price_changes'];
 
     public function test_an_admin_ends_an_assigned_membership_at_once_with_a_reason_only_admins_read_and_it_is_announced_once(): void
     {
@@ -45,7 +48,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $response->assertJsonPath('id', $membership->public_id)->assertJsonPath('standing', 'ended')
-            ->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('paidThrough', $this->fixture->day(-1))->assertJsonPath('assignment.endReason', 'Assigned to the wrong person.')
+            ->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('paidThrough', $this->fixture->day(-1))->assertJsonPath('endReason', 'Assigned to the wrong person.')
             ->assertJsonPath('assignment.reason', 'Sample assignment.');
         $this->assertSame([['fresh' => 'recent', 'operation' => 'endMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
         $entry = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->sole();
@@ -56,6 +59,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $own = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $asHolder)->assertStatus(200);
         $own->assertJsonPath('standing', 'ended');
         $this->assertSame(['type' => 'volunteer'], $own->json('assignment'), 'The holder reads neither reason.');
+        $this->assertArrayNotHasKey('endReason', (array) $own->json());
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('standing', 'ended');
 
         $this->app->make(MembershipAnnouncements::class)->announceChanges();
@@ -114,22 +118,49 @@ final class EndMembershipTest extends MembershipsTestCase
         [, $later] = $this->signedIn(self::ADMIN);
         $entries = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->count();
         $this->callOperation('PUT', $path, ['reason' => 'Ended already.'], $later)->assertStatus(200)->assertJsonPath('endsOn', $this->fixture->day(-5))
-            ->assertJsonPath('assignment.endReason', 'Ends sooner.');
+            ->assertJsonPath('endReason', 'Ends sooner.');
         $this->callOperation('PUT', $path, ['reason' => 'Ended already.', 'endsOn' => $this->fixture->day(0)], $later)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
         $this->assertSame($this->fixture->day(-5), $this->endsOn($membership));
         $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->count(), 'A repeat of an end that has come writes nothing.');
     }
 
-    public function test_a_membership_no_admin_assigned_or_one_the_import_source_bills_is_refused_and_unchanged(): void
+    public function test_an_admin_ends_a_paid_membership_at_once_with_no_money_moved_and_it_is_announced_once(): void
+    {
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $paid = $this->fixture->inGoodStanding();
+        $holder = $this->holderOf($paid);
+        [, $asHolder] = $this->signedIn(person: $holder);
+        $ledger = $this->ledgerRows();
+
+        $this->callOperation('PUT', $this->path($paid), ['reason' => 'Ended for cause.'], $as)->assertStatus(200)
+            ->assertJsonPath('standing', 'ended')->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('assignment', null)->assertJsonPath('endReason', 'Ended for cause.');
+
+        $this->assertSame($this->fixture->day(-1), $this->endsOn($paid));
+        $this->assertSame($ledger, $this->ledgerRows(), 'Ending moves no money: no row is written on the ledger.');
+        $this->assertSame([['membershipId' => $paid->public_id, 'personId' => $holder->public_id, 'onDay' => $this->fixture->day(0), 'memberThroughAnother' => false]], $this->announced(HookName::MembershipEnded, $paid->public_id));
+        $own = $this->callOperation('GET', '/api/v1/memberships/'.$paid->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('standing', 'ended');
+        $this->assertArrayNotHasKey('endReason', (array) $own->json(), 'The holder does not read the reason.');
+        $this->callOperation('PUT', $this->path($paid), ['reason' => 'Later.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+    }
+
+    public function test_a_paid_membership_ended_on_a_later_day_keeps_its_standing_until_then(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $paid = $this->fixture->inGoodStanding();
+
+        $this->callOperation('PUT', $this->path($paid), ['reason' => 'Moving away.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(200)
+            ->assertJsonPath('standing', 'good')->assertJsonPath('endsOn', $this->fixture->day(5));
+        $this->callOperation('PUT', $this->path($paid), ['reason' => 'Later.', 'endsOn' => $this->fixture->day(6)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+        $this->assertSame([], $this->announced(HookName::MembershipEnded, $paid->public_id));
+    }
+
+    public function test_a_membership_the_import_source_bills_is_refused_and_unchanged(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
         $imported = $this->actors->actingAs(self::importActor(), fn (): Membership => $this->accepted($this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource))));
 
-        $this->callOperation('PUT', $this->path($paid), ['reason' => 'No.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'notAssigned');
         $this->callOperation('PUT', $this->path($imported), ['reason' => 'No.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
 
-        $this->assertNull($this->endsOn($paid));
         $this->assertNull($this->endsOn($imported));
     }
 
@@ -283,6 +314,21 @@ final class EndMembershipTest extends MembershipsTestCase
         $this->assertInstanceOf(Membership::class, $written);
 
         return $written;
+    }
+
+    /**
+     * How many rows each table of the ledger holds.
+     *
+     * @return array<string, int>
+     */
+    private function ledgerRows(): array
+    {
+        $rows = [];
+        foreach (self::LEDGER_TABLES as $table) {
+            $rows[$table] = DB::table($table)->count();
+        }
+
+        return $rows;
     }
 
     /**

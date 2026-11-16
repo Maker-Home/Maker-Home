@@ -116,7 +116,7 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotAssigned, RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([

@@ -33,7 +33,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
     private const array FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'createdAt', 'updatedAt'];
 
     /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
-    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'createdAt', 'updatedAt'];
+    private const array ADMIN_FIELDS = ['id', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'endsOn', 'canceledAt', 'standing', 'assignment', 'endReason', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_membership_without_charge_and_it_is_good_from_today(): void
     {
@@ -180,7 +180,8 @@ final class MembershipOperationsTest extends MembershipsTestCase
             $this->assertSame(['type' => 'sponsored'], $read->json('assignment'), "The {$relationship} sees the type and not the admin's reason or name.");
         }
         $asAdminRead = $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200);
-        $this->assertSame(['type' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id, 'endReason' => null], $asAdminRead->json('assignment'));
+        $this->assertSame(['type' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], $asAdminRead->json('assignment'));
+        $asAdminRead->assertJsonPath('endReason', null);
 
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
         foreach (['a minor of the household' => [$asMinor, $path], 'a stranger' => [$asStranger, $path], 'a guardian' => [$asGuardian, '/api/v1/memberships/'.$minorsOwn->public_id]] as $relationship => [$as, $read]) {

@@ -14,9 +14,10 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * End an assigned membership early (docs/design.md MEM-11): whoever may assign a membership ends one
- * before the end it has, at once or from a later day, with a reason that is for admins only. A wrong
- * assignment is ended and assigned again. The end is announced as `membership.ended`.
+ * End a membership early (docs/design.md MEM-9, MEM-11, R197): whoever may assign a membership ends
+ * one, assigned or paid for and billed here, before the end it has, at once or from a later day, with a
+ * reason that is for admins only. A wrong assignment is ended and assigned again. Ending moves no money:
+ * a refund is an act of its own. The end is announced as `membership.ended`.
  *
  * The operation is for a person only, so the caller always names the admin who ends it.
  */
@@ -40,9 +41,8 @@ final readonly class EndMembership
      * @param  MembershipRecord  $membershipId  The membership the path named.
      * @return Membership|Refusal A refusal with code `malformed` naming `endsOn` for a day before
      *                            yesterday, `endOnlyEarlier` for a day after the end it has or for one
-     *                            that has ended already, `notAssigned` for a membership no admin
-     *                            assigned, or `inChargeElsewhere` while the import source is in charge
-     *                            of it. An end at once sent again once it has come is answered with the
+     *                            that has ended already, or `inChargeElsewhere` while the import source
+     *                            is in charge of it. An end at once sent again once it has come is answered with the
      *                            membership as it stands.
      *
      * @throws \LogicException When the caller names no person on file, which a call for a person only

@@ -17,13 +17,11 @@ final readonly class MembershipAssignment
      * @param  AssignmentType|string  $type  Sponsored, scholarship or volunteer.
      * @param  string|null  $reason  The reason, as the admin wrote it.
      * @param  string|null  $assignedByPersonId  The admin who assigned it.
-     * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-11).
      */
     public function __construct(
         public AssignmentType|string $type,
         public ?string $reason,
         public ?string $assignedByPersonId,
-        public ?string $endReason,
     ) {}
 
     /**
@@ -39,7 +37,6 @@ final readonly class MembershipAssignment
             type: Decode::caseOrValue(AssignmentType::class, Decode::asString(Decode::field($data, 'type'))),
             reason: ($data['reason'] ?? null) === null ? null : Decode::asString($data['reason'] ?? null),
             assignedByPersonId: ($data['assignedByPersonId'] ?? null) === null ? null : Decode::asString($data['assignedByPersonId'] ?? null),
-            endReason: ($data['endReason'] ?? null) === null ? null : Decode::asString($data['endReason'] ?? null),
         );
     }
 
@@ -54,7 +51,6 @@ final readonly class MembershipAssignment
         $fields['type'] = ($this->type instanceof AssignmentType ? $this->type->value : $this->type);
         $fields['reason'] = $this->reason;
         $fields['assignedByPersonId'] = $this->assignedByPersonId;
-        $fields['endReason'] = $this->endReason;
 
         return $fields;
     }

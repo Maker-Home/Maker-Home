@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Membership;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\RenewalHoldReason;
+use App\ApiClient\Standing;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
@@ -19,7 +22,10 @@ use Illuminate\Http\Response;
  * (R207), so the page names the household and the person who pays for it. While the import source is in
  * charge of its dates and standing they are shown read-only, with the reason and when the source last
  * brought it (MIG-25, MIG-29). A holder of the permission to assign memberships is offered the form that
- * ends an assigned one ({@see EndMembership}), which is how a wrong assignment is undone.
+ * ends one that has not ended, assigned or paid for ({@see EndMembership}), which is how a wrong
+ * assignment is undone. A paid membership whose renewal is on hold because its last term was refunded
+ * or voided says so, and offers, to whoever may run billing, to resume it ({@see ResumeRenewal}), and
+ * beside it the end (PAY-6, PAY-10, R567).
  */
 final readonly class ShowMembership
 {
@@ -50,7 +56,27 @@ final readonly class ShowMembership
 
         return new Response($this->views->make('admin.memberships.show', [
             'membership' => $membership,
-            'mayEnd' => $membership->assignment !== null && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipAssign),
+            'mayEnd' => $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true && $this->access->holds(PermissionKey::MembersMembershipAssign),
+            'heldFor' => self::heldFor($membership),
+            'mayResume' => $this->access->holds(PermissionKey::MoneyBillingRun),
         ])->render());
+    }
+
+    /**
+     * Why the renewal is on hold until an admin resumes it or the membership ends: the last term refunded
+     * whole or voided whole, the refund first where both hold; null where neither does. A hold for a
+     * subscription the payment company still runs is the member's to move, and is not resumed here.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    private static function heldFor(Membership $membership): ?RenewalHoldReason
+    {
+        foreach ([RenewalHoldReason::TermRefunded, RenewalHoldReason::TermVoided] as $reason) {
+            if (in_array($reason, $membership->renewalHoldReasons ?? [], true)) {
+                return $reason;
+            }
+        }
+
+        return null;
     }
 }

@@ -1486,7 +1486,7 @@ final readonly class ApiClient
     }
 
     /**
-     * End an assigned membership early.
+     * End a membership early.
      *
      * `PUT /api/v1/memberships/{membershipId}/end`, permission members.membership.assign.
      *

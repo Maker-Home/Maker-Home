@@ -181,9 +181,6 @@ enum RefusalCode: string
     /** The chat account is tied to another person already (SLK-2, R78). */
     case ChatAccountTaken = 'chatAccountTaken';
 
-    /** Only a membership an admin assigned is ended this way; one that is paid for is canceled (MEM-11, MEM-9). */
-    case NotAssigned = 'notAssigned';
-
     /** The person has no second factor set up, so there is nothing to reset (SEC-61). */
     case NoSecondFactor = 'noSecondFactor';
 
@@ -664,7 +661,6 @@ enum RefusalCode: string
             self::NotStructured,
             self::OwnAddress,
             self::OwnRecord,
-            self::NotAssigned,
             self::EndOnlyEarlier,
             self::ChatTransportWindingDown,
             self::WordingDropsParameter,

@@ -173,7 +173,7 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * End an assigned membership early.
+     * End a membership early, assigned or paid for and billed here.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
      * @param  ?string  $endsOn  Its new last day, or null for yesterday.
@@ -200,12 +200,9 @@ final readonly class MembershipService implements Memberships
             if ($stored->person_id !== $holder->id) {
                 throw new RecordGone('The membership was moved to another person while it was being ended.');
             }
-            $refusal = $this->guard($stored, $this->writerOf(MembershipWriter::Assignment));
+            $refusal = $this->guard($stored, $this->writerOf($stored->assignment_type === null ? MembershipWriter::Payment : MembershipWriter::Assignment));
             if ($refusal !== null) {
                 return $refusal;
-            }
-            if ($stored->assignment_type === null) {
-                return new Refusal(RefusalCode::NotAssigned, 'Only a membership an admin assigned is ended here.', 'endMembership ends a membership assignMembership made (MEM-11); a paid one is canceled (MEM-9).');
             }
             $ended = $stored->ends_on !== null && $stored->ends_on < $today;
             if ($ended && $asked === null) {

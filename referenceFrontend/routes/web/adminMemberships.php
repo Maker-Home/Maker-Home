@@ -2,7 +2,7 @@
 
 /*
  * The admin screens' plans and memberships (docs/design.md MEM-3, MEM-6, MEM-11): plans listed, made and
- * changed; a membership read and ended early, and one assigned to a person, at an address under the
+ * changed; a membership read, ended early and its renewal resumed, and one assigned to a person, at an address under the
  * person's. Memberships have no list of their own: the list of people is filtered by standing and by plan
  * (ADM-1, D238).
  */
@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\Memberships\ChangePlan;
 use App\Http\Controllers\Admin\Memberships\CreatePlan;
 use App\Http\Controllers\Admin\Memberships\EndMembership;
 use App\Http\Controllers\Admin\Memberships\ListPlans;
+use App\Http\Controllers\Admin\Memberships\ResumeRenewal;
 use App\Http\Controllers\Admin\Memberships\ShowAssignMembership;
 use App\Http\Controllers\Admin\Memberships\ShowCreatePlan;
 use App\Http\Controllers\Admin\Memberships\ShowMembership;
@@ -29,6 +30,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::post('/plans/{planId}', ChangePlan::class)->name('plans.change');
     Route::get('/memberships/{membershipId}', ShowMembership::class)->name('memberships.show');
     Route::post('/memberships/{membershipId}/end', EndMembership::class)->name('memberships.end');
+    Route::post('/memberships/{membershipId}/resumeRenewal', ResumeRenewal::class)->name('memberships.resumeRenewal');
     Route::get('/people/{personId}/memberships/new', ShowAssignMembership::class)->name('people.memberships.create');
     Route::post('/people/{personId}/memberships', AssignMembership::class)->name('people.memberships.store');
 });

@@ -39,12 +39,12 @@ test('a membership is assigned through a reauthentication, then ended early unde
     await expect(page.getByTestId('memberships').locator(`a[href$="${membershipPath}"]`)).toHaveCount(1);
 
     await openPage(page, membershipPath);
-    await page.getByTestId('endForm').getByText('End it early').click();
+    await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
     await expect(end).toBeVisible();
     await end.getByLabel('Why').fill('Assigned by a slip.');
     // Ending asks a recent reauthentication, and the assignment's, given moments ago, still counts: no reauthentication is asked.
-    await end.getByRole('button', { name: 'End the membership' }).click();
+    await end.getByRole('button', { name: 'End membership' }).click();
 
     await expect(page).toHaveURL(new RegExp(`${membershipPath}$`));
     await expect(page.getByTestId('done')).toHaveText('The membership was ended.');
@@ -67,12 +67,12 @@ test('an end the API refuses is shown beside its form in the API\'s words', asyn
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
 
-    await page.getByTestId('endForm').getByText('End it early').click();
+    await page.getByTestId('endForm').locator('summary').click();
     const end = page.getByTestId('modalDialog');
     await end.getByLabel('Why').fill('Moved the end later.');
     await end.getByLabel('Its last day').fill(day(60));
     // The assignment's reauthentication is recent, so the end goes to the API at once, which refuses it.
-    await end.getByRole('button', { name: 'End the membership' }).click();
+    await end.getByRole('button', { name: 'End membership' }).click();
 
     // The page is drawn again with the box open in place, the API's words in it and what was typed kept.
     await expect(page.getByTestId('refusal')).toContainText('An end moves earlier, never later');

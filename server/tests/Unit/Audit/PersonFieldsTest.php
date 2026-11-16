@@ -81,7 +81,7 @@ final class PersonFieldsTest extends TestCase
         $this->assertNotNull($account);
 
         $this->assertSame([VisibilityClass::Account, VisibilityClass::Admin], $membership->classesOf('assignmentReason'));
-        $this->assertSame([VisibilityClass::Account, VisibilityClass::Admin], $membership->classesOf('endReason'));
+        $this->assertSame([VisibilityClass::Admin], $membership->classesOf('endReason'));
         $this->assertSame('personId', $membership->personField());
         $this->assertSame([VisibilityClass::Messages, VisibilityClass::Profile], $message->classesOf('address'));
         $this->assertSame([], $message->classesOf('parameters'));

@@ -211,7 +211,7 @@ final class MembershipsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'volunteer', 'reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME, 'endReason' => null]]));
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['type' => 'volunteer', 'reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME]]));
         $this->api->answer('PUT', $path.'/end', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
@@ -246,13 +246,15 @@ final class MembershipsTest extends AdminTestCase
         $page->assertSee('data-code="endOnlyEarlier"', false)->assertSee('An end moves earlier, never later')->assertSee('value="'.self::on('+9 days').'"', false)->assertSee('Moved away.');
     }
 
-    public function test_the_end_form_is_offered_only_for_an_assigned_membership_this_system_keeps_to_who_may_assign(): void
+    public function test_the_end_form_is_offered_for_a_paid_or_assigned_membership_this_system_keeps_that_has_not_ended_to_who_may_assign(): void
     {
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['inChargeElsewhere' => true, 'assignment' => ['type' => 'volunteer']]));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended', 'endsOn' => self::on('-1 day')]));
 
+        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('data-testid="endForm"', false)->assertSee('Ending a membership refunds nothing');
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
     }
@@ -274,7 +276,8 @@ final class MembershipsTest extends AdminTestCase
             'endsOn' => self::on('-1 day'),
             'inChargeElsewhere' => true,
             'lastBroughtAt' => self::at('-6 hours'),
-            'assignment' => ['type' => 'scholarship', 'endReason' => 'Assigned to the wrong household.'],
+            'assignment' => ['type' => 'scholarship'],
+            'endReason' => 'Assigned to the wrong household.',
         ]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
@@ -437,9 +440,46 @@ final class MembershipsTest extends AdminTestCase
         $open = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="endMembership" data-mh-confirm-action\s+data-testid="endForm"\s*>#', (string) $closed->getContent());
-        $closed->assertSee('<summary class="btn btn-outline-danger">End it early</summary>', false)->assertSee('<button type="submit" class="btn btn-danger">End the membership</button>', false);
+        $closed->assertSee('<summary class="btn btn-outline-danger">End membership</summary>', false)->assertSee('<button type="submit" class="btn btn-danger">End membership</button>', false);
         $this->assertMatchesRegularExpression('#data-testid="endForm"\s+open\s*>#', (string) $open->getContent());
         $open->assertSee('An end moves earlier, never later.')->assertSee('>Moved away.</textarea>', false);
+    }
+
+    public function test_a_renewal_on_hold_is_said_and_resumed_through_a_recent_reauthentication_with_the_end_beside_it(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign, PermissionKey::MoneyBillingRun);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['standing' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]));
+        $this->api->answer('DELETE', $path.'/renewalHold', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Resume renewal.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
+        $this->api->answer('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
+
+        $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal')->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal', $this->confirmed())
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'Renewal is back on. The next term is billed at the next billing run.');
+
+        $page->assertSee('Renewal is on hold: the last term was refunded.')->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal"', false)->assertSee('Resume renewal');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="endForm"'), 'The end is drawn once, beside the hold.');
+        $this->assertMatchesRegularExpression('#data-testid="renewalHold".*data-testid="endForm"#s', (string) $page->getContent());
+        self::assertEveryFormCarriesTheToken($page);
+        self::assertNothingInline($page);
+        $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
+        $this->assertIsArray($reauthentication);
+        $this->assertSame(['resumeRenewal', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
+        $this->assertCount(2, $this->api->callsTo('DELETE', $path.'/renewalHold'));
+    }
+
+    public function test_a_renewal_on_hold_offers_no_resume_to_who_may_not_run_billing_and_a_voided_term_is_said_so(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView);
+        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => ['termVoided']]));
+        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => ['legacySubscription']]));
+
+        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('Renewal is on hold: the last term was voided.')
+            ->assertDontSee('data-testid="resumeRenewalForm"', false)->assertDontSee('data-testid="endForm"', false);
+        $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="renewalHold"', false);
     }
 
     /**

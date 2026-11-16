@@ -59,7 +59,7 @@ final class Memberships
             'namesPerson' => true,
             'pathPersonClasses' => ['account', 'name'],
             'idempotencyKey' => false,
-            'refusals' => ['endOnlyEarlier', 'inChargeElsewhere', 'notAssigned'],
+            'refusals' => ['endOnlyEarlier', 'inChargeElsewhere'],
         ],
         'listMemberships' => [
             'permission' => 'members.membership.list',

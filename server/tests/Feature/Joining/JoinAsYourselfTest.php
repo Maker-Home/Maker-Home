@@ -30,8 +30,9 @@ use Tests\Support\Permissions\FixedScopeSubjects;
 
 /**
  * A person on record joins as themselves (docs/design.md MEM-4, PAY-29): signed in, or on a screen handed
- * over to them, with no input; one whose membership has not ended does not join again. And the plans, one
- * list and one read for every audience (R581).
+ * over to them, with no input; one whose membership is pending, good or in grace does not join again,
+ * and one whose membership lapsed or ended does. And the plans, one list and one read for every
+ * audience (R581).
  */
 final class JoinAsYourselfTest extends JoiningTestCase
 {
@@ -58,13 +59,27 @@ final class JoinAsYourselfTest extends JoiningTestCase
             ->assertJsonPath('error.message', 'You hold a membership already, so there is nothing to join.');
     }
 
-    public function test_a_lapsed_member_is_told_to_pay_what_is_owed_and_one_whose_membership_ended_starts_a_term_today(): void
+    public function test_a_lapsed_or_ended_member_joins_again_once_with_today_as_the_billing_day_and_one_in_grace_does_not(): void
     {
+        $grace = $this->fixture->inGrace();
+        [, $graceHeaders] = $this->signedIn(person: $this->stored(Person::class)->whereKey($grace->person_id)->sole());
+        $this->join($this->fixture->plan(), [], $graceHeaders)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
+            ->assertJsonPath('error.message', 'You hold a membership already, so there is nothing to join.');
+
         $lapsed = $this->fixture->lapsed();
+        $lapsedBefore = $this->stored(Membership::class)->whereKey($lapsed->id)->sole()->getAttributes();
         $holder = $this->stored(Person::class)->whereKey($lapsed->person_id)->sole();
+        $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
         [, $lapsedHeaders] = $this->signedIn(person: $holder);
-        $this->join($this->fixture->plan(), [], $lapsedHeaders)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
-            ->assertJsonPath('error.message', 'Your membership has lapsed and has not ended. Pay what it owes on the Payments page, or from the link you were sent, and it starts again.');
+        [$lapsedPurchaseId, $lapsedSecret] = $this->joined($this->fixture->plan(), [], $lapsedHeaders);
+        $this->callOperation('POST', '/api/v1/people/'.$holder->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $holder->name], $lapsedHeaders)->assertStatus(201);
+        $this->payFor($lapsedPurchaseId, $lapsedSecret);
+
+        $again = $this->stored(Membership::class)->where('person_id', $holder->id)->whereKeyNot($lapsed->id)->sole();
+        $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($again)?->countedFrom, 'Coming back after a lapse, today is the billing day.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame($lapsedBefore, $this->stored(Membership::class)->whereKey($lapsed->id)->sole()->getAttributes(), 'The lapsed membership is left as it is.');
+        $this->join($this->fixture->plan(), [], $lapsedHeaders)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember');
 
         $endedHolder = $this->people->withSignIn();
         $memberships = $this->app->make(Memberships::class);

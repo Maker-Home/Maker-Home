@@ -118,7 +118,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
         return new PersonFields(
             [
                 'assignment_reason' => [new PersonField(MembershipAnswer::class, 'assignment'), new PersonField(MembershipAssignment::class, 'reason')],
-                'end_reason' => [new PersonField(MembershipAnswer::class, 'assignment'), new PersonField(MembershipAssignment::class, 'endReason')],
+                'end_reason' => [new PersonField(MembershipAnswer::class, 'endReason')],
             ],
             'person_id',
         );

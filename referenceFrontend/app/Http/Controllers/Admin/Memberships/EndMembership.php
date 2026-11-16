@@ -15,12 +15,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/memberships/{membershipId}/end`: end a membership an admin assigned before the end it has
- * (docs/design.md MEM-11, W-13 step 3, endMembership), at once or from a later last day, with a reason
- * for admins only. It is what undoes an assignment made by mistake, a second one among them. The API
- * asks for a recent reauthentication, so the first answer may draw the dialog that confirms it is you over
- * the page, and its one answer sends the kept form again. A membership no admin assigned, one the import
- * source is in charge of, and a last day after the end it has are refused, in the API's words.
+ * `POST /admin/memberships/{membershipId}/end`: end a membership before the end it has, one an admin
+ * assigned or one paid for (docs/design.md MEM-9, MEM-11, W-13 step 3, endMembership), at once or from a
+ * later last day, with a reason for admins only. It is what undoes an assignment made by mistake, a
+ * second one among them, and what ends a paid membership whose renewal is on hold. No money moves: a
+ * refund is its own act. The API asks for a recent reauthentication, so the first answer may draw the
+ * dialog that confirms it is you over the page, and its one answer sends the kept form again. One the
+ * import source is in charge of, and a last day after the end it has, are refused, in the API's words.
  */
 final readonly class EndMembership
 {
