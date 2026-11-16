@@ -2530,6 +2530,7 @@ In the order they were made.
 | D268 | An admin's role charges a member's saved payment method only for that role's own matters. The Membership role raises and charges an invoice for membership, and the Events role for classes and events. Neither charges for the other's, and the treasurer may for either. Narrows D197. (Question 93.) |
 | D269 | When a membership lapses unpaid, what is left of that term's bill is dropped, in the way proper accounts are kept: the invoice stays on the ledger and is voided by an entry of its own, never deleted. The member comes back by paying a new term that starts the day they return, and is not asked for the term they were shut out of. (Question 92.) |
 | D270 | Every plan makes a person a member as soon as it is paid, and their class benefits start then. The orientation that every member attends once is for access, and the access card is handed over there: it is no approval of the membership. No plan of the hackerspace needs an admin's approval, so approval of a plan is not built. Confirms D44. (Question 94.) |
+| D271 | On a plan that takes more people than its payer, the payer's own membership starts at once, and the payer adds each other person under it: children, and the other members of the family. To add a person the payer gives their first name, their last name, their email and their age group, and that person is sent an invitation. They are on the plan once they accept, and they are held to what they were invited as. |
 
 ### Proposed in this draft, not yet confirmed
 
