@@ -208,7 +208,9 @@ final readonly class LinkMessages
 
     /**
      * Send a person a set-up link, with which they choose a first password, to their sign-in address
-     * (MEM-4, W-4). A person with no sign-in address is sent nothing, and that is logged.
+     * (MEM-4, W-4). The link keeps the address it goes to, which choosing the password confirms while it
+     * is still their sign-in address, since only its owner could press it. A person with no sign-in
+     * address is sent nothing, and that is logged.
      *
      * @param  Person  $person  The person, who may sign in.
      */
@@ -220,7 +222,7 @@ final readonly class LinkMessages
 
             return;
         }
-        $issued = $this->links->issue($person, LinkType::SetUp);
+        $issued = $this->links->issue($person, LinkType::SetUp, newAddress: $address);
         $this->deliverForDays(SignInPagesNotices::SET_UP_LINK, Recipient::personAt($person, $address), $person, LinkType::SetUp, $issued);
     }
 

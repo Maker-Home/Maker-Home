@@ -6,7 +6,9 @@
     server finds at fault is marked (portal.shared.field). Above the form a person with an account is
     offered to sign in and come back here. A person signed in ($signedIn) sees no field: they join as
     themselves by one press. A refusal is drawn above the form in the server's words; an address on file
-    (accountExists) adds the way to sign in. It is a plain form and works with script off.
+    (accountExists) adds the way to sign in and a press that emails a link to the address typed, which
+    signs the person in or, for a record not yet claimed, invites them to claim it. It is a plain form and
+    works with script off.
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Public\Join\JoinInput')
@@ -35,8 +37,13 @@
             <x-refusal :refusal="$refusal" />
             @if ($refusal->knownCode() === RefusalCode::AccountExists)
                 <div class="mb-3" data-testid="joinSignInWay">
-                    <p>On the sign-in page you can use your password, or have a sign-in link sent to that address. You come back here, and join as yourself.</p>
-                    <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="joinSignIn">Sign in</a>
+                    <p>Sign in with your password and you come back here to join as yourself. Or have a link emailed to that address: it signs you in, or sets up your sign-in if you have none yet.</p>
+                    <form method="post" action="{{ route('signIn.linkRequest', [], false) }}" class="d-flex flex-wrap gap-2" data-testid="joinEmailLinkForm">
+                        @csrf
+                        <input type="hidden" name="address" value="{{ old('email', '') }}">
+                        <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="joinSignIn">Sign in</a>
+                        <button type="submit" class="btn mh-btn--soft" data-testid="joinEmailLink">Email me a link</button>
+                    </form>
                 </div>
             @elseif ($refusal->knownCode() === RefusalCode::AlreadyMember)
                 <p class="mb-3"><a href="{{ route('portal.home', [], false) }}" data-testid="joinHome">Go to your home page</a></p>

@@ -327,7 +327,9 @@ final readonly class SignInFlows
      * Set a new password from the set-up or reset link the browser opened: the link is used up, the
      * password set, every other browser's sign-in session of the person ended, and the browser signed in,
      * in one transaction; with the emailed link alone for a person who has no second factor, and with the
-     * link and the second factor given for it for one who has. Until that factor is given nothing is
+     * link and the second factor given for it for one who has. A set-up link that was emailed confirms, in
+     * that transaction, the address it was sent to, while that is still the person's sign-in address; one
+     * sent nowhere confirms nothing (MEM-4). Until that factor is given nothing is
      * changed and the link stays unused: whether the person has one is read again under their lock in the
      * press's transaction, so a factor set up meanwhile is asked for, with nothing changed (R141). A second press moments later sets nothing again and is answered
      * as the first. Run outside any transaction.
@@ -381,6 +383,9 @@ final readonly class SignInFlows
                 }
                 if (! $this->links->claim($link, $request->session())) {
                     return null;
+                }
+                if ($link->type === LinkType::SetUp && $link->new_address !== null) {
+                    $this->signInAddresses->confirm($person, $link->new_address);
                 }
                 $this->changes->change($person, $password, null, $request);
                 $outcome = $secondFactor === null ? $this->signIns->firstFactor($request, $person, SignInFactor::EmailedLink) : $this->signInWithBoth($request, $person, $secondFactor);

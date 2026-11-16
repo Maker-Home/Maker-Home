@@ -167,6 +167,32 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * Mark a person's sign-in address confirmed, where it is still the address given.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address the link was sent to, ignoring case.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function confirm(Person $person, string $address): bool
+    {
+        return $this->database->transaction(function () use ($person, $address): bool {
+            $this->standing->hold($person);
+            $point = ContactPoint::query()->where('person_id', $person->id)->where('for_sign_in', true)->lockForUpdate()->first();
+            if ($point === null || mb_strtolower($point->value) !== mb_strtolower($address)) {
+                return false;
+            }
+            if ($point->confirmed_at === null) {
+                $point->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();
+                $point->save();
+            }
+
+            return true;
+        });
+    }
+
+    /**
      * Undo a person's own change, putting back the address it replaced.
      *
      * @param  Person  $person  The person.

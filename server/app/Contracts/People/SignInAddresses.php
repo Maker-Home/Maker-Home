@@ -84,6 +84,19 @@ interface SignInAddresses
     public function giveFirst(Person $person, string $address): SignInAddressOutcome;
 
     /**
+     * Mark a person's sign-in address confirmed, inside the caller's transaction, where it is still the
+     * address given, ignoring case: what pressing a set-up link sent to it proves (MEM-4). Nothing is
+     * announced, as nothing about the address changed.
+     *
+     * @param  Person  $person  The person, who stands.
+     * @param  string  $address  The address the link was sent to.
+     * @return bool Whether the sign-in address is the one given, and so is confirmed now.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function confirm(Person $person, string $address): bool;
+
+    /**
      * Undo a person's own change of their sign-in address from the old address (MEM-21, R95): the
      * address it replaced is put back, as a change of its own recorded as the undo of that one, made in
      * no session, so every other session of theirs ends.

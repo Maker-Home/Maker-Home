@@ -46,7 +46,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $reauthentication_id The reauthentication a link of that type gives.
  * @property ?int $sign_in_address_check_id The ID check of a change made for another person.
  * @property ?int $sign_in_session_id The sign-in session a person asked for their own change in.
- * @property ?string $new_address The sign-in address a link of that type confirms.
+ * @property ?string $new_address The address a confirming link confirms, a claim's link sets up the sign-in
+ *                                with, or an emailed set-up link was sent to.
  * @property ?SecurityChange $security_change The change a security reauthentication's link allows.
  * @property ?int $sign_in_address_change_id The change of a sign-in address an undo's link undoes.
  * @property ?string $used_by_browser The SHA-256 of the pages' session id of the press that used it.

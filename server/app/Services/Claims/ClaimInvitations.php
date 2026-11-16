@@ -147,11 +147,20 @@ final readonly class ClaimInvitations
      */
     public function holdsUnclaimed(string $address): bool
     {
-        return ContactPoint::query()->where('type', ContactPointType::Email->value)->whereNotNull('confirmed_at')
-            ->whereRaw('lower(value) = lower(?)', [$address])
-            ->whereIn('person_id', $this->brought()->select('id'))
-            ->whereNotIn('person_id', ContactPoint::query()->where('for_sign_in', true)->select('person_id'))
-            ->exists();
+        return $this->unclaimedHolding($address)->exists();
+    }
+
+    /**
+     * The people the move brought who have not claimed their record yet and hold an address confirmed,
+     * ignoring case, oldest record first: whom a sign-in link asked for that address invites to claim,
+     * since none of them can sign in yet (MIG-4, SEC-16).
+     *
+     * @param  string  $address  The address typed.
+     * @return list<Person>
+     */
+    public function unclaimedAt(string $address): array
+    {
+        return array_values(Person::query()->whereIn('id', $this->unclaimedHolding($address)->select('person_id'))->orderBy('id')->get()->all());
     }
 
     /**
@@ -310,6 +319,21 @@ final readonly class ClaimInvitations
         $this->jobs->dispatch((new SendClaimInvitation($invitation->public_id))->onQueue($this->queue->name));
 
         return $invitation;
+    }
+
+    /**
+     * The confirmed email points, at an address ignoring case, of people the move brought who do not sign
+     * in yet.
+     *
+     * @param  string  $address  The address.
+     * @return Builder<ContactPoint>
+     */
+    private function unclaimedHolding(string $address): Builder
+    {
+        return ContactPoint::query()->where('type', ContactPointType::Email->value)->whereNotNull('confirmed_at')
+            ->whereRaw('lower(value) = lower(?)', [$address])
+            ->whereIn('person_id', $this->brought()->select('id'))
+            ->whereNotIn('person_id', ContactPoint::query()->where('for_sign_in', true)->select('person_id'));
     }
 
     /**

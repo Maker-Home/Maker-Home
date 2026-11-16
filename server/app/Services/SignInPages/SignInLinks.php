@@ -92,7 +92,9 @@ final readonly class SignInLinks
      * @param  LinkType  $type  What it does.
      * @param  ?Reauthentication  $reauthentication  The reauthentication a reauthentication's link gives.
      * @param  ?string  $newAddress  The address a confirming link confirms, a sign-in address or one for messages,
-     *                               or the address a claim's link sets up the sign-in with.
+     *                               the address a claim's link sets up the sign-in with, or the sign-in address
+     *                               a set-up link is sent to, which its use confirms; null for a set-up link
+     *                               that is sent nowhere, such as one the command line prints.
      * @param  ?SignInAddressCheck  $check  The ID check of a change made for another person.
      * @param  ?SignInSession  $session  The sign-in session a person asked for their own change in, or
      *                                   asked a security reauthentication's link in.
@@ -106,8 +108,9 @@ final readonly class SignInLinks
         if (($type === LinkType::Reauthentication) !== ($reauthentication !== null)) {
             throw new \InvalidArgumentException('A reauthentication\'s link names its reauthentication, and only that type does.');
         }
-        if (in_array($type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true) !== ($newAddress !== null) || ($type !== LinkType::SignInAddress && $check !== null)) {
-            throw new \InvalidArgumentException('A confirming link or a claim\'s names the address it is for, and only a sign-in address\'s names an ID check.');
+        $namesAddress = in_array($type, [LinkType::SignInAddress, LinkType::MessageAddress, LinkType::Claim], true);
+        if (($namesAddress && $newAddress === null) || (! $namesAddress && $type !== LinkType::SetUp && $newAddress !== null) || ($type !== LinkType::SignInAddress && $check !== null)) {
+            throw new \InvalidArgumentException('A confirming link or a claim\'s names the address it is for, a set-up link may name the address it is sent to, and only a sign-in address\'s names an ID check.');
         }
         if (($type === LinkType::SecurityReauthentication) !== ($securityChange !== null) || ($type === LinkType::SecurityReauthentication && $session === null)
             || ($session !== null && ! in_array($type, [LinkType::SignInAddress, LinkType::SecurityReauthentication], true))) {

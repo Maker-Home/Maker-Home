@@ -133,7 +133,7 @@ final class JoinStartTest extends JoinTestCase
         $this->assertTrue($this->app->make(Session::class)->get(PurchaseSessions::SESSION)[$this->purchaseId]['onRecord']);
     }
 
-    public function test_an_address_on_file_stops_the_form_and_offers_to_sign_in_and_come_back(): void
+    public function test_an_address_on_file_stops_the_form_and_offers_to_sign_in_or_have_a_link_emailed_to_it(): void
     {
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
@@ -142,7 +142,7 @@ final class JoinStartTest extends JoinTestCase
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['An account with this email address exists already.', 'have a sign-in link sent to that address', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"', '>Sign in</a>', 'name="email"', 'value="taken@example.org"']);
+        $this->assertInOrder($html, ['An account with this email address exists already.', 'have a link emailed to that address', 'action="/signIn/linkRequest"', 'name="address" value="taken@example.org"', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"', '>Sign in</a>', '>Email me a link</button>', 'name="email"', 'value="taken@example.org"']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'Nothing goes on to payment.');
     }
 
