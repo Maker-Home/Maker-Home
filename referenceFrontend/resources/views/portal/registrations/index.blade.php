@@ -29,7 +29,7 @@
             <div class="card-body">
                 <x-empty icon="calendar-event" testid="nothingComing">
                     You are not registered for anything coming up.
-                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('events') }}">Classes and events</a></x-slot:action>
+                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('portal.home') }}">Classes and events</a></x-slot:action>
                 </x-empty>
             </div>
         @else

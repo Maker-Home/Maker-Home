@@ -41,7 +41,7 @@ abstract class JoinTestCase extends CheckoutTestCase
     protected function plan(array $fields = []): array
     {
         return ['id' => $this->planId, 'name' => 'Sample monthly plan', 'price' => ['amount' => 5000, 'currency' => 'USD'], 'term' => 'monthly',
-            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true,
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields];
     }
 

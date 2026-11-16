@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
@@ -21,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /join/plans/{planId}`: the plan chosen and the form that starts joining on it (docs/design.md
- * MEM-4, D224, `readPlan`). A visitor gives what `startMembershipPurchase` asks, their name, email address
+ * MEM-4, D224, `readPlan`), under the organization's name, with what the plan is. A visitor gives what `startMembershipPurchase` asks, their name, email address
  * and date of birth, and may add their phone, postal address and emergency contact; a way to sign in
  * stands above the form for a person who has an account. A person signed in gives nothing: they join as
  * themselves, with what is on their record, by one press. A refusal of the form is drawn above it in the
@@ -44,6 +45,7 @@ final readonly class ShowPlan
      * @param  SignedInSession  $signedIn  Whether a person is signed in here.
      * @param  PortalPerson  $person  The record of the person signed in, for whether it holds a date of birth.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  OrganizationTime  $organization  The organization's name, for the public layout.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
@@ -53,6 +55,7 @@ final readonly class ShowPlan
         private SignedInSession $signedIn,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
+        private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
@@ -79,6 +82,7 @@ final readonly class ShowPlan
         $putBack = $this->session->get(self::EMAIL_PUT_BACK);
 
         return new Response($this->views->make('public.join.plan', [
+            'organizationName' => $this->organization->name(),
             'plan' => $plan instanceof Refusal ? null : $plan,
             'readRefusal' => $refusal,
             'signedIn' => $signedIn,

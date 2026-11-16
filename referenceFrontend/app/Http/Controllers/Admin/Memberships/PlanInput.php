@@ -21,7 +21,8 @@ use Illuminate\Http\Request;
  * API takes ({@see MoneyAmount}); the grace period is typed in days and sent in seconds. A number that is
  * not one of those, a grace period too long to count in seconds, or a term that is not one of the
  * contract's, cannot be sent at all, so it is answered here as the API answers a malformed field, on
- * that field; everything else is the API's to judge.
+ * that field; everything else is the API's to judge. The description is sent with its line ends as a
+ * line feed; a description left blank is not sent with a new plan, and is sent as none in a change.
  *
  * The change form carries, beside each field, the value the page was drawn with, under {@see DRAWN}.
  * Only a field typed otherwise is sent, so a save from a page drawn before someone else's change does not
@@ -62,7 +63,7 @@ final readonly class PlanInput
             return $read;
         }
 
-        return new CreatePlanRequest(...$read);
+        return new CreatePlanRequest(...[...$read, 'description' => $read['description'] ?? Omitted::Field]);
     }
 
     /**
@@ -88,8 +89,8 @@ final readonly class PlanInput
     /**
      * The fields read, with each one that was typed as the page was drawn with left out.
      *
-     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool}  $read  Every field as typed.
-     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, publicCanBuy: bool|Omitted}
+     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool, description: ?string}  $read  Every field as typed.
+     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, publicCanBuy: bool|Omitted, description: string|null|Omitted}
      */
     private function changedOnly(array $read): array
     {
@@ -106,6 +107,7 @@ final readonly class PlanInput
         foreach (self::FLAGS as $flag) {
             $fields[$flag] = $read[$flag] === ($this->text($drawn.$flag) === '1') ? Omitted::Field : $read[$flag];
         }
+        $fields['description'] = $read['description'] === self::description($this->text($drawn.'description')) ? Omitted::Field : $read['description'];
 
         return $fields;
     }
@@ -113,7 +115,7 @@ final readonly class PlanInput
     /**
      * Every field, as the operations name them.
      *
-     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool}|Refusal
+     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool, description: ?string}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -145,7 +147,20 @@ final readonly class PlanInput
             'gracePeriodSeconds' => $graceDays * self::DAY,
             'needsApproval' => $this->request->boolean('needsApproval'),
             'publicCanBuy' => $this->request->boolean('publicCanBuy'),
+            'description' => self::description($this->text('description')),
         ];
+    }
+
+    /**
+     * A description as it is sent: its line ends as a line feed, and null where it is blank.
+     *
+     * @param  string  $typed  What was typed.
+     */
+    private static function description(string $typed): ?string
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", $typed);
+
+        return trim($text) === '' ? null : $text;
     }
 
     /**

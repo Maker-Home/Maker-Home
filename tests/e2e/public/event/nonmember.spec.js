@@ -112,7 +112,7 @@ test('a parent adds a row for a second child, with what was typed kept', async (
 
 test('over the calendar every step stays in the panel\'s window', async ({ page, request }) => {
     const events = await makeEvents(request);
-    await openPage(page, '/events');
+    await openPage(page, '/');
     await page.locator(`a[href$="${pathOf(events.twoPriceClass)}"]`).first().click();
     const modal = page.locator('dialog.mh-modal');
     const side = modal.getByTestId('eventRegisterNonmember');

@@ -47,7 +47,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await expect(page.getByTestId('state')).toHaveText('Published');
 
     const visitor = await (await newContext()).newPage();
-    await visitor.goto('/events');
+    await visitor.goto('/');
     await expect(visitor.locator(`a[href$="/events/${eventId}"]`).first()).toBeAttached();
 
     await page.getByRole('link', { name: 'Move' }).click();
@@ -67,7 +67,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await expect(page.getByTestId('canceled')).toContainText('The instructor is ill.');
     await expect(page.getByTestId('cancelBox')).toHaveCount(0);
 
-    await visitor.goto('/events');
+    await visitor.goto('/');
     await expect(visitor.locator(`a[href$="/events/${eventId}"]`).first()).toBeAttached();
 });
 
@@ -92,7 +92,7 @@ test('an open night repeated weekly is on the public calendar each week and its 
     expect(ids).toHaveLength(3);
 
     const visitor = await (await newContext()).newPage();
-    await visitor.goto('/events');
+    await visitor.goto('/');
     for (const id of ids) {
         await expect(visitor.locator(`a[href$="/events/${id}"]`).first()).toBeAttached();
     }
@@ -120,7 +120,7 @@ test('a room held for a private use is on the admins\' list and on no public pag
     await expect(page.getByTestId('events').getByRole('link', { name: title })).toHaveCount(1);
 
     const visitor = await (await newContext()).newPage();
-    await visitor.goto('/events');
+    await visitor.goto('/');
     await expect(visitor.getByText(title)).toHaveCount(0);
     expectErrorStatus(visitor, `/events/${eventId}`, 404);
     const answer = await visitor.goto(`/events/${eventId}`);

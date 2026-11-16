@@ -10,8 +10,8 @@ use App\ApiClient\Standing;
 
 /**
  * A plan and a membership in the words a treasurer would use, as the admin screens show them: what a plan
- * costs and how often (`$25.00 a month`), how it renews, how many it covers, how long its grace lasts
- * and who may join on it; a membership's standing as a short label with the kit's colour for it; and a
+ * costs and how often (`$25.00 a month`), how it renews, how many it covers, how long its grace lasts,
+ * who may join on it and the lines of its description; a membership's standing as a short label with the kit's colour for it; and a
  * day as a person reads one (`4 Nov 2026`). Every figure is the API's; these only say it. A value a newer
  * server sends that this frontend's client does not know reads as its own words ({@see Words}).
  */
@@ -101,6 +101,22 @@ final class MembershipWords
     public static function covers(int $people): string
     {
         return $people === 1 ? '1 person' : $people.' people';
+    }
+
+    /**
+     * A plan's description as the lines a page draws, each as text, with a break between them; the
+     * blank lines at either end are left out.
+     *
+     * @param  ?string  $description  The description the API gives; null for none.
+     * @return list<string> Empty for none.
+     */
+    public static function lines(?string $description): array
+    {
+        if ($description === null || trim($description) === '') {
+            return [];
+        }
+
+        return preg_split('/\r\n|\r|\n/', trim($description)) ?: [];
     }
 
     /**

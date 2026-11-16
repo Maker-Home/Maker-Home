@@ -1,5 +1,6 @@
 {{--
-    A plan's fields for the form $form, named as the plan operations name them; the price is typed in whole
+    A plan's fields for the form $form, named as the plan operations name them, its description among them,
+    in plain text, which the join page shows; the price is typed in whole
     units of its currency and sent in minor units, the grace period typed in days and sent in seconds.
     $plan is the plan they start from, or null for a new one. With $drawn true the form also carries each
     value the page was drawn with, so that only what was typed otherwise is sent
@@ -28,11 +29,13 @@
     <input type="hidden" name="{{ PlanInput::DRAWN }}[term]" value="{{ $term }}">
     <input type="hidden" name="{{ PlanInput::DRAWN }}[peopleCovered]" value="{{ $plan->peopleCovered }}">
     <input type="hidden" name="{{ PlanInput::DRAWN }}[gracePeriodDays]" value="{{ $graceDays }}">
+    <input type="hidden" name="{{ PlanInput::DRAWN }}[description]" value="{{ $plan->description ?? '' }}">
     @foreach (PlanInput::FLAGS as $field)
         <input type="hidden" name="{{ PlanInput::DRAWN }}[{{ $field }}]" value="{{ $plan->{$field} ? '1' : '0' }}">
     @endforeach
 @endif
 @include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $plan?->name ?? ''])
+@include('admin.shared.field', ['field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'rows' => 4, 'hint' => 'What the plan is and who it is for, shown on the join page. Plain text.', 'value' => $plan?->description ?? ''])
 <div class="row g-3">
     <div class="col-12 col-md-6">
         @include('admin.shared.field', ['field' => 'price.amount', 'name' => 'price[amount]', 'label' => 'Price', 'required' => true, 'autocomplete' => 'off', 'hint' => 'For each month or year, such as 25.00.', 'value' => $price])

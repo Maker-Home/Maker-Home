@@ -16,7 +16,7 @@
     @endif
     <x-slot:menu>
         <x-menu variant="top" label="Pages" testid="publicNavigation">
-            <x-menu.entry :href="$home" label="Classes and events" current />
+            <x-menu.entry :href="$home" label="Home" current />
         </x-menu>
     </x-slot:menu>
     <x-slot:actions>

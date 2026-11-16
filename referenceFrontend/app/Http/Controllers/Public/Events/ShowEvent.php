@@ -94,6 +94,7 @@ final readonly class ShowEvent
             'signedIn' => $signedIn,
             'organizationName' => $signedIn ? null : $this->organization->name(),
             'here' => $this->urls->route('events.event', ['eventId' => $eventId], false),
+            'home' => $signedIn ? $this->urls->route('portal.home') : $this->urls->to('/').'/',
         ];
         if ($answer instanceof Refusal) {
             $shown = $this->refusals->forPerson($answer, 'readEvent');
@@ -123,7 +124,7 @@ final readonly class ShowEvent
             'side' => $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults) : null,
             'nonmember' => ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults) : null,
             'faults' => $faults,
-            'calendar' => $request->headers->has(AnswerModal::HEADER) ? null : $this->calendar->shown($request->query(), $this->urls->route('events')),
+            'calendar' => $request->headers->has(AnswerModal::HEADER) ? null : $this->calendar->shown($request->query(), $page['home']),
         ])->render());
     }
 }

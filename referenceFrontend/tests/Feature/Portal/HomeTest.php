@@ -259,7 +259,7 @@ final class HomeTest extends PortalTestCase
 
         $html = (string) $response->getContent();
         foreach (['areaSwitch', 'areaSwitchInMenu'] as $switch) {
-            $this->assertMatchesRegularExpression('#<nav class="mh-switch" aria-label="Switch between your member pages and the admin pages" data-testid="'.$switch.'">\s*<a href="http://localhost/portal"\s+aria-current="true"\s*>Member</a>\s*<a href="http://localhost/admin"\s*>Admin</a>#', $html);
+            $this->assertMatchesRegularExpression('#<nav class="mh-switch" aria-label="Switch between the public pages and the admin pages" data-testid="'.$switch.'">\s*<a href="http://localhost/portal"\s+aria-current="true"\s*>Public</a>\s*<a href="http://localhost/admin"\s*>Admin</a>#', $html);
         }
         $this->assertMatchesRegularExpression('#data-testid="portalNavigation"[^>]*>\s*<div class="mh-menu__before">\s*<nav class="mh-switch"#', $html, 'On a phone the switch is the first thing in the menu\'s sheet.');
         $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<nav class="mh-switch".*data-testid="accountMenu"#s', $html, 'On a wide screen the switch stands before the account menu.');

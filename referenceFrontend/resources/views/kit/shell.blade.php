@@ -47,13 +47,12 @@
                 </x-menu.group>
             @elseif ($area === \App\Enums\PageArea::Member)
                 <x-menu.entry :href="$here" label="Home" current />
-                <x-menu.entry :href="$here" label="Classes and events" />
                 <x-menu.group label="Membership">
                     <x-menu.entry :href="$here" label="Membership" />
                     <x-menu.entry :href="$here" label="Account" />
                 </x-menu.group>
             @else
-                <x-menu.entry :href="$here" label="Classes and events" current />
+                <x-menu.entry :href="$here" label="Home" current />
                 <x-menu.group label="More">
                     <x-menu.entry :href="$here" label="Mailing lists" />
                 </x-menu.group>

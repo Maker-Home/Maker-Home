@@ -9,55 +9,52 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The calendar page, `/events`: for a visitor in the public layout under the organization's name and the
- * headline block, with a sign-in that comes back to it and the card that leads members in; for a person
- * signed in in the member's layout, with the same headline block and its entry in the member's menu
- * marked. Each of its three views asks the server for its own span of days, a visitor's page may be kept a
- * minute, and a signed-in page is not stored. What the calendar draws of each event is held by
- * CalendarPagesTest.
+ * The home covers classes and events: `/events`, the old address of the calendar's own page, leads a
+ * visitor to the visitor's home and a person signed in to the member's home, keeping what the address
+ * asked of the calendar and nothing else of it; neither menu offers a page of classes and events. Each
+ * view of the home's calendar asks the server for its own span of days, and a line of it opens the event's
+ * own page. What the calendar draws of each event is held by CalendarPagesTest.
  */
 final class EventsTest extends PortalTestCase
 {
-    public function test_a_visitor_sees_the_headline_block_the_calendar_and_a_sign_in_that_comes_back(): void
+    public function test_the_old_address_leads_a_visitor_home_with_what_it_asked_of_the_calendar(): void
     {
-        $response = $this->get('/events');
-
-        $response->assertOk();
-        $response->assertSee('<title>Classes and events · '.A::organization('UTC')['name'].'</title>', false);
-        $response->assertSee('data-testid="publicNavigation"', false);
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/events"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Classes and events</span>#', (string) $response->getContent());
-        $response->assertSeeInOrder(['Classes and events', A::organization('UTC')['name'], 'Classes and events, and the way in for members.', 'Coming up']);
-        $response->assertSee('<h1 class="mh-hero__title" id="heroTitle">'.A::organization('UTC')['name'].'</h1>', false);
-        $response->assertSee('Nothing is on the calendar yet.');
-        $response->assertSee('href="http://localhost/signIn?returnTo=%2Fevents"', false);
-        $response->assertSee('Members pay less');
-        $response->assertDontSee('>Mine</a>', false);
-        $response->assertDontSee('data-testid="portalNavigation"', false);
-        $this->assertSame('max-age=60, private', $response->headers->get('Cache-Control'));
+        $this->get('/events')->assertRedirect('http://localhost/');
+        $this->get('/events?view=week&show=free&month=2&other=x')->assertStatus(302)->assertRedirect('http://localhost/?view=week&show=free');
+        $this->assertSame([], $this->api->calls, 'Nothing is asked of the server to lead the way.');
     }
 
-    public function test_the_organizations_own_words_are_the_headline_block(): void
+    public function test_the_old_address_leads_a_person_signed_in_to_the_members_home(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['headline' => 'A sample headline.', 'introduction' => 'A sample line under it.', 'notSet' => []] + A::organization('UTC'));
+        $this->signInAsMember();
 
-        $response = $this->get('/events');
-
-        $response->assertSee('<h1 class="mh-hero__title" id="heroTitle">A sample headline.</h1>', false);
-        $response->assertSee('<p class="mh-hero__sub">A sample line under it.</p>', false);
-        $response->assertDontSee('Classes and events, and the way in for members.');
+        $this->get('/events?view=month')->assertStatus(302)->assertRedirect('http://localhost/portal?view=month');
     }
 
-    public function test_each_view_is_a_link_and_asks_the_server_for_its_own_days(): void
+    public function test_neither_menu_offers_a_page_of_classes_and_events(): void
+    {
+        $visitor = (string) $this->get('/')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>#', $visitor);
+        $this->assertStringNotContainsString('<span class="nav-link-title">Classes and events</span>', $visitor);
+
+        $this->signInAsMember();
+        $member = (string) $this->get('/portal')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/portal"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Home</span>#', $member);
+        $this->assertStringNotContainsString('<span class="nav-link-title">Classes and events</span>', $member);
+        $this->assertStringNotContainsString('href="http://localhost/events"', $member);
+    }
+
+    public function test_each_view_of_the_homes_calendar_is_a_link_and_asks_the_server_for_its_own_days(): void
     {
         $today = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $list = (string) $this->get('/events')->assertOk()->getContent();
+        $list = (string) $this->get('/')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/events?view=month"', $list);
-        $this->assertStringContainsString('href="http://localhost/events?view=week"', $list);
+        $this->assertStringContainsString('href="http://localhost/?view=month"', $list);
+        $this->assertStringContainsString('href="http://localhost/?view=week"', $list);
         $listed = $this->api->callsTo('GET', '/api/v1/events')[0]['query'];
         $this->assertSame($today->format('Y-m-d'), $listed['from'], 'The list runs from today.');
         foreach (['month' => [$today->format('Y-m-01'), $today->format('Y-m-t')], 'week' => null] as $view => $span) {
-            $response = $this->get('/events?view='.$view);
+            $response = $this->get('/?view='.$view);
 
             $response->assertOk();
             $response->assertSee('mh-calendar--'.$view, false);
@@ -72,38 +69,11 @@ final class EventsTest extends PortalTestCase
         }
     }
 
-    public function test_a_signed_in_member_sees_it_in_the_members_layout_under_the_headline_block_and_it_is_not_stored(): void
-    {
-        $this->signInAsMember();
-
-        $response = $this->get('/events');
-
-        self::assertPortalPage($response);
-        $response->assertDontSee('data-testid="publicNavigation"', false);
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/events"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Classes and events</span>#', (string) $response->getContent());
-        $response->assertSee('data-testid="welcome"', false);
-        $response->assertSee('Nothing is on the calendar yet.');
-        $response->assertSee('>Mine</a>', false);
-        $response->assertDontSee('Ones I can take');
-        $response->assertDontSee('Members pay less');
-        $response->assertDontSee('returnTo', false);
-    }
-
-    public function test_the_members_menu_offers_the_calendar_on_their_home(): void
-    {
-        $this->signInAsMember();
-
-        $response = $this->get('/portal');
-
-        $response->assertOk();
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/events"\s*>\s*<span class="nav-link-title">Classes and events</span>#', (string) $response->getContent());
-    }
-
     public function test_a_line_of_the_calendar_opens_the_events_own_page_in_the_modal(): void
     {
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('opened', 'A sample class', new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC')))]));
 
-        $response = $this->get('/events');
+        $response = $this->get('/');
 
         $response->assertSee('<a class="mh-event" href="http://localhost/events/'.A::id('opened').'" data-mh-modal>', false);
     }

@@ -26,7 +26,7 @@ test('the bar is a closed strip that covers nothing, opens to list the calls and
     await expect(bar.getByTestId('devBarCall').first()).toBeVisible();
     await expect(bar).toContainText('GET /api/v1/');
 
-    await openPage(page, '/events');
+    await openPage(page, '/join');
     await expect(page.getByTestId('devBar').getByRole('button', { name: /calls? to the member system/ })).toHaveAttribute('aria-expanded', 'true');
     await page.getByTestId('devBar').getByRole('button', { name: /calls? to the member system/ }).click();
 });

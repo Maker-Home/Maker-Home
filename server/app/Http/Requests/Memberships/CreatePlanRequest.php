@@ -16,16 +16,18 @@ use Illuminate\Validation\Rule;
 /**
  * The input of making a plan (docs/design.md MEM-3): its name, its price for one term, its term, how
  * many people it covers, its grace period in seconds, whether it needs approval and whether the public
- * can buy it. Numbers and flags are taken only as JSON numbers and booleans.
+ * can buy it, each required, and a description, which may be left out. Numbers and flags are taken only
+ * as JSON numbers and booleans.
  */
 #[NamedInput('price', 'moneyInput')]
 #[Describes('A count of minor units.', field: 'price.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'price.currency')]
-#[Example(['name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true])]
+#[Describes('What the plan is and who it is for, as plain text that the join pages show with its line breaks; null, or left out, for none.', field: 'description')]
+#[Example(['name' => 'Plan A', 'description' => 'One adult, every day the space is open.', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true])]
 final class CreatePlanRequest extends ApiRequest
 {
     /**
-     * The fields, every one required.
+     * The fields, every one required but the description.
      *
      * @return array<string, list<mixed>>
      */
@@ -42,6 +44,7 @@ final class CreatePlanRequest extends ApiRequest
             'gracePeriodSeconds' => ['required', 'integer:strict', 'min:0'],
             'needsApproval' => ['required', 'boolean:strict'],
             'publicCanBuy' => ['required', 'boolean:strict'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:'.PlanFields::DESCRIPTION_MAX, PlanFields::DESCRIPTION_PATTERN],
         ];
     }
 
@@ -58,6 +61,17 @@ final class CreatePlanRequest extends ApiRequest
             gracePeriodSeconds: (int) $this->validated('gracePeriodSeconds'),
             needsApproval: $this->validated('needsApproval') === true,
             publicCanBuy: $this->validated('publicCanBuy') === true,
+            description: $this->description(),
         );
+    }
+
+    /**
+     * The description sent; null for none, or where it is not sent.
+     */
+    private function description(): ?string
+    {
+        $description = $this->validated('description');
+
+        return is_string($description) ? $description : null;
     }
 }

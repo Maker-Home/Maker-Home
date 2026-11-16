@@ -30,10 +30,10 @@ final class PlanOperationsTest extends MembershipsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'publicCanBuy', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'publicCanBuy', 'description', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('name', 'Plan made')->assertJsonPath('price.amount', 2500)->assertJsonPath('price.currency', 'USD')
             ->assertJsonPath('term', 'monthly')->assertJsonPath('peopleCovered', 1)->assertJsonPath('gracePeriodSeconds', 1209600)
-            ->assertJsonPath('needsApproval', false)->assertJsonPath('publicCanBuy', true);
+            ->assertJsonPath('needsApproval', false)->assertJsonPath('publicCanBuy', true)->assertJsonPath('description', null);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $treasurer->public_id, 'createPlan'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
@@ -141,6 +141,43 @@ final class PlanOperationsTest extends MembershipsTestCase
             ->assertJsonPath('needsApproval', true)->assertJsonPath('price.amount', $plan->price_amount);
 
         $this->assertTrue($this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->needs_approval);
+    }
+
+    public function test_a_description_is_kept_with_its_line_breaks_changed_by_itself_and_cleared(): void
+    {
+        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        $text = "One adult.\nEvery day the space is open.";
+
+        $made = $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Described'), 'description' => $text], $as)->assertStatus(201)->assertJsonPath('description', $text);
+        $id = (string) $made->json('id');
+        $this->assertSame($text, DB::table('plans')->where('public_id', $id)->value('description'));
+        $this->callOperation('GET', '/api/v1/plans/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('description', $text);
+
+        $this->callOperation('PATCH', '/api/v1/plans/'.$id, ['name' => 'Described again'], $as)->assertStatus(200)->assertJsonPath('description', $text);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$id, ['description' => 'Two adults.'], $as)->assertStatus(200)
+            ->assertJsonPath('description', 'Two adults.')->assertJsonPath('name', 'Described again');
+        $this->callOperation('PATCH', '/api/v1/plans/'.$id, ['description' => null], $as)->assertStatus(200)->assertJsonPath('description', null);
+        $this->assertNull(DB::table('plans')->where('public_id', $id)->value('description'));
+    }
+
+    public function test_a_description_too_long_blank_or_with_a_control_character_is_refused(): void
+    {
+        $plan = $this->fixture->plan();
+        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        $before = DB::table('plans')->count();
+
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Too long'), 'description' => str_repeat('a', 2001)], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['description']]]);
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Bell'), 'description' => "A\x07"], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['description' => 12], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['description' => "  \n "], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Longest'), 'description' => str_repeat('a', 2000)], $as)->assertStatus(201);
+
+        $this->assertSame($before + 1, DB::table('plans')->count());
+        $this->assertNull(DB::table('plans')->where('id', $plan->id)->value('description'));
     }
 
     public function test_a_plan_is_not_made_to_cover_fewer_people_than_a_household_a_membership_on_it_covers(): void

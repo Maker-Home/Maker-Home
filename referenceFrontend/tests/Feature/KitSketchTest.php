@@ -207,7 +207,7 @@ final class KitSketchTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
             $this->assertStringContainsString('<body class="mh-area-public">', $html);
             $this->assertSame(1, substr_count($html, '<h1'), $sketch.' has one h1.');
-            $this->assertMatchesRegularExpression('#<a class="nav-link" href="[^"]*/components/sketches/visitorHome"\s+aria-current="page"\s*><span class="nav-link-title">Classes and events</span></a>#', $html);
+            $this->assertMatchesRegularExpression('#<a class="nav-link" href="[^"]*/components/sketches/visitorHome"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>#', $html);
         }
         $this->get('/components/sketches/other')->assertNotFound();
     }

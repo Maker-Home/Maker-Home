@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 #[NamedInput('price', 'moneyInput')]
 #[Describes('A count of minor units.', field: 'price.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'price.currency')]
+#[Describes('What the plan is and who it is for, as plain text that the join pages show with its line breaks; null for none.', field: 'description')]
 final class ChangePlanRequest extends ApiRequest
 {
     /**
@@ -43,6 +44,7 @@ final class ChangePlanRequest extends ApiRequest
             'gracePeriodSeconds' => ['sometimes', 'integer:strict', 'min:0'],
             'needsApproval' => ['sometimes', 'boolean:strict'],
             'publicCanBuy' => ['sometimes', 'boolean:strict'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:'.PlanFields::DESCRIPTION_MAX, PlanFields::DESCRIPTION_PATTERN],
         ];
     }
 
@@ -66,6 +68,18 @@ final class ChangePlanRequest extends ApiRequest
             gracePeriodSeconds: is_int($grace) ? $grace : null,
             needsApproval: is_bool($needsApproval) ? $needsApproval : null,
             publicCanBuy: is_bool($publicCanBuy) ? $publicCanBuy : null,
+            changesDescription: array_key_exists('description', $this->validated()),
+            description: $this->description(),
         );
+    }
+
+    /**
+     * The description sent; null for none, or where it is not sent.
+     */
+    private function description(): ?string
+    {
+        $description = $this->validated('description');
+
+        return is_string($description) ? $description : null;
     }
 }

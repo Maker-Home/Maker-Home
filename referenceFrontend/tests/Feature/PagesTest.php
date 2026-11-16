@@ -42,8 +42,6 @@ final class PagesTest extends TestCase
     {
         return [
             'the public home page' => ['/', false],
-            'the calendar for a visitor' => ['/events', false],
-            'the calendar for a person signed in' => ['/events', true],
             'the component page' => ['/components', false],
             'the component page in the portal layout' => ['/components/portal', false],
             'the component page in the admin layout' => ['/components/admin', false],
@@ -90,7 +88,6 @@ final class PagesTest extends TestCase
     {
         return [
             'the public layout, signed in' => ['/signOut/notFinished', true],
-            'the calendar, signed in' => ['/events', true],
             'the component page' => ['/components', false],
             'the portal home page' => ['/portal', true],
             'the admin home page' => ['/admin', true],

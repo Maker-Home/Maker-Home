@@ -39,8 +39,8 @@ final class MenusMeetTest extends TestCase
             $this->assertTrue($router->has($entry->routeName), "The member's menu entry {$entry->label} opens {$entry->routeName}, a route that exists.");
             $labels[] = $entry->label;
         }
-        $this->assertContains('Classes and events', $labels);
-        $this->assertSame(1, array_count_values($labels)['Classes and events'], 'The calendar is in the member\'s menu once.');
+        $this->assertSame(1, array_count_values($labels)['Home'], 'The home, which has the calendar, is in the member\'s menu once.');
+        $this->assertNotContains('Classes and events', $labels, 'The home covers classes and events.');
     }
 
     public function test_a_sign_in_with_no_page_asked_for_lands_on_the_members_home_and_the_switch_leads_to_both_homes(): void

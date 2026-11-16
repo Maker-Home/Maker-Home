@@ -27,7 +27,7 @@ final class CalendarMineTest extends PortalTestCase
             C::event('full', 'A full class', $starts->modify('+2 hours'), ['priceFor' => 'member', 'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => ['code' => 'eventFull', 'words' => 'This event is full.'], 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false]]),
         ]));
 
-        $html = (string) $this->get('/events')->assertOk()->getContent();
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#An open class.*?<span class="btn btn-sm btn-primary">'.CalendarLines::REGISTER.'</span>#s', $html);
         $this->assertMatchesRegularExpression('#mh-event--mine.*?You are registered</span>\s*</span>\s*<span class="mh-event__title">A class of theirs#s', $html);
@@ -39,19 +39,19 @@ final class CalendarMineTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        $html = (string) $this->get('/events')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/events\\?show=mine"\\s*>Mine</a>#', $html);
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/portal\\?show=mine"\\s*>Mine</a>#', $html);
         $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
 
-        $mine = (string) $this->get('/events?show=mine')->assertOk()->getContent();
+        $mine = (string) $this->get('/portal?show=mine')->assertOk()->getContent();
         $calls = $this->api->callsTo('GET', '/api/v1/events');
         $this->assertSame('true', $calls[count($calls) - 1]['query']['mine']);
-        $this->assertMatchesRegularExpression('#href="http://localhost/events"\\s+aria-current="true"\\s*>Mine</a>#', $mine, 'The chip is on, and pressing it again shows everything.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal"\\s+aria-current="true"\\s*>Mine</a>#', $mine, 'The chip is on, and pressing it again shows everything.');
     }
 
     public function test_a_visitor_has_no_chip_mine_and_an_address_naming_it_is_read_without_it(): void
     {
-        $html = (string) $this->get('/events?show=mine')->assertOk()->getContent();
+        $html = (string) $this->get('/?show=mine')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('>Mine</a>', $html);
         $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/events')[0]['query']);

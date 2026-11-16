@@ -185,15 +185,16 @@ final class SampleSetWords
     ];
 
     /**
-     * The plans, by key: name, price of a term, its term, the people one membership covers.
+     * The plans, by key: name, price of a term, its term, the people one membership covers, and what the
+     * join pages say the plan is and who it is for.
      */
     public const array PLANS = [
-        'regularMonthly' => ['Regular Monthly', 5000, 'monthly', 1],
-        'regularYearly' => ['Regular Annual', 50000, 'yearly', 1],
-        'familyMonthly' => ['Family Monthly', 7500, 'monthly', 3],
-        'familyYearly' => ['Family Annual', 75000, 'yearly', 3],
-        'supporting' => ['Supporting Monthly', 10000, 'monthly', 1],
-        'supportingYearly' => ['Supporting Annual', 100000, 'yearly', 1],
+        'regularMonthly' => ['Regular Monthly', 5000, 'monthly', 1, "One adult member, paid each month.\nCome in whenever the space is open, and use each tool once you are certified on it."],
+        'regularYearly' => ['Regular Annual', 50000, 'yearly', 1, "One adult member, paid once a year.\nThe same as Regular Monthly, and two months cheaper over the year."],
+        'familyMonthly' => ['Family Monthly', 7500, 'monthly', 3, "Up to three people who live together, paid each month by one of them.\nEach person has their own access card and their own certifications."],
+        'familyYearly' => ['Family Annual', 75000, 'yearly', 3, "Up to three people who live together, paid once a year by one of them.\nThe same as Family Monthly, and cheaper over the year."],
+        'supporting' => ['Supporting Monthly', 10000, 'monthly', 1, 'The same as Regular Monthly, for one adult who wants to give more each month to keep the space running.'],
+        'supportingYearly' => ['Supporting Annual', 100000, 'yearly', 1, 'The same as Regular Annual, for one adult who wants to give more each year to keep the space running.'],
     ];
 
     /** The days of grace of every plan. */

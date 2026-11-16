@@ -19,8 +19,8 @@ use Tests\Support\CalendarAnswers as C;
  */
 final class CalendarPagesTest extends PortalTestCase
 {
-    /** The three pages that draw the calendar, as a visitor reaches each and as a member does. */
-    private const array PAGES = ['/', '/events', '/portal'];
+    /** The two homes that draw the calendar, the visitor's and the member's. */
+    private const array PAGES = ['/', '/portal'];
 
     /**
      * A moment some days on, at an hour, in the organization's time zone, which these tests keep as UTC.
@@ -139,11 +139,11 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_the_list_asks_for_what_is_coming_and_a_month_and_a_week_for_the_whole_of_their_days(): void
     {
-        $this->get('/events')->assertOk();
+        $this->get('/')->assertOk();
         $this->assertSame('true', $this->lastListed()['coming'] ?? null);
-        $this->get('/events?view=month')->assertOk();
+        $this->get('/?view=month')->assertOk();
         $this->assertArrayNotHasKey('coming', $this->lastListed());
-        $this->get('/events?view=week')->assertOk();
+        $this->get('/?view=week')->assertOk();
         $this->assertArrayNotHasKey('coming', $this->lastListed());
     }
 
@@ -158,7 +158,7 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertSame($until->format('Y-m-t'), $until->format('Y-m-d'), 'The list ends on the last day of a month.');
         $this->get('/?month='.$after->format('Y-m'))->assertOk();
         $this->assertSame([$after->format('Y-m-01'), $after->format('Y-m-t')], [$this->lastListed()['from'], $this->lastListed()['until']]);
-        $this->get('/events?view=week')->assertOk()->assertDontSee('data-testid="calendarMore"', false);
+        $this->get('/?view=week')->assertOk()->assertDontSee('data-testid="calendarMore"', false);
     }
 
     public function test_each_chip_is_passed_to_the_server_and_what_it_answers_is_drawn(): void
@@ -173,12 +173,12 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertSame('none', $this->lastListed()['registration']);
 
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
-        $this->get('/events?show=classes,free&category='.A::id('other'))->assertOk();
+        $this->get('/?show=classes,free&category='.A::id('other'))->assertOk();
         $query = $this->lastListed();
         $this->assertSame(['class', 'true', A::id('other')], [$query['type'], $query['free'], $query['categoryId']]);
 
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
-        $this->get('/events?category='.A::id('notOffered'))->assertOk()->assertDontSee('notOffered');
+        $this->get('/?category='.A::id('notOffered'))->assertOk()->assertDontSee('notOffered');
         $this->assertArrayNotHasKey('categoryId', $this->lastListed(), 'A category the organization does not offer is not passed on.');
     }
 
@@ -198,14 +198,12 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_each_page_says_the_calendar_cannot_be_shown_when_the_server_does_not_answer_and_never_that_nothing_is_on(): void
     {
-        foreach (['/', '/events'] as $page) {
-            $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
 
-            $response = $this->get($page);
+        $response = $this->get('/');
 
-            $response->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy. Try again in a minute.');
-            $response->assertDontSee('Nothing is on the calendar yet.')->assertDontSee('Nothing matches.');
-        }
+        $response->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy. Try again in a minute.');
+        $response->assertDontSee('Nothing is on the calendar yet.')->assertDontSee('Nothing matches.');
         $this->signInAsMember();
         $this->get('/portal')->assertOk()->assertSee('The calendar cannot be shown now. The member system is busy.')->assertSee('data-testid="standing"', false);
     }
@@ -214,7 +212,7 @@ final class CalendarPagesTest extends PortalTestCase
     {
         $this->api->answerOutsideTheContract('GET', '/api/v1/events', 200, ['items' => 'not a list']);
 
-        $this->get('/events')->assertOk()->assertSee('The calendar cannot be shown now. Try again in a minute.')->assertDontSee('Nothing is on the calendar yet.');
+        $this->get('/')->assertOk()->assertSee('The calendar cannot be shown now. Try again in a minute.')->assertDontSee('Nothing is on the calendar yet.');
     }
 
     public function test_categories_that_cannot_be_read_leave_out_their_chips_and_the_calendar_still_shows(): void
@@ -228,23 +226,21 @@ final class CalendarPagesTest extends PortalTestCase
         $response->assertDontSee('>Sample category</a>', false);
     }
 
-    public function test_a_member_sees_the_classes_for_members_and_their_own_price_as_the_server_answers_on_their_home_and_events(): void
+    public function test_a_member_sees_the_classes_for_members_and_their_own_price_as_the_server_answers_on_their_home(): void
     {
-        foreach (['/portal', '/events'] as $page) {
-            $this->signInAsMember();
-            $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
-            $this->api->answer('GET', '/api/v1/events', 200, A::list([self::membersClass(), ...self::asMember(self::visitorsMix())]));
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::membersClass(), ...self::asMember(self::visitorsMix())]));
 
-            $response = $this->get($page);
+        $response = $this->get('/portal');
 
-            self::assertPortalPage($response);
-            $response->assertSeeInOrder(['Safety class one', 'Free', 'member price', '4 seats left', 'Details']);
-            $response->assertDontSee('It is for members only.');
-            $response->assertSeeInOrder(['Make and take one', '$20', 'member price']);
-            $response->assertDontSee('members $20');
-            $response->assertSee('>Mine</a>', false);
-            $response->assertDontSee('Ones I can take');
-        }
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['Safety class one', 'Free', 'member price', '4 seats left', 'Details']);
+        $response->assertDontSee('It is for members only.');
+        $response->assertSeeInOrder(['Make and take one', '$20', 'member price']);
+        $response->assertDontSee('members $20');
+        $response->assertSee('>Mine</a>', false);
+        $response->assertDontSee('Ones I can take');
     }
 
     public function test_every_page_follows_the_servers_pages_and_draws_each_event_once(): void
@@ -252,7 +248,7 @@ final class CalendarPagesTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('first', 'The first page\'s class', self::at(1))], 'nextPage'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('second', 'The second page\'s class', self::at(2))]));
 
-        $response = $this->get('/events');
+        $response = $this->get('/');
 
         $response->assertSeeInOrder(['The first page\'s class', 'The second page\'s class']);
         $this->assertSame('nextPage', $this->lastListed()['cursor']);
@@ -263,7 +259,7 @@ final class CalendarPagesTest extends PortalTestCase
         $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->setTime(18, 0);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('series', 'A class of three', $first, [], 3)]));
 
-        $html = (string) $this->get('/events?view=month')->assertOk()->getContent();
+        $html = (string) $this->get('/?view=month')->assertOk()->getContent();
 
         $this->assertSame(3, substr_count($html, '>A class of three</a>'), 'The big month draws it on each of its days.');
         $this->assertStringContainsString('Class · 3 '.$first->format('l').'s', $html, 'The list on a phone draws it once, with its count.');

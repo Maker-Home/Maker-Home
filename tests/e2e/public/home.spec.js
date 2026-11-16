@@ -1,4 +1,4 @@
-// The public area, on a desktop and on a phone 360 pixels wide: the visitor's home, the calendar page and
+// The public area, on a desktop and on a phone 360 pixels wide: the visitor's home, with its month, and
 // the component page in the public layout. With the portal's and the admin's, the acceptance of the kit
 // (docs/design.md D168): each page passes axe, fits 360 pixels, carries the policy, sets one cookie and
 // logs nothing. Then what a visitor sees: the organization's name, the calendar at the home's centre,
@@ -16,9 +16,7 @@ const WIDE = 992;
 
 smokeTest('the public home page passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/');
 
-smokeTest('the calendar page passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/events');
-
-smokeTest('the calendar page\'s month passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/events?view=month');
+smokeTest('the public home\'s month passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/?view=month');
 
 smokeTest('the component page in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components');
 
@@ -33,7 +31,7 @@ function isWide(page) {
 }
 
 /**
- * See the calendar entry of the public menu, opening the phone's sheet first where there is one, and
+ * See the home's entry of the public menu, opening the phone's sheet first where there is one, and
  * close the sheet again.
  *
  * @param {import('@playwright/test').Page} page The page.
@@ -41,13 +39,13 @@ function isWide(page) {
 async function expectTheMenu(page) {
     const menu = page.getByTestId('publicNavigation');
     if (isWide(page)) {
-        await expect(menu.getByRole('link', { name: 'Classes and events' })).toBeVisible();
+        await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Show the menu' })).toBeHidden();
         return;
     }
     await expect(menu).toBeHidden();
     await page.getByRole('link', { name: 'Show the menu' }).click();
-    await expect(menu.getByRole('link', { name: 'Classes and events' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Hide the menu' }).click();
     await expect(menu).toBeHidden();
 }
@@ -69,18 +67,20 @@ test('a visitor sees the organization\'s name, the calendar, the members\' card 
 
 test('a filter that matches nothing says so and offers everything again', async ({ page, request }) => {
     const empty = await runFixture(request, 'publicCalendarScreens', 'categoryWithNothing');
-    await openPage(page, '/events');
+    await openPage(page, '/');
 
     await page.getByTestId('calendar').getByRole('link', { name: empty.name, exact: true }).click();
     await expect(page.getByTestId('calendarEmpty')).toHaveText(/Nothing matches\./);
     await page.getByRole('link', { name: 'Show everything' }).click();
-    await expect(page).toHaveURL(/\/events$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 });
 
-test('the calendar page offers its three views on a wide screen, and its sign-in comes back to it', async ({ page }) => {
-    await openPage(page, '/events');
+test('the home offers the calendar\'s three views on a wide screen, and the old address of the calendar leads to it', async ({ page }) => {
+    await openPage(page, '/events?view=week');
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/\?view=week$/);
+    await openPage(page, '/');
 
-    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Classes and events' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
     for (const view of ['Month', 'Week', 'List']) {
         if (!isWide(page)) {
             // A phone shows the calendar's title alone, as the approved sketch does.
@@ -91,7 +91,6 @@ test('the calendar page offers its three views on a wide screen, and its sign-in
         await expect(page.getByRole('link', { name: view, exact: true })).toHaveAttribute('aria-current', 'true');
         await expect(page.getByTestId('calendar')).toHaveClass(new RegExp(`mh-calendar--${view.toLowerCase()}`));
     }
-    await expect(page.getByTestId('signInLink')).toHaveAttribute('href', /\/signIn\?returnTo=%2Fevents$/);
 });
 
 test.describe('with script off', () => {
@@ -101,9 +100,9 @@ test.describe('with script off', () => {
         await page.goto('/');
         await expectTheMenu(page);
 
-        await page.goto('/events');
+        await page.goto('/');
         await page.getByRole('link', { name: 'Free', exact: true }).click();
-        await expect(page).toHaveURL(/\/events\?show=free$/);
+        await expect(page).toHaveURL(/\/\?show=free$/);
         await expect(page.getByTestId('calendar').getByRole('link', { name: 'Free', exact: true })).toHaveAttribute('aria-current', 'true');
     });
 });

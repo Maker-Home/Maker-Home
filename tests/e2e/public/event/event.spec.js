@@ -178,7 +178,7 @@ test('an event for members draws its title, when it is, the server\'s sentence a
 test('opened from a line of the calendar it is the modal over the calendar, with its own address, and Back closes it', async ({ page, request }) => {
     const events = await makeEvents(request);
     await page.setViewportSize({ width: WIDE, height: 900 });
-    await openPage(page, '/events');
+    await openPage(page, '/');
     const modal = page.getByTestId('modalDialog');
 
     await page.locator(`a[data-mh-modal][href$="${pathOf(events.twoPriceClass)}"]`).first().click();
@@ -189,19 +189,19 @@ test('opened from a line of the calendar it is the modal over the calendar, with
     await checkAccessibility(page);
     await page.goBack();
     await expect(modal).toBeHidden();
-    await expect(page).toHaveURL(/\/events$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 
     await page.locator(`a[data-mh-modal][href$="${pathOf(events.openNight)}"]`).first().click();
     await expect(modal.getByTestId('eventWay')).toBeVisible();
     await modal.getByRole('link', { name: 'Close' }).click();
     await expect(modal).toBeHidden();
-    await expect(page).toHaveURL(/\/events$/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 });
 
 test('at 360 pixels the modal fills the screen', async ({ page, request }) => {
     const events = await makeEvents(request);
     await page.setViewportSize({ width: NARROWEST, height: 780 });
-    await openPage(page, '/events');
+    await openPage(page, '/');
     const modal = page.getByTestId('modalDialog');
 
     await page.locator(`a[data-mh-modal][href$="${pathOf(events.twoPriceClass)}"]`).first().click();
@@ -224,6 +224,6 @@ test.describe('with script off', () => {
         await expect(panel).toBeVisible();
         await expect(page.getByTestId('modalDialog')).toBeHidden();
         await panel.getByRole('link', { name: 'Close' }).click();
-        await expect(page).toHaveURL(/\/events$/);
+        await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
     });
 });

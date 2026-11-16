@@ -19,6 +19,7 @@ final readonly class NewPlan
      * @param  int  $gracePeriodSeconds  How long past the last paid day a membership is in grace.
      * @param  bool  $needsApproval  Whether an admin approves a membership before it starts (MEM-5).
      * @param  bool  $publicCanBuy  Whether the public can buy it; otherwise only admins assign it.
+     * @param  ?string  $description  What it is and who it is for, as plain text; null for none.
      */
     public function __construct(
         public string $name,
@@ -28,5 +29,6 @@ final readonly class NewPlan
         public int $gracePeriodSeconds,
         public bool $needsApproval,
         public bool $publicCanBuy,
+        public ?string $description = null,
     ) {}
 }

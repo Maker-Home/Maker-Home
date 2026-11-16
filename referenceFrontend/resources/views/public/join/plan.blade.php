@@ -1,6 +1,7 @@
 {{--
     The plan chosen and the form that starts joining on it (App\Http\Controllers\Public\Join\ShowPlan), at
-    the reading width: the way back to the plans, the plan's price, then the form. A visitor types the
+    the reading width, under the organization's name: the way back to the plans, the plan's price as money
+    is written and how many it covers, its description as text with its line breaks, then the form. A visitor types the
     three things asked, and may add the rest now or later on their profile; the inputs are named as
     startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
     server finds at fault is marked (portal.shared.field). Above the form a person with an account is
@@ -15,14 +16,19 @@
 @use('App\Http\Controllers\Public\Join\JoinInput')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\MembershipWords')
 @php
     $refusal = $faults->refusalFor($form);
     $signInHref = route('signIn.start', ['returnTo' => $returnTo], false);
     $title = $plan !== null ? $plan->name : 'Join';
-    $priceLine = $plan === null ? '' : implode('. ', array_filter([JoinSteps::price($plan->price->amount, $plan->price->currency, $plan->term), JoinSteps::covers($plan->peopleCovered)]));
+    $priceLine = $plan === null ? '' : implode('. ', array_filter([MembershipWords::price($plan->price, $plan->term), JoinSteps::covers($plan->peopleCovered)]));
+    $descriptionLines = $plan === null ? [] : MembershipWords::lines($plan->description);
 @endphp
-<x-layouts.public :title="$title" width="reading" :sign-in-return-to="$returnTo">
+<x-layouts.public :title="$title" width="reading" :site-name="$organizationName" :sign-in-return-to="$returnTo">
     <x-page-header :title="$title" :back="route('join', [], false)" back-label="All plans">{{ $priceLine }}</x-page-header>
+    @if ($descriptionLines !== [])
+        <p data-testid="planDescription">@foreach ($descriptionLines as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
+    @endif
     @if ($readRefusal !== null)
         <x-refusal :refusal="$readRefusal" />
     @elseif (! $plan->publicCanBuy)

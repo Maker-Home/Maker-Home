@@ -25,7 +25,7 @@ async function openAndCloseTheSheet(page) {
     await expect(menu).toBeVisible();
     await expect(menu.getByTestId('areaSwitchInMenu')).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    await expect(menu.getByRole('link', { name: 'Classes and events' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Classes and events' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Show the menu' })).toBeHidden();
 
     await page.getByRole('link', { name: 'Hide the menu' }).click();

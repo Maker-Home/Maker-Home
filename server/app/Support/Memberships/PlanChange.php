@@ -7,7 +7,8 @@ namespace App\Support\Memberships;
 use App\Enums\Memberships\PlanTerm;
 
 /**
- * A change to a plan (docs/design.md MEM-3): each fact given is changed, and each left null is kept.
+ * A change to a plan (docs/design.md MEM-3): each fact given is changed, and each left null is kept. The
+ * description, which may be none, is changed where `changesDescription` says so.
  */
 final readonly class PlanChange
 {
@@ -19,6 +20,8 @@ final readonly class PlanChange
      * @param  ?int  $gracePeriodSeconds  A new grace period.
      * @param  ?bool  $needsApproval  Whether it now needs an admin's approval.
      * @param  ?bool  $publicCanBuy  Whether the public can now buy it.
+     * @param  bool  $changesDescription  Whether the description changes, to a text or to none.
+     * @param  ?string  $description  The new description, or null for none; read only where it changes.
      */
     public function __construct(
         public ?string $name = null,
@@ -28,5 +31,7 @@ final readonly class PlanChange
         public ?int $gracePeriodSeconds = null,
         public ?bool $needsApproval = null,
         public ?bool $publicCanBuy = null,
+        public bool $changesDescription = false,
+        public ?string $description = null,
     ) {}
 }

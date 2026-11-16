@@ -76,6 +76,7 @@ final readonly class PlanService
                 'grace_applies_from' => $this->days->today(),
                 'needs_approval' => $plan->needsApproval,
                 'public_can_buy' => $plan->publicCanBuy,
+                'description' => $plan->description,
             ]);
             $record->save();
 
@@ -122,6 +123,9 @@ final readonly class PlanService
             $graceBefore = $stored->grace_period_seconds;
             $graceFrom = $stored->grace_applies_from;
             $stored->fill($values);
+            if ($change->changesDescription) {
+                $stored->description = $change->description;
+            }
             if ($stored->isDirty('grace_period_seconds')) {
                 (new PlanGracePeriod(['plan_id' => $stored->id, 'grace_period_seconds' => $graceBefore, 'applies_from' => $graceFrom]))->save();
                 $stored->grace_applies_from = $this->days->today();

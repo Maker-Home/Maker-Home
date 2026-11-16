@@ -11,6 +11,8 @@ final readonly class CreatePlanRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|null|Omitted  $description  What the plan is and who it is for, as plain text that the join pages show with its line breaks; null, or left out, for none.
      */
     public function __construct(
         public string $name,
@@ -20,6 +22,7 @@ final readonly class CreatePlanRequest
         public int $gracePeriodSeconds,
         public bool $needsApproval,
         public bool $publicCanBuy,
+        public string|null|Omitted $description = Omitted::Field,
     ) {}
 
     /**
@@ -39,6 +42,7 @@ final readonly class CreatePlanRequest
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             needsApproval: Decode::asBool(Decode::field($data, 'needsApproval')),
             publicCanBuy: Decode::asBool(Decode::field($data, 'publicCanBuy')),
+            description: array_key_exists('description', $data) ? (($data['description']) === null ? null : Decode::asString($data['description'])) : Omitted::Field,
         );
     }
 
@@ -57,6 +61,9 @@ final readonly class CreatePlanRequest
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
         $fields['needsApproval'] = $this->needsApproval;
         $fields['publicCanBuy'] = $this->publicCanBuy;
+        if ($this->description !== Omitted::Field) {
+            $fields['description'] = $this->description;
+        }
 
         return $fields;
     }

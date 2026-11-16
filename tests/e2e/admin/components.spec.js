@@ -35,9 +35,9 @@ test('the switch in the header marks the admin side and leads to the member side
     await expect(page.getByTestId('areaSwitchInMenu')).toBeHidden();
     await expect(switcher.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'true');
 
-    await switcher.getByRole('link', { name: 'Member' }).click();
+    await switcher.getByRole('link', { name: 'Public' }).click();
     await expect(page).toHaveURL(/\/components\/shell\/member$/);
-    await expect(page.getByTestId('areaSwitch').getByRole('link', { name: 'Member' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('areaSwitch').getByRole('link', { name: 'Public' })).toHaveAttribute('aria-current', 'true');
 });
 
 test('the account menu opens under the name and closes on Escape and on a press elsewhere', async ({ page }) => {

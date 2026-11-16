@@ -13,6 +13,8 @@ final readonly class ChangePlanRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|null|Omitted  $description  What the plan is and who it is for, as plain text that the join pages show with its line breaks; null for none.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -22,6 +24,7 @@ final readonly class ChangePlanRequest
         public int|Omitted $gracePeriodSeconds = Omitted::Field,
         public bool|Omitted $needsApproval = Omitted::Field,
         public bool|Omitted $publicCanBuy = Omitted::Field,
+        public string|null|Omitted $description = Omitted::Field,
     ) {}
 
     /**
@@ -41,6 +44,7 @@ final readonly class ChangePlanRequest
             gracePeriodSeconds: array_key_exists('gracePeriodSeconds', $data) ? (Decode::asInt($data['gracePeriodSeconds'])) : Omitted::Field,
             needsApproval: array_key_exists('needsApproval', $data) ? (Decode::asBool($data['needsApproval'])) : Omitted::Field,
             publicCanBuy: array_key_exists('publicCanBuy', $data) ? (Decode::asBool($data['publicCanBuy'])) : Omitted::Field,
+            description: array_key_exists('description', $data) ? (($data['description']) === null ? null : Decode::asString($data['description'])) : Omitted::Field,
         );
     }
 
@@ -72,6 +76,9 @@ final readonly class ChangePlanRequest
         }
         if ($this->publicCanBuy !== Omitted::Field) {
             $fields['publicCanBuy'] = $this->publicCanBuy;
+        }
+        if ($this->description !== Omitted::Field) {
+            $fields['description'] = $this->description;
         }
 
         return $fields;

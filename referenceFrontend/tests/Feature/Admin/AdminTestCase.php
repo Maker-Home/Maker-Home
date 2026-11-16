@@ -179,6 +179,7 @@ abstract class AdminTestCase extends TestCase
             'gracePeriodSeconds' => 1209600,
             'needsApproval' => false,
             'publicCanBuy' => true,
+            'description' => null,
             'createdAt' => self::at('-10 days'),
             'updatedAt' => self::at('-9 days'),
             ...$fields,

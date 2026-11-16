@@ -52,7 +52,7 @@ test('the menu is in groups, the home\'s group open, and the switch and the acco
     await expect(page).toHaveURL(/\/portal\/security\/signIn$/);
 
     await openPage(page, '/admin');
-    await page.getByTestId('areaSwitch').getByRole('link', { name: 'Member' }).click();
+    await page.getByTestId('areaSwitch').getByRole('link', { name: 'Public' }).click();
     await expect(page).toHaveURL(/\/portal$/);
 });
 

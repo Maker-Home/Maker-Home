@@ -7,9 +7,9 @@
     signed in who is not in the audience is shown the sentence alone. No link to joining is drawn, since
     joining has no page yet. $event is readEvent's short answer, $panel its words
     (App\Http\Controllers\Public\Events\EventPanel::forMembers()), $forWhom the server's sentence,
-    $signedIn whether a person is signed in, $here this page's path.
+    $signedIn whether a person is signed in, $here this page's path, $home the caller's home, which the close leads back to.
 --}}
-<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" data-mh-modal-address data-mh-modal-stays>
+<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="$home" :mark="$panel->mark" :tone="$panel->tone" data-mh-modal-address data-mh-modal-stays>
     <x-slot:facts>
         @if ($panel->facts !== [])
             <x-facts testid="eventFacts">

@@ -22,6 +22,7 @@ final readonly class Plan
      * @param  int  $gracePeriodSeconds  How long past the paid-through date a membership on this plan is in grace.
      * @param  bool  $needsApproval  Whether an admin approves a membership on this plan before it starts (MEM-5).
      * @param  bool  $publicCanBuy  Whether the public can buy it. Where false, only admins assign it.
+     * @param  string|null  $description  What it is and who it is for, as plain text with its line breaks; null for none.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      */
@@ -34,6 +35,7 @@ final readonly class Plan
         public int $gracePeriodSeconds,
         public bool $needsApproval,
         public bool $publicCanBuy,
+        public ?string $description,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
     ) {}
@@ -56,6 +58,7 @@ final readonly class Plan
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             needsApproval: Decode::asBool(Decode::field($data, 'needsApproval')),
             publicCanBuy: Decode::asBool(Decode::field($data, 'publicCanBuy')),
+            description: (Decode::field($data, 'description')) === null ? null : Decode::asString(Decode::field($data, 'description')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
         );
@@ -77,6 +80,7 @@ final readonly class Plan
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
         $fields['needsApproval'] = $this->needsApproval;
         $fields['publicCanBuy'] = $this->publicCanBuy;
+        $fields['description'] = $this->description;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
 

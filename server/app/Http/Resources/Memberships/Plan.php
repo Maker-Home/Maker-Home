@@ -23,6 +23,7 @@ final readonly class Plan
      * @param  int  $gracePeriodSeconds  How long past the paid-through date a membership on this plan is in grace.
      * @param  bool  $needsApproval  Whether an admin approves a membership on this plan before it starts (MEM-5).
      * @param  bool  $publicCanBuy  Whether the public can buy it. Where false, only admins assign it.
+     * @param  ?string  $description  What it is and who it is for, as plain text with its line breaks; null for none.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      */
@@ -35,6 +36,7 @@ final readonly class Plan
         public int $gracePeriodSeconds,
         public bool $needsApproval,
         public bool $publicCanBuy,
+        public ?string $description,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}
@@ -55,6 +57,7 @@ final readonly class Plan
             $plan->grace_period_seconds,
             $plan->needs_approval,
             $plan->public_can_buy,
+            $plan->description,
             $plan->created_at,
             $plan->updated_at,
         );

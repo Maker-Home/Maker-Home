@@ -102,6 +102,9 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(1, DB::table('rooms')->where('name', SampleSetWords::RETIRED_ROOM)->whereNotNull('retired_at')->count());
         $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
+        foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
+            $this->assertSame($description, DB::table('plans')->where('name', $name)->value('description'), "{$name} says what it is.");
+        }
         $this->assertSame(15, DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')

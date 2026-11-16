@@ -1,12 +1,13 @@
 {{--
     The public area's layout (docs/design.md section 5.4), in the kit's shell (x-layouts.page): the
-    header with the brand, the public pages along the top (the calendar, and joining), and on the right the way in for a visitor or,
+    header with the brand, the public pages along the top (the home, whose calendar covers classes and
+    events, and joining), and on the right the way in for a visitor or,
     for a person signed in, the account menu with their home, their sign-in and security (SEC-2, POR-16)
     and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
     off too.
 
     It reads nothing from the API, so an error page can use it and a visitor's page may be kept. The
-    brand is `siteName`: a public page that reads the organization (the home, the calendar) passes its
+    brand is `siteName`: a public page that reads the organization (the home, an event, joining) passes its
     name (OPS-9); any other shows the system's own. The account menu says "Signed in" and no name, since
     no person is read here, and there is no switch to the admin pages, which only the API could offer.
 
@@ -21,18 +22,19 @@
 @props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => \App\Services\Admin\OrganizationTime::NO_NAME, 'signInReturnTo' => null, 'lead' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
+    $home = $signedIn ? route('portal.home') : route('public.home');
     $signInHref = $signInReturnTo !== null && \App\Support\LocalPath::is($signInReturnTo)
         ? route('signIn.start', ['returnTo' => $signInReturnTo])
         : route('signIn.start');
 @endphp
 <x-layouts.page :title="$title" :scripts="$scripts" area="public" :width="$width" :site-name="$siteName"
-    :home="$signedIn ? route('portal.home') : route('public.home')">
+    :home="$home">
     @if ($lead !== null)
         <x-slot:lead>{{ $lead }}</x-slot:lead>
     @endif
     <x-slot:menu>
         <x-menu variant="top" label="Pages" testid="publicNavigation">
-            <x-menu.entry :href="route('events')" label="Classes and events" :current="request()->routeIs('events', 'events.*')" />
+            <x-menu.entry :href="$home" label="Home" :current="request()->routeIs('public.home', 'events.*')" />
             <x-menu.entry :href="route('join')" label="Join" :current="request()->routeIs('join', 'join.*')" />
         </x-menu>
     </x-slot:menu>

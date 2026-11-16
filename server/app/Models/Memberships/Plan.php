@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * A type of membership (docs/design.md MEM-3, MEM-17): its name, its price for one term in minor
  * units of a currency, never below nothing, its term, how many people it covers, its grace period with
  * the day it began to apply, whether a membership on it needs an admin's approval before it starts,
- * and whether the public can buy it. Each grace period it had
+ * whether the public can buy it, and a description in plain text, which may be none. Each grace period it had
  * before is a {@see PlanGracePeriod}. A plan's name is data, never code. What a plan grants in another
  * part is added with that part. Made and changed only through {@see PlanService}.
  *
@@ -37,11 +37,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $grace_applies_from The day the grace it has now began to apply, `Y-m-d`.
  * @property bool $needs_approval
  * @property bool $public_can_buy
+ * @property ?string $description What it is and who it is for, as plain text; null for none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('plans')]
-#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'grace_applies_from', 'needs_approval', 'public_can_buy'])]
+#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'grace_applies_from', 'needs_approval', 'public_can_buy', 'description'])]
 final class Plan extends Model implements AuditedRecord
 {
     use Audited;
@@ -70,6 +71,7 @@ final class Plan extends Model implements AuditedRecord
             'grace_applies_from' => AuditClass::Ordinary,
             'needs_approval' => AuditClass::Ordinary,
             'public_can_buy' => AuditClass::Ordinary,
+            'description' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

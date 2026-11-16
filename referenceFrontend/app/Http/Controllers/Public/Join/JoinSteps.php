@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Join;
 
-use App\ApiClient\PlanTerm;
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseAgreement;
-use App\Support\Admin\MoneyAmount;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -63,22 +61,6 @@ final class JoinSteps
     public static function purchasePage(UrlGenerator $urls, string $purchaseId): string
     {
         return $urls->route('join.purchase', ['purchaseId' => $purchaseId], false);
-    }
-
-    /**
-     * A plan's price as a person reads it: the amount and how often, as "25.00 USD a month".
-     *
-     * @param  int  $amount  The amount, in minor units.
-     * @param  string  $currency  The currency.
-     * @param  PlanTerm|string  $term  The term; a string for one this frontend does not know.
-     */
-    public static function price(int $amount, string $currency, PlanTerm|string $term): string
-    {
-        return MoneyAmount::shown($amount, $currency).match ($term) {
-            PlanTerm::Monthly => ' a month',
-            PlanTerm::Yearly => ' a year',
-            default => ' a term',
-        };
     }
 
     /**

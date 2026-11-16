@@ -125,7 +125,7 @@ final class LayoutTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/roles')->getContent();
 
         foreach (['areaSwitch', 'areaSwitchInMenu'] as $testid) {
-            $this->assertMatchesRegularExpression('/<nav class="mh-switch" aria-label="Switch between your member pages and the admin pages" data-testid="'.$testid.'">\s*<a href="http:\/\/localhost\/portal" >Member<\/a>\s*<a href="http:\/\/localhost\/admin"  aria-current="true" >Admin<\/a>/', $html);
+            $this->assertMatchesRegularExpression('/<nav class="mh-switch" aria-label="Switch between the public pages and the admin pages" data-testid="'.$testid.'">\s*<a href="http:\/\/localhost\/portal" >Public<\/a>\s*<a href="http:\/\/localhost\/admin"  aria-current="true" >Admin<\/a>/', $html);
         }
         $menu = self::between($html, 'data-testid="adminNavigation"', '</nav>');
         $this->assertStringContainsString('data-testid="areaSwitchInMenu"', $menu, 'On a phone the switch is first in the menu\'s sheet.');

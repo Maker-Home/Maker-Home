@@ -20,12 +20,12 @@
     $event is readEvent's answer, $panel its words, $signedIn whether a person is signed in, $personName
     their name as readPerson answers it, $side the member's side (null for a visitor, or where no sides
     are drawn), $nonmember the nonmember's side (null for a person signed in, or where no sides are
-    drawn), $faults what the last press left, and $here this page's path.
+    drawn), $faults what the last press left, $here this page's path, and $home the caller's home, which the close leads back to.
 --}}
 @php
     $twoSides = $panel->sides && ! $signedIn;
 @endphp
-<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="route('events')" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address data-mh-modal-stays>
+<x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="$home" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address data-mh-modal-stays>
     @if ($panel->marks !== [] || $side?->registered())
         <x-slot:marks>
             @foreach ($panel->marks as $category)

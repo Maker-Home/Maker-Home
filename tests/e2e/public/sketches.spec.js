@@ -52,7 +52,7 @@ test('on a wide screen the headline block stands flush under the header and the 
     expect(hero.width, 'the block runs the full width').toBeGreaterThanOrEqual(WIDE - 1);
     expect(Math.abs(headline.x - (WIDE - 78 * REM) / 2), 'the content starts 96 pixels in').toBeLessThan(2);
     expect(Math.round(signIn.height), 'Sign in is the small button').toBe(2.25 * REM);
-    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Classes and events' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
 
     const calendar = page.getByTestId('sketchCalendar');
     await expect(calendar.getByRole('link', { name: 'Month', exact: true })).toBeVisible();

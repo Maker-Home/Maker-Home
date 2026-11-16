@@ -149,7 +149,7 @@ final class AdminSupportTest extends TestCase
         $change = (new PlanInput(Request::create('/', 'POST', ['name' => 'A', 'price' => ['amount' => '10', 'currency' => 'EUR'], 'peopleCovered' => '3', 'gracePeriodDays' => '2', 'term' => 'yearly', 'publicCanBuy' => '1'])))->toChange();
         $this->assertNotInstanceOf(Refusal::class, $change);
         $this->assertNotNull($change);
-        $this->assertSame(['name' => 'A', 'price' => ['amount' => 1000, 'currency' => 'EUR'], 'term' => 'yearly', 'peopleCovered' => 3, 'gracePeriodSeconds' => 172800, 'needsApproval' => false, 'publicCanBuy' => true], $change->toArray());
+        $this->assertSame(['name' => 'A', 'price' => ['amount' => 1000, 'currency' => 'EUR'], 'term' => 'yearly', 'peopleCovered' => 3, 'gracePeriodSeconds' => 172800, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null], $change->toArray());
     }
 
     /**

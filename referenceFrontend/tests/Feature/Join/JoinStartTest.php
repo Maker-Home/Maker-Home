@@ -10,8 +10,9 @@ use Illuminate\Contracts\Session\Session;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The first pages of joining online (docs/design.md MEM-4, D224), with the client faked: the plans the
- * public can buy, each with its price and one button, and one that needs approval with how to apply and
+ * The first pages of joining online (docs/design.md MEM-4, D224), with the client faked, under the
+ * organization's name: the plans the public can buy, each with its price as money is written, how many it
+ * covers, its description as text with its line breaks and one button, and one that needs approval with how to apply and
  * none; the plan's form, which asks a visitor what the operation asks and a person signed in nothing; the
  * press, which sends what was typed once, keeps the purchase's secret in the session alone and goes on to
  * the first agreement; and each refusal the operation gives, drawn in the server's words above the form.
@@ -22,7 +23,7 @@ final class JoinStartTest extends JoinTestCase
     {
         $approval = A::id('approvalPlan');
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([
-            $this->plan(['peopleCovered' => 2]),
+            $this->plan(['peopleCovered' => 2, 'description' => "For a household.\n<b>Two</b> people & their tools."]),
             $this->plan(['id' => $approval, 'name' => 'Sample approved plan', 'needsApproval' => true]),
             $this->plan(['id' => A::id('deskPlan'), 'name' => 'Sample desk plan', 'publicCanBuy' => false]),
         ]));
@@ -31,7 +32,15 @@ final class JoinStartTest extends JoinTestCase
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $html = (string) $page->getContent();
-        $this->assertInOrder($html, ['Become a member', 'Sample monthly plan', '50.00 USD a month', 'Covers 2 people in one household', 'href="/join/plans/'.$this->planId.'"', '>Choose</a>',
+        $name = A::organization('UTC')['name'];
+        $this->assertStringContainsString('<title>Become a member · '.$name.'</title>', $html);
+        $this->assertStringContainsString('<span class="mh-header__name">'.$name.'</span>', $html);
+        $this->assertStringNotContainsString('<span class="mh-header__name">MakerHome</span>', $html, 'The system\'s own name is not where the organization\'s belongs.');
+        $this->assertStringNotContainsString('USD', $html);
+        $this->assertStringNotContainsString('<b>Two</b>', $html, 'A description is text, never markup.');
+        $this->assertSame(1, substr_count($html, 'data-testid="planDescription"'), 'A plan with no description draws none.');
+        $this->assertInOrder($html, ['Become a member', 'Sample monthly plan', '$50.00 a month', 'Covers 2 people in one household',
+            '<p class="mt-2 mb-1" data-testid="planDescription">For a household.<br> &lt;b&gt;Two&lt;/b&gt; people &amp; their tools. </p>', 'href="/join/plans/'.$this->planId.'"', '>Choose</a>',
             'Sample approved plan', 'An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.', 'You get your access card at an orientation']);
         $this->assertPlainPage($html);
         $this->assertStringNotContainsString('/join/plans/'.$approval, $html, 'A plan that needs approval has no button.');
@@ -57,11 +66,13 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_a_visitor_is_asked_what_the_operation_asks_and_offered_to_sign_in_first(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan(['term' => 'yearly', 'price' => ['amount' => 50000, 'currency' => 'USD'], 'description' => "One adult.\nEvery day."]));
 
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
 
-        $this->assertInOrder($html, ['Sample monthly plan', '50.00 USD a month', 'Your details', 'Sign the agreements', 'Pay',
+        $this->assertStringContainsString('<title>Sample monthly plan · '.A::organization('UTC')['name'].'</title>', $html);
+        $this->assertStringContainsString('<span class="mh-header__name">'.A::organization('UTC')['name'].'</span>', $html);
+        $this->assertInOrder($html, ['Sample monthly plan', '$500.00 a year', '<p data-testid="planDescription">One adult.<br> Every day. </p>', 'Your details', 'Sign the agreements', 'Pay',
             'action="/join/plans/'.$this->planId.'/purchases"', 'Have an account already?', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"',
             'name="name"', 'name="email"', 'type="date"', 'name="dateOfBirth"', 'You can add these now, or later on your profile', 'name="phone"',
             'name="postalAddress[city]"', 'name="emergencyContact[name]"', '>Continue</button>', 'Nothing is charged yet.']);

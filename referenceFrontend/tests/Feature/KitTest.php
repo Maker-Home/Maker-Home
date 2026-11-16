@@ -96,8 +96,8 @@ final class KitTest extends TestCase
         $member = (string) $this->blade('<x-area-switch area="member" />');
         $admin = (string) $this->blade('<x-area-switch area="admin" />');
 
-        $this->assertStringContainsString('aria-label="Switch between your member pages and the admin pages"', $member);
-        $this->assertStringContainsString('<a href="'.route('portal.home').'"  aria-current="true" >Member</a>', $member);
+        $this->assertStringContainsString('aria-label="Switch between the public pages and the admin pages"', $member);
+        $this->assertStringContainsString('<a href="'.route('portal.home').'"  aria-current="true" >Public</a>', $member);
         $this->assertStringContainsString('<a href="'.route('admin.home').'" >Admin</a>', $member);
         $this->assertStringContainsString('<a href="'.route('admin.home').'"  aria-current="true" >Admin</a>', $admin);
         $this->assertStringContainsString('data-testid="areaSwitch"', $admin);

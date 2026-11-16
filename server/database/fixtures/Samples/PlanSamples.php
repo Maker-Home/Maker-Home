@@ -12,13 +12,14 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
+use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 
 /**
- * The fifth chapter of the sample set: the plans, with the prices the organization states, each found
- * by its name and made where it is not there. The public can buy every plan, and its grace period is the
- * set's.
+ * The fifth chapter of the sample set: the plans, with the prices the organization states and a short
+ * description of each, each found by its name and made where it is not there. A plan found with no
+ * description is given the set's. The public can buy every plan, and its grace period is the set's.
  */
 final readonly class PlanSamples implements SampleChapter
 {
@@ -64,7 +65,7 @@ final readonly class PlanSamples implements SampleChapter
             $byName[$plan->name] ??= $plan;
         }
         $made = 0;
-        foreach (SampleSetWords::PLANS as $key => [$name, $price, $term, $covered]) {
+        foreach (SampleSetWords::PLANS as $key => [$name, $price, $term, $covered, $description]) {
             $plan = $byName[$name] ?? null;
             if ($plan === null) {
                 $plan = $this->plans->create(new NewPlan(
@@ -75,11 +76,14 @@ final readonly class PlanSamples implements SampleChapter
                     SampleSetWords::GRACE_DAYS * Plan::SECONDS_A_DAY,
                     false,
                     true,
+                    $description,
                 ));
-                if ($plan instanceof Refusal) {
-                    throw new \LogicException("The sample plan {$name} was refused: {$plan->devMessage}");
-                }
                 $made++;
+            } elseif ($plan->description === null) {
+                $plan = $this->plans->change($plan, new PlanChange(changesDescription: true, description: $description));
+            }
+            if ($plan instanceof Refusal) {
+                throw new \LogicException("The sample plan {$name} was refused: {$plan->devMessage}");
             }
             $context->plans[$key] = $plan;
         }

@@ -3,7 +3,7 @@
     member's layout for a person signed in, and in the public layout for a visitor, under the
     organization's name, with a sign-in that comes back here. The page itself is the event's panel,
     public/events/panel.blade.php, the same in both. Opened by its address, the calendar is drawn under
-    it, as /events draws it ($calendar); fetched for the modal, over the calendar, it is not ($calendar null).
+    it, as the home draws it ($calendar); fetched for the modal, over the calendar, it is not ($calendar null).
 --}}
 @if ($signedIn)
     <x-layouts.portal :title="$event->title">
@@ -17,7 +17,7 @@
         @include('public.events.panel')
         @if ($calendar !== null)
             <x-calendar :feed="$calendar" title="Coming up" views>
-                @include('events.membersCard', ['signInHref' => route('signIn.start', ['returnTo' => route('events', [], false)])])
+                @include('events.membersCard', ['signInHref' => route('signIn.start')])
             </x-calendar>
         @endif
     </x-layouts.public>

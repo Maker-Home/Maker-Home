@@ -37,7 +37,7 @@ async function makeAndSignIn(page, request) {
  * @returns {Promise<import('@playwright/test').Locator>} The modal.
  */
 async function openPanel(page, event) {
-    await openPage(page, '/events');
+    await openPage(page, '/');
     await page.evaluate(() => {
         window.mhNotLoadedAgain = true;
     });

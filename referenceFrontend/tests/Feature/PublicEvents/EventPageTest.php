@@ -42,7 +42,7 @@ final class EventPageTest extends PortalTestCase
         $response->assertSee('<title>Sample class · Sample organization</title>', false);
         $this->assertSeeInOrder($panel, [
             'data-mh-modal-address', 'data-mh-modal-body',
-            'href="http://localhost/events" data-mh-modal-close="" aria-label="Close"',
+            'href="http://localhost/" data-mh-modal-close="" aria-label="Close"',
             'badge bg-primary-lt">Sample category</span>',
             '<h1 class="mh-modal__heading" id="eventPanelTitle">Sample class</h1>',
             '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
@@ -306,7 +306,7 @@ final class EventPageTest extends PortalTestCase
         $response->assertDontSee('data-mh-modal-body', false);
     }
 
-    public function test_the_modal_is_given_the_same_page_and_the_calendar_entry_is_marked_on_it(): void
+    public function test_the_modal_is_given_the_same_page_and_the_home_entry_is_marked_on_it(): void
     {
         $this->scriptEvent();
 
@@ -315,7 +315,7 @@ final class EventPageTest extends PortalTestCase
 
         $sameKeys = static fn (string $html): string => (string) preg_replace('#name="idempotencyKey" value="[0-9a-f]{32}"#', 'name="idempotencyKey" value=""', $html);
         $this->assertSame($sameKeys(self::part($plain, 'eventPanel')), $sameKeys((string) preg_replace('#name="_token" value="[^"]+"#', 'name="_token" value="'.self::tokenOf($plain).'"', self::part($modal, 'eventPanel'))));
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/events"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Classes and events</span>#', $plain);
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Home</span>#', $plain);
     }
 
     public function test_opened_by_its_address_the_page_draws_the_calendar_under_the_panel_and_each_line_opens_its_event_in_the_modal(): void
@@ -329,7 +329,8 @@ final class EventPageTest extends PortalTestCase
 
         $this->assertSeeInOrder($html, ['data-testid="eventPanel"', 'Sample class', 'Coming up', 'Another sample class']);
         $this->assertMatchesRegularExpression('#<a class="mh-event"[^>]*href="http://localhost/events/'.$other.'" data-mh-modal>#', $html, 'A line of the calendar is one link to its event, marked to open in the modal.');
-        $this->assertStringContainsString('href="http://localhost/events?', $html, 'The calendar\'s links lead to the calendar\'s own page.');
+        $this->assertStringContainsString('href="http://localhost/?', $html, 'The calendar\'s links lead to the home, whose calendar it is.');
+        $this->assertStringNotContainsString('href="http://localhost/events?', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
     }
 

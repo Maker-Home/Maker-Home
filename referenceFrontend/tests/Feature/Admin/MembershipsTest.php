@@ -101,6 +101,32 @@ final class MembershipsTest extends AdminTestCase
         $this->get('/admin/plans/'.self::PLAN)->assertSee('Memberships on this plan still depend on its term.');
     }
 
+    public function test_a_description_is_typed_on_the_form_sent_with_its_line_breaks_shown_as_text_and_cleared_when_left_blank(): void
+    {
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::MembersPersonList, PermissionKey::MembersMembershipView);
+        $path = '/api/v1/plans/'.self::PLAN;
+        $this->api->always('GET', $path, 200, self::plan(self::PLAN, ['description' => "One adult.\n<b>Every</b> day."]));
+        $this->api->always('PATCH', $path, 200, self::plan(self::PLAN));
+        $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
+
+        $page = $this->get('/admin/plans/'.self::PLAN)->assertOk();
+        $page->assertSee('data-testid="description">One adult.<br> &lt;b&gt;Every&lt;/b&gt; day.', false)->assertDontSee('<b>Every</b>', false);
+        $page->assertSee('name="drawn[description]" value="One adult.', false)->assertSee('name="description"', false);
+
+        $this->post('/admin/plans', ['name' => 'Plan A', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1', 'gracePeriodDays' => '14', 'description' => "Two lines.\r\nThe second."])
+            ->assertRedirect();
+        $this->assertSame([
+            'name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
+            'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => false, 'description' => "Two lines.\nThe second.",
+        ], $this->api->callsTo('POST', '/api/v1/plans')[0]['body']);
+
+        $drawn = ['description' => "One adult.\n<b>Every</b> day."];
+        $this->post('/admin/plans/'.self::PLAN, self::planForm(['description' => "One adult.\r\n<b>Every</b> day."], $drawn))->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->post('/admin/plans/'.self::PLAN, self::planForm(['description' => 'Changed.'], $drawn))->assertSessionHas('admin.done', 'The plan was changed.');
+        $this->post('/admin/plans/'.self::PLAN, self::planForm(['description' => '  '], $drawn))->assertSessionHas('admin.done', 'The plan was changed.');
+        $this->assertSame([['description' => 'Changed.'], ['description' => null]], array_column($this->api->callsTo('PATCH', $path), 'body'));
+    }
+
     public function test_a_save_from_a_page_drawn_before_another_change_does_not_put_it_back_and_nothing_changed_calls_nothing(): void
     {
         $this->holding(PermissionKey::MoneyPlanManage);

@@ -65,7 +65,7 @@ test('a visitor\'s home shows what anyone can just come to and the classes with 
 
 test('the chip for what a person can just come to lists the open nights and leaves the classes out', async ({ page, request }) => {
     const made = await makeCalendar(request);
-    await openPage(page, '/events');
+    await openPage(page, '/');
 
     await page.getByTestId('calendar').getByRole('link', { name: 'No sign-up needed', exact: true }).click();
 
