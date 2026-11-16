@@ -280,6 +280,54 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
+     * When the last link of a type for each of some records was exchanged, read for them all in one
+     * statement, for a list that shows when each was opened; a record none was opened for is left out.
+     *
+     * @param  SinglePurposeLinkType  $type  The type.
+     * @param  list<string>  $recordIds  The public ids of the records.
+     * @return array<string, CarbonImmutable> By the record's public id.
+     */
+    public function lastExchangedAtOf(SinglePurposeLinkType $type, array $recordIds): array
+    {
+        if ($recordIds === []) {
+            return [];
+        }
+        $rows = LinkExchange::query()->join('single_purpose_links', 'single_purpose_links.id', '=', 'link_exchanges.single_purpose_link_id')
+            ->where('single_purpose_links.type', $type->value)->whereIn('single_purpose_links.subject', $recordIds)
+            ->groupBy('single_purpose_links.subject')
+            ->selectRaw('single_purpose_links.subject as subject, max(link_exchanges.created_at) as opened_at')->toBase()->get();
+        $opened = [];
+        foreach ($rows as $row) {
+            $opened[(string) $row->subject] = CarbonImmutable::parse((string) $row->opened_at);
+        }
+
+        return $opened;
+    }
+
+    /**
+     * When the newest link of a type for each of some records runs out, read for them all in one
+     * statement; a record none was issued for is left out.
+     *
+     * @param  SinglePurposeLinkType  $type  The type.
+     * @param  list<string>  $recordIds  The public ids of the records.
+     * @return array<string, CarbonImmutable> By the record's public id.
+     */
+    public function newestExpiresAtOf(SinglePurposeLinkType $type, array $recordIds): array
+    {
+        if ($recordIds === []) {
+            return [];
+        }
+        $rows = SinglePurposeLink::query()->where('type', $type->value)->whereIn('subject', $recordIds)
+            ->groupBy('subject')->selectRaw('subject, max(expires_at) as expires_at')->toBase()->get();
+        $expires = [];
+        foreach ($rows as $row) {
+            $expires[(string) $row->subject] = CarbonImmutable::parse((string) $row->expires_at);
+        }
+
+        return $expires;
+    }
+
+    /**
      * The SHA-256 of a secret, in hexadecimal: what a link keeps of it.
      *
      * @param  string  $secret  The secret.

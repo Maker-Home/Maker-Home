@@ -24,4 +24,7 @@ enum SinglePurposeLinkSubject: string
 
     /** A registration for an event. */
     case EventRegistration = 'eventRegistration';
+
+    /** A request that a person save a payment method while nothing is owed. */
+    case MethodRequest = 'methodRequest';
 }

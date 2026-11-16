@@ -22,6 +22,7 @@ final class Scopes
         'stopDonationLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
         'manageRegistrationLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
         'confirmRegistrationAddressLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
+        'saveMethodLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
         'handOver' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
     ];
 }

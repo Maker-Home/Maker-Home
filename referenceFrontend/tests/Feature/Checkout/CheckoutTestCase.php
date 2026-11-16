@@ -49,11 +49,12 @@ abstract class CheckoutTestCase extends PortalTestCase
      *
      * @param  ?array<string, mixed>  $presentation  How it is shown, as the API gives it; null for none.
      * @param  ?string  $returnState  The value that names it on the way back.
-     * @param  ?string  $linkRecordId  The pay link's record.
+     * @param  ?string  $linkRecordId  The link's record.
+     * @param  ?string  $linkType  The link's type.
      */
-    protected function keepCheckout(?array $presentation = null, ?string $returnState = null, ?string $linkRecordId = null): void
+    protected function keepCheckout(?array $presentation = null, ?string $returnState = null, ?string $linkRecordId = null, ?string $linkType = null): void
     {
-        $kept = new KeptCheckout($this->checkoutId, self::SECRET, $presentation === null ? null : CheckoutsPresentation::fromArray($presentation), $returnState, '/portal/payments', 'Back to Payments', $linkRecordId);
+        $kept = new KeptCheckout($this->checkoutId, self::SECRET, $presentation === null ? null : CheckoutsPresentation::fromArray($presentation), $returnState, '/portal/payments', 'Back to Payments', $linkRecordId, $linkType);
         $this->withSession([CheckoutSessions::SESSION => [$this->checkoutId => $kept->toArray()]]);
     }
 

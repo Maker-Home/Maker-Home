@@ -163,7 +163,7 @@ final class CatalogueAdditionsTest extends TestCase
 
     public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_reauthentication(): void
     {
-        $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::StopDonationLink, TokenScope::ManageRegistrationLink, TokenScope::ConfirmRegistrationAddressLink, TokenScope::HandOver];
+        $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::StopDonationLink, TokenScope::ManageRegistrationLink, TokenScope::ConfirmRegistrationAddressLink, TokenScope::SaveMethodLink, TokenScope::HandOver];
         foreach ($narrow as $scope) {
             $this->assertFalse($scope->carriesRoles(), $scope->value);
             $this->assertFalse($scope->reachesOthers(), $scope->value);

@@ -32,6 +32,9 @@ enum SinglePurposeLinkType: string
     /** Proves the address a registration's confirmation was sent to (EVT-4). */
     case ConfirmRegistrationAddress = 'confirmRegistrationAddress';
 
+    /** Saves a payment method for the person one request to save a method asks, and never replaces one (PAY-49, D130, D227). */
+    case SaveMethod = 'saveMethod';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -44,6 +47,7 @@ enum SinglePurposeLinkType: string
             self::StopDonation => TokenScope::StopDonationLink,
             self::ManageRegistration => TokenScope::ManageRegistrationLink,
             self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
+            self::SaveMethod => TokenScope::SaveMethodLink,
         };
     }
 
@@ -59,6 +63,7 @@ enum SinglePurposeLinkType: string
             self::StopDonation => SinglePurposeLinkSubject::Donation,
             self::ManageRegistration,
             self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
+            self::SaveMethod => SinglePurposeLinkSubject::MethodRequest,
         };
     }
 }

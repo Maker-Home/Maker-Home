@@ -328,6 +328,8 @@ final class OperationReauthentications
         'listUpcomingRenewals' => Reauthentication::None,
         'listMethodRequests' => Reauthentication::None,
         'startMethodRequests' => Reauthentication::None,
+        'startMethodRequestCheckout' => Reauthentication::None,
+        'sendMethodRequestReminder' => Reauthentication::None,
         'listPersonRecoveryCases' => Reauthentication::None,
         'readRecoveryCase' => Reauthentication::None,
         'closeRecoveryCase' => Reauthentication::None,

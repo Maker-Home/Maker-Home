@@ -137,7 +137,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recoveryCases?open=1', headers: $own)->assertStatus(400);
     }
 
-    public function test_people_are_asked_to_save_a_method_once_each_and_their_messages_lead_to_the_portal(): void
+    public function test_people_are_asked_to_save_a_method_once_each_and_their_messages_carry_a_link_that_saves_one(): void
     {
         [, $admin] = $this->signedIn([Permission::MoneyRecoveryManage, Permission::MoneyRecoveryList, Permission::MembersPersonView, Permission::MoneyPaymentView]);
         $first = $this->people->person();
@@ -155,8 +155,8 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $this->runSteps();
         $sent = $this->sentTo(RecoveryNotices::METHOD_REQUESTED, $first);
         $this->assertNotSame([], $sent);
-        $this->assertSame([], $sent[0]->secrets, 'No message carries a link that saves a method.');
-        $this->assertSame(self::FRONTEND.RecoveryNotices::SAVE_METHOD_PATH, $sent[0]->parameters['address']);
+        $this->assertStringStartsWith(self::FRONTEND.RecoveryNotices::SAVE_LINK_PATH.'?link=', $sent[0]->secrets['address'] ?? '', 'A person who holds no method is sent a link that saves one, as a secret.');
+        $this->assertArrayNotHasKey('address', $sent[0]->parameters);
         $this->savedFake($first, $this->plugin);
         $this->travel(3)->days();
         $this->runSteps();

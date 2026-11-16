@@ -36,7 +36,7 @@ final class RecoveryNoticesTest extends TestCase
         $this->assertSame([TextNotice::PaymentProblem->value], $texted);
     }
 
-    public function test_a_notice_about_a_case_carries_its_link_as_a_secret_and_a_request_to_save_a_method_none(): void
+    public function test_a_notice_about_a_case_carries_its_link_as_a_secret_and_a_request_to_save_a_method_its_address(): void
     {
         $secrets = [];
         foreach (RecoveryNotices::entries() as $entry) {
@@ -48,7 +48,8 @@ final class RecoveryNoticesTest extends TestCase
         $this->assertSame(['payLink'], $secrets[RecoveryNotices::FINAL_NOTICE]);
         $this->assertSame([], $secrets[RecoveryNotices::FINAL_NOTICE_HOUSEHOLD]);
         $this->assertSame([], $secrets[RecoveryNotices::COME_BACK]);
-        $this->assertSame([], $secrets[RecoveryNotices::METHOD_REQUESTED]);
+        $this->assertSame(['address'], $secrets[RecoveryNotices::METHOD_REQUESTED], 'Its address may be the link that saves a method.');
+        $this->assertSame([], $secrets[RecoveryNotices::METHOD_SAVED]);
     }
 
     public function test_a_case_s_sequence_widens_from_an_email_on_its_first_day(): void

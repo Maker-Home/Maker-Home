@@ -6,8 +6,8 @@ namespace App\Enums\Recovery;
 
 /**
  * Why a person is asked to save a payment method while nothing is owed (docs/design.md PAY-49, MIG-5,
- * PAY-59): each is asked the same way, by a message that leads to the portal's payment page, where the
- * person signs in, and never by a link that saves a method by itself (R178).
+ * PAY-59): each is asked the same way, by a message whose link saves a method for a person who holds none,
+ * and leads a person who holds one to the portal's payment page, where they sign in (D130, D227).
  */
 enum RecoveryMethodRequestReason: string
 {

@@ -3,8 +3,8 @@
 /*
  * The operations of the recovery tag (docs/design.md PAY-21 to PAY-24, PAY-49, SEC-32): a case of a failed
  * payment, read by its payer or through the link its messages carry, and closed by an admin; the cases a
- * person pays for; and the requests that people save a payment method while nothing is owed, listed and
- * made. Loaded under /api/v1 in the api group.
+ * person pays for; and the requests that people save a payment method while nothing is owed, listed,
+ * made and sent again, with the checkout their link starts. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -18,6 +18,8 @@ use App\Http\Controllers\Api\Recovery\CloseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\ListMethodRequests;
 use App\Http\Controllers\Api\Recovery\ListPersonRecoveryCases;
 use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
+use App\Http\Controllers\Api\Recovery\SendMethodRequestReminder;
+use App\Http\Controllers\Api\Recovery\StartMethodRequestCheckout;
 use App\Http\Controllers\Api\Recovery\StartMethodRequests;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -65,6 +67,28 @@ Route::post('/methodRequests', [StartMethodRequests::class, '__invoke'])->middle
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
     // A repeat sent without a key would ask the same people again, under a new request each.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(202),
+]);
+// The press on the page a request's link opens: the link's token alone reaches it, for its own request (SEC-32).
+Route::post('/methodRequests/current/checkouts', [StartMethodRequestCheckout::class, '__invoke'])->middleware([
+    CheckPermission::ownRecords(Permission::MoneyPaymentMethodChange),
+    RateLimit::using(RateLimitClass::Checkout),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::SaveMethodLink),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::MethodAlreadySaved, RefusalCode::ReturnAddressRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A repeat sent without a key would begin a second saving (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+Route::post('/methodRequests/{methodRequestId}/reminders', [SendMethodRequestReminder::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
+    // A repeat sent without a key would send the message again.
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
 ]);

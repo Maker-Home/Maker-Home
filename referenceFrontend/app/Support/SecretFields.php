@@ -52,7 +52,7 @@ final class SecretFields
      *
      * @var list<string>
      */
-    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*', 'lists/*'];
+    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*', 'savecard', 'savecard/*', 'lists/*'];
 
     /**
      * The pages that take a sign-in secret: signing in, the dialog that confirms it is you, and the

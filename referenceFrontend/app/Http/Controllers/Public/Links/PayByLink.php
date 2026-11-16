@@ -88,7 +88,7 @@ final readonly class PayByLink
             return $this->refused($started, 'startCheckout', $page);
         }
 
-        return new RedirectResponse($this->starts->keep($started, $redirect, $this->urls->route('public.home', [], false), self::BACK_LABEL, $recoveryCaseId), 303);
+        return new RedirectResponse($this->starts->keep($started, $redirect, $this->urls->route('public.home', [], false), self::BACK_LABEL, $recoveryCaseId, SinglePurposeLinkType::PayOverdue->value), 303);
     }
 
     /**

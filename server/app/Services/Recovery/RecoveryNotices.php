@@ -27,8 +27,10 @@ use App\Support\Notifications\Wording;
  * payment problem may go by text (D94). Every message about a case carries the case's own link, made as
  * the message is sent, that pays what the case owes in one tap (PAY-24). The final notice before grace
  * ends goes to every person on the plan, the payer with the link and the others without; the come-back
- * after a lapse leads to the join pages, where the person starts a new term that day (PAY-29, D269), and
- * a request to save a method leads to the portal, where the person signs in (R178). Each
+ * after a lapse leads to the join pages, where the person starts a new term that day (PAY-29, D269); a
+ * request to save a method carries a link of its own that saves one for a person who holds none, and
+ * leads a person who holds one to the portal, where they sign in (D130, D227); and a person who was asked
+ * is told once a method is saved (R568). Each
  * notice is about the person's own money, so none may be switched off (NTF-3), and each names the check
  * that its reason still holds, since each is sent later than what caused it.
  */
@@ -51,6 +53,9 @@ final readonly class RecoveryNotices
 
     /** A step of a request to save a payment method with nothing owed (PAY-49). */
     public const string METHOD_REQUESTED = 'recovery.methodRequested';
+
+    /** The person who was asked to save a payment method is told one is saved (R568). */
+    public const string METHOD_SAVED = 'recovery.methodSaved';
 
     /** The sequence of a membership's dues. */
     public const string DUES = 'recovery.dues';
@@ -79,6 +84,9 @@ final readonly class RecoveryNotices
     /** The path of the portal's page where a person saves a method. */
     public const string SAVE_METHOD_PATH = '/portal/payments';
 
+    /** The path of the frontend's page a request's link opens, its secret in the query. */
+    public const string SAVE_LINK_PATH = '/saveCard';
+
     /** The path of the frontend's join pages, where a person whose membership ended comes back by a new term. */
     public const string COME_BACK_PATH = '/join';
 
@@ -92,6 +100,9 @@ final readonly class RecoveryNotices
         'endsOn' => 'the day access ends',
         'why' => 'The way you pay is moving to a new payment company.',
         'address' => 'the portal\'s address',
+        'how' => 'You do not need to sign in. The link works for 30 days.',
+        'method' => 'card ending 4242',
+        'methodId' => 'Pm7mZx2NvR9tLb4WpY8sHd',
         'caseId' => 'Kq7mZx2NvR9tLb4WpY8sHd',
         'requestId' => 'Kq7mZx2NvR9tLb4WpY8sHd',
         'payLink' => 'https://frontend.example.org/pay?link=sample',
@@ -108,27 +119,31 @@ final readonly class RecoveryNotices
             self::entry(self::PAYMENT_FAILED, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'A payment to {organization} did not go through',
                 'Hello {name}. Your payment of {amount} for {what} did not go through. {whatToDo} You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', true),
+                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', ['payLink']),
             self::entry(self::PAYMENT_PROBLEM, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], RecoveryCaseStillOpen::class,
                 'Your payment to {organization} is still due',
                 'Hello {name}. Your payment of {amount} for {what} is still due. {whatToDo} You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', true),
+                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', ['payLink']),
             self::entry(self::FINAL_NOTICE, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. Your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', true),
+                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', ['payLink']),
             self::entry(self::FINAL_NOTICE_HOUSEHOLD, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. A payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid. The person who pays for it has been told how to pay.',
-                '{organization}: a payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid.', false),
+                '{organization}: a payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid.', []),
             self::entry(self::COME_BACK, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryComeBackStillOpen::class,
                 'Come back to {organization}',
                 'Hello {name}. Your {what} has ended. You are welcome back at any time, and certifications that have not run out still count. You can come back here: {address}',
-                '{organization}: your {what} has ended, and you are welcome back at any time: {address}', false),
+                '{organization}: your {what} has ended, and you are welcome back at any time: {address}', []),
             self::entry(self::METHOD_REQUESTED, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], MethodRequestStillWaiting::class,
-                'Please save a payment method with {organization}',
-                'Hello {name}. {why} Nothing is owed now. Please sign in and save a payment method here: {address}',
-                '{organization}: {why} Please sign in and save a payment method: {address}', false),
+                'Please save a card with {organization}',
+                'Hello {name}. {why} Nothing is charged now. Please save a card here: {address} {how}',
+                '{organization}: {why} Nothing is charged now. Save a card here: {address}', ['address']),
+            self::entry(self::METHOD_SAVED, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], MethodStillSaved::class,
+                'Your card is saved with {organization}',
+                'Hello {name}. Thank you. A {method} is now saved with {organization}, and your renewals are charged to it. Nothing was charged now. If you did not save it, sign in and remove it here: {address}, or ask an admin.',
+                '{organization}: a {method} is now saved for your renewals. Nothing was charged. Not you? {address}', []),
         ];
     }
 
@@ -221,7 +236,7 @@ final readonly class RecoveryNotices
     {
         return match ($reason) {
             RecoveryMethodRequestReason::PluginClosing => 'The way payments are taken is moving to a new payment company, and the payment method you have on file stays with the old one.',
-            RecoveryMethodRequestReason::CardNotTakenOver => 'The card you paid with before could not be brought over to the new member system.',
+            RecoveryMethodRequestReason::CardNotTakenOver => 'We are moving to a new member system, and the card you pay your dues with cannot be moved to it. Your dues, your renewal day and your access card stay the same.',
             RecoveryMethodRequestReason::LegacySubscriber => 'You pay by a subscription the payment company runs, and you are invited to move to a saved payment method here.',
         };
     }
@@ -232,17 +247,21 @@ final readonly class RecoveryNotices
      * @param  string  $key  Its key.
      * @param  Audience  $audience  Who it tells.
      * @param  list<Channel>  $channels  Its channels.
-     * @param  class-string<RecoveryCaseStillOpen|RecoveryComeBackStillOpen|MethodRequestStillWaiting>  $reason  The check that its reason still holds.
+     * @param  class-string<RecoveryCaseStillOpen|RecoveryComeBackStillOpen|MethodRequestStillWaiting|MethodStillSaved>  $reason  The check that its reason still holds.
      * @param  string  $subject  Its email's subject.
      * @param  string  $long  Its long words.
      * @param  string  $short  Its short words.
-     * @param  bool  $carriesLink  Whether it carries the case's link, a secret parameter.
+     * @param  list<string>  $secrets  The parameters that are secret, as a link that saves or pays.
      */
-    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, bool $carriesLink): NotificationEntry
+    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, array $secrets): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$long.' '.$short, $named);
-        $kept = $reason === MethodRequestStillWaiting::class ? 'requestId' : 'caseId';
+        $kept = match ($reason) {
+            MethodRequestStillWaiting::class => 'requestId',
+            MethodStillSaved::class => 'methodId',
+            default => 'caseId',
+        };
         $samples = array_intersect_key(self::SAMPLES, array_flip([...$named[1], $kept]));
 
         return new NotificationEntry(
@@ -256,7 +275,7 @@ final readonly class RecoveryNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $long), Wording::short($short)],
             samples: $samples,
-            secretParameters: $carriesLink ? ['payLink'] : [],
+            secretParameters: $secrets,
             reason: $reason,
             typedParameters: ['name' => 'there'],
         );

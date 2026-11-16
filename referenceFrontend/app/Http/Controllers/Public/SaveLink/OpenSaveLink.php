@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\SaveLink;
+
+use App\ApiClient\ExchangeSinglePurposeLinkRequest;
+use App\ApiClient\Refusal;
+use App\ApiClient\SinglePurposeLinkType;
+use App\Services\Links\LinkApi;
+use App\Services\Links\LinkTokens;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `GET /saveCard?link=…`: where the link in a message asking a person to save a card lands (docs/design.md
+ * PAY-49, SEC-32, D227). The link's secret is exchanged at once, in the body of a call that carries no
+ * person's token, and the browser is sent on to the request's page, whose address holds no secret; this
+ * address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is
+ * kept in this browser's session, apart from a signed-in person's. Opening the link does nothing more:
+ * saving a card is a press on that page. A secret that does not work, or a link of another type, leads to
+ * the page that says the link no longer works, which calls nothing.
+ */
+final readonly class OpenSaveLink
+{
+    /** The query's field that carries the link's secret, as the server writes the link. */
+    public const string SECRET_FIELD = 'link';
+
+    /** The longest secret passed on. */
+    private const int LONGEST_SECRET = 200;
+
+    /**
+     * @param  LinkApi  $links  The API with no token, for the exchange.
+     * @param  LinkTokens  $tokens  Where the token is kept.
+     * @param  UrlGenerator  $urls  The pages it leads to.
+     */
+    public function __construct(
+        private LinkApi $links,
+        private LinkTokens $tokens,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Exchange the link, and go on to the request's page.
+     *
+     * @param  Request  $request  The request, whose query holds the secret.
+     */
+    public function __invoke(Request $request): RedirectResponse
+    {
+        $secret = $request->query->all()[self::SECRET_FIELD] ?? null;
+        $notWorking = new RedirectResponse($this->urls->route('saveLink.notWorking', [], false), 303);
+        if (! is_string($secret) || $secret === '' || strlen($secret) > self::LONGEST_SECRET) {
+            return $notWorking;
+        }
+        $exchanged = $this->links->client(null)->exchangeSinglePurposeLink(new ExchangeSinglePurposeLinkRequest($secret));
+        if ($exchanged instanceof Refusal || $exchanged->type !== SinglePurposeLinkType::SaveMethod) {
+            return $notWorking;
+        }
+        $this->tokens->keep($exchanged);
+
+        return new RedirectResponse($this->urls->route('saveLink.show', ['methodRequestId' => $exchanged->recordId], false), 303);
+    }
+}

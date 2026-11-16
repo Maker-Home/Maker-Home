@@ -89,6 +89,7 @@ final class SinglePurposeLinkSettings
     {
         return match ($type) {
             SinglePurposeLinkType::PayOverdue => 3_888_000,
+            SinglePurposeLinkType::SaveMethod => 2_592_000,
             SinglePurposeLinkType::ConfirmSubscription => 604_800,
             SinglePurposeLinkType::ManageSubscriptions,
             SinglePurposeLinkType::StopDonation,

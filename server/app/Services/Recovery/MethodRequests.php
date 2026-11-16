@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
+use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Memberships\Standing;
 use App\Enums\Recovery\RecoveryMethodRequestReason;
+use App\Enums\Recovery\RecoveryMethodRequestState;
+use App\Models\Memberships\Membership;
 use App\Models\Payments\PaymentMethod;
+use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Recovery\MethodRequest;
 use App\Services\Notifications\Sequences;
+use App\Services\Payments\PaymentMethods;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
@@ -19,12 +25,14 @@ use Psr\Log\LoggerInterface;
  * PAY-59, decision 35): the one writer of a request, and the one answer to whether the person has done it.
  *
  * A request starts the sequence of messages that ask, in the transaction that makes it, the same widening
- * sequence a failed payment has. Its messages lead to the portal's payment page, where the person signs
- * in, and carry no link that saves a method by itself (R178, the recommended answer to question 76). A
- * person asked already, for the same reason, whose request still waits, is not asked again: that request
- * answers. A request is answered once the person has a saved method that was saved after it, which is
- * read from their methods when asked, never stored, so a method saved however it was saved answers it,
- * and its later steps are silent.
+ * sequence a failed payment has. Each message to a person who holds no saved method carries a link of its
+ * own that saves one and never replaces one (D130, D227); a person who holds one is led to the portal's
+ * payment page, where they sign in. A person asked already, for the same reason, whose request still
+ * waits, is not asked again: that request answers. A request is answered once the person has a saved
+ * method that was saved after it, which is read from their methods when asked, never stored, so a method
+ * saved however it was saved answers it, and its later steps are silent. A person who pays for
+ * memberships, every one of them canceled or ended, is never charged again, so nothing more is sent to
+ * them for it and its links stop.
  */
 final readonly class MethodRequests
 {
@@ -35,12 +43,16 @@ final readonly class MethodRequests
      * @param  ConnectionInterface  $database  The caller's transaction.
      * @param  Sequences  $sequences  Starts each request's sequence.
      * @param  ClockInterface  $clock  When each is made.
+     * @param  PaymentMethods  $methods  Whether the person holds a saved method.
+     * @param  MembershipStandings  $standings  Whether the memberships a person pays for have ended.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionInterface $database,
         private Sequences $sequences,
         private ClockInterface $clock,
+        private PaymentMethods $methods,
+        private MembershipStandings $standings,
         private LoggerInterface $log,
     ) {}
 
@@ -98,6 +110,16 @@ final readonly class MethodRequests
     }
 
     /**
+     * The person a saved method belongs to.
+     *
+     * @param  PaymentMethod  $method  The method.
+     */
+    public function personOfMethod(PaymentMethod $method): Person
+    {
+        return Person::query()->whereKey($method->person_id)->firstOrFail();
+    }
+
+    /**
      * When the person saved a method after the request; null while they have not, so it still waits.
      *
      * @param  MethodRequest  $request  The request.
@@ -111,14 +133,118 @@ final readonly class MethodRequests
     }
 
     /**
-     * Every request, the newest first, with the person each asks, for a list that keeps to the people the
-     * caller may be given before it is paged.
+     * Where a request stands, worked out now: saved once its person saved a method after it.
      *
-     * @return list<MethodRequest>
+     * @param  MethodRequest  $request  The request.
      */
-    public function all(): array
+    public function stateOf(MethodRequest $request): RecoveryMethodRequestState
     {
-        return array_values(MethodRequest::query()->orderByDesc('id')->get()->all());
+        return $this->savedAt($request) === null ? RecoveryMethodRequestState::Pending : RecoveryMethodRequestState::Saved;
+    }
+
+    /**
+     * Whether a request still asks: it is pending, and its person does not pay only for memberships that are
+     * canceled or have ended, which are never charged again. Its messages go while it does.
+     *
+     * @param  MethodRequest  $request  The request.
+     */
+    public function stillAsks(MethodRequest $request): bool
+    {
+        return $this->savedAt($request) === null && ! $this->paysOnlyForEnded($this->personOf($request));
+    }
+
+    /**
+     * Whether a link of a request works: it still asks, and its person holds no saved method, since a link
+     * saves a method and never replaces one (D130).
+     *
+     * @param  MethodRequest  $request  The request.
+     */
+    public function linkStands(MethodRequest $request): bool
+    {
+        return $this->stillAsks($request) && $this->methods->savedFor($this->personOf($request)) === null;
+    }
+
+    /**
+     * Whether a person pays for memberships and every one of them is canceled or has ended: none of them is
+     * charged again. A person who pays for none is asked for some other reason, and is not held back.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function paysOnlyForEnded(Person $person): bool
+    {
+        $paid = array_values(Membership::query()->where('payer_person_id', $person->id)
+            ->orWhereIn('household_id', Household::query()->select('id')->where('payer_person_id', $person->id))->get()->all());
+        if ($paid === []) {
+            return false;
+        }
+        $standings = $this->standings->ownStandingsAt($paid, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        foreach ($paid as $membership) {
+            $standing = $standings[$membership->id] ?? Standing::Ended;
+            if ($membership->canceled_at === null && $standing !== Standing::Ended && $standing !== Standing::Lapsed) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The requests, the newest first, of one state and one reason where those are given, with the person
+     * each asks, for a list that keeps to the people the caller may be given before it is paged. Read in a
+     * fixed number of statements, whatever the number of requests.
+     *
+     * @param  ?RecoveryMethodRequestState  $state  Only those of this state; all where null.
+     * @param  ?RecoveryMethodRequestReason  $reason  Only those of this reason; all where null.
+     * @return list<array{0: MethodRequest, 1: Person, 2: ?CarbonImmutable}> Each request, its person, and when they saved a method after it.
+     */
+    public function listed(?RecoveryMethodRequestState $state, ?RecoveryMethodRequestReason $reason): array
+    {
+        $query = MethodRequest::query()->orderByDesc('id');
+        if ($reason !== null) {
+            $query->where('reason', $reason->value);
+        }
+        $requests = array_values($query->get()->all());
+        $people = Person::query()->whereIn('id', array_values(array_unique(array_map(static fn (MethodRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id');
+        $saved = $this->savedAtOf($requests);
+        $listed = [];
+        foreach ($requests as $request) {
+            $person = $people->get($request->person_id);
+            $savedAt = $saved[$request->id] ?? null;
+            $isSaved = $savedAt !== null;
+            if (! $person instanceof Person || ($state === RecoveryMethodRequestState::Saved && ! $isSaved) || ($state === RecoveryMethodRequestState::Pending && $isSaved)) {
+                continue;
+            }
+            $listed[] = [$request, $person, $savedAt];
+        }
+
+        return $listed;
+    }
+
+    /**
+     * When the person of each request saved a method after it, read for them all in one statement.
+     *
+     * @param  list<MethodRequest>  $requests  The requests.
+     * @return array<int, CarbonImmutable> By the requests' row keys; a request not answered is left out.
+     */
+    private function savedAtOf(array $requests): array
+    {
+        if ($requests === []) {
+            return [];
+        }
+        $methods = PaymentMethod::query()->whereIn('person_id', array_values(array_unique(array_map(static fn (MethodRequest $request): int => $request->person_id, $requests))))
+            ->whereNotNull('saved_at')->orderBy('saved_at')->get(['person_id', 'saved_at']);
+        $saved = [];
+        foreach ($requests as $request) {
+            foreach ($methods as $method) {
+                if ($method->person_id === $request->person_id && $method->saved_at !== null && $method->saved_at >= $request->requested_at) {
+                    $saved[$request->id] = $method->saved_at;
+
+                    break;
+                }
+            }
+        }
+
+        return $saved;
     }
 
     /**

@@ -15,6 +15,9 @@ use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\Recovery\MethodRequestPathResolver;
+use App\Services\Recovery\MethodRequests;
+use App\Services\Recovery\MethodSavedNotices;
 use App\Services\Recovery\RecoveryCasePathResolver;
 use App\Services\Recovery\RecoveryCaseService;
 use App\Services\Recovery\RecoveryNotices;
@@ -102,6 +105,21 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $case !== null && $reader->standing($case)->isOpen();
         });
+        // A request's link saves a method for the person it asks, while it still asks and they hold none
+        // (D130, D227); its token reaches the request alone, and reads nothing.
+        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MethodRequest, function (string $requestId): ?LinkSubject {
+            $requests = $this->app->make(MethodRequests::class);
+            $request = $requests->find($requestId);
+
+            return $request === null ? null : new LinkSubject($request, $requests->personOf($request));
+        });
+        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::SaveMethod, function (string $requestId): bool {
+            $requests = $this->app->make(MethodRequests::class);
+            $request = $requests->find($requestId);
+
+            return $request !== null && $requests->linkStands($request);
+        });
+        $this->app->make(PathRecords::class)->register('methodRequestId', fn (): PathRecordResolver => $this->app->make(MethodRequestPathResolver::class));
         $this->app->make(RecordsUnderSubjects::class)->add(RecoveryCase::class, fn (object $record, Model $case): bool => $case instanceof RecoveryCase && $this->app->make(RecoveryReader::class)->isUnder($record, $case));
 
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::RecoveryRetry, function (Charge $charge): void {
@@ -109,6 +127,10 @@ final class RecoveryServiceProvider extends ServiceProvider
         });
         $this->app->make(SavedMethodFollowUps::class)->add('recovery', function (PaymentMethod $method): void {
             $this->app->make(RecoveryRetries::class)->onSavedMethod($method);
+        });
+        // A person who was asked is told once a method is saved, by whatever route (R568).
+        $this->app->make(SavedMethodFollowUps::class)->add('recoveryMethodSaved', function (PaymentMethod $method): void {
+            $this->app->make(MethodSavedNotices::class)->onSavedMethod($method);
         });
 
         $jobs = $this->app->make(SchedulableJobs::class);

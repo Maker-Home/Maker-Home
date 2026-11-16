@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Api\Recovery;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Recovery\StartMethodRequestsRequest;
-use App\Http\Resources\Recovery\RecoveryMethodRequest;
 use App\Http\Resources\Recovery\RecoveryMethodRequestBatch;
 use App\Models\Recovery\MethodRequest;
 use App\Services\Ledger\PayerSight;
+use App\Services\Recovery\MethodRequestAnswers;
 use App\Services\Recovery\MethodRequests;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -34,11 +34,13 @@ final readonly class StartMethodRequests
      * @param  MethodRequests  $requests  Makes the requests.
      * @param  PersonRecords  $people  The people asked, and the admin.
      * @param  PayerSight  $sight  Whether the caller may be given each person.
+     * @param  MethodRequestAnswers  $answers  Each request's answer.
      */
     public function __construct(
         private MethodRequests $requests,
         private PersonRecords $people,
         private PayerSight $sight,
+        private MethodRequestAnswers $answers,
     ) {}
 
     /**
@@ -62,6 +64,6 @@ final readonly class StartMethodRequests
         $admin = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $made = $this->requests->start($people, $request->reason(), $admin);
 
-        return new RecoveryMethodRequestBatch(array_map(fn (MethodRequest $one): RecoveryMethodRequest => RecoveryMethodRequest::of($one, $this->requests->personOf($one), $this->requests->savedAt($one)), $made));
+        return new RecoveryMethodRequestBatch($this->answers->of(array_map(fn (MethodRequest $one): array => [$one, $this->requests->personOf($one), $this->requests->savedAt($one)], $made)));
     }
 }

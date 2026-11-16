@@ -83,7 +83,7 @@
                     @if ($turnedBack)
                         <p data-testid="checkoutTurnedBack">You came back without paying, so nothing was charged. You can go to the payment company's page again.</p>
                     @endif
-                    <p>You pay on the payment company's own page, which brings you back here.</p>
+                    <p>{{ $savesOnly ? 'You save your card on the payment company\'s own page, which brings you back here.' : 'You pay on the payment company\'s own page, which brings you back here.' }}</p>
                     <a class="btn btn-primary w-100" href="{{ $presentation->address }}" rel="noreferrer" data-testid="checkoutGoToCompany">Go to the payment company's page</a>
                 @elseif ($scriptRefusal !== null)
                     <x-refusal :refusal="$scriptRefusal" />
@@ -92,23 +92,23 @@
                 @endif
             @elseif ($state === CheckoutsState::Pending)
                 <div data-testid="checkoutWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $kept->id }}" role="status">
-                    <p>The payment company has not said yet whether this went through. This page checks again by itself in a moment. Do not pay again.</p>
+                    <p>{{ $savesOnly ? 'Your card is being saved. This page checks again by itself in a moment.' : 'The payment company has not said yet whether this went through. This page checks again by itself in a moment. Do not pay again.' }}</p>
                     <a class="btn mh-btn--soft w-100" href="{{ $page }}" data-testid="checkoutCheckAgain">Check again</a>
                 </div>
             @elseif ($state === CheckoutsState::Succeeded)
                 <div class="alert alert-success" role="status" data-testid="checkoutSucceeded">
-                    {{ $savesOnly ? 'Your card is saved. Renewals are charged to it from now on.' : 'Paid. Thank you. Your receipt is on your Payments page.' }}
+                    {{ $savesOnly ? 'Your card is saved. Nothing was charged. Your renewals are charged to it from now on.' : 'Paid. Thank you. Your receipt is on your Payments page.' }}
                 </div>
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @elseif ($state === CheckoutsState::Failed)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}</div>
+                <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved, and nothing was charged.@endif</div>
                 <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <button type="submit" class="btn btn-primary w-100" data-testid="checkoutRetry">Try again</button>
                 </form>
             @elseif ($state === CheckoutsState::Expired)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">This payment ran out before it was finished, and nothing was taken. Go back and start it again.</div>
+                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $fromSaveLink ? 'This ran out before it was finished, and nothing was saved. Open the link from your message again.' : 'This payment ran out before it was finished, and nothing was taken. Go back and start it again.' }}</div>
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @else
                 <div class="alert alert-danger" role="alert" data-testid="checkoutDropped">{{ CheckoutWords::NOT_TAKEN }}</div>

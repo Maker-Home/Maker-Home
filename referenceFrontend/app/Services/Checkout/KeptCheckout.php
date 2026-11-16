@@ -22,8 +22,10 @@ final readonly class KeptCheckout
      *                                page; null for a checkout of fields.
      * @param  string  $backTo  The path on the frontend the person goes back to once it is done.
      * @param  string  $backLabel  What the link back says.
-     * @param  ?string  $linkRecordId  The record of the pay link it was started from, whose token is
-     *                                 dropped once it is paid; null where no link started it.
+     * @param  ?string  $linkRecordId  The record of the link it was started from, whose token is
+     *                                 dropped once it is paid or saved; null where no link started it.
+     * @param  ?string  $linkType  The type of that link, which its token is kept under; null where no link
+     *                             started it, or for a pay link's checkout kept before types were named.
      */
     public function __construct(
         public string $id,
@@ -33,6 +35,7 @@ final readonly class KeptCheckout
         public string $backTo,
         public string $backLabel,
         public ?string $linkRecordId = null,
+        public ?string $linkType = null,
     ) {}
 
     /**
@@ -42,13 +45,13 @@ final readonly class KeptCheckout
      */
     public function shownAs(?CheckoutsPresentation $presentation): self
     {
-        return new self($this->id, $this->secret, $presentation, $this->returnState, $this->backTo, $this->backLabel, $this->linkRecordId);
+        return new self($this->id, $this->secret, $presentation, $this->returnState, $this->backTo, $this->backLabel, $this->linkRecordId, $this->linkType);
     }
 
     /**
      * It as the session keeps it.
      *
-     * @return array{id: string, secret: string, presentation: ?array<string, mixed>, returnState: ?string, backTo: string, backLabel: string, linkRecordId: ?string}
+     * @return array{id: string, secret: string, presentation: ?array<string, mixed>, returnState: ?string, backTo: string, backLabel: string, linkRecordId: ?string, linkType: ?string}
      */
     public function toArray(): array
     {
@@ -60,6 +63,7 @@ final readonly class KeptCheckout
             'backTo' => $this->backTo,
             'backLabel' => $this->backLabel,
             'linkRecordId' => $this->linkRecordId,
+            'linkType' => $this->linkType,
         ];
     }
 
@@ -78,8 +82,9 @@ final readonly class KeptCheckout
         $presentation = $kept['presentation'] ?? null;
         $returnState = $kept['returnState'] ?? null;
         $linkRecordId = $kept['linkRecordId'] ?? null;
+        $linkType = $kept['linkType'] ?? null;
         if (! is_string($id) || ! is_string($secret) || ! is_string($backTo) || ! is_string($backLabel) || $id === '' || $secret === ''
-            || ! ($presentation === null || is_array($presentation)) || ! ($returnState === null || is_string($returnState)) || ! ($linkRecordId === null || is_string($linkRecordId))) {
+            || ! ($presentation === null || is_array($presentation)) || ! ($returnState === null || is_string($returnState)) || ! ($linkRecordId === null || is_string($linkRecordId)) || ! ($linkType === null || is_string($linkType))) {
             return null;
         }
         try {
@@ -88,6 +93,6 @@ final readonly class KeptCheckout
             return null;
         }
 
-        return new self($id, $secret, $shown, $returnState, $backTo, $backLabel, $linkRecordId);
+        return new self($id, $secret, $shown, $returnState, $backTo, $backLabel, $linkRecordId, $linkType);
     }
 }
