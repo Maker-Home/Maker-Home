@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\FactTone;
@@ -33,10 +34,14 @@ use App\Support\Refusal;
  * moment its profile changed, which a renewal does not move. The first page of a whole read of contacts
  * checks the map's names once against the account's list of contact fields and counts the contacts; the
  * next reads the id of every contact and holds them to that count, and asks again where the two differ;
- * each later page reads the next of them by id, in the order of their ids. So no one page makes more than
- * one paced call to the list of contacts and each fits inside the limit on one plugin call (INT-11), and
- * each cursor carries the ids still to read, so a contact added or removed meanwhile shifts no other. A
- * refresh names its people, and only those contacts are read, by id.
+ * each later page reads the next of them by id, in the order of their ids, {@see PAGE_SIZE} at a time to
+ * begin with. So no one page makes more than one paced call to the list of contacts, each inside the time
+ * one plugin call has (INT-11), and each cursor carries the ids still to read and how many a page reads,
+ * so a contact added or removed meanwhile shifts no other. A page the account does not answer in time is
+ * asked for again at half its size, in the next call, down to one contact; the read then goes on at the
+ * size that answered, which the plugin keeps to show on its page. One contact that still does not answer
+ * gives the read up, with the sizes it tried. A refresh names its people, and only those contacts are
+ * read, by id.
  *
  * Invoices and payments are read from the account's paged lists, newest first, voided invoices asked
  * for, to their end, and never from a list of ids, which the account does not give whole. Each list is
@@ -53,7 +58,8 @@ use App\Support\Refusal;
  * its own time with no offset: they are read in the account's own time zone, which the first page of a
  * read asks the account for. A map that reads none of a type reads nothing of it.
  *
- * It only reads, and keeps nothing: what a record becomes is the import's decision. Nothing is read
+ * It only reads, and keeps nothing of a record, only the size of page it last settled on: what a record
+ * becomes is the import's decision. Nothing is read
  * while the field map is not set or cannot be read, whatever the run, since without it nothing can be
  * said of what a field holds: the refusal says so. Nor is anything read without a key, nor where the map
  * names a field the account does not have, which would otherwise read as empty on every contact, nor
@@ -63,6 +69,16 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
+
+    /**
+     * How many contacts a page reads in full to begin with: a quarter of the most the account gives, since
+     * a page of the most, of about seventy fields each, ran past twelve seconds, and a quarter of it is
+     * expected well inside the time one call has.
+     */
+    public const int PAGE_SIZE = 25;
+
+    /** Where the plugin keeps the size of page of contacts it last settled on, to show on its page. */
+    private const string SETTLED_SIZE = 'contactPageSize';
 
     /** The front of the cursor of the page that reads the id of every contact, with the count to hold them to. */
     private const string COUNTED_CURSOR = 'contacts-counted:';
@@ -103,6 +119,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     #[\Override]
     public function selfTest(): SelfTestOutcome
     {
+        $this->api->begin();
         $key = $this->context->settings->text('apiKey');
         if ($key === null) {
             return new SelfTestOutcome(false, 'No API key is set.');
@@ -130,9 +147,10 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     }
 
     /**
-     * What it can say of itself from its settings alone, with no call to the account: which account it
-     * reads, whether its key is saved, which is read-only only as it was made at the account, and whether
-     * its field map is set, without which it reads nothing.
+     * What it can say of itself from its settings and its own store, with no call to the account: which
+     * account it reads, whether its key is saved, which is read-only only as it was made at the account,
+     * whether its field map is set, without which it reads nothing, and how many contacts a page read in
+     * full in the last read, which is fewer than it begins with where the account was slow.
      *
      * @return list<PluginFact>
      */
@@ -142,6 +160,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         $accountId = $this->context->settings->integer('accountId');
         $keySaved = $this->context->settings->text('apiKey') !== null;
         $map = $this->context->settings->text('fieldMap');
+        $settled = $this->context->store->get(self::SETTLED_SIZE);
 
         return [
             new PluginFact('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
@@ -151,6 +170,9 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             $map === null || trim($map) === ''
                 ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, FactTone::Warning)
                 : new PluginFact('Field map', 'Set'),
+            is_int($settled)
+                ? new PluginFact('Contacts read at a time', $settled === self::PAGE_SIZE ? "{$settled} in the last read" : "{$settled} in the last read, since the account was slow to answer more at once", null, $settled === self::PAGE_SIZE ? null : FactTone::Warning)
+                : new PluginFact('Contacts read at a time', self::PAGE_SIZE.' to begin with, since none have been read yet'),
         ];
     }
 
@@ -167,6 +189,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     #[\Override]
     public function read(ImportRequest $request): ImportPage|Refusal
     {
+        $this->api->begin();
         if ($request->changedSince !== null) {
             return StandardRefusals::malformed(['changedSince' => 'This source reads its lists whole and is never asked for what changed since a moment.']);
         }
@@ -190,10 +213,15 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         $remaining = null;
         $counted = null;
         $recount = null;
+        $size = self::PAGE_SIZE;
+        $tried = [];
         if ($request->cursor !== null) {
             $counted = self::countedIn(self::COUNTED_CURSOR, $request->cursor);
             $recount = self::countedIn(self::RECOUNT_CURSOR, $request->cursor);
-            $remaining = $counted === null && $recount === null ? self::idsIn(self::CURSOR, $request->cursor) : null;
+            $paged = $counted === null && $recount === null ? self::pagedIn($request->cursor) : null;
+            if ($paged !== null) {
+                [$size, $tried, $remaining] = $paged;
+            }
             if ($counted === null && $recount === null && $remaining === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
@@ -238,10 +266,24 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         if ($remaining === null || $remaining === []) {
             return new ImportPage([], null);
         }
-        $top = min($request->limit, AccountApi::PAGE_MAXIMUM);
-        $contacts = $this->api->contactsById($key, $accountId, array_slice($remaining, 0, $top));
+        $top = max(1, min($request->limit, $size));
+        $asked = array_slice($remaining, 0, $top);
+        try {
+            $contacts = $this->api->contactsById($key, $accountId, $asked);
+        } catch (PluginTimedOut) {
+            $tried[] = count($asked);
+            if (count($asked) === 1) {
+                return self::givenUp($tried);
+            }
+
+            // The same contacts are asked for again in the next call, at half as many as were asked.
+            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried));
+        }
         if ($contacts instanceof Refusal) {
             return $contacts;
+        }
+        if ($this->context->store->get(self::SETTLED_SIZE) !== $top) {
+            $this->context->store->put(self::SETTLED_SIZE, $top);
         }
         $rest = array_slice($remaining, $top);
 
@@ -264,7 +306,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
             }
         }
 
-        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest));
+        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $top, []));
     }
 
     /**
@@ -294,7 +336,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
         }
         sort($ids);
 
-        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids));
+        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, []));
     }
 
     /**
@@ -532,6 +574,19 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     }
 
     /**
+     * The refusal of a read of contacts given up: one contact did not answer in time, after pages of each
+     * size tried did not.
+     *
+     * @param  non-empty-list<int>  $tried  The sizes tried, largest first, the last of them 1.
+     */
+    private static function givenUp(array $tried): Refusal
+    {
+        $sizes = count($tried) === 1 ? (string) $tried[0] : implode(', ', array_slice($tried, 0, -1)).' and '.$tried[count($tried) - 1];
+
+        return new Refusal(RefusalCode::Unavailable, "The account did not answer in time even for one contact, so the read is given up. Pages of {$sizes} contacts were tried.", 'The account did not answer a page of contacts in time at any size down to one contact.');
+    }
+
+    /**
      * The count and the reads of a cursor of a page that counts the contacts or reads their ids, or null
      * for any other cursor.
      *
@@ -549,38 +604,58 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, P
     }
 
     /**
-     * The cursor of the ids still to read: packed, since it holds every one of them.
+     * The cursor of the ids still to read, with how many the next page reads and the sizes that did not
+     * answer in time since the last page that did: the ids packed, since it holds every one of them.
      *
      * @param  string  $front  The front of a cursor of its type.
      * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
+     * @param  int  $size  How many the next page reads, 1 to {@see AccountApi::PAGE_MAXIMUM}.
+     * @param  list<int>  $tried  The sizes that did not answer in time, largest first; empty after a page that answered.
      */
-    private static function cursorOf(string $front, array $ids): string
+    private static function cursorOf(string $front, array $ids, int $size, array $tried): string
     {
         $packed = gzdeflate(implode(',', $ids), 9);
 
-        return $front.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
+        return $front.$size.':'.implode('.', $tried).':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
     }
 
     /**
-     * The ids still to read from a cursor this source gave, or null for one it did not give.
+     * What a cursor of contacts this source gave carries: how many the next page reads, the sizes that did
+     * not answer in time, and the ids still to read; null for a cursor it did not give.
      *
-     * @param  string  $front  The front of a cursor of the type read.
      * @param  string  $cursor  The cursor.
-     * @return ?list<int>
+     * @return ?array{0: int, 1: list<int>, 2: list<int>}
      */
-    private static function idsIn(string $front, string $cursor): ?array
+    private static function pagedIn(string $cursor): ?array
     {
-        if (! str_starts_with($cursor, $front)) {
+        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
             return null;
         }
-        $packed = base64_decode(strtr(substr($cursor, strlen($front)), '-_', '+/'), true);
-        $text = $packed === false || $packed === '' ? false : @gzinflate($packed, self::CURSOR_MAXIMUM_BYTES);
-        if (! is_string($text)) {
+        $size = (int) $match[1];
+        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM) {
+            return null;
+        }
+        $ids = self::idsIn($match[3]);
+
+        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids];
+    }
+
+    /**
+     * The ids packed in a cursor this source gave, or null for what it did not pack.
+     *
+     * @param  string  $text  The packed ids, as the cursor carries them.
+     * @return ?list<int>
+     */
+    private static function idsIn(string $text): ?array
+    {
+        $packed = base64_decode(strtr($text, '-_', '+/'), true);
+        $unpacked = $packed === false || $packed === '' ? false : @gzinflate($packed, self::CURSOR_MAXIMUM_BYTES);
+        if (! is_string($unpacked)) {
             return null;
         }
         $ids = [];
         // Each id alone, since one pattern over the ids of a whole account runs past the engine's limits.
-        foreach (explode(',', $text) as $id) {
+        foreach (explode(',', $unpacked) as $id) {
             if (preg_match('/^\d{1,18}$/', $id) !== 1) {
                 return null;
             }

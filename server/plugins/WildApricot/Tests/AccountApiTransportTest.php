@@ -124,13 +124,16 @@ final class AccountApiTransportTest extends TestCase
     }
 
     /**
-     * A read renews its token at most and makes one paced call, which fit inside the limit on one plugin call at its default.
+     * The options every call is made with give a request the time left of the budget, as the real handler takes it.
      */
-    public function test_a_token_and_one_page_fit_inside_the_limit_on_one_plugin_call(): void
+    public function test_a_request_is_given_what_is_left_of_the_budget_through_the_real_handler(): void
     {
-        $worst = 2 * AccountApi::TIMEOUT_SECONDS + (AccountApi::OTHER_GAP_MICROSECONDS + AccountApi::CONTACT_LIST_GAP_MICROSECONDS) / 1_000_000;
+        $listener = $this->listen(self::$trusted, 'body', self::ANSWER);
+        $api = $this->api($listener);
+        $api->begin();
 
-        $this->assertLessThan(IntegrationSettings::DEFAULT_CALL_SECONDS, $worst, 'A read renews its token at most and makes one paced call to the list of contacts.');
+        $this->assertSame(7, $api->account('transport-key'), 'A time limit of a fraction of a second is one the library takes.');
+        $this->assertLessThan(IntegrationSettings::DEFAULT_CALL_SECONDS, AccountApi::BUDGET_SECONDS);
     }
 
     /**

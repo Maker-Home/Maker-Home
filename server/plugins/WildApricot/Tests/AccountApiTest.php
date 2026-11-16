@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Plugins\WildApricot\Tests;
 
 use App\Contracts\Capabilities\PluginFailure;
+use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
@@ -18,7 +23,9 @@ use Plugins\WildApricot\AccountApi;
  * The account's API as the plugin calls it (vendor documentation in docs/design.md section 21): the key
  * exchanged for a token once and the token kept until shortly before it runs out; every contact's id read
  * synchronously in one call and the contacts by id, at most 100 a call; each request paced to the limit
- * of its type; and an answer outside the documentation refused, saying which.
+ * of its type; each request given what is left of one budget, the core's limit on a plugin's call less
+ * a margin, and a request that is not answered in time the plugin's own timeout; and an answer outside the
+ * documentation refused, saying which.
  */
 final class AccountApiTest extends TestCase
 {
@@ -67,7 +74,7 @@ final class AccountApiTest extends TestCase
 
             return $query;
         }, $lists);
-        $this->assertSame([['$async' => 'false', 'idsOnly' => 'true'], ['$async' => 'false', '$filter' => 'Id in [5,6,9999]', '$top' => '100']], $queries);
+        $this->assertSame([['$async' => 'false', 'idsOnly' => 'true'], ['$async' => 'false', '$filter' => 'Id in [5,6,9999]', '$top' => '3']], $queries);
         foreach ($lists as $request) {
             $this->assertStringStartsWith('https://api.wildapricot.org/v2.3/accounts/'.RecordedAccount::ACCOUNT_ID.'/contacts?', $request->url());
         }
@@ -224,5 +231,81 @@ final class AccountApiTest extends TestCase
         $this->expectException(PluginFailure::class);
         $this->expectExceptionMessage('The account\'s answer was larger than the plugin takes.');
         $api->contactIds(RecordedAccount::KEY, null);
+    }
+
+    /**
+     * The budget is the core's limit on one call of a plugin, at its default, less a small margin.
+     */
+    public function test_the_budget_follows_the_cores_limit_on_one_call(): void
+    {
+        $this->assertSame(IntegrationSettings::DEFAULT_CALL_SECONDS - AccountApi::BUDGET_MARGIN_SECONDS, AccountApi::BUDGET_SECONDS);
+        $this->assertGreaterThan(0, AccountApi::BUDGET_MARGIN_SECONDS);
+        $this->assertLessThanOrEqual(IntegrationSettings::DEFAULT_CALL_SECONDS / 10, AccountApi::BUDGET_MARGIN_SECONDS, 'The margin is small beside the limit.');
+    }
+
+    /**
+     * Each request is given what is left of the budget, waits included, so the first has the whole of it.
+     */
+    public function test_each_request_is_given_what_is_left_of_the_budget_and_the_first_the_whole(): void
+    {
+        $this->account->beforeAnswer = function (Request $request): void {
+            $this->clock->advance(4_000_000);
+        };
+
+        $this->api->begin();
+        $this->assertIsArray($this->api->contactIds(RecordedAccount::KEY, null));
+        $this->assertIsArray($this->api->contactsById(RecordedAccount::KEY, null, [1, 2]));
+        $this->api->begin();
+        $this->assertIsArray($this->api->contactsById(RecordedAccount::KEY, null, [3]));
+
+        $this->assertEqualsWithDelta([
+            (float) AccountApi::BUDGET_SECONDS,
+            AccountApi::BUDGET_SECONDS - 4.0,
+            AccountApi::BUDGET_SECONDS - 8.0,
+            (float) AccountApi::BUDGET_SECONDS,
+        ], $this->account->secondsGiven, 0.001, 'The token has the whole budget, each request after it what is left, and a budget begun again is whole.');
+    }
+
+    /**
+     * A request the account does not answer in time is the plugin's own timeout, naming what was asked
+     * for, and one the budget has no time left for is not sent.
+     */
+    public function test_a_request_not_answered_in_time_is_the_plugins_own_timeout_and_none_is_sent_past_the_budget(): void
+    {
+        $this->api->begin();
+        $this->assertIsArray($this->api->contactIds(RecordedAccount::KEY, null));
+        $this->account->timesOut = function (Request $request, float $seconds): bool {
+            $this->clock->advance((int) round($seconds * 1_000_000));
+
+            return true;
+        };
+
+        try {
+            $this->api->contactsById(RecordedAccount::KEY, null, [1, 2]);
+            $this->fail('A page not answered in time is a timeout.');
+        } catch (PluginTimedOut $timedOut) {
+            $this->assertMatchesRegularExpression('/^The account did not answer the list of contacts within \d+\.\d seconds\.$/', $timedOut->getMessage());
+        }
+        $sent = count($this->account->requests());
+        try {
+            $this->api->contactCount(RecordedAccount::KEY, null);
+            $this->fail('No time is left.');
+        } catch (PluginTimedOut $timedOut) {
+            $this->assertSame('The time for one call to the account had run out before the count of contacts was asked for.', $timedOut->getMessage());
+        }
+        $this->assertCount($sent, $this->account->requests(), 'Nothing is sent once the budget is spent.');
+    }
+
+    /**
+     * A failure to connect that is not a timeout is the client's own, as it was thrown.
+     */
+    public function test_a_failure_to_connect_that_is_not_a_timeout_is_not_taken_for_one(): void
+    {
+        $http = new Factory;
+        $http->fake(static fn (Request $request): mixed => Create::rejectionFor(new ConnectException('cURL error 6: Could not resolve host', $request->toPsrRequest())));
+        $api = new AccountApi($http, $this->clock, $this->pause);
+
+        $this->expectException(ConnectionException::class);
+        $api->account(RecordedAccount::KEY);
     }
 }

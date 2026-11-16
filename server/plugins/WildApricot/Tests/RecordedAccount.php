@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\WildApricot\Tests;
 
+use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Promise\Create;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Plugins\WildApricot\AccountApi;
@@ -47,7 +49,8 @@ use Plugins\WildApricot\AccountApi;
  *   invoice; a payment allocated to nothing, or a donation's, has none (the account's answers).
  *
  * A contact or a document can be added, changed or removed between two calls, as on a live account, and
- * a test can act before each answer. Every request is kept.
+ * a test can act before each answer, or have a request not answered in the time it was given, as the
+ * HTTP client reports a request that ran out of time. Every request is kept, with the time it was given.
  */
 final class RecordedAccount
 {
@@ -115,13 +118,27 @@ final class RecordedAccount
     /** @var ?\Closure(Request): void What happens on the account before each request is answered, as on a live account; null for nothing. */
     public ?\Closure $beforeAnswer = null;
 
+    /** @var ?\Closure(Request, float): bool Whether a request, given its seconds, is not answered in time; null for none. */
+    public ?\Closure $timesOut = null;
+
+    /** @var list<float> The seconds each request was given, in order. */
+    public array $secondsGiven = [];
+
     /**
      * Fake the client.
      */
     public function __construct()
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(function (Request $request, array $options): mixed {
+            $seconds = $options['timeout'] ?? null;
+            $this->secondsGiven[] = is_int($seconds) || is_float($seconds) ? (float) $seconds : -1.0;
+            if ($this->timesOut !== null && ($this->timesOut)($request, end($this->secondsGiven))) {
+                return Create::rejectionFor(new NetworkTimeoutException('cURL error 28: Operation timed out', $request->toPsrRequest()));
+            }
+
+            return $this->answer($request);
+        });
     }
 
     /**

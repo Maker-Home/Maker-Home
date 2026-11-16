@@ -215,8 +215,9 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $calls = array_values(array_filter(array_slice($this->account->requests(), $before), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
         $this->assertSame([0, 0], [$idle->madeCount, $idle->changedCount]);
         $this->assertSame([], array_values(array_filter($calls, static fn (Request $request): bool => preg_match('~/(invoices|payments)/\d+|/paymentAllocations~', $request->url()) === 1)), 'No document is read by its id.');
-        // People: the fields, the count, the ids and one page of contacts; memberships the same; each outline: the time zone, two counts and one page.
-        $this->assertCount(2 * 4 + 2 * 4, $calls, 'A run with nothing new makes only the lists\' requests.');
+        // People: the fields, the count, the ids and the pages of contacts; memberships the same; each outline: the time zone, two counts and one page.
+        $contactPages = (int) ceil(self::PAYERS / WildApricotImportSource::PAGE_SIZE);
+        $this->assertCount(2 * (3 + $contactPages) + 2 * 4, $calls, 'A run with nothing new makes only the lists\' requests.');
     }
 
     /**

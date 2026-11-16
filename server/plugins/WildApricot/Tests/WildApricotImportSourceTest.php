@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
@@ -28,7 +29,9 @@ use Tests\Support\Integrations\MemoryPluginStore;
  * contact as a person and the membership it holds as a membership by the field map, whether or not that
  * membership is switched on; it reads every invoice and payment from the account's paged lists, held to
  * the account's own counts, in outline or in full; it takes nothing of a card but four digits of the one
- * shape; and it reads nothing at all while the map is not set or cannot be read, nor without a key.
+ * shape; a page of contacts the account does not answer in time is asked for again at half the size,
+ * each in a call of its own with the whole of the time a call has, down to one contact; and it reads
+ * nothing at all while the map is not set or cannot be read, nor without a key.
  */
 final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
 {
@@ -646,8 +649,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->readAll($source, ImportType::Payments, outline: true);
 
         $calls = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
-        // Each type of contacts: the fields, the count, the ids, three pages of 100; each outline: the time zone, two counts, three pages of 100.
-        $this->assertCount(2 * (3 + 3) + 2 * (3 + 3), $calls);
+        // Each type of contacts: the fields, the count, the ids, ten pages of 25; each outline: the time zone, two counts, three pages of 100.
+        $this->assertSame(25, WildApricotImportSource::PAGE_SIZE);
+        $this->assertCount(2 * (3 + 10) + 2 * (3 + 3), $calls);
     }
 
     /**
@@ -834,6 +838,86 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
+     * A page of contacts the account does not answer in time is asked for again at half the size, in the
+     * next call, and the read goes on at the size that answered, which its page then shows.
+     */
+    public function test_a_page_that_times_out_is_asked_again_at_half_the_size_and_the_read_goes_on(): void
+    {
+        $this->holdMany(40);
+        $this->account->timesOut = fn (Request $request, float $seconds): bool => $this->askedFor($request) > 10;
+        $store = new MemoryPluginStore;
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
+        $this->assertSame('25 to begin with, since none have been read yet', $this->factOf($source, 'Contacts read at a time'));
+
+        $calls = 0;
+        $cursor = null;
+        $read = [];
+        do {
+            $before = count($this->contactPages());
+            $page = $source->read(new ImportRequest(ImportType::People, $cursor));
+            $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message : '');
+            $this->assertLessThanOrEqual(1, count($this->contactPages()) - $before, 'Each call asks for one page at most.');
+            $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
+            $cursor = $page->nextCursor;
+            $calls++;
+        } while ($cursor !== null && $calls < 100);
+
+        $this->assertSame(array_map(strval(...), [...range(101, 100 + self::CONTACTS), ...range(1001, 1040)]), $read, 'Every contact is read, once, in the order of their ids.');
+        $this->assertSame([25, 12, 6, 6, 6, 6, 6, 6, 6, 3], array_map($this->askedFor(...), $this->contactPages()), 'The page of 25 and then of 12 ran out of time; the rest went on at 6.');
+        $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->factOf($source, 'Contacts read at a time'));
+    }
+
+    /**
+     * One contact that still does not answer in time gives the read up, and the refusal names every size tried.
+     */
+    public function test_one_contact_that_still_times_out_gives_the_read_up_with_the_sizes_it_tried(): void
+    {
+        $this->holdMany(40);
+        $this->account->timesOut = fn (Request $request, float $seconds): bool => $this->askedFor($request) > 0;
+        $source = $this->source();
+
+        $cursor = null;
+        $calls = 0;
+        do {
+            $page = $source->read(new ImportRequest(ImportType::People, $cursor));
+            $cursor = $page instanceof ImportPage ? $page->nextCursor : null;
+            $calls++;
+        } while ($cursor !== null && $calls < 100);
+
+        $this->assertInstanceOf(Refusal::class, $page);
+        $this->assertSame(RefusalCode::Unavailable, $page->code);
+        $this->assertSame('The account did not answer in time even for one contact, so the read is given up. Pages of 25, 12, 6, 3 and 1 contacts were tried.', $page->message);
+        $this->assertSame([25, 12, 6, 3, 1], array_map($this->askedFor(...), $this->contactPages()));
+    }
+
+    /**
+     * The first page of contacts has the same room as every later one: each call begins a budget of its
+     * own, and its page is given what is left of it after the call's own wait.
+     */
+    public function test_the_first_page_of_contacts_has_the_same_room_as_the_rest(): void
+    {
+        $this->holdMany(40);
+        $source = $this->source();
+        $given = [];
+        $cursor = null;
+        do {
+            $page = $source->read(new ImportRequest(ImportType::People, $cursor));
+            $this->assertInstanceOf(ImportPage::class, $page);
+            $given[] = end($this->account->secondsGiven);
+            // The account is slow: the time one call took is not taken from the next.
+            $this->clock->advance(20_000_000);
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        $pages = array_slice($given, 2);
+        $this->assertCount(2, $pages, 'Forty-five contacts are two pages of 25.');
+        foreach ($pages as $seconds) {
+            $this->assertEqualsWithDelta(AccountApi::BUDGET_SECONDS, $seconds, AccountApi::CONTACT_LIST_GAP_MICROSECONDS / 1_000_000);
+        }
+        $this->assertSame($pages[0], $pages[1], 'The first page of contacts is given as long as the next.');
+    }
+
+    /**
      * A type it does not read or a moment to read changes since is refused.
      */
     public function test_a_type_it_does_not_read_or_a_moment_to_read_changes_since_is_refused(): void
@@ -945,14 +1029,61 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
+     * Hold more contacts that never had a level, with ids from 1001.
+     *
+     * @param  int  $count  How many.
+     */
+    private function holdMany(int $count): void
+    {
+        for ($id = 1001; $id <= 1000 + $count; $id++) {
+            $this->account->hold(RecordedAccount::contact($id, "Many{$id}", $this->clock->now()));
+        }
+    }
+
+    /**
+     * Every request for a page of contacts by id, in order.
+     *
+     * @return list<Request>
+     */
+    private function contactPages(): array
+    {
+        return array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_contains(urldecode($request->url()), '$filter=Id in')));
+    }
+
+    /**
+     * How many contacts a request asks for by id; 0 for any other request.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function askedFor(Request $request): int
+    {
+        return preg_match('/\$filter=Id in \[([\d,]+)\]/', urldecode($request->url()), $match) === 1 ? count(explode(',', $match[1])) : 0;
+    }
+
+    /**
+     * The value of one of the lines the source gives of itself.
+     *
+     * @param  WildApricotImportSource  $source  The source.
+     * @param  string  $label  The line's label.
+     */
+    private function factOf(WildApricotImportSource $source, string $label): string
+    {
+        $found = array_values(array_filter($source->facts(), static fn (PluginFact $fact): bool => $fact->label === $label));
+        $this->assertCount(1, $found);
+
+        return $found[0]->value;
+    }
+
+    /**
      * The source over the faked account, with some settings.
      *
      * @param  array<string, string|int|float|bool>  $settings  Its settings.
+     * @param  MemoryPluginStore  $store  Its own store.
      */
-    private function sourceWith(array $settings): WildApricotImportSource
+    private function sourceWith(array $settings, MemoryPluginStore $store = new MemoryPluginStore): WildApricotImportSource
     {
         return new WildApricotImportSource(
-            new PluginContext('WildApricot', new PluginSettings($settings), new MemoryPluginStore),
+            new PluginContext('WildApricot', new PluginSettings($settings), $store),
             new AccountApi($this->account->http, $this->clock, new RecordedPause($this->clock)),
         );
     }

@@ -5,8 +5,14 @@ declare(strict_types=1);
 namespace Plugins\WildApricot;
 
 use App\Contracts\Capabilities\PluginFailure;
+use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
+use GuzzleHttp\Exception\ConnectTimeoutException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Exception\ResponseTimeoutException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -30,7 +36,12 @@ use Psr\Http\Message\ResponseInterface;
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
  * type: 40 a minute for the list of contacts, 400 a minute for the rest. Every call verifies the
- * certificate, follows no redirect, and gives up past a time limit and a size limit. An answer that the
+ * certificate, follows no redirect, and gives up past a size limit and past the time one call of the
+ * plugin has: a budget of {@see BUDGET_SECONDS}, begun where a read and the plugin's own test begin
+ * ({@see begin()}), of which each request is given what is left, waits included, so the first request
+ * of a call has the same room as the last. A request the account does not answer in that time, or one
+ * the budget has no time left for, is the plugin's own timeout ({@see PluginTimedOut}), which names
+ * what was asked for and carries nothing of the answer. An answer that the
  * account is over its limit, that the key is refused, or that is anything but what the documentation
  * gives, is a refusal with code `unavailable` that says which, and carries nothing of the answer's body.
  */
@@ -64,11 +75,16 @@ final class AccountApi
     public const int TOKEN_MARGIN_SECONDS = 60;
 
     /**
-     * The most seconds one request may take. A read of the plugin renews its token at most once and
-     * makes one paced call to the list of contacts, so two requests and their waits fit inside the
-     * registry's limit on one plugin call.
+     * The seconds of the core's limit on one call of a plugin that are kept back from the account: for
+     * the plugin's own work on the last answer, and the core's around the call.
      */
-    public const int TIMEOUT_SECONDS = 12;
+    public const int BUDGET_MARGIN_SECONDS = 3;
+
+    /**
+     * The most seconds one call of the plugin spends on the account, waits included: the core's limit on
+     * one call of a plugin at its default, which the plugin cannot read as it is set, less the margin.
+     */
+    public const int BUDGET_SECONDS = IntegrationSettings::DEFAULT_CALL_SECONDS - self::BUDGET_MARGIN_SECONDS;
 
     /** The largest answer taken. */
     public const int MAXIMUM_BYTES = 20_000_000;
@@ -87,6 +103,9 @@ final class AccountApi
 
     /** The account the token names. */
     private ?int $tokenAccountId = null;
+
+    /** When the budget of the call in hand runs out, in seconds; null before one is begun. */
+    private ?float $budgetEndsAt = null;
 
     /**
      * The addresses, the authorities and the size limit have defaults, so that the registry gives none of
@@ -110,6 +129,15 @@ final class AccountApi
         private readonly ?string $authorities = null,
         private readonly int $maximumBytes = self::MAXIMUM_BYTES,
     ) {}
+
+    /**
+     * Begin the budget of one call of the plugin: every request from now on is given what is left of
+     * {@see BUDGET_SECONDS}. Before any budget is begun, each request is given the whole of it.
+     */
+    public function begin(): void
+    {
+        $this->budgetEndsAt = $this->now() + self::BUDGET_SECONDS;
+    }
 
     /**
      * The account a key's token names, asking for a token when none is in hand.
@@ -179,6 +207,7 @@ final class AccountApi
      * @return list<array<array-key, mixed>>|Refusal The contacts of those ids, each once; a refusal with code `unavailable`.
      *
      * @throws \InvalidArgumentException When no ids or more than a page are asked for.
+     * @throws PluginTimedOut When the account does not answer within what is left of the budget.
      */
     public function contactsById(#[\SensitiveParameter] string $apiKey, ?int $accountId, array $ids): array|Refusal
     {
@@ -188,7 +217,7 @@ final class AccountApi
         $answer = $this->contactList($apiKey, $accountId, [
             '$async' => 'false',
             '$filter' => 'Id in ['.implode(',', $ids).']',
-            '$top' => self::PAGE_MAXIMUM,
+            '$top' => count($ids),
         ], 'the list of contacts');
         if ($answer instanceof Refusal) {
             return $answer;
@@ -456,7 +485,7 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.$path, $query));
+        $response = $this->sent($what, fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.$path, $query));
         if ($response->status() === 404) {
             return null;
         }
@@ -481,7 +510,7 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
-        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts', $query));
+        $response = $this->sent($what, fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts', $query));
 
         return $this->answerOf($response, $what);
     }
@@ -499,7 +528,7 @@ final class AccountApi
             return ['token' => $this->token, 'accountId' => $this->tokenAccountId];
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = self::sent(fn (): Response => $this->request()->withBasicAuth('APIKEY', $apiKey)->asForm()
+        $response = $this->sent('the token', fn (float $seconds): Response => $this->request($seconds)->withBasicAuth('APIKEY', $apiKey)->asForm()
             ->post($this->tokenAddress, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
         $answer = $this->answerOf($response, 'the token');
         if ($answer instanceof Refusal) {
@@ -538,9 +567,11 @@ final class AccountApi
 
     /**
      * A request with the care every call out takes: the certificate verified, no redirect, HTTPS only,
-     * and the time and size limits.
+     * the size limit, and the time it is given, to connect and to answer whole.
+     *
+     * @param  float  $seconds  The time it is given: what is left of the budget.
      */
-    private function request(): PendingRequest
+    private function request(float $seconds): PendingRequest
     {
         $maximum = $this->maximumBytes;
         $guard = static function (int|float $expected, int|float $received) use ($maximum): void {
@@ -552,8 +583,8 @@ final class AccountApi
         return $this->http->withOptions([
             'verify' => $this->authorities ?? true,
             'allow_redirects' => false,
-            'timeout' => self::TIMEOUT_SECONDS,
-            'connect_timeout' => self::TIMEOUT_SECONDS,
+            'timeout' => $seconds,
+            'connect_timeout' => $seconds,
             'protocols' => ['https'],
             'on_headers' => static function (ResponseInterface $response) use ($guard): void {
                 $length = $response->getHeaderLine('Content-Length');
@@ -566,22 +597,33 @@ final class AccountApi
     }
 
     /**
-     * Send a request, and give back the plugin's own failure where the HTTP client wrapped it: the size
-     * limit is checked inside the client's callbacks, and the client hands what they throw on wrapped as a
-     * failure to connect, which the guard would record as the call timing out.
+     * Send a request in what is left of the budget, and give back the plugin's own failure where the HTTP
+     * client wrapped it: the size limit is checked inside the client's callbacks, and the client hands
+     * what they throw on wrapped as a failure to connect, which the guard would record as the call timing
+     * out. A request the budget has no time left for is not sent, and one the account does not answer in
+     * time is the plugin's own timeout; any other failure to connect is the client's, as it was thrown.
      *
-     * @param  \Closure(): Response  $send  The request.
+     * @param  string  $what  What is asked for, for the message.
+     * @param  \Closure(float): Response  $send  The request, given the seconds it has.
      *
      * @throws PluginFailure When a callback refused the answer.
+     * @throws PluginTimedOut When no time is left for it, or the account did not answer in the time it had.
      */
-    private static function sent(\Closure $send): Response
+    private function sent(string $what, \Closure $send): Response
     {
+        $seconds = $this->budgetEndsAt === null ? (float) self::BUDGET_SECONDS : $this->budgetEndsAt - $this->now();
+        if ($seconds <= 0) {
+            throw new PluginTimedOut("The time for one call to the account had run out before {$what} was asked for.");
+        }
         try {
-            return $send();
+            return $send($seconds);
         } catch (\Throwable $thrown) {
             for ($cause = $thrown; $cause !== null; $cause = $cause->getPrevious()) {
                 if ($cause instanceof PluginFailure) {
                     throw $cause;
+                }
+                if ($thrown instanceof ConnectionException && ($cause instanceof ConnectTimeoutException || $cause instanceof NetworkTimeoutException || $cause instanceof ResponseTimeoutException)) {
+                    throw new PluginTimedOut(sprintf('The account did not answer %s within %.1f seconds.', $what, $seconds));
                 }
             }
             throw $thrown;
