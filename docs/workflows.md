@@ -126,6 +126,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-70 | A reader is stolen or a key leaks | System admin |
 | W-112 | Someone tries codes at a reader | System, admins |
 | W-115 | Something has gone wrong: the one-step responses | System admin |
+| W-121 | An admin checks how search stands and rebuilds its copy | System admin |
 | W-99 | A request from outside the building | Member, admin |
 | W-100 | A member writes an app against the API (*Later*) | Member, system admin |
 | W-106 | The treasurer sets what is taxed | Treasurer |
@@ -491,7 +492,7 @@ Where an agreement is set to hold a membership's standing until it is signed, a 
 2. Power comes on and a session starts.
 3. On a tool set to "on only", it switches off by itself after its set time. On a tool set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
-Tools and their sessions are phase 4. The first slice of access, which comes before it, knows no tool and opens no session: its reader holds its latch for the time in its own settings (W-116).
+A tool is a record, and a reader is located at it (W-32). What a tool requires and its sessions are phase 4. Until then a scan at a tool is answered from the person's standing and from whether the tool is in service, and opens no session: the reader holds its latch for the time in its own settings (W-116).
 
 **Goes wrong:** someone else has a session (`inUse`); the tool is out of service (`outOfService`).
 **Needs:** ACC-8, ACC-9, CERT-2, ACC-12.
@@ -524,25 +525,27 @@ The first slice of access answers the reasons that come from a person's standing
 
 ### W-31 A broken tool: reported, out of service, back in service
 1. A member reports the problem from the portal, or from the link on a Slack post. That link carries no authority: it opens the report form in the member system, where they sign in. The report goes to the tool's shop steward and its channel.
-2. A steward marks the tool out of service with a reason. Readers refuse everyone except maintainers, and the display says so.
+2. A steward marks the tool out of service with a reason, on the Tools page or the tool's own page. Every reader located at the tool refuses everyone, and its display says "Out of service" with the reason. The people allowed to maintain the tool pass the mark, which is phase 4's.
 3. When it is fixed, the steward returns it to service. The channel is told.
+
+An area is marked and returned in the same way. The mark, the refusal and what the reader shows are built (`design.md` ACC-12). Reporting a problem, telling the channel and passing a mark are not built yet.
 
 **Needs:** ACC-19, ACC-12, SLK-5, SLK-8, QUE-3.
 
 ### W-32 Putting a new reader into service
-**Who:** the shop steward of the shop the tool or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's.
+**Who:** the shop steward of the shop the tool or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's. A system admin makes each shop on the Shops page, and gives its steward a role limited to that shop (W-65).
 1. Before the first hardware, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no hardware's key works from anywhere.
-2. The steward or the system admin sets up the tool or area, a door to the shop included: the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down.
-3. On the Hardware page they add the reader, with a fresh proof (W-108): its type, its name and its location. Nothing else is chosen. A reader's shape is fixed by its type, and so is its pace, which is how often it is expected to call.
+2. The steward or the system admin sets up the tool or area on the Tools page or the Areas page, a door to the shop included: its name, the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down. A tool also names the area it stands in, and an area is marked where it is an outside door of the building.
+3. On the Hardware page, or from the tool's or the area's own page, they add the reader, with a fresh proof (W-108): its type, its name and its location. Nothing else is chosen. A reader's shape is fixed by its type, and so is its pace, which is how often it is expected to call.
 4. The page shows a set-up code once, as text and as a QR code. It works once, and for ten minutes.
 5. They hold the code up to the reader's own scanner. The reader hands the code in and is given its key, which no person sees.
 6. The reader reads its own state: its key's name, what it holds now, how often it is expected to call, its location, and what it is told to show. So it learns before any scan whether it may check. It goes on reading it, at least twice in its expected time, and that is its heartbeat.
 7. The Hardware page shows the reader as online, with when it was last seen and the version of its software. System admins see the new key in their daily summary.
 8. A test scan with an admin's badge confirms the relay acts.
 
-Building a reader is W-89. This is built, with no location for the reader: tools and areas as records, a location, and a shop steward's own shop are not built yet (`design.md` section 10.8).
+Building a reader is W-89. A reader is moved to another tool or area with Move on the Hardware page, and a proof that it is them: its key does not change, and each earlier scan keeps the place it was made at. This is built: shops, tools and areas are records, a reader is located at one, and a shop steward sees and adds only in their own shop (`design.md` section 10.8). What a tool or an area requires, which credentials it accepts and what it does when the network is down are phase 4's.
 
-**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
+**Goes wrong:** the code is not handed in within its time, or was used already (the admin makes a new one, and the earlier one stops working); a reader that already holds a working key is shown a code (it does not use it, and says that it is already set up); a new code is asked for a reader that is set up (refused: the reader is revoked first); the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential it does not read, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to add hardware outside their own shop (refused, as for a place that does not exist); the tool or area already has eight pieces of hardware (refused: one is moved away first); the reader is not seen within its pace and ten seconds (the page shows it as offline, and it is announced and queued).
 **Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, HW-1 to HW-7, ADM-16, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
 
 ### W-89 An admin builds a reader for the laser cutter
@@ -584,7 +587,7 @@ The slice is built (`design.md` D209). What it builds of each requirement is sai
 2. The words are kept with the hardware, and the change is recorded as any change to hardware is.
 3. The reader learns them when it reads its own state (W-32), and shows them until a person scans. After an answer it goes back to them.
 
-This is proposed, and is built (`design.md` HW-9, R519). The words that the server works out itself, and a screen's name on the access check's answer, wait for tools and areas.
+This is proposed, and is built (`design.md` HW-9, R519). The words that the server works out itself, and a screen's name on the access check's answer, are not built yet.
 
 **Ends with:** a reader that says what the hackerspace wants said, with the words kept on the server and not in each reader.
 **Goes wrong:** no words are set (the reader shows the words in its own settings); the reader's program does not know the screen's name (it shows the lines it was given, plainly). Both are the reader's own rules (`referenceReader/README.md`).
@@ -688,6 +691,8 @@ A private use of a room is W-54. The first slice of events builds steps 1 to 6, 
 2. Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, which brings them back, or later. They confirm. A saved method is charged if there is a fee.
 3. They get a confirmation with a code for check-in and a calendar entry.
 
+On the reference frontend the event opens as a panel over the calendar. Registering, the wait for a charge, a card that was not charged, signing the waiver and canceling all stay in that panel, and the calendar under it is not loaded again (`design.md` section 5.4).
+
 **Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts).
 **Needs:** EVT-2, EVT-3, EVT-5, EVT-12.
 
@@ -723,11 +728,14 @@ The first slice of events states what an event asks and checks none of it for a 
 **Needs:** EVT-6, EVT-31, NTF-1, NTF-6, REP-10, SEC-32. **Open:** question 47.
 
 ### W-44 Canceling a registration
-1. The person cancels from the portal, or from the link in their confirmation that manages the registration. The page shows what will be refunded under the event's policy.
-2. They confirm. The refund is made, the seat goes to the waitlist, and the instructor's roster updates.
-3. After the deadline, canceling is still possible, and the page says it will count as a no-show (W-47).
+1. The person cancels from the event's panel or from the list of their registrations, or from the link in their confirmation that manages the registration. The page shows what will be given back under the event's policy.
+2. They confirm. The seat is let go at once, what is still owed for it is voided, and the refund is made to the card the payment came from. The seat goes to the waitlist, and the instructor's roster updates.
+3. After the deadline, canceling is still possible until the event starts. It gives back the event's share, or nothing, and the page says so. It will count as a no-show (W-47).
+4. Once the event has started, the page says that it is too late to cancel and offers no Cancel. An admin who manages events cancels a registration at any time.
 
-**Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything).
+Canceling from the panel and from the list of a person's registrations is built, with the refund (`design.md` EVT-7). The link in a confirmation, the waitlist, the roster and the count as a no-show are not built yet.
+
+**Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything); the payment for the registration is still going through (the page offers no Cancel meanwhile, and a cancel sent all the same is refused until the payment company has answered).
 **Needs:** EVT-7, EVT-6, EVT-21, SEC-32, SEC-36. **Open:** question 27.
 
 ### W-92 The instructor opens the room and the machine for a class
@@ -1317,6 +1325,18 @@ The caps are phase 4. The first slice of access counts the access check by the k
 **Ends with:** the credential, the key or the route that was in the wrong hands no longer works, and the record says who closed it and when.
 **Goes wrong:** the only system admin cannot sign in (the command line restores access and resets their second factor, W-113); the admin blocks a range that holds their own address (refused unless they say to, and a block made by mistake is lifted from another address); a plugin cannot be switched off yet (History only meanwhile); a response made on the server is needed and nobody who has a shell can be reached (the list of who has one is kept short on purpose, and is reviewed with the report of roles, OPS-31).
 **Needs:** SEC-29, SEC-4, SEC-7, SEC-12, SEC-20, SEC-21, SEC-51, SEC-59, SEC-63, SEC-64, API-15, API-17, API-22, INT-9, INT-15, OPS-14, OPS-19, OPS-28, OPS-30, OPS-31, AUD-1, AUD-9, PRM-12, PRM-14.
+
+### W-121 An admin checks how search stands and rebuilds its copy
+**Who:** an admin who may see how search stands. Rebuilding asks the permission to manage search. **Starts when:** a record that should be found is not, or the search box says that search is not working.
+1. The admin opens Search, in the system part of the menu. The page says Working, Not working or Not set up, and lists each type of record with how many records there are and how many the search copy holds.
+2. Where the two numbers of a type differ and stay so, the admin presses Rebuild for that type, or Rebuild all, and confirms.
+3. The rebuild runs in the background, and search keeps working meanwhile. While it runs, the page says that the search copy is being brought up to date.
+4. The admin opens the page again, and the numbers agree.
+
+This is built (`design.md` R602).
+
+**Goes wrong:** a rebuild or the hourly catch-up is already at work (the order is refused, and the page says to try again when that is done); the engine is down (the page says Not working and gives no number for the copy, and a rebuild that was ordered is tried again from the job queue); search is not set up on this server (the page says so and offers no rebuild).
+**Needs:** ADM-13, ADM-14, ADM-15.
 
 ### W-99 A request from outside the building
 **Who:** a member or an admin who is not at the hackerspace. **Starts when:** they do something from home or from their phone.

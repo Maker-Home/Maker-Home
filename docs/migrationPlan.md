@@ -236,7 +236,7 @@ A first slice of access is built ahead of phase 4, so that the reference reader 
 
 | Step | What | Owner | Relies on |
 |---|---|---|---|
-| 7.1 | Set up tools and areas, and what each tool requires. A shop steward sets up what is in their own shop, and a system admin what belongs to no shop. | Shop stewards, system admin | CERT-2, ACC-7, ACC-29, W-34 |
+| 7.1 | Set up the shops, then tools and areas, and what each tool requires. A system admin makes each shop and gives its steward a role limited to it. A shop steward then sets up what is in their own shop, and a system admin what belongs to no shop. | Shop stewards, system admin | CERT-2, ACC-7, ACC-29, W-34 |
 | 7.2 | Access cards: record which cards each member carries, from the numbers the import brought (step 2.9), a second card included where a member has two (D195), so that today's cards keep working beside the badge. Door access is recorded today as member groups in Wild Apricot, a group for each door. What a door's group becomes in the member system is to confirm (gap 39). | Membership, system admin | ACC-6, ACC-18, MIG-2, MIG-21; questions 18, 21; gaps 19, 39 |
 | 7.3 | Before any door or tool changes over, ask the access decision about every member in good standing and explain every refusal. | System admin | MIG-32, ACC-1, ACC-14 |
 | 7.4 | Tell members what changes at the doors and what does not. A member who is signed in can now put the badge on their phone, and today's card goes on working. | Communications, membership | MIG-31, W-25 |
