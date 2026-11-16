@@ -86,7 +86,7 @@ How the reference reader is written, for the people who write it and the people 
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen` and `demonstration`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
 - The server has renamed some of the hardware's fields. The reader reads the old names too, for a server that has not changed, and the new one wins where both come: `location` before `place`, and the top-level `expectedEverySeconds` before `hardware.heartbeat.expectedEverySeconds`.
 - The pace is the top-level `expectedEverySeconds` where it is a number, and otherwise `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
-- A `hardware` whose `state` is `cutOff`, `revoked` or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
+- A `hardware` whose `state` is `revoked` (`cutOff` from a server that has not renamed it) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
 
 ## Its health
@@ -101,7 +101,7 @@ How the reference reader is written, for the people who write it and the people 
 - A set-up code is `mhs_` and 12 capitals and digits, with 0, 1, I, L, O and U left out. The reader tells it from a credential by that form alone, in one function. A credential that is printed begins `mhc_`, and a key `mhk_`.
 - A scan that begins `mhs_` and is not of that form is neither a code nor a credential. The reader says it could not read it, and sends it nowhere.
 - A reader that is not set up hands a scanned code to `POST /api/v1/hardwareKeys` as it was scanned, as `{"code": "mhs_..."}`, with no key. It saves the key that comes back as any key from a code is saved, then reads its state with it.
-- A reader that holds a key, working or not yet refused, never hands a code in, and nor does one in a demonstration. It says it is already set up, and changes nothing. To set one up again, an admin cuts it off on the server: its next read is refused, and it is not set up.
+- A reader that holds a key, working or not yet refused, never hands a code in, and nor does one in a demonstration. It says it is already set up, and changes nothing. To set one up again, an admin revokes it on the server: its next read is refused, and it is not set up.
 - A set-up code is never sent to the access check, in any state.
 - A code the server answers with 404 is not good: unknown, used or ended. The reader says so and to ask for a new one. A 422 `alreadySetUp` says it is already set up. Any other failure is said in plain words. The reader never hands a code in again by itself: a person scans again.
 - A set-up code is never kept, logged or shown, as a credential is not.
@@ -214,7 +214,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Each plugin has a test that its settings are read and that a block that would not work is refused.
 - That the latch is off after a failure of each kind has a test of its own.
 - Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with the reader's own code have tests against the stand-in. The swap is tested against a temporary folder.
-- Setting up by a scanned code has tests in the loop and against the stand-in: from not set up to ready, a code not good, a code used, a code scanned at a reader that is set up and in a demonstration, and a reader cut off and set up again.
+- Setting up by a scanned code has tests in the loop and against the stand-in: from not set up to ready, a code not good, a code used, a code scanned at a reader that is set up and in a demonstration, and a reader revoked and set up again.
 - The state read has tests in both forms: with `hardware`, and from a server before hardware.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.
 - Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.

@@ -8,7 +8,7 @@
 //
 // It holds one piece of hardware, a reader, as the server holds a hardware record (hardware.go): the
 // state read carries it whole, with the screen, the demonstration and the pace inside it, and it is
-// set up by a set-up code handed to POST /api/v1/hardwareKeys, and cut off. With BeforeHardware it
+// set up by a set-up code handed to POST /api/v1/hardwareKeys, and revoked. With BeforeHardware it
 // answers the state read as the server did before hardware, with them at the top and no hardware.
 //
 // It does two different things, and they are kept apart.
@@ -94,7 +94,7 @@ type Options struct {
 	// screen, the demonstration and expectedEverySeconds at the top.
 	BeforeHardware bool
 	// OldNames answers the hardware in the names the server used before it renamed them: place,
-	// working, cutOff, saysItIs, and the pace in heartbeat with null at the top. Left out, it answers
+	// working, cutOff for revoked, saysItIs, and the pace in heartbeat with null at the top. Left out, it answers
 	// in the server's names now, with the pace at the top alone.
 	OldNames bool
 
@@ -172,15 +172,15 @@ type Server struct {
 	readers     map[string]*heard
 	enrolments  map[string]*enrolment
 
-	// The hardware: when it was made, every key it has had, those refused, whether it is cut off, the
+	// The hardware: when it was made, every key it has had, those refused, whether it is revoked, the
 	// set-up code waiting, the codes refused from each address, and how many keys codes have brought.
-	created   time.Time
-	known     map[[32]byte]bool
-	revoked   map[[32]byte]bool
-	cutOff    bool
-	waiting   *waitingCode
-	wrong     map[string]*wrongCodes
-	keysTaken int
+	created    time.Time
+	known      map[[32]byte]bool
+	revoked    map[[32]byte]bool
+	keyRevoked bool
+	waiting    *waitingCode
+	wrong      map[string]*wrongCodes
+	keysTaken  int
 }
 
 // New makes a Server, playing the scene its options describe, and naming the demonstration they name

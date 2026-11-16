@@ -103,7 +103,7 @@ func TestACodeTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
 		line2   string
 	}{
 		{fmt.Errorf("404: %w", ErrCodeGone), "192.0.2.1", "Code not good", "Ask for a new set-up code"},
-		{fmt.Errorf("422 alreadySetUp: %w", ErrAlreadySetUp), "192.0.2.1", "Already set up", "To set it up again, cut it off on the server first"},
+		{fmt.Errorf("422 alreadySetUp: %w", ErrAlreadySetUp), "192.0.2.1", "Already set up", "To set it up again, revoke it on the server first"},
 		{fmt.Errorf("429: %w", ErrOverLimit), "192.0.2.1", "Too many tries", "Wait a minute, then scan the code again"},
 		{fmt.Errorf("x509: %w", ErrClockNotSet), "192.0.2.1", "Not ready yet", "Waiting for the clock: scan again in a minute"},
 		{errors.New("connection refused"), "192.0.2.1", "Server not reached", "Scan the code again in a minute"},
@@ -151,7 +151,7 @@ func TestAReaderSetUpNeverUsesASetUpCode(t *testing.T) {
 	if len(taker.codes) != 0 || len(*saved) != 0 || len(b.checker.started) != 0 || b.latch.on {
 		t.Fatalf("handed in %q, saved %q, checked %q", taker.codes, *saved, b.checker.started)
 	}
-	if line1, line2 := b.lines(); line1 != "Already set up" || line2 != "To set it up again, cut it off on the server first" {
+	if line1, line2 := b.lines(); line1 != "Already set up" || line2 != "To set it up again, revoke it on the server first" {
 		t.Fatalf("shown %+v", b.last())
 	}
 	b.after(10 * time.Second)
@@ -183,7 +183,7 @@ func TestInADemonstrationASetUpCodeChangesNothing(t *testing.T) {
 	}
 }
 
-func TestAReaderCutOffIsNotSetUpAndASetUpCodeSetsItUpAgain(t *testing.T) {
+func TestAReaderRevokedIsNotSetUpAndASetUpCodeSetsItUpAgain(t *testing.T) {
 	b, taker, saved, _ := setUpBench(t)
 	b.hasKey = true
 	refused := 0

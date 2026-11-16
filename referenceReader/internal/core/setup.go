@@ -48,7 +48,7 @@ func kindOf(scan string) scanKind {
 
 // The words a scanned set-up code shows. Each is shown for a while, over the screen that lasts.
 var (
-	alreadySetUp   = plugins.Status{State: plugins.Refused, Reason: "alreadySetUp", Line1: "Already set up", Line2: "To set it up again, cut it off on the server first"}
+	alreadySetUp   = plugins.Status{State: plugins.Refused, Reason: "alreadySetUp", Line1: "Already set up", Line2: "To set it up again, revoke it on the server first"}
 	codeNotRead    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpCodeNotRead", Line1: "Code not read", Line2: "Scan the set-up code again"}
 	codeNotGood    = plugins.Status{State: plugins.NotSetUp, Reason: "setUpCodeNotGood", Line1: "Code not good", Line2: "Ask for a new set-up code"}
 	tooManyTries   = plugins.Status{State: plugins.NotSetUp, Reason: "setUpOverLimit", Line1: "Too many tries", Line2: "Wait a minute, then scan the code again"}

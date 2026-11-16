@@ -181,8 +181,8 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	return found
 }
 
-// Gone are the states of hardware that no longer works: its key cut off (cutOff, renamed revoked), or
-// the hardware retired. A state read that names one is taken as a refused key. A key that no longer
+// Gone are the states of hardware that no longer works: its key revoked (revoked, and cutOff, the
+// server's old name for it), or the hardware retired. A state read that names one is taken as a refused key. A key that no longer
 // works is refused with 401 before any such answer, so this is a guard only.
 var Gone = []string{"cutOff", "revoked", "retired"}
 

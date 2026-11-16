@@ -180,18 +180,18 @@ func TestInADemonstrationASetUpCodeChangesNothing(t *testing.T) {
 	}
 }
 
-func TestAReaderCutOffIsNotSetUpAndANewCodeSetsItUpAgain(t *testing.T) {
+func TestAReaderRevokedIsNotSetUpAndANewCodeSetsItUpAgain(t *testing.T) {
 	s := &settingUp{key: "benchKey"}
 	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
 	r.waitForState(plugins.Ready)
-	r.stand.CutOff()
+	r.stand.Revoke()
 	cut := r.waitForState(plugins.NotSetUp)
 	if cut.Line2 != "Key refused: set it up on the server and scan the new code" {
 		t.Fatalf("shown %+v", cut)
 	}
 	r.scan("member-one")
 	if r.latchOnWithin(300*time.Millisecond) || r.stand.Checks() != 0 {
-		t.Fatal("a reader cut off checked a scan or switched the latch on")
+		t.Fatal("a reader revoked checked a scan or switched the latch on")
 	}
 	first, _ := r.stand.AddHardware()
 	second, _ := r.stand.AddHardware()
@@ -209,7 +209,7 @@ func TestAReaderCutOffIsNotSetUpAndANewCodeSetsItUpAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := old.State(context.Background()); err == nil {
-		t.Fatal("the key from before the cut still works")
+		t.Fatal("the key from before it was revoked still works")
 	}
 	r.neverShown(s, first, second)
 }

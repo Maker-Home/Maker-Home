@@ -343,9 +343,9 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 <p>The reader asks about every ten seconds, so a change shows on its screen within about that, and a panel takes a few seconds more to draw it.</p>
 <h2>Hardware</h2>
 <p>{{.HardwareName}}: <strong>{{.HardwareState}}</strong>.{{if .CodeWaiting}} <a href="/bench/hardware">A set-up code is waiting.</a>{{end}}</p>
-<p>Adding hardware shows a set-up code to hold up to the reader's scanner. It works once, for ten minutes, and only at a reader that is not set up. Cutting the hardware off refuses its key at once: the reader then says it is not set up, and takes a new code.</p>
+<p>Adding hardware shows a set-up code to hold up to the reader's scanner. It works once, for ten minutes, and only at a reader that is not set up. Revoking the hardware refuses its key at once: the reader then says it is not set up, and takes a new code.</p>
 <form method="post" action="/bench/hardware" style="display:inline"><button type="submit">Add hardware</button></form>
-<form method="post" action="/bench/cutOff" style="display:inline"><button type="submit">Cut off</button></form>
+<form method="post" action="/bench/revoke" style="display:inline"><button type="submit">Revoke</button></form>
 <h2>Demonstrations</h2>
 <p>The reader plays a demonstration itself. It never unlocks anything, its screens look like the real ones, and it answers each card from the demonstration and asks the server nothing. It lasts two hours unless you end it.</p>
 {{range .Demonstrations}}<form method="post" action="/bench/demonstration" class="scene{{if eq .Name $.Demonstrating}} playing{{end}}">
@@ -389,7 +389,7 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 `))
 
 // stateWords names each state of the hardware in plain words, for the bench page.
-var stateWords = map[string]string{"working": "online", "notSetUp": "not set up, a code waiting", "cutOff": "cut off"}
+var stateWords = map[string]string{"working": "online", "notSetUp": "not set up, a code waiting", "revoked": "revoked"}
 
 // refusing names each refusal of the caller in plain words, for the bench page.
 var refusing = map[string]string{

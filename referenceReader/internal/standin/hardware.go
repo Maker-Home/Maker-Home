@@ -18,12 +18,12 @@ import (
 )
 
 // The stand-in holds one piece of hardware, the bench's reader, as the server holds a hardware record:
-// its key, a set-up code waiting for it, and whether it is cut off. Any key the stand-in has not
+// its key, a set-up code waiting for it, and whether it is revoked. Any key the stand-in has not
 // refused stands for it, as the bench reader's key stands for a sample record on the server.
 //
 // Adding hardware at its bench page makes a set-up code, good once and for SetUpFor, and any earlier
 // code stops working. A reader hands the code to POST /api/v1/hardwareKeys, with no key, and is given a
-// new key, once: every key the stand-in knew before is refused from then on. Cutting the hardware off
+// new key, once: every key the stand-in knew before is refused from then on. Revoking the hardware
 // refuses every key until a new code is handed in. A code is told apart by its form, which is the
 // server's: SetUpPrefix and 12 of setUpLetters.
 
@@ -81,16 +81,16 @@ func (s *Server) AddHardware() (string, time.Time) {
 	return s.waiting.code, s.waiting.ends
 }
 
-// CutOff refuses every key the hardware has, as cutting it off does on the server, until a new set-up
+// Revoke refuses every key the hardware has, as revoking it does on the server, until a new set-up
 // code is handed in.
-func (s *Server) CutOff() {
+func (s *Server) Revoke() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.cutOff = true
-	s.o.Log.Info("the stand-in's hardware is cut off, and every key it had is refused")
+	s.keyRevoked = true
+	s.o.Log.Info("the stand-in's hardware is revoked, and every key it had is refused")
 }
 
-// HardwareState is the hardware's state as the server derives it: cutOff, notSetUp while it waits on a
+// HardwareState is the hardware's state as the server derives it: revoked, notSetUp while it waits on a
 // code with no key that works, or working.
 func (s *Server) HardwareState() string {
 	s.mu.Lock()
@@ -100,10 +100,10 @@ func (s *Server) HardwareState() string {
 
 func (s *Server) hardwareState() string {
 	switch {
-	case s.cutOff && s.waitingCode() != nil:
+	case s.keyRevoked && s.waitingCode() != nil:
 		return "notSetUp"
-	case s.cutOff:
-		return "cutOff"
+	case s.keyRevoked:
+		return "revoked"
 	}
 	return "working"
 }
@@ -123,10 +123,10 @@ func (s *Server) KeysTaken() int {
 	return s.keysTaken
 }
 
-// keyRefused says whether a key is one the stand-in refuses: every key while the hardware is cut off,
+// keyRefused says whether a key is one the stand-in refuses: every key while the hardware is revoked,
 // and every key it knew before a set-up code was last handed in. It is called with mu held.
 func (s *Server) keyRefused(key string) bool {
-	return s.cutOff || s.revoked[digest(key)]
+	return s.keyRevoked || s.revoked[digest(key)]
 }
 
 // takeCode is setUpHardware: a set-up code handed in, with no key. A code of the server's form that
@@ -189,7 +189,7 @@ func (s *Server) takeCode(w http.ResponseWriter, r *http.Request) {
 	_, _ = rand.Read(secret)
 	key := "mhk_" + hex.EncodeToString(secret)
 	s.known[digest(key)] = true
-	s.waiting, s.cutOff = nil, false
+	s.waiting, s.keyRevoked = nil, false
 	s.keysTaken++
 	s.o.Log.Info("a set-up code was handed in, and the hardware has a new key; every earlier key is refused", "readerVersion", version)
 	w.Header().Set("Content-Type", "application/json")
@@ -233,13 +233,15 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 	}
 	if !s.o.OldNames {
 		record["location"], record["software"], record["lastSeenAt"] = place, record["saysItIs"], s.o.Now().UTC().Format(time.RFC3339)
-		record["state"] = map[string]string{"working": "online", "cutOff": "revoked"}[s.hardwareState()]
+		record["state"] = map[string]string{"working": "online"}[s.hardwareState()]
 		if record["state"] == "" {
 			record["state"] = s.hardwareState()
 		}
 		for _, old := range []string{"place", "saysItIs", "heartbeat"} {
 			delete(record, old)
 		}
+	} else if record["state"] == "revoked" {
+		record["state"] = "cutOff"
 	}
 	return record
 }
@@ -253,7 +255,7 @@ var hardwarePage = template.Must(template.New("hardware").Parse(`<!doctype html>
 {{if .Code}}<p>Hold this up to the reader's scanner. It works once, until {{.Ends}}.</p>
 <p><img src="data:image/png;base64,{{.Picture}}" alt="The set-up code as a QR code"></p>
 <p><code>{{.Code}}</code></p>
-<p>A reader that is set up already does not take it. Cut it off first to set it up again.</p>
+<p>A reader that is set up already does not take it. Revoke it first to set it up again.</p>
 {{else}}<p>No set-up code is waiting. Add hardware on the bench page to make one.</p>{{end}}
 <p><a href="/bench">Back to the bench page</a></p>
 <p><small>This page is the stand-in server's, for a bench only. Anyone on the network can open it.</small></p>
@@ -261,7 +263,7 @@ var hardwarePage = template.Must(template.New("hardware").Parse(`<!doctype html>
 `))
 
 // hardwarePages adds the bench's pages for the hardware: adding it, which shows a set-up code as text
-// and as a QR code for a phone or a screen to hold up to the scanner, and cutting it off.
+// and as a QR code for a phone or a screen to hold up to the scanner, and revoking it.
 func (s *Server) hardwarePages(mux *http.ServeMux) {
 	mux.HandleFunc("POST /bench/hardware", func(w http.ResponseWriter, r *http.Request) {
 		s.AddHardware()
@@ -286,8 +288,8 @@ func (s *Server) hardwarePages(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-store")
 		_ = hardwarePage.Execute(w, map[string]any{"Code": code, "Ends": ends, "Picture": picture})
 	})
-	mux.HandleFunc("POST /bench/cutOff", func(w http.ResponseWriter, r *http.Request) {
-		s.CutOff()
+	mux.HandleFunc("POST /bench/revoke", func(w http.ResponseWriter, r *http.Request) {
+		s.Revoke()
 		http.Redirect(w, r, "/bench", http.StatusSeeOther)
 	})
 }

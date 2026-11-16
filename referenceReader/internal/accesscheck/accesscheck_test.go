@@ -478,7 +478,7 @@ func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromA
 	}
 }
 
-func TestHardwareCutOffOrRetiredIsARefusedKeyAndEveryOtherStateWorks(t *testing.T) {
+func TestHardwareRevokedOrRetiredByItsOldNameIsARefusedKeyAndEveryOtherStateWorks(t *testing.T) {
 	for state, refused := range map[string]bool{"working": false, "notSetUp": false, "somethingNew": false, "cutOff": true, "retired": true} {
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte(`{"permissionsHeld":["access.check.start"],"hardware":{"state":"` + state + `"}}`))
