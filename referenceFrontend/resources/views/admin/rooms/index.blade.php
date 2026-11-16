@@ -2,7 +2,7 @@
     The rooms events are held in (App\Http\Controllers\Admin\Rooms\ListRooms, EVT-25): $rooms is a page of
     the API's list, by name, $cursor the page's cursor, and $mayManage whether the API says the person may
     make, rename and retire a room, which alone draws those buttons. New and Rename open their form's own
-    page in a modal; Retire is an "are you sure" box that opens in place with script off. On a phone the
+    page in a modal; Delete is an "are you sure" box that opens in place with script off. On a phone the
     table is a stack of blocks.
 --}}
 <x-layouts.admin title="Rooms">
@@ -37,9 +37,9 @@
                             <td>
                                 <div class="btn-list">
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.rooms.rename', ['roomId' => $room->id]) }}" data-mh-modal>Rename</a>
-                                    <x-confirm-action :id="'retire-'.$room->id" testid="retireRoom" label="Retire" :title="'Retire '.$room->name.'?'" confirm="Retire the room"
+                                    <x-confirm-action :id="'retire-'.$room->id" testid="retireRoom" label="Delete" :title="'Delete '.$room->name.'?'" confirm="Delete the room"
                                                       :action="route('admin.rooms.retire', ['roomId' => $room->id])" method="delete" small>
-                                        <p>Events that name it keep its name. It is no longer offered for a new event.</p>
+                                        <p>It is kept in the history and can no longer be used. Events that name it keep its name.</p>
                                     </x-confirm-action>
                                 </div>
                             </td>

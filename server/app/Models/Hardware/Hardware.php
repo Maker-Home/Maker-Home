@@ -37,10 +37,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
  * record only.
  *
- * It is located at one tool or one area, or nowhere (HW-5), and was added for one area or for none. The
- * area it belongs to is worked out: the area it is located at, its tool's area, or, located nowhere, the
- * area it was added for. It is under the limits of that area and every area above it (ACC-29, D126,
- * D284, D285).
+ * It is located at one tool or one area, or nowhere (HW-5). The area it belongs to is worked out when
+ * asked and kept nowhere (P6): the area it is located at, or its tool's area; none where it is located
+ * nowhere. It is under the limits of that area and every area above it (ACC-29, D126, D284, D285).
  *
  * @property int $id
  * @property string $public_id
@@ -54,13 +53,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
  * @property ?CarbonImmutable $demonstration_ends_at When that demonstration ends by itself; null while it is in none.
- * @property ?int $added_for_area_id The area it was added for; null for none. It belongs to its location's area where it is located.
+ * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (docs/design.md P6), and a new piece leaves it null.
  * @property ?int $tool_id The tool it is located at; null where it is not.
  * @property ?int $area_id The area it is located at; null where it is not.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is not.
  * @property CarbonImmutable $created_at When it was added.
  * @property CarbonImmutable $updated_at
- * @property-read ?Area $addedForArea
  * @property-read ?Tool $tool
  * @property-read ?Area $area
  */
@@ -121,16 +119,6 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     }
 
     /**
-     * The area it was added for.
-     *
-     * @return BelongsTo<Area, $this>
-     */
-    public function addedForArea(): BelongsTo
-    {
-        return $this->belongsTo(Area::class, 'added_for_area_id');
-    }
-
-    /**
      * The tool it is located at.
      *
      * @return BelongsTo<Tool, $this>
@@ -151,8 +139,8 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     }
 
     /**
-     * The area it belongs to, where its chain starts: the area it is located at, its tool's area, or,
-     * located nowhere, the area it was added for; null for none.
+     * The area it belongs to, where its chain starts: the area it is located at, or its tool's area;
+     * null for none, as for a piece located nowhere.
      */
     #[\Override]
     public function limitArea(): ?Area
@@ -160,7 +148,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
         return match (true) {
             $this->tool_id !== null => $this->tool?->limitArea(),
             $this->area_id !== null => $this->area,
-            default => $this->added_for_area_id === null ? null : $this->addedForArea,
+            default => null,
         };
     }
 

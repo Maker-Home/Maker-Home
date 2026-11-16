@@ -78,8 +78,8 @@ final readonly class HardwareService
     /** A key of the hardware row that works now, as SQL over `hardware`, taking the moment twice over. */
     private const string WORKING_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz))';
 
-    /** The area the hardware row belongs to, as SQL over `hardware`: the area it is located at, its tool's area, or, located nowhere, the area it was added for. */
-    private const string AREA_SQL = '(CASE WHEN hardware.tool_id IS NOT NULL THEN (SELECT tools.area_id FROM tools WHERE tools.id = hardware.tool_id) WHEN hardware.area_id IS NOT NULL THEN hardware.area_id ELSE hardware.added_for_area_id END)';
+    /** The area the hardware row belongs to, as SQL over `hardware`: the area it is located at, or its tool's area; null where it is located nowhere. */
+    private const string AREA_SQL = '(CASE WHEN hardware.tool_id IS NOT NULL THEN (SELECT tools.area_id FROM tools WHERE tools.id = hardware.tool_id) ELSE hardware.area_id END)';
 
     /** Any key ever made for the hardware row, as SQL over `hardware`. */
     private const string ANY_KEY_SQL = 'EXISTS (SELECT 1 FROM integration_keys WHERE integration_keys.hardware_id = hardware.id)';
@@ -104,32 +104,31 @@ final readonly class HardwareService
     ) {}
 
     /**
-     * Add a piece of hardware, with a set-up code, located where it is to be, or nowhere, and for an
-     * area or for none. The caller has its actor set.
+     * Add a piece of hardware, with a set-up code, located where it is to be, or nowhere. The area it
+     * belongs to follows from its location and is not kept apart (docs/design.md P6). The caller has its
+     * actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  HardwareType  $type  Its type.
      * @param  PublicId  $byId  Who adds it, a person on record.
      * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
-     * @param  ?Area  $addedFor  The area it is added for, not retired and locked; null for none, when it
-     *                           is added for its location's area, where it has one.
      * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
      *                              as much hardware as it may.
      *
      * @throws \LogicException When nobody on record has that id.
      */
-    public function add(string $name, HardwareType $type, PublicId $byId, Tool|Area|null $location = null, ?Area $addedFor = null): SetUpStarted|Refusal
+    public function add(string $name, HardwareType $type, PublicId $byId, Tool|Area|null $location = null): SetUpStarted|Refusal
     {
         $by = $this->person($byId);
 
-        return $this->database->transaction(function () use ($name, $type, $by, $location, $addedFor): SetUpStarted|Refusal {
+        return $this->database->transaction(function () use ($name, $type, $by, $location): SetUpStarted|Refusal {
             if ($location !== null && $this->isFull($location)) {
                 return self::locationFull();
             }
             $hardware = new Hardware([
                 'name' => $name,
                 'type' => $type->value,
-                'added_for_area_id' => $addedFor->id ?? ($location instanceof Area ? $location->id : $location?->area_id),
+                'added_for_area_id' => null,
                 'tool_id' => $location instanceof Tool ? $location->id : null,
                 'area_id' => $location instanceof Area ? $location->id : null,
                 'added_by_person_id' => $by->id,

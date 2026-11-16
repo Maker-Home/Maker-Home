@@ -76,8 +76,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-testid="newCategory">New category</a>', false);
         $page->assertSee('href="http://localhost/admin/eventCategories/'.A::id('first').'/rename" data-mh-modal="">Rename</a>', false);
-        $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Retire</summary>', false);
-        $page->assertSee('Retire Sample category two?')->assertSee('Events in it keep it. It is no longer offered for a new event, and the calendar no longer offers it as a choice.');
+        $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Delete</summary>', false);
+        $page->assertSee('Delete Sample category two?')->assertSee('It is kept in the history and can no longer be used. Events in it keep it, and the calendar no longer offers it as a choice.');
         $page->assertSee('action="http://localhost/admin/eventCategories/'.A::id('second').'"', false)->assertSee('name="_method" value="DELETE"', false);
         $page->assertSee('href="http://localhost/admin/eventCategories?cursor=categoriesNext"', false);
         $page->assertDontSee('apacity');
@@ -94,7 +94,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Rooms');
         self::assertMenuLacks($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
-        $page->assertDontSee('New category')->assertDontSee('>Rename</a>', false)->assertDontSee('Retire')->assertDontSee('What can be done');
+        $page->assertDontSee('New category')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');
         $page->assertDontSee('data-mh-modal=""', false)->assertDontSee('href="http://localhost/admin/eventCategories/new"', false)->assertDontSee('data-mh-confirm-action', false);
     }
 
@@ -260,9 +260,9 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
 
         $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'))
-            ->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was retired. Events in it keep it.');
+            ->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was deleted. Events in it keep it.');
         $this->assertCount(1, $this->api->callsTo('DELETE', self::CATEGORIES.'/'.A::id('first')));
-        $this->get('/admin/eventCategories')->assertSee('The category was retired. Events in it keep it.');
+        $this->get('/admin/eventCategories')->assertSee('The category was deleted. Events in it keep it.');
     }
 
     public function test_a_refused_retire_is_shown_at_the_top_of_the_list_in_the_apis_words(): void

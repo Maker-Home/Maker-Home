@@ -8,7 +8,7 @@
 
     Where $mayManage says the API lets the person manage hardware, Add hardware leads, and each piece that
     is not retired offers Edit screen and to start or end a demonstration, each a form that opens in a
-    modal, and Revoke and Retire, each an "are you sure" box. Set up is offered only where the server takes
+    modal, and Revoke and Delete, each an "are you sure" box. Set up is offered only where the server takes
     it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
     up is sent for one all the same, the server's refusal says to revoke it first. Move opens the form that
     locates a piece at a tool or an area. A piece whose location is out of service says so, with the
@@ -99,9 +99,9 @@
                                                 <p class="mb-0">It stops working at once. Set it up again to bring it back. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         @endif
-                                        <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Retire" :title="'Retire '.$piece->name.'?'" confirm="Retire it" method="delete" small
+                                        <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete it" method="delete" small
                                                           :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])">
-                                            <p class="mb-0">For hardware that is gone. It stops working at once and stays on this list as retired. You may be asked to confirm it is you.</p>
+                                            <p class="mb-0">It is kept in the history and can no longer be used. It stops working at once. You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
                                     @endif
                                 </td>

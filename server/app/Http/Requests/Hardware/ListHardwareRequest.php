@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only hardware of this type.', field: 'type')]
 #[Describes('Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.', field: 'state')]
-#[Describes('Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, its tool\'s area, or the one it was added for where it is located nowhere.', field: 'areaId')]
+#[Describes('Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, or its tool\'s area.', field: 'areaId')]
 #[Describes('Only hardware located at this tool or area, by its id.', field: 'locationId')]
 final class ListHardwareRequest extends ApiRequest
 {

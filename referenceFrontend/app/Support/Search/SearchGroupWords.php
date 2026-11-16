@@ -49,7 +49,7 @@ final class SearchGroupWords
     {
         return match ($group) {
             SearchGroup::Events, SearchGroup::People => 'Past',
-            SearchGroup::Courses, SearchGroup::Pages, SearchGroup::Plans, SearchGroup::Rooms, SearchGroup::Roles => 'Retired',
+            SearchGroup::Courses, SearchGroup::Pages, SearchGroup::Plans, SearchGroup::Rooms, SearchGroup::Roles => 'Deleted',
             SearchGroup::Invoices => 'Voided',
             SearchGroup::Payments => 'Refunded',
             SearchGroup::IntegrationKeys => 'Revoked',

@@ -93,7 +93,7 @@ test('a role someone holds is not retired, and the API says why', async ({ page,
 
     await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
     await page.getByTestId('retireRole').locator('summary').click();
-    await page.getByTestId('modalDialog').getByRole('button', { name: 'Retire', exact: true }).click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await answerReauthentication(page, admin);
 
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'roleStillHeld');

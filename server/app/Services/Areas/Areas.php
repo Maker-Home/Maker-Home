@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
  * not retired while the area goes inside it.
  *
  * An area is retired and never deleted, and is not retired while an area or a tool that is not retired
- * is inside it, or hardware that is not retired is located at it or was added for it. A retired area is
+ * is inside it, or hardware that is not retired is located at it. A retired area is
  * still read and listed, and takes no change. Each change takes the area's row for update, so two changes
  * of one area take turns, and writes nothing where nothing changes.
  */
@@ -172,7 +172,7 @@ final readonly class Areas
      * @param  Area  $area  The area the path named.
      * @return Area|Refusal The area as it now stands, or a refusal with code `stillInUse` while an area or
      *                      a tool that is not retired is inside it, or hardware that is not retired is
-     *                      located at it or was added for it.
+     *                      located at it.
      */
     public function retire(Area $area): Area|Refusal
     {
@@ -183,12 +183,12 @@ final readonly class Areas
             }
             $inUse = Area::query()->where('parent_id', $stored->id)->whereNull('retired_at')->exists()
                 || Tool::query()->where('area_id', $stored->id)->whereNull('retired_at')->exists()
-                || Hardware::query()->where(static fn (Builder $either): Builder => $either->where('area_id', $stored->id)->orWhere('added_for_area_id', $stored->id))->whereNull('retired_at')->exists();
+                || Hardware::query()->where('area_id', $stored->id)->whereNull('retired_at')->exists();
             if ($inUse) {
                 return new Refusal(
                     RefusalCode::StillInUse,
-                    'Something is still in this area. Move or retire the areas, tools and hardware in it first.',
-                    'An area or a tool inside the area, or hardware located at it or added for it, is not retired.',
+                    'Something is still in this area. Move or delete the areas, tools and hardware in it first.',
+                    'An area or a tool inside the area, or hardware located at it, is not retired.',
                 );
             }
             $stored->retired_at = $this->now();

@@ -66,7 +66,7 @@ final readonly class ProfileFields
 
         return $this->database->transaction(function () use ($field): ProfileField|Refusal {
             if (ProfileField::query()->where('key', $field->key)->exists()) {
-                return StandardRefusals::malformed(['key' => 'A field has this key already, or had it before it was retired.']);
+                return StandardRefusals::malformed(['key' => 'A field has this key already, or had it before it was deleted.']);
             }
             $record = new ProfileField([
                 'key' => $field->key,
@@ -101,7 +101,7 @@ final readonly class ProfileFields
             }
             if ($change->visibility !== null && $change->visibility->isWiderThan($stored->visibility)
                 && ProfileFieldValue::query()->where('profile_field_id', $stored->id)->exists()) {
-                return StandardRefusals::malformed(['visibility' => 'People have written values of this field for fewer readers. Retire it and make a new field to open it wider.']);
+                return StandardRefusals::malformed(['visibility' => 'People have written values of this field for fewer readers. Delete it and make a new field to open it wider.']);
             }
             if ($change->visibility !== null) {
                 $stored->visibility = $change->visibility;

@@ -5,8 +5,8 @@
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
     A value taken from above has "From" and the area's name under it. $mayManage draws Add, Edit and
-    Retire, and $mayMark Take out of service and Return to service, which is offered for a mark of the row's
-    own. Retired ones are listed as retired and offer nothing. On a phone the table is a stack of blocks.
+    Delete, and $mayMark Take out of service and Return to service, which is offered for a mark of the row's
+    own. Deleted ones are listed as deleted and offer nothing. On a phone the table is a stack of blocks.
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Support\Admin\PlaceWords')
@@ -76,9 +76,9 @@
                                             @endif
                                         @endif
                                         @if ($mayManage)
-                                            <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Retire" :title="'Retire '.$place->name.'?'" confirm="Retire it" method="delete" small
+                                            <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
                                                               :action="route($routes.'retire', ['placeId' => $place->id])">
-                                                <p class="mb-0">For {{ $tools ? 'a tool' : 'an area' }} that is gone. It stays on this list as retired. Move or retire {{ $tools ? 'its hardware' : 'the areas, tools and hardware in it' }} first.</p>
+                                                <p class="mb-0">It is kept in the history and can no longer be used. Move or delete {{ $tools ? 'its hardware' : 'the areas, tools and hardware in it' }} first.</p>
                                             </x-confirm-action>
                                         @endif
                                     </div>

@@ -45,6 +45,6 @@ final readonly class RetireUnit
             return $this->outcome->refused($request, $retired, 'retireServiceUnit', self::FORM, $this->urls->route('admin.services.unit', ['serviceUnitId' => $serviceUnitId]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.services.units', ['serviceId' => $retired->serviceId]), 'Unit '.$retired->number.' was retired. It is not given out again.');
+        return $this->outcome->done($request, $this->urls->route('admin.services.units', ['serviceId' => $retired->serviceId]), 'Unit '.$retired->number.' was deleted. It is not given out again.');
     }
 }

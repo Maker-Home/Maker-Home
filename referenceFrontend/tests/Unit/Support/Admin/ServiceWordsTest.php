@@ -58,7 +58,7 @@ final class ServiceWordsTest extends TestCase
         $this->assertSame('14, Rack B', ServiceWords::unit(ServiceUnit::fromArray(S::unit('u', 't'))));
         $this->assertSame('Free', ServiceWords::unitState(ServiceUnit::fromArray(S::unit('u', 't'))));
         $this->assertSame('Held', ServiceWords::unitState(ServiceUnit::fromArray(S::unit('u', 't', ['held' => true]))));
-        $this->assertSame('Retired', ServiceWords::unitState(ServiceUnit::fromArray(S::unit('u', 't', ['held' => true, 'retiredAt' => A::MOMENT]))));
+        $this->assertSame('Deleted', ServiceWords::unitState(ServiceUnit::fromArray(S::unit('u', 't', ['held' => true, 'retiredAt' => A::MOMENT]))));
     }
 
     public function test_what_comes_next_and_what_may_be_done_follow_where_a_holding_stands(): void

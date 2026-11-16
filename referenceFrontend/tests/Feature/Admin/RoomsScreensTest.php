@@ -67,8 +67,8 @@ final class RoomsScreensTest extends AdminScreenTestCase
         $page->assertSee('<td data-label="Name">Room one</td>', false);
         $page->assertSee('href="http://localhost/admin/rooms/new" data-mh-modal data-testid="newRoom">New room</a>', false);
         $page->assertSee('href="http://localhost/admin/rooms/'.A::id('first').'/rename" data-mh-modal="">Rename</a>', false);
-        $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Retire</summary>', false);
-        $page->assertSee('Retire Room two?')->assertSee('Events that name it keep its name. It is no longer offered for a new event.');
+        $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Delete</summary>', false);
+        $page->assertSee('Delete Room two?')->assertSee('It is kept in the history and can no longer be used. Events that name it keep its name.');
         $page->assertSee('action="http://localhost/admin/rooms/'.A::id('second').'"', false)->assertSee('name="_method" value="DELETE"', false);
         $page->assertSee('href="http://localhost/admin/rooms?cursor=roomsNext"', false);
         $page->assertDontSee('apacity');
@@ -85,7 +85,7 @@ final class RoomsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Rooms');
         self::assertMenuLacks($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Room one</td>', false);
-        $page->assertDontSee('New room')->assertDontSee('>Rename</a>', false)->assertDontSee('Retire')->assertDontSee('What can be done');
+        $page->assertDontSee('New room')->assertDontSee('>Rename</a>', false)->assertDontSee('Delete')->assertDontSee('What can be done');
         $page->assertDontSee('data-mh-modal=""', false)->assertDontSee('href="http://localhost/admin/rooms/new"', false)->assertDontSee('data-mh-confirm-action', false);
     }
 
@@ -279,9 +279,9 @@ final class RoomsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::ROOMS, 200, A::list([]));
 
         $this->from('/admin/rooms')->delete('/admin/rooms/'.A::id('first'))
-            ->assertRedirect('http://localhost/admin/rooms')->assertSessionHas(AdminFeedback::DONE, 'The room was retired. Events that name it keep its name.');
+            ->assertRedirect('http://localhost/admin/rooms')->assertSessionHas(AdminFeedback::DONE, 'The room was deleted. Events that name it keep its name.');
         $this->assertCount(1, $this->api->callsTo('DELETE', self::ROOMS.'/'.A::id('first')));
-        $this->get('/admin/rooms')->assertSee('The room was retired. Events that name it keep its name.');
+        $this->get('/admin/rooms')->assertSee('The room was deleted. Events that name it keep its name.');
     }
 
     public function test_a_refused_retire_is_shown_at_the_top_of_the_list_in_the_apis_words(): void

@@ -43,6 +43,6 @@ final readonly class RetireEventCategory
             return $this->answers->actionRefused($retired, 'retireEventCategory', ['eventCategoryId' => $eventCategoryId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.eventCategories.index'), 'The category was retired. Events in it keep it.');
+        return $this->answers->done($this->urls->route('admin.eventCategories.index'), 'The category was deleted. Events in it keep it.');
     }
 }

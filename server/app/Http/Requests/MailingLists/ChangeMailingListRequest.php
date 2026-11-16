@@ -63,7 +63,7 @@ final class ChangeMailingListRequest extends ApiRequest
             },
             'retired' => static function (Validator $validator) use ($retired): void {
                 if ($retired === false) {
-                    $validator->errors()->add('retired', 'A retired list is not brought back: send true to retire one, or leave this out.');
+                    $validator->errors()->add('retired', 'A deleted list is not brought back: send true to delete one, or leave this out.');
                 }
             },
         ];

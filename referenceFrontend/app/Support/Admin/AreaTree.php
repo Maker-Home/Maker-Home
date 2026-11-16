@@ -75,6 +75,38 @@ final readonly class AreaTree
     }
 
     /**
+     * The places a piece of hardware may be at, as one choice: each area as drawn here, with the tools
+     * that belong to it beneath it, a step further in and by name, and after the tree the tools of no
+     * area drawn here, by name.
+     *
+     * @param  list<PlaceShown>  $tools  The tools to offer, in any order.
+     * @return list<array{place: PlaceShown, depth: int}> Each place and how deep it is drawn, 0 at the top, in the order drawn.
+     */
+    public function withTools(array $tools): array
+    {
+        usort($tools, static fn (PlaceShown $one, PlaceShown $other): int => [mb_strtolower($one->name), $one->id] <=> [mb_strtolower($other->name), $other->id]);
+        $toolsOf = [];
+        foreach ($tools as $tool) {
+            $toolsOf[$tool->area->id ?? ''][] = $tool;
+        }
+        $places = [];
+        foreach ($this->rows as ['area' => $area, 'depth' => $depth]) {
+            $places[] = ['place' => $area, 'depth' => $depth];
+            foreach ($toolsOf[$area->id] ?? [] as $tool) {
+                $places[] = ['place' => $tool, 'depth' => $depth + 1];
+            }
+            unset($toolsOf[$area->id]);
+        }
+        foreach ($toolsOf as $left) {
+            foreach ($left as $tool) {
+                $places[] = ['place' => $tool, 'depth' => 0];
+            }
+        }
+
+        return $places;
+    }
+
+    /**
      * The area by its id among those drawn; null where it is not.
      *
      * @param  string  $id  Its id.

@@ -42,6 +42,6 @@ final readonly class RetireHardware
             return $this->answers->actionRefused($retired, 'retireHardware', ['hardwareId' => $hardwareId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.hardware.index'), $retired->name.' is retired. It works no more and stays on the list.');
+        return $this->answers->done($this->urls->route('admin.hardware.index'), $retired->name.' was deleted. It works no more.');
     }
 }

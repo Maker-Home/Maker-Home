@@ -1,7 +1,7 @@
 {{--
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
     answers it, retired or not. It leads with its actions for a person who may manage courses ($mayManage):
-    Edit, whose form opens in a modal and holds every fact of it, and Retire, behind a box that asks first.
+    Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a box that asks first.
     Beside it, the usual arrangements its classes start from, a default it does not give told apart from
     zero. Under its description, its rules, which every class of it follows from the moment they change:
     its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its coming classes
@@ -17,7 +17,7 @@
 <x-layouts.admin :title="$course->name">
     <x-page-header :title="$course->name" :back="route('admin.courses.index')" back-label="Courses">
         @if ($course->retiredAt !== null)
-            <span class="badge bg-secondary-lt" data-testid="retired">Retired</span> It is offered to no new class. The classes made from it keep its name.
+            <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> It is offered to no new class. The classes made from it keep its name.
         @else
             What it is and who can come hold for every class of it, those on the calendar included. The prices, the length and the seats are what a class takes when it is made, and a change to them reaches only classes made after.
         @endif
@@ -25,9 +25,9 @@
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-testid="editCourse">Edit</a>
                 @if ($course->retiredAt === null)
-                    <x-confirm-action id="retireCourse" testid="retireCourse" label="Retire" title="Retire this course?" confirm="Retire it" method="delete"
+                    <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete it" method="delete"
                                       :action="route('admin.courses.retire', ['courseId' => $course->id])">
-                        <p class="mb-0">It leaves the list of courses and is offered to no new class. The classes already made from it keep its name and everything they took from it.</p>
+                        <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already made from it keep its name and everything they took from it.</p>
                     </x-confirm-action>
                 @endif
             </x-slot:actions>
@@ -47,7 +47,7 @@
                     <dt class="col-7">Made</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>
                     <dt class="col-7">Last changed</dt><dd class="col-5"><x-moment :at="$course->updatedAt" /></dd>
                     @if ($course->retiredAt !== null)
-                        <dt class="col-7">Retired</dt><dd class="col-5"><x-moment :at="$course->retiredAt" /></dd>
+                        <dt class="col-7">Deleted</dt><dd class="col-5"><x-moment :at="$course->retiredAt" /></dd>
                     @endif
                 </dl>
             </x-card>

@@ -53,7 +53,7 @@ final class SearchWordsTest extends TestCase
             $this->assertNotSame('', SearchGroupWords::past($group));
         }
         $this->assertSame('Past', SearchGroupWords::past(SearchGroup::Events));
-        $this->assertSame('Retired', SearchGroupWords::past(SearchGroup::Courses));
+        $this->assertSame('Deleted', SearchGroupWords::past(SearchGroup::Courses));
         $this->assertSame('Apps', SearchGroupWords::heading(SearchGroup::Clients), 'The admin menu calls clients apps.');
     }
 

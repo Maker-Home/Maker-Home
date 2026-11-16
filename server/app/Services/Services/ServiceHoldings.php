@@ -294,7 +294,7 @@ final readonly class ServiceHoldings
             if ($unit !== null) {
                 $stored = ServiceUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
                 if ($stored->isRetired() || $this->reader->heldUnitKeys([$stored->id]) !== []) {
-                    return new Refusal(RefusalCode::NoUnitFree, 'That unit is held already or retired.', 'A unit is held by one holding at most.', ['unit' => 'Held or retired.']);
+                    return new Refusal(RefusalCode::NoUnitFree, 'That unit is held already or deleted.', 'A unit is held by one holding at most.', ['unit' => 'Held or deleted.']);
                 }
             }
             $holding = new ServiceHolding([

@@ -3,7 +3,7 @@
     with its holding and whether that holding is paid through today, as readServiceUnit answers it. It names
     the unit's number, where it is and whether it is free, held or retired, and for a held one the holder, the
     service, whether it is paid and where the holding stands, with a link to the holding. $mayManage draws
-    Change, Retire for a unit nobody holds, and "It is empty" for a unit whose holding has ended or expired,
+    Change, Delete for a unit nobody holds, and "It is empty" for a unit whose holding has ended or expired,
     which sends $emptyKey once. Each "are you sure" is <x-confirm-action>.
 --}}
 @use('App\Http\Controllers\Admin\Services\ConfirmUnitEmpty')
@@ -55,9 +55,9 @@
                     </x-confirm-action>
                 @endif
                 @if ($unit->retiredAt === null && ! $unit->held)
-                    <x-confirm-action id="retireUnit" testid="retireUnit" label="Retire" title="Retire unit {{ $unit->number }}?" confirm="Retire it" method="delete"
+                    <x-confirm-action id="retireUnit" testid="retireUnit" label="Delete" title="Delete unit {{ $unit->number }}?" confirm="Delete it" method="delete"
                                       :action="route('admin.services.unit.retire', ['serviceUnitId' => $unit->id])">
-                        <p class="mb-0">It is not given out again, and its number can be given to another unit.</p>
+                        <p class="mb-0">It is kept in the history and can no longer be used. Its number can be given to another unit.</p>
                     </x-confirm-action>
                 @endif
             </div>

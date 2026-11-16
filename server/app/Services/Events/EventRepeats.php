@@ -78,15 +78,15 @@ final readonly class EventRepeats
         $facts = $this->book->factsOf($event);
         foreach ($this->categories->byKeys($facts->categoryKeys) as $category) {
             if ($category->retired) {
-                return EventBook::unknown('categoryIds', 'The event names a retired category: change its categories first.');
+                return EventBook::unknown('categoryIds', 'The event names a deleted category: change its categories first.');
             }
         }
         if ($facts->courseKey !== null && ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
-            return EventBook::unknown('courseId', 'The event\'s course is retired.');
+            return EventBook::unknown('courseId', 'The event\'s course is deleted.');
         }
         $place = EventBook::storedPlace($event);
         if ($place?->roomKey !== null && ($this->rooms->byKeys([$place->roomKey])[$place->roomKey] ?? null)?->retired !== false) {
-            return EventBook::unknown('place.roomId', 'The event\'s room is retired: give it another place first.');
+            return EventBook::unknown('place.roomId', 'The event\'s room is deleted: give it another place first.');
         }
         $shifts = $this->shifts($this->days->local($meetings[0]->starts_at), $pattern, $weeks, $times);
         if ($shifts instanceof Refusal) {

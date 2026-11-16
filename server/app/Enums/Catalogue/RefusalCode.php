@@ -576,8 +576,7 @@ enum RefusalCode: string
 
     /**
      * The tool or area is still in use, so it is not retired: an area or a tool not retired is inside the
-     * area, or hardware not retired is located at the tool or the area or was added for the area. Retire or
-     * move those first.
+     * area, or hardware not retired is located at the tool or the area. Retire or move those first.
      */
     case StillInUse = 'stillInUse';
 

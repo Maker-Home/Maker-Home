@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * status. The Areas page reads every area, as its forms do, and draws them as their tree, each under the
  * area it is inside, with its address, its stewards where the person may see who holds roles, and its
  * status. An area's steward is shown their own area and what is inside it alone, as the API answers. Add,
- * Edit and Retire are drawn where the person may manage them, and Take out of service and Return to
+ * Edit and Delete are drawn where the person may manage them, and Take out of service and Return to
  * service where they may mark them.
  */
 final readonly class ListPlaces

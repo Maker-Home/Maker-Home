@@ -142,7 +142,7 @@ final readonly class Tools
             if (Hardware::query()->where('tool_id', $stored->id)->whereNull('retired_at')->exists()) {
                 return new Refusal(
                     RefusalCode::StillInUse,
-                    'Hardware is still located at this tool. Move it or retire it first.',
+                    'Hardware is still located at this tool. Move it or delete it first.',
                     'Hardware that is not retired is located at the tool.',
                 );
             }

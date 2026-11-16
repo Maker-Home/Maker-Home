@@ -7456,7 +7456,7 @@ final readonly class ApiClient
      *
      * @param  HardwareType|null  $type  Only hardware of this type.
      * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
-     * @param  string|null  $areaId  Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, its tool's area, or the one it was added for where it is located nowhere.
+     * @param  string|null  $areaId  Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, or its tool's area.
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).

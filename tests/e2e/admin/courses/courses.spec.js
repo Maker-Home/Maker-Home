@@ -60,9 +60,9 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members only');
     await expect(page.getByTestId('courseWhoCanCome')).toContainText('Not at all');
 
-    await page.getByTestId('retireCourse').getByText('Retire', { exact: true }).click();
-    await page.getByRole('button', { name: 'Retire it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The course was retired.');
+    await page.getByTestId('retireCourse').getByText('Delete', { exact: true }).click();
+    await page.getByRole('button', { name: 'Delete it' }).click();
+    await expect(page.getByTestId('done')).toHaveText('The course was deleted.');
     await expect(page.getByTestId('retired')).toBeVisible();
     await expect(page.getByTestId('retireCourse')).toHaveCount(0);
 

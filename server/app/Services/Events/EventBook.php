@@ -150,7 +150,7 @@ final readonly class EventBook
             return $resolvedPlace;
         }
         if ($place === null && $resolvedPlace !== null && $resolvedPlace->roomKey !== null && ($this->rooms->byKeys([$resolvedPlace->roomKey])[$resolvedPlace->roomKey] ?? null)?->retired !== false) {
-            return self::unknown('place.roomId', 'The previous event\'s room is retired: send a place.');
+            return self::unknown('place.roomId', 'The previous event\'s room is deleted: send a place.');
         }
         $spans = $this->spansOf($meetings, $facts->lengthSeconds);
         if ($spans instanceof Refusal) {
@@ -795,11 +795,11 @@ final readonly class EventBook
     {
         foreach ($this->categories->byKeys($facts->categoryKeys) as $category) {
             if ($category->retired) {
-                return self::unknown('categoryIds', 'The previous event names a retired category: send categoryIds.');
+                return self::unknown('categoryIds', 'The previous event names a deleted category: send categoryIds.');
             }
         }
         if ($facts->courseKey !== null && ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
-            return self::unknown('courseId', 'The previous event\'s course is retired: send courseId.');
+            return self::unknown('courseId', 'The previous event\'s course is deleted: send courseId.');
         }
 
         return null;

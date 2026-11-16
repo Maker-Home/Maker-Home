@@ -101,7 +101,7 @@ final readonly class MailingListBook
                 return self::inChargeElsewhere();
             }
             if ($change->changesTheList() && $locked->retired_at !== null) {
-                return new Refusal(RefusalCode::Malformed, 'A retired list is not changed.', 'The list is retired.', ['retired' => 'The list is retired already.']);
+                return new Refusal(RefusalCode::Malformed, 'A deleted list is not changed.', 'The list is retired.', ['retired' => 'The list is deleted already.']);
             }
             if ($change->openToPublic === true && $locked->type !== MailingListType::Subscribed) {
                 return new Refusal(RefusalCode::Malformed, 'Only a list people join can be open to the public.', 'openToPublic is for a subscribed list.', ['openToPublic' => 'A computed list follows the roll, and nobody asks to join it.']);

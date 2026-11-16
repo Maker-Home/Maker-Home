@@ -79,9 +79,9 @@ for (const width of [null, NARROWEST]) {
         await checkAccessibility(page);
         const retire = page.getByTestId('retireUnit');
         await retire.locator('summary').click();
-        await retire.getByRole('button', { name: 'Retire it' }).click();
-        await expect(page.getByTestId('done')).toHaveText(`Unit ${number} was retired. It is not given out again.`);
-        await expect(page.getByTestId('unitRow').filter({ hasText: number })).toContainText('Retired');
+        await retire.getByRole('button', { name: 'Delete it' }).click();
+        await expect(page.getByTestId('done')).toHaveText(`Unit ${number} was deleted. It is not given out again.`);
+        await expect(page.getByTestId('unitRow').filter({ hasText: number })).toContainText('Deleted');
     });
 }
 

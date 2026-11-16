@@ -50,9 +50,9 @@ async function makeRenameAndRetire(page, what) {
     await expect(renamed).toHaveCount(1);
     await expect(page.getByTestId(what.row).filter({ hasText: what.name })).toHaveCount(0);
 
-    await renamed.locator('summary', { hasText: 'Retire' }).click();
+    await renamed.locator('summary', { hasText: 'Delete' }).click();
     await expect(modal).toBeVisible();
-    await expect(modal.getByRole('heading', { name: `Retire ${what.newName}?` })).toBeVisible();
+    await expect(modal.getByRole('heading', { name: `Delete ${what.newName}?` })).toBeVisible();
     await expect(modal.getByRole('link', { name: 'Keep it' })).toBeFocused();
     await checkAccessibility(page);
     await modal.getByRole('button', { name: what.retire }).click();
@@ -72,10 +72,10 @@ function roomWords() {
         newLabel: 'New room',
         save: 'Add the room',
         row: 'room',
-        retire: 'Retire the room',
+        retire: 'Delete the room',
         made: 'The room was added.',
         renamed: 'The room was renamed.',
-        retired: 'The room was retired. Events that name it keep its name.',
+        retired: 'The room was deleted. Events that name it keep its name.',
         name: ownWord('Aa room '),
         newName: ownWord('Aa room renamed '),
     };
@@ -92,10 +92,10 @@ function categoryWords() {
         newLabel: 'New category',
         save: 'Add the category',
         row: 'category',
-        retire: 'Retire the category',
+        retire: 'Delete the category',
         made: 'The category was added.',
         renamed: 'The category was renamed.',
-        retired: 'The category was retired. Events in it keep it.',
+        retired: 'The category was deleted. Events in it keep it.',
         name: ownWord('Aa category '),
         newName: ownWord('Aa category renamed '),
     };
@@ -172,9 +172,9 @@ test.describe('with script off', () => {
 
         const box = page.getByTestId('room').filter({ hasText: name }).getByTestId('retireRoom');
         await box.locator('summary').click();
-        await expect(box.getByRole('button', { name: 'Retire the room' })).toBeVisible();
-        await box.getByRole('button', { name: 'Retire the room' }).click();
-        await expect(page.getByTestId('done')).toHaveText('The room was retired. Events that name it keep its name.');
+        await expect(box.getByRole('button', { name: 'Delete the room' })).toBeVisible();
+        await box.getByRole('button', { name: 'Delete the room' }).click();
+        await expect(page.getByTestId('done')).toHaveText('The room was deleted. Events that name it keep its name.');
         await expect(page.getByTestId('room').filter({ hasText: name })).toHaveCount(0);
     });
 });

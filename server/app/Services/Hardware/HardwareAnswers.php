@@ -64,7 +64,7 @@ final readonly class HardwareAnswers
     public function of(array $hardware, Caller $caller): array
     {
         $facts = $this->hardware->factsOf($hardware);
-        (new Collection($hardware))->load(['tool.area', 'area', 'addedForArea']);
+        (new Collection($hardware))->load(['tool.area', 'area']);
         $starts = [];
         foreach ($hardware as $piece) {
             $start = $piece->limitArea();

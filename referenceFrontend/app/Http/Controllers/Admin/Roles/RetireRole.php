@@ -41,6 +41,6 @@ final readonly class RetireRole
             return $this->answers->actionRefused($retired, 'retireRole', ['roleId' => $roleId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.roles.index'), 'The role was retired.');
+        return $this->answers->done($this->urls->route('admin.roles.index'), 'The role was deleted.');
     }
 }

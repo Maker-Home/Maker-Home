@@ -53,7 +53,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Mill', 'Online', 'Never seen', 'Unknown']);
         $page->assertSeeInOrder(['New reader', 'Not set up', 'A set-up code works until', 'Set up']);
         $page->assertSeeInOrder(['Old door', 'Revoked', 'Last seen 2 hours ago', 'Unknown', 'Default', 'Set up']);
-        $page->assertSeeInOrder(['Gone reader', 'Retired']);
+        $page->assertSeeInOrder(['Gone reader', 'Deleted']);
         $page->assertSee('data-mh-read-again="5"', false)->assertSee('/assets/readAgain.js', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal', false);
         $page->assertDontSee('not built yet');
@@ -110,8 +110,10 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->choices();
         $form = $this->get('/admin/hardware/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Main building', 'Wood shop', 'Area', 'None', 'Main building', 'Wood shop', 'For hardware located nowhere: the area whose steward looks after it.']);
-        $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood shop", false)->assertDontSee('Old shop');
+        $form->assertSeeInOrder(['Where it is', 'None', 'Main building', 'Wood shop', 'Laser cutter', 'Spare saw', 'The area it is in, or the tool it is on.']);
+        $form->assertSee("\u{00A0}\u{00A0}\u{00A0}Wood shop", false)->assertSee("\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}\u{00A0}Laser cutter", false)->assertDontSee('Old shop');
+        $form->assertSee('value="tool:'.A::id('laser').'"', false)->assertSee('value="area:'.A::id('wood').'"', false);
+        $form->assertDontSee('name="areaId"', false)->assertDontSee('<optgroup', false);
         $form->assertSee('value="reader" checked', false)->assertSee('name="idempotencyKey"', false);
         $form->assertSee('<legend class="form-label required">Type</legend>', false);
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
@@ -162,7 +164,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
         $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is revoked and works no more. Set it up again to bring it back.');
-        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is retired. It works no more and stays on the list.');
+        $this->from('/admin/hardware')->delete('/admin/hardware/'.$id)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door was deleted. It works no more.');
     }
 
     public function test_the_screen_form_is_filled_in_and_sends_the_lines_in_their_order(): void
@@ -262,7 +264,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private function choices(): void
     {
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('laser', 'Laser cutter')]));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser cutter', ['id' => A::id('wood'), 'name' => 'Wood shop'])]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([
             PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'),
             PlaceScreensTest::area('main', 'Main building'),

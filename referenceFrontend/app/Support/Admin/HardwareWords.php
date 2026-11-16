@@ -51,7 +51,7 @@ final readonly class HardwareWords
             HardwareState::Offline => 'Offline',
             HardwareState::NotSetUp => 'Not set up',
             HardwareState::Revoked => 'Revoked',
-            HardwareState::Retired => 'Retired',
+            HardwareState::Retired => 'Deleted',
             default => Words::of($hardware->state),
         };
     }

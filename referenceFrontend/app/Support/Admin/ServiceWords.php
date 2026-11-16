@@ -139,7 +139,7 @@ final class ServiceWords
      */
     public static function unitState(ServiceUnit $unit): string
     {
-        return $unit->retiredAt !== null ? 'Retired' : ($unit->held ? 'Held' : 'Free');
+        return $unit->retiredAt !== null ? 'Deleted' : ($unit->held ? 'Held' : 'Free');
     }
 
     /**

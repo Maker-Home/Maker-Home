@@ -397,7 +397,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
         $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'))
-            ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'The course was retired.');
+            ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'The course was deleted.');
         $page = $this->get('/admin/courses/'.A::id('members'));
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->coursePath('members')));

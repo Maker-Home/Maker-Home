@@ -43,6 +43,6 @@ final readonly class RetireRoom
             return $this->answers->actionRefused($retired, 'retireRoom', ['roomId' => $roomId], $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.rooms.index'), 'The room was retired. Events that name it keep its name.');
+        return $this->answers->done($this->urls->route('admin.rooms.index'), 'The room was deleted. Events that name it keep its name.');
     }
 }

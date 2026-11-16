@@ -2,7 +2,7 @@
     The categories of event (App\Http\Controllers\Admin\EventCategories\ListEventCategories, EVT-29):
     $categories is a page of the API's list, by name, $cursor the page's cursor, and $mayManage whether the
     API says the person may make, rename and retire a category, which alone draws those buttons: the list
-    itself is public. New and Rename open their form's own page in a modal; Retire is an "are you sure" box
+    itself is public. New and Rename open their form's own page in a modal; Delete is an "are you sure" box
     that opens in place with script off. On a phone the table is a stack of blocks.
 --}}
 <x-layouts.admin title="Event categories">
@@ -37,9 +37,9 @@
                             <td>
                                 <div class="btn-list">
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.eventCategories.rename', ['eventCategoryId' => $category->id]) }}" data-mh-modal>Rename</a>
-                                    <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Retire" :title="'Retire '.$category->name.'?'" confirm="Retire the category"
+                                    <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete the category"
                                                       :action="route('admin.eventCategories.retire', ['eventCategoryId' => $category->id])" method="delete" small>
-                                        <p>Events in it keep it. It is no longer offered for a new event, and the calendar no longer offers it as a choice.</p>
+                                        <p>It is kept in the history and can no longer be used. Events in it keep it, and the calendar no longer offers it as a choice.</p>
                                     </x-confirm-action>
                                 </div>
                             </td>

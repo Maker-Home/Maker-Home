@@ -35,10 +35,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Tools');
         $page->assertSee('A tool is a machine that access is controlled to, such as a laser cutter.');
         $page->assertSeeInOrder(['Name', 'Area', 'Status']);
-        $page->assertSeeInOrder(['Laser cutter', 'Wood room', 'In service', 'Edit', 'Take out of service', 'Retire']);
+        $page->assertSeeInOrder(['Laser cutter', 'Wood room', 'In service', 'Edit', 'Take out of service', 'Delete']);
         $page->assertSeeInOrder(['Table saw', 'None', 'Out of service', 'Blade being replaced', 'Since', 'Return to service']);
         $page->assertSeeInOrder(['Planer', 'Out of service', 'because Wood shop is', 'Dust collector off', 'Take out of service']);
-        $page->assertSeeInOrder(['Old drill', 'Retired']);
+        $page->assertSeeInOrder(['Old drill', 'Deleted']);
         $page->assertSee('href="http://localhost/admin/tools/new" data-mh-modal', false);
         $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="retirePlace"'), 'A retired tool is offered nothing.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="returnToService"'), 'Return to service is offered for a mark of the tool\'s own alone.');
@@ -237,11 +237,11 @@ final class PlaceScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage']);
         $id = A::id('laser');
-        $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or retire it first.'));
+        $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
 
         $this->from('/admin/tools')->delete('/admin/tools/'.$id)->assertRedirect('/admin/tools');
-        $this->get('/admin/tools')->assertSee('Hardware is still located at this tool. Move it or retire it first.');
+        $this->get('/admin/tools')->assertSee('Hardware is still located at this tool. Move it or delete it first.');
     }
 
     public function test_giving_a_role_offers_limited_to_everything_or_one_area_and_sends_the_limit(): void
@@ -262,18 +262,18 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => A::id('wood')]], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/givenRoles')[0]['body']);
     }
 
-    public function test_moving_hardware_offers_the_tools_and_areas_and_asks_the_reauthentication(): void
+    public function test_moving_hardware_offers_each_area_with_its_tools_beneath_it_and_asks_the_reauthentication(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['location' => ['type' => 'area', 'id' => A::id('door'), 'name' => 'Main building']] + self::piece('front', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter', ['id' => A::id('door'), 'name' => 'Main building'])]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('door', 'Main building')]));
 
         $form = $this->get('/admin/hardware/'.$id.'/location');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', 'Location', 'None', 'Tools', 'Laser cutter', 'Areas', 'Main building']);
+        $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', 'Where it is', 'None', 'Main building', "\u{00A0}\u{00A0}\u{00A0}Laser cutter"]);
         $form->assertSee('value="area:'.A::id('door').'" selected', false);
         $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
         $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser')], 'setHardwareLocation', ['hardwareId' => $id])

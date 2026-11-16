@@ -327,6 +327,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->callOperation('PATCH', $path, [], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'lamp'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'place' => 'x'], $admin['headers'])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(1, $this->hardwareEntries($reader['id'], 'updated'), 'The name, once.');
     }

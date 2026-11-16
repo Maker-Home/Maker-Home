@@ -19,7 +19,7 @@
 @endphp
 <x-layouts.admin :title="$place->name">
     <x-page-header :title="$place->name">
-        {{ PlaceWords::noun($place->type) }}{{ $place->retired ? ', retired' : '' }}.
+        {{ PlaceWords::noun($place->type) }}{{ $place->retired ? ', deleted' : '' }}.
         @if (! $place->retired && ($mayManage || $mayMark))
             <x-slot:actions>
                 @if ($mayManage)

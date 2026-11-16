@@ -1,11 +1,11 @@
 {{--
-    The status of a tool or an area, on its list and its page ($place, a PlaceShown): Retired, In service,
+    The status of a tool or an area, on its list and its page ($place, a PlaceShown): Deleted, In service,
     or Out of service with the reason of the mark in force and since when. A mark taken from an area above
     reads "Out of service because Wood shop is". $long adds what a scan there meets.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @if ($place->retired)
-    Retired
+    Deleted
 @elseif ($place->inService)
     In service
 @else

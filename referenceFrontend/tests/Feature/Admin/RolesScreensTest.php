@@ -110,7 +110,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertSee('value="Employee"', false)->assertSee('value="members.secondFactor.reset" checked', false);
         $page->assertSee('name="levels[members]" value="work" checked', false)->assertDontSee('<select', false);
         $page->assertSee('Sample Holder')->assertSee('10 Jan 2030, 12:00 UTC');
-        $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Retire the role</summary>', false);
+        $page->assertSee('data-testid="retireRole"', false)->assertSee('<summary class="btn btn-outline-danger">Delete the role</summary>', false);
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
     }
 
@@ -196,7 +196,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $roleId = A::id('front');
         $this->api->answer('DELETE', '/api/v1/roles/'.$roleId, 204);
 
-        $this->delete('/admin/roles/'.$roleId)->assertRedirect('/admin/roles')->assertSessionHas(AdminFeedback::DONE, 'The role was retired.');
+        $this->delete('/admin/roles/'.$roleId)->assertRedirect('/admin/roles')->assertSessionHas(AdminFeedback::DONE, 'The role was deleted.');
     }
 
     public function test_the_catalogue_shows_each_permission_and_links_to_who_holds_it(): void

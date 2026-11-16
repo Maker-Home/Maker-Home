@@ -24,8 +24,10 @@ use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
+use App\Support\People\PostalAddress;
 use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\Refusal;
+use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -104,7 +106,10 @@ final readonly class AccessBenchFixture
      */
     public const array BUILDING_NETWORK = ['127.0.0.0/8', '::1', '192.0.2.1/8', '192.0.2.1/12', '192.0.2.1/16', 'fc00::/7'];
 
-    /** The sample building, the area at the top that every sample area is inside, where the bench reader is placed. */
+    /** The sample site, the one area at the top, which every other sample area is inside. */
+    public const string SITE = SampleSetWords::SITE;
+
+    /** The sample building, inside the site, where the bench reader is placed. */
     public const string READER_AREA = 'Main building';
 
     /**
@@ -206,15 +211,17 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Make the sample building, the areas inside it and their tools where the first sample area is not
-     * there yet, and place the bench reader at the building, its way in.
+     * Make the sample site with its address, the building inside it, the areas inside that and their
+     * tools where the first sample area is not there yet, and place the bench reader at the building, its
+     * way in.
      */
     private function places(): void
     {
         if ($this->areas->named(array_keys(self::PLACES)[1]) !== null) {
             return;
         }
-        $building = self::accepted($this->areas->create(self::READER_AREA, null, null));
+        $site = self::accepted($this->areas->create(self::SITE, null, self::siteAddress()));
+        $building = self::accepted($this->areas->create(self::READER_AREA, $site, null));
         foreach (self::PLACES as $areaName => $inside) {
             $area = self::accepted($this->areas->create($areaName, $building, null));
             foreach ($inside as $roomName => $tools) {
@@ -229,6 +236,16 @@ final readonly class AccessBenchFixture
         if ($reader !== null) {
             self::accepted($this->hardware->setLocation($reader, self::accepted($this->areas->inUseForUpdate($building->public_id))));
         }
+    }
+
+    /**
+     * The sample site's address, which every sample area inside it takes.
+     */
+    public static function siteAddress(): PostalAddress
+    {
+        $words = SampleSetWords::SITE_ADDRESS;
+
+        return new PostalAddress($words['lines'], $words['city'], $words['region'], $words['postalCode'], $words['country']);
     }
 
     /**

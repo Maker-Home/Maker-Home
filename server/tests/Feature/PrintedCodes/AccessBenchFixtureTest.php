@@ -109,17 +109,21 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareType::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->typeOf(), $reader->screen()->layout]);
         $this->assertSame(AccessBenchFixture::SCREEN_VALUES, $reader->screen()->values);
-        $this->assertSame([AccessBenchFixture::READER_AREA, null], [$reader->area?->name, $reader->area?->parent_id], 'The bench reader is placed at the building, an area at the top.');
+        $this->assertSame(AccessBenchFixture::READER_AREA, $reader->area?->name, 'The bench reader is placed at the building.');
     }
 
-    public function test_the_sample_load_adds_a_building_with_nine_areas_inside_it_and_twelve_tools(): void
+    public function test_the_sample_load_adds_a_site_with_its_address_a_building_inside_it_with_nine_areas_inside_that_and_twelve_tools(): void
     {
         $this->runCommand('mh:db:load-samples');
         $areas = $this->app->make(Areas::class);
 
+        $site = $areas->named(AccessBenchFixture::SITE);
+        $this->assertNotNull($site);
+        $this->assertNull($site->parent_id, 'The site is at the top.');
+        $this->assertEquals(AccessBenchFixture::siteAddress(), $site->ownAddress());
         $building = $areas->named(AccessBenchFixture::READER_AREA);
         $this->assertNotNull($building);
-        $this->assertNull($building->parent_id, 'The building is at the top.');
+        $this->assertSame($site->id, $building->parent_id, 'The building is inside the site.');
         foreach (AccessBenchFixture::PLACES as $name => $inside) {
             $area = $areas->named($name);
             $this->assertNotNull($area, $name);
@@ -134,6 +138,8 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         $page = $this->app->make(Tools::class)->page(new PageRequest(null, 200), $areas->keysWithin([$building->public_id]), null, null);
         $this->assertInstanceOf(Page::class, $page);
         $this->assertSame(count($tools), count($page->items), 'Every sample tool is in an area inside the building.');
+        $this->assertSame(4, count($areas->named('Wood room')?->chain()->areas ?? []), 'A room is on the fourth level, the deepest.');
+        $this->assertSame($site->id, $areas->named('Wood room')?->chain()->addressHolder()?->id, 'A room takes the site\'s address.');
     }
 
     public function test_after_the_sample_load_the_bench_readers_key_reads_its_state_from_a_development_sites_network(): void

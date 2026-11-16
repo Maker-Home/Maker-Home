@@ -19,7 +19,7 @@ final readonly class Hardware
      * @param  \DateTimeImmutable  $createdAt  When it was added.
      * @param  HardwareType|string  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
-     * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, its tool's area, or, located nowhere, the area it was added for; null for none. Derived.
+     * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  string|null  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service.
      * @param  HardwareState|string  $state  Where it stands. Derived.

@@ -34,7 +34,7 @@
                     <tr data-testid="unitRow">
                         <td><a href="{{ route('admin.services.unit', ['serviceUnitId' => $unit->id]) }}" data-testid="unitNumber">{{ $unit->number }}</a></td>
                         <td>{{ $unit->location }}</td>
-                        <td><span @class(['badge', 'bg-success-lt' => ServiceWords::unitState($unit) === 'Free', 'bg-info-lt' => ServiceWords::unitState($unit) === 'Held', 'bg-secondary-lt' => ServiceWords::unitState($unit) === 'Retired']) data-testid="unitStatus">{{ ServiceWords::unitState($unit) }}</span></td>
+                        <td><span @class(['badge', 'bg-success-lt' => ServiceWords::unitState($unit) === 'Free', 'bg-info-lt' => ServiceWords::unitState($unit) === 'Held', 'bg-secondary-lt' => ServiceWords::unitState($unit) === 'Deleted']) data-testid="unitStatus">{{ ServiceWords::unitState($unit) }}</span></td>
                         <td>
                             @if ($holding !== null)
                                 <a href="{{ route('admin.services.holding', ['serviceHoldingId' => $holding->id]) }}" data-testid="unitHolder">{{ $holding->holder->name }}</a>

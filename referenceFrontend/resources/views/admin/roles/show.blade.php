@@ -12,8 +12,8 @@
         Made {{ $moments->show($role->createdAt) }}. Last changed {{ $moments->show($role->updatedAt) }}.
         @if ($mayChange)
             <x-slot:actions>
-                <x-confirm-action id="retireRole" testid="retireRole" label="Retire the role" :title="'Retire '.$role->name.'?'" confirm="Retire" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete">
-                    <p class="mb-0">The role can no longer be given to anyone. A role that someone still has cannot be retired: end it for each person first. You may be asked to confirm it is you.</p>
+                <x-confirm-action id="retireRole" testid="retireRole" label="Delete the role" :title="'Delete '.$role->name.'?'" confirm="Delete" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete">
+                    <p class="mb-0">It is kept in the history and can no longer be given to anyone. A role that someone still has cannot be deleted: end it for each person first. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
             </x-slot:actions>
         @endif

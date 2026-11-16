@@ -235,6 +235,6 @@ final readonly class PageFiles
      */
     public static function retired(): Refusal
     {
-        return new Refusal(RefusalCode::PageRetired, 'This page is retired, so it is changed no more.', 'The page was retired; it takes no change and no file.');
+        return new Refusal(RefusalCode::PageRetired, 'This page is deleted, so it is changed no more.', 'The page was retired; it takes no change and no file.');
     }
 }

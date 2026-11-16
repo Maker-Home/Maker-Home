@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
  * Locate a piece of hardware nowhere (docs/design.md HW-5, SEC-59): its key then reaches no tool and no
  * area, and the key itself is not touched. An admin presses Move on the Hardware page and chooses
  * nowhere. It asks a recent reauthentication, and the permission both for the piece as it stands and for the piece
- * as it will stand, under the area it was added for, so an area's steward does not move hardware out of
- * their area. A piece located nowhere is answered as it is. A retired piece takes no move.
+ * as it will stand, in no area, which is the permission for every record, so an area's steward does not
+ * move hardware out of their area. A piece located nowhere is answered as it is. A retired piece takes no move.
  */
 final readonly class ClearHardwareLocation
 {
@@ -38,14 +38,13 @@ final readonly class ClearHardwareLocation
      *
      * @param  Request  $request  The call, which carries the caller.
      * @param  HardwareRecord  $hardwareId  The piece the path named.
-     * @return Hardware|Refusal A refusal with code `permissionMissing` or `notFound` where the caller does
-     *                          not reach the piece as it would stand, or `notFound` for a piece that is
-     *                          retired.
+     * @return Hardware|Refusal A refusal with code `permissionMissing` where the caller does not reach
+     *                          the piece as it would stand, or `notFound` for a piece that is retired.
      */
     public function __invoke(Request $request, HardwareRecord $hardwareId): Hardware|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->places->mayLeaveNowhere($caller, $hardwareId);
+        $may = $this->places->mayPlaceNowhere($caller);
         if ($may instanceof Refusal) {
             return $may;
         }

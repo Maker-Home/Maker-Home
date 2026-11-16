@@ -177,7 +177,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=course');
 
         self::assertAdminPage($page);
-        $this->assertSame(['Second kept', 'Fourth kept', 'First gone Retired'], self::texts($page, '[data-testid="searchResult"]'));
+        $this->assertSame(['Second kept', 'Fourth kept', 'First gone Deleted'], self::texts($page, '[data-testid="searchResult"]'));
         $this->assertSame(['See all courses'], self::texts($page, '[data-testid="searchSeeAll"]'));
     }
 
@@ -340,7 +340,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=old');
 
         self::assertAdminPage($page);
-        $this->assertSame(['Past', 'Retired'], self::texts($page, '[data-testid="searchLinePast"]'));
+        $this->assertSame(['Past', 'Deleted'], self::texts($page, '[data-testid="searchLinePast"]'));
         $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-mh-search-result data-testid="searchResult"  data-past >', false);
         $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/admin/courses/'.A::id('kept').'" data-mh-search-result data-testid="searchResult" >', false);
     }

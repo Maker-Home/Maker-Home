@@ -153,7 +153,7 @@ final class ServicesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Units of Storage tote', '3 of 10 free', 'Add a unit']);
         $page->assertSeeInOrder(['data-testid="unitNumber">14<', 'Rack B', 'data-testid="unitStatus">Held<', 'data-testid="unitHolder">Sample Member<', 'Active', 'data-testid="changeUnit"',
-            'data-testid="unitNumber">15<', 'data-testid="unitStatus">Free<', 'data-testid="unitNumber">9<', 'data-testid="unitStatus">Retired<'], false);
+            'data-testid="unitNumber">15<', 'data-testid="unitStatus">Free<', 'data-testid="unitNumber">9<', 'data-testid="unitStatus">Deleted<'], false);
         $page->assertDontSee('Earlier Holder');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="changeUnit"'), 'A retired unit is not changed.');
         $calls = $this->api->callsTo('GET', '/api/v1/serviceHoldings');
@@ -261,16 +261,16 @@ final class ServicesScreensTest extends AdminScreenTestCase
         $this->get('/admin/services/units/'.$unitId)->assertSee('data-testid="retireUnit"', false)->assertSee('data-testid="unitState">Free<', false);
         $this->api->answer('DELETE', '/api/v1/serviceUnits/'.$unitId, 200, S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]));
         $this->delete('/admin/services/units/'.$unitId)->assertRedirect('/admin/services/'.A::id('tote').'/units');
-        $this->assertSame('Unit 14 was retired. It is not given out again.', session('admin.done'));
+        $this->assertSame('Unit 14 was deleted. It is not given out again.', session('admin.done'));
     }
 
     public function test_retiring_a_held_unit_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(['members.serviceUnit.manage']);
         $unitId = A::id('unit');
-        $this->api->answer('DELETE', '/api/v1/serviceUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is held, so it is retired only once it is given up and found empty.'));
+        $this->api->answer('DELETE', '/api/v1/serviceUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is held, so it is deleted only once it is given up and found empty.'));
         $this->api->answer('GET', '/api/v1/serviceUnits/'.$unitId, 200, ['unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
-        $this->assertBackWithRefusal($this->delete('/admin/services/units/'.$unitId), '/admin/services/units/'.$unitId, 'This unit is held, so it is retired only once it is given up and found empty.');
+        $this->assertBackWithRefusal($this->delete('/admin/services/units/'.$unitId), '/admin/services/units/'.$unitId, 'This unit is held, so it is deleted only once it is given up and found empty.');
     }
 
     public function test_who_holds_what_lists_each_holding_and_sends_the_filters_chosen(): void

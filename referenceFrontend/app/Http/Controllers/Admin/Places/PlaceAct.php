@@ -48,7 +48,7 @@ final readonly class PlaceAct
         }
 
         return $retiring
-            ? $this->answers->done($this->urls->route($routes.'index'), PlaceWords::noun($type).' retired. It stays on the list as retired.')
+            ? $this->answers->done($this->urls->route($routes.'index'), PlaceWords::noun($type).' deleted. It is kept in the history and can no longer be used.')
             : $this->answers->done($this->urls->route($routes.'show', ['placeId' => $placeId]), 'Back in service. Scans there are checked as usual.');
     }
 }

@@ -13,7 +13,8 @@ use App\Models\IntegrationKeys\IntegrationKey;
  * Locating hardware (docs/design.md HW-5, SEC-59, R605): a piece is located at a tool or an area, moved and
  * cleared, its key unchanged, behind a recent reauthentication; at most eight pieces are located at one place; a
  * retired place is not found; and a tool's read carries the pieces located there while a row of the list
- * does not, and leaves them out for a caller who may not see hardware.
+ * does not, and leaves them out for a caller who may not see hardware. The area a piece belongs to is
+ * worked out from where it is, each time (P6).
  */
 final class HardwareLocationTest extends AreasTestCase
 {
@@ -39,6 +40,26 @@ final class HardwareLocationTest extends AreasTestCase
         $this->assertNotNull($keyAfter);
         $this->assertSame([null, $keyBefore->secret_hash], [$keyAfter->revoked_at, $keyAfter->secret_hash], 'The key is the same key throughout.');
         $this->current($reader['key'])->assertStatus(200);
+    }
+
+    public function test_the_area_a_piece_belongs_to_follows_where_it_is_and_is_kept_nowhere(): void
+    {
+        $admin = $this->manager();
+        $first = $this->area($admin['headers']);
+        $second = $this->area($admin['headers']);
+        $toolId = $this->tool($admin['headers'], $first);
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser reader', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
+        $this->assertAnswersAsDeclared($added);
+        $pieceId = (string) $added->json('hardware.id');
+        $this->assertSame($first, $added->json('hardware.area.id'), 'The area its tool is in.');
+        $this->assertNull($this->stored(Hardware::class)->where('public_id', $pieceId)->value('added_for_area_id'), 'No area is kept apart.');
+
+        $this->callOperation('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $second], $admin['headers'])->assertStatus(200);
+        $this->assertSame($second, $this->callOperation('GET', '/api/v1/hardware/'.$pieceId, headers: $admin['headers'])->json('area.id'), 'It follows its tool.');
+        $this->assertSame([$pieceId], $this->ids($this->callOperation('GET', '/api/v1/hardware?areaId='.$second, headers: $admin['headers'])));
+        $this->locate($admin['headers'], $pieceId, 'area', $first)->assertStatus(200)->assertJsonPath('area.id', $first);
+        $this->callOperation('DELETE', '/api/v1/hardware/'.$pieceId.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
+        $this->callOperation('DELETE', '/api/v1/areas/'.$first, headers: $admin['headers'])->assertStatus(200);
     }
 
     public function test_moving_asks_a_recent_reauthentication_and_a_retired_place_or_piece_is_refused(): void

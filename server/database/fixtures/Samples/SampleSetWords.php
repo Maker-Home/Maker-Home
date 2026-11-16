@@ -31,6 +31,12 @@ final class SampleSetWords
         'organizationIntroduction' => 'Open Make Night is every Tuesday evening, and anyone can come.',
     ];
 
+    /** The sample site, the one area at the top, which every other sample area is inside. */
+    public const string SITE = '4931 W Nassau';
+
+    /** The sample site's address, which every sample area inside it takes: its lines, city, region, postal code and country. */
+    public const array SITE_ADDRESS = ['lines' => ['4931 W. Nassau St.'], 'city' => 'Tampa', 'region' => 'FL', 'postalCode' => '33607', 'country' => 'US'];
+
     /** The rooms in use, by the key the event rows name them by. */
     public const array ROOMS = [
         'orangeDoor' => 'Orange door, 4931',

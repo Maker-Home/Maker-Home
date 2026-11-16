@@ -56,7 +56,7 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Saw', 'areaId' => $shopId], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
-    public function test_an_area_inside_a_tool_in_it_hardware_at_it_and_hardware_added_for_it_each_keep_it_from_being_retired(): void
+    public function test_an_area_inside_a_tool_in_it_and_hardware_at_it_each_keep_it_from_being_retired(): void
     {
         $admin = $this->manager();
         $cases = [
@@ -68,7 +68,6 @@ final class AreaOperationsTest extends AreasTestCase
 
                 return '/api/v1/hardware/'.$reader['id'];
             },
-            'hardware added for it' => fn (string $areaId): string => '/api/v1/hardware/'.$this->callOperation('POST', '/api/v1/hardware', ['name' => 'Spare '.$areaId, 'type' => 'reader', 'areaId' => $areaId], $admin['headers'])->assertStatus(201)->json('hardware.id'),
         ];
         foreach ($cases as $case => $make) {
             $areaId = $this->area($admin['headers']);

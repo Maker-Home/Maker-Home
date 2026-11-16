@@ -112,7 +112,7 @@ final readonly class ServiceUnits
             $stored = ServiceUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             if (! $stored->isRetired()) {
                 if ($this->occupancy->heldOf([$stored]) !== []) {
-                    return new Refusal(RefusalCode::UnitHeld, 'This unit is held, so it is retired only once it is given up and found empty.', 'The unit is held.');
+                    return new Refusal(RefusalCode::UnitHeld, 'This unit is held, so it is deleted only once it is given up and found empty.', 'The unit is held.');
                 }
                 $stored->setAttribute('retired_at', $this->days->now());
                 $stored->save();

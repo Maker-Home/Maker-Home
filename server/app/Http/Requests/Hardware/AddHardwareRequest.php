@@ -14,15 +14,15 @@ use App\Support\Hardware\HardwareFields;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of adding a piece of hardware (docs/design.md D38, R586, HW-5): what it is called, its type,
- * and where it is located and the area it is added for, each if wanted.
+ * The input of adding a piece of hardware (docs/design.md D38, R586, HW-5, P6): what it is called, its
+ * type, and where it is located, if wanted. The area it belongs to is not sent: it follows from where it
+ * is located.
  */
 #[Describes('What the hardware is called, as people there know it.', field: 'name')]
 #[Describes('Its type, which says what its key may do and where it may be located. It is not changed afterwards.', field: 'type')]
-#[Describes('Where it is located, a tool or an area its type allows, which the caller must reach. Left out for nowhere.', field: 'location')]
+#[Describes('Where it is located, a tool or an area its type allows, which the caller must reach. The area it belongs to follows from it: the area itself, or the tool\'s area. Left out for nowhere, which makes it a system admin\'s alone.', field: 'location')]
 #[Describes('What type of place it is located at.', field: 'location.type')]
 #[Describes('The id of that tool or area.', field: 'location.id')]
-#[Describes('The area it is added for, by its id, which the caller must reach: for hardware located nowhere, the area whose steward looks after it. Left out for its location\'s area where it has one, or for none, which makes it a system admin\'s alone.', field: 'areaId')]
 #[Example(['name' => 'Laser 1', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => 'Kq7mZx2NvR9tLb4WpY8sHd']])]
 final class AddHardwareRequest extends ApiRequest
 {
@@ -40,7 +40,6 @@ final class AddHardwareRequest extends ApiRequest
             'location' => ['sometimes', 'array', 'min:1'],
             'location.type' => ['required_with:location', Rule::enum(HardwareLocationType::class)],
             'location.id' => ['required_with:location', 'string', PlaceFields::ID_PATTERN],
-            'areaId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
         ];
     }
 
@@ -68,16 +67,6 @@ final class AddHardwareRequest extends ApiRequest
     public function locationId(): ?string
     {
         $id = $this->validated('location.id');
-
-        return is_string($id) ? $id : null;
-    }
-
-    /**
-     * The area it is added for; null where none is named.
-     */
-    public function areaId(): ?string
-    {
-        $id = $this->validated('areaId');
 
         return is_string($id) ? $id : null;
     }
