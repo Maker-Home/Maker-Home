@@ -7,6 +7,7 @@ namespace App\Http\Resources\PaymentReports;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
@@ -43,6 +44,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it.
      * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits.
+     * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -62,6 +64,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $movesPaidThroughBack,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
     ) {}
 
     /**
@@ -92,6 +95,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
             $order->moves_paid_through_back,
             $view->orderedBy,
             $view->confirmedBy,
+            $order->reported_outcome,
         );
     }
 

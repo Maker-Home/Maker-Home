@@ -23,9 +23,11 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
 use App\Services\Ledger\LedgerReader;
+use App\Services\PaymentReports\KeptPaymentReports;
 use App\Services\PaymentReports\PaymentReportTaker;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
+use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Queues\QueueDeclarations;
@@ -110,6 +112,40 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
 
         $this->assertSame($kept + 1, $this->kept(), 'The dispute is matched and no longer kept.');
         $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', 'fake-dp-early')->count());
+    }
+
+    public function test_a_report_kept_behind_five_hundred_that_never_match_is_still_matched(): void
+    {
+        $plugin = $this->fakePlugin();
+        $payer = $this->people->person();
+        $this->savedFake($payer, $plugin);
+        $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
+        $this->work();
+        $kept = $this->app->make(KeptPaymentReports::class);
+        for ($i = 0; $i < 500; $i++) {
+            $kept->keep($plugin, $this->disputeReport('fake-ch-never-'.$this->unknownId()->value, PaymentDisputeState::Opened, '-1 minute'));
+        }
+        $kept->keep($plugin, $this->disputeReport('fake-ch-'.$charge->public_id, PaymentDisputeState::Opened, '-1 minute'));
+
+        $this->app->make(PaymentReportTaker::class)->takeKeptAgain();
+
+        $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', 'fake-dp-'.$charge->public_id)->count(), 'The 501st row is taken again and matches.');
+    }
+
+    public function test_a_report_kept_past_its_age_is_let_go(): void
+    {
+        $plugin = $this->fakePlugin();
+        $report = $this->disputeReport('fake-ch-never-'.$this->unknownId()->value, PaymentDisputeState::Opened, '-1 minute');
+        $this->app->make(KeptPaymentReports::class)->keep($plugin, $report);
+        $mine = static fn (): int => DB::table('unmatched_payment_reports')->where('company_reference', $report->companyReference)->count();
+        $this->travel(PaymentReportsSettings::DEFAULT_KEPT_SECONDS - 60)->seconds();
+        $this->app->make(PaymentReportTaker::class)->takeKeptAgain();
+        $this->assertSame(1, $mine(), 'Still inside its age.');
+
+        $this->travel(120)->seconds();
+        $this->app->make(PaymentReportTaker::class)->takeKeptAgain();
+
+        $this->assertSame(0, $mine());
     }
 
     public function test_a_report_of_a_method_is_never_kept_and_never_writes_its_token(): void

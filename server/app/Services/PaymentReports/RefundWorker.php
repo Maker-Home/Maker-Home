@@ -154,13 +154,18 @@ final readonly class RefundWorker
      * Settle a stuck refund by hand, as an admin states the payment company's own records show it: given
      * back, with the company's id for the refund and the day, is recorded exactly as the worker records a
      * refund that succeeded; not given back is recorded as failed, which frees what it held of the payment.
-     * Called in the operation's transaction, under the acting admin.
+     * A refund settled already that a report of the company contradicts is settled too, and what the report
+     * said is cleared: given back, for one that failed, is recorded as the worker records one that
+     * succeeded. Not given back, for one that succeeded, leaves the refund on the ledger as it is, since the
+     * ledger has no row that takes a refund back, and is logged. Called in the operation's transaction,
+     * under the acting admin.
      *
      * @param  RefundOrder  $order  The order.
      * @param  ?string  $companyReference  The company's own id for the refund; null for one not given back.
      * @param  ?string  $givenBackOn  The day it went back, `Y-m-d`; null for one not given back.
      * @return RefundOrder|Refusal The order as it now stands. A refusal with code `refundNotStuck` for one
-     *                             not sent or pending past the age, or that the worker is working now.
+     *                             not sent or pending past the age and that no report contradicts, or that
+     *                             the worker is working now.
      *
      * @throws \LogicException Outside a transaction, or for a reference given without its day.
      */
@@ -178,6 +183,18 @@ final readonly class RefundWorker
         }
         $this->lockPayer($order);
         $fresh = $this->fresh($order);
+        if ($fresh->reported_outcome !== null && in_array($fresh->state, [PaymentReportsRefundState::Succeeded, PaymentReportsRefundState::Failed], true)) {
+            if ($companyReference !== null && $givenBackOn !== null && $fresh->state === PaymentReportsRefundState::Failed) {
+                $this->succeeded($fresh, $companyReference, $givenBackOn, self::BY_HAND_DETAIL);
+                $fresh = $this->fresh($fresh);
+            } elseif ($companyReference === null && $fresh->state === PaymentReportsRefundState::Succeeded) {
+                $this->log->warning('A refund recorded as given back was settled by hand as not given back; the ledger keeps its refund', ['refundOrderId' => $fresh->public_id]);
+            }
+            $fresh->fill(['reported_outcome' => null, 'reported_at' => null]);
+            $fresh->save();
+
+            return $this->fresh($fresh);
+        }
         if (! $this->isStuck($fresh)) {
             return $notStuck;
         }

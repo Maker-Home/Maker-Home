@@ -26,6 +26,7 @@ final readonly class PaymentsCharge
      * @param  string|null  $paymentId  The payment it made on the ledger; null unless it succeeded.
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.
      * @param  string|null  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
+     * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         public string $id,
@@ -40,6 +41,7 @@ final readonly class PaymentsCharge
         public ?string $paymentId,
         public PaymentFailureReason|string|null $failureReason,
         public ?string $orderedByPersonId,
+        public PaymentOutcome|string|null $reportedOutcome,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class PaymentsCharge
             paymentId: (Decode::field($data, 'paymentId')) === null ? null : Decode::asString(Decode::field($data, 'paymentId')),
             failureReason: (Decode::field($data, 'failureReason')) === null ? null : Decode::caseOrValue(PaymentFailureReason::class, Decode::asString(Decode::field($data, 'failureReason'))),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
+            reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
         );
     }
 
@@ -87,6 +90,7 @@ final readonly class PaymentsCharge
         $fields['paymentId'] = $this->paymentId;
         $fields['failureReason'] = $this->failureReason === null ? null : ($this->failureReason instanceof PaymentFailureReason ? $this->failureReason->value : $this->failureReason);
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
+        $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
 
         return $fields;
     }

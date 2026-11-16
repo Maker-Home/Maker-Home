@@ -16,6 +16,7 @@ use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -28,7 +29,8 @@ use Psr\Log\LoggerInterface;
  * PAY-48): removing a method's token at its payment company, and reading a method handed over by its new token.
  * Each holds the record's named lock for its whole work and calls the plugin outside any transaction.
  *
- * A removal commits `sending` first and `done` once the plugin answers that the payment company no longer holds the
+ * A removal names a saved method, or the plugin and the token of one a checkout saved at the company and
+ * that was refused here. A removal commits `sending` first and `done` once the plugin answers that the payment company no longer holds the
  * token. An outcome that is not known leaves it in `sending`, and it is sent again later, since removing a
  * token a payment company no longer holds answers the same. A refusal says nothing was done and puts it back as
  * ordered; one for any reason but `unavailable` is logged at error, for an admin, since it will not
@@ -74,15 +76,19 @@ final readonly class MethodWorker
     {
         $this->locked('payments.removal.'.$removalId, function () use ($removalId): void {
             $removal = MethodRemoval::query()->where('public_id', $removalId)->first();
-            $method = $this->methods->byKey($removal?->payment_method_id);
-            if ($removal === null || $method === null || $removal->state === PaymentsRemovalState::Done) {
+            if ($removal === null || $removal->state === PaymentsRemovalState::Done) {
                 return;
             }
-            $payments = $this->plugin($method, PluginWork::Ongoing);
+            $method = $this->methods->byKey($removal->payment_method_id);
+            $installed = $method !== null ? $this->methods->pluginOf($method) : ($removal->plugin_id === null ? null : $this->methods->installedPlugin($removal->plugin_id));
+            if ($method === null && $removal->plugin_id === null) {
+                return;
+            }
+            $payments = $this->handed($installed, PluginWork::Ongoing, ['methodRemovalId' => $removal->public_id]);
             if ($payments === null) {
                 return;
             }
-            $token = $this->methods->tokenOf($method);
+            $token = $this->methods->tokenOfRemoval($removal);
             $this->database->transaction(function () use ($removal): void {
                 $fresh = MethodRemoval::query()->whereKey($removal->id)->lockForUpdate()->firstOrFail();
                 $fresh->fill(['state' => PaymentsRemovalState::Sending, 'sent_at' => $this->clock->now()]);
@@ -186,10 +192,21 @@ final readonly class MethodWorker
      */
     private function plugin(PaymentMethod $method, PluginWork $work): ?GuardedPaymentPlugin
     {
-        $installed = $this->methods->pluginOf($method);
+        return $this->handed($this->methods->pluginOf($method), $work, ['paymentMethodId' => $method->public_id]);
+    }
+
+    /**
+     * An installed plugin, guarded, for some work; null, logged, where it is not handed out now.
+     *
+     * @param  ?InstalledPlugin  $installed  The plugin; null where it is no longer installed.
+     * @param  PluginWork  $work  The work.
+     * @param  array<string, string>  $context  What the work is for, for the log.
+     */
+    private function handed(?InstalledPlugin $installed, PluginWork $work, array $context): ?GuardedPaymentPlugin
+    {
         $handed = $installed === null ? null : $this->registry->paymentPlugin($installed, $work);
         if (! $handed instanceof GuardedPaymentPlugin) {
-            $this->log->warning('A payment method\'s plugin is not handed out now, and its work waits', ['paymentMethodId' => $method->public_id, 'code' => $handed instanceof Refusal ? $handed->code->value : RefusalCode::NotFound->value]);
+            $this->log->warning('A payment method\'s plugin is not handed out now, and its work waits', [...$context, 'code' => $handed instanceof Refusal ? $handed->code->value : RefusalCode::NotFound->value]);
 
             return null;
         }

@@ -2,9 +2,9 @@
 
 /*
  * The operations of the recovery tag (docs/design.md PAY-21 to PAY-24, PAY-49, SEC-32): a case of a failed
- * payment, read by its payer or through the link its messages carry; the cases a person pays for; and the
- * requests that people save a payment method while nothing is owed, listed and made. Loaded under /api/v1
- * in the api group.
+ * payment, read by its payer or through the link its messages carry, and closed by an admin; the cases a
+ * person pays for; and the requests that people save a payment method while nothing is owed, listed and
+ * made. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Recovery\CloseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\ListMethodRequests;
 use App\Http\Controllers\Api\Recovery\ListPersonRecoveryCases;
 use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
@@ -34,6 +35,14 @@ Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invok
     CheckReauthentication::using(Reauthentication::None),
     // The page a case's link opens reads the case with the link's token, held to that case (SEC-32).
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+]);
+// Closing names the admin who closes it, and moves no money; a case closed already answers as it stands.
+Route::put('/recoveryCases/{recoveryCaseId}/closure', [CloseRecoveryCase::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyRecoveryWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen),
 ]);
 // A person whose name and money the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([

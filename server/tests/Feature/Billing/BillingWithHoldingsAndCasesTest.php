@@ -12,17 +12,20 @@ use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Services\ServiceHoldingState;
 use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
+use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Services\ServiceHolding;
 use App\Services\Billing\RenewalCases;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Payments\PaymentMethods;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryRetries;
 use App\Services\Services\ServiceHoldingPaidLines;
@@ -34,6 +37,7 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\Recovery\RecoveryRetryKeys;
 use Database\Fixtures\ServiceFixture;
 use Database\Fixtures\ServiceHoldingFixture;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -153,6 +157,35 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->assertSame(ServiceHoldingState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing, 'The membership stays in good standing.');
         $this->payAll($payer);
+    }
+
+    public function test_a_tote_whose_renewal_failed_and_whose_holding_expired_ends_its_case_and_a_card_saved_later_charges_nothing(): void
+    {
+        $today = $this->billingToday();
+        $billingDay = new BillingDay($today);
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(PlanTerm::Yearly, 30000), $today, MembershipTermDays::lastOfYear($billingDay, $today));
+        $holding = $this->tote($payer);
+        $this->savedFake($payer, $this->plugin, 'tryAgainLater');
+        $due = $billingDay->monthsAfter($today, 1);
+        $this->onDay($due);
+        $this->runHour();
+        [$case] = $this->openCases($payer);
+
+        $later = MembershipFacts::addDays($due, 120);
+        $this->onDay($later);
+        $this->assertSame(ServiceHoldingState::Expired, $this->stateOf($holding, $later)['state']);
+        $charges = count($this->charges($payer));
+        $method = $this->app->make(PaymentMethods::class)->savedFor($payer);
+        $this->assertInstanceOf(PaymentMethod::class, $method);
+        DB::transaction(function () use ($method): void {
+            $this->app->make(RecoveryRetries::class)->onSavedMethod($method);
+        });
+        $this->work();
+
+        $this->assertSame($charges, count($this->charges($payer)), 'A card saved months later charges nothing for the tote that ended.');
+        $this->assertSame(RecoveryCaseStanding::Ended, $this->app->make(RecoveryReader::class)->standing($case));
+        $this->assertSame([], $this->openCases($payer));
     }
 
     /**

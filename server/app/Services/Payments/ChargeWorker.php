@@ -35,6 +35,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\PurchasePlacing;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
@@ -226,14 +227,18 @@ final readonly class ChargeWorker
      * Settle a stuck charge by hand, as an admin states the payment company's own records show it
      * (PAY-16): taken, with the company's reference for it and the day, is recorded exactly
      * as the worker records a charge that succeeded; not taken is recorded as failed, which frees its
-     * lines. Called in the operation's transaction, under the acting admin.
+     * lines. A charge settled already that a report of the company contradicts is settled the same way:
+     * taken, for one that failed or was dropped, records its payment as the worker would; not taken, for
+     * one that succeeded, records the whole payment as given back ({@see Ledger::refundAsMade()}); and
+     * what the report said is cleared. Called in the operation's transaction, under the acting admin.
      *
      * @param  Charge  $charge  The charge.
      * @param  ?string  $companyReference  The company's own id for the charge it took; null for one not taken.
      * @param  ?string  $takenOn  The day the company took it, `Y-m-d` in the organization's time zone; null for one not taken.
      * @return Charge|Refusal The charge as it now stands. A refusal with code `chargeNotStuck` for a charge
-     *                        that is not sent or pending past the setting's age, or that the worker is
-     *                        working now.
+     *                        that is not sent or pending past the setting's age and that no report
+     *                        contradicts, or that the worker is working now; `notFound` for a payer
+     *                        merged away while it was on its way.
      *
      * @throws \LogicException Outside a transaction, or for a reference given without its day.
      */
@@ -254,6 +259,9 @@ final readonly class ChargeWorker
         }
         $this->lockPayerRow($charge);
         $fresh = $this->fresh($charge);
+        if ($fresh->reported_outcome !== null && $fresh->state->isSettled()) {
+            return $this->settleContradicted($fresh, $companyReference, $takenOn);
+        }
         if (! $this->isStuck($fresh)) {
             return $notStuck;
         }
@@ -264,6 +272,38 @@ final readonly class ChargeWorker
         }
 
         return $this->fresh($fresh);
+    }
+
+    /**
+     * Settle by hand a settled charge that a report contradicts, as {@see settleByHand()} says, and clear
+     * what the report said. A word that agrees with how it was settled changes nothing else.
+     *
+     * @param  Charge  $charge  The charge, locked and read afresh.
+     * @param  ?string  $companyReference  The company's own id for the charge it took; null for one not taken.
+     * @param  ?string  $takenOn  The day the company took it; null for one not taken.
+     * @return Charge|Refusal The charge as it now stands, or `notFound` for a payer merged away.
+     */
+    private function settleContradicted(Charge $charge, ?string $companyReference, ?string $takenOn): Charge|Refusal
+    {
+        $taken = $companyReference !== null && $takenOn !== null;
+        if ($taken && $charge->state !== PaymentsChargeState::Succeeded) {
+            $this->succeeded($charge, new PaymentCharge($charge->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            $charge = $this->fresh($charge);
+            $charge->failure_reason = null;
+        } elseif (! $taken && $charge->state === PaymentsChargeState::Succeeded) {
+            $payment = $this->reader->paymentByReference($charge->public_id);
+            if ($payment !== null) {
+                $given = $this->ledger->refundAsMade($payment, 'notTaken:'.$charge->public_id, 'The payment company did not take this payment after all.', $payment->amount);
+                if ($given instanceof Refusal) {
+                    return $given;
+                }
+            }
+        }
+        $charge->fill(['reported_outcome' => null, 'reported_at' => null]);
+        $charge->save();
+        $this->log->info('A contradicted charge was settled by hand', ['chargeId' => $charge->public_id, 'taken' => $taken]);
+
+        return $this->fresh($charge);
     }
 
     /**
@@ -643,15 +683,35 @@ final readonly class ChargeWorker
             $made = $saving === CheckoutMethodSaving::Replace ? $this->methods->replace($payer, $plugin, $saved) : $this->methods->save($payer, $plugin, $saved);
         } catch (\Throwable $thrown) {
             $this->log->error('The method a checkout entered could not be saved after its charge succeeded; the payment is kept', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class]);
+            $this->removeUnsaved($charge, $plugin, $saved);
 
             return;
         }
         if ($made instanceof Refusal) {
             $this->log->warning('The method a checkout entered was not saved', ['chargeId' => $charge->public_id, 'code' => $made->code->value]);
+            $this->removeUnsaved($charge, $plugin, $saved);
 
             return;
         }
         $this->log->info('The method a checkout entered is saved', ['chargeId' => $charge->public_id, 'paymentMethodId' => $made->public_id]);
+    }
+
+    /**
+     * Order the removal at its payment company of a method a checkout entered that was not saved here, so
+     * the company holds no card that nothing here names (PAY-9). A removal that cannot be ordered is logged
+     * at error, for an admin, and the payment is kept.
+     *
+     * @param  Charge  $charge  The charge whose checkout entered it.
+     * @param  InstalledPlugin  $plugin  Its plugin.
+     * @param  PaymentSavedMethod  $saved  What the company saved.
+     */
+    private function removeUnsaved(Charge $charge, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): void
+    {
+        try {
+            $this->methods->orderRemovalOfToken($plugin, $saved);
+        } catch (\Throwable $thrown) {
+            $this->log->error('The removal of a method a checkout entered and that was not saved could not be ordered', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class]);
+        }
     }
 
     /**

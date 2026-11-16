@@ -27,6 +27,7 @@ use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -416,7 +417,8 @@ final readonly class PaymentMethods
         }
 
         return MethodRemoval::query()->where('state', '!=', PaymentsRemovalState::Done->value)
-            ->whereIn('payment_method_id', PaymentMethod::query()->where('plugin_id', $plugin->recordId)->select('id'))->count();
+            ->where(static fn (Builder $query): Builder => $query->where('plugin_id', $plugin->recordId)
+                ->orWhereIn('payment_method_id', PaymentMethod::query()->where('plugin_id', $plugin->recordId)->select('id')))->count();
     }
 
     /**
@@ -445,6 +447,52 @@ final readonly class PaymentMethods
         $removal = new MethodRemoval(['payment_method_id' => $method->id, 'state' => PaymentsRemovalState::Ordered, 'ordered_at' => $this->clock->now()]);
         $removal->save();
         $this->jobs->dispatch((new CarryOutMethodRemoval($removal->public_id))->onQueue($this->queue->name));
+    }
+
+    /**
+     * Order the removal at its payment company of a token it saved at a checkout that was refused here, so
+     * never kept as a method (PAY-9): the removal names the plugin and the token, encrypted, and its worker
+     * is pushed. The caller is in a transaction.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin of the payment company that holds the token.
+     * @param  PaymentSavedMethod  $saved  What the company saved, of which only the token is kept.
+     *
+     * @throws \LogicException When the plugin has no record, which one that saved a method always has.
+     */
+    public function orderRemovalOfToken(InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): void
+    {
+        if ($plugin->recordId === null) {
+            throw new \LogicException('A token is removed through the plugin record that saved it.');
+        }
+        $removal = new MethodRemoval([
+            'payment_method_id' => null,
+            'plugin_id' => $plugin->recordId,
+            'encrypted_token' => $this->keyring->encrypt(self::tokenPurpose(), $saved->token),
+            'state' => PaymentsRemovalState::Ordered,
+            'ordered_at' => $this->clock->now(),
+        ]);
+        $removal->save();
+        $this->jobs->dispatch((new CarryOutMethodRemoval($removal->public_id))->onQueue($this->queue->name));
+    }
+
+    /**
+     * The token a removal is to remove at its payment company: the saved method's, or the one it names.
+     *
+     * @param  MethodRemoval  $removal  The removal.
+     *
+     * @throws \LogicException When it names neither, which the database refuses.
+     */
+    public function tokenOfRemoval(MethodRemoval $removal): string
+    {
+        if ($removal->encrypted_token !== null) {
+            return $this->keyring->decrypt(self::tokenPurpose(), $removal->encrypted_token);
+        }
+        $method = $this->byKey($removal->payment_method_id);
+        if ($method === null) {
+            throw new \LogicException('A removal names a saved method or a token.');
+        }
+
+        return $this->tokenOf($method);
     }
 
     /**

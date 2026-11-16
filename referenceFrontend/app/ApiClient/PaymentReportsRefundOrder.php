@@ -31,6 +31,7 @@ final readonly class PaymentReportsRefundOrder
      * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
      * @param  string|null  $orderedByPersonId  The admin who ordered it.
      * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits.
+     * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         public string $id,
@@ -50,6 +51,7 @@ final readonly class PaymentReportsRefundOrder
         public bool $movesPaidThroughBack,
         public ?string $orderedByPersonId,
         public ?string $confirmedByPersonId,
+        public PaymentOutcome|string|null $reportedOutcome,
     ) {}
 
     /**
@@ -79,6 +81,7 @@ final readonly class PaymentReportsRefundOrder
             movesPaidThroughBack: Decode::asBool(Decode::field($data, 'movesPaidThroughBack')),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
             confirmedByPersonId: ($data['confirmedByPersonId'] ?? null) === null ? null : Decode::asString($data['confirmedByPersonId'] ?? null),
+            reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
         );
     }
 
@@ -107,6 +110,7 @@ final readonly class PaymentReportsRefundOrder
         $fields['movesPaidThroughBack'] = $this->movesPaidThroughBack;
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
         $fields['confirmedByPersonId'] = $this->confirmedByPersonId;
+        $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
 
         return $fields;
     }

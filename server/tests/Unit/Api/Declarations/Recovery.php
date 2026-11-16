@@ -18,6 +18,17 @@ final class Recovery
 {
     /** @var array<string, array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
+        'closeRecoveryCase' => [
+            'permission' => 'money.recovery.work',
+            'rateLimitClass' => 'admin',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['money', 'name'],
+            'idempotencyKey' => false,
+            'refusals' => ['caseNotOpen'],
+        ],
         'listMethodRequests' => [
             'permission' => 'money.recovery.list',
             'rateLimitClass' => 'admin',

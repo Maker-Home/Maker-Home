@@ -51,8 +51,9 @@ use Psr\Log\LoggerInterface;
  * count, never challenged or paused. Anyone else meets the guard failing closed: a challenge that cannot
  * be shown or judged, and counts or a pause that cannot be read, answer that checkout is paused.
  *
- * Nothing in the application calls the guard yet: the part that starts and completes a checkout asks
- * {@see self::mayStart()} before each start and tells {@see self::noteOutcome()} each outcome.
+ * The part that starts and completes a checkout asks {@see self::mayStart()} before each start and
+ * {@see self::mayComplete()} before each completion, where a card is tried, and tells
+ * {@see self::noteOutcome()} each outcome.
  *
  * It may be asked inside a transaction. It reads the counts as they stand, and writes each count, claim,
  * pause and alert once the outermost transaction has ended, committed or rolled back
@@ -154,6 +155,32 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         }
 
         return $passed ? $this->started($own, $at) : self::challengeNeeded('The answer to the challenge did not pass: read checkoutState for a new challenge, and send its answer.');
+    }
+
+    /**
+     * Whether a checkout begun may be completed: refused while one of its own sources is at the number of
+     * declines for one source. Its start was counted already, so only the declines are asked.
+     *
+     * @param  CheckoutAttempt  $attempt  Who started it.
+     */
+    #[\Override]
+    public function mayComplete(CheckoutAttempt $attempt): true|Refusal
+    {
+        $at = $this->moment();
+        $totals = $this->counts->totalsOf($this->ownSources($attempt), $this->conditions->windowStart($at));
+        if ($totals === null) {
+            return $attempt->payerPersonId === null
+                ? self::paused('The checkout guard cannot read its counts, so it refuses.')
+                : new Refusal(RefusalCode::Unavailable, 'Payments cannot be taken just now. Please try again later.', 'The checkout guard cannot read its counts, so it refuses.');
+        }
+        $declines = $this->conditions->sourceDeclines();
+        foreach ($totals as $total) {
+            if ($total->declines >= $declines) {
+                return self::overLimit();
+            }
+        }
+
+        return true;
     }
 
     /**

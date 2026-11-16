@@ -76,7 +76,7 @@ Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, ...$purchase),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::CheckoutExpired, RefusalCode::OverLimit, RefusalCode::CheckoutPaused, RefusalCode::Unavailable, ...$purchase),
     KeepIdempotency::class,
     // A completion orders a charge (API-4, PAY-16).
     RequireIdempotencyKey::class,
@@ -93,7 +93,7 @@ Route::post('/checkouts/{checkoutId}/retries', [RetryCheckout::class, '__invoke'
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NothingOwed, ...$beginning, ...$purchase),
+    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NothingOwed, RefusalCode::CheckoutExpired, ...$beginning, ...$purchase),
     KeepIdempotency::class,
     // A repeat sent without a key would begin the checkout a third time (API-4).
     RequireIdempotencyKey::class,

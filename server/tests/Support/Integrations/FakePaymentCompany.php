@@ -50,6 +50,9 @@ final class FakePaymentCompany
     /** How its plugin shows a checkout. */
     public PaymentPresentationType $presents = PaymentPresentationType::Fields;
 
+    /** When every checkout it begins runs out; null where it does not say, as many companies do not. */
+    public ?\DateTimeImmutable $checkoutsExpireAt = null;
+
     /** @var array<string, PaymentCharge> Every charge and hold it has, by the system's own reference. */
     public array $charges = [];
 

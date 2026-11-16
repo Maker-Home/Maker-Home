@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
  * its key is how its outcome is learnt; one sent, or confirmed and not sent, longer ago than the payments
  * part's setting is pushed too, so a worker waiting on its plugin is never overtaken. A refund stuck past
  * the payments part's age ({@see RefundWorker::isStuck()}) is reported at error on each run, naming it,
- * until an admin settles it by hand. It decides nothing, and a job pushed twice is worked once.
+ * until an admin settles it by hand, and so is a settled refund that a later report contradicts. It decides nothing, and a job pushed twice is worked once.
  */
 final readonly class RefundSettling
 {
@@ -82,7 +82,12 @@ final readonly class RefundSettling
                 }
             }
         }
-        $this->log->info('Refunds waiting on plugins pushed again', ['refunds' => $pushed, 'stuck' => $stuck]);
+        $contradicted = 0;
+        foreach (RefundOrder::query()->whereNotNull('reported_outcome')->lazyById(self::CHUNK) as $order) {
+            $contradicted++;
+            $this->log->error('A payment report contradicts how a refund was settled, and it waits for an admin to settle it by hand', ['refundOrderId' => $order->public_id, 'state' => $order->state->value, 'reported' => $order->reported_outcome?->value]);
+        }
+        $this->log->info('Refunds waiting on plugins pushed again', ['refunds' => $pushed, 'stuck' => $stuck, 'contradicted' => $contradicted]);
 
         return $pushed;
     }

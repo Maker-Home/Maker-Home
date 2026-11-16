@@ -19,6 +19,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Checkouts\CompleteMethodCheckout;
 use App\Models\Checkouts\Checkout;
 use App\Models\Checkouts\CheckoutLine;
+use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -29,6 +30,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\Purchases;
+use App\Support\Api\StandardRefusals;
 use App\Support\Checkouts\CheckoutBeginning;
 use App\Support\Checkouts\CheckoutView;
 use App\Support\Checkouts\StartedCheckout;
@@ -238,7 +240,10 @@ final readonly class Checkouts
      *                              changed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or
      *                              what its type answers, for a purchase; `pluginNotOffered`,
      *                              `currencyRefused`, `inChargeElsewhere` or `notFound` as the charger
-     *                              answers its order.
+     *                              answers its order; `notFound` too where an invoice it pays has another
+     *                              payer now; `checkoutExpired` past the time the payment company gave it;
+     *                              `overLimit` where its own sources have reached the number of declines
+     *                              ({@see CheckoutGuard::mayComplete()}).
      */
     public function complete(Checkout $checkout, #[\SensitiveParameter] array $entry): CheckoutView|Refusal
     {
@@ -251,6 +256,16 @@ final readonly class Checkouts
             $fresh = $this->locked($checkout);
             if ($fresh->completed_at !== null) {
                 return $this->view($fresh);
+            }
+            if ($this->hasExpired($fresh)) {
+                return self::expired();
+            }
+            if ($fresh->purchase_id === null && $this->payerMoved($fresh)) {
+                return StandardRefusals::notFound();
+            }
+            $allowed = $this->guard->mayComplete($this->attemptOf($fresh));
+            if ($allowed instanceof Refusal) {
+                return $allowed;
             }
             $plugin = $this->pluginOf($fresh);
             if ($plugin === null) {
@@ -289,7 +304,8 @@ final readonly class Checkouts
      * @param  Checkout  $checkout  The checkout, its secret proven.
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
      * @return CheckoutView|Refusal A refusal with code `notFailed` for a checkout that has not failed;
-     *                              `nothingOwed` where what it pays is owed no more; for a purchase,
+     *                              `checkoutExpired` past the time the payment company first gave it,
+     *                              which a retry never moves; `nothingOwed` where what it pays is owed no more; for a purchase,
      *                              `purchaseExpired`, `paymentUnderWay`, `agreementNeeded` or what its
      *                              type answers; `challengeNeeded`,
      *                              `checkoutPaused`, `pluginNotOffered` or `unavailable` as for beginning one.
@@ -300,6 +316,9 @@ final readonly class Checkouts
             $fresh = $this->locked($checkout);
             if ($this->stateOf($fresh) !== CheckoutsState::Failed) {
                 return new Refusal(RefusalCode::NotFailed, 'Only a payment that was declined is tried again.', 'The checkout has not failed, so it is not begun again.');
+            }
+            if ($this->hasExpired($fresh)) {
+                return self::expired();
             }
             $changed = $fresh->purchase_id !== null ? $this->purchaseRefusal($fresh) : $this->owedRefusal($fresh);
             if ($changed !== null) {
@@ -325,7 +344,6 @@ final readonly class Checkouts
             $fresh->fill([
                 'charge_reference' => $reference,
                 'company_reference' => $start->companyReference,
-                'expires_at' => $start->expiresAt,
                 'encrypted_entry' => null,
                 'completed_at' => null,
                 'sent_at' => null,
@@ -369,7 +387,8 @@ final readonly class Checkouts
     }
 
     /**
-     * Where a checkout stands, derived: open until it is completed; then as the charge under its reference
+     * Where a checkout stands, derived: open until it is completed, or expired once its time has passed
+     * first; then as the charge under its reference
      * stands, or, for one that only saves a method, as its own outcome.
      *
      * @param  Checkout  $checkout  The checkout.
@@ -377,7 +396,7 @@ final readonly class Checkouts
     public function stateOf(Checkout $checkout): CheckoutsState
     {
         if ($checkout->completed_at === null) {
-            return CheckoutsState::Open;
+            return $this->hasExpired($checkout) ? CheckoutsState::Expired : CheckoutsState::Open;
         }
         if ($checkout->savesOnly()) {
             return match (true) {
@@ -652,6 +671,42 @@ final readonly class Checkouts
     private function locked(Checkout $checkout): Checkout
     {
         return Checkout::query()->whereKey($checkout->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Whether a checkout is past the time the payment company gave it.
+     *
+     * @param  Checkout  $checkout  The checkout.
+     */
+    private function hasExpired(Checkout $checkout): bool
+    {
+        return $checkout->expires_at !== null && $checkout->expires_at < $this->now();
+    }
+
+    /**
+     * The refusal of a checkout past its time.
+     */
+    private static function expired(): Refusal
+    {
+        return new Refusal(RefusalCode::CheckoutExpired, 'This payment was begun too long ago and has run out. Start it again.', 'The checkout is past the time the payment company gave it (expiresAt), so it is not completed or tried again.');
+    }
+
+    /**
+     * Whether an invoice a checkout pays has another payer now than the one it was begun for, as a
+     * household's payer changes (D218).
+     *
+     * @param  Checkout  $checkout  The checkout, of invoices.
+     */
+    private function payerMoved(Checkout $checkout): bool
+    {
+        $invoiceKeys = array_values(array_unique(array_map(static fn (array $part): int => $part[0]->invoice_id, $this->linesOf($checkout))));
+        foreach (Invoice::query()->whereIn('id', $invoiceKeys)->get() as $invoice) {
+            if ($invoice->presentPayerKey() !== $checkout->person_id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

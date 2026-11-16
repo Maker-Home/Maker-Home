@@ -107,6 +107,17 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame([], $this->announced(HookName::IntegrationKeyCreated));
     }
 
+    public function test_changing_a_person_s_saved_payment_method_is_for_a_person_only_and_never_a_key(): void
+    {
+        $admin = $this->admin();
+        $before = DB::table('integration_keys')->count();
+
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Cards', 'permissions' => ['system.job.view', Permission::MoneyPaymentMethodChange->value]], $admin['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'personOnlyPermission')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
+
+        $this->assertSame($before, DB::table('integration_keys')->count());
+    }
+
     public function test_a_key_is_never_given_a_permission_its_maker_does_not_hold(): void
     {
         $admin = $this->admin();

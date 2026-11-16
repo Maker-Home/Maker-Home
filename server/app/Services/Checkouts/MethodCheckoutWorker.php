@@ -14,6 +14,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PluginWork;
 use App\Jobs\Checkouts\CompleteMethodCheckout;
 use App\Models\Checkouts\Checkout;
+use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginRegistry;
@@ -185,9 +186,16 @@ final readonly class MethodCheckoutWorker
             $method = null;
             if ($saved !== null) {
                 $payer = Person::query()->whereKey($fresh->person_id)->firstOrFail();
-                $made = $fresh->method_saving === CheckoutMethodSaving::Replace ? $this->methods->replace($payer, $installed, $saved) : $this->methods->save($payer, $installed, $saved);
+                try {
+                    // A savepoint of its own, so a save that throws leaves the checkout's own write standing.
+                    $made = $this->database->transaction(fn (): PaymentMethod|Refusal => $fresh->method_saving === CheckoutMethodSaving::Replace ? $this->methods->replace($payer, $installed, $saved) : $this->methods->save($payer, $installed, $saved));
+                } catch (\Throwable $thrown) {
+                    $this->log->error('The method a checkout entered could not be saved, and its removal at the company is ordered', ['checkoutId' => $fresh->public_id, 'thrown' => $thrown::class]);
+                    $made = new Refusal(RefusalCode::Unavailable, 'The method could not be saved.', $thrown::class);
+                }
                 if ($made instanceof Refusal) {
-                    $this->log->warning('The method a checkout entered was not saved', ['checkoutId' => $fresh->public_id, 'code' => $made->code->value]);
+                    $this->log->warning('The method a checkout entered was not saved, and its removal at the company is ordered', ['checkoutId' => $fresh->public_id, 'code' => $made->code->value]);
+                    $this->methods->orderRemovalOfToken($installed, $saved);
                     $reason = PaymentFailureReason::NeverWorks;
                 } else {
                     $method = $made;

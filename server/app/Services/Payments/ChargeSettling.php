@@ -30,7 +30,8 @@ use Psr\Log\LoggerInterface;
  * still within the setting is left alone, so a worker waiting on its plugin is never overtaken. Each type
  * and each state is read by a query of its own and walked whole, in chunks, so what stays stuck never
  * crowds out what is behind it. A charge stuck past the setting's age ({@see ChargeWorker::isStuck()}) is
- * reported at error on each run, naming it, so an admin is alerted and settles it by hand. It decides
+ * reported at error on each run, naming it, so an admin is alerted and settles it by hand, and so is a
+ * settled charge that a later report of its payment company contradicts. It decides
  * nothing: the worker reads each at its payment company under its lock, and a job pushed twice is worked
  * once.
  */
@@ -91,6 +92,11 @@ final readonly class ChargeSettling
                 }
             }
         }
+        $contradicted = 0;
+        foreach (Charge::query()->whereNotNull('reported_outcome')->lazyById(self::CHUNK) as $charge) {
+            $contradicted++;
+            $this->log->error('A payment report contradicts how a charge was settled, and it waits for an admin to settle it by hand', ['chargeId' => $charge->public_id, 'state' => $charge->state->value, 'reported' => $charge->reported_outcome?->value]);
+        }
         $removals = 0;
         $removing = MethodRemoval::query()->where('state', '!=', PaymentsRemovalState::Done->value)
             ->where(static fn (Builder $query): Builder => $query->where('sent_at', '<', $before)->orWhere(static fn (Builder $never): Builder => $never->whereNull('sent_at')->where('ordered_at', '<', $before)));
@@ -104,7 +110,7 @@ final readonly class ChargeSettling
             $this->jobs->dispatch((new CarryOutHandOver($method->public_id))->onQueue($this->queue->name));
             $handOvers++;
         }
-        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => $charges, 'stuck' => $stuck, 'removals' => $removals, 'handOvers' => $handOvers]);
+        $this->log->info('Payment work waiting on plugins pushed again', ['charges' => $charges, 'stuck' => $stuck, 'contradicted' => $contradicted, 'removals' => $removals, 'handOvers' => $handOvers]);
 
         return $charges + $removals + $handOvers;
     }

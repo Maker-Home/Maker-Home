@@ -1423,9 +1423,10 @@ enum Permission: string
             self::MoneyPaymentList,
             self::MoneyPaymentView,
             self::MoneyPaymentRecordOutside => false,
-            // The payments part.
-            self::MoneyPaymentMethodView,
-            self::MoneyPaymentMethodChange => false,
+            // The payments part: changing a saved method is a payer's own act or an admin's, and a key alone
+            // never saves, replaces or ends a person's card.
+            self::MoneyPaymentMethodChange => true,
+            self::MoneyPaymentMethodView => false,
             // Settling a charge by hand records money taken or not on an admin's word, which a key never gives.
             self::MoneyChargeSettleByHand => true,
             // The billing part.

@@ -8,7 +8,7 @@ use App\Support\Refusal;
 
 /**
  * The guard in front of every payment a person starts (docs/design.md SEC-12, SEC-15): whether a checkout
- * may start, and the note of how each one ended, which is what it judges by. It may be asked inside a
+ * may start and be completed, and the note of how each one ended, which is what it judges by. It may be asked inside a
  * transaction: what it counts is kept so that a rolled-back call still counts, once.
  *
  * Until the checkout guard part binds its own, the default answers that checkout is paused and notes
@@ -31,6 +31,18 @@ interface CheckoutGuard
      *                      where the guard cannot read its counts.
      */
     public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal;
+
+    /**
+     * Whether a checkout begun may be completed, which is where a card is tried: refused while one of the
+     * attempt's own sources has reached the number of declines for one source in the window, so checkouts
+     * begun in a row and completed one by one try no more cards than one source may. Nothing is counted.
+     *
+     * @param  CheckoutAttempt  $attempt  Who started it, as given to {@see self::mayStart()}.
+     * @return true|Refusal True to complete. Refused with `overLimit` at that number; with `checkoutPaused`
+     *                      for a public attempt, or `unavailable` for a signed-in payer, where the guard
+     *                      cannot read its counts.
+     */
+    public function mayComplete(CheckoutAttempt $attempt): true|Refusal;
 
     /**
      * Note how a checkout ended, once for the attempt: an outcome noted again under the same id, as a

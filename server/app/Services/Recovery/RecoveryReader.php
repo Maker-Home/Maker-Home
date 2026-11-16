@@ -23,6 +23,7 @@ use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseLine;
 use App\Models\Recovery\RecoveryClosure;
 use App\Models\Recovery\RecoveryHold;
+use App\Services\Billing\EndedTerms;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -63,6 +64,7 @@ final readonly class RecoveryReader
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      * @param  SettingsReader  $settings  The retry days and the day for a personal contact.
      * @param  CursorPager  $pager  Pages a person's cases.
+     * @param  EndedTerms  $endedTerms  Whether what a line of a case is for has ended.
      */
     public function __construct(
         private LedgerReader $ledger,
@@ -71,6 +73,7 @@ final readonly class RecoveryReader
         private MembershipDays $days,
         private SettingsReader $settings,
         private CursorPager $pager,
+        private EndedTerms $endedTerms,
     ) {}
 
     /**
@@ -266,13 +269,18 @@ final readonly class RecoveryReader
     }
 
     /**
-     * Whether what a case is for has ended, so a come-back follows (PAY-29): a membership whose own
-     * standing is lapsed or ended.
+     * Whether what a case is for has ended, so the case ends and nothing more is charged for it (PAY-22,
+     * PAY-29): a membership whose own standing is lapsed or ended, after which a come-back follows; or a
+     * line of it whose term has ended, as the one decider says ({@see EndedTerms::hasEnded()}), a service
+     * whose holding expired among them.
      *
      * @param  RecoveryCase  $case  The case.
      */
     public function thingEnded(RecoveryCase $case): bool
     {
+        if ($this->endedTerms->firstEnded($this->linesOf($case)) !== null) {
+            return true;
+        }
         if ($case->type !== InvoiceLineType::MembershipTerm) {
             return false;
         }

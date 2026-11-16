@@ -7179,6 +7179,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Close an open case of a failed payment, with a reason.
+     *
+     * `PUT /api/v1/recoveryCases/{recoveryCaseId}/closure`, permission money.recovery.work.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  CloseRecoveryCaseRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function closeRecoveryCase(string $recoveryCaseId, CloseRecoveryCaseRequest $body): RecoveryCaseDetail|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/closure', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the disputes payment companies reported.
      *
      * `GET /api/v1/disputes`, permission money.dispute.view.

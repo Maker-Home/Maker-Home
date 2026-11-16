@@ -9,12 +9,14 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\PaymentReports\CarryOutRefund;
 use App\Jobs\Payments\CarryOutCharge;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
+use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsQueue;
@@ -39,6 +41,11 @@ use Psr\Log\LoggerInterface;
  * queued ({@see Disputes}). A method the payment company updated, such as an expired card it renewed, has
  * its hints brought up to date, and one it removed is ended (PAY-20); a report of a method that matches none
  * is let go and never kept, since it names the method by its token.
+ *
+ * A report that contradicts a charge or a refund ordered here that is settled already, saying it succeeded
+ * of one that failed or was dropped, or failed of one that succeeded, is recorded on it and logged at
+ * error, and the record waits for an admin to settle it by hand ({@see ChargeWorker::settleByHand()},
+ * {@see RefundWorker::settleByHand()}); the settling jobs log it again on each run until then.
  *
  * A report of a charge, a refund or a dispute that matches no charge yet is kept and taken, never refused
  * ({@see KeptPaymentReports}), and taken again by a job of its own every ten minutes until its charge is
@@ -91,29 +98,39 @@ final readonly class PaymentReportTaker implements PaymentReports
     }
 
     /**
-     * Take again each report kept, oldest first, each in a transaction of its own: one that now matches is
-     * taken and forgotten. Called by the job that matches kept reports, outside any transaction.
+     * Let go of each report kept past its age, then take again every one kept, oldest first and the whole
+     * table in batches, each in a transaction of its own: one that now matches is taken and forgotten.
+     * Called by the job that matches kept reports, outside any transaction.
      *
      * @return int How many were matched.
      */
     public function takeKeptAgain(): int
     {
-        $matched = 0;
-        foreach ($this->kept->oldest() as $row) {
-            $plugin = $this->methods->installedPlugin($row['pluginKey']);
-            if ($plugin === null) {
-                continue;
-            }
-            $taken = $this->database->transaction(function () use ($plugin, $row): bool {
-                if (! $this->take($plugin, $row['report'])) {
-                    return false;
-                }
-                $this->kept->forget($row['id']);
-
-                return true;
-            });
-            $matched += $taken ? 1 : 0;
+        $letGo = $this->kept->letGoOfOld();
+        if ($letGo > 0) {
+            $this->log->warning('Payment reports that matched no charge for too long were let go', ['reports' => $letGo]);
         }
+        $matched = 0;
+        $after = 0;
+        do {
+            $batch = $this->kept->after($after);
+            foreach ($batch as $row) {
+                $after = $row['id'];
+                $plugin = $this->methods->installedPlugin($row['pluginKey']);
+                if ($plugin === null) {
+                    continue;
+                }
+                $taken = $this->database->transaction(function () use ($plugin, $row): bool {
+                    if (! $this->take($plugin, $row['report'])) {
+                        return false;
+                    }
+                    $this->kept->forget($row['id']);
+
+                    return true;
+                });
+                $matched += $taken ? 1 : 0;
+            }
+        } while (count($batch) === KeptPaymentReports::BATCH);
         $this->log->info('Kept payment reports taken again', ['matched' => $matched, 'kept' => $this->kept->count()]);
 
         return $matched;
@@ -150,9 +167,32 @@ final readonly class PaymentReportTaker implements PaymentReports
         if (! $charge->state->isSettled()) {
             $this->jobs->dispatch((new CarryOutCharge($charge->public_id))->onQueue($this->queue->name));
             $this->log->info('A payment report prompts its charge to be read', ['chargeId' => $charge->public_id]);
+
+            return true;
+        }
+        $taken = $charge->state === PaymentsChargeState::Succeeded;
+        if ($this->contradicts($report->outcome, $taken)) {
+            $fresh = Charge::query()->whereKey($charge->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->reported_outcome !== $report->outcome) {
+                $fresh->fill(['reported_outcome' => $report->outcome, 'reported_at' => $report->at]);
+                $fresh->save();
+            }
+            $this->log->error('A payment report contradicts how a charge was settled, and waits for an admin to settle it by hand', ['chargeId' => $charge->public_id, 'state' => $charge->state->value, 'reported' => $report->outcome?->value]);
         }
 
         return true;
+    }
+
+    /**
+     * Whether a report's outcome contradicts a settled record: it says succeeded of one that was not taken
+     * here, or failed of one that was. Pending, or no outcome, contradicts nothing.
+     *
+     * @param  ?PaymentOutcome  $reported  What the report says.
+     * @param  bool  $taken  Whether the record was settled here as having moved the money.
+     */
+    private function contradicts(?PaymentOutcome $reported, bool $taken): bool
+    {
+        return ($reported === PaymentOutcome::Succeeded && ! $taken) || ($reported === PaymentOutcome::Failed && $taken);
     }
 
     /**
@@ -169,6 +209,13 @@ final readonly class PaymentReportTaker implements PaymentReports
         if ($order !== null) {
             if ($order->state->isUnderWay()) {
                 $this->jobs->dispatch((new CarryOutRefund($order->public_id))->onQueue($this->queue->name));
+            } elseif (in_array($order->state, [PaymentReportsRefundState::Succeeded, PaymentReportsRefundState::Failed], true) && $this->contradicts($report->outcome, $order->state === PaymentReportsRefundState::Succeeded)) {
+                $fresh = RefundOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+                if ($fresh->reported_outcome !== $report->outcome) {
+                    $fresh->fill(['reported_outcome' => $report->outcome, 'reported_at' => $report->at]);
+                    $fresh->save();
+                }
+                $this->log->error('A payment report contradicts how a refund was settled, and waits for an admin to settle it by hand', ['refundOrderId' => $order->public_id, 'state' => $order->state->value, 'reported' => $report->outcome?->value]);
             }
 
             return true;

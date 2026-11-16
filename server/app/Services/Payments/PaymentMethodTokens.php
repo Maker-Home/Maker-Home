@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Payments;
 
 use App\Contracts\Settings\ReencryptableStore;
+use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
 use App\Support\Secrets\Keyring;
 use App\Support\Settings\StoredSecret;
 
 /**
  * The saved methods' tokens as a re-encryptable store (docs/design.md SEC-64, PAY-3): each token is kept
- * under the keyring on its method's record and named by the method's id. A replaced master key encrypts
+ * under the keyring on its method's record and named by the method's id, and a token refused here and
+ * waiting to be removed at its company on its removal, named by the removal's id. A replaced master key encrypts
  * each again under the row's lock; the token itself does not change.
  */
 final readonly class PaymentMethodTokens implements ReencryptableStore
@@ -43,6 +45,12 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
                 yield new StoredSecret($method->public_id, StoredSecret::keysOf($method->token));
             }
         }
+        foreach (MethodRemoval::query()->whereNotNull('encrypted_token')->orderBy('id')->lazyById() as $removal) {
+            $token = (string) $removal->encrypted_token;
+            if ($this->keyring->needsReencryption(PaymentMethods::tokenPurpose(), $token)) {
+                yield new StoredSecret($removal->public_id, StoredSecret::keysOf($token));
+            }
+        }
     }
 
     /**
@@ -53,7 +61,7 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
     #[\Override]
     public function reaches(): array
     {
-        return ['payment_methods.token'];
+        return ['payment_methods.token', 'method_removals.encrypted_token'];
     }
 
     /**
@@ -77,7 +85,17 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
     public function reencrypt(StoredSecret $secret): bool
     {
         $method = PaymentMethod::query()->where('public_id', $secret->id)->lockForUpdate()->first();
-        if ($method === null || ! $this->keyring->needsReencryption(PaymentMethods::tokenPurpose(), $method->token)) {
+        if ($method === null) {
+            $removal = MethodRemoval::query()->where('public_id', $secret->id)->lockForUpdate()->first();
+            if ($removal?->encrypted_token === null || ! $this->keyring->needsReencryption(PaymentMethods::tokenPurpose(), $removal->encrypted_token)) {
+                return false;
+            }
+            $removal->encrypted_token = $this->keyring->encrypt(PaymentMethods::tokenPurpose(), $this->keyring->decrypt(PaymentMethods::tokenPurpose(), $removal->encrypted_token));
+            $removal->save();
+
+            return true;
+        }
+        if (! $this->keyring->needsReencryption(PaymentMethods::tokenPurpose(), $method->token)) {
             return false;
         }
         $method->token = $this->keyring->encrypt(PaymentMethods::tokenPurpose(), $this->keyring->decrypt(PaymentMethods::tokenPurpose(), $method->token));

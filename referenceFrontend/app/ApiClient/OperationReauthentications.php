@@ -327,6 +327,7 @@ final class OperationReauthentications
         'startMethodRequests' => Reauthentication::None,
         'listPersonRecoveryCases' => Reauthentication::None,
         'readRecoveryCase' => Reauthentication::None,
+        'closeRecoveryCase' => Reauthentication::None,
         'listDisputes' => Reauthentication::None,
         'readDispute' => Reauthentication::None,
         'addDisputeNote' => Reauthentication::None,

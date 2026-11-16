@@ -34,6 +34,17 @@ final readonly class PausedCheckoutGuard implements CheckoutGuard, SeamDefault
     }
 
     /**
+     * Refuse it: checkout is not open on this server yet.
+     *
+     * @param  CheckoutAttempt  $attempt  Who started it, unread.
+     */
+    #[\Override]
+    public function mayComplete(CheckoutAttempt $attempt): Refusal
+    {
+        return $this->mayStart($attempt, null);
+    }
+
+    /**
      * Note nothing.
      *
      * @param  string  $attemptId  The id that names the attempt once.

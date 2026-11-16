@@ -86,6 +86,21 @@ final class FakeCheckoutGuard implements CheckoutGuard
     }
 
     /**
+     * Complete as set: refused while it holds every source.
+     *
+     * @param  CheckoutAttempt  $attempt  Who started it.
+     */
+    #[\Override]
+    public function mayComplete(CheckoutAttempt $attempt): true|Refusal
+    {
+        if ($this->overLimit) {
+            return new Refusal(RefusalCode::OverLimit, 'Too many payments have been tried from here just now.', 'The fake checkout guard holds every source.');
+        }
+
+        return true;
+    }
+
+    /**
      * Keep the outcome, each time it is told.
      *
      * @param  string  $attemptId  The id that names the attempt once.

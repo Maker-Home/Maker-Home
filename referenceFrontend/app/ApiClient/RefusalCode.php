@@ -155,6 +155,7 @@ enum RefusalCode: string
     case LocationFull = 'locationFull';
     case PurchaseExpired = 'purchaseExpired';
     case TermEnded = 'termEnded';
+    case CheckoutExpired = 'checkoutExpired';
     case PaymentNeeded = 'paymentNeeded';
     case AccountExists = 'accountExists';
     case AlreadyMember = 'alreadyMember';

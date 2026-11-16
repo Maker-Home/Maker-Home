@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -13,26 +14,31 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
+use App\Support\PaymentReports\PaymentReportsSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
  * The reports a payment company sent that matched no charge yet (docs/design.md INT-16; working state,
  * D154): each kept in the system's own terms and never the call's body, once, by a fingerprint of what it
- * says, until it is matched. A report of a saved method is never kept: it names the method by its token.
+ * says, until it is matched or it is older than the setting's age ({@see PaymentReportsSettings::KEPT_SECONDS}),
+ * when it is let go. A report of a saved method is never kept: it names the method by its token.
  */
 final readonly class KeptPaymentReports
 {
-    /** How many kept reports one run takes again. */
-    public const int MOST_A_RUN = 500;
+    /** How many kept reports are read at a time, as a run walks them all. */
+    public const int BATCH = 500;
 
     /**
      * @param  WorkingStore  $store  Writes the working table.
      * @param  ClockInterface  $clock  When each is kept.
+     * @param  SettingsReader  $settings  How long one is kept.
      */
     public function __construct(
         private WorkingStore $store,
         private ClockInterface $clock,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -67,14 +73,16 @@ final readonly class KeptPaymentReports
     }
 
     /**
-     * The oldest reports kept, each with the row key of its plugin's record.
+     * The next reports kept, oldest first, each with the row key of its plugin's record: a run walks the
+     * whole table by these, so a report behind many that never match is still taken again.
      *
+     * @param  int  $afterKey  The row key to start after; 0 for the first.
      * @return list<array{id: int, pluginKey: int, report: PaymentReport}>
      */
-    public function oldest(): array
+    public function after(int $afterKey): array
     {
         $kept = [];
-        foreach ($this->store->table(WorkingTable::UnmatchedPaymentReports)->orderBy('id')->limit(self::MOST_A_RUN)->get() as $row) {
+        foreach ($this->store->table(WorkingTable::UnmatchedPaymentReports)->where('id', '>', $afterKey)->orderBy('id')->limit(self::BATCH)->get() as $row) {
             $amount = $row->amount === null ? null : new Money((int) $row->amount, (string) $row->currency);
             $kept[] = ['id' => (int) $row->id, 'pluginKey' => (int) $row->plugin_id, 'report' => new PaymentReport(
                 PaymentReportType::from((string) $row->type),
@@ -91,6 +99,19 @@ final readonly class KeptPaymentReports
         }
 
         return $kept;
+    }
+
+    /**
+     * Let go of every report kept longer than the setting's age: its charge was never recorded here, so an
+     * admin finds it at the payment company, and it is not tried again for ever.
+     *
+     * @return int How many were let go.
+     */
+    public function letGoOfOld(): int
+    {
+        $before = CarbonImmutable::instance($this->clock->now())->subSeconds($this->settings->integer(PaymentReportsSettings::KEPT_SECONDS))->format('Y-m-d H:i:s.uP');
+
+        return $this->store->write(WorkingTable::UnmatchedPaymentReports, static fn (Builder $table): int => $table->where('kept_at', '<', $before)->delete());
     }
 
     /**

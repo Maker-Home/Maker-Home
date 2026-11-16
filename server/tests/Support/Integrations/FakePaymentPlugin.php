@@ -276,14 +276,14 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
                 return new Refusal(RefusalCode::Malformed, 'A payer sent away needs a way back.', 'The fake company sends the payer to its own page.');
             }
 
-            return new PaymentCheckoutStart(PaymentPresentation::redirect('https://'.FakePaymentCompany::PAGE_HOST.'/checkout/'.$id.'?state='.$request->state), $id);
+            return new PaymentCheckoutStart(PaymentPresentation::redirect('https://'.FakePaymentCompany::PAGE_HOST.'/checkout/'.$id.'?state='.$request->state), $id, $this->company->checkoutsExpireAt);
         }
 
         return new PaymentCheckoutStart(PaymentPresentation::fields(
             ['https://'.FakePaymentCompany::FIELDS_HOST.'/v1/fields.js'],
             new PaymentCheckoutHosts([FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::API_HOST]),
             ['checkout' => $id],
-        ), $id);
+        ), $id, $this->company->checkoutsExpireAt);
     }
 
     /**

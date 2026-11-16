@@ -7,6 +7,7 @@ namespace App\Http\Resources\Payments;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
+use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
@@ -36,6 +37,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
      * @param  ?PublicId  $paymentId  The payment it made on the ledger; null unless it succeeded.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
+     * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -50,6 +52,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $paymentId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PaymentFailureReason $failureReason,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
     ) {}
 
     /**
@@ -74,6 +77,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
             $view->paymentId,
             $charge->failure_reason,
             $view->orderedById,
+            $charge->reported_outcome,
         );
     }
 
