@@ -48,9 +48,9 @@ How the reference reader is written, for the people who write it and the people 
 
 ## The loop and its parts
 - The loop is the same program at a bench, at a door and at a device. It reaches a scanner, an output, the latch and the server through four interfaces, and each has a stand-in beside the real one. Which are used is a setting.
-- Inside the reader, a plugin is a folder under `plugins/` that connects one kind of input, output or latch to the loop. In the rest of the MakerHome documents the word means the server's plugins, which are another thing.
-- A plugin implements one interface of `plugins/` and registers itself under its kind, the name the settings file calls it by. The reader makes a plugin by looking its kind up. Nothing outside a plugin names its kind.
-- Adding a kind of hardware is adding a plugin: its folder, and one line in `plugins/builtin/`. The loop, the settings and the other plugins do not change. `plugins/README.md` says how.
+- Inside the reader, a plugin is a folder under `plugins/` that connects one type of input, output or latch to the loop. In the rest of the MakerHome documents the word means the server's plugins, which are another thing.
+- A plugin implements one interface of `plugins/` and registers itself under its type, the name the settings file calls it by. The reader makes a plugin by looking its type up. Nothing outside a plugin names its type.
+- Adding a type of hardware is adding a plugin: its folder, and one line in `plugins/builtin/`. The loop, the settings and the other plugins do not change. `plugins/README.md` says how.
 - A plugin owns its block of the settings file. It decodes the block itself, refuses a word it does not know, and reports every problem in plain words. It opens nothing until every block has been read.
 - A plugin never switches the latch by itself, never keeps or logs a credential, and never blocks forever: an input's Run returns when its context ends, and an output's Show returns when its draw is done.
 - A plugin can keep a list of its own the same way. The screen keeps one for its panels.
@@ -84,8 +84,9 @@ How the reference reader is written, for the people who write it and the people 
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
 - A server that answers the health report, the release question or setting up with the reader's own code with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault. A 404 to a set-up code handed in is the code not good.
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen` and `demonstration`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
-- The server has renamed some of the hardware's fields. The reader reads the old names too, for a server that has not changed, and the new one wins where both come: `location` before `place`, and the top-level `expectedEverySeconds` before `hardware.heartbeat.expectedEverySeconds`.
-- The pace is the top-level `expectedEverySeconds` where it is a number, and otherwise `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
+- The server renames fields of the state read only once a reader that reads both names is out. The reader reads the old names too, for a server that has not changed, and the new one wins where both come: `location` before `place`.
+- The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
+- The hardware's type (`type`, or `kind`), when its set-up code runs out (`setUpExpiresAt`, or `setUpEndsAt`) and when the key runs out (`expiresAt`, or `endsAt`) are not read under either name.
 - A `hardware` whose `state` is `revoked` (`cutOff` from a server that has not renamed it) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
 
@@ -216,6 +217,7 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with the reader's own code have tests against the stand-in. The swap is tested against a temporary folder.
 - Setting up by a scanned code has tests in the loop and against the stand-in: from not set up to ready, a code not good, a code used, a code scanned at a reader that is set up and in a demonstration, and a reader revoked and set up again.
 - The state read has tests in both forms: with `hardware`, and from a server before hardware.
+- Each renamed field of the state read has a test of its old name alone, its new name alone, and both, where the new one wins. The whole reader is tested against the stand-in in the server's old names, its names now and its coming names. `STANDIN_NAMES=old`, `now` or `coming` runs every test of `internal/endtoend` in one of them.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.
 - Every card is scanned at the whole reader in its scene, and its screen's two lines are checked against the card's.
 - Every card whose scene is also a demonstration is scanned at the whole reader in that demonstration, and shows its card's two lines, or for a scene card the lines that say the demonstration is chosen at the server.

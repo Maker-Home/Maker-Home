@@ -1,7 +1,7 @@
 // Package standin is the latch standIn: a latch with nothing behind it, for a bench. It logs each
 // change and switches nothing. It has no settings:
 //
-//	{"kind": "standIn"}
+//	{"type": "standIn"}
 package standin
 
 import (

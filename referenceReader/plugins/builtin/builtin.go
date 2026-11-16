@@ -1,5 +1,5 @@
 // Package builtin is the list of the plugins built into the reader. Each line brings in one plugin,
-// which registers itself under its kind as the reader starts. To add a plugin, write its folder under
+// which registers itself under its type as the reader starts. To add a plugin, write its folder under
 // plugins/ and add its line here.
 package builtin
 

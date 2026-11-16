@@ -1,7 +1,7 @@
 // Package file is the screen's panel file, for working on the layouts with no panel: it writes each
 // picture to a PNG file, 400 by 300 like the e-paper panel:
 //
-//	"panel": {"kind": "file", "path": "/tmp/screen.png"}
+//	"panel": {"type": "file", "path": "/tmp/screen.png"}
 package file
 
 import (

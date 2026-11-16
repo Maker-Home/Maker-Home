@@ -10,7 +10,7 @@ import (
 )
 
 func TestEachLineIsAScanAndDoneIsAPress(t *testing.T) {
-	block, err := plugins.ParseBlock(json.RawMessage(`{"kind":"typedLines"}`))
+	block, err := plugins.ParseBlock(json.RawMessage(`{"type":"typedLines"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestEachLineIsAScanAndDoneIsAPress(t *testing.T) {
 }
 
 func TestTypedLinesNeedATerminalAndTakeNoSettings(t *testing.T) {
-	block, err := plugins.ParseBlock(json.RawMessage(`{"kind":"typedLines"}`))
+	block, err := plugins.ParseBlock(json.RawMessage(`{"type":"typedLines"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestTypedLinesNeedATerminalAndTakeNoSettings(t *testing.T) {
 	if _, err := makeInput(plugins.Env{}); err == nil {
 		t.Fatal("typed lines were made with no terminal")
 	}
-	extra, err := plugins.ParseBlock(json.RawMessage(`{"kind":"typedLines","echo":true}`))
+	extra, err := plugins.ParseBlock(json.RawMessage(`{"type":"typedLines","echo":true}`))
 	if err != nil {
 		t.Fatal(err)
 	}

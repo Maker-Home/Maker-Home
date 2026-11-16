@@ -199,17 +199,17 @@ func certificateIn(folder string, names []string) (string, string, error) {
 		return "", "", fmt.Errorf("writing the certificate's key: %w", err)
 	}
 	files := []struct {
-		path  string
-		kind  string
-		bytes []byte
-		mode  os.FileMode
+		path    string
+		pemType string
+		bytes   []byte
+		mode    os.FileMode
 	}{
 		{filepath.Join(folder, "authority.pem"), "CERTIFICATE", authorityBytes, 0o644},
 		{certificate, "CERTIFICATE", serverBytes, 0o644},
 		{key, "EC PRIVATE KEY", serverKeyBytes, 0o600},
 	}
 	for _, file := range files {
-		encoded := pem.EncodeToMemory(&pem.Block{Type: file.kind, Bytes: file.bytes})
+		encoded := pem.EncodeToMemory(&pem.Block{Type: file.pemType, Bytes: file.bytes})
 		if err := os.WriteFile(file.path, encoded, file.mode); err != nil {
 			return "", "", fmt.Errorf("saving %s: %w", file.path, err)
 		}

@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin connects one kind of hardware to the reader. Inputs read credentials, outputs show the person what the reader is doing, and the latch is what gets switched. Each plugin is a folder under `inputs/`, `outputs/` or `latches/`, and it registers itself under its kind, the name the settings file calls it by. These are the reader's plugins and have nothing to do with the server's plugins in the rest of MakerHome.
+A plugin connects one type of hardware to the reader. Inputs read credentials, outputs show the person what the reader is doing, and the latch is what gets switched. Each plugin is a folder under `inputs/`, `outputs/` or `latches/`, and it registers itself under its type, the name the settings file calls it by. These are the reader's plugins and have nothing to do with the server's plugins in the rest of MakerHome.
 
 `plugins.go` has the three interfaces and the types they pass around. `block.go` has the helpers for reading a plugin's block of the settings. The loop never knows which plugins are fitted.
 
@@ -11,7 +11,7 @@ Say you want a program on the Pi to know what the reader is doing. Make `outputs
 ```go
 // Package statefile is the output stateFile: it writes the name of each state to a file.
 //
-//	{"kind": "stateFile", "path": "/run/makerhome-reader/state"}
+//	{"type": "stateFile", "path": "/run/makerhome-reader/state"}
 package statefile
 
 import (
@@ -67,7 +67,7 @@ Add its line to `builtin/builtin.go`:
 Then put it in the settings file's `outputs` list:
 
 ```json
-{"kind": "stateFile", "path": "/run/makerhome-reader/state"}
+{"type": "stateFile", "path": "/run/makerhome-reader/state"}
 ```
 
 `block.Decode` refuses any word your structure doesn't have, so a misspelled setting is caught when the reader starts. Report every problem with the block through `plugins.Problems` and the reader will list them all at once, along with the problems in every other block. Give `read` a test with a good block and a bad one; the other plugins' tests show how.

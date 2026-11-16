@@ -2,7 +2,7 @@
 // sends each code as text and ends it with a carriage return, a line feed or both. Only that ending is
 // removed. Its settings name the port by its lasting path under /dev/serial/by-id:
 //
-//	{"kind": "serialScanner", "path": "/dev/serial/by-id/usb-Barcode_Scanner-if00"}
+//	{"type": "serialScanner", "path": "/dev/serial/by-id/usb-Barcode_Scanner-if00"}
 package serialscanner
 
 import (

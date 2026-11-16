@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -97,8 +98,18 @@ func (w watched) Set(on bool) error {
 	return w.Latch.Set(on)
 }
 
+// start starts a reader against a stand-in with the options given. Where they name no Names, the
+// stand-in answers in those STANDIN_NAMES calls (old, now or coming), so the whole of this test can be
+// run against each form of the server's names, and otherwise in its default.
 func start(t *testing.T, o standin.Options, key, device string, more ...func(*rig, *core.Options)) *rig {
 	t.Helper()
+	if called := os.Getenv("STANDIN_NAMES"); called != "" && o.Names == standin.NamesDefault {
+		names, ok := standin.NamesCalled(called)
+		if !ok {
+			t.Fatalf("STANDIN_NAMES is %q: it is old, now or coming", called)
+		}
+		o.Names = names
+	}
 	r := &rig{t: t, stand: standin.New(o), latch: &latch.Latch{}, output: &recording{}, done: make(chan struct{}),
 		faults: make(chan core.FaultChange, 16), ready: make(chan struct{}, 1), stopsAs: "stopped"}
 	r.web = httptest.NewTLSServer(r.stand.Handler())

@@ -108,13 +108,12 @@ func (c *Client) End(ctx context.Context, sessionID string) error {
 
 // keyState is the part of the read of who is calling that the reader uses (GET
 // /api/v1/integrationKeys/current): the permissions the key holds, and the hardware the key stands for,
-// whole, or null. The hardware carries how often the server expects to hear from it, the screen to show
-// while it waits, the demonstration it is in, its state and its place.
+// whole, or null, and the pace: how often the server expects to hear from it. The hardware carries the
+// screen to show while it waits, the demonstration it is in, its state and its place.
 //
-// A server from before hardware sends no hardware, and sends expectedEverySeconds, screen and
-// demonstration at the top. The reader reads them inside the hardware first, and at the top where the
-// hardware is absent or null, so it works against a server of either age. Every field it does not use
-// is ignored.
+// A server from before hardware sends no hardware, and sends the screen and demonstration at the top.
+// The reader reads them inside the hardware first, and at the top where the hardware is absent or
+// null, so it works against a server of either age. Every field it does not use is ignored.
 //
 // inService and outOfServiceReason are not the server's yet: a missing inService counts as in
 // service, and both are read where they come, at the top or inside the hardware, as the stand-in sends
@@ -122,30 +121,35 @@ func (c *Client) End(ctx context.Context, sessionID string) error {
 type keyState struct {
 	PermissionsHeld []string        `json:"permissionsHeld"`
 	Hardware        json.RawMessage `json:"hardware"`
+	// HeartbeatIntervalSeconds and ExpectedEverySeconds are the pace, under the server's coming name
+	// and its name now. Each is read only where it is a number.
+	HeartbeatIntervalSeconds json.RawMessage `json:"heartbeatIntervalSeconds"`
+	ExpectedEverySeconds     json.RawMessage `json:"expectedEverySeconds"`
 	shown
 }
 
-// shown is what the server says the reader shows and how often to call, which is inside the hardware
-// and, from a server before hardware, at the top.
+// shown is what the server says the reader shows, which is inside the hardware and, from a server
+// before hardware, at the top.
 type shown struct {
-	ExpectedEverySeconds *int            `json:"expectedEverySeconds"`
-	InService            *bool           `json:"inService"`
-	OutOfServiceReason   string          `json:"outOfServiceReason"`
-	Screen               *screen         `json:"screen"`
-	Demonstration        json.RawMessage `json:"demonstration"`
+	InService          *bool           `json:"inService"`
+	OutOfServiceReason string          `json:"outOfServiceReason"`
+	Screen             *screen         `json:"screen"`
+	Demonstration      json.RawMessage `json:"demonstration"`
 }
 
 // hardware is the part of the hardware record the reader uses: what it shows, its state, how often
 // the server expects to hear from it, and the name of its location. Every other field, such as its
-// kind or type, its software or what it says it is, and when it was last seen, is ignored.
+// type, its software or what it says it is, when it was last seen, and when its set-up code runs out,
+// is ignored, under any of their names.
 //
 // The server is renaming the record's fields, and the reader reads both names, the new one first:
-// location before place, and the top-level expectedEverySeconds before heartbeat.expectedEverySeconds.
+// location before place. The pace is read in State.
+//
 // A state of online, offline or working is a key that works: the reader is being answered.
 type hardware struct {
 	shown
 	State string
-	Every *int
+	Every json.RawMessage
 	Place string
 }
 
@@ -165,7 +169,7 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	read("screen", &found.Screen)
 	found.Demonstration = fields["demonstration"]
 	var heartbeat struct {
-		ExpectedEverySeconds *int `json:"expectedEverySeconds"`
+		ExpectedEverySeconds json.RawMessage `json:"expectedEverySeconds"`
 	}
 	read("heartbeat", &heartbeat)
 	found.Every = heartbeat.ExpectedEverySeconds
@@ -269,14 +273,15 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 // reader shows the words in its own settings. A hardware whose state is one of Gone is answered as a
 // refused key.
 //
-// The pace is the top-level expectedEverySeconds where it is a number, and otherwise, from a server
-// that sends it null there, the hardware's heartbeat.expectedEverySeconds.
+// The pace is the first of these that is a whole number above zero: the top-level
+// heartbeatIntervalSeconds, the server's coming name for it; the top-level expectedEverySeconds, its
+// name now; and, from a server that sends neither, the hardware's heartbeat.expectedEverySeconds.
 func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	var state keyState
 	if err := c.call(ctx, http.MethodGet, paths.State, nil, &state); err != nil {
 		return core.Guarded{}, err
 	}
-	read, every := state.shown, state.ExpectedEverySeconds
+	read, every := state.shown, paceOf(state.HeartbeatIntervalSeconds, state.ExpectedEverySeconds)
 	guarded := core.Guarded{MayCheck: slices.Contains(state.PermissionsHeld, CheckPermission)}
 	if found := hardwareOf(state.Hardware); found != nil {
 		if slices.Contains(Gone, found.State) {
@@ -284,13 +289,13 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 		}
 		read = found.shown
 		if every == nil {
-			every = found.Every
+			every = paceOf(found.Every)
 		}
 		guarded.Place = plugins.Clean(found.Place)
 	}
 	guarded.InService = read.InService == nil || *read.InService
 	guarded.Why = plugins.Clean(read.OutOfServiceReason)
-	if every != nil && *every > 0 {
+	if every != nil {
 		guarded.Every = time.Duration(*every) * time.Second
 	}
 	if read.Screen != nil && read.Screen.Layout != "" {
@@ -298,6 +303,18 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	}
 	guarded.Demonstration, guarded.DemonstrationEnds = demonstrationNamed(read.Demonstration)
 	return guarded, nil
+}
+
+// paceOf is the first of the paces given that is a whole number of seconds above zero, and nil for
+// none. One that is absent, null or anything else is passed over.
+func paceOf(given ...json.RawMessage) *int {
+	for _, raw := range given {
+		var seconds int
+		if json.Unmarshal(raw, &seconds) == nil && seconds > 0 {
+			return &seconds
+		}
+	}
+	return nil
 }
 
 // unreadable is an answer that came back and could not be read as JSON.
@@ -315,7 +332,7 @@ type StatusError struct {
 	Code      string
 	RequestID string
 	Wait      time.Duration
-	kind      error
+	means     error
 }
 
 func (e *StatusError) Error() string {
@@ -326,7 +343,7 @@ func (e *StatusError) Error() string {
 	return text
 }
 
-func (e *StatusError) Unwrap() error { return e.kind }
+func (e *StatusError) Unwrap() error { return e.means }
 
 // RetryAfter is the wait the server asked for.
 func (e *StatusError) RetryAfter() time.Duration { return e.Wait }
@@ -341,26 +358,26 @@ func refused(response *http.Response) *StatusError {
 	}
 	switch {
 	case e.Status == http.StatusUnauthorized || e.Code == "noCredential":
-		e.kind = core.ErrKeyRefused
+		e.means = core.ErrKeyRefused
 	case e.Code == demonstration.RefusalCode:
-		e.kind = core.ErrInDemonstration
+		e.means = core.ErrInDemonstration
 	case e.Code == "permissionMissing":
-		e.kind = core.ErrMayNotAsk
+		e.means = core.ErrMayNotAsk
 	case e.Code == "addressBlocked":
-		e.kind = core.ErrAddressBlocked
+		e.means = core.ErrAddressBlocked
 	case e.Code == "addressNotAllowed":
-		e.kind = core.ErrAddressNotAllowed
+		e.means = core.ErrAddressNotAllowed
 	case e.Code == "alreadySetUp":
-		e.kind = core.ErrAlreadySetUp
+		e.means = core.ErrAlreadySetUp
 	case e.Status == http.StatusTooManyRequests || e.Code == "overLimit":
-		e.kind = core.ErrOverLimit
+		e.means = core.ErrOverLimit
 		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {
 			e.Wait = time.Duration(seconds) * time.Second
 		}
 	case e.Status == http.StatusNotFound || e.Code == "notFound":
-		e.kind = core.ErrNotOffered
+		e.means = core.ErrNotOffered
 	case e.Status == http.StatusBadRequest || e.Status == http.StatusRequestEntityTooLarge || e.Code == "malformed" || e.Code == "requestTooLarge":
-		e.kind = core.ErrOwnFault
+		e.means = core.ErrOwnFault
 	}
 	return e
 }

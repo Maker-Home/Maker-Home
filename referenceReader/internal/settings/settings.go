@@ -2,7 +2,8 @@
 // fitted to this Pi. It holds no secret: the key is in a file of its own.
 //
 // The reader's own settings are read here. Each input, output and latch is a block that names its
-// kind, and the plugin of that kind reads and checks the rest of its block. Every problem in the file,
+// type, and the plugin of that type reads and checks the rest of its block. A file written with kind
+// in place of type is still read. Every problem in the file,
 // the reader's and the plugins', is reported together.
 package settings
 
@@ -34,7 +35,7 @@ type Settings struct {
 
 // Part is one block of the settings, read by its plugin and ready to be made.
 type Part[M any] struct {
-	Kind string
+	Type string
 	Make M
 }
 
@@ -114,7 +115,7 @@ func (f file) read() (Settings, plugins.Problems) {
 	return s, problems
 }
 
-// read hands one block to the plugin of its kind. A problem is added to problems in words that say
+// read hands one block to the plugin of its type. A problem is added to problems in words that say
 // which block it is in.
 func read[R ~func(plugins.Block) (M, error), M any](what string, raw json.RawMessage, find func(string) (R, error), problems *plugins.Problems) (Part[M], bool) {
 	block, err := plugins.ParseBlock(raw)
@@ -122,17 +123,17 @@ func read[R ~func(plugins.Block) (M, error), M any](what string, raw json.RawMes
 		problems.AddFrom("the "+what, err)
 		return Part[M]{}, false
 	}
-	readBlock, err := find(block.Kind)
+	readBlock, err := find(block.Type)
 	if err != nil {
 		problems.Add("%v", err)
 		return Part[M]{}, false
 	}
 	made, err := readBlock(block)
 	if err != nil {
-		problems.AddFrom("the "+what+" "+block.Kind, err)
+		problems.AddFrom("the "+what+" "+block.Type, err)
 		return Part[M]{}, false
 	}
-	return Part[M]{Kind: block.Kind, Make: made}, true
+	return Part[M]{Type: block.Type, Make: made}, true
 }
 
 func (t Timing) withDefaults() Timing {

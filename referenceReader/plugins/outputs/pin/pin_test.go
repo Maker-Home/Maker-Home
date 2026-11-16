@@ -10,12 +10,12 @@ import (
 
 func TestAPinOutputNamesItsPinAndOnlyStatesThatExist(t *testing.T) {
 	for text, good := range map[string]bool{
-		`{"kind":"pin","pin":"GPIO6","on":["allowed"]}`:                       true,
-		`{"kind":"pin","pin":"GPIO13","pulse":{"allowed":150,"refused":600}}`: true,
-		`{"kind":"pin","on":["allowed"]}`:                                     false,
-		`{"kind":"pin","pin":"GPIO6","on":["open"]}`:                          false,
-		`{"kind":"pin","pin":"GPIO6","pulse":{"refused":0}}`:                  false,
-		`{"kind":"pin","pin":"GPIO6","activeLow":true}`:                       false,
+		`{"type":"pin","pin":"GPIO6","on":["allowed"]}`:                       true,
+		`{"type":"pin","pin":"GPIO13","pulse":{"allowed":150,"refused":600}}`: true,
+		`{"type":"pin","on":["allowed"]}`:                                     false,
+		`{"type":"pin","pin":"GPIO6","on":["open"]}`:                          false,
+		`{"type":"pin","pin":"GPIO6","pulse":{"refused":0}}`:                  false,
+		`{"type":"pin","pin":"GPIO6","activeLow":true}`:                       false,
 	} {
 		block, err := plugins.ParseBlock(json.RawMessage(text))
 		if err != nil {
@@ -28,7 +28,7 @@ func TestAPinOutputNamesItsPinAndOnlyStatesThatExist(t *testing.T) {
 }
 
 func TestEveryProblemWithAPinOutputIsNamed(t *testing.T) {
-	block, err := plugins.ParseBlock(json.RawMessage(`{"kind":"pin","on":["open"],"pulse":{"shut":-1}}`))
+	block, err := plugins.ParseBlock(json.RawMessage(`{"type":"pin","on":["open"],"pulse":{"shut":-1}}`))
 	if err != nil {
 		t.Fatal(err)
 	}

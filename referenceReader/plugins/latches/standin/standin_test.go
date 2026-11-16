@@ -8,7 +8,7 @@ import (
 )
 
 func TestTheStandInIsOffWhenMadeAndRecordsEachChange(t *testing.T) {
-	block, err := plugins.ParseBlock(json.RawMessage(`{"kind":"standIn"}`))
+	block, err := plugins.ParseBlock(json.RawMessage(`{"type":"standIn"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

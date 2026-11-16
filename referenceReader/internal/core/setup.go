@@ -25,18 +25,18 @@ const SetUpPrefix = "mhs_"
 // digits, with 0, 1, I, L, O and U left out.
 var setUpForm = regexp.MustCompile(`^` + SetUpPrefix + `[2-9A-HJKMNP-TV-Z]{12}$`)
 
-// scanKind is what a scan is: a credential, a set-up code, or text that begins as a set-up code and is
+// scanType is what a scan is: a credential, a set-up code, or text that begins as a set-up code and is
 // not one, which is neither and is sent nowhere.
-type scanKind int
+type scanType int
 
 const (
-	aCredential scanKind = iota
+	aCredential scanType = iota
 	aSetUpCode
 	aBadSetUpCode
 )
 
-// kindOf tells a set-up code from a credential, by its form.
-func kindOf(scan string) scanKind {
+// scanTypeOf tells a set-up code from a credential, by its form.
+func scanTypeOf(scan string) scanType {
 	switch {
 	case setUpForm.MatchString(scan):
 		return aSetUpCode
@@ -64,7 +64,7 @@ var (
 // setUpScan acts on a scan that is a set-up code, or begins as one. It answers false for a credential,
 // which the loop then handles as any other.
 func (m *Machine) setUpScan(now time.Time, scan string) bool {
-	switch kindOf(scan) {
+	switch scanTypeOf(scan) {
 	case aBadSetUpCode:
 		m.o.Log.Info("a scan began as a set-up code and is not one, so it was sent nowhere")
 		m.showBriefly(now, m.aboutSetUp(codeNotRead))

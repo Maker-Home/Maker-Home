@@ -218,23 +218,23 @@ func Compare(a, b string) int {
 
 // The release key's files are PEM. The private key never goes on a reader.
 const (
-	publicKind  = "MAKERHOME READER RELEASE PUBLIC KEY"
-	privateKind = "MAKERHOME READER RELEASE PRIVATE KEY"
+	publicType  = "MAKERHOME READER RELEASE PUBLIC KEY"
+	privateType = "MAKERHOME READER RELEASE PRIVATE KEY"
 )
 
 // EncodePublic and EncodePrivate write a key as PEM.
 func EncodePublic(key ed25519.PublicKey) []byte {
-	return pem.EncodeToMemory(&pem.Block{Type: publicKind, Bytes: key})
+	return pem.EncodeToMemory(&pem.Block{Type: publicType, Bytes: key})
 }
 
 func EncodePrivate(key ed25519.PrivateKey) []byte {
-	return pem.EncodeToMemory(&pem.Block{Type: privateKind, Bytes: key.Seed()})
+	return pem.EncodeToMemory(&pem.Block{Type: privateType, Bytes: key.Seed()})
 }
 
 // PublicKey reads the release key's public half.
 func PublicKey(text []byte) (ed25519.PublicKey, error) {
 	block, _ := pem.Decode(text)
-	if block == nil || block.Type != publicKind || len(block.Bytes) != ed25519.PublicKeySize {
+	if block == nil || block.Type != publicType || len(block.Bytes) != ed25519.PublicKeySize {
 		return nil, errors.New("this is not a reader release's public key")
 	}
 	return ed25519.PublicKey(block.Bytes), nil
@@ -243,7 +243,7 @@ func PublicKey(text []byte) (ed25519.PublicKey, error) {
 // PrivateKey reads the release key's private half.
 func PrivateKey(text []byte) (ed25519.PrivateKey, error) {
 	block, _ := pem.Decode(text)
-	if block == nil || block.Type != privateKind || len(block.Bytes) != ed25519.SeedSize {
+	if block == nil || block.Type != privateType || len(block.Bytes) != ed25519.SeedSize {
 		return nil, errors.New("this is not a reader release's private key")
 	}
 	return ed25519.NewKeyFromSeed(block.Bytes), nil

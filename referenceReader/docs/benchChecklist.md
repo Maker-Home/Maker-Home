@@ -13,6 +13,7 @@ The door, device and layout sections below use the stand-in's scenes, where it a
 3. Move the key away: `sudo mv /etc/makerhome-reader/key /root/key`. Restart the reader. The screen says "Not set up" and "Add it on the server, then scan the code the server shows". Under that, smaller, are the reader's own code and its QR code, since the stand-in offers that way too, and the address to load a key at. Move the key back. Within ten seconds the waiting screen comes back, with no restart.
 4. Unplug the scanner. Within a few seconds the screen says "Out of order, The scanner or a button is not answering". Plug it back in. Within ten seconds the waiting screen comes back.
 5. `sudo systemctl stop makerhome-reader`. The relay is off and the screen says "Out of order, The reader has stopped" before the command returns. `sudo systemctl start makerhome-reader` brings it back.
+5a. Open `/etc/makerhome-reader/settings.json`. A file written before the word was `type` names each block's plugin with `kind`, and the reader reads it as it is. Change the latch's `kind` to `type` and restart the reader: it starts as before. Give the latch both, `"type": "pin", "kind": "standIn"`, and restart: the reader doesn't start, and the journal says the latch `gives "pin" as its type and "standIn" as its kind: give its type alone`. Put the file back and restart.
 
 ## A door
 

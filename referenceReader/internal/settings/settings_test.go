@@ -23,12 +23,112 @@ func TestTheExampleSettingsAreRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Timing.Heartbeat != 60 || len(s.Inputs) != 1 || s.Latch.Kind != "pin" || len(s.Outputs) != 4 {
+	if s.Timing.Heartbeat != 60 || len(s.Inputs) != 1 || s.Latch.Type != "pin" || len(s.Outputs) != 4 {
 		t.Fatalf("settings %+v", s)
 	}
 	for _, part := range s.Outputs {
 		if part.Make == nil {
-			t.Fatalf("the output %s cannot be made", part.Kind)
+			t.Fatalf("the output %s cannot be made", part.Type)
+		}
+	}
+}
+
+// writtenWithKind is the example settings file as it was written before the word was type, as a
+// bench Pi has it: every block names its type under kind.
+const writtenWithKind = `{
+  "server": "https://localhost:8443",
+  "keyFile": "/etc/makerhome-reader/key",
+  "device": "",
+  "inputs": [
+    {"kind": "serialScanner", "path": "/dev/serial/by-id/usb-Linux_4.9.84_Barcode_Scanner-if00"}
+  ],
+  "latch": {"kind": "pin", "pin": "GPIO16", "activeLow": false},
+  "outputs": [
+    {"kind": "log"},
+    {"kind": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed"]},
+    {"kind": "pin", "name": "buzzer", "pin": "GPIO13", "pulse": {"allowed": 150, "refused": 600}},
+    {
+      "kind": "screen",
+      "heading": "Welcome to Makerspace",
+      "place": "Front Door",
+      "link": "https://example.org/classes",
+      "note": "Classes", "note2": "Scan for class info", "note3": "and docs",
+      "showAnswers": false,
+      "colours": "all",
+      "panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
+    }
+  ],
+  "timing": {"heartbeat": 60, "misses": 2, "refusedFor": 5, "repeatGuard": 2, "keyCheck": 10, "callTimeout": 5, "openFor": 5}
+}`
+
+// typesOf is the type of every block read, inputs, then the latch, then outputs.
+func typesOf(s Settings) string {
+	var types []string
+	for _, part := range s.Inputs {
+		types = append(types, part.Type)
+	}
+	types = append(types, s.Latch.Type)
+	for _, part := range s.Outputs {
+		types = append(types, part.Type)
+	}
+	return strings.Join(types, " ")
+}
+
+func TestAFileWrittenWithTypeWithKindOrWithBothIsReadAlike(t *testing.T) {
+	example, err := os.ReadFile("../../etc/settings.example.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(example), `"kind"`) {
+		t.Fatal("the example settings still say kind")
+	}
+	mixed := strings.Replace(strings.Replace(writtenWithKind, `{"kind": "log"}`, `{"type": "log"}`, 1), `"kind": "screen"`, `"type": "screen"`, 1)
+	both := strings.ReplaceAll(writtenWithKind, `"kind": "pin"`, `"kind": "pin", "type": "pin"`)
+	for what, text := range map[string]string{
+		"all in type":                                        string(example),
+		"all in kind, as a bench has it":                     writtenWithKind,
+		"mixed, with a screen in type and its panel in kind": mixed,
+		"both, the same":                                     both,
+	} {
+		s, err := Read(write(t, text))
+		if err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		if got, want := typesOf(s), "serialScanner pin log pin pin screen"; got != want {
+			t.Fatalf("%s: the types are %q, not %q", what, got, want)
+		}
+		for _, part := range s.Outputs {
+			if part.Make == nil {
+				t.Fatalf("%s: the output %s cannot be made", what, part.Type)
+			}
+		}
+	}
+}
+
+func TestABlockThatGivesTwoTypesOrNoneIsRefusedAtEveryLevel(t *testing.T) {
+	_, err := Read(write(t, `{
+		"server": "https://x", "keyFile": "k",
+		"inputs": [{"type": "typedLines", "kind": "serialScanner"}, {"echo": true}],
+		"latch": {"kind": "standIn", "type": "pin"},
+		"outputs": [
+			{"type": "log", "kind": "screen"},
+			{"type": "screen", "panel": {"type": "file", "kind": "inky", "path": "p"}},
+			{"kind": "screen", "panel": {"path": "p"}}
+		]
+	}`))
+	if err == nil {
+		t.Fatal("blocks with two types, or none, were accepted")
+	}
+	for _, want := range []string{
+		`the input: it gives "typedLines" as its type and "serialScanner" as its kind: give its type alone`,
+		"the input: it has no type",
+		`the latch: it gives "pin" as its type and "standIn" as its kind: give its type alone`,
+		`the output: it gives "log" as its type and "screen" as its kind: give its type alone`,
+		`the output screen: the panel: it gives "file" as its type and "inky" as its kind: give its type alone`,
+		"the output screen: the panel: it has no type",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal does not mention %q: %v", want, err)
 		}
 	}
 }
@@ -36,13 +136,13 @@ func TestTheExampleSettingsAreRead(t *testing.T) {
 func TestSettingsThatWouldNotWorkAreRefusedWithEveryProblemNamed(t *testing.T) {
 	_, err := Read(write(t, `{
 		"server": "http://plain",
-		"inputs": [{"kind": "camera"}, {"kind": "serialScanner"}],
-		"latch": {"kind": "pin"},
+		"inputs": [{"type": "camera"}, {"type": "serialScanner"}],
+		"latch": {"type": "pin"},
 		"outputs": [
-			{"kind": "pin", "pin": "GPIO6", "on": ["alowed"]},
-			{"kind": "screen", "colours": "grey", "panel": {"kind": "inky", "quickDraws": -1}},
-			{"kind": "screen", "panel": {"kind": "slate"}},
-			{"kind": "log", "colour": "red"}
+			{"type": "pin", "pin": "GPIO6", "on": ["alowed"]},
+			{"type": "screen", "colours": "grey", "panel": {"type": "inky", "quickDraws": -1}},
+			{"type": "screen", "panel": {"type": "slate"}},
+			{"type": "log", "colour": "red"}
 		]
 	}`))
 	if err == nil {
@@ -51,13 +151,13 @@ func TestSettingsThatWouldNotWorkAreRefusedWithEveryProblemNamed(t *testing.T) {
 	for _, want := range []string{
 		"server must begin https://",
 		"keyFile is missing",
-		`"camera" is not a kind of input: the kinds are doneButton, keyboardScanner, serialScanner, typedLines`,
+		`"camera" is not a type of input: the types are doneButton, keyboardScanner, serialScanner, typedLines`,
 		"the input serialScanner: path is missing",
 		"the latch pin: pin is missing",
 		`the output pin: "alowed" in on is not a state`,
 		`the output screen: "grey" is not a choice of colours`,
 		"the output screen: the panel inky: quickDraws cannot be below zero",
-		`the output screen: "slate" is not a kind of panel: the kinds are file, inky`,
+		`the output screen: "slate" is not a type of panel: the types are file, inky`,
 		`the output log: "colour" is not one of its settings`,
 	} {
 		if !strings.Contains(err.Error(), want) {
@@ -70,7 +170,7 @@ func TestAWordTheSettingsDoNotKnowIsRefused(t *testing.T) {
 	if _, err := Read(write(t, `{"allowEveryone":true}`)); err == nil {
 		t.Fatal("an unknown setting was accepted")
 	}
-	if _, err := Read(write(t, `{"server":"https://x","keyFile":"k","inputs":[{"kind":"typedLines"}],"latch":{"kind":"standIn","allowEveryone":true}}`)); err == nil {
+	if _, err := Read(write(t, `{"server":"https://x","keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn","allowEveryone":true}}`)); err == nil {
 		t.Fatal("an unknown setting of a plugin was accepted")
 	}
 }
@@ -88,7 +188,7 @@ func TestALatchAndAnInputAreNeeded(t *testing.T) {
 }
 
 func TestEveryOutputIsOptional(t *testing.T) {
-	s, err := Read(write(t, `{"server":"https://x","keyFile":"k","inputs":[{"kind":"typedLines"}],"latch":{"kind":"standIn"}}`))
+	s, err := Read(write(t, `{"server":"https://x","keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,8 +199,8 @@ func TestEveryOutputIsOptional(t *testing.T) {
 
 func TestNoSettingStartsADemonstration(t *testing.T) {
 	for _, text := range []string{
-		`{"server": "https://members.example.org", "demonstration": "frontDoor", "inputs": [{"kind": "typedLines"}], "latch": {"kind": "standIn"}}`,
-		`{"server": "https://members.example.org", "inputs": [{"kind": "typedLines"}], "latch": {"kind": "standIn"}, "outputs": [{"kind": "screen", "demonstration": true, "panel": {"kind": "file", "path": "/tmp/x.png"}}]}`,
+		`{"server": "https://members.example.org", "demonstration": "frontDoor", "inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}}`,
+		`{"server": "https://members.example.org", "inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}, "outputs": [{"type": "screen", "demonstration": true, "panel": {"type": "file", "path": "/tmp/x.png"}}]}`,
 	} {
 		if _, err := Read(write(t, text)); err == nil || !strings.Contains(err.Error(), "demonstration") {
 			t.Fatalf("a setting naming a demonstration answered %v", err)

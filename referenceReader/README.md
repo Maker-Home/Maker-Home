@@ -30,9 +30,9 @@ Read it first; it's short. It makes a user for the reader with no login, install
 
 ## Settings
 
-Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `kind`, and the rest of the block is that plugin's own. `setUpLink` is optional: where a steward sets a reader up with the reader's own code, used only if the server gives no link. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out.
+Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `setUpLink` is optional: where a steward sets a reader up with the reader's own code, used only if the server gives no link. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out.
 
-| Kind | Is a | Does |
+| Type | Is a | Does |
 |---|---|---|
 | `serialScanner` | input | Reads a scanner in serial mode |
 | `keyboardScanner` | input | Reads a scanner in keyboard mode, and keeps its keys from the rest of the Pi |

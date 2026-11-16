@@ -1,7 +1,7 @@
 // Package pin is the latch pin: a relay on one of the Pi's pins. The relay is off from the moment the
 // latch is made. activeLow is for a relay board that switches on when its pin is low:
 //
-//	{"kind": "pin", "pin": "GPIO16", "activeLow": false}
+//	{"type": "pin", "pin": "GPIO16", "activeLow": false}
 //
 // From power on until a program drives it, each of the Pi's pins is pulled high or low (the BCM2835
 // peripherals manual, section 6.2, Table 6-31): GPIO0 to GPIO8 high, GPIO9 to GPIO27 low. A relay on a

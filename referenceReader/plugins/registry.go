@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-// Registry is one list of plugins, each under its kind. R is what a plugin registers: the function
+// Registry is one list of plugins, each under its type. R is what a plugin registers: the function
 // that reads its block of the settings. The reader keeps one Registry for each of inputs, outputs and
 // latches, and a plugin can keep one of its own, as the screen does for its panels.
 type Registry[R any] struct {
@@ -24,52 +24,52 @@ func NewRegistry[R any](what string) *Registry[R] {
 	return &Registry[R]{what: what, reads: map[string]R{}, twice: map[string]bool{}}
 }
 
-// Register adds a plugin under its kind. It is called from a plugin's init function, where nothing can
+// Register adds a plugin under its type. It is called from a plugin's init function, where nothing can
 // be returned, so a mistake is kept and reported by Find and Faults: the reader then does not start.
-func (r *Registry[R]) Register(kind string, read R) {
+func (r *Registry[R]) Register(name string, read R) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if kind == "" {
-		r.faults = append(r.faults, fmt.Sprintf("a plugin was registered with no kind, as a kind of %s", r.what))
+	if name == "" {
+		r.faults = append(r.faults, fmt.Sprintf("a plugin was registered with no type, as a type of %s", r.what))
 		return
 	}
-	if _, taken := r.reads[kind]; taken {
-		r.twice[kind] = true
-		r.faults = append(r.faults, fmt.Sprintf("two plugins are registered as the %s %q", r.what, kind))
+	if _, taken := r.reads[name]; taken {
+		r.twice[name] = true
+		r.faults = append(r.faults, fmt.Sprintf("two plugins are registered as the %s %q", r.what, name))
 		return
 	}
-	r.reads[kind] = read
+	r.reads[name] = read
 }
 
-// Find finds the plugin of a kind. A kind that is not known is refused with the kinds that are.
-func (r *Registry[R]) Find(kind string) (R, error) {
+// Find finds the plugin of a type. A type that is not known is refused with the types that are.
+func (r *Registry[R]) Find(name string) (R, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var none R
-	if r.twice[kind] {
-		return none, fmt.Errorf("two plugins are registered as the %s %q, and the reader cannot tell which is meant", r.what, kind)
+	if r.twice[name] {
+		return none, fmt.Errorf("two plugins are registered as the %s %q, and the reader cannot tell which is meant", r.what, name)
 	}
-	read, ok := r.reads[kind]
+	read, ok := r.reads[name]
 	if !ok {
-		return none, fmt.Errorf("%q is not a kind of %s: the kinds are %s", kind, r.what, strings.Join(r.kinds(), ", "))
+		return none, fmt.Errorf("%q is not a type of %s: the types are %s", name, r.what, strings.Join(r.types(), ", "))
 	}
 	return read, nil
 }
 
-// Kinds is every kind registered, in order.
-func (r *Registry[R]) Kinds() []string {
+// Types is every type registered, in order.
+func (r *Registry[R]) Types() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.kinds()
+	return r.types()
 }
 
-func (r *Registry[R]) kinds() []string {
-	kinds := make([]string, 0, len(r.reads))
-	for kind := range r.reads {
-		kinds = append(kinds, kind)
+func (r *Registry[R]) types() []string {
+	types := make([]string, 0, len(r.reads))
+	for name := range r.reads {
+		types = append(types, name)
 	}
-	slices.Sort(kinds)
-	return kinds
+	slices.Sort(types)
+	return types
 }
 
 // Faults is every mistake made in registering.

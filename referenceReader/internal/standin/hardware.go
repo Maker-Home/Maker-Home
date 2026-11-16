@@ -197,17 +197,60 @@ func (s *Server) takeCode(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"key": key, "hardware": s.hardwareRecord(version, nil)})
 }
 
-// hardwareRecord is the hardware as the server's answers carry it, whole. shown is the screen, the
-// demonstration, the pace and the service, which the state read fills in. It is called with mu held.
-//
-// It is in the server's names: location, with its type, the state online or revoked, software,
-// lastSeenAt, and the pace left to the top of the state read. With OldNames it is in the names the
-// server used before: place with its kind, working and cutOff, saysItIs, and the pace in heartbeat.
+// Names is which of the server's names the stand-in answers in. The server renames fields only after
+// a reader that reads both names is out, so the stand-in can answer in each, and the reader's tests
+// run against all three.
+type Names int
+
+const (
+	// NamesDefault is Names left out, which answers in DefaultNames.
+	NamesDefault Names = iota
+	// NamesOld are the names the server used before it renamed the hardware's fields: place with its
+	// kind, working and cutOff for revoked, saysItIs, and the pace in heartbeat with null at the top.
+	NamesOld
+	// NamesNow are the server's names now: location with its type, online and revoked, software,
+	// lastSeenAt, and the pace at the top alone, as expectedEverySeconds. The hardware's type is under
+	// kind, when its set-up code runs out is setUpEndsAt, and when the key runs out is endsAt.
+	NamesNow
+	// NamesComing are the names the server is to take, NamesNow with four renamed: the pace is
+	// heartbeatIntervalSeconds, the hardware's kind is type, setUpEndsAt is setUpExpiresAt, and the
+	// key's endsAt is expiresAt.
+	NamesComing
+)
+
+// DefaultNames is the names the stand-in answers in where its options name none: the real server's
+// names now. When the real server takes its coming names, this one line becomes NamesComing.
+const DefaultNames = NamesNow
+
+// NamesCalled finds the names by what a person calls them: old, now or coming.
+func NamesCalled(called string) (Names, bool) {
+	names, ok := map[string]Names{"old": NamesOld, "now": NamesNow, "coming": NamesComing}[called]
+	return names, ok
+}
+
+// pace is the top-level name of the pace, keyEnds of when the key runs out, hardwareType of the
+// hardware's type and setUpEnds of when its set-up code runs out.
+func (n Names) pace() string         { return n.pick("expectedEverySeconds", "heartbeatIntervalSeconds") }
+func (n Names) keyEnds() string      { return n.pick("endsAt", "expiresAt") }
+func (n Names) hardwareType() string { return n.pick("kind", "type") }
+func (n Names) setUpEnds() string    { return n.pick("setUpEndsAt", "setUpExpiresAt") }
+
+func (n Names) pick(before, coming string) string {
+	if n == NamesComing {
+		return coming
+	}
+	return before
+}
+
+// hardwareRecord is the hardware as the server's answers carry it, whole, in the stand-in's Names.
+// shown is the screen, the demonstration, the pace and the service, which the state read fills in. It
+// is called with mu held.
 func (s *Server) hardwareRecord(version string, shown map[string]any) map[string]any {
+	old := s.o.Names == NamesOld
 	var place any
 	if s.o.Place != "" {
 		place = map[string]string{"kind": "area", "id": "area_standIn", "name": s.o.Place}
-		if !s.o.OldNames {
+		if !old {
 			place = map[string]string{"type": "area", "id": "area_standIn", "name": s.o.Place}
 		}
 	}
@@ -220,8 +263,8 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 		every = value
 	}
 	record := map[string]any{
-		"id": "hw_standIn", "name": HardwareName, "createdAt": s.created.UTC().Format(time.RFC3339), "kind": "reader",
-		"place": place, "state": s.hardwareState(), "setUpEndsAt": setUpEnds,
+		"id": "hw_standIn", "name": HardwareName, "createdAt": s.created.UTC().Format(time.RFC3339), s.o.Names.hardwareType(): "reader",
+		"place": place, "state": s.hardwareState(), s.o.Names.setUpEnds(): setUpEnds,
 		"heartbeat": map[string]any{"lastHeardAt": s.o.Now().UTC().Format(time.RFC3339), "connected": false, "expectedEverySeconds": every, "quiet": false},
 		"saysItIs":  map[string]string{"name": "makerhome-reader", "version": version},
 		"screen":    Screen{}, "demonstration": nil, "key": nil, "addedBy": nil,
@@ -231,7 +274,7 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 			record[name] = value
 		}
 	}
-	if !s.o.OldNames {
+	if !old {
 		record["location"], record["software"], record["lastSeenAt"] = place, record["saysItIs"], s.o.Now().UTC().Format(time.RFC3339)
 		record["state"] = map[string]string{"working": "online"}[s.hardwareState()]
 		if record["state"] == "" {

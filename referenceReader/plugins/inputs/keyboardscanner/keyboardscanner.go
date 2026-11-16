@@ -4,7 +4,7 @@
 // scanner types in unless it has been set otherwise. Its settings name the keyboard by its lasting path
 // under /dev/input/by-id:
 //
-//	{"kind": "keyboardScanner", "path": "/dev/input/by-id/usb-Barcode_Scanner-event-kbd"}
+//	{"type": "keyboardScanner", "path": "/dev/input/by-id/usb-Barcode_Scanner-event-kbd"}
 package keyboardscanner
 
 import (
@@ -92,10 +92,10 @@ func Read(ctx context.Context, from io.Reader, events chan<- plugins.Event) erro
 			}
 			return fmt.Errorf("reading the scanner: %w", err)
 		}
-		kind := binary.LittleEndian.Uint16(raw[16:])
+		eventType := binary.LittleEndian.Uint16(raw[16:])
 		key := int(binary.LittleEndian.Uint16(raw[18:]))
 		value := binary.LittleEndian.Uint32(raw[20:])
-		if kind != typeKey {
+		if eventType != typeKey {
 			continue
 		}
 		if key == keyShiftL || key == keyShiftR {

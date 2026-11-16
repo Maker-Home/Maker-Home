@@ -11,15 +11,15 @@ import (
 
 // The screen's settings are the words of the waiting screen, used until the server sends one and
 // whenever it sends none, whether it draws each answer, its colours, and its panel, which is a block of
-// its own with the panel's kind and the panel's own settings:
+// its own with the panel's type and the panel's own settings:
 //
 //	{
-//	  "kind": "screen",
+//	  "type": "screen",
 //	  "heading": "Welcome", "place": "Front Door", "link": "https://example.org",
 //	  "note": "Classes", "note2": "Scan for class info", "note3": "and docs",
 //	  "showAnswers": false,
 //	  "colours": "all",
-//	  "panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60}
+//	  "panel": {"type": "inky", "quickDraws": 30, "quietSeconds": 60}
 //	}
 //
 // Link is drawn as a QR code, and the note is up to three lines, each a value of one line. ShowAnswers is for a panel that draws fast, and for a bench. Colours is
@@ -27,7 +27,7 @@ import (
 func init() { plugins.RegisterOutput("screen", read) }
 
 // A panel is added to the screen the way a plugin is added to the reader: its own folder under
-// panels/, which registers it here under its kind, and one line in the list of plugins built in.
+// panels/, which registers it here under its type, and one line in the list of plugins built in.
 var panels = plugins.NewRegistry[ReadPanel]("panel")
 
 // PanelEnv is what the screen hands a panel as the panel is made.
@@ -44,8 +44,8 @@ type MakePanel func(PanelEnv) (Panel, error)
 // ReadPanel reads a panel's block of the settings and checks it. It opens nothing.
 type ReadPanel func(plugins.Block) (MakePanel, error)
 
-// RegisterPanel adds a panel under its kind. A panel calls it from its init function.
-func RegisterPanel(kind string, read ReadPanel) { panels.Register(kind, read) }
+// RegisterPanel adds a panel under its type. A panel calls it from its init function.
+func RegisterPanel(name string, read ReadPanel) { panels.Register(name, read) }
 
 type settings struct {
 	Heading     string          `json:"heading"`
@@ -92,14 +92,14 @@ func readPanel(raw json.RawMessage, problems *plugins.Problems) MakePanel {
 		problems.AddFrom("the panel", err)
 		return nil
 	}
-	read, err := panels.Find(block.Kind)
+	read, err := panels.Find(block.Type)
 	if err != nil {
 		problems.Add("%v", err)
 		return nil
 	}
 	makePanel, err := read(block)
 	if err != nil {
-		problems.AddFrom("the panel "+block.Kind, err)
+		problems.AddFrom("the panel "+block.Type, err)
 		return nil
 	}
 	return makePanel

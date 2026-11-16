@@ -18,9 +18,9 @@ func block(t *testing.T, text string) plugins.Block {
 
 func TestQuickDrawsWaitForQuietForAMinuteUnlessTold(t *testing.T) {
 	for text, quiet := range map[string]int{
-		`{"kind":"inky","quickDraws":5}`:                    60,
-		`{"kind":"inky","quickDraws":30,"quietSeconds":20}`: 20,
-		`{"kind":"inky"}`:                                   0,
+		`{"type":"inky","quickDraws":5}`:                    60,
+		`{"type":"inky","quickDraws":30,"quietSeconds":20}`: 20,
+		`{"type":"inky"}`:                                   0,
 	} {
 		var s settings
 		if err := block(t, text).Decode(&s); err != nil {
@@ -37,12 +37,12 @@ func TestQuickDrawsWaitForQuietForAMinuteUnlessTold(t *testing.T) {
 
 func TestPanelSettingsThatWouldNotWorkAreRefused(t *testing.T) {
 	for _, text := range []string{
-		`{"kind":"inky","quickDraws":-1}`,
-		`{"kind":"inky","quietSeconds":30}`,
-		`{"kind":"inky","quickDraws":5,"quietSeconds":-1}`,
-		`{"kind":"inky","colours":"all"}`,
-		`{"kind":"inky","quickDraws":"many"}`,
-		`{"kind":"inky","quickDraws":5,"clearOnReturn":"scrub"}`,
+		`{"type":"inky","quickDraws":-1}`,
+		`{"type":"inky","quietSeconds":30}`,
+		`{"type":"inky","quickDraws":5,"quietSeconds":-1}`,
+		`{"type":"inky","colours":"all"}`,
+		`{"type":"inky","quickDraws":"many"}`,
+		`{"type":"inky","quickDraws":5,"clearOnReturn":"scrub"}`,
 	} {
 		if _, err := read(block(t, text)); err == nil {
 			t.Errorf("the panel %s was accepted", text)
@@ -52,10 +52,10 @@ func TestPanelSettingsThatWouldNotWorkAreRefused(t *testing.T) {
 
 func TestAReturnIsShakenUnlessTheSettingsSayAnotherWay(t *testing.T) {
 	for text, want := range map[string]Clearing{
-		`{"kind":"inky","quickDraws":5}`:                          ClearShake,
-		`{"kind":"inky","quickDraws":5,"clearOnReturn":"none"}`:   ClearNone,
-		`{"kind":"inky","quickDraws":5,"clearOnReturn":"longer"}`: ClearLonger,
-		`{"kind":"inky","quickDraws":5,"clearOnReturn":"twice"}`:  ClearTwice,
+		`{"type":"inky","quickDraws":5}`:                          ClearShake,
+		`{"type":"inky","quickDraws":5,"clearOnReturn":"none"}`:   ClearNone,
+		`{"type":"inky","quickDraws":5,"clearOnReturn":"longer"}`: ClearLonger,
+		`{"type":"inky","quickDraws":5,"clearOnReturn":"twice"}`:  ClearTwice,
 	} {
 		var s settings
 		if err := block(t, text).Decode(&s); err != nil {

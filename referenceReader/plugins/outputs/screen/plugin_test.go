@@ -28,7 +28,7 @@ func readScreen(t *testing.T, text string) (plugins.MakeOutput, error) {
 
 func TestAScreenWithAFilePanelDrawsToTheFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "screen.png")
-	makeOutput, err := readScreen(t, `{"kind":"screen","heading":"Welcome","colours":"blackAndWhite","panel":{"kind":"file","path":"`+path+`"}}`)
+	makeOutput, err := readScreen(t, `{"type":"screen","heading":"Welcome","colours":"blackAndWhite","panel":{"type":"file","path":"`+path+`"}}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,11 +55,11 @@ func TestAScreenWithAFilePanelDrawsToTheFile(t *testing.T) {
 
 func TestAScreenRefusesWhatItsPanelRefuses(t *testing.T) {
 	for text, want := range map[string]string{
-		`{"kind":"screen"}`:                                                     "the panel: it is missing",
-		`{"kind":"screen","panel":{"kind":"slate"}}`:                            `"slate" is not a kind of panel`,
-		`{"kind":"screen","panel":{"kind":"file"}}`:                             "the panel file: path is missing",
-		`{"kind":"screen","panel":{"kind":"file","path":"p","quickDraws":5}}`:   `the panel file: "quickDraws" is not one of its settings`,
-		`{"kind":"screen","colours":"grey","panel":{"kind":"file","path":"p"}}`: `"grey" is not a choice of colours`,
+		`{"type":"screen"}`:                                                     "the panel: it is missing",
+		`{"type":"screen","panel":{"type":"slate"}}`:                            `"slate" is not a type of panel`,
+		`{"type":"screen","panel":{"type":"file"}}`:                             "the panel file: path is missing",
+		`{"type":"screen","panel":{"type":"file","path":"p","quickDraws":5}}`:   `the panel file: "quickDraws" is not one of its settings`,
+		`{"type":"screen","colours":"grey","panel":{"type":"file","path":"p"}}`: `"grey" is not a choice of colours`,
 	} {
 		_, err := readScreen(t, text)
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -70,7 +70,7 @@ func TestAScreenRefusesWhatItsPanelRefuses(t *testing.T) {
 
 func TestAPanelIsAddedByRegisteringIt(t *testing.T) {
 	screen.RegisterPanel("testSlate", func(plugins.Block) (screen.MakePanel, error) { return nil, nil })
-	if _, err := readScreen(t, `{"kind":"screen","panel":{"kind":"testSlate"}}`); err != nil {
+	if _, err := readScreen(t, `{"type":"screen","panel":{"type":"testSlate"}}`); err != nil {
 		t.Fatal(err)
 	}
 }

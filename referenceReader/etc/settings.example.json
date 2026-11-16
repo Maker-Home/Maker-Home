@@ -3,22 +3,22 @@
   "keyFile": "/etc/makerhome-reader/key",
   "device": "",
   "inputs": [
-    {"kind": "serialScanner", "path": "/dev/serial/by-id/usb-Linux_4.9.84_Barcode_Scanner-if00"}
+    {"type": "serialScanner", "path": "/dev/serial/by-id/usb-Linux_4.9.84_Barcode_Scanner-if00"}
   ],
-  "latch": {"kind": "pin", "pin": "GPIO16", "activeLow": false},
+  "latch": {"type": "pin", "pin": "GPIO16", "activeLow": false},
   "outputs": [
-    {"kind": "log"},
-    {"kind": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed"]},
-    {"kind": "pin", "name": "buzzer", "pin": "GPIO13", "pulse": {"allowed": 150, "refused": 600}},
+    {"type": "log"},
+    {"type": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed"]},
+    {"type": "pin", "name": "buzzer", "pin": "GPIO13", "pulse": {"allowed": 150, "refused": 600}},
     {
-      "kind": "screen",
+      "type": "screen",
       "heading": "Welcome to Makerspace",
       "place": "Front Door",
       "link": "https://example.org/classes",
       "note": "Classes", "note2": "Scan for class info", "note3": "and docs",
       "showAnswers": false,
       "colours": "all",
-      "panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
+      "panel": {"type": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
     }
   ],
   "timing": {"heartbeat": 60, "misses": 2, "refusedFor": 5, "repeatGuard": 2, "keyCheck": 10, "callTimeout": 5, "openFor": 5}

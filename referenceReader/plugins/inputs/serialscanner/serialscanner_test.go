@@ -26,9 +26,9 @@ func TestCodesAreSplitAtTheirEndingsAndOtherwiseUnchanged(t *testing.T) {
 
 func TestTheScannersPortIsNeededAndNoOtherWord(t *testing.T) {
 	for text, good := range map[string]bool{
-		`{"kind":"serialScanner","path":"/dev/serial/by-id/x"}`:             true,
-		`{"kind":"serialScanner"}`:                                          false,
-		`{"kind":"serialScanner","path":"/dev/serial/by-id/x","baud":9600}`: false,
+		`{"type":"serialScanner","path":"/dev/serial/by-id/x"}`:             true,
+		`{"type":"serialScanner"}`:                                          false,
+		`{"type":"serialScanner","path":"/dev/serial/by-id/x","baud":9600}`: false,
 	} {
 		block, err := plugins.ParseBlock(json.RawMessage(text))
 		if err != nil {

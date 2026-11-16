@@ -5,7 +5,7 @@
 // wired to 3.3 V. DebounceMilliseconds is how long the pin must settle after it changes before it is
 // read, 50 when left out:
 //
-//	{"kind": "doneButton", "pin": "GPIO16", "pressed": "low", "debounceMilliseconds": 50}
+//	{"type": "doneButton", "pin": "GPIO16", "pressed": "low", "debounceMilliseconds": 50}
 package donebutton
 
 import (

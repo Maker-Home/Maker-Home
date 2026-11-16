@@ -1,7 +1,7 @@
 // Package typedlines is the input typedLines, the stand-in for a scanner: each line typed at the
 // terminal is a scanned credential. The line /done is a press of Done. It has no settings:
 //
-//	{"kind": "typedLines"}
+//	{"type": "typedLines"}
 package typedlines
 
 import (

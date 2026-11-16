@@ -2,7 +2,7 @@
 // states hold the pin on, and for which states it is switched on for a moment, in milliseconds, as the
 // state begins. The name is what the log calls it, and is "pin" and the pin's name when left out:
 //
-//	{"kind": "pin", "name": "buzzer", "pin": "GPIO13", "on": ["allowed"], "pulse": {"refused": 600}}
+//	{"type": "pin", "name": "buzzer", "pin": "GPIO13", "on": ["allowed"], "pulse": {"refused": 600}}
 package pin
 
 import (

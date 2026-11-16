@@ -63,13 +63,13 @@ func run(path, state, swap string, log *slog.Logger) error {
 	// The latch is made first, so that it is off as soon as it can be.
 	theLatch, err := s.Latch.Make(env)
 	if err != nil {
-		return fmt.Errorf("making the latch %s: %w", s.Latch.Kind, err)
+		return fmt.Errorf("making the latch %s: %w", s.Latch.Type, err)
 	}
 	var inputs []plugins.Input
 	for _, wanted := range s.Inputs {
 		input, err := wanted.Make(env)
 		if err != nil {
-			return fmt.Errorf("making the input %s: %w", wanted.Kind, err)
+			return fmt.Errorf("making the input %s: %w", wanted.Type, err)
 		}
 		inputs = append(inputs, input)
 	}
@@ -79,8 +79,8 @@ func run(path, state, swap string, log *slog.Logger) error {
 	for _, wanted := range s.Outputs {
 		output, err := wanted.Make(env)
 		if err != nil {
-			log.Error("an output could not be opened, and is tried again every 30 seconds", "kind", wanted.Kind, "error", err)
-			output = core.Retry(ctx, wanted.Kind, func() (plugins.Output, error) { return wanted.Make(env) }, 30*time.Second, faults, log)
+			log.Error("an output could not be opened, and is tried again every 30 seconds", "type", wanted.Type, "error", err)
+			output = core.Retry(ctx, wanted.Type, func() (plugins.Output, error) { return wanted.Make(env) }, 30*time.Second, faults, log)
 		}
 		outputs = append(outputs, output)
 	}

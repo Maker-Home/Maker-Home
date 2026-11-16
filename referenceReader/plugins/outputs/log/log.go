@@ -2,7 +2,7 @@
 // the two lines meant for the person, because they can name them and the log is kept. It has no
 // settings:
 //
-//	{"kind": "log"}
+//	{"type": "log"}
 package log
 
 import (

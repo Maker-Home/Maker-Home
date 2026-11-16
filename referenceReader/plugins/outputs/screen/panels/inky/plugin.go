@@ -9,7 +9,7 @@ import (
 
 // The panel's settings say how it draws:
 //
-//	"panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
+//	"panel": {"type": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
 //
 // QuickDraws is how many quick draws may follow a full one in a row. A quick draw changes only the
 // pixels that change between black and white, with no flash, and leaves a little of the picture before

@@ -93,10 +93,9 @@ type Options struct {
 	// BeforeHardware answers the state read as the server did before hardware: no hardware, and the
 	// screen, the demonstration and expectedEverySeconds at the top.
 	BeforeHardware bool
-	// OldNames answers the hardware in the names the server used before it renamed them: place,
-	// working, cutOff for revoked, saysItIs, and the pace in heartbeat with null at the top. Left out, it answers
-	// in the server's names now, with the pace at the top alone.
-	OldNames bool
+	// Names is which of the server's names the state read and the hardware are answered in: the
+	// names before it renamed them, its names now, or its coming names. Left out, it is DefaultNames.
+	Names Names
 
 	// Demonstration names the demonstration the state read tells the reader to play from the start,
 	// for DemonstrationFor, and empty for none. Any name of a demonstration's form is kept, as the
@@ -197,6 +196,9 @@ func New(o Options) *Server {
 	}
 	if o.CodeSeconds <= 0 {
 		o.CodeSeconds = 600
+	}
+	if o.Names == NamesDefault {
+		o.Names = DefaultNames
 	}
 	started := o.started()
 	s := &Server{o: o, started: started, play: started, script: demonstration.NewPlay(started.Demonstration, "standIn"),
@@ -548,7 +550,8 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	if screen := s.script.Waiting(s.o.Now()); screen != nil {
 		shown["screen"] = *screen
 	}
-	state := map[string]any{"name": s.o.Name, "permissionsHeld": held, "endsAt": nil}
+	state := map[string]any{"name": s.o.Name, "permissionsHeld": held}
+	state[s.o.Names.keyEnds()] = nil
 	if s.o.BeforeHardware {
 		state["expectedEverySeconds"] = nil
 		if every > 0 {
@@ -565,11 +568,13 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
 	state["expectedEverySeconds"] = nil
-	if !s.o.OldNames {
-		state["expectedEverySeconds"] = 30
+	if s.o.Names != NamesOld {
+		pace := 30
 		if every > 0 {
-			state["expectedEverySeconds"] = every
+			pace = every
 		}
+		delete(state, "expectedEverySeconds")
+		state[s.o.Names.pace()] = pace
 	}
 	reply(w, state)
 }

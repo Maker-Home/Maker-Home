@@ -36,9 +36,9 @@ func server(t *testing.T, handler http.HandlerFunc) (*Client, *httptest.Server) 
 
 func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 	var body map[string]any
-	var key, bearer, path, kind string
+	var key, bearer, path, contentType string
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		key, bearer, path, kind = r.Header.Get("MH-Integration-Key"), r.Header.Get("Authorization"), r.URL.Path, r.Header.Get("Content-Type")
+		key, bearer, path, contentType = r.Header.Get("MH-Integration-Key"), r.Header.Get("Authorization"), r.URL.Path, r.Header.Get("Content-Type")
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &body)
 		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"Laser 1 ready","sessionId":"c9","seconds":14400}`))
@@ -47,8 +47,8 @@ func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if key != "mhk_test" || bearer != "" || path != "/api/v1/access/check" || body["credential"] != "mb.v1.aE-s3_bV.x9==" || body["action"] != "start" || len(body) != 2 || kind != "application/json" {
-		t.Fatalf("key %q, path %q, body %v, type %q", key, path, body, kind)
+	if key != "mhk_test" || bearer != "" || path != "/api/v1/access/check" || body["credential"] != "mb.v1.aE-s3_bV.x9==" || body["action"] != "start" || len(body) != 2 || contentType != "application/json" {
+		t.Fatalf("key %q, path %q, body %v, type %q", key, path, body, contentType)
 	}
 	want := core.Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser 1 ready", SessionID: "c9", Seconds: 14400}
 	if answer != want {
@@ -454,7 +454,7 @@ func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromA
 		{"hardware null",
 			`{"permissionsHeld":["access.check.start"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}`,
 			"welcome", "", "", 2 * time.Minute},
-		{"both places filled, the hardware's wins, but a pace at the top is the new name and wins",
+		{"both places filled, the hardware's wins, but a pace at the top wins over the heartbeat's",
 			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}}`,
 			"classInSession", "Wood Shop", "laserFree", 2 * time.Minute},
 		{"hardware with no screen or demonstration of its own, and none taken from the top",
@@ -566,12 +566,24 @@ func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(
 		what, body string
 		every      time.Duration
 	}{
-		{"the pace, old alone: null at the top and 30 in the heartbeat, as today's server",
+		{"the pace in the heartbeat alone: null at the top and 30 in the heartbeat, as the server before it renamed it",
 			`{` + held + `,"expectedEverySeconds":null,"hardware":{"state":"working","heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false}}}`, 30 * time.Second},
-		{"the pace, new alone: at the top, with lastSeenAt and no heartbeat",
+		{"the pace at the top alone, with lastSeenAt and no heartbeat",
 			`{` + held + `,"expectedEverySeconds":40,"hardware":{"state":"online","lastSeenAt":"2030-01-01T00:00:00Z"}}`, 40 * time.Second},
-		{"the pace, both, and they differ: the top wins",
+		{"the pace at the top and in the heartbeat, and they differ: the top wins",
 			`{` + held + `,"expectedEverySeconds":40,"hardware":{"state":"online","heartbeat":{"expectedEverySeconds":30}}}`, 40 * time.Second},
+		{"the pace at the top, old alone: expectedEverySeconds, as the server is now",
+			`{` + held + `,"expectedEverySeconds":40,"hardware":{"state":"online"}}`, 40 * time.Second},
+		{"the pace at the top, new alone: heartbeatIntervalSeconds, as the server is to have it",
+			`{` + held + `,"heartbeatIntervalSeconds":50,"hardware":{"state":"online"}}`, 50 * time.Second},
+		{"the pace at the top, both, and they differ: heartbeatIntervalSeconds wins",
+			`{` + held + `,"heartbeatIntervalSeconds":50,"expectedEverySeconds":40,"hardware":{"state":"online","heartbeat":{"expectedEverySeconds":30}}}`, 50 * time.Second},
+		{"the new name null, and the old one at the top",
+			`{` + held + `,"heartbeatIntervalSeconds":null,"expectedEverySeconds":40,"hardware":{"state":"online"}}`, 40 * time.Second},
+		{"the new name not a number, and only the heartbeat's",
+			`{` + held + `,"heartbeatIntervalSeconds":"often","expectedEverySeconds":null,"hardware":{"state":"online","heartbeat":{"expectedEverySeconds":30}}}`, 30 * time.Second},
+		{"the new name alone, with no hardware, from a server before hardware",
+			`{` + held + `,"heartbeatIntervalSeconds":50}`, 50 * time.Second},
 		{"a heartbeat with none of its fields",
 			`{` + held + `,"hardware":{"state":"working","heartbeat":{}}}`, 0},
 		{"a heartbeat that is not an object",
@@ -600,14 +612,31 @@ func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(
 		{"what it says it is, old alone", `"saysItIs":{"name":"makerhome-reader","version":"0.7.6"}`},
 		{"what it says it is, new alone", `"software":{"name":"makerhome-reader","version":"0.7.6"}`},
 		{"what it says it is, both, and odd", `"saysItIs":7,"software":[1]`},
-		{"its kind, old alone", `"kind":"reader"`},
-		{"its kind, new alone", `"type":"reader"`},
-		{"its kind, both, and odd", `"kind":{"x":1},"type":false`},
+		{"its type, old name alone", `"kind":"reader"`},
+		{"its type, new name alone", `"type":"reader"`},
+		{"its type, both names, and odd", `"kind":{"x":1},"type":false`},
+		{"when its set-up code runs out, old name alone", `"setUpEndsAt":"2030-01-01T00:10:00Z"`},
+		{"when its set-up code runs out, new name alone", `"setUpExpiresAt":"2030-01-01T00:10:00Z"`},
+		{"when its set-up code runs out, both names, and odd", `"setUpEndsAt":7,"setUpExpiresAt":{"x":1}`},
 	} {
 		with, err := stateWith(t, `{`+held+`,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}},`+c.hardware+`}}`)
 		without, _ := stateWith(t, `{`+held+`,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}}}}`)
 		if err != nil || with != without {
 			t.Fatalf("%s changed the read: %+v against %+v, err %v", c.what, with, without, err)
+		}
+	}
+}
+
+func TestWhenTheKeyRunsOutIsIgnoredUnderEitherName(t *testing.T) {
+	const rest = `"permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}}}`
+	without, err := stateWith(t, `{`+rest+`}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, top := range []string{`"endsAt":null`, `"endsAt":"2030-01-01T00:00:00Z"`, `"expiresAt":null`, `"expiresAt":"2030-01-01T00:00:00Z"`, `"endsAt":"2030-01-01T00:00:00Z","expiresAt":"2031-01-01T00:00:00Z"`, `"endsAt":7,"expiresAt":[1]`} {
+		with, err := stateWith(t, `{`+top+`,`+rest+`}`)
+		if err != nil || with != without {
+			t.Fatalf("%s changed the read: %+v against %+v, err %v", top, with, without, err)
 		}
 	}
 }
@@ -640,6 +669,16 @@ func TestTheStateReadAsTheServerBuildsItNowIsRead(t *testing.T) {
 	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":null,"key":null,"addedBy":null}}`)
 	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "" || guarded.Demonstration != "" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
+	}
+}
+
+func TestTheStateReadInTheServersComingNamesIsRead(t *testing.T) {
+	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","type":"reader","location":{"type":"area","id":"a_1","name":"Wood Shop"},"state":"online","setUpExpiresAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.9"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`)
+	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "Wood Shop" || guarded.Demonstration != "laserFree" || !guarded.InService {
+		t.Fatalf("guarded %+v, err %v", guarded, err)
+	}
+	if !guarded.DemonstrationEnds.Equal(time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)) {
+		t.Fatalf("the demonstration ends %v", guarded.DemonstrationEnds)
 	}
 }
 

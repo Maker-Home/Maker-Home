@@ -14,12 +14,12 @@ import (
 
 func TestADoneButtonNeedsItsPinAndSaneSettings(t *testing.T) {
 	for text, good := range map[string]bool{
-		`{"kind":"doneButton","pin":"GPIO16"}`:                                            true,
-		`{"kind":"doneButton","pin":"GPIO16","pressed":"high","debounceMilliseconds":20}`: true,
-		`{"kind":"doneButton"}`:                                                           false,
-		`{"kind":"doneButton","pin":"GPIO16","pressed":"down"}`:                           false,
-		`{"kind":"doneButton","pin":"GPIO16","debounceMilliseconds":5000}`:                false,
-		`{"kind":"doneButton","pin":"GPIO16","debounce":50}`:                              false,
+		`{"type":"doneButton","pin":"GPIO16"}`:                                            true,
+		`{"type":"doneButton","pin":"GPIO16","pressed":"high","debounceMilliseconds":20}`: true,
+		`{"type":"doneButton"}`:                                                           false,
+		`{"type":"doneButton","pin":"GPIO16","pressed":"down"}`:                           false,
+		`{"type":"doneButton","pin":"GPIO16","debounceMilliseconds":5000}`:                false,
+		`{"type":"doneButton","pin":"GPIO16","debounce":50}`:                              false,
 	} {
 		block, err := plugins.ParseBlock(json.RawMessage(text))
 		if err != nil {

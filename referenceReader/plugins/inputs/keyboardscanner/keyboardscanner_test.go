@@ -42,9 +42,9 @@ func TestKeyPressesBecomeTheCodeWithShiftKept(t *testing.T) {
 
 func TestTheScannersKeyboardIsNeededAndNoOtherWord(t *testing.T) {
 	for text, good := range map[string]bool{
-		`{"kind":"keyboardScanner","path":"/dev/input/by-id/x"}`:               true,
-		`{"kind":"keyboardScanner"}`:                                           false,
-		`{"kind":"keyboardScanner","path":"/dev/input/by-id/x","layout":"uk"}`: false,
+		`{"type":"keyboardScanner","path":"/dev/input/by-id/x"}`:               true,
+		`{"type":"keyboardScanner"}`:                                           false,
+		`{"type":"keyboardScanner","path":"/dev/input/by-id/x","layout":"uk"}`: false,
 	} {
 		block, err := plugins.ParseBlock(json.RawMessage(text))
 		if err != nil {

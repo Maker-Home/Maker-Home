@@ -1,6 +1,6 @@
-// Package plugins is what the reader's plugins are built on. A plugin connects one kind of input,
+// Package plugins is what the reader's plugins are built on. A plugin connects one type of input,
 // output or latch to the reader's loop. It implements one of the three interfaces here, reads its own
-// block of the settings file, and adds itself to a list under its kind, the name the settings file
+// block of the settings file, and adds itself to a list under its type, the name the settings file
 // calls it by. The loop knows a plugin only through this package.
 //
 // A plugin decides nothing. The server's answer is the only thing that switches the latch on.
@@ -172,18 +172,18 @@ var (
 	latches = NewRegistry[ReadLatch]("latch")
 )
 
-// RegisterInput, RegisterOutput and RegisterLatch add a plugin under its kind. A plugin calls one from
+// RegisterInput, RegisterOutput and RegisterLatch add a plugin under its type. A plugin calls one from
 // its init function.
-func RegisterInput(kind string, read ReadInput)   { inputs.Register(kind, read) }
-func RegisterOutput(kind string, read ReadOutput) { outputs.Register(kind, read) }
-func RegisterLatch(kind string, read ReadLatch)   { latches.Register(kind, read) }
+func RegisterInput(name string, read ReadInput)   { inputs.Register(name, read) }
+func RegisterOutput(name string, read ReadOutput) { outputs.Register(name, read) }
+func RegisterLatch(name string, read ReadLatch)   { latches.Register(name, read) }
 
-// FindInput, FindOutput and FindLatch find the plugin of a kind.
-func FindInput(kind string) (ReadInput, error)   { return inputs.Find(kind) }
-func FindOutput(kind string) (ReadOutput, error) { return outputs.Find(kind) }
-func FindLatch(kind string) (ReadLatch, error)   { return latches.Find(kind) }
+// FindInput, FindOutput and FindLatch find the plugin of a type.
+func FindInput(name string) (ReadInput, error)   { return inputs.Find(name) }
+func FindOutput(name string) (ReadOutput, error) { return outputs.Find(name) }
+func FindLatch(name string) (ReadLatch, error)   { return latches.Find(name) }
 
-// Faults is every mistake made in registering the plugins, such as one kind registered twice.
+// Faults is every mistake made in registering the plugins, such as one type registered twice.
 func Faults() []string {
 	return append(append(inputs.Faults(), outputs.Faults()...), latches.Faults()...)
 }

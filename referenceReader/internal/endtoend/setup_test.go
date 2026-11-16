@@ -391,22 +391,74 @@ func TestAReaderOutsideTheBuildingsNetworkKeepsItsKeyAndComesBackByItself(t *tes
 	r.waitForState(plugins.Allowed)
 }
 
-func TestTheStandInInTheOldNamesIsReadAsInTheNew(t *testing.T) {
-	for _, old := range []bool{false, true} {
-		renamed := !old
-		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), Place: "Wood Shop", OldNames: old}, "benchKey", "")
+func TestTheWholeReaderWorksAgainstTheServerInEachOfItsNames(t *testing.T) {
+	for _, c := range []struct {
+		names        standin.Names
+		have, lacked []string
+	}{
+		{standin.NamesOld, []string{`"expectedEverySeconds":null`, `"heartbeat":`, `"place":`, `"kind":"reader"`, `"setUpEndsAt":`, `"endsAt":null`}, []string{`"heartbeatIntervalSeconds"`, `"location"`, `"expiresAt"`}},
+		{standin.NamesNow, []string{`"expectedEverySeconds":40`, `"location":`, `"kind":"reader"`, `"setUpEndsAt":`, `"endsAt":null`}, []string{`"heartbeatIntervalSeconds"`, `"heartbeat":`, `"type":"reader"`, `"setUpExpiresAt"`, `"expiresAt"`}},
+		{standin.NamesComing, []string{`"heartbeatIntervalSeconds":40`, `"location":`, `"type":"reader"`, `"setUpExpiresAt":`, `"expiresAt":null`}, []string{`"expectedEverySeconds"`, `"heartbeat":`, `"kind"`, `"setUpEndsAt"`, `"endsAt":null`}},
+	} {
+		r := start(t, standin.Options{Seconds: 1, Screen: standin.DeviceScreen(), Place: "Wood Shop", ExpectedEvery: 40, Names: c.names}, "benchKey", "")
 		ready := r.waitForState(plugins.Ready)
 		if ready.Screen.Text("name") != "Bench laser" || ready.Place != "Wood Shop" {
-			t.Fatalf("new names %v: shown %+v", renamed, ready)
+			t.Fatalf("names %d: shown %+v", c.names, ready)
+		}
+		body := rawState(t, r)
+		for _, want := range c.have {
+			if !strings.Contains(body, want) {
+				t.Fatalf("names %d: the state read lacks %s: %s", c.names, want, body)
+			}
+		}
+		for _, unwanted := range c.lacked {
+			if strings.Contains(body, unwanted) {
+				t.Fatalf("names %d: the state read has %s: %s", c.names, unwanted, body)
+			}
 		}
 		checker, err := accesscheck.New(r.web.URL, "benchKey", "", "endToEnd", r.web.Client())
 		if err != nil {
 			t.Fatal(err)
 		}
 		guarded, err := checker.State(context.Background())
-		if err != nil || guarded.Every != 30*time.Second || guarded.Place != "Wood Shop" {
-			t.Fatalf("new names %v: %+v, %v", renamed, guarded, err)
+		if err != nil || guarded.Every != 40*time.Second || guarded.Place != "Wood Shop" {
+			t.Fatalf("names %d: %+v, %v", c.names, guarded, err)
 		}
+		r.scan("member-one")
+		if allowed := r.waitForState(plugins.Allowed); !r.latch.IsOn() || allowed.Line1 != "Stand-in M." {
+			t.Fatalf("names %d: latch on %v, shown %+v", c.names, r.latch.IsOn(), allowed)
+		}
+		r.waitForState(plugins.Ready)
+		if err := r.stand.Demonstrate("printer", 0); err != nil {
+			t.Fatal(err)
+		}
+		r.waitFor("the printer's demonstration", func(st plugins.Status) bool { return st.Demonstration == "printer" && st.State == plugins.Ready })
+		if err := r.stand.Demonstrate("", 0); err != nil {
+			t.Fatal(err)
+		}
+		r.waitFor("checking again", func(st plugins.Status) bool { return st.Demonstration == "" && st.State == plugins.Ready })
+		r.stand.Revoke()
+		r.waitForState(plugins.NotSetUp)
 		r.stop()
 	}
+}
+
+// rawState is the stand-in's state read as it sends it, for the bench key.
+func rawState(t *testing.T, r *rig) string {
+	t.Helper()
+	request, err := http.NewRequest(http.MethodGet, r.web.URL+paths.State, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("MH-Integration-Key", "benchKey")
+	response, err := r.web.Client().Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(body)
 }

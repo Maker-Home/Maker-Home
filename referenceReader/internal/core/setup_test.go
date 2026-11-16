@@ -42,7 +42,7 @@ func setUpBench(t *testing.T) (*bench, *fakeTaker, *[]string, *bytes.Buffer) {
 }
 
 func TestASetUpCodeIsToldFromACredentialByItsForm(t *testing.T) {
-	for scan, want := range map[string]scanKind{
+	for scan, want := range map[string]scanType{
 		"mhs_7KQM3XWDP2HN":   aSetUpCode,
 		"mhs_ZZZZZZZZZZZZ":   aSetUpCode,
 		"mhs_23456789ABCD":   aSetUpCode,
@@ -64,7 +64,7 @@ func TestASetUpCodeIsToldFromACredentialByItsForm(t *testing.T) {
 		"member":             aCredential,
 		"mb.v1.one":          aCredential,
 	} {
-		if got := kindOf(scan); got != want {
+		if got := scanTypeOf(scan); got != want {
 			t.Errorf("%q is %v, not %v", scan, got, want)
 		}
 	}
