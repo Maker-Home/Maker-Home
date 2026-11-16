@@ -83,9 +83,12 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertStringEndsWith(' · Canceled', (string) $forMember->json('items.0.detail.text'));
         $this->assertFalse($forMember->json('items.0.past'));
         $this->assertStringNotContainsString('away', (string) json_encode($forAdmin->json()), 'No reason is shown.');
+        // Both match the words alike, so nothing fixes which comes first: the lines are compared by id.
         $past = array_column((array) $forAdmin->json('items'), 'past', 'id');
-        $this->assertSame([$soon->public_id => true, $later->public_id => true], array_intersect_key($past, [$soon->public_id => true, $later->public_id => true]));
-        $this->assertCount(2, $past);
+        $expected = [$soon->public_id => true, $later->public_id => true];
+        ksort($past, SORT_STRING);
+        ksort($expected, SORT_STRING);
+        $this->assertSame($expected, $past, 'Both are past for an admin, and they are the only lines.');
     }
 
     public function test_a_change_through_the_api_and_a_change_of_its_room_leave_the_document_a_rebuild_would(): void

@@ -65,7 +65,9 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
             }
         }
 
-        $this->assertSame(['name', 'email', 'phone'], array_keys($documents['people'][0]->fields ?? []), 'A person\'s document holds the name and the contact details alone.');
+        $fields = array_keys($documents['people'][0]->fields ?? []);
+        sort($fields, SORT_STRING);
+        $this->assertSame(['email', 'name', 'phone'], $fields, 'A person\'s document holds the name and the contact details alone.');
         foreach (['events', 'courses', 'rooms'] as $group) {
             $this->assertCount(1, $documents[$group] ?? [], "The {$group} have a document of their record.");
         }

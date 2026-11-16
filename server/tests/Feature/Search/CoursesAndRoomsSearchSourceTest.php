@@ -50,7 +50,10 @@ final class CoursesAndRoomsSearchSourceTest extends RealSourcesTestCase
         $courses = $this->lines(SearchGroup::Courses, $word, $admin)->assertStatus(200);
         $rooms = $this->lines(SearchGroup::Rooms, $word, $admin)->assertStatus(200);
 
-        $this->assertSame([$retired => true, $offered => false], array_column((array) $courses->json('items'), 'past', 'id'), 'The retired one is past, so it is drawn greyed and last, and the engine\'s order is kept.');
+        // The retired course's name holds the words twice, so the engine ranks it first: the test fixes the
+        // order of the hits, and the lines keep it.
+        $this->assertSame([$retired, $offered], array_column((array) $courses->json('items'), 'id'), 'The lines keep the order of the hits.');
+        $this->assertSame([$retired => true, $offered => false], array_column((array) $courses->json('items'), 'past', 'id'), 'The retired one is past, so it is drawn greyed and last.');
         $this->assertSame(['Retired', null], array_map(static fn (array $line): mixed => $line['detail']['text'] ?? null, (array) $courses->json('items')));
         $this->assertSame([[$room, true]], array_map(static fn (array $line): array => [$line['id'], $line['past']], (array) $rooms->json('items')));
         $this->assertSame([$offered], $this->foundIn($about, $admin, SearchGroup::Courses));
